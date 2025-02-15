@@ -1,35 +1,33 @@
-use clap::{Parser, Subcommand};
+// src/main.rs
+use tonic::transport::Server;
 use sqlx::PgPool;
-
-#[derive(Parser)]
-struct Cli {
-    #[clap(subcommand)]
-    command: Commands,
-}
-
-#[derive(Subcommand)]
-enum Commands {
-    Standalone,
-    Server,
-    Client { server_url: String },
-}
+use crate::db;
+use crate::server;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args = Cli::parse();
+    // Load .env file
+    dotenvy::dotenv().ok();
 
-    match args.command {
-        Commands::Standalone => {
-            standalone::run().await?;
-        }
-        Commands::Server => {
-            let db_pool = PgPool::connect("postgres://user:password@localhost/multieko2").await?;
-            server::run_server(db_pool).await?;
-        }
-        Commands::Client { server_url } => {
-            client::run_client(server_url).await?;
-        }
+    // Initialize database
+    let db_config = db::DatabaseConfig::from_env();
+    let db_pool = db::create_pool(&db_config)
+        .await
+        .expect("Failed to create database pool");
+
+
+    // Check database connection
+    db::check_connection(&db_pool)
+        .await
+        .expect("Failed to connect to database");
+
+    // Choose mode based on command line arguments
+    let args: Vec<String> = env::args().collect();
+    match args.get(1).map(|s| s.as_str()) {
+        Some("server") => server::run_server(db_pool).await?,
+        Some("client") => client::run_client().await?,
+        Some("standalone") => standalone::run().await?,
+        _ => println!("Usage: [server|client|standalone]"),
     }
-
     Ok(())
 }
