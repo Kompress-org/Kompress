@@ -1,3 +1,5 @@
 // src/lib.rs
 pub mod db;
+pub mod client;
 pub mod server;
+pub mod proto;

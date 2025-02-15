@@ -1,15 +1,16 @@
+// proto/api.proto
 syntax = "proto3";
 
-package my_service;
+package multieko2;
 
-service MyService {
-  rpc MyMethod (MyRequest) returns (MyResponse);
+service DataProcessor {
+  rpc ProcessData (DataRequest) returns (DataResponse);
 }
 
-message MyRequest {
-  int32 id = 1;
+message DataRequest {
+  string data = 1;
 }
 
-message MyResponse {
-  string message = 1;
+message DataResponse {
+  string processed_data = 1;
 }
