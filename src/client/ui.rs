@@ -43,6 +43,9 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     // Track whether the state has been saved
     let mut is_saved = false;
 
+    // Track the current message to display in the command line
+    let mut command_message = String::new();
+
     loop {
         app_terminal.draw(|f| {
             let root = Layout::default()
@@ -87,7 +90,7 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             render_status_line(f, root[1], &current_dir, &theme);
 
             // Command line
-            render_command_line(f, root[2], &command_input, command_mode, &theme);
+            render_command_line(f, root[2], &command_input, command_mode, &theme, &command_message);
         })?;
 
         // Event handling
@@ -96,7 +99,8 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                 match key.code {
                     KeyCode::Enter => {
                         // Handle the command
-                        let should_exit = app_terminal.handle_command(&command_input, &mut is_saved)?;
+                        let (should_exit, message) = app_terminal.handle_command(&command_input, &mut is_saved)?;
+                        command_message = message; // Set the message to display
                         if should_exit {
                             return Ok(());
                         }
@@ -110,6 +114,7 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                     KeyCode::Esc => {
                         command_mode = false;
                         command_input.clear();
+                        command_message.clear(); // Clear the message when exiting command mode
                     }
                     _ => {}
                 }
@@ -118,6 +123,7 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                     KeyCode::Char(':') => {
                         command_mode = true;
                         command_input.clear();
+                        command_message.clear(); // Clear the message when entering command mode
                     }
                     KeyCode::Tab => {
                         if key.modifiers.contains(KeyModifiers::SHIFT) {
