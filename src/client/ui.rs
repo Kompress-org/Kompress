@@ -1,30 +1,17 @@
 // src/client/ui.rs
-use crossterm::{
-    event::{self, Event, KeyCode, KeyModifiers},
-    execute,
-    terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
-};
-use ratatui::{
-    backend::CrosstermBackend,
-    layout::{Constraint, Direction, Layout},
-    Terminal,
-};
-use std::io;
-use crate::proto::multieko2::{AdresarRequest, adresar_client::AdresarClient};
+use crossterm::event::{Event, KeyCode, KeyModifiers};
+use crate::client::terminal::AppTerminal;
+use crate::client::components::{render_command_line, render_form, render_preview_card};
 use crate::client::colors::Theme;
-use crate::client::components::{form::render_form, preview_card::render_preview_card, command_line::render_command_line};
+use ratatui::layout::{Constraint, Direction, Layout, Rect};
 
-pub async fn run_client() -> Result<(), Box<dyn std::error::Error>> {
-    // Setup terminal
-    enable_raw_mode()?;
-    let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen)?;
-    let backend = CrosstermBackend::new(stdout);
-    let mut terminal = Terminal::new(backend)?;
+pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
+    let mut app_terminal = AppTerminal::new()?;
+    let mut command_mode = false;
+    let mut command_input = String::new();
+    let theme = Theme::dark();
 
-    let mut client = AdresarClient::connect("http://[::1]:50051").await?;
-
-    // Initialize fields
+    // Initialize form fields
     let mut firma = String::new();
     let mut kz = String::new();
     let mut drc = String::new();
@@ -46,12 +33,9 @@ pub async fn run_client() -> Result<(), Box<dyn std::error::Error>> {
         "Firma", "KZ", "DRC", "Ulica", "PSC", "Mesto", "Stat", "Banka",
         "Ucet", "Skladm", "ICO", "Kontakt", "Telefon", "Skladu", "Fax",
     ];
-    let mut command_mode = false;
-    let mut command_input = String::new();
-    let theme = Theme::dark();
 
     loop {
-        terminal.draw(|f| {
+        app_terminal.draw(|f| {
             let root = Layout::default()
                 .direction(Direction::Vertical)
                 .constraints([Constraint::Min(10), Constraint::Length(1)])
@@ -90,43 +74,23 @@ pub async fn run_client() -> Result<(), Box<dyn std::error::Error>> {
             render_command_line(f, root[1], &command_input, command_mode, &theme);
         })?;
 
-        if let Event::Key(key) = event::read()? {
-            if command_mode {
-                match key.code {
-                    KeyCode::Enter => {
-                        if command_input == "w" {
-                            break;
-                        }
-                        command_mode = false;
-                        command_input.clear();
-                    }
-                    KeyCode::Char(c) => command_input.push(c),
-                    KeyCode::Backspace => {
-                        command_input.pop();
-                    }
-                    KeyCode::Esc => {
-                        command_mode = false;
-                        command_input.clear();
-                    }
-                    _ => {}
-                }
-                continue;
-            }
+        if let Event::Key(key) = app_terminal.read_event()? {
             if command_mode {
                 match key.code {
                     KeyCode::Enter => {
                         match command_input.as_str() {
                             "w" => break, // Save and exit
                             "q" => {      // Quit without saving
-                                disable_raw_mode()?;
-                                execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
+                                app_terminal.cleanup()?;
                                 return Ok(());
                             }
                             _ => {
-                                command_mode = false;
-                                command_input.clear();
+                                // Handle other commands here
+                                println!("Command not recognized: {}", command_input);
                             }
                         }
+                        command_mode = false;
+                        command_input.clear();
                     }
                     KeyCode::Char(c) => command_input.push(c),
                     KeyCode::Backspace => {
@@ -138,100 +102,75 @@ pub async fn run_client() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     _ => {}
                 }
-                continue;
-            }
-            match key.code {
-                KeyCode::Char(':') => {
-                    command_mode = true;
-                    command_input.clear();
-                }
-                KeyCode::Tab => {
-                    if key.modifiers.contains(KeyModifiers::SHIFT) {
-                        current_field = current_field.saturating_sub(1);
-                    } else {
-                        current_field = (current_field + 1) % fields.len();
+            } else {
+                match key.code {
+                    KeyCode::Char(':') => {
+                        command_mode = true;
+                        command_input.clear();
                     }
-                }
-                KeyCode::BackTab => current_field = current_field.saturating_sub(1),
-                KeyCode::Down => current_field = (current_field + 1) % fields.len(),
-                KeyCode::Up => current_field = current_field.saturating_sub(1),
-                KeyCode::Char(c) => {
-                    match current_field {
-                        0 => firma.push(c),
-                        1 => kz.push(c),
-                        2 => drc.push(c),
-                        3 => ulica.push(c),
-                        4 => psc.push(c),
-                        5 => mesto.push(c),
-                        6 => stat.push(c),
-                        7 => banka.push(c),
-                        8 => ucet.push(c),
-                        9 => skladm.push(c),
-                        10 => ico.push(c),
-                        11 => kontakt.push(c),
-                        12 => telefon.push(c),
-                        13 => skladu.push(c),
-                        14 => fax.push(c),
-                        _ => (),
+                    KeyCode::Tab => {
+                        if key.modifiers.contains(KeyModifiers::SHIFT) {
+                            current_field = current_field.saturating_sub(1);
+                        } else {
+                            current_field = (current_field + 1) % fields.len();
+                        }
                     }
-                }
-                KeyCode::Backspace => {
-                    match current_field {
-                        0 => firma.pop(),
-                        1 => kz.pop(),
-                        2 => drc.pop(),
-                        3 => ulica.pop(),
-                        4 => psc.pop(),
-                        5 => mesto.pop(),
-                        6 => stat.pop(),
-                        7 => banka.pop(),
-                        8 => ucet.pop(),
-                        9 => skladm.pop(),
-                        10 => ico.pop(),
-                        11 => kontakt.pop(),
-                        12 => telefon.pop(),
-                        13 => skladu.pop(),
-                        14 => fax.pop(),
-                        _ => None,
-                    };
-                }
-                KeyCode::Enter => {
-                    if current_field == fields.len() - 1 {
-                        break;
-                    } else {
-                        current_field += 1;
+                    KeyCode::BackTab => current_field = current_field.saturating_sub(1),
+                    KeyCode::Down => current_field = (current_field + 1) % fields.len(),
+                    KeyCode::Up => current_field = current_field.saturating_sub(1),
+                    KeyCode::Char(c) => {
+                        match current_field {
+                            0 => firma.push(c),
+                            1 => kz.push(c),
+                            2 => drc.push(c),
+                            3 => ulica.push(c),
+                            4 => psc.push(c),
+                            5 => mesto.push(c),
+                            6 => stat.push(c),
+                            7 => banka.push(c),
+                            8 => ucet.push(c),
+                            9 => skladm.push(c),
+                            10 => ico.push(c),
+                            11 => kontakt.push(c),
+                            12 => telefon.push(c),
+                            13 => skladu.push(c),
+                            14 => fax.push(c),
+                            _ => (),
+                        }
                     }
+                    KeyCode::Backspace => {
+                        match current_field {
+                            0 => firma.pop(),
+                            1 => kz.pop(),
+                            2 => drc.pop(),
+                            3 => ulica.pop(),
+                            4 => psc.pop(),
+                            5 => mesto.pop(),
+                            6 => stat.pop(),
+                            7 => banka.pop(),
+                            8 => ucet.pop(),
+                            9 => skladm.pop(),
+                            10 => ico.pop(),
+                            11 => kontakt.pop(),
+                            12 => telefon.pop(),
+                            13 => skladu.pop(),
+                            14 => fax.pop(),
+                            _ => None,
+                        };
+                    }
+                    KeyCode::Enter => {
+                        if current_field == fields.len() - 1 {
+                            break;
+                        } else {
+                            current_field += 1;
+                        }
+                    }
+                    _ => {}
                 }
-                _ => {}
             }
         }
     }
 
-    // Cleanup terminal
-    disable_raw_mode()?;
-    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
-
-    // Create and send request
-    let request = tonic::Request::new(AdresarRequest {
-        firma,
-        kz,
-        drc,
-        ulica,
-        psc,
-        mesto,
-        stat,
-        banka,
-        ucet,
-        skladm,
-        ico,
-        kontakt,
-        telefon,
-        skladu,
-        fax,
-    });
-
-    let response = client.create_adresar(request).await?;
-    println!("Adresar created: {:?}", response.into_inner());
-
+    app_terminal.cleanup()?;
     Ok(())
 }

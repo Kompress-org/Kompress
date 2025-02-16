@@ -13,7 +13,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     match env::args().nth(1).as_deref() {
         Some("server") => server::run_server(db_pool).await?,
-        Some("client") => client::run_client().await?,
+        // Some("client") => client::run_client().await?,
+        Some("client") => client::run_ui()?,
         _ => println!("Usage: cargo run -- [server|client]"),
     }
 
