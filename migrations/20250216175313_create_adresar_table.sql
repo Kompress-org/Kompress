@@ -1,0 +1,20 @@
+-- Add migration script here
+CREATE TABLE adresar (
+    id BIGSERIAL PRIMARY KEY,
+    firma TEXT NOT NULL,
+    kz TEXT,
+    drc TEXT,
+    ulica TEXT,
+    psc TEXT,
+    mesto TEXT,
+    stat TEXT,
+    banka TEXT,
+    ucet TEXT,
+    skladm TEXT,
+    ico TEXT,
+    kontakt TEXT,
+    telefon TEXT,
+    skladu TEXT,
+    fax TEXT,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP 
+);
