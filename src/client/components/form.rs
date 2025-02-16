@@ -6,7 +6,7 @@ use ratatui::{
     text::Line,
     Frame,
 };
-use crate::client::colors::PastelGrayTheme;
+use crate::client::colors::Theme;
 
 pub fn render_form(
     f: &mut Frame,
@@ -14,6 +14,7 @@ pub fn render_form(
     fields: &[&str],
     current_field: &usize,
     inputs: &[&String],
+    theme: &Theme,
 ) {
     let form_chunks = Layout::default()
         .direction(Direction::Vertical)
@@ -34,22 +35,23 @@ pub fn render_form(
         let input = inputs[i].clone();
         let is_active = i == *current_field;
 
+        // Add this block construction
         let block = Block::default()
             .borders(Borders::ALL)
             .border_style(Style::default().fg(if is_active {
-                PastelGrayTheme::ACCENT
+                theme.accent
             } else {
-                PastelGrayTheme::FG_LIGHT
+                theme.border
             }))
             .title(Line::from(field.to_string()))
-            .style(Style::default().bg(PastelGrayTheme::BG).fg(PastelGrayTheme::FG));
+            .style(Style::default().bg(theme.bg).fg(theme.fg));
 
         let paragraph = Paragraph::new(input.as_str())
-            .block(block)
+            .block(block)  // Now using the defined block
             .style(if is_active {
-                Style::default().fg(PastelGrayTheme::HIGHLIGHT)
+                Style::default().fg(theme.highlight)
             } else {
-                Style::default().fg(PastelGrayTheme::FG)
+                Style::default().fg(theme.fg)
             });
 
         f.render_widget(paragraph, form_blocks[i]);

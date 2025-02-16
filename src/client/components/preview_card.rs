@@ -1,31 +1,33 @@
 // src/client/components/preview_card.rs
 use ratatui::{
-    widgets::{Block, List, ListItem},
+    widgets::{Block, Borders, List, ListItem},
     layout::Rect,
     style::Style,
     text::Text,
     Frame,
 };
-use crate::client::colors::PastelGrayTheme;
+use crate::client::colors::Theme;
 
-pub fn render_preview_card(f: &mut Frame, area: Rect, fields: &[&String]) {
+pub fn render_preview_card(f: &mut Frame, area: Rect, fields: &[&String], theme: &Theme) {
     let card = Block::default()
-        .borders(ratatui::widgets::Borders::ALL)
-        .border_style(Style::default().fg(DoomColors::HL))
+        .borders(Borders::ALL)
+        .border_style(Style::default().fg(theme.border))
         .title(" Preview Card ")
-        .style(Style::default().bg(DoomColors::BG));
+        .style(Style::default().bg(theme.bg).fg(theme.fg));
 
-    let _inner_area = card.inner(area); // Prefix with underscore to indicate intentional unused
-                                        
     let items = vec![
         ListItem::new(Text::from(format!("Firma: {}", fields[0]))),
         ListItem::new(Text::from(format!("Ulica: {}", fields[1]))),
-        // ... other fields ...
+        ListItem::new(Text::from(format!("Mesto: {}", fields[2]))),
+        ListItem::new(Text::from(format!("PSC: {}", fields[3]))),
+        ListItem::new(Text::from(format!("ICO: {}", fields[4]))),
+        ListItem::new(Text::from(format!("Kontakt: {}", fields[5]))),
+        ListItem::new(Text::from(format!("Telefon: {}", fields[6]))),
     ];
 
     let list = List::new(items)
         .block(card)
-        .style(Style::default().bg(DoomColors::BG).fg(DoomColors::FG));
+        .style(Style::default().bg(theme.bg).fg(theme.fg));
 
     f.render_widget(list, area);
 }
