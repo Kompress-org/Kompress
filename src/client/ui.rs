@@ -5,9 +5,10 @@ use crate::client::components::{render_command_line, render_form, render_preview
 use crate::client::colors::Theme;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use std::env;
+use crate::proto::multieko2::AdresarRequest;
 
-pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
-    let mut app_terminal = AppTerminal::new()?;
+pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
+    let mut app_terminal = AppTerminal::new().await?;
     let mut command_mode = false;
     let mut command_input = String::new();
     let theme = Theme::dark();
@@ -98,9 +99,28 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             if command_mode {
                 match key.code {
                     KeyCode::Enter => {
-                        // Handle the command
-                        let (should_exit, message) = app_terminal.handle_command(&command_input, &mut is_saved)?;
-                        command_message = message; // Set the message to display
+                        // Create AdresarRequest from form data
+                        let form_data = AdresarRequest {
+                            firma: firma.clone(),
+                            kz: kz.clone(),
+                            drc: drc.clone(),
+                            ulica: ulica.clone(),
+                            psc: psc.clone(),
+                            mesto: mesto.clone(),
+                            stat: stat.clone(),
+                            banka: banka.clone(),
+                            ucet: ucet.clone(),
+                            skladm: skladm.clone(),
+                            ico: ico.clone(),
+                            kontakt: kontakt.clone(),
+                            telefon: telefon.clone(),
+                            skladu: skladu.clone(),
+                            fax: fax.clone(),
+                        };
+
+                        // Pass form data to handle_command
+                        let (should_exit, message) = app_terminal.handle_command(&command_input, &mut is_saved, &form_data).await?;
+                        command_message = message;
                         if should_exit {
                             return Ok(());
                         }
@@ -109,12 +129,12 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     KeyCode::Char(c) => command_input.push(c),
                     KeyCode::Backspace => {
-                        command_input.pop();
+                        command_input.pop(); // Ignore the return value
                     }
                     KeyCode::Esc => {
                         command_mode = false;
                         command_input.clear();
-                        command_message.clear(); // Clear the message when exiting command mode
+                        command_message.clear();
                     }
                     _ => {}
                 }
@@ -123,7 +143,7 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                     KeyCode::Char(':') => {
                         command_mode = true;
                         command_input.clear();
-                        command_message.clear(); // Clear the message when entering command mode
+                        command_message.clear();
                     }
                     KeyCode::Tab => {
                         if key.modifiers.contains(KeyModifiers::SHIFT) {
@@ -135,10 +155,7 @@ pub fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                     KeyCode::BackTab => current_field = current_field.saturating_sub(1),
                     KeyCode::Down => current_field = (current_field + 1) % fields.len(),
                     KeyCode::Up => current_field = current_field.saturating_sub(1),
-                    KeyCode::Enter => {
-                        // Move to the next field, wrapping around to the first field if necessary
-                        current_field = (current_field + 1) % fields.len();
-                    }
+                    KeyCode::Enter => current_field = (current_field + 1) % fields.len(),
                     KeyCode::Char(c) => {
                         match current_field {
                             0 => firma.push(c),
