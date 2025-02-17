@@ -37,11 +37,13 @@ impl Config {
                 "shift" => expected_modifiers |= KeyModifiers::SHIFT,
                 "alt" => expected_modifiers |= KeyModifiers::ALT,
                 _ => {
+                    // Handle single character keys and special cases
                     expected_key = match part.to_lowercase().as_str() {
-                        "s" => Some(KeyCode::Char('s')),
-                        "q" => Some(KeyCode::Char('q')),
-                        "w" => Some(KeyCode::Char('w')),
                         ":" => Some(KeyCode::Char(':')),
+                        part if part.len() == 1 => {
+                            let c = part.chars().next().unwrap();
+                            Some(KeyCode::Char(c))
+                        }
                         _ => None,
                     };
                 }
@@ -49,5 +51,16 @@ impl Config {
         }
 
         modifiers == expected_modifiers && Some(key) == expected_key
+    }
+
+    pub fn get_action_for_command(&self, command: &str) -> Option<&str> {
+        for (action, bindings) in &self.keybindings {
+            for binding in bindings {
+                if binding.starts_with(':') && binding.trim_start_matches(':') == command {
+                    return Some(action);
+                }
+            }
+        }
+        None
     }
 }

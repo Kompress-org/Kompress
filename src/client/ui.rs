@@ -120,16 +120,29 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                             fax: fax.clone(),
                         };
 
-                        // Pass form data to handle_command (remove &config)
+                        // Validate command format
+                        let command = command_input.trim();
+                        if command.is_empty() {
+                            command_message = "Empty command".to_string();
+                            continue;
+                        }
+
+                        // Look up the action for the command string (e.g., "w")
+                        let action = config.get_action_for_command(command)
+                            .unwrap_or("unknown");
+
+                        // Pass the resolved action to handle_command
                         let (should_exit, message) = app_terminal
-                            .handle_command(&command_input, &mut is_saved, &form_data)
+                            .handle_command(action, &mut is_saved, &form_data)
                             .await?;
+
                         command_message = message;
+                        command_mode = false;
+                        command_input.clear();
+
                         if should_exit {
                             return Ok(());
                         }
-                        command_mode = false;
-                        command_input.clear();
                     }
                     KeyCode::Char(c) => command_input.push(c),
                     KeyCode::Backspace => {

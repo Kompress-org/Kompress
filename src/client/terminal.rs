@@ -50,7 +50,7 @@ impl AppTerminal {
 
     pub async fn handle_command(
         &mut self,
-        action: &str,
+        action: &str, // This should be the resolved action (e.g., "save")
         is_saved: &mut bool,
         form_data: &AdresarRequest,
     ) -> Result<(bool, String), Box<dyn std::error::Error>> {
