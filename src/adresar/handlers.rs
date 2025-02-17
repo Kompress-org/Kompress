@@ -6,4 +6,4 @@ pub mod put_adresar;
 
 pub use post_adresar::post_adresar;
 pub use get_adresar::get_adresar;
-pub use put_adresar::update_adresar;
+pub use put_adresar::put_adresar;

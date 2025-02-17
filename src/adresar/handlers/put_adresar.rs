@@ -1,12 +1,12 @@
-// src/adresar/handlers/update_adresar.rs
+// src/adresar/handlers/put_adresar.rs
 use tonic::{Request, Response, Status};
 use sqlx::PgPool;
 use crate::adresar::models::Adresar;
-use crate::proto::multieko2::{UpdateAdresarRequest, AdresarResponse};
+use crate::proto::multieko2::{PutAdresarRequest, AdresarResponse};
 
-pub async fn update_adresar(
+pub async fn put_adresar(
     db_pool: &PgPool,
-    request: UpdateAdresarRequest,
+    request: PutAdresarRequest,
 ) -> Result<AdresarResponse, Status> {
     let adresar = sqlx::query_as!(
         Adresar,
