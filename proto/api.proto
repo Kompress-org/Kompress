@@ -9,6 +9,11 @@ service DataProcessor {
 
 service Adresar {
     rpc CreateAdresar (AdresarRequest) returns (AdresarResponse);
+    rpc GetAdresar (GetAdresarRequest) returns (AdresarResponse);
+}
+
+message GetAdresarRequest {
+    int64 id = 1; // The ID of the Adresar entry to retrieve
 }
 
 message AdresarRequest {
