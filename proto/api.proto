@@ -8,7 +8,7 @@ service DataProcessor {
 }
 
 service Adresar {
-    rpc CreateAdresar (AdresarRequest) returns (AdresarResponse);
+    rpc PostAdresar (PostAdresarRequest) returns (AdresarResponse);
     rpc GetAdresar (GetAdresarRequest) returns (AdresarResponse);
     rpc UpdateAdresar (UpdateAdresarRequest) returns (AdresarResponse);
 }
@@ -17,7 +17,7 @@ message GetAdresarRequest {
     int64 id = 1; // The ID of the Adresar entry to retrieve
 }
 
-message AdresarRequest {
+message PostAdresarRequest {
     string firma = 1;
     string kz = 2;
     string drc = 3;

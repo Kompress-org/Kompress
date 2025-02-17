@@ -2,9 +2,9 @@
 use tonic::{Request, Response, Status};
 use tonic_reflection::server::Builder as ReflectionBuilder;
 use crate::db;
-use crate::adresar::handlers::{create_adresar, get_adresar, update_adresar}; // Import the new handler
+use crate::adresar::handlers::{post_adresar, get_adresar, update_adresar}; // Import the new handler
 use crate::proto::multieko2::{
-    AdresarRequest, AdresarResponse, GetAdresarRequest, UpdateAdresarRequest,
+    PostAdresarRequest, AdresarResponse, GetAdresarRequest, UpdateAdresarRequest,
     adresar_server::{Adresar, AdresarServer},
     FILE_DESCRIPTOR_SET,
 };
@@ -15,11 +15,11 @@ pub struct AdresarService {
 
 #[tonic::async_trait]
 impl Adresar for AdresarService {
-    async fn create_adresar(
+    async fn post_adresar(
         &self,
-        request: Request<AdresarRequest>,
+        request: Request<PostAdresarRequest>,
     ) -> Result<Response<AdresarResponse>, Status> {
-        let response = create_adresar(&self.db_pool, request.into_inner()).await?;
+        let response = post_adresar(&self.db_pool, request.into_inner()).await?;
         Ok(Response::new(response))
     }
 

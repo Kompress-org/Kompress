@@ -6,7 +6,7 @@ use crate::client::colors::Theme;
 use crate::client::config::Config;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use std::env;
-use crate::proto::multieko2::AdresarRequest;
+use crate::proto::multieko2::PostAdresarRequest;
 
 pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load()?;
@@ -101,8 +101,8 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             if command_mode {
                 match key.code {
                     KeyCode::Enter => {
-                        // Create AdresarRequest from form data
-                        let form_data = AdresarRequest {
+                        // Create PostAdresarRequest from form data
+                        let form_data = PostAdresarRequest {
                             firma: firma.clone(),
                             kz: kz.clone(),
                             drc: drc.clone(),
@@ -158,7 +158,7 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             } else {
                 // Check for keybindings
                 if let Some(action) = config.get_action_for_key(key.code, key.modifiers) {
-                    let form_data = AdresarRequest {
+                    let form_data = PostAdresarRequest {
                         firma: firma.clone(),
                         kz: kz.clone(),
                         drc: drc.clone(),

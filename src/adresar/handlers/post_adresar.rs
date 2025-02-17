@@ -1,12 +1,12 @@
-// src/adresar/handlers/create_adresar.rs
+// src/adresar/handlers/post_adresar.rs
 use tonic::{Request, Response, Status};
 use sqlx::PgPool;
 use crate::adresar::models::Adresar;
-use crate::proto::multieko2::{AdresarRequest, AdresarResponse};
+use crate::proto::multieko2::{PostAdresarRequest, AdresarResponse};
 
-pub async fn create_adresar(
+pub async fn post_adresar(
     db_pool: &PgPool,
-    request: AdresarRequest,
+    request: PostAdresarRequest,
 ) -> Result<AdresarResponse, Status> {
     let adresar = sqlx::query_as!(
         Adresar,

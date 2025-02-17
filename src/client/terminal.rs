@@ -9,7 +9,7 @@ use std::io::{self, stdout};
 use tonic::transport::Channel;
 use crate::proto::multieko2::adresar_client::AdresarClient;
 use crate::client::config::Config;
-use crate::proto::multieko2::AdresarRequest;
+use crate::proto::multieko2::PostAdresarRequest;
 
 pub struct AppTerminal {
     terminal: Terminal<CrosstermBackend<io::Stdout>>,
@@ -52,13 +52,13 @@ impl AppTerminal {
         &mut self,
         action: &str, // This should be the resolved action (e.g., "save")
         is_saved: &mut bool,
-        form_data: &AdresarRequest,
+        form_data: &PostAdresarRequest,
     ) -> Result<(bool, String), Box<dyn std::error::Error>> {
         match action {
             "save" => {
                 // Send data to the server
                 let request = tonic::Request::new(form_data.clone());
-                let response = self.grpc_client.create_adresar(request).await?;
+                let response = self.grpc_client.post_adresar(request).await?;
 
                 *is_saved = true;
                 Ok((false, format!("State saved. Response: {:?}", response)))
