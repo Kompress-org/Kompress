@@ -11,10 +11,15 @@ service Adresar {
     rpc PostAdresar (PostAdresarRequest) returns (AdresarResponse);
     rpc GetAdresar (GetAdresarRequest) returns (AdresarResponse);
     rpc PutAdresar (PutAdresarRequest) returns (AdresarResponse);
+    rpc DeleteAdresar (DeleteAdresarRequest) returns (DeleteAdresarResponse);
 }
 
 message GetAdresarRequest {
     int64 id = 1; // The ID of the Adresar entry to retrieve
+}
+
+message DeleteAdresarRequest {
+    int64 id = 1; // The ID of the Adresar entry to delete
 }
 
 message PostAdresarRequest {
@@ -79,4 +84,8 @@ message DataRequest {
 
 message DataResponse {
   string processed_data = 1;
+}
+
+message DeleteAdresarResponse {
+    bool success = 1; // Indicates whether the deletion was successful
 }
