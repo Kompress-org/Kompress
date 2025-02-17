@@ -1,0 +1,6 @@
+# config.toml
+[keybindings]
+save = [":w", "ctrl+s"]
+quit = [":q", "ctrl+q"]
+force_quit = [":q!", "ctrl+shift+q"]
+save_and_quit = [":wq", "ctrl+shift+s"]

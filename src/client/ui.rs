@@ -3,11 +3,13 @@ use crossterm::event::{Event, KeyCode, KeyModifiers};
 use crate::client::terminal::AppTerminal;
 use crate::client::components::{render_command_line, render_form, render_preview_card, render_status_line};
 use crate::client::colors::Theme;
+use crate::client::config::Config;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use std::env;
 use crate::proto::multieko2::AdresarRequest;
 
 pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
+    let config = Config::load()?;
     let mut app_terminal = AppTerminal::new().await?;
     let mut command_mode = false;
     let mut command_input = String::new();
@@ -118,8 +120,10 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                             fax: fax.clone(),
                         };
 
-                        // Pass form data to handle_command
-                        let (should_exit, message) = app_terminal.handle_command(&command_input, &mut is_saved, &form_data).await?;
+                        // Pass form data to handle_command (remove &config)
+                        let (should_exit, message) = app_terminal
+                            .handle_command(&command_input, &mut is_saved, &form_data)
+                            .await?;
                         command_message = message;
                         if should_exit {
                             return Ok(());
@@ -139,64 +143,94 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                     _ => {}
                 }
             } else {
-                match key.code {
-                    KeyCode::Char(':') => {
-                        command_mode = true;
-                        command_input.clear();
-                        command_message.clear();
+                // Check for keybindings
+                if let Some(action) = config.get_action_for_key(key.code, key.modifiers) {
+                    let form_data = AdresarRequest {
+                        firma: firma.clone(),
+                        kz: kz.clone(),
+                        drc: drc.clone(),
+                        ulica: ulica.clone(),
+                        psc: psc.clone(),
+                        mesto: mesto.clone(),
+                        stat: stat.clone(),
+                        banka: banka.clone(),
+                        ucet: ucet.clone(),
+                        skladm: skladm.clone(),
+                        ico: ico.clone(),
+                        kontakt: kontakt.clone(),
+                        telefon: telefon.clone(),
+                        skladu: skladu.clone(),
+                        fax: fax.clone(),
+                    };
+
+                    // Pass form data to handle_command (remove &config)
+                    let (should_exit, message) = app_terminal
+                        .handle_command(action, &mut is_saved, &form_data)
+                        .await?;
+                    command_message = message;
+                    if should_exit {
+                        return Ok(());
                     }
-                    KeyCode::Tab => {
-                        if key.modifiers.contains(KeyModifiers::SHIFT) {
-                            current_field = current_field.saturating_sub(1);
-                        } else {
-                            current_field = (current_field + 1) % fields.len();
+                } else {
+                    match key.code {
+                        KeyCode::Char(':') => {
+                            command_mode = true;
+                            command_input.clear();
+                            command_message.clear();
                         }
-                    }
-                    KeyCode::BackTab => current_field = current_field.saturating_sub(1),
-                    KeyCode::Down => current_field = (current_field + 1) % fields.len(),
-                    KeyCode::Up => current_field = current_field.saturating_sub(1),
-                    KeyCode::Enter => current_field = (current_field + 1) % fields.len(),
-                    KeyCode::Char(c) => {
-                        match current_field {
-                            0 => firma.push(c),
-                            1 => kz.push(c),
-                            2 => drc.push(c),
-                            3 => ulica.push(c),
-                            4 => psc.push(c),
-                            5 => mesto.push(c),
-                            6 => stat.push(c),
-                            7 => banka.push(c),
-                            8 => ucet.push(c),
-                            9 => skladm.push(c),
-                            10 => ico.push(c),
-                            11 => kontakt.push(c),
-                            12 => telefon.push(c),
-                            13 => skladu.push(c),
-                            14 => fax.push(c),
-                            _ => (),
+                        KeyCode::Tab => {
+                            if key.modifiers.contains(KeyModifiers::SHIFT) {
+                                current_field = current_field.saturating_sub(1);
+                            } else {
+                                current_field = (current_field + 1) % fields.len();
+                            }
                         }
+                        KeyCode::BackTab => current_field = current_field.saturating_sub(1),
+                        KeyCode::Down => current_field = (current_field + 1) % fields.len(),
+                        KeyCode::Up => current_field = current_field.saturating_sub(1),
+                        KeyCode::Enter => current_field = (current_field + 1) % fields.len(),
+                        KeyCode::Char(c) => {
+                            match current_field {
+                                0 => firma.push(c),
+                                1 => kz.push(c),
+                                2 => drc.push(c),
+                                3 => ulica.push(c),
+                                4 => psc.push(c),
+                                5 => mesto.push(c),
+                                6 => stat.push(c),
+                                7 => banka.push(c),
+                                8 => ucet.push(c),
+                                9 => skladm.push(c),
+                                10 => ico.push(c),
+                                11 => kontakt.push(c),
+                                12 => telefon.push(c),
+                                13 => skladu.push(c),
+                                14 => fax.push(c),
+                                _ => (),
+                            }
+                        }
+                        KeyCode::Backspace => {
+                            match current_field {
+                                0 => firma.pop(),
+                                1 => kz.pop(),
+                                2 => drc.pop(),
+                                3 => ulica.pop(),
+                                4 => psc.pop(),
+                                5 => mesto.pop(),
+                                6 => stat.pop(),
+                                7 => banka.pop(),
+                                8 => ucet.pop(),
+                                9 => skladm.pop(),
+                                10 => ico.pop(),
+                                11 => kontakt.pop(),
+                                12 => telefon.pop(),
+                                13 => skladu.pop(),
+                                14 => fax.pop(),
+                                _ => None,
+                            };
+                        }
+                        _ => {}
                     }
-                    KeyCode::Backspace => {
-                        match current_field {
-                            0 => firma.pop(),
-                            1 => kz.pop(),
-                            2 => drc.pop(),
-                            3 => ulica.pop(),
-                            4 => psc.pop(),
-                            5 => mesto.pop(),
-                            6 => stat.pop(),
-                            7 => banka.pop(),
-                            8 => ucet.pop(),
-                            9 => skladm.pop(),
-                            10 => ico.pop(),
-                            11 => kontakt.pop(),
-                            12 => telefon.pop(),
-                            13 => skladu.pop(),
-                            14 => fax.pop(),
-                            _ => None,
-                        };
-                    }
-                    _ => {}
                 }
             }
         }
