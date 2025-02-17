@@ -15,6 +15,7 @@ pub fn render_form(
     current_field: &usize,
     inputs: &[&String],
     theme: &Theme,
+    is_edit_mode: bool,
 ) {
     // Create Adresar card
     let adresar_card = Block::default()
@@ -40,7 +41,11 @@ pub fn render_form(
     // Create compact input container
     let input_container = Block::default()
         .borders(Borders::ALL)
-        .border_style(Style::default().fg(theme.accent))
+        .border_style(if is_edit_mode {
+            Style::default().fg(theme.accent)
+        } else {
+            Style::default().fg(theme.secondary)
+        })
         .style(Style::default().bg(theme.bg));
 
     // Place the input container at the top
@@ -89,7 +94,7 @@ pub fn render_form(
         f.render_widget(input_display, input_rows[i]);
 
         // Position cursor at the correct position in the active field
-        if is_active {
+        if is_active && is_edit_mode { // Move cursor logic inside the loop
             let cursor_x = input_rows[i].x + input.len() as u16;
             let cursor_y = input_rows[i].y;
             f.set_cursor(cursor_x, cursor_y);
