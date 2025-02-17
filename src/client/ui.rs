@@ -247,6 +247,15 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                                     current_field = (current_field + 1) % fields.len();
                                 }
                             }
+                            KeyCode::Esc => {
+                                // Explicitly handle Esc even if not in command mode
+                                if config.is_exit_edit_mode(key.code, key.modifiers) {
+                                    is_edit_mode = false;
+                                    edit_mode_cooldown = true;
+                                    command_message = "Read-only mode".to_string();
+                                    continue;
+                                }
+                            }
                             KeyCode::BackTab => current_field = current_field.saturating_sub(1),
                             KeyCode::Down => current_field = (current_field + 1) % fields.len(),
                             KeyCode::Up => current_field = current_field.saturating_sub(1),

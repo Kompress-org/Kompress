@@ -17,6 +17,10 @@ impl Config {
 
     pub fn get_action_for_key(&self, key: KeyCode, modifiers: KeyModifiers) -> Option<&str> {
         for (action, bindings) in &self.keybindings {
+            // Skip mode toggle actions
+            if action == "enter_edit_mode" || action == "exit_edit_mode" {
+                continue;
+            }
             for binding in bindings {
                 if Self::matches_keybinding(binding, key, modifiers) {
                     return Some(action);
@@ -36,17 +40,13 @@ impl Config {
                 "ctrl" => expected_modifiers |= KeyModifiers::CONTROL,
                 "shift" => expected_modifiers |= KeyModifiers::SHIFT,
                 "alt" => expected_modifiers |= KeyModifiers::ALT,
-                _ => {
-                    // Handle single character keys and special cases
-                    expected_key = match part.to_lowercase().as_str() {
-                        ":" => Some(KeyCode::Char(':')),
-                        part if part.len() == 1 => {
-                            let c = part.chars().next().unwrap();
-                            Some(KeyCode::Char(c))
-                        }
-                        _ => None,
-                    };
+                "esc" => expected_key = Some(KeyCode::Esc),
+                ":" => expected_key = Some(KeyCode::Char(':')),
+                part if part.len() == 1 => {
+                    let c = part.chars().next().unwrap();
+                    expected_key = Some(KeyCode::Char(c));
                 }
+                _ => (),
             }
         }
 
