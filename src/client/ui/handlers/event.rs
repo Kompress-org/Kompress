@@ -1,0 +1,239 @@
+// src/client/ui/handlers/event.rs
+
+use crossterm::event::{Event, KeyCode, KeyModifiers};
+use crate::client::terminal::AppTerminal;
+use crate::client::config::Config;
+use crate::proto::multieko2::PostAdresarRequest;
+
+pub struct EventHandler {
+    pub command_mode: bool,
+    pub command_input: String,
+    pub command_message: String,
+    pub is_edit_mode: bool,
+    pub edit_mode_cooldown: bool,
+}
+
+impl EventHandler {
+    pub fn new() -> Self {
+        EventHandler {
+            command_mode: false,
+            command_input: String::new(),
+            command_message: String::new(),
+            is_edit_mode: false,
+            edit_mode_cooldown: false,
+        }
+    }
+
+    pub async fn handle_event(
+        &mut self,
+        event: Event,
+        config: &Config,
+        app_terminal: &mut AppTerminal,
+        form_state: &mut FormState,
+        is_saved: &mut bool,
+        total_count: usize,
+        current_position: &mut usize,
+    ) -> Result<(bool, String), Box<dyn std::error::Error>> {
+        if let Event::Key(key) = event {
+            if !self.is_edit_mode && config.is_enter_edit_mode(key.code, key.modifiers) {
+                self.is_edit_mode = true;
+                self.edit_mode_cooldown = true;
+                self.command_message = "Edit mode".to_string();
+                return Ok((false, self.command_message.clone()));
+            } else if self.is_edit_mode && config.is_exit_edit_mode(key.code, key.modifiers) {
+                self.is_edit_mode = false;
+                self.edit_mode_cooldown = true;
+                self.command_message = "Read-only mode".to_string();
+                return Ok((false, self.command_message.clone()));
+            }
+
+            if !self.is_edit_mode {
+                // Read-only mode handling
+                match key.code {
+                    KeyCode::Char(':') => {
+                        self.command_mode = true;
+                        self.command_input.clear();
+                        self.command_message.clear();
+                    }
+                    KeyCode::Esc => {
+                        self.command_mode = false;
+                        self.command_input.clear();
+                        self.command_message.clear();
+                    }
+                    KeyCode::Tab | KeyCode::BackTab | KeyCode::Down | KeyCode::Up => {
+                        if key.modifiers.contains(KeyModifiers::SHIFT) {
+                            form_state.current_field = form_state.current_field.saturating_sub(1);
+                        } else {
+                            form_state.current_field = (form_state.current_field + 1) % form_state.fields.len();
+                        }
+                    }
+                    _ => {
+                        if !self.edit_mode_cooldown {
+                            let default_key = "i".to_string();
+                            let edit_key = config.keybindings.get("enter_edit_mode")
+                                .and_then(|keys| keys.first())
+                                .unwrap_or(&default_key);
+                            self.command_message = format!("Read-only mode - press {} to edit", edit_key);
+                        }
+                    }
+                }
+            } else {
+                // Existing edit mode handling
+                if self.command_mode {
+                    match key.code {
+                        KeyCode::Enter => {
+                            let form_data = PostAdresarRequest {
+                                firma: form_state.firma.clone(),
+                                kz: form_state.kz.clone(),
+                                drc: form_state.drc.clone(),
+                                ulica: form_state.ulica.clone(),
+                                psc: form_state.psc.clone(),
+                                mesto: form_state.mesto.clone(),
+                                stat: form_state.stat.clone(),
+                                banka: form_state.banka.clone(),
+                                ucet: form_state.ucet.clone(),
+                                skladm: form_state.skladm.clone(),
+                                ico: form_state.ico.clone(),
+                                kontakt: form_state.kontakt.clone(),
+                                telefon: form_state.telefon.clone(),
+                                skladu: form_state.skladu.clone(),
+                                fax: form_state.fax.clone(),
+                            };
+
+                            let command = self.command_input.trim();
+                            if command.is_empty() {
+                                self.command_message = "Empty command".to_string();
+                                return Ok((false, self.command_message.clone()));
+                            }
+
+                            let action = config.get_action_for_command(command)
+                                .unwrap_or("unknown");
+
+                            let (should_exit, message) = app_terminal
+                                .handle_command(action, is_saved, &form_data)
+                                .await?;
+
+                            self.command_message = message;
+                            self.command_mode = false;
+                            self.command_input.clear();
+
+                            if action == "save" && *is_saved {
+                                *current_position = total_count + 1;
+                            }
+
+                            return Ok((should_exit, self.command_message.clone()));
+                        }
+                        KeyCode::Char(c) => self.command_input.push(c),
+                        KeyCode::Backspace => {
+                            self.command_input.pop();
+                        }
+                        KeyCode::Esc => {
+                            self.command_mode = false;
+                            self.command_input.clear();
+                            self.command_message.clear();
+                        }
+                        _ => {}
+                    }
+                } else {
+                    // Check for keybindings
+                    if let Some(action) = config.get_action_for_key(key.code, key.modifiers) {
+                        let form_data = PostAdresarRequest {
+                            firma: form_state.firma.clone(),
+                            kz: form_state.kz.clone(),
+                            drc: form_state.drc.clone(),
+                            ulica: form_state.ulica.clone(),
+                            psc: form_state.psc.clone(),
+                            mesto: form_state.mesto.clone(),
+                            stat: form_state.stat.clone(),
+                            banka: form_state.banka.clone(),
+                            ucet: form_state.ucet.clone(),
+                            skladm: form_state.skladm.clone(),
+                            ico: form_state.ico.clone(),
+                            kontakt: form_state.kontakt.clone(),
+                            telefon: form_state.telefon.clone(),
+                            skladu: form_state.skladu.clone(),
+                            fax: form_state.fax.clone(),
+                        };
+
+                        let (should_exit, message) = app_terminal
+                            .handle_command(action, is_saved, &form_data)
+                            .await?;
+                        self.command_message = message;
+                        return Ok((should_exit, self.command_message.clone()));
+                    } else {
+                        match key.code {
+                            KeyCode::Char(':') => {
+                                self.command_mode = true;
+                                self.command_input.clear();
+                                self.command_message.clear();
+                            }
+                            KeyCode::Tab => {
+                                if key.modifiers.contains(KeyModifiers::SHIFT) {
+                                    form_state.current_field = form_state.current_field.saturating_sub(1);
+                                } else {
+                                    form_state.current_field = (form_state.current_field + 1) % form_state.fields.len();
+                                }
+                            }
+                            KeyCode::Esc => {
+                                if config.is_exit_edit_mode(key.code, key.modifiers) {
+                                    self.is_edit_mode = false;
+                                    self.edit_mode_cooldown = true;
+                                    self.command_message = "Read-only mode".to_string();
+                                    return Ok((false, self.command_message.clone()));
+                                }
+                            }
+                            KeyCode::BackTab => form_state.current_field = form_state.current_field.saturating_sub(1),
+                            KeyCode::Down => form_state.current_field = (form_state.current_field + 1) % form_state.fields.len(),
+                            KeyCode::Up => form_state.current_field = form_state.current_field.saturating_sub(1),
+                            KeyCode::Enter => form_state.current_field = (form_state.current_field + 1) % form_state.fields.len(),
+                            KeyCode::Char(c) => {
+                                match form_state.current_field {
+                                    0 => form_state.firma.push(c),
+                                    1 => form_state.kz.push(c),
+                                    2 => form_state.drc.push(c),
+                                    3 => form_state.ulica.push(c),
+                                    4 => form_state.psc.push(c),
+                                    5 => form_state.mesto.push(c),
+                                    6 => form_state.stat.push(c),
+                                    7 => form_state.banka.push(c),
+                                    8 => form_state.ucet.push(c),
+                                    9 => form_state.skladm.push(c),
+                                    10 => form_state.ico.push(c),
+                                    11 => form_state.kontakt.push(c),
+                                    12 => form_state.telefon.push(c),
+                                    13 => form_state.skladu.push(c),
+                                    14 => form_state.fax.push(c),
+                                    _ => (),
+                                }
+                            }
+                            KeyCode::Backspace => {
+                                match form_state.current_field {
+                                    0 => form_state.firma.pop(),
+                                    1 => form_state.kz.pop(),
+                                    2 => form_state.drc.pop(),
+                                    3 => form_state.ulica.pop(),
+                                    4 => form_state.psc.pop(),
+                                    5 => form_state.mesto.pop(),
+                                    6 => form_state.stat.pop(),
+                                    7 => form_state.banka.pop(),
+                                    8 => form_state.ucet.pop(),
+                                    9 => form_state.skladm.pop(),
+                                    10 => form_state.ico.pop(),
+                                    11 => form_state.kontakt.pop(),
+                                    12 => form_state.telefon.pop(),
+                                    13 => form_state.skladu.pop(),
+                                    14 => form_state.fax.pop(),
+                                    _ => None,
+                                };
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+
+        self.edit_mode_cooldown = false;
+        Ok((false, self.command_message.clone()))
+    }
+}
