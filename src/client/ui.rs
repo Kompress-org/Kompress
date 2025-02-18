@@ -1,4 +1,5 @@
 // src/client/ui.rs
+
 use crossterm::event::{Event, KeyCode, KeyModifiers};
 use crate::client::terminal::AppTerminal;
 use crate::client::components::{render_command_line, render_form, render_preview_card, render_status_line};
@@ -7,7 +8,6 @@ use crate::client::config::Config;
 use ratatui::layout::{Constraint, Direction, Layout};
 use std::env;
 use crate::proto::multieko2::PostAdresarRequest;
-
 
 pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load()?;
@@ -55,12 +55,13 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     // Fetch the total count of Adresar entries
     let total_count = app_terminal.get_adresar_count().await?;
 
-    // Fetch the current Adresar entry by position (e.g., position 1)
-    let current_position = 1; // You can change this dynamically based on user input
-    let current_adresar = app_terminal.get_adresar_by_position(current_position).await?;
-    let current_id = current_adresar.id as u64;
+    // Track the current position in the database sequence
+    let mut current_position = total_count + 1; // Start at the next position for new entries
 
     loop {
+        // Fetch fresh total count on each iteration
+        let total_count = app_terminal.get_adresar_count().await?;
+
         app_terminal.draw(|f| {
             let root = Layout::default()
                 .direction(Direction::Vertical)
@@ -90,7 +91,7 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                 &theme,
                 is_edit_mode,
                 total_count, // Pass total count
-                current_id,   // Pass current ID
+                current_position, // Pass current position
             );
 
             // Right panel - Preview Card
@@ -110,7 +111,7 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             render_command_line(f, root[2], &command_input, command_mode, &theme, &command_message);
         })?;
 
-        // Event handling (unchanged)
+        // Event handling
         if let Event::Key(key) = app_terminal.read_event()? {
             // Handle enter/edit mode keys
             if !is_edit_mode && config.is_enter_edit_mode(key.code, key.modifiers) {
@@ -200,6 +201,11 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                             command_message = message;
                             command_mode = false;
                             command_input.clear();
+
+                            // Update current position after saving
+                            if action == "save" && is_saved {
+                                current_position = total_count + 1;
+                            }
 
                             if should_exit {
                                 return Ok(());

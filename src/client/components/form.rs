@@ -1,4 +1,5 @@
 // src/client/components/form.rs
+
 use ratatui::{
     widgets::{Paragraph, Block, Borders},
     layout::{Layout, Constraint, Direction, Rect, Margin, Alignment},
@@ -17,7 +18,7 @@ pub fn render_form(
     theme: &Theme,
     is_edit_mode: bool,
     total_count: u64, // Add total count
-    current_id: u64,  // Add current ID
+    current_position: u64,  // Add current position
 ) {
     // Create Adresar card
     let adresar_card = Block::default()
@@ -38,17 +39,17 @@ pub fn render_form(
     let main_layout = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
-            Constraint::Length(1), // For count and ID
+            Constraint::Length(1), // For count and position
             Constraint::Min(1),    // For form fields
         ])
         .split(inner_area);
 
-    // Render the count and ID at the very top
-    let count_id_text = format!("Total: {} | Current: {}", total_count, current_id);
-    let count_id_paragraph = Paragraph::new(count_id_text)
+    // Render the count and position at the very top
+    let count_position_text = format!("Total: {} | Current Position: {}", total_count, current_position);
+    let count_position_paragraph = Paragraph::new(count_position_text)
         .style(Style::default().fg(theme.fg))
         .alignment(Alignment::Left);
-    f.render_widget(count_id_paragraph, main_layout[0]);
+    f.render_widget(count_position_paragraph, main_layout[0]);
 
     // Split the remaining space into label and input columns
     let columns = Layout::default()
