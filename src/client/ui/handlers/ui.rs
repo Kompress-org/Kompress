@@ -2,7 +2,7 @@
 
 use crossterm::event::{Event, KeyCode, KeyModifiers};
 use crate::client::terminal::AppTerminal;
-use crate::client::components::{render_command_line, render_form, render_preview_card, render_status_line};
+use crate::client::components1::{render_command_line, render_form, render_preview_card, render_status_line};
 use crate::client::colors::Theme;
 use crate::client::config::Config;
 use ratatui::layout::{Constraint, Direction, Layout};

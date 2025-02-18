@@ -1,9 +1,9 @@
 // src/client/mod.rs
 mod ui;
 mod colors;
-mod components;
+mod components1;
 mod terminal;
 mod config;
 
-pub use ui::run_ui;
 pub use config::Config;
+pub use ui::run_ui;
