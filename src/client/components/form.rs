@@ -16,6 +16,8 @@ pub fn render_form(
     inputs: &[&String],
     theme: &Theme,
     is_edit_mode: bool,
+    total_count: u64, // Add total count
+    current_id: u64,  // Add current ID
 ) {
     // Create Adresar card
     let adresar_card = Block::default()
@@ -60,10 +62,29 @@ pub fn render_form(
 
     // Input area inside borders
     let input_area = input_container.inner(input_container_area);
+
+    // Add a new layout for the count and ID display
+    let count_id_layout = Layout::default()
+        .direction(Direction::Vertical)
+        .constraints([
+            Constraint::Length(1), // For count and ID
+            Constraint::Min(1),     // For the rest of the form
+        ])
+        .split(input_area);
+
+    // Render the count and ID
+    let count_id_text = format!("Total: {} | Current ID: {}", total_count, current_id);
+    let count_id_paragraph = Paragraph::new(count_id_text)
+        .style(Style::default().fg(theme.fg))
+        .alignment(Alignment::Left);
+
+    f.render_widget(count_id_paragraph, count_id_layout[0]);
+
+    // Split the remaining area for the form inputs
     let input_rows = Layout::default()
         .direction(Direction::Vertical)
         .constraints(vec![Constraint::Length(1); fields.len()])
-        .split(input_area);
+        .split(count_id_layout[1]);
 
     // Render labels close to the border
     for (i, field) in fields.iter().enumerate() {

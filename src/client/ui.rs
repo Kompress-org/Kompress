@@ -8,6 +8,7 @@ use ratatui::layout::{Constraint, Direction, Layout};
 use std::env;
 use crate::proto::multieko2::PostAdresarRequest;
 
+
 pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load()?;
     let mut app_terminal = AppTerminal::new().await?;
@@ -51,6 +52,14 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     let mut is_edit_mode = false;
     let mut edit_mode_cooldown = false;
 
+    // Fetch the total count of Adresar entries
+    let total_count = app_terminal.get_adresar_count().await?;
+
+    // Fetch the current Adresar entry by position (e.g., position 1)
+    let current_position = 1; // You can change this dynamically based on user input
+    let current_adresar = app_terminal.get_adresar_by_position(current_position).await?;
+    let current_id = current_adresar.id as u64;
+
     loop {
         app_terminal.draw(|f| {
             let root = Layout::default()
@@ -80,6 +89,8 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                 ],
                 &theme,
                 is_edit_mode,
+                total_count, // Pass total count
+                current_id,   // Pass current ID
             );
 
             // Right panel - Preview Card
@@ -99,7 +110,7 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             render_command_line(f, root[2], &command_input, command_mode, &theme, &command_message);
         })?;
 
-        // Event handling
+        // Event handling (unchanged)
         if let Event::Key(key) = app_terminal.read_event()? {
             // Handle enter/edit mode keys
             if !is_edit_mode && config.is_enter_edit_mode(key.code, key.modifiers) {
