@@ -4,6 +4,7 @@ use crossterm::event::{Event, KeyCode, KeyModifiers};
 use crate::client::terminal::AppTerminal;
 use crate::client::config::Config;
 use crate::proto::multieko2::PostAdresarRequest;
+use super::form::FormState;
 
 pub struct EventHandler {
     pub command_mode: bool,

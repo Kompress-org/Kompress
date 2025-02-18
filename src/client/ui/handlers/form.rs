@@ -51,7 +51,15 @@ impl FormState {
         }
     }
 
-    pub fn render(&mut self, f: &mut Frame, area: Rect, theme: &Theme, is_edit_mode: bool, total_count: usize, current_position: usize) {
+    pub fn render(
+        &mut self,
+        f: &mut Frame,
+        area: Rect,
+        theme: &Theme,
+        is_edit_mode: bool,
+        total_count: u64,
+        current_position: u64,
+    ) {
         render_form(
             f,
             area,

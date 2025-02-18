@@ -4,6 +4,7 @@ use crate::client::components1::{render_command_line, render_form, render_previe
 use crate::client::colors::Theme;
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
 use ratatui::Frame;
+use super::form::FormState;
 
 pub fn render_ui(
     f: &mut Frame,
