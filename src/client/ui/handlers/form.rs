@@ -57,8 +57,8 @@ impl FormState {
         area: Rect,
         theme: &Theme,
         is_edit_mode: bool,
-        total_count: u64,
-        current_position: u64,
+        total_count: usize,
+        current_position: usize,
     ) {
         render_form(
             f,
@@ -71,8 +71,8 @@ impl FormState {
             ],
             &theme,
             is_edit_mode,
-            total_count,
-            current_position,
+            total_count as u64,  // Convert to u64 here
+            current_position as u64,  // Convert to u64 here
         );
     }
 }

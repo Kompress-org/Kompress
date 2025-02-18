@@ -5,8 +5,8 @@ use std::env;
 pub struct AppState {
     pub is_saved: bool,
     pub current_dir: String,
-    pub total_count: u64,
-    pub current_position: u64,
+    pub total_count: usize,
+    pub current_position: usize,
 }
 
 impl AppState {
@@ -22,11 +22,11 @@ impl AppState {
         })
     }
 
-    pub fn update_total_count(&mut self, total_count: u64) {
+    pub fn update_total_count(&mut self, total_count: usize) {
         self.total_count = total_count;
     }
 
-    pub fn update_current_position(&mut self, current_position: u64) {
+    pub fn update_current_position(&mut self, current_position: usize) {
         self.current_position = current_position;
     }
 }

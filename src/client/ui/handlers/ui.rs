@@ -5,8 +5,12 @@ use crate::client::terminal::AppTerminal;
 use crate::client::colors::Theme;
 use crate::client::config::Config;
 use ratatui::layout::Rect;
-use super::{FormState, EventHandler, AppState};
-use super::render::render_ui;
+use crate::client::ui::handlers::{
+    event::EventHandler,
+    form::FormState,
+    state::AppState,
+    render::render_ui
+};
 
 pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load()?;
@@ -19,13 +23,12 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
 
     // Fetch the total count of Adresar entries
     let total_count = app_terminal.get_adresar_count().await?;
-    app_state.update_total_count(total_count.try_into().unwrap());
-    app_state.update_current_position((total_count + 1).try_into().unwrap());
+    app_state.update_total_count(total_count as usize);
+    app_state.update_current_position((total_count + 1) as usize);
 
     loop {
-        // Fetch fresh total count on each iteration
         let total_count = app_terminal.get_adresar_count().await?;
-        app_state.update_total_count(total_count.try_into().unwrap());
+        app_state.update_total_count(total_count as usize);
 
         app_terminal.draw(|f| {
             render_ui(
