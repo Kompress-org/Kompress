@@ -1,5 +1,4 @@
 // src/client/ui/handlers/event.rs
-
 use crossterm::event::{Event, KeyCode, KeyModifiers};
 use crate::client::terminal::AppTerminal;
 use crate::client::config::Config;
@@ -42,6 +41,11 @@ impl EventHandler {
                 self.command_message = "Edit mode".to_string();
                 return Ok((false, self.command_message.clone()));
             } else if self.is_edit_mode && config.is_exit_edit_mode(key.code, key.modifiers) {
+                // Prevent exiting edit mode if there are unsaved changes
+                if form_state.has_unsaved_changes {
+                    self.command_message = "Unsaved changes! Use :w to save or :q! to discard".to_string();
+                    return Ok((false, self.command_message.clone()));
+                }
                 self.is_edit_mode = false;
                 self.edit_mode_cooldown = true;
                 self.command_message = "Read-only mode".to_string();
@@ -120,6 +124,7 @@ impl EventHandler {
 
                             if action == "save" && *is_saved {
                                 *current_position = total_count + 1;
+                                form_state.has_unsaved_changes = false; // Reset unsaved changes flag
                             }
 
                             return Ok((should_exit, self.command_message.clone()));
@@ -177,6 +182,10 @@ impl EventHandler {
                             }
                             KeyCode::Esc => {
                                 if config.is_exit_edit_mode(key.code, key.modifiers) {
+                                    if form_state.has_unsaved_changes {
+                                        self.command_message = "Unsaved changes! Use :w to save or :q! to discard".to_string();
+                                        return Ok((false, self.command_message.clone()));
+                                    }
                                     self.is_edit_mode = false;
                                     self.edit_mode_cooldown = true;
                                     self.command_message = "Read-only mode".to_string();
@@ -206,6 +215,7 @@ impl EventHandler {
                                     14 => form_state.fax.push(c),
                                     _ => (),
                                 }
+                                form_state.has_unsaved_changes = true; // Mark as unsaved
                             }
                             KeyCode::Backspace => {
                                 match form_state.current_field {
@@ -226,6 +236,7 @@ impl EventHandler {
                                     14 => form_state.fax.pop(),
                                     _ => None,
                                 };
+                                form_state.has_unsaved_changes = true; // Mark as unsaved
                             }
                             _ => {}
                         }

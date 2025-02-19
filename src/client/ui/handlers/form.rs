@@ -21,6 +21,7 @@ pub struct FormState {
     pub telefon: String,
     pub skladu: String,
     pub fax: String,
+
     pub current_field: usize,
     pub fields: Vec<&'static str>,
     pub has_unsaved_changes: bool,
@@ -54,7 +55,7 @@ impl FormState {
     }
 
     pub fn render(
-        &mut self,
+        &self,
         f: &mut Frame,
         area: Rect,
         theme: &Theme,
@@ -65,8 +66,9 @@ impl FormState {
         render_form(
             f,
             area,
+            self,
             &self.fields,
-            &mut self.current_field,
+            &self.current_field,
             &[
                 &self.firma, &self.kz, &self.drc, &self.ulica, &self.psc, &self.mesto, &self.stat, &self.banka,
                 &self.ucet, &self.skladm, &self.ico, &self.kontakt, &self.telefon, &self.skladu, &self.fax,

@@ -8,10 +8,12 @@ use ratatui::{
     Frame,
 };
 use crate::client::colors::Theme;
+use crate::client::ui::form::FormState;
 
 pub fn render_form(
     f: &mut Frame,
     area: Rect,
+    form_state: &FormState,
     fields: &[&str],
     current_field: &usize,
     inputs: &[&String],
