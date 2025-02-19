@@ -53,32 +53,101 @@ impl EventHandler {
             }
 
             if !self.is_edit_mode {
-                // Read-only mode handling
-                match key.code {
-                    KeyCode::Char(':') => {
-                        self.command_mode = true;
-                        self.command_input.clear();
-                        self.command_message.clear();
-                    }
-                    KeyCode::Esc => {
-                        self.command_mode = false;
-                        self.command_input.clear();
-                        self.command_message.clear();
-                    }
-                    KeyCode::Tab | KeyCode::BackTab | KeyCode::Down | KeyCode::Up => {
-                        if key.modifiers.contains(KeyModifiers::SHIFT) {
-                            form_state.current_field = form_state.current_field.saturating_sub(1);
-                        } else {
-                            form_state.current_field = (form_state.current_field + 1) % form_state.fields.len();
+                // Check if key is for navigation
+                if key.code == KeyCode::Left {
+                    let new_position = current_position.saturating_sub(1);
+                    if new_position >= 1 {
+                        *current_position = new_position;
+                        match app_terminal.get_adresar_by_position(*current_position).await {
+                            Ok(response) => {
+                                // Update all form fields from the response
+                                form_state.firma = response.firma;
+                                form_state.kz = response.kz;
+                                form_state.drc = response.drc;
+                                form_state.ulica = response.ulica;
+                                form_state.psc = response.psc;
+                                form_state.mesto = response.mesto;
+                                form_state.stat = response.stat;
+                                form_state.banka = response.banka;
+                                form_state.ucet = response.ucet;
+                                form_state.skladm = response.skladm;
+                                form_state.ico = response.ico;
+                                form_state.kontakt = response.kontakt;
+                                form_state.telefon = response.telefon;
+                                form_state.skladu = response.skladu;
+                                form_state.fax = response.fax;
+
+                                // Reset form state
+                                form_state.current_field = 0;
+                                form_state.has_unsaved_changes = false;
+                                self.command_message = format!("Loaded entry {}", *current_position);
+                            }
+                            Err(e) => {
+                                self.command_message = format!("Error loading entry: {}", e);
+                            }
                         }
+                        return Ok((false, self.command_message.clone()));
                     }
-                    _ => {
-                        if !self.edit_mode_cooldown {
-                            let default_key = "i".to_string();
-                            let edit_key = config.keybindings.get("enter_edit_mode")
-                                .and_then(|keys| keys.first())
-                                .unwrap_or(&default_key);
-                            self.command_message = format!("Read-only mode - press {} to edit", edit_key);
+                } else if key.code == KeyCode::Right {
+                    if *current_position < total_count {
+                        *current_position += 1;
+                        match app_terminal.get_adresar_by_position(*current_position).await {
+                            Ok(response) => {
+                                // Update all form fields
+                                form_state.firma = response.firma;
+                                form_state.kz = response.kz;
+                                form_state.drc = response.drc;
+                                form_state.ulica = response.ulica;
+                                form_state.psc = response.psc;
+                                form_state.mesto = response.mesto;
+                                form_state.stat = response.stat;
+                                form_state.banka = response.banka;
+                                form_state.ucet = response.ucet;
+                                form_state.skladm = response.skladm;
+                                form_state.ico = response.ico;
+                                form_state.kontakt = response.kontakt;
+                                form_state.telefon = response.telefon;
+                                form_state.skladu = response.skladu;
+                                form_state.fax = response.fax;
+
+                                form_state.current_field = 0;
+                                form_state.has_unsaved_changes = false;
+                                self.command_message = format!("Loaded entry {}", *current_position);
+                            }
+                            Err(e) => {
+                                self.command_message = format!("Error loading entry: {}", e);
+                            }
+                        }
+                        return Ok((false, self.command_message.clone()));
+                    }
+                } else {
+                    // Handle other read-only mode keys
+                    match key.code {
+                        KeyCode::Char(':') => {
+                            self.command_mode = true;
+                            self.command_input.clear();
+                            self.command_message.clear();
+                        }
+                        KeyCode::Esc => {
+                            self.command_mode = false;
+                            self.command_input.clear();
+                            self.command_message.clear();
+                        }
+                        KeyCode::Tab | KeyCode::BackTab | KeyCode::Down | KeyCode::Up => {
+                            if key.modifiers.contains(KeyModifiers::SHIFT) {
+                                form_state.current_field = form_state.current_field.saturating_sub(1);
+                            } else {
+                                form_state.current_field = (form_state.current_field + 1) % form_state.fields.len();
+                            }
+                        }
+                        _ => {
+                            if !self.edit_mode_cooldown {
+                                let default_key = "i".to_string();
+                                let edit_key = config.keybindings.get("enter_edit_mode")
+                                    .and_then(|keys| keys.first())
+                                    .unwrap_or(&default_key);
+                                self.command_message = format!("Read-only mode - press {} to edit", edit_key);
+                            }
                         }
                     }
                 }

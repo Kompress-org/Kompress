@@ -26,6 +26,14 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     app_state.update_total_count(total_count);
     app_state.update_current_position(total_count + 1);
 
+    // Load initial data if there are existing entries
+    if total_count > 0 {
+        let response = app_terminal
+            .get_adresar_by_position(total_count)
+            .await?;
+        update_form_state_from_response(&mut form_state, response);
+    }
+
     loop {
         let total_count = app_terminal.get_adresar_count().await?;
         app_state.update_total_count(total_count);
@@ -55,10 +63,54 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             app_state.total_count,
             &mut app_state.current_position,
         ).await?;
-        
+
+        // Handle position changes and update form state
+        if !event_handler.is_edit_mode {
+            if app_state.current_position > total_count {
+                app_state.current_position = total_count;
+            }
+
+            if app_state.current_position >= 1 && app_state.current_position <= total_count {
+                match app_terminal
+                    .get_adresar_by_position(app_state.current_position)
+                    .await
+                {
+                    Ok(response) => {
+                        update_form_state_from_response(&mut form_state, response);
+                    }
+                    Err(e) => {
+                        event_handler.command_message =
+                            format!("Error loading entry: {}", e);
+                    }
+                }
+            }
+        }
+
         event_handler.command_message = message;
         if should_exit {
             return Ok(());
         }
     }
+}
+
+// Helper function to update form state from gRPC response
+fn update_form_state_from_response(form_state: &mut FormState, response: crate::proto::multieko2::AdresarResponse) {
+    form_state.firma = response.firma;
+    form_state.kz = response.kz;
+    form_state.drc = response.drc;
+    form_state.ulica = response.ulica;
+    form_state.psc = response.psc;
+    form_state.mesto = response.mesto;
+    form_state.stat = response.stat;
+    form_state.banka = response.banka;
+    form_state.ucet = response.ucet;
+    form_state.skladm = response.skladm;
+    form_state.ico = response.ico;
+    form_state.kontakt = response.kontakt;
+    form_state.telefon = response.telefon;
+    form_state.skladu = response.skladu;
+    form_state.fax = response.fax;
+
+    form_state.current_field = 0;
+    form_state.has_unsaved_changes = false;
 }
