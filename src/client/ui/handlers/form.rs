@@ -82,4 +82,22 @@ impl FormState {
             current_position,
         );
     }
+    pub fn reset_to_empty(&mut self) {
+        self.firma.clear();
+        self.kz.clear();
+        self.drc.clear();
+        self.ulica.clear();
+        self.psc.clear();
+        self.mesto.clear();
+        self.stat.clear();
+        self.banka.clear();
+        self.ucet.clear();
+        self.skladm.clear();
+        self.ico.clear();
+        self.kontakt.clear();
+        self.telefon.clear();
+        self.skladu.clear();
+        self.fax.clear();
+        self.has_unsaved_changes = false;
+    }
 }
