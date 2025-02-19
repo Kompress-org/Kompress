@@ -23,12 +23,12 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
 
     // Fetch the total count of Adresar entries
     let total_count = app_terminal.get_adresar_count().await?;
-    app_state.update_total_count(total_count as usize);
-    app_state.update_current_position((total_count + 1) as usize);
+    app_state.update_total_count(total_count);
+    app_state.update_current_position(total_count + 1);
 
     loop {
         let total_count = app_terminal.get_adresar_count().await?;
-        app_state.update_total_count(total_count as usize);
+        app_state.update_total_count(total_count);
 
         app_terminal.draw(|f| {
             render_ui(

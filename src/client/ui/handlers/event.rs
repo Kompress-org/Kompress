@@ -32,8 +32,8 @@ impl EventHandler {
         app_terminal: &mut AppTerminal,
         form_state: &mut FormState,
         is_saved: &mut bool,
-        total_count: usize,
-        current_position: &mut usize,
+        total_count: u64,
+        current_position: &mut u64,
     ) -> Result<(bool, String), Box<dyn std::error::Error>> {
         if let Event::Key(key) = event {
             if !self.is_edit_mode && config.is_enter_edit_mode(key.code, key.modifiers) {

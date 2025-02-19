@@ -23,6 +23,7 @@ pub struct FormState {
     pub fax: String,
     pub current_field: usize,
     pub fields: Vec<&'static str>,
+    pub has_unsaved_changes: bool,
 }
 
 impl FormState {
@@ -44,6 +45,7 @@ impl FormState {
             skladu: String::new(),
             fax: String::new(),
             current_field: 0,
+            has_unsaved_changes: false,
             fields: vec![
                 "Firma", "KZ", "DRC", "Ulica", "PSC", "Mesto", "Stat", "Banka",
                 "Ucet", "Skladm", "ICO", "Kontakt", "Telefon", "Skladu", "Fax",
@@ -57,8 +59,8 @@ impl FormState {
         area: Rect,
         theme: &Theme,
         is_edit_mode: bool,
-        total_count: usize,
-        current_position: usize,
+        total_count: u64,
+        current_position: u64,
     ) {
         render_form(
             f,
@@ -71,8 +73,8 @@ impl FormState {
             ],
             &theme,
             is_edit_mode,
-            total_count as u64,  // Convert to u64 here
-            current_position as u64,  // Convert to u64 here
+            total_count,
+            current_position,
         );
     }
 }

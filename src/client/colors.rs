@@ -6,7 +6,7 @@ pub struct Theme {
     pub bg: Color,
     pub fg: Color,
     pub accent: Color,
-    pub secondary: Color,  // Add this field
+    pub secondary: Color,
     pub highlight: Color,
     pub warning: Color,
     pub border: Color,

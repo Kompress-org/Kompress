@@ -17,8 +17,8 @@ pub fn render_form(
     inputs: &[&String],
     theme: &Theme,
     is_edit_mode: bool,
-    total_count: u64, // Add total count
-    current_position: u64,  // Add current position
+    total_count: u64,
+    current_position: u64,
 ) {
     // Create Adresar card
     let adresar_card = Block::default()
@@ -61,9 +61,13 @@ pub fn render_form(
     let input_container = Block::default()
         .borders(Borders::ALL)
         .border_style(if is_edit_mode {
-            Style::default().fg(theme.accent)
+            if form_state.has_unsaved_changes {
+                Style::default().fg(theme.warning) // Red color
+            } else {
+                Style::default().fg(theme.accent) // Blue color
+            }
         } else {
-            Style::default().fg(theme.secondary)
+            Style::default().fg(theme.secondary) // Yellow color
         })
         .style(Style::default().bg(theme.bg));
 
