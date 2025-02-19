@@ -10,7 +10,7 @@ use tonic::transport::Channel;
 use crate::proto::multieko2::{
     adresar_client::AdresarClient,
     Empty, CountResponse, PositionRequest,
-    AdresarResponse, PostAdresarRequest
+    AdresarResponse, PostAdresarRequest, PutAdresarRequest,
 };
 use crate::client::config::Config;
 
@@ -59,15 +59,6 @@ impl AppTerminal {
         form_data: &PostAdresarRequest,
     ) -> Result<(bool, String), Box<dyn std::error::Error>> {
         match action {
-            "save" => {
-                // Send data to the server
-                let request = tonic::Request::new(form_data.clone());
-                let response = self.grpc_client.post_adresar(request).await?;
-
-                // form_state.has_unsaved_changes = false;
-                *is_saved = true;
-                Ok((false, format!("State saved. Response: {:?}", response)))
-            }
             "quit" => {
                 if *is_saved {
                     self.cleanup()?;
@@ -100,6 +91,23 @@ impl AppTerminal {
     pub async fn get_adresar_by_position(&mut self, position: u64) -> Result<crate::proto::multieko2::AdresarResponse, Box<dyn std::error::Error>> {
         let request = tonic::Request::new(PositionRequest { position: position as i64 });
         let response: AdresarResponse = self.grpc_client.get_adresar_by_position(request).await?.into_inner();
+        Ok(response)
+    }
+        pub async fn post_adresar(
+        &mut self,
+        request: PostAdresarRequest,
+    ) -> Result<tonic::Response<AdresarResponse>, Box<dyn std::error::Error>> {
+        let request = tonic::Request::new(request);
+        let response = self.grpc_client.post_adresar(request).await?;
+        Ok(response)
+    }
+
+    pub async fn put_adresar(
+        &mut self,
+        request: PutAdresarRequest,
+    ) -> Result<tonic::Response<AdresarResponse>, Box<dyn std::error::Error>> {
+        let request = tonic::Request::new(request);
+        let response = self.grpc_client.put_adresar(request).await?;
         Ok(response)
     }
 }

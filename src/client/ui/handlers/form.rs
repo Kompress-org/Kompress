@@ -6,6 +6,8 @@ use ratatui::layout::Rect;
 use ratatui::Frame;
 
 pub struct FormState {
+    pub id: i64,
+
     pub firma: String,
     pub kz: String,
     pub drc: String,
@@ -30,6 +32,7 @@ pub struct FormState {
 impl FormState {
     pub fn new() -> Self {
         FormState {
+            id: 0,
             firma: String::new(),
             kz: String::new(),
             drc: String::new(),

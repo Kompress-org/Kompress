@@ -2,7 +2,7 @@
 use crossterm::event::{Event, KeyCode, KeyModifiers};
 use crate::client::terminal::AppTerminal;
 use crate::client::config::Config;
-use crate::proto::multieko2::PostAdresarRequest;
+use crate::proto::multieko2::{PostAdresarRequest, PutAdresarRequest};
 use super::form::FormState;
 
 pub struct EventHandler {
@@ -60,7 +60,8 @@ impl EventHandler {
                         *current_position = new_position;
                         match app_terminal.get_adresar_by_position(*current_position).await {
                             Ok(response) => {
-                                // Update all form fields from the response
+                                // Update all form fields
+                                form_state.id = response.id;
                                 form_state.firma = response.firma;
                                 form_state.kz = response.kz;
                                 form_state.drc = response.drc;
@@ -77,7 +78,6 @@ impl EventHandler {
                                 form_state.skladu = response.skladu;
                                 form_state.fax = response.fax;
 
-                                // Reset form state
                                 form_state.current_field = 0;
                                 form_state.has_unsaved_changes = false;
                                 self.command_message = format!("Loaded entry {}", *current_position);
@@ -94,6 +94,7 @@ impl EventHandler {
                         match app_terminal.get_adresar_by_position(*current_position).await {
                             Ok(response) => {
                                 // Update all form fields
+                                form_state.id = response.id;
                                 form_state.firma = response.firma;
                                 form_state.kz = response.kz;
                                 form_state.drc = response.drc;
@@ -183,20 +184,68 @@ impl EventHandler {
                             let action = config.get_action_for_command(command)
                                 .unwrap_or("unknown");
 
-                            let (should_exit, message) = app_terminal
-                                .handle_command(action, is_saved, &form_data)
-                                .await?;
+                            if action == "save" {
+                                let is_new = *current_position == total_count + 1;
 
-                            self.command_message = message;
-                            self.command_mode = false;
-                            self.command_input.clear();
+                                let message = if is_new {
+                                    // POST new entry
+                                    let post_request = PostAdresarRequest {
+                                        firma: form_state.firma.clone(),
+                                        kz: form_state.kz.clone(),
+                                        drc: form_state.drc.clone(),
+                                        ulica: form_state.ulica.clone(),
+                                        psc: form_state.psc.clone(),
+                                        mesto: form_state.mesto.clone(),
+                                        stat: form_state.stat.clone(),
+                                        banka: form_state.banka.clone(),
+                                        ucet: form_state.ucet.clone(),
+                                        skladm: form_state.skladm.clone(),
+                                        ico: form_state.ico.clone(),
+                                        kontakt: form_state.kontakt.clone(),
+                                        telefon: form_state.telefon.clone(),
+                                        skladu: form_state.skladu.clone(),
+                                        fax: form_state.fax.clone(),
+                                    };
+                                    let response = app_terminal.post_adresar(post_request).await?;
+                                    // Update state
+                                    let new_total = app_terminal.get_adresar_count().await?;
+                                    *current_position = new_total;
+                                    form_state.id = response.into_inner().id;
+                                    "New entry created".to_string()
+                                } else {
+                                    // PUT existing entry
+                                    let put_request = PutAdresarRequest {
+                                        id: form_state.id,
+                                        firma: form_state.firma.clone(),
+                                        kz: form_state.kz.clone(),
+                                        drc: form_state.drc.clone(),
+                                        ulica: form_state.ulica.clone(),
+                                        psc: form_state.psc.clone(),
+                                        mesto: form_state.mesto.clone(),
+                                        stat: form_state.stat.clone(),
+                                        banka: form_state.banka.clone(),
+                                        ucet: form_state.ucet.clone(),
+                                        skladm: form_state.skladm.clone(),
+                                        ico: form_state.ico.clone(),
+                                        kontakt: form_state.kontakt.clone(),
+                                        telefon: form_state.telefon.clone(),
+                                        skladu: form_state.skladu.clone(),
+                                        fax: form_state.fax.clone(),
+                                    };
+                                    let response = app_terminal.put_adresar(put_request).await?;
+                                    "Entry updated".to_string()
+                                };
 
-                            if action == "save" && *is_saved {
-                                *current_position = total_count + 1;
-                                form_state.has_unsaved_changes = false; // Reset unsaved changes flag
+                                *is_saved = true;
+                                form_state.has_unsaved_changes = false;
+                                return Ok((false, message));
+                            } else {
+                                let (should_exit, message) = app_terminal
+                                    .handle_command(action, is_saved, &form_data)
+                                    .await?;
+                                self.command_message = message;
+                                return Ok((should_exit, self.command_message.clone()));
                             }
-
-                            return Ok((should_exit, self.command_message.clone()));
                         }
                         KeyCode::Char(c) => self.command_input.push(c),
                         KeyCode::Backspace => {
