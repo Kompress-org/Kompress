@@ -89,35 +89,45 @@ impl EventHandler {
                         return Ok((false, self.command_message.clone()));
                     }
                 } else if key.code == KeyCode::Right {
-                    if *current_position < total_count {
+                    // Allow navigation to total_count + 1 for new entries
+                    if *current_position <= total_count {
                         *current_position += 1;
-                        match app_terminal.get_adresar_by_position(*current_position).await {
-                            Ok(response) => {
-                                // Update all form fields
-                                form_state.id = response.id;
-                                form_state.firma = response.firma;
-                                form_state.kz = response.kz;
-                                form_state.drc = response.drc;
-                                form_state.ulica = response.ulica;
-                                form_state.psc = response.psc;
-                                form_state.mesto = response.mesto;
-                                form_state.stat = response.stat;
-                                form_state.banka = response.banka;
-                                form_state.ucet = response.ucet;
-                                form_state.skladm = response.skladm;
-                                form_state.ico = response.ico;
-                                form_state.kontakt = response.kontakt;
-                                form_state.telefon = response.telefon;
-                                form_state.skladu = response.skladu;
-                                form_state.fax = response.fax;
 
-                                form_state.current_field = 0;
-                                form_state.has_unsaved_changes = false;
-                                self.command_message = format!("Loaded entry {}", *current_position);
+                        // Only load data if position is valid
+                        if *current_position <= total_count {
+                            match app_terminal.get_adresar_by_position(*current_position).await {
+                                Ok(response) => {
+                                    // Update all form fields
+                                    form_state.id = response.id;
+                                    form_state.firma = response.firma;
+                                    form_state.kz = response.kz;
+                                    form_state.drc = response.drc;
+                                    form_state.ulica = response.ulica;
+                                    form_state.psc = response.psc;
+                                    form_state.mesto = response.mesto;
+                                    form_state.stat = response.stat;
+                                    form_state.banka = response.banka;
+                                    form_state.ucet = response.ucet;
+                                    form_state.skladm = response.skladm;
+                                    form_state.ico = response.ico;
+                                    form_state.kontakt = response.kontakt;
+                                    form_state.telefon = response.telefon;
+                                    form_state.skladu = response.skladu;
+                                    form_state.fax = response.fax;
+
+                                    form_state.current_field = 0;
+                                    form_state.has_unsaved_changes = false;
+                                    self.command_message = format!("Loaded entry {}", *current_position);
+                                }
+                                Err(e) => {
+                                    self.command_message = format!("Error loading entry: {}", e);
+                                }
                             }
-                            Err(e) => {
-                                self.command_message = format!("Error loading entry: {}", e);
-                            }
+                        } else {
+                            // Clear form when entering new entry position
+                            form_state.reset_to_empty();
+                            form_state.current_field = 0;
+                            self.command_message = "New entry mode".to_string();
                         }
                         return Ok((false, self.command_message.clone()));
                     }

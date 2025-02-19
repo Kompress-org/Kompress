@@ -27,14 +27,6 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     app_state.update_current_position(total_count.saturating_add(1));  // Start in new entry mode
     form_state.reset_to_empty();
 
-    // Load initial data if there are existing entries
-    if total_count > 0 {
-        let response = app_terminal
-            .get_adresar_by_position(total_count)
-            .await?;
-        update_form_state_from_response(&mut form_state, response);
-    }
-
     loop {
         let total_count = app_terminal.get_adresar_count().await?;
         app_state.update_total_count(total_count);
@@ -67,6 +59,10 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
 
         // Handle position changes and update form state
         if !event_handler.is_edit_mode {
+            // Ensure position never exceeds total_count + 1
+            if app_state.current_position > total_count + 1 {
+                app_state.current_position = total_count + 1;
+            }
             if app_state.current_position > total_count {
                 // New entry - reset form
                 form_state.reset_to_empty();
