@@ -126,5 +126,18 @@ pub fn render_form(
             let cursor_y = input_rows[i].y;
             f.set_cursor(cursor_x, cursor_y);
         }
+        if is_active {
+            if is_edit_mode {
+                // Edit mode: vertical line at end of input
+                let cursor_x = input_rows[i].x + input.len() as u16;
+                let cursor_y = input_rows[i].y;
+                f.set_cursor(cursor_x, cursor_y);
+            } else {
+                // Read-only mode: block at start of field
+                let cursor_x = input_rows[i].x;
+                let cursor_y = input_rows[i].y;
+                f.set_cursor(cursor_x, cursor_y);
+            }
+        }
     }
 }

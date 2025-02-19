@@ -1,5 +1,6 @@
 // src/client/ui/handlers/event.rs
 use crossterm::event::{Event, KeyCode, KeyModifiers};
+use crossterm::cursor::{SetCursorStyle};
 use crate::client::terminal::AppTerminal;
 use crate::client::config::Config;
 use crate::proto::multieko2::{PostAdresarRequest, PutAdresarRequest};
@@ -39,6 +40,7 @@ impl EventHandler {
                 self.is_edit_mode = true;
                 self.edit_mode_cooldown = true;
                 self.command_message = "Edit mode".to_string();
+                app_terminal.set_cursor_style(SetCursorStyle::BlinkingBar)?;  // Add this line
                 return Ok((false, self.command_message.clone()));
             } else if self.is_edit_mode && config.is_exit_edit_mode(key.code, key.modifiers) {
                 // Prevent exiting edit mode if there are unsaved changes
@@ -49,6 +51,7 @@ impl EventHandler {
                 self.is_edit_mode = false;
                 self.edit_mode_cooldown = true;
                 self.command_message = "Read-only mode".to_string();
+                app_terminal.set_cursor_style(SetCursorStyle::SteadyBlock)?;  // Add this line
                 return Ok((false, self.command_message.clone()));
             }
 
