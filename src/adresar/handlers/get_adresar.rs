@@ -1,5 +1,5 @@
 // src/adresar/handlers/get_adresar.rs
-use tonic::{Request, Response, Status};
+use tonic::Status;
 use sqlx::PgPool;
 use crate::adresar::models::Adresar;
 use crate::proto::multieko2::{GetAdresarRequest, AdresarResponse};

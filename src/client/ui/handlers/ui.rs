@@ -1,10 +1,8 @@
 // src/client/ui/handlers/ui.rs
 
-use crossterm::event::Event;
 use crate::client::terminal::AppTerminal;
 use crate::client::colors::Theme;
 use crate::client::config::Config;
-use ratatui::layout::Rect;
 use crate::client::ui::handlers::{
     event::EventHandler,
     form::FormState,

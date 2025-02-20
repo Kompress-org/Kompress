@@ -1,5 +1,5 @@
 // src/client/terminal.rs
-use crossterm::event::{self, Event, KeyCode, KeyModifiers};
+use crossterm::event::{self, Event};
 use crossterm::{
     execute,
     terminal::{disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen},
@@ -13,7 +13,6 @@ use crate::proto::multieko2::{
     Empty, CountResponse, PositionRequest,
     AdresarResponse, PostAdresarRequest, PutAdresarRequest,
 };
-use crate::client::config::Config;
 
 pub struct AppTerminal {
     terminal: Terminal<CrosstermBackend<io::Stdout>>,

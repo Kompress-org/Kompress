@@ -1,8 +1,8 @@
 // src/client/ui/handlers/render.rs
 
-use crate::client::components1::{render_command_line, render_form, render_preview_card, render_status_line};
+use crate::client::components1::{render_command_line, render_preview_card, render_status_line};
 use crate::client::colors::Theme;
-use ratatui::layout::{Constraint, Direction, Layout, Rect};
+use ratatui::layout::{Constraint, Direction, Layout};
 use ratatui::Frame;
 use super::form::FormState;
 

@@ -1,5 +1,5 @@
 // src/adresar/handlers/delete_adresar.rs
-use tonic::{Request, Response, Status};
+use tonic::Status;
 use sqlx::PgPool;
 use crate::proto::multieko2::{DeleteAdresarRequest, DeleteAdresarResponse};
 

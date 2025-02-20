@@ -1,9 +1,8 @@
 // src/client/components/status_line.rs
 use ratatui::{
-    widgets::{Paragraph, Block},
+    widgets::Paragraph,
     style::Style,
-    layout::{Rect, Alignment},
-    text::{Line, Span},
+    layout::Rect,
     Frame,
 };
 use crate::client::colors::Theme;
