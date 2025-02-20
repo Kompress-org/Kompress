@@ -128,8 +128,8 @@ pub fn render_form(
         }
         if is_active {
             if is_edit_mode {
-                // Edit mode: cursor at the end
-                let cursor_x = input_rows[i].x + input.len() as u16;
+                // Edit mode: cursor at current_cursor_pos instead of end
+                let cursor_x = input_rows[i].x + form_state.current_cursor_pos as u16;
                 let cursor_y = input_rows[i].y;
                 f.set_cursor(cursor_x, cursor_y);
             } else {

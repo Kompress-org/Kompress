@@ -117,4 +117,25 @@ impl FormState {
             _ => "",
         }
     }
+
+    pub fn get_current_input_mut(&mut self) -> &mut String {
+        match self.current_field {
+            0 => &mut self.firma,
+            1 => &mut self.kz,
+            2 => &mut self.drc,
+            3 => &mut self.ulica,
+            4 => &mut self.psc,
+            5 => &mut self.mesto,
+            6 => &mut self.stat,
+            7 => &mut self.banka,
+            8 => &mut self.ucet,
+            9 => &mut self.skladm,
+            10 => &mut self.ico,
+            11 => &mut self.kontakt,
+            12 => &mut self.telefon,
+            13 => &mut self.skladu,
+            14 => &mut self.fax,
+            _ => &mut self.firma, // Default to first field
+        }
+    }
 }
