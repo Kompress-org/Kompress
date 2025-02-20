@@ -1,13 +1,10 @@
 // src/client/ui/handlers/form.rs
-
 use crate::client::components1::render_form;
 use crate::client::colors::Theme;
 use ratatui::layout::Rect;
 use ratatui::Frame;
-
 pub struct FormState {
     pub id: i64,
-
     pub firma: String,
     pub kz: String,
     pub drc: String,
@@ -23,12 +20,11 @@ pub struct FormState {
     pub telefon: String,
     pub skladu: String,
     pub fax: String,
-
     pub current_field: usize,
     pub fields: Vec<&'static str>,
     pub has_unsaved_changes: bool,
+    pub current_cursor_pos: usize,
 }
-
 impl FormState {
     pub fn new() -> Self {
         FormState {
@@ -50,13 +46,13 @@ impl FormState {
             fax: String::new(),
             current_field: 0,
             has_unsaved_changes: false,
+            current_cursor_pos: 0,
             fields: vec![
                 "Firma", "KZ", "DRC", "Ulica", "PSC", "Mesto", "Stat", "Banka",
                 "Ucet", "Skladm", "ICO", "Kontakt", "Telefon", "Skladu", "Fax",
             ],
         }
     }
-
     pub fn render(
         &self,
         f: &mut Frame,
@@ -99,5 +95,26 @@ impl FormState {
         self.skladu.clear();
         self.fax.clear();
         self.has_unsaved_changes = false;
+    }
+
+    pub fn get_current_input(&self) -> &str {
+        match self.current_field {
+            0 => &self.firma,
+            1 => &self.kz,
+            2 => &self.drc,
+            3 => &self.ulica,
+            4 => &self.psc,
+            5 => &self.mesto,
+            6 => &self.stat,
+            7 => &self.banka,
+            8 => &self.ucet,
+            9 => &self.skladm,
+            10 => &self.ico,
+            11 => &self.kontakt,
+            12 => &self.telefon,
+            13 => &self.skladu,
+            14 => &self.fax,
+            _ => "",
+        }
     }
 }

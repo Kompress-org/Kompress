@@ -135,7 +135,36 @@ impl EventHandler {
                         return Ok((false, self.command_message.clone()));
                     }
                 } else {
-                    // Handle other read-only mode keys
+                    // Check for movement keybindings
+                    if let Some(action) = config.get_action_for_key(key.code, key.modifiers) {
+                        match action {
+                            "move_left" => {
+                                form_state.current_cursor_pos = form_state.current_cursor_pos.saturating_sub(1);
+                                return Ok((false, "".to_string()));
+                            }
+                            "move_right" => {
+                                let current_input = form_state.get_current_input();
+                                if form_state.current_cursor_pos < current_input.len() {
+                                    form_state.current_cursor_pos += 1;
+                                }
+                                return Ok((false, "".to_string()));
+                            }
+                            "move_up" => {
+                                form_state.current_field = form_state.current_field.saturating_sub(1);
+                                let current_input = form_state.get_current_input();
+                                form_state.current_cursor_pos = form_state.current_cursor_pos.min(current_input.len());
+                                return Ok((false, "".to_string()));
+                            }
+                            "move_down" => {
+                                form_state.current_field = (form_state.current_field + 1) % form_state.fields.len();
+                                let current_input = form_state.get_current_input();
+                                form_state.current_cursor_pos = form_state.current_cursor_pos.min(current_input.len());
+                                return Ok((false, "".to_string()));
+                            }
+                            _ => {}
+                        }
+                    }
+                    // Handle other keys (e.g., command mode)
                     match key.code {
                         KeyCode::Char(':') => {
                             self.command_mode = true;
@@ -146,13 +175,6 @@ impl EventHandler {
                             self.command_mode = false;
                             self.command_input.clear();
                             self.command_message.clear();
-                        }
-                        KeyCode::Tab | KeyCode::BackTab | KeyCode::Down | KeyCode::Up => {
-                            if key.modifiers.contains(KeyModifiers::SHIFT) {
-                                form_state.current_field = form_state.current_field.saturating_sub(1);
-                            } else {
-                                form_state.current_field = (form_state.current_field + 1) % form_state.fields.len();
-                            }
                         }
                         _ => {
                             if !self.edit_mode_cooldown {
