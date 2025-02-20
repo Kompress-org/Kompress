@@ -11,5 +11,5 @@ next_position = ["Right", "8"]
 
 move_left = ["h"]
 move_right = ["l"]
-# move_up = ["k", "Up"]
-# move_down = ["j", "Down"]
+move_up = ["k", "Up"]
+move_down = ["j", "Down"]
