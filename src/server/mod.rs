@@ -4,7 +4,7 @@ use tonic_reflection::server::Builder as ReflectionBuilder;
 use crate::adresar::handlers::{
     post_adresar, get_adresar, put_adresar, delete_adresar, get_adresar_count, get_adresar_by_position, get_table_structure
 };
-use crate::uctovnictvo::handlers::{post_uctovnictvo, get_uctovnictvo, get_uctovnictvo_count};
+use crate::uctovnictvo::handlers::{post_uctovnictvo, get_uctovnictvo, get_uctovnictvo_count, get_uctovnictvo_by_position};
 use crate::proto::multieko2::{
     FILE_DESCRIPTOR_SET,
 };
@@ -16,7 +16,7 @@ use crate::proto::multieko2::adresar::{
 };
 use crate::proto::multieko2::uctovnictvo::{
     uctovnictvo_server::{Uctovnictvo, UctovnictvoServer},
-    PostUctovnictvoRequest, UctovnictvoResponse, GetUctovnictvoRequest // Add this import
+    PostUctovnictvoRequest, UctovnictvoResponse, GetUctovnictvoRequest,
 };
 
 pub struct AdresarService {
@@ -110,6 +110,14 @@ impl Uctovnictvo for UctovnictvoService {
         request: Request<Empty>,
     ) -> Result<Response<CountResponse>, Status> {
         let response = get_uctovnictvo_count(&self.db_pool, request.into_inner()).await?;
+        Ok(Response::new(response))
+    }
+
+    async fn get_uctovnictvo_by_position(
+        &self,
+        request: Request<crate::proto::multieko2::adresar::PositionRequest>,
+    ) -> Result<Response<UctovnictvoResponse>, Status> {
+        let response = get_uctovnictvo_by_position(&self.db_pool, request.into_inner()).await?;
         Ok(Response::new(response))
     }
 }
