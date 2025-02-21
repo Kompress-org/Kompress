@@ -8,7 +8,7 @@ use crate::uctovnictvo::handlers::post_uctovnictvo;
 use crate::proto::multieko2::{
     PostAdresarRequest, AdresarResponse, GetAdresarRequest, PutAdresarRequest,
     DeleteAdresarRequest, DeleteAdresarResponse, PositionRequest, CountResponse, Empty,
-    TableStructureResponse, PostUctovnictvoRequest, UctovnictvoResponse,
+    TableStructureResponse,
     adresar_server::{Adresar, AdresarServer},
     FILE_DESCRIPTOR_SET,
 };

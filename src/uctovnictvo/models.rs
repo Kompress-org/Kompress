@@ -8,7 +8,7 @@ pub struct Uctovnictvo {
     pub deleted: bool,
     pub adresar_id: i64,
     pub c_dokladu: String,
-    pub datum: chrono::NaiveDate,
+    pub datum: NaiveDate,
     pub c_faktury: String,
     pub obsah: Option<String>,
     pub stredisko: Option<String>,
@@ -18,3 +18,4 @@ pub struct Uctovnictvo {
     pub poznanka: Option<String>,
     pub firma: String,
 }
+
