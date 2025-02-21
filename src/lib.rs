@@ -5,3 +5,4 @@ pub mod server;
 pub mod proto;
 pub mod adresar;
 pub mod uctovnictvo;
+pub mod shared;

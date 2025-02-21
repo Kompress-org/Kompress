@@ -1,15 +1,14 @@
 // src/uctovnictvo/handlers/post_uctovnictvo.rs
 use tonic::Status;
 use sqlx::PgPool;
-use chrono::NaiveDate;
 use crate::uctovnictvo::models::Uctovnictvo;
 use crate::proto::multieko2::uctovnictvo::{PostUctovnictvoRequest, UctovnictvoResponse};
+use crate::shared::date_utils::parse_date_with_multiple_formats; // Import from shared module
 
 pub async fn post_uctovnictvo(
     db_pool: &PgPool,
     request: PostUctovnictvoRequest,
 ) -> Result<UctovnictvoResponse, Status> {
-    // Try multiple date formats commonly used in Slovakia
     let datum = parse_date_with_multiple_formats(&request.datum)
         .ok_or_else(|| Status::invalid_argument(format!("Invalid date format: {}", request.datum)))?;
 
@@ -71,37 +70,4 @@ pub async fn post_uctovnictvo(
         poznanka: uctovnictvo.poznanka.unwrap_or_default(),
         firma: uctovnictvo.firma,
     })
-}
-
-/// TODO: adjust and unify in the future
-/// Attempts to parse the date string with multiple commonly used formats in Slovakia
-fn parse_date_with_multiple_formats(date_str: &str) -> Option<NaiveDate> {
-    // Define common date formats used in Slovakia
-    let formats = [
-        "%d:%m:%Y",    // Original format: 01:01:2023
-        "%d.%m.%Y",    // Standard Slovak format: 01.01.2023
-        "%d-%m-%Y",    // Dash format: 01-01-2023
-        "%d/%m/%Y",    // Slash format: 01/01/2023
-        "%Y-%m-%d",    // ISO format: 2023-01-01
-        "%Y/%m/%d",    // Alternative ISO: 2023/01/01
-        "%Y.%m.%d",    // Dot ISO: 2023.01.01
-        "%d.%m.%y",    // Short year with dot: 01.01.23
-        "%d-%m-%y",    // Short year with dash: 01-01-23
-        "%d/%m/%y",    // Short year with slash: 01/01/23
-    ];
-
-    // Try each format until one works
-    for format in formats {
-        if let Ok(date) = NaiveDate::parse_from_str(date_str, format) {
-            return Some(date);
-        }
-    }
-
-    // If none of the formats worked, try to handle potential whitespace issues
-    let trimmed = date_str.trim();
-    if trimmed != date_str {
-        return parse_date_with_multiple_formats(trimmed);
-    }
-
-    None
 }

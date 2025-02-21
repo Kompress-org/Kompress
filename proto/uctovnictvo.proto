@@ -10,6 +10,7 @@ service Uctovnictvo {
     rpc GetUctovnictvo (GetUctovnictvoRequest) returns (UctovnictvoResponse);
     rpc GetUctovnictvoCount (multieko2.adresar.Empty) returns (multieko2.adresar.CountResponse);
     rpc GetUctovnictvoByPosition (multieko2.adresar.PositionRequest) returns (UctovnictvoResponse);
+    rpc PutUctovnictvo (PutUctovnictvoRequest) returns (UctovnictvoResponse);
 }
 
 message PostUctovnictvoRequest {
@@ -27,6 +28,21 @@ message PostUctovnictvoRequest {
 }
 
 message UctovnictvoResponse {
+    int64 id = 1;
+    int64 adresar_id = 2;
+    string c_dokladu = 3;
+    string datum = 4;
+    string c_faktury = 5;
+    string obsah = 6;
+    string stredisko = 7;
+    string c_uctu = 8;
+    string md = 9;
+    string identif = 10;
+    string poznanka = 11;
+    string firma = 12;
+}
+
+message PutUctovnictvoRequest {
     int64 id = 1;
     int64 adresar_id = 2;
     string c_dokladu = 3;
