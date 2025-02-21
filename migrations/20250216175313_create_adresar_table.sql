@@ -19,3 +19,6 @@ CREATE TABLE adresar (
     fax TEXT,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE INDEX idx_adresar_firma ON adresar (firma);
+CREATE INDEX idx_adresar_mesto ON adresar (mesto);
