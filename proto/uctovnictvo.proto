@@ -1,7 +1,7 @@
 // proto/uctovnictvo.proto
 syntax = "proto3";
 
-package multieko2;
+package multieko2.uctovnictvo;
 
 service Uctovnictvo {
     rpc PostUctovnictvo (PostUctovnictvoRequest) returns (UctovnictvoResponse);

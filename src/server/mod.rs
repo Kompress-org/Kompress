@@ -8,10 +8,13 @@ use crate::uctovnictvo::handlers::post_uctovnictvo;
 use crate::proto::multieko2::{
     PostAdresarRequest, AdresarResponse, GetAdresarRequest, PutAdresarRequest,
     DeleteAdresarRequest, DeleteAdresarResponse, PositionRequest, CountResponse, Empty,
-    TableStructureResponse,
+    TableStructureResponse, PostUctovnictvoRequest, UctovnictvoResponse,
     adresar_server::{Adresar, AdresarServer},
-    uctovnictvo_server::{Uctovnictvo, UctovnictvoServer},
     FILE_DESCRIPTOR_SET,
+};
+use crate::proto::multieko2::uctovnictvo::{
+    uctovnictvo_server::{Uctovnictvo, UctovnictvoServer},
+    PostUctovnictvoRequest, UctovnictvoResponse
 };
 
 pub struct AdresarService {

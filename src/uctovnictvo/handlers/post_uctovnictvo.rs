@@ -3,15 +3,15 @@ use tonic::Status;
 use sqlx::PgPool;
 use chrono::NaiveDate;
 use crate::uctovnictvo::models::Uctovnictvo;
-use crate::proto::multieko2::{PostUctovnictvoRequest, UctovnictvoResponse};
+use crate::proto::multieko2::uctovnictvo::{PostUctovnictvoRequest, UctovnictvoResponse};
 
 pub async fn post_uctovnictvo(
     db_pool: &PgPool,
     request: PostUctovnictvoRequest,
 ) -> Result<UctovnictvoResponse, Status> {
     // Parse the date string into NaiveDate
-    let datum = NaiveDate::parse_from_str(&request.datum, "%Y-%m-%d")
-        .map_err(|e| Status::invalid_argument(format!("Invalid date format: {}", e)))?;
+    let datum = chrono::NaiveDate::parse_from_str(&request.datum, "%Y-%m-%d")
+        .map_err(|e| Status::invalid_argument(format!("Invalid date: {}", e)))?;
 
     let uctovnictvo = sqlx::query_as!(
         Uctovnictvo,

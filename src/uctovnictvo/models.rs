@@ -2,13 +2,13 @@
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, sqlx::FromRow, Serialize, Deserialize)]
 pub struct Uctovnictvo {
     pub id: i64,
     pub deleted: bool,
     pub adresar_id: i64,
     pub c_dokladu: String,
-    pub datum: NaiveDate, // Use chrono::NaiveDate for better date handling
+    pub datum: chrono::NaiveDate,
     pub c_faktury: String,
     pub obsah: Option<String>,
     pub stredisko: Option<String>,
