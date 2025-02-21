@@ -9,7 +9,8 @@ pub async fn delete_adresar(
 ) -> Result<DeleteAdresarResponse, Status> {
     let rows_affected = sqlx::query!(
         r#"
-        DELETE FROM adresar
+        UPDATE adresar
+        SET deleted = true
         WHERE id = $1
         "#,
         request.id
@@ -23,3 +24,4 @@ pub async fn delete_adresar(
         success: rows_affected > 0,
     })
 }
+

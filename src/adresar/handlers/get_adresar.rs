@@ -11,7 +11,24 @@ pub async fn get_adresar(
     let adresar = sqlx::query_as!(
         Adresar,
         r#"
-        SELECT id, firma, kz, drc, ulica, psc, mesto, stat, banka, ucet, skladm, ico, kontakt, telefon, skladu, fax
+        SELECT
+            id,
+            deleted,
+            firma,
+            kz,
+            drc,
+            ulica,
+            psc,
+            mesto,
+            stat,
+            banka,
+            ucet,
+            skladm,
+            ico,
+            kontakt,
+            telefon,
+            skladu,
+            fax
         FROM adresar
         WHERE id = $1
         "#,
@@ -40,3 +57,4 @@ pub async fn get_adresar(
         fax: adresar.fax.unwrap_or_default(),
     })
 }
+

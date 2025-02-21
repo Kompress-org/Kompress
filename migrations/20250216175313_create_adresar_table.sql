@@ -1,6 +1,7 @@
 -- Add migration script here
 CREATE TABLE adresar (
     id BIGSERIAL PRIMARY KEY,
+    deleted BOOLEAN NOT NULL DEFAULT FALSE,
     firma TEXT NOT NULL,
     kz TEXT,
     drc TEXT,
@@ -16,5 +17,6 @@ CREATE TABLE adresar (
     telefon TEXT,
     skladu TEXT,
     fax TEXT,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP 
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP 
 );

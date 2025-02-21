@@ -12,9 +12,16 @@ pub async fn post_adresar(
         Adresar,
         r#"
         INSERT INTO adresar (
-            firma, kz, drc, ulica, psc, mesto, stat, banka, ucet, skladm, ico, kontakt, telefon, skladu, fax
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
-        RETURNING id, firma, kz, drc, ulica, psc, mesto, stat, banka, ucet, skladm, ico, kontakt, telefon, skladu, fax
+            firma, kz, drc, ulica, psc, mesto, stat, banka, ucet,
+            skladm, ico, kontakt, telefon, skladu, fax, deleted
+        )
+        VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9,
+            $10, $11, $12, $13, $14, $15, $16
+        )
+        RETURNING
+            id, deleted, firma, kz, drc, ulica, psc, mesto, stat,
+            banka, ucet, skladm, ico, kontakt, telefon, skladu, fax
         "#,
         request.firma,
         request.kz,
@@ -30,7 +37,8 @@ pub async fn post_adresar(
         request.kontakt,
         request.telefon,
         request.skladu,
-        request.fax
+        request.fax,
+        false  // Set deleted to false by default
     )
     .fetch_one(db_pool)
     .await
@@ -38,6 +46,8 @@ pub async fn post_adresar(
 
     Ok(AdresarResponse {
         id: adresar.id,
+        // Do not include `deleted` in the response since it's not
+        // defined in the proto message.
         firma: adresar.firma,
         kz: adresar.kz.unwrap_or_default(),
         drc: adresar.drc.unwrap_or_default(),
@@ -55,3 +65,4 @@ pub async fn post_adresar(
         fax: adresar.fax.unwrap_or_default(),
     })
 }
+

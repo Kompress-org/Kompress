@@ -28,8 +28,25 @@ pub async fn put_adresar(
             telefon = $14,
             skladu = $15,
             fax = $16
-        WHERE id = $1
-        RETURNING id, firma, kz, drc, ulica, psc, mesto, stat, banka, ucet, skladm, ico, kontakt, telefon, skladu, fax
+        WHERE id = $1 AND deleted = FALSE
+        RETURNING
+            id,
+            deleted,
+            firma,
+            kz,
+            drc,
+            ulica,
+            psc,
+            mesto,
+            stat,
+            banka,
+            ucet,
+            skladm,
+            ico,
+            kontakt,
+            telefon,
+            skladu,
+            fax
         "#,
         request.id,
         request.firma,
@@ -71,3 +88,4 @@ pub async fn put_adresar(
         fax: adresar.fax.unwrap_or_default(),
     })
 }
+

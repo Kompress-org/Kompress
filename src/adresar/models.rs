@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Adresar {
     pub id: i64,
+    pub deleted: bool,
     pub firma: String,
     pub kz: Option<String>,
     pub drc: Option<String>,
