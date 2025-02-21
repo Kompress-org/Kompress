@@ -1,4 +1,5 @@
 // src/client/ui/handlers/event.rs
+
 use crossterm::event::{Event, KeyCode, KeyModifiers};
 use crossterm::cursor::{SetCursorStyle};
 use crate::client::terminal::AppTerminal;
@@ -66,23 +67,24 @@ impl EventHandler {
                         *current_position = new_position;
                         match app_terminal.get_adresar_by_position(*current_position).await {
                             Ok(response) => {
-                                // Update all form fields
-                                form_state.id = response.id;
-                                form_state.firma = response.firma;
-                                form_state.kz = response.kz;
-                                form_state.drc = response.drc;
-                                form_state.ulica = response.ulica;
-                                form_state.psc = response.psc;
-                                form_state.mesto = response.mesto;
-                                form_state.stat = response.stat;
-                                form_state.banka = response.banka;
-                                form_state.ucet = response.ucet;
-                                form_state.skladm = response.skladm;
-                                form_state.ico = response.ico;
-                                form_state.kontakt = response.kontakt;
-                                form_state.telefon = response.telefon;
-                                form_state.skladu = response.skladu;
-                                form_state.fax = response.fax;
+                                // Update all form fields dynamically
+                                form_state.values = vec![
+                                    response.firma,
+                                    response.kz,
+                                    response.drc,
+                                    response.ulica,
+                                    response.psc,
+                                    response.mesto,
+                                    response.stat,
+                                    response.banka,
+                                    response.ucet,
+                                    response.skladm,
+                                    response.ico,
+                                    response.kontakt,
+                                    response.telefon,
+                                    response.skladu,
+                                    response.fax,
+                                ];
 
                                 let current_input = form_state.get_current_input();
                                 form_state.current_cursor_pos = self.ideal_cursor_column.min(current_input.len());
@@ -102,23 +104,24 @@ impl EventHandler {
                         if *current_position <= total_count {
                             match app_terminal.get_adresar_by_position(*current_position).await {
                                 Ok(response) => {
-                                    // Update all form fields
-                                    form_state.id = response.id;
-                                    form_state.firma = response.firma;
-                                    form_state.kz = response.kz;
-                                    form_state.drc = response.drc;
-                                    form_state.ulica = response.ulica;
-                                    form_state.psc = response.psc;
-                                    form_state.mesto = response.mesto;
-                                    form_state.stat = response.stat;
-                                    form_state.banka = response.banka;
-                                    form_state.ucet = response.ucet;
-                                    form_state.skladm = response.skladm;
-                                    form_state.ico = response.ico;
-                                    form_state.kontakt = response.kontakt;
-                                    form_state.telefon = response.telefon;
-                                    form_state.skladu = response.skladu;
-                                    form_state.fax = response.fax;
+                                    // Update all form fields dynamically
+                                    form_state.values = vec![
+                                        response.firma,
+                                        response.kz,
+                                        response.drc,
+                                        response.ulica,
+                                        response.psc,
+                                        response.mesto,
+                                        response.stat,
+                                        response.banka,
+                                        response.ucet,
+                                        response.skladm,
+                                        response.ico,
+                                        response.kontakt,
+                                        response.telefon,
+                                        response.skladu,
+                                        response.fax,
+                                    ];
 
                                     let current_input = form_state.get_current_input();
                                     form_state.current_cursor_pos = self.ideal_cursor_column.min(current_input.len());
@@ -204,21 +207,21 @@ impl EventHandler {
                     match key.code {
                         KeyCode::Enter => {
                             let form_data = PostAdresarRequest {
-                                firma: form_state.firma.clone(),
-                                kz: form_state.kz.clone(),
-                                drc: form_state.drc.clone(),
-                                ulica: form_state.ulica.clone(),
-                                psc: form_state.psc.clone(),
-                                mesto: form_state.mesto.clone(),
-                                stat: form_state.stat.clone(),
-                                banka: form_state.banka.clone(),
-                                ucet: form_state.ucet.clone(),
-                                skladm: form_state.skladm.clone(),
-                                ico: form_state.ico.clone(),
-                                kontakt: form_state.kontakt.clone(),
-                                telefon: form_state.telefon.clone(),
-                                skladu: form_state.skladu.clone(),
-                                fax: form_state.fax.clone(),
+                                firma: form_state.values[0].clone(),
+                                kz: form_state.values[1].clone(),
+                                drc: form_state.values[2].clone(),
+                                ulica: form_state.values[3].clone(),
+                                psc: form_state.values[4].clone(),
+                                mesto: form_state.values[5].clone(),
+                                stat: form_state.values[6].clone(),
+                                banka: form_state.values[7].clone(),
+                                ucet: form_state.values[8].clone(),
+                                skladm: form_state.values[9].clone(),
+                                ico: form_state.values[10].clone(),
+                                kontakt: form_state.values[11].clone(),
+                                telefon: form_state.values[12].clone(),
+                                skladu: form_state.values[13].clone(),
+                                fax: form_state.values[14].clone(),
                             };
 
                             let command = self.command_input.trim();
@@ -236,21 +239,21 @@ impl EventHandler {
                                 let message = if is_new {
                                     // POST new entry
                                     let post_request = PostAdresarRequest {
-                                        firma: form_state.firma.clone(),
-                                        kz: form_state.kz.clone(),
-                                        drc: form_state.drc.clone(),
-                                        ulica: form_state.ulica.clone(),
-                                        psc: form_state.psc.clone(),
-                                        mesto: form_state.mesto.clone(),
-                                        stat: form_state.stat.clone(),
-                                        banka: form_state.banka.clone(),
-                                        ucet: form_state.ucet.clone(),
-                                        skladm: form_state.skladm.clone(),
-                                        ico: form_state.ico.clone(),
-                                        kontakt: form_state.kontakt.clone(),
-                                        telefon: form_state.telefon.clone(),
-                                        skladu: form_state.skladu.clone(),
-                                        fax: form_state.fax.clone(),
+                                        firma: form_state.values[0].clone(),
+                                        kz: form_state.values[1].clone(),
+                                        drc: form_state.values[2].clone(),
+                                        ulica: form_state.values[3].clone(),
+                                        psc: form_state.values[4].clone(),
+                                        mesto: form_state.values[5].clone(),
+                                        stat: form_state.values[6].clone(),
+                                        banka: form_state.values[7].clone(),
+                                        ucet: form_state.values[8].clone(),
+                                        skladm: form_state.values[9].clone(),
+                                        ico: form_state.values[10].clone(),
+                                        kontakt: form_state.values[11].clone(),
+                                        telefon: form_state.values[12].clone(),
+                                        skladu: form_state.values[13].clone(),
+                                        fax: form_state.values[14].clone(),
                                     };
                                     let response = app_terminal.post_adresar(post_request).await?;
                                     // Update state
@@ -262,21 +265,21 @@ impl EventHandler {
                                     // PUT existing entry
                                     let put_request = PutAdresarRequest {
                                         id: form_state.id,
-                                        firma: form_state.firma.clone(),
-                                        kz: form_state.kz.clone(),
-                                        drc: form_state.drc.clone(),
-                                        ulica: form_state.ulica.clone(),
-                                        psc: form_state.psc.clone(),
-                                        mesto: form_state.mesto.clone(),
-                                        stat: form_state.stat.clone(),
-                                        banka: form_state.banka.clone(),
-                                        ucet: form_state.ucet.clone(),
-                                        skladm: form_state.skladm.clone(),
-                                        ico: form_state.ico.clone(),
-                                        kontakt: form_state.kontakt.clone(),
-                                        telefon: form_state.telefon.clone(),
-                                        skladu: form_state.skladu.clone(),
-                                        fax: form_state.fax.clone(),
+                                        firma: form_state.values[0].clone(),
+                                        kz: form_state.values[1].clone(),
+                                        drc: form_state.values[2].clone(),
+                                        ulica: form_state.values[3].clone(),
+                                        psc: form_state.values[4].clone(),
+                                        mesto: form_state.values[5].clone(),
+                                        stat: form_state.values[6].clone(),
+                                        banka: form_state.values[7].clone(),
+                                        ucet: form_state.values[8].clone(),
+                                        skladm: form_state.values[9].clone(),
+                                        ico: form_state.values[10].clone(),
+                                        kontakt: form_state.values[11].clone(),
+                                        telefon: form_state.values[12].clone(),
+                                        skladu: form_state.values[13].clone(),
+                                        fax: form_state.values[14].clone(),
                                     };
                                     let response = app_terminal.put_adresar(put_request).await?;
                                     "Entry updated".to_string()

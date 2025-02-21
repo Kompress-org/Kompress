@@ -3,26 +3,35 @@
 use crate::client::terminal::AppTerminal;
 use crate::client::colors::Theme;
 use crate::client::config::Config;
-use crate::client::ui::handlers::{
-    event::EventHandler,
-    form::FormState,
-    state::AppState,
-    render::render_ui
-};
+use crate::client::ui::handlers::{event::EventHandler, form::FormState, state::AppState, render::render_ui};
 
 pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load()?;
     let mut app_terminal = AppTerminal::new().await?;
     let theme = Theme::dark();
 
-    let mut form_state = FormState::new();
+    // Fetch table structure at startup (one-time)
+    // TODO: Later, consider implementing a live update for table structure changes.
+    let table_structure = app_terminal.get_table_structure().await?;
+
+    // Extract the column names from the response
+    let column_names: Vec<String> = table_structure
+        .columns
+        .iter()
+        .map(|col| col.name.clone())
+        .collect();
+
+    // Initialize FormState with dynamic fields
+    let mut form_state = FormState::new(column_names);
+
+    // The rest of your UI initialization remains the same
     let mut event_handler = EventHandler::new();
     let mut app_state = AppState::new()?;
 
     // Fetch the total count of Adresar entries
     let total_count = app_terminal.get_adresar_count().await?;
     app_state.update_total_count(total_count);
-    app_state.update_current_position(total_count.saturating_add(1));  // Start in new entry mode
+    app_state.update_current_position(total_count.saturating_add(1)); // Start in new entry mode
     form_state.reset_to_empty();
 
     loop {
@@ -72,11 +81,32 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                     .await
                 {
                     Ok(response) => {
-                        update_form_state_from_response(&mut form_state, response);
+                        // Update form values dynamically
+                        form_state.values = vec![
+                            response.firma,
+                            response.kz,
+                            response.drc,
+                            response.ulica,
+                            response.psc,
+                            response.mesto,
+                            response.stat,
+                            response.banka,
+                            response.ucet,
+                            response.skladm,
+                            response.ico,
+                            response.kontakt,
+                            response.telefon,
+                            response.skladu,
+                            response.fax,
+                        ];
+
+                        let current_input = form_state.get_current_input();
+                        form_state.current_cursor_pos = event_handler.ideal_cursor_column.min(current_input.len());
+                        form_state.has_unsaved_changes = false;
+                        event_handler.command_message = format!("Loaded entry {}", app_state.current_position);
                     }
                     Err(e) => {
-                        event_handler.command_message =
-                            format!("Error loading entry: {}", e);
+                        event_handler.command_message = format!("Error loading entry: {}", e);
                     }
                 }
             } else {
@@ -90,26 +120,4 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
             return Ok(());
         }
     }
-}
-
-// Helper function to update form state from gRPC response
-fn update_form_state_from_response(form_state: &mut FormState, response: crate::proto::multieko2::AdresarResponse) {
-    form_state.firma = response.firma;
-    form_state.kz = response.kz;
-    form_state.drc = response.drc;
-    form_state.ulica = response.ulica;
-    form_state.psc = response.psc;
-    form_state.mesto = response.mesto;
-    form_state.stat = response.stat;
-    form_state.banka = response.banka;
-    form_state.ucet = response.ucet;
-    form_state.skladm = response.skladm;
-    form_state.ico = response.ico;
-    form_state.kontakt = response.kontakt;
-    form_state.telefon = response.telefon;
-    form_state.skladu = response.skladu;
-    form_state.fax = response.fax;
-
-    form_state.current_field = 0;
-    form_state.has_unsaved_changes = false;
 }

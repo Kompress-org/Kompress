@@ -123,4 +123,16 @@ impl AppTerminal {
         let response = self.grpc_client.put_adresar(request).await?;
         Ok(response)
     }
+
+    /// Fetch the table structure once at startup.
+    ///
+    /// TODO: In the future, refactor to subscribe to changes rather than one-time fetch.
+    pub async fn get_table_structure(
+        &mut self,
+    ) -> Result<crate::proto::multieko2::TableStructureResponse, Box<dyn std::error::Error>> {
+        // Note: Adjust the request according to your proto definitions.
+        let request = tonic::Request::new(crate::proto::multieko2::Empty::default());
+        let response = self.grpc_client.get_table_structure(request).await?;
+        Ok(response.into_inner())
+    }
 }

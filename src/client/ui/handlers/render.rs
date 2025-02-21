@@ -37,12 +37,11 @@ pub fn render_ui(
     form_state.render(f, main_chunks[0], theme, is_edit_mode, total_count, current_position);
 
     // Right panel - Preview Card
+    let preview_values: Vec<&String> = form_state.values.iter().collect();
     render_preview_card(
         f,
         main_chunks[1],
-        &[
-            &form_state.firma, &form_state.ulica, &form_state.mesto, &form_state.psc, &form_state.ico, &form_state.kontakt, &form_state.telefon,
-        ],
+        &preview_values, // Pass dynamic values as &[&String]
         &theme,
     );
 

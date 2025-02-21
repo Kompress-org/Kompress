@@ -9,12 +9,6 @@ pub async fn get_table_structure(
 ) -> Result<TableStructureResponse, Status> {
     let columns = vec![
         TableColumn {
-            name: "id".to_string(),
-            data_type: "BIGSERIAL".to_string(),
-            is_nullable: false,
-            is_primary_key: true,
-        },
-        TableColumn {
             name: "firma".to_string(),
             data_type: "TEXT".to_string(),
             is_nullable: false,
