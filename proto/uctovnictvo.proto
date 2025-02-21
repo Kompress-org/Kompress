@@ -3,6 +3,8 @@ syntax = "proto3";
 
 package multieko2.uctovnictvo;
 
+import "adresar.proto";
+
 service Uctovnictvo {
     rpc PostUctovnictvo (PostUctovnictvoRequest) returns (UctovnictvoResponse);
 }

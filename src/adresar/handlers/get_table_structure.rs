@@ -1,7 +1,7 @@
 // src/adresar/handlers/get_table_structure.rs
 use tonic::Status;
 use sqlx::PgPool;
-use crate::proto::multieko2::{TableStructureResponse, TableColumn, Empty};
+use crate::proto::multieko2::adresar::{TableStructureResponse, TableColumn, Empty};
 
 pub async fn get_table_structure(
     db_pool: &PgPool,

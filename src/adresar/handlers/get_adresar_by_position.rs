@@ -1,7 +1,7 @@
 // src/adresar/handlers/get_adresar_by_position.rs
 use tonic::{Status};
 use sqlx::PgPool;
-use crate::proto::multieko2::{PositionRequest, AdresarResponse, GetAdresarRequest};
+use crate::proto::multieko2::adresar::{PositionRequest, AdresarResponse, GetAdresarRequest};
 use super::get_adresar;
 
 pub async fn get_adresar_by_position(

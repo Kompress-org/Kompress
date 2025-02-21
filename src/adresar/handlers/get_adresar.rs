@@ -2,7 +2,7 @@
 use tonic::Status;
 use sqlx::PgPool;
 use crate::adresar::models::Adresar;
-use crate::proto::multieko2::{GetAdresarRequest, AdresarResponse};
+use crate::proto::multieko2::adresar::{GetAdresarRequest, AdresarResponse};
 
 pub async fn get_adresar(
     db_pool: &PgPool,

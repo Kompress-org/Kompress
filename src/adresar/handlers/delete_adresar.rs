@@ -1,7 +1,7 @@
 // src/adresar/handlers/delete_adresar.rs
 use tonic::Status;
 use sqlx::PgPool;
-use crate::proto::multieko2::{DeleteAdresarRequest, DeleteAdresarResponse};
+use crate::proto::multieko2::adresar::{DeleteAdresarRequest, DeleteAdresarResponse};
 
 pub async fn delete_adresar(
     db_pool: &PgPool,

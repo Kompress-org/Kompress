@@ -6,11 +6,13 @@ use crate::adresar::handlers::{
 };
 use crate::uctovnictvo::handlers::post_uctovnictvo;
 use crate::proto::multieko2::{
+    FILE_DESCRIPTOR_SET,
+};
+use crate::proto::multieko2::adresar::{
+    adresar_server::{Adresar, AdresarServer},
     PostAdresarRequest, AdresarResponse, GetAdresarRequest, PutAdresarRequest,
     DeleteAdresarRequest, DeleteAdresarResponse, PositionRequest, CountResponse, Empty,
     TableStructureResponse,
-    adresar_server::{Adresar, AdresarServer},
-    FILE_DESCRIPTOR_SET,
 };
 use crate::proto::multieko2::uctovnictvo::{
     uctovnictvo_server::{Uctovnictvo, UctovnictvoServer},
