@@ -38,3 +38,61 @@
   "poznanka": "Sample note",
   "firma": "AAA"
 }
+
+
+❯ grpcurl -plaintext -d '{}' localhost:50051 multieko2.uctovnictvo.Uctovnictvo/GetTableStructure
+
+{
+  "columns": [
+    {
+      "name": "adresar_id",
+      "dataType": "BIGINT"
+    },
+    {
+      "name": "c_dokladu",
+      "dataType": "TEXT"
+    },
+    {
+      "name": "datum",
+      "dataType": "DATE"
+    },
+    {
+      "name": "c_faktury",
+      "dataType": "TEXT"
+    },
+    {
+      "name": "obsah",
+      "dataType": "TEXT",
+      "isNullable": true
+    },
+    {
+      "name": "stredisko",
+      "dataType": "TEXT",
+      "isNullable": true
+    },
+    {
+      "name": "c_uctu",
+      "dataType": "TEXT",
+      "isNullable": true
+    },
+    {
+      "name": "md",
+      "dataType": "TEXT",
+      "isNullable": true
+    },
+    {
+      "name": "identif",
+      "dataType": "TEXT",
+      "isNullable": true
+    },
+    {
+      "name": "poznanka",
+      "dataType": "TEXT",
+      "isNullable": true
+    },
+    {
+      "name": "firma",
+      "dataType": "TEXT"
+    }
+  ]
+}
