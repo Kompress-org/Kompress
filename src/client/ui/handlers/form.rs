@@ -57,6 +57,7 @@ impl FormState {
     }
 
     pub fn reset_to_empty(&mut self) {
+        self.id = 0; // Reset ID to 0 for new entries
         self.values.iter_mut().for_each(|v| v.clear()); // Clear all values
         self.has_unsaved_changes = false;
     }

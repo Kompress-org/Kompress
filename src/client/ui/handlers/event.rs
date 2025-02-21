@@ -67,6 +67,9 @@ impl EventHandler {
                         *current_position = new_position;
                         match app_terminal.get_adresar_by_position(*current_position).await {
                             Ok(response) => {
+                                // Update the ID field - this is what was missing
+                                form_state.id = response.id;
+
                                 // Update all form fields dynamically
                                 form_state.values = vec![
                                     response.firma,
@@ -104,6 +107,10 @@ impl EventHandler {
                         if *current_position <= total_count {
                             match app_terminal.get_adresar_by_position(*current_position).await {
                                 Ok(response) => {
+
+                                    // Update the ID field - this was missing
+                                    form_state.id = response.id;
+
                                     // Update all form fields dynamically
                                     form_state.values = vec![
                                         response.firma,

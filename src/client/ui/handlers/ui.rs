@@ -76,11 +76,11 @@ pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
                 form_state.current_field = 0;
             } else if app_state.current_position >= 1 && app_state.current_position <= total_count {
                 // Existing entry - load data
-                match app_terminal
-                    .get_adresar_by_position(app_state.current_position)
-                    .await
-                {
+                match app_terminal.get_adresar_by_position(app_state.current_position).await {
                     Ok(response) => {
+                        // Set the ID properly
+                        form_state.id = response.id;
+
                         // Update form values dynamically
                         form_state.values = vec![
                             response.firma,
