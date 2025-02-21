@@ -8,6 +8,7 @@ import "adresar.proto";
 service Uctovnictvo {
     rpc PostUctovnictvo (PostUctovnictvoRequest) returns (UctovnictvoResponse);
     rpc GetUctovnictvo (GetUctovnictvoRequest) returns (UctovnictvoResponse);
+    rpc GetUctovnictvoCount (multieko2.adresar.Empty) returns (multieko2.adresar.CountResponse);
 }
 
 message PostUctovnictvoRequest {
