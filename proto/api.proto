@@ -3,10 +3,6 @@ syntax = "proto3";
 
 package multieko2;
 
-service DataProcessor {
-  rpc ProcessData (DataRequest) returns (DataResponse);
-}
-
 service Adresar {
     rpc PostAdresar (PostAdresarRequest) returns (AdresarResponse);
     rpc GetAdresar (GetAdresarRequest) returns (AdresarResponse);
@@ -80,14 +76,6 @@ message PutAdresarRequest {
     string telefon = 14;
     string skladu = 15;
     string fax = 16;
-}
-
-message DataRequest {
-  string data = 1;
-}
-
-message DataResponse {
-  string processed_data = 1;
 }
 
 message DeleteAdresarResponse {
