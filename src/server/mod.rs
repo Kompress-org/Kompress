@@ -4,7 +4,10 @@ use tonic_reflection::server::Builder as ReflectionBuilder;
 use crate::adresar::handlers::{
     post_adresar, get_adresar, put_adresar, delete_adresar, get_adresar_count, get_adresar_by_position, get_table_structure
 };
-use crate::uctovnictvo::handlers::{post_uctovnictvo, get_uctovnictvo, get_uctovnictvo_count, get_uctovnictvo_by_position, put_uctovnictvo,};
+use crate::uctovnictvo::handlers::{
+    post_uctovnictvo, get_uctovnictvo, get_uctovnictvo_count, get_uctovnictvo_by_position,
+    put_uctovnictvo, get_table_structure as get_uctovnictvo_table_structure,
+};
 use crate::proto::multieko2::{
     FILE_DESCRIPTOR_SET,
 };
@@ -126,6 +129,14 @@ impl Uctovnictvo for UctovnictvoService {
         request: Request<PutUctovnictvoRequest>,
     ) -> Result<Response<UctovnictvoResponse>, Status> {
         let response = put_uctovnictvo(&self.db_pool, request.into_inner()).await?;
+        Ok(Response::new(response))
+    }
+
+    async fn get_table_structure(
+        &self,
+        request: Request<Empty>,
+    ) -> Result<Response<TableStructureResponse>, Status> {
+        let response = get_uctovnictvo_table_structure(&self.db_pool, request.into_inner()).await?;
         Ok(Response::new(response))
     }
 }

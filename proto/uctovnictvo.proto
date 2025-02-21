@@ -11,6 +11,7 @@ service Uctovnictvo {
     rpc GetUctovnictvoCount (multieko2.adresar.Empty) returns (multieko2.adresar.CountResponse);
     rpc GetUctovnictvoByPosition (multieko2.adresar.PositionRequest) returns (UctovnictvoResponse);
     rpc PutUctovnictvo (PutUctovnictvoRequest) returns (UctovnictvoResponse);
+    rpc GetTableStructure (multieko2.adresar.Empty) returns (multieko2.adresar.TableStructureResponse);
 }
 
 message PostUctovnictvoRequest {
