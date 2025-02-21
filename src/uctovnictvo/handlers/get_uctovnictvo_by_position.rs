@@ -2,7 +2,6 @@
 use tonic::Status;
 use sqlx::PgPool;
 use crate::proto::multieko2::adresar::PositionRequest;
-use crate::uctovnictvo::models::Uctovnictvo;
 use super::get_uctovnictvo;
 
 pub async fn get_uctovnictvo_by_position(
