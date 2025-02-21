@@ -10,7 +10,7 @@ pub async fn post_uctovnictvo(
     request: PostUctovnictvoRequest,
 ) -> Result<UctovnictvoResponse, Status> {
     // Parse the date string into a chrono::NaiveDate.
-    let datum = NaiveDate::parse_from_str(&request.datum, "%Y-%m-%d")
+    let datum = NaiveDate::parse_from_str(&request.datum, "%d:%m:%Y")
         .map_err(|e| Status::invalid_argument(format!("Invalid date: {}", e)))?;
 
     // Pass the NaiveDate value directly.
