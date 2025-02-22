@@ -288,7 +288,7 @@ impl EventHandler {
                                         skladu: form_state.values[13].clone(),
                                         fax: form_state.values[14].clone(),
                                     };
-                                    let response = app_terminal.put_adresar(put_request).await?;
+                                    let _response = app_terminal.put_adresar(put_request).await?;
                                     "Entry updated".to_string()
                                 };
 
@@ -300,7 +300,7 @@ impl EventHandler {
                                 return Ok((false, message));
                             } else {
                                 let (should_exit, message) = app_terminal
-                                    .handle_command(action, is_saved, &form_data)
+                                    .handle_command(action, is_saved)
                                     .await?;
                                 self.command_message = message;
                                 self.command_input.clear(); // Clear the command input

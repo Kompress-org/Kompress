@@ -75,8 +75,6 @@ impl AppTerminal {
         &mut self,
         action: &str,
         is_saved: &mut bool,
-        // form_state: &mut FormState,
-        form_data: &PostAdresarRequest,
     ) -> Result<(bool, String), Box<dyn std::error::Error>> {
         match action {
             "quit" => {
