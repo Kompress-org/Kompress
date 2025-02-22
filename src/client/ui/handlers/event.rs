@@ -13,7 +13,6 @@ pub struct EventHandler {
     pub command_message: String,
     pub is_edit_mode: bool,
     pub edit_mode_cooldown: bool,
-    pub saved_cursor_column: usize,
     pub ideal_cursor_column: usize,
 }
 
@@ -25,7 +24,6 @@ impl EventHandler {
             command_message: String::new(),
             is_edit_mode: false,
             edit_mode_cooldown: false,
-            saved_cursor_column: 0,
             ideal_cursor_column: 0,
         }
     }
@@ -213,24 +211,6 @@ impl EventHandler {
                 if self.command_mode {
                     match key.code {
                         KeyCode::Enter => {
-                            let form_data = PostAdresarRequest {
-                                firma: form_state.values[0].clone(),
-                                kz: form_state.values[1].clone(),
-                                drc: form_state.values[2].clone(),
-                                ulica: form_state.values[3].clone(),
-                                psc: form_state.values[4].clone(),
-                                mesto: form_state.values[5].clone(),
-                                stat: form_state.values[6].clone(),
-                                banka: form_state.values[7].clone(),
-                                ucet: form_state.values[8].clone(),
-                                skladm: form_state.values[9].clone(),
-                                ico: form_state.values[10].clone(),
-                                kontakt: form_state.values[11].clone(),
-                                telefon: form_state.values[12].clone(),
-                                skladu: form_state.values[13].clone(),
-                                fax: form_state.values[14].clone(),
-                            };
-
                             let command = self.command_input.trim();
                             if command.is_empty() {
                                 self.command_message = "Empty command".to_string();
@@ -288,7 +268,7 @@ impl EventHandler {
                                         skladu: form_state.values[13].clone(),
                                         fax: form_state.values[14].clone(),
                                     };
-                                    let _response = app_terminal.put_adresar(put_request).await?;
+                                    let _ = app_terminal.put_adresar(put_request).await?;
                                     "Entry updated".to_string()
                                 };
 
