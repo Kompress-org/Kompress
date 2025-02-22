@@ -1,7 +1,7 @@
 // src/server/services/uctovnictvo_service.rs
 use tonic::{Request, Response, Status};
 use crate::proto::multieko2::uctovnictvo::{
-    uctovnictvo_server::{Uctovnictvo, UctovnictvoServer},
+    uctovnictvo_server::Uctovnictvo,
     PostUctovnictvoRequest, UctovnictvoResponse, GetUctovnictvoRequest, PutUctovnictvoRequest,
 };
 use crate::uctovnictvo::handlers::{

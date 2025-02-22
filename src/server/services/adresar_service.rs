@@ -1,7 +1,7 @@
 // src/server/services/adresar_service.rs
 use tonic::{Request, Response, Status};
 use crate::proto::multieko2::adresar::{
-    adresar_server::{Adresar, AdresarServer},
+    adresar_server::Adresar,
     PostAdresarRequest, AdresarResponse, GetAdresarRequest, PutAdresarRequest,
     DeleteAdresarRequest, DeleteAdresarResponse,
 };

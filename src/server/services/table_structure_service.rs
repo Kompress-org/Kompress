@@ -1,8 +1,6 @@
 // src/server/services/table_structure_service.rs
 use tonic::{Request, Response, Status};
-use crate::proto::multieko2::table_structure::table_structure_service_server::{
-    TableStructureService, TableStructureServiceServer,
-};
+use crate::proto::multieko2::table_structure::table_structure_service_server::TableStructureService;
 use crate::proto::multieko2::table_structure::TableStructureResponse;
 use crate::table_structure::handlers::{
     get_adresar_table_structure, get_uctovnictvo_table_structure,
