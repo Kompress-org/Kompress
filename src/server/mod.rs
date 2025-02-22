@@ -23,6 +23,9 @@ use crate::proto::multieko2::uctovnictvo::{
     uctovnictvo_server::{Uctovnictvo, UctovnictvoServer},
     PostUctovnictvoRequest, UctovnictvoResponse, GetUctovnictvoRequest, PutUctovnictvoRequest,
 };
+use crate::proto::multieko2::table_structure::table_structure_service_server::{
+    TableStructureService, TableStructureServiceServer,
+};
 pub struct AdresarService {
     db_pool: sqlx::PgPool,
 }
