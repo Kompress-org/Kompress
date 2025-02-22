@@ -1,3 +1,4 @@
+// proto/table_structure.proto
 syntax = "proto3";
 package multieko2.table_structure;
 

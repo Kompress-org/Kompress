@@ -1,3 +1,4 @@
+// proto/common.proto
 syntax = "proto3";
 package multieko2.common;
 
