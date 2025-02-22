@@ -3,7 +3,10 @@ use tonic::{Request, Response, Status};
 use crate::proto::multieko2::table_structure::table_structure_service_server::{
     TableStructureService, TableStructureServiceServer,
 };
-use crate::table_structure::handlers;
+use crate::proto::multieko2::table_structure::TableStructureResponse;
+use crate::table_structure::handlers::{
+    get_adresar_table_structure, get_uctovnictvo_table_structure,
+};
 use sqlx::PgPool;
 
 #[derive(Debug)]
@@ -17,7 +20,7 @@ impl TableStructureService for TableStructureHandler {
         &self,
         request: Request<crate::proto::multieko2::common::Empty>,
     ) -> Result<Response<TableStructureResponse>, Status> {
-        let response = handlers::get_adresar_table_structure(&self.db_pool, request.into_inner())
+        let response = get_adresar_table_structure(&self.db_pool, request.into_inner())
             .await?;
         Ok(Response::new(response))
     }
@@ -26,8 +29,7 @@ impl TableStructureService for TableStructureHandler {
         &self,
         request: Request<crate::proto::multieko2::common::Empty>,
     ) -> Result<Response<TableStructureResponse>, Status> {
-        let response =
-            handlers::get_uctovnictvo_table_structure(&self.db_pool, request.into_inner()).await?;
+        let response = get_uctovnictvo_table_structure(&self.db_pool, request.into_inner()).await?;
         Ok(Response::new(response))
     }
 }

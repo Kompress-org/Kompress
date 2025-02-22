@@ -8,11 +8,9 @@ use crate::server::services::{
     UctovnictvoService, 
     TableStructureHandler
 };
-use crate::server::{
-    AdresarServer,
-    UctovnictvoServer,
-    TableStructureServiceServer
-};
+use crate::proto::multieko2::adresar::adresar_server::AdresarServer;
+use crate::proto::multieko2::uctovnictvo::uctovnictvo_server::UctovnictvoServer;
+use crate::proto::multieko2::table_structure::table_structure_service_server::TableStructureServiceServer;
 
 pub async fn run_server(db_pool: sqlx::PgPool) -> Result<(), Box<dyn std::error::Error>> {
     let addr = "[::1]:50051".parse()?;

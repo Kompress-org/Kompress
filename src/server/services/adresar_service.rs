@@ -5,7 +5,11 @@ use crate::proto::multieko2::adresar::{
     PostAdresarRequest, AdresarResponse, GetAdresarRequest, PutAdresarRequest,
     DeleteAdresarRequest, DeleteAdresarResponse,
 };
-use crate::adresar::handlers;
+use crate::proto::multieko2::common::{Empty, CountResponse, PositionRequest};
+use crate::adresar::handlers::{
+    post_adresar, get_adresar, put_adresar, delete_adresar,
+    get_adresar_count, get_adresar_by_position,
+};
 use sqlx::PgPool;
 
 #[derive(Debug)]

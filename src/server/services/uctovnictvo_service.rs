@@ -4,7 +4,11 @@ use crate::proto::multieko2::uctovnictvo::{
     uctovnictvo_server::{Uctovnictvo, UctovnictvoServer},
     PostUctovnictvoRequest, UctovnictvoResponse, GetUctovnictvoRequest, PutUctovnictvoRequest,
 };
-use crate::uctovnictvo::handlers;
+use crate::uctovnictvo::handlers::{
+    post_uctovnictvo, get_uctovnictvo, get_uctovnictvo_count,
+    get_uctovnictvo_by_position, put_uctovnictvo,
+};
+use crate::proto::multieko2::common::{Empty, CountResponse, PositionRequest};
 use sqlx::PgPool;
 
 #[derive(Debug)]
