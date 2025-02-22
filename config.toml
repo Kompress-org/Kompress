@@ -13,3 +13,7 @@ move_left = ["h"]
 move_right = ["l"]
 move_up = ["k", "Up"]
 move_down = ["j", "Down"]
+
+[colors]
+theme = "dark" 
+# Options: "light", "dark", "high_contrast"

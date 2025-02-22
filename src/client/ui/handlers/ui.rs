@@ -8,7 +8,7 @@ use crate::client::ui::handlers::{event::EventHandler, form::FormState, state::A
 pub async fn run_ui() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load()?;
     let mut app_terminal = AppTerminal::new().await?;
-    let theme = Theme::dark();
+    let theme = Theme::from_str(&config.colors.theme);
 
     // Fetch table structure at startup (one-time)
     // TODO: Later, consider implementing a live update for table structure changes.

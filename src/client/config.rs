@@ -3,9 +3,21 @@ use serde::Deserialize;
 use std::collections::HashMap;
 use crossterm::event::{KeyCode, KeyModifiers};
 
+#[derive(Debug, Deserialize, Default)]
+pub struct ColorsConfig {
+    #[serde(default = "default_theme")]
+    pub theme: String,
+}
+
+fn default_theme() -> String {
+    "light".to_string()
+}
+
 #[derive(Debug, Deserialize)]
 pub struct Config {
     pub keybindings: HashMap<String, Vec<String>>,
+    #[serde(default)]
+    pub colors: ColorsConfig,
 }
 
 impl Config {

@@ -13,6 +13,14 @@ pub struct Theme {
 }
 
 impl Theme {
+    pub fn from_str(theme_name: &str) -> Self {
+        match theme_name.to_lowercase().as_str() {
+            "dark" => Self::dark(),
+            "high_contrast" => Self::high_contrast(),
+            _ => Self::light(),
+        }
+    }
+
     // Default light theme
     pub fn light() -> Self {
         Self {
