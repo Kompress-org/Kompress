@@ -1,7 +1,7 @@
 // src/uctovnictvo/handlers/get_uctovnictvo_count.rs
 use tonic::Status;
 use sqlx::PgPool;
-use crate::proto::multieko2::adresar::{CountResponse, Empty};
+use crate::proto::multieko2::common::{CountResponse, Empty};
 
 pub async fn get_uctovnictvo_count(
     db_pool: &PgPool,

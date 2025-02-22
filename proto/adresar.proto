@@ -1,16 +1,17 @@
 // proto/adresar.proto
 syntax = "proto3";
-
 package multieko2.adresar;
+
+import "common.proto";
+import "table_structure.proto";
 
 service Adresar {
     rpc PostAdresar (PostAdresarRequest) returns (AdresarResponse);
     rpc GetAdresar (GetAdresarRequest) returns (AdresarResponse);
     rpc PutAdresar (PutAdresarRequest) returns (AdresarResponse);
     rpc DeleteAdresar (DeleteAdresarRequest) returns (DeleteAdresarResponse);
-    rpc GetAdresarCount (Empty) returns (CountResponse);
-    rpc GetAdresarByPosition (PositionRequest) returns (AdresarResponse);
-    rpc GetTableStructure (Empty) returns (TableStructureResponse);
+    rpc GetAdresarCount (common.Empty) returns (common.CountResponse);
+    rpc GetAdresarByPosition (common.PositionRequest) returns (AdresarResponse);
 }
 
 message GetAdresarRequest {
@@ -79,25 +80,4 @@ message PutAdresarRequest {
 
 message DeleteAdresarResponse {
     bool success = 1;
-}
-
-message Empty {}
-
-message CountResponse {
-    int64 count = 1;
-}
-
-message PositionRequest {
-    int64 position = 1;
-}
-
-message TableStructureResponse {
-    repeated TableColumn columns = 1;
-}
-
-message TableColumn {
-    string name = 1;
-    string data_type = 2;
-    bool is_nullable = 3;
-    bool is_primary_key = 4;
 }

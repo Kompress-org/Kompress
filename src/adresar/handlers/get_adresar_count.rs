@@ -1,7 +1,7 @@
 // src/adresar/handlers/get_adresar_count.rs
 use tonic::Status;
 use sqlx::PgPool;
-use crate::proto::multieko2::adresar::{CountResponse, Empty};
+use crate::proto::multieko2::common::{CountResponse, Empty};
 
 pub async fn get_adresar_count(
     db_pool: &PgPool,

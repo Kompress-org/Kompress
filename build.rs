@@ -4,7 +4,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build_server(true)
         .file_descriptor_set_path("src/proto/descriptor.bin")
         .compile_protos(
-            &["proto/adresar.proto", "proto/uctovnictvo.proto"],
+            &[
+                "proto/common.proto",
+                "proto/adresar.proto", 
+                "proto/uctovnictvo.proto",
+                "proto/table_structure.proto"
+            ],
             &["proto"],
         )?;
     Ok(())

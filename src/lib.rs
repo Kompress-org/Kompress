@@ -6,3 +6,4 @@ pub mod proto;
 pub mod adresar;
 pub mod uctovnictvo;
 pub mod shared;
+pub mod table_structure;

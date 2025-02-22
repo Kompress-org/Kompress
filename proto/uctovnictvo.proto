@@ -1,17 +1,15 @@
 // proto/uctovnictvo.proto
 syntax = "proto3";
-
 package multieko2.uctovnictvo;
 
-import "adresar.proto";
+import "common.proto";
 
 service Uctovnictvo {
     rpc PostUctovnictvo (PostUctovnictvoRequest) returns (UctovnictvoResponse);
     rpc GetUctovnictvo (GetUctovnictvoRequest) returns (UctovnictvoResponse);
-    rpc GetUctovnictvoCount (multieko2.adresar.Empty) returns (multieko2.adresar.CountResponse);
-    rpc GetUctovnictvoByPosition (multieko2.adresar.PositionRequest) returns (UctovnictvoResponse);
+    rpc GetUctovnictvoCount (common.Empty) returns (common.CountResponse);
+    rpc GetUctovnictvoByPosition (common.PositionRequest) returns (UctovnictvoResponse);
     rpc PutUctovnictvo (PutUctovnictvoRequest) returns (UctovnictvoResponse);
-    rpc GetTableStructure (multieko2.adresar.Empty) returns (multieko2.adresar.TableStructureResponse);
 }
 
 message PostUctovnictvoRequest {

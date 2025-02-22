@@ -1,0 +1,6 @@
+syntax = "proto3";
+package multieko2.common;
+
+message Empty {}
+message CountResponse { int64 count = 1; }
+message PositionRequest { int64 position = 1; }
