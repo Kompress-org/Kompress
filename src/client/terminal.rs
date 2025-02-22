@@ -8,19 +8,25 @@ use crossterm::cursor::{SetCursorStyle, EnableBlinking};
 use ratatui::{backend::CrosstermBackend, Terminal};
 use std::io::{self, stdout};
 use tonic::transport::Channel;
-use crate::proto::multieko2::{
-    adresar_client::AdresarClient,
-    Empty, CountResponse, PositionRequest,
-    AdresarResponse, PostAdresarRequest, PutAdresarRequest,
-};
+
+// Import the correct clients and proto messages from their respective modules
+use crate::proto::multieko2::adresar::adresar_client::AdresarClient;
+use crate::proto::multieko2::adresar::{AdresarResponse, PostAdresarRequest, PutAdresarRequest};
+use crate::proto::multieko2::common::{CountResponse, PositionRequest, Empty};
+use crate::proto::multieko2::table_structure::table_structure_service_client::TableStructureServiceClient;
+use crate::proto::multieko2::table_structure::TableStructureResponse;
 
 pub struct AppTerminal {
     terminal: Terminal<CrosstermBackend<io::Stdout>>,
-    grpc_client: AdresarClient<Channel>, // gRPC client
+    adresar_client: AdresarClient<Channel>,
+    table_structure_client: TableStructureServiceClient<Channel>,
 }
 
 impl AppTerminal {
-    pub fn set_cursor_style(&mut self, style: SetCursorStyle) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn set_cursor_style(
+        &mut self,
+        style: SetCursorStyle,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         execute!(
             self.terminal.backend_mut(),
             style,
@@ -40,10 +46,11 @@ impl AppTerminal {
         let backend = CrosstermBackend::new(stdout);
         let terminal = Terminal::new(backend)?;
 
-        // Initialize gRPC client
-        let grpc_client = AdresarClient::connect("http://[::1]:50051").await?;
+        // Initialize both gRPC clients
+        let adresar_client = AdresarClient::connect("http://[::1]:50051").await?;
+        let table_structure_client = TableStructureServiceClient::connect("http://[::1]:50051").await?;
 
-        Ok(Self { terminal, grpc_client })
+        Ok(Self { terminal, adresar_client, table_structure_client })
     }
 
     pub fn draw<F>(&mut self, f: F) -> Result<(), Box<dyn std::error::Error>>
@@ -93,25 +100,26 @@ impl AppTerminal {
         }
     }
 
-    // Add a method to get the total count of Adresar entries
+
+    // Adresar service methods use adresar_client
     pub async fn get_adresar_count(&mut self) -> Result<u64, Box<dyn std::error::Error>> {
         let request = tonic::Request::new(Empty::default());
-        let response: CountResponse = self.grpc_client.get_adresar_count(request).await?.into_inner();
+        let response: CountResponse = self.adresar_client.get_adresar_count(request).await?.into_inner();
         Ok(response.count as u64)
     }
 
-    // Add a method to get an Adresar entry by its position
-    pub async fn get_adresar_by_position(&mut self, position: u64) -> Result<crate::proto::multieko2::AdresarResponse, Box<dyn std::error::Error>> {
+    pub async fn get_adresar_by_position(&mut self, position: u64) -> Result<AdresarResponse, Box<dyn std::error::Error>> {
         let request = tonic::Request::new(PositionRequest { position: position as i64 });
-        let response: AdresarResponse = self.grpc_client.get_adresar_by_position(request).await?.into_inner();
+        let response: AdresarResponse = self.adresar_client.get_adresar_by_position(request).await?.into_inner();
         Ok(response)
     }
-        pub async fn post_adresar(
+
+    pub async fn post_adresar(
         &mut self,
         request: PostAdresarRequest,
     ) -> Result<tonic::Response<AdresarResponse>, Box<dyn std::error::Error>> {
         let request = tonic::Request::new(request);
-        let response = self.grpc_client.post_adresar(request).await?;
+        let response = self.adresar_client.post_adresar(request).await?;
         Ok(response)
     }
 
@@ -120,19 +128,18 @@ impl AppTerminal {
         request: PutAdresarRequest,
     ) -> Result<tonic::Response<AdresarResponse>, Box<dyn std::error::Error>> {
         let request = tonic::Request::new(request);
-        let response = self.grpc_client.put_adresar(request).await?;
+        let response = self.adresar_client.put_adresar(request).await?;
         Ok(response)
     }
 
-    /// Fetch the table structure once at startup.
-    ///
-    /// TODO: In the future, refactor to subscribe to changes rather than one-time fetch.
+    // Table structure method uses table_structure_client
     pub async fn get_table_structure(
         &mut self,
-    ) -> Result<crate::proto::multieko2::TableStructureResponse, Box<dyn std::error::Error>> {
-        // Note: Adjust the request according to your proto definitions.
-        let request = tonic::Request::new(crate::proto::multieko2::Empty::default());
-        let response = self.grpc_client.get_table_structure(request).await?;
+    ) -> Result<TableStructureResponse, Box<dyn std::error::Error>> {
+        let request = tonic::Request::new(Empty::default());
+        let response = self.table_structure_client
+            .get_adresar_table_structure(request)
+            .await?;
         Ok(response.into_inner())
     }
 }
