@@ -1,12 +1,11 @@
-❯ grpcurl -plaintext localhost:50051 multieko2.Adresar/GetTableStructure
-
+Adresar response:
+❯ grpcurl -plaintext \
+  -proto proto/table_structure.proto \
+  -import-path proto \
+  localhost:50051 \
+  multieko2.table_structure.TableStructureService/GetAdresarTableStructure
 {
   "columns": [
-    {
-      "name": "id",
-      "dataType": "BIGSERIAL",
-      "isPrimaryKey": true
-    },
     {
       "name": "firma",
       "dataType": "TEXT"
@@ -80,10 +79,6 @@
       "name": "fax",
       "dataType": "TEXT",
       "isNullable": true
-    },
-    {
-      "name": "created_at",
-      "dataType": "TIMESTAMPTZ"
     }
   ]
 }
