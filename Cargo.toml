@@ -1,3 +1,19 @@
 [workspace]
 members = ["client", "server", "common"]
 resolver = "2"
+
+[workspace.package]
+# TODO: idk how to do the name, fix later
+# name = "Multieko2"
+version = "0.1.0"
+edition = "2021"
+authors = ["Filip Priečinský <filippriec@gmail.com>"]
+description = "Poriadny uctovnicky software."
+license = "GPLv3"
+readme = "README.md"
+repository = "https://gitlab.com/filipriec/multieko2"
+categories = ["command-line-interface"]
+
+# [workspace.metadata]
+# TODO:
+# documentation = "https://docs.rs/accounting-client"`
