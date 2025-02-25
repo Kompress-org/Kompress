@@ -1976,6 +1976,7 @@ dependencies = [
  "common",
  "dotenv",
  "dotenvy",
+ "lazy_static",
  "prost",
  "rstest",
  "serde",
