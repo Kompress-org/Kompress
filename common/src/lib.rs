@@ -13,8 +13,10 @@ pub mod proto {
         pub mod uctovnictvo {
             include!("proto/multieko2.uctovnictvo.rs");
         }
+        pub mod table_definition {
+            include!("proto/multieko2.table_definition.rs");
+        }
         pub const FILE_DESCRIPTOR_SET: &[u8] =
             include_bytes!("proto/descriptor.bin");
     }
 }
-
