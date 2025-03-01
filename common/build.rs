@@ -9,7 +9,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/common.proto",
                 "proto/adresar.proto",
                 "proto/uctovnictvo.proto",
-                "proto/table_structure.proto"
+                "proto/table_structure.proto",
+                "proto/table_definition.proto"
             ],
             &["proto"],
         )?;
