@@ -6,6 +6,7 @@ import "common.proto";
 
 service TableDefinition {
     rpc PostTableDefinition (PostTableDefinitionRequest) returns (TableDefinitionResponse);
+    rpc GetProfileTree (multieko2.common.Empty) returns (ProfileTreeResponse);
 }
 
 message PostTableDefinitionRequest {
@@ -24,4 +25,18 @@ message ColumnDefinition {
 message TableDefinitionResponse {
     bool success = 1;
     string sql = 2;
+}
+
+message ProfileTreeResponse {
+    message Table {
+        string name = 1;
+        repeated string depends_on = 2;
+    }
+
+    message Profile {
+        string name = 1;
+        repeated Table tables = 2;
+    }
+
+    repeated Profile profiles = 1;
 }
