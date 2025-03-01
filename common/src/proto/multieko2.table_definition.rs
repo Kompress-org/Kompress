@@ -3,10 +3,21 @@
 pub struct PostTableDefinitionRequest {
     #[prost(string, tag = "1")]
     pub table_name: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "2")]
-    pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag = "2")]
+    pub columns: ::prost::alloc::vec::Vec<ColumnDefinition>,
     #[prost(string, repeated, tag = "3")]
     pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag = "4")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "5")]
+    pub linked_table_name: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ColumnDefinition {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub data_type: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TableDefinitionResponse {
