@@ -16,6 +16,9 @@ pub mod proto {
         pub mod table_definition {
             include!("proto/multieko2.table_definition.rs");
         }
+        pub mod tables_data {
+            include!("proto/multieko2.tables_data.rs");
+        }
         pub const FILE_DESCRIPTOR_SET: &[u8] =
             include_bytes!("proto/descriptor.bin");
     }
