@@ -17,7 +17,7 @@ pub struct ColumnDefinition {
     #[prost(string, tag = "1")]
     pub name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
-    pub data_type: ::prost::alloc::string::String,
+    pub field_type: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TableDefinitionResponse {

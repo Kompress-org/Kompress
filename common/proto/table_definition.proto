@@ -19,7 +19,7 @@ message PostTableDefinitionRequest {
 
 message ColumnDefinition {
     string name = 1;
-    string data_type = 2;
+    string field_type = 2;
 }
 
 message TableDefinitionResponse {
