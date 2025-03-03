@@ -6,6 +6,7 @@ import "common.proto";
 
 service TablesData {
   rpc PostTableData (PostTableDataRequest) returns (PostTableDataResponse);
+  rpc PutTableData (PutTableDataRequest) returns (PutTableDataResponse);
 }
 
 message PostTableDataRequest {
@@ -18,4 +19,17 @@ message PostTableDataResponse {
   bool success = 1;
   string message = 2;
   int64 inserted_id = 3;
+}
+
+message PutTableDataRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  map<string, string> data = 4;
+}
+
+message PutTableDataResponse {
+  bool success = 1;
+  string message = 2;
+  int64 updated_id = 3;
 }
