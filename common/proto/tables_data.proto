@@ -8,6 +8,7 @@ service TablesData {
   rpc PostTableData (PostTableDataRequest) returns (PostTableDataResponse);
   rpc PutTableData (PutTableDataRequest) returns (PutTableDataResponse);
   rpc DeleteTableData (DeleteTableDataRequest) returns (DeleteTableDataResponse);
+  rpc GetTableData(GetTableDataRequest) returns (GetTableDataResponse);
 }
 
 message PostTableDataRequest {
@@ -43,4 +44,14 @@ message DeleteTableDataRequest {
 
 message DeleteTableDataResponse {
   bool success = 1;
+}
+
+message GetTableDataRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+}
+
+message GetTableDataResponse {
+  map<string, string> data = 1;
 }
