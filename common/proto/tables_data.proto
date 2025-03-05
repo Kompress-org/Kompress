@@ -9,6 +9,8 @@ service TablesData {
   rpc PutTableData (PutTableDataRequest) returns (PutTableDataResponse);
   rpc DeleteTableData (DeleteTableDataRequest) returns (DeleteTableDataResponse);
   rpc GetTableData(GetTableDataRequest) returns (GetTableDataResponse);
+  rpc GetTableDataCount(GetTableDataCountRequest) returns (multieko2.common.CountResponse);
+
 }
 
 message PostTableDataRequest {
@@ -54,4 +56,9 @@ message GetTableDataRequest {
 
 message GetTableDataResponse {
   map<string, string> data = 1;
+}
+
+message GetTableDataCountRequest {
+    string profile_name = 1;
+    string table_name = 2;
 }
