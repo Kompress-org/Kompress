@@ -10,7 +10,7 @@ service TablesData {
   rpc DeleteTableData (DeleteTableDataRequest) returns (DeleteTableDataResponse);
   rpc GetTableData(GetTableDataRequest) returns (GetTableDataResponse);
   rpc GetTableDataCount(GetTableDataCountRequest) returns (multieko2.common.CountResponse);
-
+  rpc GetTableDataByPosition(GetTableDataByPositionRequest) returns (GetTableDataResponse);
 }
 
 message PostTableDataRequest {
@@ -61,4 +61,10 @@ message GetTableDataResponse {
 message GetTableDataCountRequest {
     string profile_name = 1;
     string table_name = 2;
+}
+
+message GetTableDataByPositionRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int32 position = 3;
 }
