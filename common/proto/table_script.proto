@@ -4,11 +4,11 @@ package multieko2.table_script;
 message PostTableScriptRequest {
     int64 table_definition_id = 1;
     string target_column = 2;
-    string rhai_script = 3;
+    string script = 3;
+    string description = 4;
 }
 
 message TableScriptResponse {
     int64 id = 1;
-    string created_at = 2;
-    string warnings = 3;
+    string warnings = 2;
 }

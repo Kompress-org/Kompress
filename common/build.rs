@@ -12,6 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/table_structure.proto",
                 "proto/table_definition.proto",
                 "proto/tables_data.proto",
+                "proto/table_script.proto",
             ],
             &["proto"],
         )?;
