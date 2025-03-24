@@ -4,6 +4,9 @@ pub mod proto {
         pub mod adresar {
             include!("proto/multieko2.adresar.rs");
         }
+        pub mod auth {
+            include!("proto/multieko2.auth.rs");
+        }
         pub mod common {
             include!("proto/multieko2.common.rs");
         }
