@@ -429,7 +429,6 @@ dependencies = [
  "dirs 6.0.0",
  "dotenvy",
  "lazy_static",
- "log",
  "prost",
  "ratatui",
  "serde",
