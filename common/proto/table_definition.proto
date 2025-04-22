@@ -21,7 +21,6 @@ message PostTableDefinitionRequest {
     repeated ColumnDefinition columns = 3;
     repeated string indexes = 4;
     string profile_name = 5;
-    optional string linked_table_name = 6;
 }
 
 message ColumnDefinition {
