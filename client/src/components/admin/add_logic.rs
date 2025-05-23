@@ -3,16 +3,21 @@ use crate::config::colors::themes::Theme;
 use crate::state::app::highlight::HighlightState;
 use crate::state::app::state::AppState;
 use crate::state::pages::add_logic::{AddLogicFocus, AddLogicState};
-use crate::state::pages::canvas_state::CanvasState;
+use crate::state::pages::canvas_state::CanvasState; // For the top 3 fields
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
     style::{Modifier, Style},
-    text::{Line, Span, Text},
+    text::{Line, Span},
     widgets::{Block, BorderType, Borders, Paragraph},
     Frame,
 };
-use crate::components::handlers::canvas::render_canvas;
+use crate::components::handlers::canvas::render_canvas as render_single_line_canvas; // Alias for clarity
 use crate::components::common::dialog;
+// Use your existing multiline renderer
+use crate::components::handlers::multi_canvas::render_multiline_editor;
+// We also need the trait for the renderer's signature
+use crate::state::pages::multi_canvas_state::MultilineEditorState;
+
 
 pub fn render_add_logic(
     f: &mut Frame,
@@ -33,7 +38,6 @@ pub fn render_add_logic(
     let inner_area = main_block.inner(area);
     f.render_widget(main_block, area);
 
-    // Calculate areas dynamically like add_table
     let main_chunks = Layout::default()
         .direction(Direction::Vertical)
         .constraints([
@@ -49,19 +53,21 @@ pub fn render_add_logic(
     let script_content_area = main_chunks[2];
     let buttons_area = main_chunks[3];
 
-    // Top Info Rendering (like add_table)
+    // Top Info Rendering
     let profile_text = Paragraph::new(vec![
         Line::from(Span::styled(
             format!("Profile: {}", add_logic_state.profile_name),
-            theme.fg,
+            Style::default().fg(theme.fg),
         )),
         Line::from(Span::styled(
-            format!("Table: {}", 
-                add_logic_state.selected_table_id
+            format!(
+                "Table: {}",
+                add_logic_state
+                    .selected_table_id
                     .map(|id| format!("ID {}", id))
                     .unwrap_or_else(|| "Global".to_string())
             ),
-            theme.fg,
+            Style::default().fg(theme.fg),
         )),
     ])
     .block(
@@ -71,47 +77,43 @@ pub fn render_add_logic(
     );
     f.render_widget(profile_text, top_info_area);
 
-    // Canvas rendering for input fields (like add_table)
-    let focus_on_canvas_inputs = matches!(
+    // Single-line canvas rendering for top input fields
+    let focus_on_single_line_canvas_inputs = matches!(
         add_logic_state.current_focus,
         AddLogicFocus::InputLogicName
             | AddLogicFocus::InputTargetColumn
             | AddLogicFocus::InputDescription
     );
 
-    render_canvas(
+    render_single_line_canvas(
         f,
         canvas_area,
-        add_logic_state,
+        add_logic_state, // Implements CanvasState for these fields
         &add_logic_state.fields(),
         &add_logic_state.current_field(),
         &add_logic_state.inputs(),
         theme,
-        is_edit_mode && focus_on_canvas_inputs,
+        is_edit_mode && focus_on_single_line_canvas_inputs,
         highlight_state,
     );
 
-    // Script Content Area
-    let script_block_border_style = if add_logic_state.current_focus == AddLogicFocus::InputScriptContent {
-        Style::default().fg(theme.highlight)
-    } else {
-        Style::default().fg(theme.secondary)
-    };
+    // --- Script Content Area using your MultilineEditor ---
+    let is_script_editor_focused =
+        add_logic_state.current_focus == AddLogicFocus::InputScriptContent;
 
-    let script_block = Block::default()
-        .title(" Steel Script Content ")
-        .borders(Borders::ALL)
-        .border_type(BorderType::Rounded)
-        .border_style(script_block_border_style);
+    // Pass the script_editor field which implements MultilineEditorState
+    // The `render_multiline_editor` from canvas_multi.rs takes `&impl MultilineEditorState`
+    render_multiline_editor(
+        f,
+        script_content_area,
+        &add_logic_state.script_editor, // Pass your BasicMultilineEditor instance
+        theme,
+        is_script_editor_focused && is_edit_mode, // Editor is active for input
+        highlight_state, // Pass the global highlight state
+    );
 
-    let script_text = Text::from(add_logic_state.script_content_input.as_str());
-    let script_paragraph = Paragraph::new(script_text)
-        .block(script_block)
-        .scroll(add_logic_state.script_content_scroll)
-        .style(Style::default().fg(theme.fg));
-    f.render_widget(script_paragraph, script_content_area);
 
-    // Button Style Helpers (same as add_table)
+    // Button Style Helpers
     let get_button_style = |button_focus: AddLogicFocus, current_focus| {
         let is_focused = current_focus == button_focus;
         let base_style = Style::default().fg(if is_focused {
@@ -134,12 +136,12 @@ pub fn render_add_logic(
         }
     };
 
-    // Bottom Buttons (same style as add_table)
+    // Bottom Buttons
     let button_chunks = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([
-            Constraint::Percentage(50), // Save Button
-            Constraint::Percentage(50), // Cancel Button
+            Constraint::Percentage(50),
+            Constraint::Percentage(50),
         ])
         .split(buttons_area);
 
@@ -177,7 +179,7 @@ pub fn render_add_logic(
         );
     f.render_widget(cancel_button, button_chunks[1]);
 
-    // Dialog rendering (same as add_table)
+    // Dialog rendering
     if app_state.ui.dialog.dialog_show {
         dialog::render_dialog(
             f,
@@ -191,4 +193,3 @@ pub fn render_add_logic(
         );
     }
 }
-
