@@ -35,8 +35,9 @@ message TableDefinitionResponse {
 
 message ProfileTreeResponse {
     message Table {
-        string name = 1;
-        repeated string depends_on = 2;
+        int64 id = 1;
+        string name = 2;
+        repeated string depends_on = 3;
     }
 
     message Profile {

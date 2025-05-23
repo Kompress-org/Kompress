@@ -42,9 +42,11 @@ pub struct ProfileTreeResponse {
 pub mod profile_tree_response {
     #[derive(Clone, PartialEq, ::prost::Message)]
     pub struct Table {
-        #[prost(string, tag = "1")]
+        #[prost(int64, tag = "1")]
+        pub id: i64,
+        #[prost(string, tag = "2")]
         pub name: ::prost::alloc::string::String,
-        #[prost(string, repeated, tag = "2")]
+        #[prost(string, repeated, tag = "3")]
         pub depends_on: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     }
     #[derive(Clone, PartialEq, ::prost::Message)]
