@@ -15,3 +15,4 @@ tracing = { workspace = true }
 tantivy = { workspace = true }
 
 common = { path = "../common" }
+tonic-reflection = "0.13.1"

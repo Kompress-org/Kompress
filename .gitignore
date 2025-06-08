@@ -1,2 +1,3 @@
 /target
 .env
+/tantivy_indexes
