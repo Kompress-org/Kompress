@@ -2843,6 +2843,7 @@ dependencies = [
  "prost",
  "regex",
  "rstest",
+ "rust-stemmers",
  "search",
  "serde",
  "serde_json",
