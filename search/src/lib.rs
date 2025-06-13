@@ -17,7 +17,8 @@ use common::proto::multieko2::search::{
 pub use common::proto::multieko2::search::searcher_server::SearcherServer;
 use common::proto::multieko2::search::searcher_server::Searcher;
 use common::search::register_slovak_tokenizers;
-use sqlx::{PgPool, Row}; // <-- Import PgPool and Row
+use sqlx::{PgPool, Row};
+use tracing::info;
 
 // We need to hold the database pool in our service struct.
 pub struct SearcherService {
@@ -262,6 +263,8 @@ impl Searcher for SearcherService {
                     })
             })
             .collect();
+
+        info!("--- SERVER: Successfully processed search. Returning {} hits. ---", hits.len());
 
         let response = SearchResponse { hits };
         Ok(Response::new(response))
