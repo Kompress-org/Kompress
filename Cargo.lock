@@ -3086,6 +3086,7 @@ dependencies = [
  "sqlx",
  "steel-core",
  "steel-derive 0.5.0 (git+https://github.com/mattwparas/steel.git?branch=master)",
+ "steel_decimal",
  "tantivy",
  "thiserror 2.0.12",
  "time",
