@@ -3575,11 +3575,13 @@ name = "steel_decimal"
 version = "0.3.13"
 dependencies = [
  "regex",
+ "rstest",
  "rust_decimal",
  "rust_decimal_macros",
  "steel-core",
  "steel-derive 0.5.0 (git+https://github.com/mattwparas/steel.git?branch=master)",
  "thiserror 2.0.12",
+ "tokio-test",
 ]
 
 [[package]]
