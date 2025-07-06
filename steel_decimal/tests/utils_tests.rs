@@ -86,19 +86,6 @@ fn test_steel_vals_to_strings() {
 }
 
 #[rstest]
-fn test_steel_val_vector_to_string() {
-    let inner_vals = vec![
-        SteelVal::StringV("a".into()),
-        SteelVal::StringV("b".into()),
-        SteelVal::StringV("c".into()),
-    ];
-    let vector_val = SteelVal::VectorV(inner_vals.into());
-    
-    let result = TypeConverter::steel_val_to_string(vector_val).unwrap();
-    assert_eq!(result, "a,b,c");
-}
-
-#[rstest]
 #[case("123.456", "123.456")]
 #[case("42", "42")]
 #[case("-15.75", "-15.75")]

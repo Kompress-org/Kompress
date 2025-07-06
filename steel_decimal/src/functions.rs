@@ -3,28 +3,82 @@ use rust_decimal::prelude::*;
 use rust_decimal::MathematicalOps;
 use std::str::FromStr;
 
+/// Helper function to parse decimals with strict accounting precision
+/// Supports both standard decimal notation AND scientific notation
+fn parse_decimal(s: &str) -> Result<Decimal, String> {
+    // First try direct parsing for regular decimals
+    if let Ok(decimal) = Decimal::from_str(s) {
+        return Ok(decimal);
+    }
+    
+    // Check for scientific notation
+    if s.contains('e') || s.contains('E') {
+        return parse_scientific_notation(s);
+    }
+    
+    Err(format!("Invalid decimal '{}': unknown format", s))
+}
+
+/// Parse scientific notation (e.g., "1e2", "1.5e-3") using decimal arithmetic
+fn parse_scientific_notation(s: &str) -> Result<Decimal, String> {
+    // Split on 'e' or 'E' (case insensitive)
+    let lower_s = s.to_lowercase();
+    let parts: Vec<&str> = lower_s.split('e').collect();
+    if parts.len() != 2 {
+        return Err(format!("Invalid scientific notation '{}': malformed", s));
+    }
+    
+    // Parse mantissa and exponent
+    let mantissa = Decimal::from_str(parts[0])
+        .map_err(|_| format!("Invalid mantissa in '{}': {}", s, parts[0]))?;
+    let exponent: i32 = parts[1].parse()
+        .map_err(|_| format!("Invalid exponent in '{}': {}", s, parts[1]))?;
+    
+    // Handle exponent using decimal arithmetic to maintain precision
+    let result = if exponent == 0 {
+        mantissa
+    } else if exponent > 0 {
+        // Multiply by 10^exponent
+        let ten = Decimal::from(10);
+        let power_of_ten = ten.checked_powi(exponent as i64)
+            .ok_or_else(|| format!("Exponent too large in '{}': {}", s, exponent))?;
+        mantissa.checked_mul(power_of_ten)
+            .ok_or_else(|| format!("Scientific notation result overflow in '{}'", s))?
+    } else {
+        // Divide by 10^|exponent| for negative exponents
+        let ten = Decimal::from(10);
+        let positive_exp = (-exponent) as i64;
+        let divisor = ten.checked_powi(positive_exp)
+            .ok_or_else(|| format!("Exponent too large in '{}': {}", s, exponent))?;
+        mantissa.checked_div(divisor)
+            .ok_or_else(|| format!("Scientific notation result underflow in '{}'", s))?
+    };
+    
+    Ok(result)
+}
+
 // Basic arithmetic operations
 pub fn decimal_add(a: String, b: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok((a_dec + b_dec).to_string())
 }
 
 pub fn decimal_sub(a: String, b: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok((a_dec - b_dec).to_string())
 }
 
 pub fn decimal_mul(a: String, b: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok((a_dec * b_dec).to_string())
 }
 
 pub fn decimal_div(a: String, b: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
 
     if b_dec.is_zero() {
         return Err("Division by zero".to_string());
@@ -35,8 +89,8 @@ pub fn decimal_div(a: String, b: String) -> Result<String, String> {
 
 // Advanced mathematical functions
 pub fn decimal_pow(base: String, exp: String) -> Result<String, String> {
-    let base_dec = Decimal::from_str(&base).map_err(|e| format!("Invalid decimal '{}': {}", base, e))?;
-    let exp_dec = Decimal::from_str(&exp).map_err(|e| format!("Invalid decimal '{}': {}", exp, e))?;
+    let base_dec = parse_decimal(&base)?;
+    let exp_dec = parse_decimal(&exp)?;
 
     base_dec.checked_powd(exp_dec)
         .map(|result| result.to_string())
@@ -44,7 +98,7 @@ pub fn decimal_pow(base: String, exp: String) -> Result<String, String> {
 }
 
 pub fn decimal_sqrt(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
 
     a_dec.sqrt()
         .map(|result| result.to_string())
@@ -52,7 +106,7 @@ pub fn decimal_sqrt(a: String) -> Result<String, String> {
 }
 
 pub fn decimal_ln(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
 
     a_dec.checked_ln()
         .map(|result| result.to_string())
@@ -60,7 +114,7 @@ pub fn decimal_ln(a: String) -> Result<String, String> {
 }
 
 pub fn decimal_log10(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
 
     a_dec.checked_log10()
         .map(|result| result.to_string())
@@ -68,7 +122,7 @@ pub fn decimal_log10(a: String) -> Result<String, String> {
 }
 
 pub fn decimal_exp(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
 
     a_dec.checked_exp()
         .map(|result| result.to_string())
@@ -77,7 +131,7 @@ pub fn decimal_exp(a: String) -> Result<String, String> {
 
 // Trigonometric functions
 pub fn decimal_sin(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
 
     a_dec.checked_sin()
         .map(|result| result.to_string())
@@ -85,7 +139,7 @@ pub fn decimal_sin(a: String) -> Result<String, String> {
 }
 
 pub fn decimal_cos(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
 
     a_dec.checked_cos()
         .map(|result| result.to_string())
@@ -93,7 +147,7 @@ pub fn decimal_cos(a: String) -> Result<String, String> {
 }
 
 pub fn decimal_tan(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
 
     a_dec.checked_tan()
         .map(|result| result.to_string())
@@ -102,55 +156,55 @@ pub fn decimal_tan(a: String) -> Result<String, String> {
 
 // Comparison functions
 pub fn decimal_gt(a: String, b: String) -> Result<bool, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok(a_dec > b_dec)
 }
 
 pub fn decimal_gte(a: String, b: String) -> Result<bool, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok(a_dec >= b_dec)
 }
 
 pub fn decimal_lt(a: String, b: String) -> Result<bool, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok(a_dec < b_dec)
 }
 
 pub fn decimal_lte(a: String, b: String) -> Result<bool, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok(a_dec <= b_dec)
 }
 
 pub fn decimal_eq(a: String, b: String) -> Result<bool, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok(a_dec == b_dec)
 }
 
 // Utility functions
 pub fn decimal_abs(a: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
     Ok(a_dec.abs().to_string())
 }
 
 pub fn decimal_round(a: String, places: i32) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
+    let a_dec = parse_decimal(&a)?;
     Ok(a_dec.round_dp(places as u32).to_string())
 }
 
 pub fn decimal_min(a: String, b: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok(a_dec.min(b_dec).to_string())
 }
 
 pub fn decimal_max(a: String, b: String) -> Result<String, String> {
-    let a_dec = Decimal::from_str(&a).map_err(|e| format!("Invalid decimal '{}': {}", a, e))?;
-    let b_dec = Decimal::from_str(&b).map_err(|e| format!("Invalid decimal '{}': {}", b, e))?;
+    let a_dec = parse_decimal(&a)?;
+    let b_dec = parse_decimal(&b)?;
     Ok(a_dec.max(b_dec).to_string())
 }
 
@@ -173,22 +227,17 @@ pub fn decimal_e() -> String {
 
 // Financial functions
 pub fn decimal_percentage(amount: String, percentage: String) -> Result<String, String> {
-    let amount_dec = Decimal::from_str(&amount)
-        .map_err(|e| format!("Invalid amount: {}", e))?;
-    let percentage_dec = Decimal::from_str(&percentage)
-        .map_err(|e| format!("Invalid percentage: {}", e))?;
+    let amount_dec = parse_decimal(&amount)?;
+    let percentage_dec = parse_decimal(&percentage)?;
     let hundred = Decimal::from(100);
 
     Ok((amount_dec * percentage_dec / hundred).to_string())
 }
 
 pub fn decimal_compound(principal: String, rate: String, time: String) -> Result<String, String> {
-    let principal_dec = Decimal::from_str(&principal)
-        .map_err(|e| format!("Invalid principal: {}", e))?;
-    let rate_dec = Decimal::from_str(&rate)
-        .map_err(|e| format!("Invalid rate: {}", e))?;
-    let time_dec = Decimal::from_str(&time)
-        .map_err(|e| format!("Invalid time: {}", e))?;
+    let principal_dec = parse_decimal(&principal)?;
+    let rate_dec = parse_decimal(&rate)?;
+    let time_dec = parse_decimal(&time)?;
 
     let one = Decimal::ONE;
     let compound_factor = (one + rate_dec).checked_powd(time_dec)
@@ -199,7 +248,7 @@ pub fn decimal_compound(principal: String, rate: String, time: String) -> Result
 
 // Type conversion helper
 pub fn to_decimal(s: String) -> Result<String, String> {
-    Decimal::from_str(&s)
+    parse_decimal(&s)
         .map(|d| d.to_string())
         .map_err(|e| format!("Invalid decimal: {}", e))
 }
