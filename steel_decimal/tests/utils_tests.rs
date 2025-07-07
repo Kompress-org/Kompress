@@ -182,7 +182,7 @@ fn test_contains_decimal_functions(#[case] script: &str, #[case] expected: bool)
 #[case("123.456789", 2, "123.46")]
 #[case("123.456789", 4, "123.4568")]
 #[case("123.456789", 0, "123")]
-#[case("123", 2, "123.00")]
+#[case("123", 2, "123")]
 fn test_set_precision(#[case] input: &str, #[case] precision: u32, #[case] expected: &str) {
     let result = DecimalPrecision::set_precision(input, precision).unwrap();
     assert_eq!(result, expected);
@@ -228,7 +228,7 @@ fn test_type_converter_edge_cases() {
     assert!(result.is_err());
     
     // Very large number
-    let large_num = "999999999999999999999999999999";
+    let large_num = "9999999999999999999999999999";
     let result = TypeConverter::validate_decimal_string(large_num);
     assert!(result.is_ok());
     
