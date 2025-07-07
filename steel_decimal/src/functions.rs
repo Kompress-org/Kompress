@@ -3,7 +3,7 @@ use rust_decimal::prelude::*;
 use rust_decimal::MathematicalOps;
 use std::str::FromStr;
 
-/// Global precision setting for the current Steel execution context
+// Global precision setting for the current Steel execution context
 thread_local! {
     static PRECISION_CONTEXT: std::cell::RefCell<Option<u32>> = std::cell::RefCell::new(None);
 }
@@ -103,44 +103,6 @@ pub fn decimal_div(a: String, b: String) -> Result<String, String> {
     }
 
     Ok(format_result(a_dec / b_dec))
-}
-
-// Precision-specific operations (explicit precision override)
-pub fn decimal_add_p(a: String, b: String, precision: u32) -> Result<String, String> {
-    let a_dec = parse_decimal(&a)?;
-    let b_dec = parse_decimal(&b)?;
-    let result = a_dec + b_dec;
-    
-    Ok(result.round_dp(precision).to_string())
-}
-
-pub fn decimal_sub_p(a: String, b: String, precision: u32) -> Result<String, String> {
-    let a_dec = parse_decimal(&a)?;
-    let b_dec = parse_decimal(&b)?;
-    let result = a_dec - b_dec;
-    
-    Ok(result.round_dp(precision).to_string())
-}
-
-pub fn decimal_mul_p(a: String, b: String, precision: u32) -> Result<String, String> {
-    let a_dec = parse_decimal(&a)?;
-    let b_dec = parse_decimal(&b)?;
-    let result = a_dec * b_dec;
-    
-    Ok(result.round_dp(precision).to_string())
-}
-
-pub fn decimal_div_p(a: String, b: String, precision: u32) -> Result<String, String> {
-    let a_dec = parse_decimal(&a)?;
-    let b_dec = parse_decimal(&b)?;
-
-    if b_dec.is_zero() {
-        return Err("Division by zero".to_string());
-    }
-
-    let result = a_dec / b_dec;
-    
-    Ok(result.round_dp(precision).to_string())
 }
 
 // Precision control functions

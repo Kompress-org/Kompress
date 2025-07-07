@@ -10,7 +10,6 @@ impl FunctionRegistry {
     /// Register all decimal math functions with the Steel VM
     pub fn register_all(vm: &mut Engine) {
         Self::register_basic_arithmetic(vm);
-        Self::register_precision_arithmetic(vm);
         Self::register_precision_control(vm);
         Self::register_advanced_math(vm);
         Self::register_trigonometric(vm);
@@ -27,14 +26,6 @@ impl FunctionRegistry {
         vm.register_fn("decimal-sub", decimal_sub);
         vm.register_fn("decimal-mul", decimal_mul);
         vm.register_fn("decimal-div", decimal_div);
-    }
-
-    /// Register precision-specific arithmetic functions
-    pub fn register_precision_arithmetic(vm: &mut Engine) {
-        vm.register_fn("decimal-add-p", decimal_add_p);
-        vm.register_fn("decimal-sub-p", decimal_sub_p);
-        vm.register_fn("decimal-mul-p", decimal_mul_p);
-        vm.register_fn("decimal-div-p", decimal_div_p);
     }
 
     /// Register precision control functions
