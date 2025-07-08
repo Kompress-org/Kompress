@@ -1,5 +1,5 @@
 [workspace]
-members = ["client", "server", "common", "search", "steel_decimal"]
+members = ["client", "server", "common", "search"]
 resolver = "2"
 
 [workspace.package]
