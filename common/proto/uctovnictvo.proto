@@ -1,6 +1,6 @@
 // proto/uctovnictvo.proto
 syntax = "proto3";
-package KompAC.uctovnictvo;
+package komp_ac.uctovnictvo;
 
 import "common.proto";
 

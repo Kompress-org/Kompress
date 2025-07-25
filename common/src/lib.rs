@@ -3,7 +3,7 @@
 pub mod search;
 
 pub mod proto {
-    pub mod KompAC {
+    pub mod komp_ac {
         pub mod adresar {
             include!("proto/komp_ac.adresar.rs");
         }

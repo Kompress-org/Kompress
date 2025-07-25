@@ -1,6 +1,6 @@
 // proto/auth.proto
 syntax = "proto3";
-package KompAC.auth;
+package komp_ac.auth;
 
 import "common.proto";
 

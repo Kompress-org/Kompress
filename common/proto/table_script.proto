@@ -1,5 +1,5 @@
 syntax = "proto3";
-package KompAC.table_script;
+package komp_ac.table_script;
 
 service TableScript {
     rpc PostTableScript(PostTableScriptRequest) returns (TableScriptResponse);

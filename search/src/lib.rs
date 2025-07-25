@@ -11,11 +11,11 @@ use tantivy::schema::{IndexRecordOption, Value};
 use tantivy::{Index, TantivyDocument, Term};
 use tonic::{Request, Response, Status};
 
-use common::proto::KompAC::search::{
+use common::proto::komp_ac::search::{
     search_response::Hit, SearchRequest, SearchResponse,
 };
-pub use common::proto::KompAC::search::searcher_server::SearcherServer;
-use common::proto::KompAC::search::searcher_server::Searcher;
+pub use common::proto::komp_ac::search::searcher_server::SearcherServer;
+use common::proto::komp_ac::search::searcher_server::Searcher;
 use common::search::register_slovak_tokenizers;
 use sqlx::{PgPool, Row};
 use tracing::info;
