@@ -1,5 +1,5 @@
 syntax = "proto3";
-package multieko2.table_script;
+package KompAC.table_script;
 
 service TableScript {
     rpc PostTableScript(PostTableScriptRequest) returns (TableScriptResponse);

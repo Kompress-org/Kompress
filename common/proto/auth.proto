@@ -1,6 +1,6 @@
 // proto/auth.proto
 syntax = "proto3";
-package multieko2.auth;
+package KompAC.auth;
 
 import "common.proto";
 

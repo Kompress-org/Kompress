@@ -1,6 +1,6 @@
 // In common/proto/search.proto
 syntax = "proto3";
-package multieko2.search;
+package KompAC.search;
 
 service Searcher {
     rpc SearchTable(SearchRequest) returns (SearchResponse);

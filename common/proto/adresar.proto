@@ -1,6 +1,6 @@
 // proto/adresar.proto
 syntax = "proto3";
-package multieko2.adresar;
+package KompAC.adresar;
 
 import "common.proto";
 // import "table_structure.proto";
