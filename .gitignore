@@ -3,3 +3,4 @@
 /tantivy_indexes
 server/tantivy_indexes
 steel_decimal/tests/property_tests.proptest-regressions
+.direnv/
