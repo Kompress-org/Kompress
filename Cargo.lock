@@ -478,6 +478,8 @@ dependencies = [
  "common",
  "crossterm",
  "ratatui",
+ "tokio",
+ "tokio-test",
 ]
 
 [[package]]
