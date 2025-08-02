@@ -2,7 +2,6 @@
 
 pub mod types;
 pub mod movement;
-pub mod handlers;
 
-// Re-export the main types
+// Re-export the main API
 pub use types::{CanvasAction, ActionResult};
