@@ -34,6 +34,9 @@ pub mod proto {
         pub mod search2 {
             include!("proto/komp_ac.search2.rs");
         }
+        pub mod table_validation {
+            include!("proto/komp_ac.table_validation.rs");
+        }
         pub const FILE_DESCRIPTOR_SET: &[u8] =
             include_bytes!("proto/descriptor.bin");
     }
