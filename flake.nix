@@ -19,7 +19,7 @@
             cargo
             rustfmt
             clippy
-	    cargo-watch
+            cargo-watch
 
             # C build tools (for your linker issue)
             gcc
@@ -32,10 +32,11 @@
             
             # PostgreSQL for sqlx
             postgresql
-	    sqlx-cli
+            sqlx-cli
             
             # Protocol Buffers compiler for gRPC
             protobuf
+            protoc-gen-doc
           ];
 
           shellHook = ''
