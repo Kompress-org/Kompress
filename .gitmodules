@@ -4,3 +4,6 @@
 [submodule "canvas"]
 	path = canvas
 	url = git@gitlab.com:filipriec/tui-canvas.git
+[submodule "server"]
+	path = server
+	url = git@gitlab.com:filipriec/komp_ac_server.git
