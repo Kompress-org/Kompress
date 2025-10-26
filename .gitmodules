@@ -1,3 +1,6 @@
 [submodule "client"]
 	path = client
 	url = git@gitlab.com:filipriec/komp_ac_client.git
+[submodule "canvas"]
+	path = canvas
+	url = git@gitlab.com:filipriec/tui-canvas.git
