@@ -20,6 +20,7 @@
             rustfmt
             clippy
             cargo-watch
+	    rust-analyzer
 
             # C build tools (for your linker issue)
             gcc
