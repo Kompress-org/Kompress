@@ -21,6 +21,9 @@
             clippy
             cargo-watch
 	    rust-analyzer
+	    cargo-tarpaulin
+	    cargo-flamegraph
+	    rust-code-analysis
 
             # C build tools (for your linker issue)
             gcc
