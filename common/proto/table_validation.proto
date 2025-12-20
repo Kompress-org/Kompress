@@ -53,8 +53,8 @@ message CharacterLimits {
 
 // Mask for pretty display
 message DisplayMask {
-  string pattern = 1;              // e.g., "(###) ###-####" or "####-##-##"
-  string input_char = 2;           // e.g., "#"
+  string pattern = 1; // e.g., "(###) ###-####" or "####-##-##"
+  string input_char = 2; // e.g., "#"
   optional string template_char = 3; // e.g., "_"
 }
 
@@ -94,11 +94,9 @@ message PatternRules {
 
 // Service to fetch validations for a table
 service TableValidationService {
-  rpc GetTableValidation(GetTableValidationRequest)
-      returns (TableValidationResponse);
+  rpc GetTableValidation(GetTableValidationRequest) returns (TableValidationResponse);
 
-  rpc UpdateFieldValidation(UpdateFieldValidationRequest)
-      returns (UpdateFieldValidationResponse);
+  rpc UpdateFieldValidation(UpdateFieldValidationRequest) returns (UpdateFieldValidationResponse);
 }
 
 message UpdateFieldValidationRequest {

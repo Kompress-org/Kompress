@@ -38,6 +38,7 @@
             # Protocol Buffers compiler for gRPC
             protobuf
             protoc-gen-doc
+	    buf
           ];
 
           shellHook = ''

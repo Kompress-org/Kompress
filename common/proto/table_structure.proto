@@ -23,8 +23,7 @@ service TableStructureService {
   // - Normalizes data_type text (details under TableColumn.data_type)
   // - Returns an empty list if the table is validated but has no visible
   //   columns in information_schema (e.g., physical table missing)
-  rpc GetTableStructure(GetTableStructureRequest)
-      returns (TableStructureResponse);
+  rpc GetTableStructure(GetTableStructureRequest) returns (TableStructureResponse);
 }
 
 // Request identifying the profile (schema) and table to inspect.

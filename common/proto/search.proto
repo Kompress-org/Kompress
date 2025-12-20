@@ -3,18 +3,18 @@ syntax = "proto3";
 package komp_ac.search;
 
 service Searcher {
-    rpc SearchTable(SearchRequest) returns (SearchResponse);
+  rpc SearchTable(SearchRequest) returns (SearchResponse);
 }
 
 message SearchRequest {
-    string table_name = 1;
-    string query = 2;
+  string table_name = 1;
+  string query = 2;
 }
 message SearchResponse {
-    message Hit {
-        int64 id = 1; // PostgreSQL row ID
-        float score = 2;
-        string content_json = 3;
-    }
-    repeated Hit hits = 1;
+  message Hit {
+    int64 id = 1; // PostgreSQL row ID
+    float score = 2;
+    string content_json = 3;
+  }
+  repeated Hit hits = 1;
 }
