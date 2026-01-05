@@ -493,11 +493,12 @@ checksum = "d71b6127be86fdcfddb610f7182ac57211d4b18a3e9c82eb2d17662f2227ad6a"
 
 [[package]]
 name = "canvas"
-version = "0.5.1"
+version = "0.5.10"
 dependencies = [
  "anyhow",
  "async-trait",
  "crossterm",
+ "derivative",
  "once_cell",
  "ratatui",
  "regex",
@@ -584,7 +585,7 @@ dependencies = [
 
 [[package]]
 name = "client"
-version = "0.5.1"
+version = "0.5.10"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -637,7 +638,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "0.5.1"
+version = "0.5.10"
 dependencies = [
  "prost 0.13.5",
  "prost-build 0.14.1",
@@ -936,6 +937,17 @@ checksum = "9c9e6a11ca8224451684bc0d7d5a7adbf8f2fd6887261a1cfc3c0432f9d4068e"
 dependencies = [
  "powerfmt",
  "serde",
+]
+
+[[package]]
+name = "derivative"
+version = "2.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fcc3dd5e9e9c0b295d6e1e4d811fb6f157d5ffd784b8d202fc62eac8035a770b"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 1.0.109",
 ]
 
 [[package]]
@@ -3080,7 +3092,7 @@ checksum = "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
 
 [[package]]
 name = "search"
-version = "0.5.1"
+version = "0.5.10"
 dependencies = [
  "anyhow",
  "common",
@@ -3179,7 +3191,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "0.5.1"
+version = "0.5.10"
 dependencies = [
  "anyhow",
  "bcrypt",
