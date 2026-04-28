@@ -4,6 +4,7 @@ package komp_ac.search;
 
 service Searcher {
   rpc SearchTable(SearchRequest) returns (SearchResponse);
+  rpc ExactSearchTable(SearchRequest) returns (SearchResponse);
 }
 
 message SearchRequest {
