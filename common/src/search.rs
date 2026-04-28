@@ -1,8 +1,14 @@
 // common/src/search.rs
 
+use std::path::{Path, PathBuf};
 use tantivy::schema::*;
 use tantivy::tokenizer::*;
 use tantivy::Index;
+
+/// Returns the on-disk path for a profile/table search index.
+pub fn search_index_path(root: &Path, profile_name: &str, table_name: &str) -> PathBuf {
+    root.join(profile_name).join(table_name)
+}
 
 /// Creates a hybrid Slovak search schema with optimized prefix fields.
 pub fn create_search_schema() -> Schema {
@@ -10,7 +16,7 @@ pub fn create_search_schema() -> Schema {
 
     schema_builder.add_u64_field("pg_id", INDEXED | STORED);
 
-    // FIELD 1: For prefixes (1-4 chars).
+    // For prefixes (1-4 chars).
     let short_prefix_indexing = TextFieldIndexing::default()
         .set_tokenizer("slovak_prefix_edge")
         .set_index_option(IndexRecordOption::WithFreqsAndPositions);
@@ -19,7 +25,7 @@ pub fn create_search_schema() -> Schema {
         .set_stored();
     schema_builder.add_text_field("prefix_edge", short_prefix_options);
 
-    // FIELD 2: For the full word.
+    // For the full word.
     let full_word_indexing = TextFieldIndexing::default()
         .set_tokenizer("slovak_prefix_full")
         .set_index_option(IndexRecordOption::WithFreqsAndPositions);
