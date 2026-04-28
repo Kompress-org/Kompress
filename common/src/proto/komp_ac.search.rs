@@ -7,6 +7,8 @@ pub struct SearchRequest {
     pub query: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "4")]
+    pub column_name: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SearchResponse {
