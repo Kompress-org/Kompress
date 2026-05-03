@@ -7,40 +7,45 @@ pub struct GetTableValidationRequest {
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
 }
-/// Response with field-level validations; if a field is omitted,
-/// no validation is applied (default unspecified).
+/// Response with field-level validations for the whole table.
+/// If a field is omitted, no validation configuration exists for that field.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TableValidationResponse {
     #[prost(message, repeated, tag = "1")]
     pub fields: ::prost::alloc::vec::Vec<FieldValidation>,
 }
-/// Field-level validation (extensible for future kinds)
+/// Field-level validation definition stored on the server and distributed to clients.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct FieldValidation {
     /// MUST match your frontend FormState.dataKey for the column
     #[prost(string, tag = "1")]
     pub data_key: ::prost::alloc::string::String,
-    /// Current: only CharacterLimits. More rules can be added later.
+    /// Validation 1: length and counting rules.
     #[prost(message, optional, tag = "10")]
     pub limits: ::core::option::Option<CharacterLimits>,
-    /// Future expansion:
-    ///
-    /// Validation 2
+    /// Validation 2: position-based character constraints.
     #[prost(message, optional, tag = "11")]
     pub pattern: ::core::option::Option<PatternRules>,
-    /// Validation 4 – custom formatting logic
+    /// Exact-value whitelist.
+    #[prost(message, optional, tag = "12")]
+    pub allowed_values: ::core::option::Option<AllowedValues>,
+    /// Client-side hint that this field participates in external/asynchronous validation UI.
+    #[prost(bool, tag = "13")]
+    pub external_validation_enabled: bool,
+    /// Client-side formatter metadata. This is intentionally data-only, not executable code.
     #[prost(message, optional, tag = "14")]
     pub formatter: ::core::option::Option<CustomFormatter>,
+    /// Client-side display mask metadata. The server stores raw data without mask literals.
     #[prost(message, optional, tag = "3")]
     pub mask: ::core::option::Option<DisplayMask>,
-    /// ExternalValidation external = 13;
-    /// CustomFormatter formatter = 14;
+    /// Field must be provided / treated as required by clients and server enforcement layers.
     #[prost(bool, tag = "4")]
     pub required: bool,
 }
-/// Character limit validation (Validation 1)
+/// Character limit validation (Validation 1).
+/// These rules map directly to canvas CharacterLimits.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct CharacterLimits {
@@ -57,7 +62,10 @@ pub struct CharacterLimits {
     #[prost(enumeration = "CountMode", tag = "4")]
     pub count_mode: i32,
 }
-/// Mask for pretty display
+/// Mask for pretty display only.
+///
+/// This is not a validation rule by itself. It exists so clients can render and
+/// navigate masked input while still storing raw values server-side.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DisplayMask {
@@ -71,24 +79,51 @@ pub struct DisplayMask {
     #[prost(string, optional, tag = "3")]
     pub template_char: ::core::option::Option<::prost::alloc::string::String>,
 }
-/// One position‑based validation rule, similar to CharacterFilter + PositionRange
+/// Which positions a pattern rule applies to.
+/// This exists instead of a string syntax like "0-3" so the server can validate
+/// the structure directly and clients do not need to parse a DSL.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PatternPosition {
+    #[prost(enumeration = "PatternPositionKind", tag = "1")]
+    pub kind: i32,
+    #[prost(uint32, tag = "2")]
+    pub single: u32,
+    #[prost(uint32, tag = "3")]
+    pub start: u32,
+    #[prost(uint32, tag = "4")]
+    pub end: u32,
+    #[prost(uint32, repeated, tag = "5")]
+    pub positions: ::prost::alloc::vec::Vec<u32>,
+}
+/// What type of character constraint a pattern rule applies.
+/// This mirrors the typed character filters used by canvas.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CharacterConstraint {
+    #[prost(enumeration = "CharacterConstraintKind", tag = "1")]
+    pub kind: i32,
+    /// Used when kind == CHARACTER_CONSTRAINT_EXACT.
+    #[prost(string, optional, tag = "2")]
+    pub exact: ::core::option::Option<::prost::alloc::string::String>,
+    /// Used when kind == CHARACTER_CONSTRAINT_ONE_OF.
+    #[prost(string, repeated, tag = "3")]
+    pub one_of: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Used when kind == CHARACTER_CONSTRAINT_REGEX.
+    #[prost(string, optional, tag = "4")]
+    pub regex: ::core::option::Option<::prost::alloc::string::String>,
+}
+/// One position-based validation rule, similar to canvas PositionFilter.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PatternRule {
-    /// Range descriptor: how far the rule applies
-    /// Examples:
-    ///   - "0"        → Single position 0
-    ///   - "0-3"      → Range 0..3 inclusive
-    ///   - "from:5"   → From position 5 onward
-    ///   - "0,2,5"    → Multiple discrete positions
-    #[prost(string, tag = "1")]
-    pub range: ::prost::alloc::string::String,
-    /// Character filter type, case‑insensitive keywords:
-    /// "ALPHABETIC", "NUMERIC", "ALPHANUMERIC",
-    /// "ONEOF(<chars>)", "EXACT(:)", "CUSTOM(<name>)"
-    #[prost(string, tag = "2")]
-    pub filter: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "1")]
+    pub position: ::core::option::Option<PatternPosition>,
+    #[prost(message, optional, tag = "2")]
+    pub constraint: ::core::option::Option<CharacterConstraint>,
 }
+/// Client-side formatter metadata.
+/// The formatter "type" is intended to be resolved by a client-side formatter registry.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CustomFormatter {
@@ -96,11 +131,32 @@ pub struct CustomFormatter {
     /// Examples: "PSCFormatter", "PhoneFormatter", "CreditCardFormatter", "DateFormatter"
     #[prost(string, tag = "1")]
     pub r#type: ::prost::alloc::string::String,
-    /// Optional free‑text note or parameters (e.g. locale, pattern)
-    #[prost(string, optional, tag = "2")]
+    #[prost(message, repeated, tag = "2")]
+    pub options: ::prost::alloc::vec::Vec<FormatterOption>,
+    #[prost(string, optional, tag = "3")]
     pub description: ::core::option::Option<::prost::alloc::string::String>,
 }
-/// Collection of pattern rules for one field
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FormatterOption {
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
+}
+/// Exact-value whitelist configuration.
+/// This maps to canvas AllowedValues semantics.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AllowedValues {
+    #[prost(string, repeated, tag = "1")]
+    pub values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag = "2")]
+    pub allow_empty: bool,
+    #[prost(bool, tag = "3")]
+    pub case_insensitive: bool,
+}
+/// Collection of pattern rules for one field.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PatternRules {
@@ -126,6 +182,25 @@ pub struct UpdateFieldValidationRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UpdateFieldValidationResponse {
+    #[prost(bool, tag = "1")]
+    pub success: bool,
+    #[prost(string, tag = "2")]
+    pub message: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReplaceTableValidationRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Full replacement set. Fields omitted here are removed from the stored config.
+    #[prost(message, repeated, tag = "3")]
+    pub fields: ::prost::alloc::vec::Vec<FieldValidation>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReplaceTableValidationResponse {
     #[prost(bool, tag = "1")]
     pub success: bool,
     #[prost(string, tag = "2")]
@@ -167,6 +242,90 @@ impl CountMode {
         }
     }
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PatternPositionKind {
+    Unspecified = 0,
+    PatternPositionSingle = 1,
+    PatternPositionRange = 2,
+    PatternPositionFrom = 3,
+    PatternPositionMultiple = 4,
+}
+impl PatternPositionKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PATTERN_POSITION_KIND_UNSPECIFIED",
+            Self::PatternPositionSingle => "PATTERN_POSITION_SINGLE",
+            Self::PatternPositionRange => "PATTERN_POSITION_RANGE",
+            Self::PatternPositionFrom => "PATTERN_POSITION_FROM",
+            Self::PatternPositionMultiple => "PATTERN_POSITION_MULTIPLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PATTERN_POSITION_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "PATTERN_POSITION_SINGLE" => Some(Self::PatternPositionSingle),
+            "PATTERN_POSITION_RANGE" => Some(Self::PatternPositionRange),
+            "PATTERN_POSITION_FROM" => Some(Self::PatternPositionFrom),
+            "PATTERN_POSITION_MULTIPLE" => Some(Self::PatternPositionMultiple),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CharacterConstraintKind {
+    Unspecified = 0,
+    CharacterConstraintAlphabetic = 1,
+    CharacterConstraintNumeric = 2,
+    CharacterConstraintAlphanumeric = 3,
+    CharacterConstraintExact = 4,
+    CharacterConstraintOneOf = 5,
+    CharacterConstraintRegex = 6,
+}
+impl CharacterConstraintKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CHARACTER_CONSTRAINT_KIND_UNSPECIFIED",
+            Self::CharacterConstraintAlphabetic => "CHARACTER_CONSTRAINT_ALPHABETIC",
+            Self::CharacterConstraintNumeric => "CHARACTER_CONSTRAINT_NUMERIC",
+            Self::CharacterConstraintAlphanumeric => "CHARACTER_CONSTRAINT_ALPHANUMERIC",
+            Self::CharacterConstraintExact => "CHARACTER_CONSTRAINT_EXACT",
+            Self::CharacterConstraintOneOf => "CHARACTER_CONSTRAINT_ONE_OF",
+            Self::CharacterConstraintRegex => "CHARACTER_CONSTRAINT_REGEX",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CHARACTER_CONSTRAINT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CHARACTER_CONSTRAINT_ALPHABETIC" => {
+                Some(Self::CharacterConstraintAlphabetic)
+            }
+            "CHARACTER_CONSTRAINT_NUMERIC" => Some(Self::CharacterConstraintNumeric),
+            "CHARACTER_CONSTRAINT_ALPHANUMERIC" => {
+                Some(Self::CharacterConstraintAlphanumeric)
+            }
+            "CHARACTER_CONSTRAINT_EXACT" => Some(Self::CharacterConstraintExact),
+            "CHARACTER_CONSTRAINT_ONE_OF" => Some(Self::CharacterConstraintOneOf),
+            "CHARACTER_CONSTRAINT_REGEX" => Some(Self::CharacterConstraintRegex),
+            _ => None,
+        }
+    }
+}
 /// Generated client implementations.
 pub mod table_validation_service_client {
     #![allow(
@@ -178,7 +337,7 @@ pub mod table_validation_service_client {
     )]
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
-    /// Service to fetch validations for a table
+    /// Service for storing and fetching field-validation definitions.
     #[derive(Debug, Clone)]
     pub struct TableValidationServiceClient<T> {
         inner: tonic::client::Grpc<T>,
@@ -290,6 +449,7 @@ pub mod table_validation_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Upsert a single field validation definition.
         pub async fn update_field_validation(
             &mut self,
             request: impl tonic::IntoRequest<super::UpdateFieldValidationRequest>,
@@ -319,6 +479,36 @@ pub mod table_validation_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Replace the full validation definition set for a table in one transaction.
+        pub async fn replace_table_validation(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReplaceTableValidationRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReplaceTableValidationResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic::codec::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_validation.TableValidationService/ReplaceTableValidation",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_validation.TableValidationService",
+                        "ReplaceTableValidation",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -341,6 +531,7 @@ pub mod table_validation_service_server {
             tonic::Response<super::TableValidationResponse>,
             tonic::Status,
         >;
+        /// Upsert a single field validation definition.
         async fn update_field_validation(
             &self,
             request: tonic::Request<super::UpdateFieldValidationRequest>,
@@ -348,8 +539,16 @@ pub mod table_validation_service_server {
             tonic::Response<super::UpdateFieldValidationResponse>,
             tonic::Status,
         >;
+        /// Replace the full validation definition set for a table in one transaction.
+        async fn replace_table_validation(
+            &self,
+            request: tonic::Request<super::ReplaceTableValidationRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReplaceTableValidationResponse>,
+            tonic::Status,
+        >;
     }
-    /// Service to fetch validations for a table
+    /// Service for storing and fetching field-validation definitions.
     #[derive(Debug)]
     pub struct TableValidationServiceServer<T> {
         inner: Arc<T>,
@@ -512,6 +711,57 @@ pub mod table_validation_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = UpdateFieldValidationSvc(inner);
+                        let codec = tonic::codec::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_validation.TableValidationService/ReplaceTableValidation" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReplaceTableValidationSvc<T: TableValidationService>(
+                        pub Arc<T>,
+                    );
+                    impl<
+                        T: TableValidationService,
+                    > tonic::server::UnaryService<super::ReplaceTableValidationRequest>
+                    for ReplaceTableValidationSvc<T> {
+                        type Response = super::ReplaceTableValidationResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReplaceTableValidationRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableValidationService>::replace_table_validation(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReplaceTableValidationSvc(inner);
                         let codec = tonic::codec::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
