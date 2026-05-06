@@ -1,16 +1,14 @@
 pub mod config;
-pub mod recipe;
 pub mod rules;
+pub mod set;
 
 pub use config::{
     AllowedValues, CharacterFilterSettings, FormatterOption, FormatterSettings, PatternSettings,
-    PositionFilterSettings, ValidationConfig, ValidationResult, ValidationSettings,
-};
-pub use recipe::{
-    AppliedValidation, PackageId, PackageRequirement, RecipeId, RecipeReference,
-    ValidationPackage, ValidationRecipe,
+    PositionFilterSettings, ValidationConfig, ValidationMergeError, ValidationResult,
+    ValidationSettings,
 };
 pub use rules::{
     count_text, CharacterFilter, CharacterLimits, CountMode, DisplayMask, LimitCheckResult,
     MaskDisplayMode, PatternFilters, PositionFilter, PositionRange,
 };
+pub use set::{AppliedValidation, ValidationRule, ValidationSet};

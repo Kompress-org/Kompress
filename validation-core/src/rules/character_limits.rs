@@ -73,6 +73,26 @@ impl CharacterLimits {
             count_mode: CountMode::default(),
         }
     }
+
+    /// Create new character limits with just minimum length
+    pub fn new_min(min_length: usize) -> Self {
+        Self {
+            max_length: None,
+            min_length: Some(min_length),
+            warning_threshold: None,
+            count_mode: CountMode::default(),
+        }
+    }
+
+    /// Create new character limits with only a warning threshold.
+    pub fn new_warning(threshold: usize) -> Self {
+        Self {
+            max_length: None,
+            min_length: None,
+            warning_threshold: Some(threshold),
+            count_mode: CountMode::default(),
+        }
+    }
     
     /// Set warning threshold (when to show warning before hitting limit)
     pub fn with_warning_threshold(mut self, threshold: usize) -> Self {

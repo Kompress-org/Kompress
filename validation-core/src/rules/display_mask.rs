@@ -237,6 +237,11 @@ impl DisplayMask {
         &self.pattern
     }
 
+    /// Get the input placeholder character
+    pub fn input_char(&self) -> char {
+        self.input_char
+    }
+
     /// Get the position of the first input character in the pattern
     pub fn first_input_position(&self) -> usize {
         for (pos, ch) in self.pattern.chars().enumerate() {

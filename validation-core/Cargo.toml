@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 authors.workspace = true
-description = "Shared validation primitives, recipes, and package metadata."
+description = "Shared validation primitives, rules, and sets."
 repository.workspace = true
 
 [dependencies]
