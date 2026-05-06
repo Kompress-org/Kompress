@@ -10,45 +10,43 @@ use unicode_width::UnicodeWidthStr;
 pub struct CharacterLimits {
     /// Maximum number of characters allowed (None = unlimited)
     max_length: Option<usize>,
-    
+
     /// Minimum number of characters required (None = no minimum)
     min_length: Option<usize>,
-    
+
     /// Warning threshold (warn when approaching max limit)
     warning_threshold: Option<usize>,
-    
+
     /// Count mode: characters vs display width
     count_mode: CountMode,
 }
 
 /// How to count characters for limit checking
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Default)]
 pub enum CountMode {
     /// Count actual characters (default)
     #[default]
     Characters,
-    
+
     /// Count display width (useful for CJK characters)
     DisplayWidth,
-    
+
     /// Count bytes (rarely used, but available)
     Bytes,
 }
-
 
 /// Result of a character limit check
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LimitCheckResult {
     /// Within limits
     Ok,
-    
+
     /// Approaching limit (warning)
     Warning { current: usize, max: usize },
-    
+
     /// At or exceeding limit (error)
     Exceeded { current: usize, max: usize },
-    
+
     /// Below minimum length
     TooShort { current: usize, min: usize },
 }
@@ -63,7 +61,7 @@ impl CharacterLimits {
             count_mode: CountMode::default(),
         }
     }
-    
+
     /// Create new character limits with min and max
     pub fn new_range(min_length: usize, max_length: usize) -> Self {
         Self {
@@ -93,39 +91,39 @@ impl CharacterLimits {
             count_mode: CountMode::default(),
         }
     }
-    
+
     /// Set warning threshold (when to show warning before hitting limit)
     pub fn with_warning_threshold(mut self, threshold: usize) -> Self {
         self.warning_threshold = Some(threshold);
         self
     }
-    
+
     /// Set count mode (characters vs display width vs bytes)
     pub fn with_count_mode(mut self, mode: CountMode) -> Self {
         self.count_mode = mode;
         self
     }
-    
+
     /// Get maximum length
     pub fn max_length(&self) -> Option<usize> {
         self.max_length
     }
-    
+
     /// Get minimum length
     pub fn min_length(&self) -> Option<usize> {
         self.min_length
     }
-    
+
     /// Get warning threshold
     pub fn warning_threshold(&self) -> Option<usize> {
         self.warning_threshold
     }
-    
+
     /// Get count mode
     pub fn count_mode(&self) -> CountMode {
         self.count_mode
     }
-    
+
     /// Count characters/width/bytes according to the configured mode
     fn count(&self, text: &str) -> usize {
         match self.count_mode {
@@ -134,7 +132,7 @@ impl CharacterLimits {
             CountMode::Bytes => text.len(),
         }
     }
-    
+
     /// Check if inserting a character would exceed limits
     pub fn validate_insertion(
         &self,
@@ -179,7 +177,7 @@ impl CharacterLimits {
 
         None // No validation issues
     }
-    
+
     /// Validate the current content
     pub fn validate_content(&self, text: &str) -> Option<ValidationResult> {
         let count = self.count(text);
@@ -207,52 +205,60 @@ impl CharacterLimits {
                 }
             }
         }
-        
+
         None // No validation issues
     }
-    
+
     /// Get the current status of the text against limits
     pub fn check_limits(&self, text: &str) -> LimitCheckResult {
         let count = self.count(text);
 
         if let Some(max) = self.max_length {
             if count > max {
-                return LimitCheckResult::Exceeded { current: count, max };
+                return LimitCheckResult::Exceeded {
+                    current: count,
+                    max,
+                };
             }
 
             if let Some(warning_threshold) = self.warning_threshold {
                 if count >= warning_threshold {
-                    return LimitCheckResult::Warning { current: count, max };
+                    return LimitCheckResult::Warning {
+                        current: count,
+                        max,
+                    };
                 }
             }
         }
-        
+
         // Check min length
         if let Some(min) = self.min_length {
             if count < min {
-                return LimitCheckResult::TooShort { current: count, min };
+                return LimitCheckResult::TooShort {
+                    current: count,
+                    min,
+                };
             }
         }
-        
+
         LimitCheckResult::Ok
     }
-    
+
     /// Get a human-readable status string
     pub fn status_text(&self, text: &str) -> Option<String> {
         match self.check_limits(text) {
             LimitCheckResult::Ok => {
                 // Show current/max if we have a max limit
-                self.max_length.map(|max| format!("{}/{}", self.count(text), max))
-            },
+                self.max_length
+                    .map(|max| format!("{}/{}", self.count(text), max))
+            }
             LimitCheckResult::Warning { current, max } => {
                 Some(format!("{current}/{max} (approaching limit)"))
-            },
+            }
             LimitCheckResult::Exceeded { current, max } => {
                 Some(format!("{current}/{max} (exceeded)"))
-            },
-            LimitCheckResult::TooShort { current, min } => {
-                Some(format!("{current}/{min} minimum"))
-            },
+            }
+            LimitCheckResult::TooShort { current, min } => Some(format!("{current}/{min} minimum")),
         }
     }
     pub fn allows_field_switch(&self, text: &str) -> bool {
@@ -264,7 +270,7 @@ impl CharacterLimits {
             true // No minimum requirement, always allow switching
         }
     }
-    
+
     /// Get reason why field switching is not allowed (if any)
     pub fn field_switch_block_reason(&self, text: &str) -> Option<String> {
         if let Some(min) = self.min_length {
@@ -307,128 +313,139 @@ mod tests {
         let limits = CharacterLimits::new(10);
         assert_eq!(limits.max_length(), Some(10));
         assert_eq!(limits.min_length(), None);
-        
+
         let range_limits = CharacterLimits::new_range(5, 15);
         assert_eq!(range_limits.min_length(), Some(5));
         assert_eq!(range_limits.max_length(), Some(15));
     }
-    
+
     #[test]
     fn test_default_limits() {
         let limits = CharacterLimits::default();
         assert_eq!(limits.max_length(), Some(30));
     }
-    
+
     #[test]
     fn test_character_counting() {
         let limits = CharacterLimits::new(5);
-        
+
         // Test character mode (default)
         assert_eq!(limits.count("hello"), 5);
         assert_eq!(limits.count("héllo"), 5); // Accented character counts as 1
-        
+
         // Test display width mode
         let limits = limits.with_count_mode(CountMode::DisplayWidth);
         assert_eq!(limits.count("hello"), 5);
-        
+
         // Test bytes mode
         let limits = limits.with_count_mode(CountMode::Bytes);
         assert_eq!(limits.count("hello"), 5);
         assert_eq!(limits.count("héllo"), 6); // é takes 2 bytes in UTF-8
     }
-    
+
     #[test]
     fn test_insertion_validation() {
         let limits = CharacterLimits::new(5);
-        
+
         // Valid insertion
         let result = limits.validate_insertion("test", 4, 'x');
         assert!(result.is_none()); // No validation issues
-        
+
         // Invalid insertion (would exceed limit)
         let result = limits.validate_insertion("tests", 5, 'x');
         assert!(result.is_some());
         assert!(!result.unwrap().is_acceptable());
     }
-    
+
     #[test]
     fn test_content_validation() {
         let limits = CharacterLimits::new_range(3, 10);
-        
+
         // Too short
         let result = limits.validate_content("hi");
         assert!(result.is_some());
         assert!(result.unwrap().is_acceptable()); // Warning, not error
-        
+
         // Just right
         let result = limits.validate_content("hello");
         assert!(result.is_none());
-        
+
         // Too long
         let result = limits.validate_content("hello world!");
         assert!(result.is_some());
         assert!(!result.unwrap().is_acceptable()); // Error
     }
-    
+
     #[test]
     fn test_warning_threshold() {
         let limits = CharacterLimits::new(10).with_warning_threshold(8);
-        
+
         // Below warning threshold
         let result = limits.validate_insertion("123456", 6, 'x');
         assert!(result.is_none());
-        
+
         // At warning threshold
         let result = limits.validate_insertion("1234567", 7, 'x');
         assert!(result.is_some()); // This brings us to 8 chars
         assert!(result.unwrap().is_acceptable()); // Warning, not error
-        
+
         let result = limits.validate_insertion("12345678", 8, 'x');
         assert!(result.is_none());
     }
-    
+
     #[test]
     fn test_status_text() {
         let limits = CharacterLimits::new(10);
-        
+
         assert_eq!(limits.status_text("hello"), Some("5/10".to_string()));
-        
+
         let limits = limits.with_warning_threshold(8);
-        assert_eq!(limits.status_text("12345678"), Some("8/10 (approaching limit)".to_string()));
-        assert_eq!(limits.status_text("1234567890x"), Some("11/10 (exceeded)".to_string()));
+        assert_eq!(
+            limits.status_text("12345678"),
+            Some("8/10 (approaching limit)".to_string())
+        );
+        assert_eq!(
+            limits.status_text("1234567890x"),
+            Some("11/10 (exceeded)".to_string())
+        );
     }
-    
+
     #[test]
     fn test_field_switch_blocking() {
         let limits = CharacterLimits::new_range(3, 10);
-        
+
         // Empty field: should allow switching
         assert!(limits.allows_field_switch(""));
         assert!(limits.field_switch_block_reason("").is_none());
-        
+
         // Field with content below minimum: should block switching
         assert!(!limits.allows_field_switch("hi"));
         assert!(limits.field_switch_block_reason("hi").is_some());
-        assert!(limits.field_switch_block_reason("hi").unwrap().contains("at least 3 characters"));
-        
+        assert!(limits
+            .field_switch_block_reason("hi")
+            .unwrap()
+            .contains("at least 3 characters"));
+
         // Field meeting minimum: should allow switching
         assert!(limits.allows_field_switch("hello"));
         assert!(limits.field_switch_block_reason("hello").is_none());
-        
+
         // Field exceeding maximum: should still allow switching (validation shows error but doesn't block)
         assert!(limits.allows_field_switch("this is way too long"));
-        assert!(limits.field_switch_block_reason("this is way too long").is_none());
+        assert!(limits
+            .field_switch_block_reason("this is way too long")
+            .is_none());
     }
-    
+
     #[test]
     fn test_field_switch_no_minimum() {
         let limits = CharacterLimits::new(10); // Only max, no minimum
-        
+
         // Should always allow switching when there's no minimum
         assert!(limits.allows_field_switch(""));
         assert!(limits.allows_field_switch("a"));
         assert!(limits.allows_field_switch("hello"));
-        
+
         assert!(limits.field_switch_block_reason("").is_none());
         assert!(limits.field_switch_block_reason("a").is_none());
     }

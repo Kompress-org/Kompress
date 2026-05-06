@@ -167,7 +167,11 @@ impl ValidationSettings {
             &mut self.character_limits,
             &rule.character_limits,
         )?;
-        merge_singleton("allowed_values", &mut self.allowed_values, &rule.allowed_values)?;
+        merge_singleton(
+            "allowed_values",
+            &mut self.allowed_values,
+            &rule.allowed_values,
+        )?;
         merge_singleton("display_mask", &mut self.display_mask, &rule.display_mask)?;
         merge_singleton("formatter", &mut self.formatter, &rule.formatter)?;
 

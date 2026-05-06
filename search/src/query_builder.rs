@@ -34,7 +34,9 @@ pub fn build_master_query(
 
     for constraint in must {
         let predicate = match constraint.mode {
-            ConstraintMode::Exact => exact_predicate(fields, &constraint.column, &constraint.query)?,
+            ConstraintMode::Exact => {
+                exact_predicate(fields, &constraint.column, &constraint.query)?
+            }
             ConstraintMode::Fuzzy => {
                 fuzzy_predicate_scoped(fields, &constraint.column, &constraint.query)?
             }
@@ -157,7 +159,10 @@ fn fuzzy_predicate_scoped(
             .collect();
         layers.push((
             Occur::Should,
-            Box::new(BoostQuery::new(Box::new(BooleanQuery::new(ngram_clauses)), 1.0)),
+            Box::new(BoostQuery::new(
+                Box::new(BooleanQuery::new(ngram_clauses)),
+                1.0,
+            )),
         ));
     }
 

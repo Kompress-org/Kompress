@@ -5,8 +5,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use common::proto::komp_ac::search::searcher_server::Searcher;
-use common::proto::komp_ac::search::{search_response::Hit, SearchRequest, SearchResponse};
 pub use common::proto::komp_ac::search::searcher_server::SearcherServer;
+use common::proto::komp_ac::search::{search_response::Hit, SearchRequest, SearchResponse};
 use common::search::{register_tokenizers, search_index_path, SchemaFields};
 use query_builder::{build_master_query, ConstraintMode, SearchConstraint};
 use sqlx::{PgPool, Row};
@@ -34,7 +34,10 @@ impl SearcherService {
         }
     }
 
-    async fn run_rpc(&self, request: Request<SearchRequest>) -> Result<Response<SearchResponse>, Status> {
+    async fn run_rpc(
+        &self,
+        request: Request<SearchRequest>,
+    ) -> Result<Response<SearchResponse>, Status> {
         let req = request.into_inner();
         let normalized = normalize_request(req)?;
 
@@ -276,7 +279,9 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
         });
     }
 
-    let limit = req.limit.map(|value| (value as usize).min(HARD_RESULT_LIMIT));
+    let limit = req
+        .limit
+        .map(|value| (value as usize).min(HARD_RESULT_LIMIT));
 
     Ok(NormalizedSearchRequest {
         profile_name: profile_name.to_string(),
@@ -335,8 +340,13 @@ async fn run_search(
     must: &[SearchConstraint],
     limit: usize,
 ) -> Result<Vec<Hit>, Status> {
-    let master_query =
-        build_master_query(&profile.index, &profile.fields, free_query, must, table_filter)?;
+    let master_query = build_master_query(
+        &profile.index,
+        &profile.fields,
+        free_query,
+        must,
+        table_filter,
+    )?;
 
     let searcher = profile.reader.searcher();
     let top_docs = searcher

@@ -3,22 +3,20 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[derive(Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum MaskDisplayMode {
     /// Only show separators as user types
     /// Example: "" → "", "123" → "123", "12345" → "(123) 45"
     #[default]
     Dynamic,
-    
+
     /// Show full template with placeholders from start
     /// Example: "" → "(___) ___-____", "123" → "(123) ___-____"
-    Template { 
+    Template {
         /// Character to use as placeholder for empty input positions
-        placeholder: char 
+        placeholder: char,
     },
 }
-
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DisplayMask {
@@ -32,21 +30,21 @@ pub struct DisplayMask {
 
 impl DisplayMask {
     /// Create a new display mask with dynamic mode (current behavior)
-    /// 
+    ///
     /// # Arguments
     /// * `pattern` - The mask pattern (e.g., "##-##-####", "(###) ###-####")  
     /// * `input_char` - Character representing input positions (usually '#')
-    /// 
+    ///
     /// # Examples
     /// ```
     /// use validation_core::DisplayMask;
     ///
     /// // Phone number format
     /// let phone_mask = DisplayMask::new("(###) ###-####", '#');
-    /// 
+    ///
     /// // Date format  
     /// let date_mask = DisplayMask::new("##/##/####", '#');
-    /// 
+    ///
     /// // Custom business format
     /// let employee_id = DisplayMask::new("EMP-####-##", '#');
     /// ```
@@ -59,7 +57,7 @@ impl DisplayMask {
     }
 
     /// Set the display mode for this mask
-    /// 
+    ///
     /// # Examples
     /// ```
     /// use validation_core::{DisplayMask, MaskDisplayMode};
@@ -76,7 +74,7 @@ impl DisplayMask {
     }
 
     /// Set template mode with custom placeholder
-    /// 
+    ///
     /// # Examples
     /// ```
     /// use validation_core::DisplayMask;
@@ -95,7 +93,9 @@ impl DisplayMask {
     pub fn apply_to_display(&self, raw_input: &str) -> String {
         match &self.display_mode {
             MaskDisplayMode::Dynamic => self.apply_dynamic(raw_input),
-            MaskDisplayMode::Template { placeholder } => self.apply_template(raw_input, *placeholder),
+            MaskDisplayMode::Template { placeholder } => {
+                self.apply_template(raw_input, *placeholder)
+            }
         }
     }
 
@@ -158,7 +158,8 @@ impl DisplayMask {
 
     /// Check if a display position should accept cursor/input
     pub fn is_input_position(&self, display_position: usize) -> bool {
-        self.pattern.chars()
+        self.pattern
+            .chars()
             .nth(display_position)
             .map(|c| c == self.input_char)
             .unwrap_or(true) // Beyond pattern = accept input
@@ -212,7 +213,7 @@ impl DisplayMask {
     pub fn prev_input_position(&self, display_pos: usize) -> Option<usize> {
         // Collect pattern chars with indices first, then search backwards
         let pattern_chars: Vec<(usize, char)> = self.pattern.chars().enumerate().collect();
-        
+
         // Search backwards from display_pos
         for &(i, pattern_char) in pattern_chars.iter().rev() {
             if i <= display_pos && pattern_char == self.input_char {
@@ -268,11 +269,11 @@ mod tests {
         // User creates their own phone mask
         let dynamic = DisplayMask::new("(###) ###-####", '#');
         let template = DisplayMask::new("(###) ###-####", '#').with_template('_');
-        
+
         // Dynamic mode
         assert_eq!(dynamic.apply_to_display(""), "");
         assert_eq!(dynamic.apply_to_display("1234567890"), "(123) 456-7890");
-        
+
         // Template mode
         assert_eq!(template.apply_to_display(""), "(___) ___-____");
         assert_eq!(template.apply_to_display("123"), "(123) ___-____");
@@ -284,7 +285,7 @@ mod tests {
         let us_date = DisplayMask::new("##/##/####", '#');
         let eu_date = DisplayMask::new("##.##.####", '#');
         let iso_date = DisplayMask::new("####-##-##", '#');
-        
+
         assert_eq!(us_date.apply_to_display("12252024"), "12/25/2024");
         assert_eq!(eu_date.apply_to_display("25122024"), "25.12.2024");
         assert_eq!(iso_date.apply_to_display("20241225"), "2024-12-25");
@@ -296,7 +297,7 @@ mod tests {
         let employee_id = DisplayMask::new("EMP-####-##", '#');
         let product_code = DisplayMask::new("###-###-###", '#');
         let invoice = DisplayMask::new("INV####/##", '#');
-        
+
         assert_eq!(employee_id.apply_to_display("123456"), "EMP-1234-56");
         assert_eq!(product_code.apply_to_display("123456789"), "123-456-789");
         assert_eq!(invoice.apply_to_display("123456"), "INV1234/56");
@@ -308,7 +309,7 @@ mod tests {
         let mask_with_x = DisplayMask::new("XXX-XX-XXXX", 'X');
         let mask_with_hash = DisplayMask::new("###-##-####", '#');
         let mask_with_n = DisplayMask::new("NNN-NN-NNNN", 'N');
-        
+
         assert_eq!(mask_with_x.apply_to_display("123456789"), "123-45-6789");
         assert_eq!(mask_with_hash.apply_to_display("123456789"), "123-45-6789");
         assert_eq!(mask_with_n.apply_to_display("123456789"), "123-45-6789");
@@ -320,28 +321,28 @@ mod tests {
         let underscores = DisplayMask::new("##-##", '#').with_template('_');
         let dots = DisplayMask::new("##-##", '#').with_template('•');
         let dashes = DisplayMask::new("##-##", '#').with_template('-');
-        
+
         assert_eq!(underscores.apply_to_display(""), "__-__");
         assert_eq!(dots.apply_to_display(""), "••-••");
-        assert_eq!(dashes.apply_to_display(""), "-----");  // Note: dashes blend with separator
+        assert_eq!(dashes.apply_to_display(""), "-----"); // Note: dashes blend with separator
     }
 
     #[test]
     fn test_position_mapping_user_patterns() {
         let custom = DisplayMask::new("ABC-###-XYZ", '#');
-        
+
         // Position mapping should work correctly with any pattern
         assert_eq!(custom.raw_pos_to_display_pos(0), 4); // First # at position 4
         assert_eq!(custom.raw_pos_to_display_pos(1), 5); // Second # at position 5
         assert_eq!(custom.raw_pos_to_display_pos(2), 6); // Third # at position 6
-        
+
         assert_eq!(custom.display_pos_to_raw_pos(4), 0); // Position 4 -> first input
         assert_eq!(custom.display_pos_to_raw_pos(5), 1); // Position 5 -> second input
         assert_eq!(custom.display_pos_to_raw_pos(6), 2); // Position 6 -> third input
-        
+
         assert!(!custom.is_input_position(0)); // A
         assert!(!custom.is_input_position(3)); // -
-        assert!(custom.is_input_position(4));  // #
+        assert!(custom.is_input_position(4)); // #
         assert!(!custom.is_input_position(8)); // Y
     }
 }
