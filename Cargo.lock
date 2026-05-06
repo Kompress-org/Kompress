@@ -512,6 +512,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "unicode-width 0.2.0",
+ "validation-core",
 ]
 
 [[package]]
@@ -3254,6 +3255,7 @@ dependencies = [
  "tracing-subscriber",
  "unicode-width 0.2.0",
  "uuid",
+ "validation-core",
  "validator",
 ]
 
@@ -4543,6 +4545,16 @@ dependencies = [
  "js-sys",
  "serde",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "validation-core"
+version = "0.6.7"
+dependencies = [
+ "regex",
+ "serde",
+ "thiserror 2.0.12",
+ "unicode-width 0.2.0",
 ]
 
 [[package]]
