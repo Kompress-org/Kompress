@@ -34,9 +34,6 @@ pub struct FieldValidation {
     /// Client-side hint that this field participates in external/asynchronous validation UI.
     #[prost(bool, tag = "13")]
     pub external_validation_enabled: bool,
-    /// Client-side formatter metadata. This is intentionally data-only, not executable code.
-    #[prost(message, optional, tag = "14")]
-    pub formatter: ::core::option::Option<CustomFormatter>,
     /// Client-side display mask metadata. The server stores raw data without mask literals.
     #[prost(message, optional, tag = "3")]
     pub mask: ::core::option::Option<DisplayMask>,
@@ -125,28 +122,6 @@ pub struct PatternRule {
     pub position: ::core::option::Option<PatternPosition>,
     #[prost(message, optional, tag = "2")]
     pub constraint: ::core::option::Option<CharacterConstraint>,
-}
-/// Client-side formatter metadata.
-/// The formatter "type" is intended to be resolved by a client-side formatter registry.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CustomFormatter {
-    /// Formatter type identifier; handled client‑side.
-    /// Examples: "PSCFormatter", "PhoneFormatter", "CreditCardFormatter", "DateFormatter"
-    #[prost(string, tag = "1")]
-    pub r#type: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "2")]
-    pub options: ::prost::alloc::vec::Vec<FormatterOption>,
-    #[prost(string, optional, tag = "3")]
-    pub description: ::core::option::Option<::prost::alloc::string::String>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct FormatterOption {
-    #[prost(string, tag = "1")]
-    pub key: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub value: ::prost::alloc::string::String,
 }
 /// Exact-value whitelist configuration.
 /// This maps to canvas AllowedValues semantics.

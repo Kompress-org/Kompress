@@ -3,9 +3,8 @@ pub mod rules;
 pub mod set;
 
 pub use config::{
-    AllowedValues, CharacterFilterSettings, FormatterOption, FormatterSettings, PatternSettings,
-    PositionFilterSettings, ValidationConfig, ValidationMergeError, ValidationResult,
-    ValidationSettings,
+    AllowedValues, CharacterFilterSettings, PatternSettings, PositionFilterSettings,
+    ValidationConfig, ValidationMergeError, ValidationResult, ValidationSettings,
 };
 pub use rules::{
     count_text, CharacterFilter, CharacterLimits, CountMode, DisplayMask, LimitCheckResult,
