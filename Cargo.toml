@@ -1,11 +1,11 @@
 [workspace]
-members = ["client", "server", "common", "search", "canvas", "validation-core"]
+members = ["client", "server", "common", "search", "tui-canvas", "tui-canvas/tui-canvas-validation-core", "tui-pages" ]
 resolver = "2"
 
 [workspace.package]
 # TODO: idk how to do the name, fix later
 # name = "komp_ac"
-version = "0.6.15"
+version = "0.7.5"
 edition = "2021"
 license = "GPL-3.0-or-later"
 authors = ["Filip Priečinský <filippriec@gmail.com>"]
@@ -53,4 +53,3 @@ toml = "0.8.20"
 unicode-width = "0.2.0"
 
 common = { path = "./common" }
-validation-core = { path = "./validation-core" }

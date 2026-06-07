@@ -8,3 +8,5 @@ canvas/*.toml
 .aider*
 .codex
 TODO.md
+tui-pages-cli/
+tui-canvas-validation-core/
