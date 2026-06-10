@@ -1,6 +1,6 @@
 [workspace]
 members = ["client", "server", "common", "search", "tui-canvas", "tui-canvas/tui-canvas-validation-core", "tui-pages" ]
-resolver = "2"
+resolver = "3"
 
 [workspace.package]
 # TODO: idk how to do the name, fix later
