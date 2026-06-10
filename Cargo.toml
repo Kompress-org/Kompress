@@ -6,7 +6,7 @@ resolver = "2"
 # TODO: idk how to do the name, fix later
 # name = "komp_ac"
 version = "0.8.1"
-edition = "2021"
+edition = "2024"
 license = "GPL-3.0-or-later"
 authors = ["Filip Priečinský <filippriec@gmail.com>"]
 description = "Poriadny uctovnicky software."
