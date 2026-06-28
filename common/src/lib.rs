@@ -10,6 +10,9 @@ pub mod proto {
         pub mod auth {
             include!("proto/komp_ac.auth.rs");
         }
+        pub mod backup {
+            include!("proto/komp_ac.backup.rs");
+        }
         pub mod common {
             include!("proto/komp_ac.common.rs");
         }
