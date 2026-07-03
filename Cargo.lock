@@ -442,7 +442,7 @@ version = "3.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "519bd3116aeeb42d5372c29d982d16d0170d3d4a5ed85fc7dd91642ffff3c67c"
 dependencies = [
- "darling 0.23.0",
+ "darling 0.20.11",
  "ident_case",
  "prettyplease",
  "proc-macro2",
@@ -619,7 +619,7 @@ dependencies = [
 
 [[package]]
 name = "client"
-version = "0.8.12"
+version = "0.8.15"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -638,7 +638,7 @@ dependencies = [
  "serde",
  "serde_json",
  "steel-core",
- "steel-decimal",
+ "steel-decimal 1.0.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "strum",
  "strum_macros",
  "time",
@@ -691,7 +691,7 @@ dependencies = [
 
 [[package]]
 name = "common"
-version = "0.8.12"
+version = "0.8.15"
 dependencies = [
  "prost",
  "prost-build",
@@ -4050,7 +4050,7 @@ checksum = "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
 
 [[package]]
 name = "search"
-version = "0.8.12"
+version = "0.8.15"
 dependencies = [
  "anyhow",
  "common",
@@ -4145,7 +4145,7 @@ dependencies = [
 
 [[package]]
 name = "server"
-version = "0.8.12"
+version = "0.8.15"
 dependencies = [
  "anyhow",
  "bcrypt",
@@ -4171,7 +4171,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "steel-core",
- "steel-decimal",
+ "steel-decimal 1.0.3",
  "steel-derive",
  "tantivy",
  "thiserror 2.0.18",
@@ -4632,6 +4632,18 @@ dependencies = [
  "weak-table",
  "which",
  "xdg",
+]
+
+[[package]]
+name = "steel-decimal"
+version = "1.0.3"
+dependencies = [
+ "regex",
+ "rust_decimal",
+ "rust_decimal_macros",
+ "steel-core",
+ "steel-derive",
+ "thiserror 2.0.18",
 ]
 
 [[package]]
@@ -5493,7 +5505,7 @@ checksum = "e78122066b0cb818b8afd08f7ed22f7fdbc3e90815035726f0840d0d26c0747a"
 
 [[package]]
 name = "tui-canvas"
-version = "0.8.12"
+version = "0.8.15"
 dependencies = [
  "anyhow",
  "arboard",
@@ -5512,7 +5524,7 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
- "tui-canvas-validation-core 0.8.12",
+ "tui-canvas-validation-core 0.8.15",
  "unicode-width 0.2.2",
 ]
 
@@ -5529,7 +5541,7 @@ dependencies = [
 
 [[package]]
 name = "tui-canvas-validation-core"
-version = "0.8.12"
+version = "0.8.15"
 dependencies = [
  "regex",
  "serde",
@@ -5539,7 +5551,7 @@ dependencies = [
 
 [[package]]
 name = "tui-pages"
-version = "0.8.12"
+version = "0.8.15"
 dependencies = [
  "crossterm",
  "nucleo",
