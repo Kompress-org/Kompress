@@ -16,6 +16,9 @@ pub mod proto {
         pub mod common {
             include!("proto/komp_ac.common.rs");
         }
+        pub mod document_data {
+            include!("proto/komp_ac.document_data.rs");
+        }
         pub mod table_structure {
             include!("proto/komp_ac.table_structure.rs");
         }

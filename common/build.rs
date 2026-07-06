@@ -204,6 +204,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .compile_protos(
             &[
                 "proto/common.proto",
+                "proto/document_data.proto",
                 "proto/adresar.proto",
                 "proto/auth.proto",
                 "proto/backup.proto",
@@ -228,6 +229,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=build.rs");
     for proto in [
         "proto/common.proto",
+        "proto/document_data.proto",
         "proto/adresar.proto",
         "proto/auth.proto",
         "proto/backup.proto",
