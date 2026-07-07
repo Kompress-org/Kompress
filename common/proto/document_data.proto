@@ -3,6 +3,7 @@ package komp_ac.document_data;
 
 service DocumentDataService {
   rpc SaveGeneratedPrintJson(SaveGeneratedPrintJsonRequest) returns (SaveGeneratedPrintJsonResponse);
+  rpc SaveUserAdjustedPrintJson(SaveUserAdjustedPrintJsonRequest) returns (SaveUserAdjustedPrintJsonResponse);
 }
 
 message SourceRecord {
@@ -22,6 +23,22 @@ message SaveGeneratedPrintJsonRequest {
 }
 
 message SaveGeneratedPrintJsonResponse {
+  int64 document_run_id = 1;
+  int64 snapshot_id = 2;
+  int32 version_number = 3;
+}
+
+message SaveUserAdjustedPrintJsonRequest {
+  int64 document_run_id = 1;
+  optional int64 schema_id = 2;
+  repeated SourceRecord source_records = 3;
+  optional string template_name = 4;
+  optional string template_kind = 5;
+  optional string template_path = 6;
+  string data_json = 7;
+}
+
+message SaveUserAdjustedPrintJsonResponse {
   int64 document_run_id = 1;
   int64 snapshot_id = 2;
   int32 version_number = 3;
