@@ -174,6 +174,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[derive(serde::Serialize, serde::Deserialize)]"
         )
         .type_attribute(
+            ".komp_ac.table_definition.CopyProfileRequest",
+            "#[derive(serde::Serialize, serde::Deserialize)]"
+        )
+        .type_attribute(
+            ".komp_ac.table_definition.CopyProfileResponse",
+            "#[derive(serde::Serialize, serde::Deserialize)]"
+        )
+        .type_attribute(
             ".komp_ac.table_definition.GetColumnAliasRenameHistoryRequest",
             "#[derive(serde::Serialize, serde::Deserialize)]"
         )
