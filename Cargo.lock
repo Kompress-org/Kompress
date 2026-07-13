@@ -665,6 +665,7 @@ dependencies = [
  "ratatui",
  "regex",
  "rstest",
+ "rusty-money",
  "serde",
  "serde_json",
  "steel-core",
