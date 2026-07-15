@@ -54,6 +54,10 @@ pub struct TableColumn {
     /// Typically true for the "id" column created by the system.
     #[prost(bool, tag = "4")]
     pub is_primary_key: bool,
+    /// True for a user-defined column whose logic should be recomputed whenever
+    /// one of its dependencies changes. False for system and foreign-key columns.
+    #[prost(bool, tag = "5")]
+    pub recompute_on_dependency_change: bool,
 }
 /// Generated client implementations.
 pub mod table_structure_service_client {
