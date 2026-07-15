@@ -5951,6 +5951,7 @@ dependencies = [
  "tracing-subscriber",
  "tui-canvas-validation-core 0.8.2",
  "unicode-width 0.2.2",
+ "url",
  "uuid",
  "validator",
 ]

@@ -29,10 +29,7 @@ pub struct PostTableScriptRequest {
     ///   • self-references are allowed without links
     ///   • other tables require an explicit link from the source table
     ///   (table_definition_links) or the request fails
-    /// * Raw SQL access (no link required, but still validated):
-    ///   (steel_query_sql "SELECT ...")
-    ///   • Basic checks disallow operations that imply prohibited types,
-    ///   e.g., EXTRACT(…), DATE_PART(…), ::DATE, ::TIMESTAMPTZ, ::BIGINT, CAST(…)
+    /// * Raw SQL access is not supported; steel_query_sql is rejected
     /// * Self variable access in transformed scripts:
     ///   (get-var "column_name") is treated as referencing the current table
     ///
@@ -46,8 +43,8 @@ pub struct PostTableScriptRequest {
     ///
     /// Dependency tracking and cycles:
     ///
-    /// * Dependencies are extracted from steel_get_column, get-var,
-    ///   and steel_query_sql and stored in script_dependencies with context
+    /// * Dependencies are extracted from steel_get_column and get-var and stored
+    ///   in script_dependencies with context
     /// * Cycles across tables are rejected (self-dependency is allowed)
     #[prost(string, tag = "3")]
     pub script: ::prost::alloc::string::String,
@@ -69,7 +66,6 @@ pub struct TableScriptResponse {
     /// Human-readable warnings concatenated into a single string. Possible messages:
     ///
     /// * Warning if the script references itself (may affect first population)
-    /// * Count of raw SQL queries present
     /// * Info about number of structured linked-table accesses
     /// * Warning if many dependencies may affect performance
     #[prost(string, tag = "2")]
@@ -114,6 +110,7 @@ pub struct ScriptDependency {
     pub dependency_type: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
+    /// Deprecated legacy field. Raw SQL dependencies are no longer produced.
     #[prost(string, tag = "4")]
     pub query_fragment: ::prost::alloc::string::String,
 }
@@ -233,7 +230,7 @@ pub mod table_script_client {
         ///  • Allowed always: self-references (same table)
         ///  • Structured access via steel_get_column
         ///  requires an explicit link in table_definition_links
-        ///  • Raw SQL access via steel_query_sql is permitted (still validated)
+        /// * Rejects raw SQL access; steel_query_sql is not part of the supported DSL
         /// * Detects and rejects circular dependencies across all scripts in the schema
         ///  (self-references are allowed and not treated as cycles)
         /// * Transforms the script to decimal-safe operations (steel_decimal)
@@ -332,7 +329,7 @@ pub mod table_script_server {
         ///  • Allowed always: self-references (same table)
         ///  • Structured access via steel_get_column
         ///  requires an explicit link in table_definition_links
-        ///  • Raw SQL access via steel_query_sql is permitted (still validated)
+        /// * Rejects raw SQL access; steel_query_sql is not part of the supported DSL
         /// * Detects and rejects circular dependencies across all scripts in the schema
         ///  (self-references are allowed and not treated as cycles)
         /// * Transforms the script to decimal-safe operations (steel_decimal)
