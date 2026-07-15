@@ -26,8 +26,6 @@ pub struct PostTableScriptRequest {
     ///
     /// * Structured table/column access (enforces link constraints):
     ///   (steel_get_column "table_name" "column_name")
-    ///   (steel_get_column_with_index "table_name" index "column_name")
-    ///   • index must be a non-negative integer literal
     ///   • self-references are allowed without links
     ///   • other tables require an explicit link from the source table
     ///   (table_definition_links) or the request fails
@@ -48,7 +46,7 @@ pub struct PostTableScriptRequest {
     ///
     /// Dependency tracking and cycles:
     ///
-    /// * Dependencies are extracted from steel_get_column(\_with_index), get-var,
+    /// * Dependencies are extracted from steel_get_column, get-var,
     ///   and steel_query_sql and stored in script_dependencies with context
     /// * Cycles across tables are rejected (self-dependency is allowed)
     #[prost(string, tag = "3")]
@@ -56,6 +54,10 @@ pub struct PostTableScriptRequest {
     /// Optional. Free-text description stored alongside the script (no functional effect).
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
+    /// When true, changing any referenced field recomputes the target column.
+    /// When false, the script only validates direct writes to its own table.
+    #[prost(bool, tag = "5")]
+    pub recompute_on_dependency_change: bool,
 }
 /// Response after creating or updating a script.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -101,6 +103,8 @@ pub struct StoredTableScript {
     pub description: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "6")]
     pub dependencies: ::prost::alloc::vec::Vec<ScriptDependency>,
+    #[prost(bool, tag = "7")]
+    pub recompute_on_dependency_change: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScriptDependency {
@@ -110,9 +114,7 @@ pub struct ScriptDependency {
     pub dependency_type: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
-    pub index: i64,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag = "4")]
     pub query_fragment: ::prost::alloc::string::String,
 }
 /// Generated client implementations.
@@ -229,7 +231,7 @@ pub mod table_script_client {
         /// * Validates math operations: prohibits using certain data types in math
         /// * Enforces link constraints for structured table access:
         ///  • Allowed always: self-references (same table)
-        ///  • Structured access via steel_get_column / steel_get_column_with_index
+        ///  • Structured access via steel_get_column
         ///  requires an explicit link in table_definition_links
         ///  • Raw SQL access via steel_query_sql is permitted (still validated)
         /// * Detects and rejects circular dependencies across all scripts in the schema
@@ -328,7 +330,7 @@ pub mod table_script_server {
         /// * Validates math operations: prohibits using certain data types in math
         /// * Enforces link constraints for structured table access:
         ///  • Allowed always: self-references (same table)
-        ///  • Structured access via steel_get_column / steel_get_column_with_index
+        ///  • Structured access via steel_get_column
         ///  requires an explicit link in table_definition_links
         ///  • Raw SQL access via steel_query_sql is permitted (still validated)
         /// * Detects and rejects circular dependencies across all scripts in the schema
