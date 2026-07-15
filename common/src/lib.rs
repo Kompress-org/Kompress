@@ -7,6 +7,9 @@ pub mod proto {
         pub mod adresar {
             include!("proto/komp_ac.adresar.rs");
         }
+        pub mod analytics {
+            include!("proto/komp_ac.analytics.rs");
+        }
         pub mod auth {
             include!("proto/komp_ac.auth.rs");
         }
