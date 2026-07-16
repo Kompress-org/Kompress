@@ -47,7 +47,7 @@ pub struct PostTableDataRequest {
     >,
 }
 /// Insert response.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PostTableDataResponse {
     /// True if the insert succeeded.
     #[prost(bool, tag = "1")]
@@ -58,6 +58,9 @@ pub struct PostTableDataResponse {
     /// The id of the inserted row.
     #[prost(int64, tag = "3")]
     pub inserted_id: i64,
+    /// Rows whose stored script values changed through dependency propagation.
+    #[prost(message, repeated, tag = "4")]
+    pub recomputed_rows: ::prost::alloc::vec::Vec<RecomputedRow>,
 }
 /// One row in a bulk insert request.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -125,7 +128,7 @@ pub struct PutTableDataRequest {
     >,
 }
 /// Update response.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutTableDataResponse {
     /// True if the update succeeded (or no-op on empty data).
     #[prost(bool, tag = "1")]
@@ -136,6 +139,16 @@ pub struct PutTableDataResponse {
     /// The id of the updated row.
     #[prost(int64, tag = "3")]
     pub updated_id: i64,
+    /// Rows whose stored script values changed through dependency propagation.
+    #[prost(message, repeated, tag = "4")]
+    pub recomputed_rows: ::prost::alloc::vec::Vec<RecomputedRow>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecomputedRow {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub row_id: i64,
 }
 /// Soft-delete a single row.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -151,11 +164,14 @@ pub struct DeleteTableDataRequest {
     pub record_id: i64,
 }
 /// Soft-delete response.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DeleteTableDataResponse {
     /// True if a row was marked deleted (id existed and was not already deleted).
     #[prost(bool, tag = "1")]
     pub success: bool,
+    /// Rows whose stored script values changed through dependency propagation.
+    #[prost(message, repeated, tag = "2")]
+    pub recomputed_rows: ::prost::alloc::vec::Vec<RecomputedRow>,
 }
 /// Fetch a single non-deleted row by id.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
