@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login · Analytics graphs</title>
+  <title>Login · Komp Accounting</title>
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2/dist/htmx.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -23,13 +23,13 @@
 <body>
   <main>
     <form class="panel" hx-post="/login" hx-target="#login-status" hx-swap="innerHTML" hx-disabled-elt="button" novalidate>
-      <h1>Login</h1>
+      <h1>Sign in</h1>
       <label>Username or email<input name="identifier" autocomplete="username"></label>
       <label>Password <span>(optional)</span><input name="password" type="password" autocomplete="current-password"></label>
       <button type="submit">Login</button>
       <div id="login-status" aria-live="polite"></div>
     </form>
-    <a class="back" href="/">Back to analytics</a>
+    <a class="back" href="/admin">Back to admin panel</a>
   </main>
 </body>
 </html>

@@ -1,0 +1,62 @@
+use axum::http::HeaderMap;
+
+use crate::{
+    AppState,
+    auth::GetAuthorizationRequest,
+    definitions::common::Empty,
+    services::authenticated_request,
+};
+
+use super::state::{ValidationForm, ValidationPageState, ValidationSetForm};
+
+pub(crate) async fn load_page(
+    state: AppState,
+    headers: &HeaderMap,
+    form: ValidationForm,
+    reusable_rule: bool,
+    error: Option<String>,
+) -> Result<ValidationPageState, LoadError> {
+    let request = authenticated_request(headers, GetAuthorizationRequest {})
+        .map_err(|_| LoadError::Unauthenticated)?;
+    let mut auth = state.auth;
+    let authorization = auth
+        .get_authorization(request)
+        .await
+        .map_err(|error| match error.code() {
+            tonic::Code::Unauthenticated => LoadError::Unauthenticated,
+            _ => LoadError::Backend(error.message().to_string()),
+        })?
+        .into_inner();
+    if authorization.role != "admin" {
+        return Err(LoadError::Forbidden);
+    }
+    let mut definitions = state.definitions;
+    let tree = definitions
+        .get_profile_tree(authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?)
+        .await
+        .map_err(|error| LoadError::Backend(error.message().to_string()))?
+        .into_inner();
+    let profiles = tree.profiles.iter().map(|profile| profile.name.clone()).collect();
+    let tables = tree
+        .profiles
+        .iter()
+        .flat_map(|profile| profile.tables.iter().map(|table| table.name.clone()))
+        .collect();
+    Ok(ValidationPageState { profiles, tables, form, reusable_rule, error })
+}
+
+pub(crate) async fn load_set_page(
+    state: AppState,
+    headers: &HeaderMap,
+    form: ValidationSetForm,
+    error: Option<String>,
+) -> Result<(ValidationSetForm, Option<String>), LoadError> {
+    let _ = load_page(state, headers, ValidationForm::default(), true, None).await?;
+    Ok((form, error))
+}
+
+pub(crate) enum LoadError {
+    Unauthenticated,
+    Forbidden,
+    Backend(String),
+}
