@@ -41,6 +41,11 @@ pub mod search_response {
         pub content_json: ::prost::alloc::string::String,
         #[prost(string, tag = "4")]
         pub table_name: ::prost::alloc::string::String,
+        /// Configured human-readable value for this row.
+        #[prost(string, tag = "5")]
+        pub row_display_value: ::prost::alloc::string::String,
+        #[prost(string, tag = "6")]
+        pub row_display_column: ::prost::alloc::string::String,
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]

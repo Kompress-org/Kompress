@@ -49,6 +49,11 @@ pub mod search2_response {
         /// Info about which columns matched
         #[prost(string, optional, tag = "3")]
         pub match_info: ::core::option::Option<::prost::alloc::string::String>,
+        /// Configured human-readable value for this row
+        #[prost(string, tag = "4")]
+        pub row_display_value: ::prost::alloc::string::String,
+        #[prost(string, tag = "5")]
+        pub row_display_column: ::prost::alloc::string::String,
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]

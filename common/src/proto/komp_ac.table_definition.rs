@@ -45,6 +45,10 @@ pub struct PostTableDefinitionRequest {
     /// ISO-4217 base currency used by every MONEY column in this table.
     #[prost(string, tag = "6")]
     pub base_currency: ::prost::alloc::string::String,
+    /// Column whose value identifies a row to users in pickers. "id" is always
+    /// valid; otherwise this must name one of the user-defined columns above.
+    #[prost(string, tag = "7")]
+    pub row_display_column: ::prost::alloc::string::String,
 }
 /// Defines append-only column additions for an existing table.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -129,6 +133,9 @@ pub mod profile_tree_response {
         /// Other tables this one references (based on link definitions only).
         #[prost(string, repeated, tag = "3")]
         pub depends_on: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+        /// Column whose value is used as the human-readable row label.
+        #[prost(string, tag = "4")]
+        pub row_display_column: ::prost::alloc::string::String,
     }
     /// Profile (schema) entry.
     #[derive(Clone, PartialEq, ::prost::Message)]
@@ -231,6 +238,8 @@ pub struct TableDetail {
     pub scripts: ::prost::alloc::vec::Vec<ScriptInfo>,
     #[prost(string, tag = "5")]
     pub base_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub row_display_column: ::prost::alloc::string::String,
 }
 /// A script that targets a specific column in a table.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
