@@ -45,7 +45,7 @@ message GetTableStructureResponse {
 // Response with the ordered list of columns (by ordinal position) for one table.
 message TableStructureResponse {
   // Columns of the physical table, including system columns (id, deleted,
-  // created_at), user-defined columns, and any foreign-key columns such as
+  // created_at, row_revision), user-defined columns, and any foreign-key columns such as
   // "<linked_table>_id". May be empty if the physical table is missing.
   repeated TableColumn columns = 1;
 }
