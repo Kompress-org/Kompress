@@ -136,6 +136,9 @@ message PostTableDataResponse {
 
   // Rows whose stored script values changed through dependency propagation.
   repeated RecomputedRow recomputed_rows = 4;
+
+  // Revision committed for the inserted row.
+  int64 row_revision = 5;
 }
 
 // One row in a bulk insert request.
@@ -190,6 +193,9 @@ message PutTableDataRequest {
   //
   // Passing an empty map results in a no-op success response.
   map<string, google.protobuf.Value> data = 4;
+
+  // Required. Revision returned when this row was loaded or last saved.
+  int64 expected_revision = 5;
 }
 
 // Update response.
@@ -205,6 +211,9 @@ message PutTableDataResponse {
 
   // Rows whose stored script values changed through dependency propagation.
   repeated RecomputedRow recomputed_rows = 4;
+
+  // Revision committed for the updated row.
+  int64 row_revision = 5;
 }
 
 message RecomputedRow {
@@ -223,6 +232,9 @@ message DeleteTableDataRequest {
 
   // Required. Row id to soft-delete.
   int64 record_id = 3;
+
+  // Required. Revision returned when this row was loaded or last saved.
+  int64 expected_revision = 4;
 }
 
 // Soft-delete response.
