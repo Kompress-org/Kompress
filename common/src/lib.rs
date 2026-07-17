@@ -20,6 +20,9 @@ pub mod proto {
         pub mod common {
             include!("proto/komp_ac.common.rs");
         }
+        pub mod currency_conversion {
+            include!("proto/komp_ac.currency_conversion.rs");
+        }
         pub mod document_data {
             include!("proto/komp_ac.document_data.rs");
         }
