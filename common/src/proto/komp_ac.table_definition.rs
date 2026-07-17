@@ -193,7 +193,7 @@ pub struct CopyProfileResponse {
 pub struct GetColumnAliasRenameHistoryRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
-    /// Optional filter. When omitted, returns all tables in the profile.
+    /// Filter. When omitted, returns all tables in the profile.
     #[prost(int64, optional, tag = "2")]
     pub table_definition_id: ::core::option::Option<i64>,
 }

@@ -7,7 +7,7 @@ pub struct Search2Request {
     pub table_name: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
     pub column_filters: ::prost::alloc::vec::Vec<ColumnFilter>,
-    /// Optional fallback text search
+    /// Fallback text search
     #[prost(string, optional, tag = "4")]
     pub text_query: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(int32, optional, tag = "5")]

@@ -3,7 +3,6 @@ syntax = "proto3";
 package komp_ac.adresar;
 
 import "common.proto";
-// import "table_structure.proto";
 
 service Adresar {
   rpc PostAdresar(PostAdresarRequest) returns (AdresarResponse);

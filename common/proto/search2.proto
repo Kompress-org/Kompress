@@ -10,7 +10,7 @@ message Search2Request {
   string profile_name = 1;
   string table_name = 2;
   repeated ColumnFilter column_filters = 3;
-  optional string text_query = 4; // Optional fallback text search
+  optional string text_query = 4; // Fallback text search
   optional int32 limit = 5;
   optional string order_by = 6;
   optional bool order_desc = 7;
