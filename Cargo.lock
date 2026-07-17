@@ -968,6 +968,7 @@ dependencies = [
  "ratatui",
  "regex",
  "rstest",
+ "rust_decimal",
  "rusty-money",
  "serde",
  "serde_json",
