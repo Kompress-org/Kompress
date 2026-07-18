@@ -77,37 +77,40 @@ pub struct ListEcbConversionEvidenceRequest {
 pub struct EcbConversionEvidence {
     #[prost(int64, tag = "1")]
     pub evidence_id: i64,
-    #[prost(string, tag = "2")]
-    pub original_amount: ::prost::alloc::string::String,
+    /// Exact committed version of the target dynamic-table row.
+    #[prost(int64, tag = "2")]
+    pub row_revision: i64,
     #[prost(string, tag = "3")]
-    pub original_currency: ::prost::alloc::string::String,
+    pub original_amount: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
-    pub eur_amount: ::prost::alloc::string::String,
+    pub original_currency: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
-    pub conversion_context: ::prost::alloc::string::String,
+    pub eur_amount: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
-    pub anchor_date: ::prost::alloc::string::String,
+    pub conversion_context: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
-    pub determination_method: ::prost::alloc::string::String,
+    pub anchor_date: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
+    pub determination_method: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
     pub rounding_method: ::prost::alloc::string::String,
-    #[prost(string, optional, tag = "9")]
-    pub rate_date: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "10")]
+    pub rate_date: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "11")]
     pub units_per_eur: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(int64, optional, tag = "11")]
+    #[prost(int64, optional, tag = "12")]
     pub rate_observation_id: ::core::option::Option<i64>,
-    #[prost(string, optional, tag = "12")]
-    pub observation_hash: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "13")]
-    pub source_payload_hash: ::core::option::Option<::prost::alloc::string::String>,
+    pub observation_hash: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "14")]
+    pub source_payload_hash: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "15")]
     pub rate_fetched_at: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(int64, optional, tag = "15")]
+    #[prost(int64, optional, tag = "16")]
     pub import_batch_id: ::core::option::Option<i64>,
-    #[prost(string, optional, tag = "16")]
+    #[prost(string, optional, tag = "17")]
     pub source_endpoint: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, tag = "17")]
+    #[prost(string, tag = "18")]
     pub evidence_created_at: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]

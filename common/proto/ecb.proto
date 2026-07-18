@@ -83,22 +83,25 @@ message ListEcbConversionEvidenceRequest {
 // One immutable explanation of how a posted EUR value was determined.
 message EcbConversionEvidence {
   int64 evidence_id = 1;
-  string original_amount = 2;
-  string original_currency = 3;
-  string eur_amount = 4;
-  string conversion_context = 5;
-  string anchor_date = 6;
-  string determination_method = 7;
-  string rounding_method = 8;
-  optional string rate_date = 9;
-  optional string units_per_eur = 10;
-  optional int64 rate_observation_id = 11;
-  optional string observation_hash = 12;
-  optional string source_payload_hash = 13;
-  optional string rate_fetched_at = 14;
-  optional int64 import_batch_id = 15;
-  optional string source_endpoint = 16;
-  string evidence_created_at = 17;
+
+  // Exact committed version of the target dynamic-table row.
+  int64 row_revision = 2;
+  string original_amount = 3;
+  string original_currency = 4;
+  string eur_amount = 5;
+  string conversion_context = 6;
+  string anchor_date = 7;
+  string determination_method = 8;
+  string rounding_method = 9;
+  optional string rate_date = 10;
+  optional string units_per_eur = 11;
+  optional int64 rate_observation_id = 12;
+  optional string observation_hash = 13;
+  optional string source_payload_hash = 14;
+  optional string rate_fetched_at = 15;
+  optional int64 import_batch_id = 16;
+  optional string source_endpoint = 17;
+  string evidence_created_at = 18;
 }
 
 message ListEcbConversionEvidenceResponse {
