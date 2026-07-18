@@ -7913,6 +7913,7 @@ dependencies = [
  "async-trait",
  "crossterm",
  "derivative",
+ "jiff",
  "once_cell",
  "ratatui",
  "regex",
