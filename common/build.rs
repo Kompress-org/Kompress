@@ -217,6 +217,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &[
                 "proto/common.proto",
                 "proto/document_data.proto",
+                "proto/ecb.proto",
                 "proto/adresar.proto",
                 "proto/analytics.proto",
                 "proto/auth.proto",
@@ -243,6 +244,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for proto in [
         "proto/common.proto",
         "proto/document_data.proto",
+        "proto/ecb.proto",
         "proto/adresar.proto",
         "proto/analytics.proto",
         "proto/auth.proto",
