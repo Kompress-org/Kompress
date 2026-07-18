@@ -247,6 +247,24 @@ pub struct TableDetail {
     pub base_currency: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub row_display_column: ::prost::alloc::string::String,
+    #[prost(map = "string, message", tag = "7")]
+    pub column_behaviors: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ColumnBehavior,
+    >,
+}
+/// Server-owned behavior for one logical column returned in table details.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ColumnBehavior {
+    /// True when the server created the column as a companion of another column.
+    #[prost(bool, tag = "1")]
+    pub generated: bool,
+    /// True when clients must display but never submit edits for the column.
+    #[prost(bool, tag = "2")]
+    pub read_only: bool,
+    /// Logical source column name, empty for ordinary user-defined columns.
+    #[prost(string, tag = "3")]
+    pub generated_from: ::prost::alloc::string::String,
 }
 /// A script that targets a specific column in a table.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
