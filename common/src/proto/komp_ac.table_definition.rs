@@ -82,9 +82,11 @@ pub struct ColumnDefinition {
     /// Logical column type. Supported values (case-insensitive):
     /// TEXT
     /// BOOLEAN
-    /// INSTANT (absolute timestamp, displayed in the viewer timezone)
+    /// INSTANT (local input resolved in the authenticated user's timezone
+    /// and displayed in the viewer timezone)
     /// USER_DATETIME (local input resolved in the user's timezone)
     /// RAW_DATETIME (timezone-free civil datetime)
+    /// PHONE (international or national phone number; generates extension/type/country/calling-code companions)
     /// TIME (timezone-free time of day)
     /// MONEY (= unconstrained NUMERIC; currency comes from the table)
     /// INT

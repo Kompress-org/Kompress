@@ -18,6 +18,7 @@ message RegisterRequest {
   string password_confirmation = 4;
   string role = 5;
   string timezone = 6; // IANA timezone, for example Europe/Bratislava
+  string phone_country = 7; // ISO 3166-1 alpha-2 country used for national phone numbers, for example SK
 }
 
 message AuthResponse {
@@ -41,6 +42,7 @@ message LoginResponse {
   string username = 6;
   AuthorizationSnapshot authorization = 7;
   string timezone = 8;
+  string phone_country = 9;
 }
 
 message SetTimezoneRequest {
