@@ -962,7 +962,9 @@ dependencies = [
  "dotenvy",
  "fluent-templates",
  "futures",
+ "jiff",
  "lazy_static",
+ "nucleo",
  "prost",
  "prost-types",
  "ratatui",
@@ -3736,6 +3738,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiff-sqlx"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07f07e4e3efb45ce1507e32af3b1e8f31d33d5edbf041ffeda3180042c3abc58"
+dependencies = [
+ "jiff",
+ "sqlx",
+]
+
+[[package]]
 name = "jiff-static"
 version = "0.2.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6233,6 +6245,7 @@ dependencies = [
  "dotenvy",
  "futures",
  "jiff",
+ "jiff-sqlx",
  "jsonwebtoken",
  "lazy_static",
  "once_cell",

@@ -11,6 +11,9 @@ pub struct RegisterRequest {
     pub password_confirmation: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub role: ::prost::alloc::string::String,
+    /// IANA timezone, for example Europe/Bratislava
+    #[prost(string, tag = "6")]
+    pub timezone: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AuthResponse {
