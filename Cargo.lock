@@ -3050,6 +3050,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "gtin-validate"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8dcd052304ae859a92970ad73e443155a1683e3c95f92ec9104cba739d2e64c"
+
+[[package]]
 name = "h2"
 version = "0.4.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6403,6 +6409,7 @@ dependencies = [
  "dotenvy",
  "email_address",
  "futures",
+ "gtin-validate",
  "iban_validate",
  "jiff",
  "jiff-sqlx",
@@ -7956,6 +7963,7 @@ dependencies = [
  "derivative",
  "jiff",
  "once_cell",
+ "phonenumber",
  "ratatui",
  "regex",
  "ropey",
