@@ -987,6 +987,7 @@ dependencies = [
  "nucleo",
  "prost",
  "prost-types",
+ "quick-xml",
  "ratatui",
  "regex",
  "rstest",
