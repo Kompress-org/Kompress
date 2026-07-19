@@ -7961,6 +7961,7 @@ dependencies = [
  "async-trait",
  "crossterm",
  "derivative",
+ "email_address",
  "iban_validate",
  "jiff",
  "once_cell",
