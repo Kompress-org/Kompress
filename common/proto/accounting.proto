@@ -8,6 +8,10 @@ service Accounting {
   // all supplied lines atomically when journal_id identifies an existing one.
   rpc PostJournal(PostJournalRequest) returns (Journal);
 
+  // Permanently lock a balanced journal. This is an explicit action; becoming
+  // balanced never locks a journal automatically.
+  rpc LockJournal(LockJournalRequest) returns (Journal);
+
   // Return journal lines and credits-minus-debits informational balance.
   rpc GetJournal(GetJournalRequest) returns (Journal);
 
@@ -56,6 +60,11 @@ message JournalLineInput {
   string account_code = 2;
   string amount = 3;
   string description = 4;
+}
+
+message LockJournalRequest {
+  string profile_name = 1;
+  int64 journal_id = 2;
 }
 
 message GetJournalRequest {
@@ -149,4 +158,7 @@ message Journal {
   string total_credit = 8;
   // Informational difference calculated as credits minus debits.
   string balance = 9;
+  bool locked = 10;
+  string locked_at = 11;
+  string locked_by_user_id = 12;
 }
