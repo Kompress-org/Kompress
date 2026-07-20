@@ -26,6 +26,11 @@
 	    cargo-flamegraph
 	    rust-code-analysis
 
+            # Load testing and system monitoring
+            ghz
+            k6
+            sysstat
+
             # C build tools (for your linker issue)
             gcc
             binutils

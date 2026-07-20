@@ -219,7 +219,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/common.proto",
                 "proto/document_data.proto",
                 "proto/ecb.proto",
-                "proto/adresar.proto",
                 "proto/analytics.proto",
                 "proto/auth.proto",
                 "proto/backup.proto",
@@ -230,7 +229,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/table_structure.proto",
                 "proto/table_validation.proto",
                 "proto/tables_data.proto",
-                "proto/uctovnictvo.proto",
             ],
             &["proto"],
         )?;
@@ -247,7 +245,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/common.proto",
         "proto/document_data.proto",
         "proto/ecb.proto",
-        "proto/adresar.proto",
         "proto/analytics.proto",
         "proto/auth.proto",
         "proto/backup.proto",
@@ -258,7 +255,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/table_structure.proto",
         "proto/table_validation.proto",
         "proto/tables_data.proto",
-        "proto/uctovnictvo.proto",
     ] {
         println!("cargo:rerun-if-changed={proto}");
     }
