@@ -5,6 +5,9 @@ pub mod grpc_error;
 
 pub mod proto {
     pub mod komp_ac {
+        pub mod accounting {
+            include!("proto/komp_ac.accounting.rs");
+        }
         pub mod adresar {
             include!("proto/komp_ac.adresar.rs");
         }

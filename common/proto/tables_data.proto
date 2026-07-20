@@ -117,10 +117,10 @@ message PostTableDataRequest {
   //   comparison, e.g., decimals are compared numerically).
   //
   // Notes:
-  // - Unknown/invalid column names are rejected
-  // - Some application-specific validations may apply (e.g., max length for
-  //   certain fields like "telefon")
-  map<string, google.protobuf.Value> data = 3;
+// - Unknown/invalid column names are rejected
+// - Some application-specific validations may apply (e.g., max length for
+//   certain fields like "telefon")
+map<string, google.protobuf.Value> data = 3;
 }
 
 // Insert response.
