@@ -43,6 +43,9 @@ message CreateJournalRequest {
 message GetJournalRequest {
   string profile_name = 1;
   int64 journal_id = 2;
+
+  // False by default. True is reserved for a future Casbin permission granted
+  // only to superadmin and is rejected until that permission is implemented.
   bool include_deleted = 3;
 }
 
