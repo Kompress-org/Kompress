@@ -2,6 +2,7 @@
 
 pub mod search;
 pub mod grpc_error;
+pub mod relationship;
 
 pub mod proto {
     pub mod komp_ac {
