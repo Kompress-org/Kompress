@@ -170,6 +170,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[derive(serde::Serialize, serde::Deserialize)]",
         )
         .type_attribute(
+            ".komp_ac.table_definition.CreateInvoiceTemplateTableRequest",
+            "#[derive(serde::Serialize, serde::Deserialize)]",
+        )
+        .type_attribute(
+            ".komp_ac.table_definition.GeneratedInvoiceTemplateTable",
+            "#[derive(serde::Serialize, serde::Deserialize)]",
+        )
+        .type_attribute(
+            ".komp_ac.table_definition.CreateInvoiceTemplateTableResponse",
+            "#[derive(serde::Serialize, serde::Deserialize)]",
+        )
+        .type_attribute(
             ".komp_ac.table_definition.AddTableColumnsRequest",
             "#[derive(serde::Serialize, serde::Deserialize)]",
         )
