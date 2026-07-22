@@ -18,8 +18,9 @@ pub struct PostJournalRequest {
     /// journal is allowed to remain unbalanced.
     #[prost(message, repeated, tag = "5")]
     pub lines: ::prost::alloc::vec::Vec<JournalLineInput>,
-    /// Required and unique within the profile when creating. Must be empty when
-    /// appending to an existing journal selected by journal_id.
+    /// Required, unique within the profile, and at most 10 characters when
+    /// creating. Must be empty when appending to an existing journal selected by
+    /// journal_id.
     #[prost(string, tag = "6")]
     pub journal_name: ::prost::alloc::string::String,
 }
