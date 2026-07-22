@@ -104,9 +104,10 @@ impl CreateTableForm {
                 }),
         );
 
-        let has_money = columns
-            .iter()
-            .any(|column| column.field_type.eq_ignore_ascii_case("money"));
+        let has_money = columns.iter().any(|column| {
+            column.field_type.eq_ignore_ascii_case("money")
+                || column.field_type.eq_ignore_ascii_case("accounting")
+        });
         let base_currency = self.base_currency.trim().to_ascii_uppercase();
         if has_money && base_currency.is_empty() {
             return Err("A base currency is required when a MONEY column is used.".to_string());

@@ -123,9 +123,6 @@ pub struct ScriptDependency {
     /// Logical column name. Empty for aggregates that operate on rows only.
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
-    /// Deprecated legacy field. Raw SQL dependencies are no longer produced.
-    #[prost(string, tag = "4")]
-    pub query_fragment: ::prost::alloc::string::String,
     /// Aggregate operation name, such as sum, count_rows, or exists; empty for
     /// column_access dependencies.
     #[prost(string, tag = "5")]

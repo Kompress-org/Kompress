@@ -184,7 +184,6 @@ fn row_for_table(table: &ImportTable, positions: &[(usize, String)], row: &[Stri
     }
     Ok(PostTableDataBulkRow {
         data,
-        journal_id: None,
     })
 }
 
