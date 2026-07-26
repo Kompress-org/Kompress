@@ -114,6 +114,8 @@ impl CreateTableForm {
         }
 
         Ok(PostTableDefinitionRequest {
+            accounting_currency: String::new(),
+            fiscal_year_start_month: 0,
             table_name,
             links,
             columns,
