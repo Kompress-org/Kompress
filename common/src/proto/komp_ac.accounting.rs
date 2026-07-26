@@ -23,6 +23,11 @@ pub struct PostJournalRequest {
     /// journal_id.
     #[prost(string, tag = "6")]
     pub journal_name: ::prost::alloc::string::String,
+    /// Accounting date in YYYY-MM-DD. Empty defaults to the current UTC date when
+    /// creating. Must be empty when appending. Rejected when it falls at or before
+    /// the latest closed or approved accounting boundary for the profile.
+    #[prost(string, tag = "7")]
+    pub accounting_date: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct JournalLineInput {
@@ -36,7 +41,14 @@ pub struct JournalLineInput {
     pub description: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LockJournalRequest {
+pub struct CloseJournalRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub journal_id: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReopenJournalRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
@@ -91,9 +103,11 @@ pub struct JournalSummary {
     #[prost(int64, tag = "8")]
     pub active_line_count: i64,
     #[prost(bool, tag = "9")]
-    pub locked: bool,
+    pub closed: bool,
     #[prost(string, tag = "10")]
     pub created_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub accounting_date: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SearchJournalsResponse {
@@ -158,6 +172,8 @@ pub struct UnbalancedJournalSummary {
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]
     pub journal_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
+    pub accounting_date: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListUnbalancedJournalsResponse {
@@ -226,13 +242,109 @@ pub struct Journal {
     #[prost(string, tag = "9")]
     pub balance: ::prost::alloc::string::String,
     #[prost(bool, tag = "10")]
-    pub locked: bool,
+    pub closed: bool,
     #[prost(string, tag = "11")]
-    pub locked_at: ::prost::alloc::string::String,
+    pub closed_at: ::prost::alloc::string::String,
     #[prost(string, tag = "12")]
-    pub locked_by_user_id: ::prost::alloc::string::String,
+    pub closed_by_user_id: ::prost::alloc::string::String,
     #[prost(string, tag = "13")]
     pub journal_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub accounting_date: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConfigureAccountingPeriodRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    /// Inclusive range in YYYY-MM-DD.
+    #[prost(string, tag = "2")]
+    pub period_start: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub period_end: ::prost::alloc::string::String,
+    /// Optional link to the preceding period in a carry chain.
+    #[prost(int64, optional, tag = "4")]
+    pub previous_period_id: ::core::option::Option<i64>,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CloseAccountingPeriodRequest {
+    #[prost(int64, tag = "1")]
+    pub period_id: i64,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReopenAccountingPeriodRequest {
+    #[prost(int64, tag = "1")]
+    pub period_id: i64,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ApproveAccountingPeriodRequest {
+    #[prost(int64, tag = "1")]
+    pub period_id: i64,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetAccountingPeriodRequest {
+    #[prost(int64, tag = "1")]
+    pub period_id: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListAccountingPeriodsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListAccountingPeriodsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub periods: ::prost::alloc::vec::Vec<AccountingPeriod>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AccountingPeriod {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(string, tag = "2")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub period_start: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub period_end: ::prost::alloc::string::String,
+    #[prost(enumeration = "AccountingPeriodStatus", tag = "5")]
+    pub status: i32,
+    #[prost(int64, tag = "6")]
+    pub previous_period_id: i64,
+    #[prost(string, tag = "7")]
+    pub closed_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub closed_by_user_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub approved_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub approved_by_user_id: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListPeriodBalancesRequest {
+    #[prost(int64, tag = "1")]
+    pub period_id: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PeriodBalance {
+    #[prost(int64, tag = "1")]
+    pub period_id: i64,
+    #[prost(string, tag = "2")]
+    pub account_code: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub currency: ::prost::alloc::string::String,
+    /// Signed nets use debit-positive convention.
+    #[prost(string, tag = "4")]
+    pub opening_balance: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub period_debit: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub period_credit: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub closing_balance: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListPeriodBalancesResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub balances: ::prost::alloc::vec::Vec<PeriodBalance>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -263,6 +375,38 @@ impl JournalSide {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum AccountingPeriodStatus {
+    Unspecified = 0,
+    Open = 1,
+    Closed = 2,
+    Approved = 3,
+}
+impl AccountingPeriodStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ACCOUNTING_PERIOD_STATUS_UNSPECIFIED",
+            Self::Open => "ACCOUNTING_PERIOD_STATUS_OPEN",
+            Self::Closed => "ACCOUNTING_PERIOD_STATUS_CLOSED",
+            Self::Approved => "ACCOUNTING_PERIOD_STATUS_APPROVED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ACCOUNTING_PERIOD_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "ACCOUNTING_PERIOD_STATUS_OPEN" => Some(Self::Open),
+            "ACCOUNTING_PERIOD_STATUS_CLOSED" => Some(Self::Closed),
+            "ACCOUNTING_PERIOD_STATUS_APPROVED" => Some(Self::Approved),
+            _ => None,
+        }
+    }
+}
 /// Generated client implementations.
 pub mod accounting_client {
     #![allow(
@@ -276,6 +420,9 @@ pub mod accounting_client {
     use tonic::codegen::http::Uri;
     /// Mutable informational journals. A journal may contain only debits, only
     /// credits, or any non-zero balance. Balance is reported but never enforced.
+    /// Accounting periods close date ranges inside a profile and freeze account sums
+    /// without replacing the live accounts projection. Closed periods can be reopened;
+    /// approved periods are final.
     #[derive(Debug, Clone)]
     pub struct AccountingClient<T> {
         inner: tonic::client::Grpc<T>,
@@ -379,11 +526,11 @@ pub mod accounting_client {
                 .insert(GrpcMethod::new("komp_ac.accounting.Accounting", "PostJournal"));
             self.inner.unary(req, path, codec).await
         }
-        /// Permanently lock a balanced journal. This is an explicit action; becoming
-        /// balanced never locks a journal automatically.
-        pub async fn lock_journal(
+        /// Close a balanced journal. Closed journals can be reopened while their
+        /// accounting period is open.
+        pub async fn close_journal(
             &mut self,
-            request: impl tonic::IntoRequest<super::LockJournalRequest>,
+            request: impl tonic::IntoRequest<super::CloseJournalRequest>,
         ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status> {
             self.inner
                 .ready()
@@ -395,11 +542,36 @@ pub mod accounting_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.accounting.Accounting/LockJournal",
+                "/komp_ac.accounting.Accounting/CloseJournal",
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("komp_ac.accounting.Accounting", "LockJournal"));
+                .insert(
+                    GrpcMethod::new("komp_ac.accounting.Accounting", "CloseJournal"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn reopen_journal(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReopenJournalRequest>,
+        ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ReopenJournal",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.accounting.Accounting", "ReopenJournal"),
+                );
             self.inner.unary(req, path, codec).await
         }
         /// Return journal lines and credits-minus-debits informational balance.
@@ -539,6 +711,213 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Create an open accounting period for a profile. Periods may be any length
+        /// (month, half-year, year). Overlapping ranges for the same profile are rejected.
+        pub async fn configure_accounting_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ConfigureAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ConfigureAccountingPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ConfigureAccountingPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Closing snapshots balances and blocks mutations through the period end.
+        /// A closed period may be reopened; approval makes it final.
+        pub async fn close_accounting_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CloseAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/CloseAccountingPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "CloseAccountingPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn reopen_accounting_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReopenAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ReopenAccountingPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ReopenAccountingPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn approve_accounting_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ApproveAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ApproveAccountingPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ApproveAccountingPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_accounting_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/GetAccountingPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "GetAccountingPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_accounting_periods(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListAccountingPeriodsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAccountingPeriodsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ListAccountingPeriods",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ListAccountingPeriods",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_period_balances(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListPeriodBalancesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListPeriodBalancesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ListPeriodBalances",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ListPeriodBalances",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -560,11 +939,15 @@ pub mod accounting_server {
             &self,
             request: tonic::Request<super::PostJournalRequest>,
         ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status>;
-        /// Permanently lock a balanced journal. This is an explicit action; becoming
-        /// balanced never locks a journal automatically.
-        async fn lock_journal(
+        /// Close a balanced journal. Closed journals can be reopened while their
+        /// accounting period is open.
+        async fn close_journal(
             &self,
-            request: tonic::Request<super::LockJournalRequest>,
+            request: tonic::Request<super::CloseJournalRequest>,
+        ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status>;
+        async fn reopen_journal(
+            &self,
+            request: tonic::Request<super::ReopenJournalRequest>,
         ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status>;
         /// Return journal lines and credits-minus-debits informational balance.
         async fn get_journal(
@@ -601,9 +984,65 @@ pub mod accounting_server {
             &self,
             request: tonic::Request<super::SoftDeleteJournalLineRequest>,
         ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status>;
+        /// Create an open accounting period for a profile. Periods may be any length
+        /// (month, half-year, year). Overlapping ranges for the same profile are rejected.
+        async fn configure_accounting_period(
+            &self,
+            request: tonic::Request<super::ConfigureAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        >;
+        /// Closing snapshots balances and blocks mutations through the period end.
+        /// A closed period may be reopened; approval makes it final.
+        async fn close_accounting_period(
+            &self,
+            request: tonic::Request<super::CloseAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        >;
+        async fn reopen_accounting_period(
+            &self,
+            request: tonic::Request<super::ReopenAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        >;
+        async fn approve_accounting_period(
+            &self,
+            request: tonic::Request<super::ApproveAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        >;
+        async fn get_accounting_period(
+            &self,
+            request: tonic::Request<super::GetAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        >;
+        async fn list_accounting_periods(
+            &self,
+            request: tonic::Request<super::ListAccountingPeriodsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAccountingPeriodsResponse>,
+            tonic::Status,
+        >;
+        async fn list_period_balances(
+            &self,
+            request: tonic::Request<super::ListPeriodBalancesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListPeriodBalancesResponse>,
+            tonic::Status,
+        >;
     }
     /// Mutable informational journals. A journal may contain only debits, only
     /// credits, or any non-zero balance. Balance is reported but never enforced.
+    /// Accounting periods close date ranges inside a profile and freeze account sums
+    /// without replacing the live accounts projection. Closed periods can be reopened;
+    /// approved periods are final.
     #[derive(Debug)]
     pub struct AccountingServer<T> {
         inner: Arc<T>,
@@ -725,13 +1164,13 @@ pub mod accounting_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.accounting.Accounting/LockJournal" => {
+                "/komp_ac.accounting.Accounting/CloseJournal" => {
                     #[allow(non_camel_case_types)]
-                    struct LockJournalSvc<T: Accounting>(pub Arc<T>);
+                    struct CloseJournalSvc<T: Accounting>(pub Arc<T>);
                     impl<
                         T: Accounting,
-                    > tonic::server::UnaryService<super::LockJournalRequest>
-                    for LockJournalSvc<T> {
+                    > tonic::server::UnaryService<super::CloseJournalRequest>
+                    for CloseJournalSvc<T> {
                         type Response = super::Journal;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -739,11 +1178,11 @@ pub mod accounting_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::LockJournalRequest>,
+                            request: tonic::Request<super::CloseJournalRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Accounting>::lock_journal(&inner, request).await
+                                <T as Accounting>::close_journal(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -754,7 +1193,52 @@ pub mod accounting_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = LockJournalSvc(inner);
+                        let method = CloseJournalSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ReopenJournal" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReopenJournalSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ReopenJournalRequest>
+                    for ReopenJournalSvc<T> {
+                        type Response = super::Journal;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReopenJournalRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::reopen_journal(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReopenJournalSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -983,6 +1467,339 @@ pub mod accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SoftDeleteJournalLineSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ConfigureAccountingPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct ConfigureAccountingPeriodSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<
+                        super::ConfigureAccountingPeriodRequest,
+                    > for ConfigureAccountingPeriodSvc<T> {
+                        type Response = super::AccountingPeriod;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::ConfigureAccountingPeriodRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::configure_accounting_period(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ConfigureAccountingPeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/CloseAccountingPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct CloseAccountingPeriodSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::CloseAccountingPeriodRequest>
+                    for CloseAccountingPeriodSvc<T> {
+                        type Response = super::AccountingPeriod;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CloseAccountingPeriodRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::close_accounting_period(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CloseAccountingPeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ReopenAccountingPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReopenAccountingPeriodSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ReopenAccountingPeriodRequest>
+                    for ReopenAccountingPeriodSvc<T> {
+                        type Response = super::AccountingPeriod;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReopenAccountingPeriodRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::reopen_accounting_period(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReopenAccountingPeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ApproveAccountingPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct ApproveAccountingPeriodSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ApproveAccountingPeriodRequest>
+                    for ApproveAccountingPeriodSvc<T> {
+                        type Response = super::AccountingPeriod;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::ApproveAccountingPeriodRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::approve_accounting_period(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ApproveAccountingPeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/GetAccountingPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetAccountingPeriodSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::GetAccountingPeriodRequest>
+                    for GetAccountingPeriodSvc<T> {
+                        type Response = super::AccountingPeriod;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetAccountingPeriodRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::get_accounting_period(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetAccountingPeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ListAccountingPeriods" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListAccountingPeriodsSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ListAccountingPeriodsRequest>
+                    for ListAccountingPeriodsSvc<T> {
+                        type Response = super::ListAccountingPeriodsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListAccountingPeriodsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::list_accounting_periods(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListAccountingPeriodsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ListPeriodBalances" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListPeriodBalancesSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ListPeriodBalancesRequest>
+                    for ListPeriodBalancesSvc<T> {
+                        type Response = super::ListPeriodBalancesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListPeriodBalancesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::list_period_balances(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListPeriodBalancesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
