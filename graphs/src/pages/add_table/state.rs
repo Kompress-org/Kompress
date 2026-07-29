@@ -93,7 +93,6 @@ impl CreateTableForm {
             .map(|linked_table_name| TableLink {
                 linked_table_name,
                 required: true,
-                account_value_column: String::new(),
             })
             .collect::<Vec<_>>();
         links.extend(
@@ -102,7 +101,6 @@ impl CreateTableForm {
                 .map(|linked_table_name| TableLink {
                     linked_table_name,
                     required: false,
-                    account_value_column: String::new(),
                 }),
         );
 
