@@ -95,6 +95,9 @@ fn render_columns(page: &AdminPageState) -> String {
                 } else {
                     flags.push("required");
                 }
+                if column.quantity_ledger {
+                    flags.push("quantity ledger");
+                }
                 format!(
                     "<div class=\"column\"><span>{}</span><code>{}</code><small>{}</small></div>",
                     crate::escape_html(&column.name),

@@ -74,6 +74,7 @@ impl CreateTableForm {
                 name: name.to_string(),
                 field_type: field_type.to_string(),
                 rounding: rounding.into(),
+                quantity_ledger: flags.contains(&"quantity-ledger"),
             });
         }
         if columns.is_empty() {
@@ -143,7 +144,7 @@ mod tests {
         let request = CreateTableForm {
             profile_name: "accounting".into(),
             table_name: "invoice".into(),
-            columns: "number: text:indexed\namount: money:half-up".into(),
+            columns: "number: text:indexed\namount: money:half-up,quantity-ledger".into(),
             required_links: "customer".into(),
             base_currency: "eur".into(),
             row_display_columns: "number, amount".into(),
@@ -157,5 +158,6 @@ mod tests {
         assert!(request.links[0].required);
         assert_eq!(request.base_currency, "EUR");
         assert_eq!(request.row_display_columns, vec!["number", "amount"]);
+        assert!(request.columns[1].quantity_ledger);
     }
 }

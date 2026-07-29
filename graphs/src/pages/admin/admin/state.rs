@@ -35,6 +35,7 @@ pub(crate) struct ColumnView {
     pub data_type: String,
     pub nullable: bool,
     pub primary_key: bool,
+    pub quantity_ledger: bool,
 }
 
 #[derive(Debug)]

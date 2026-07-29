@@ -197,7 +197,9 @@ message ColumnDefinition {
   // MONEY rounding applied before a value is stored.
   MoneyRounding rounding = 4;
 
-  reserved 5;
+  // When true, this numeric column is server-owned and projected from the
+  // profile quantity ledger.
+  bool quantity_ledger = 5;
 }
 
 // Response after table creation (success + DDL preview).
