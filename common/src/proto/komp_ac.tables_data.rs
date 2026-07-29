@@ -18,6 +18,7 @@ pub struct PostTableDataRequest {
     /// * System/FK columns:
     ///   • "deleted" (BOOLEAN), optional; default FALSE if not provided
     ///   • "\<linked_table>\_id" (BIGINT) for each table link
+    ///   • "account_id" (BIGINT) on ACCOUNTING-enabled tables
     ///
     /// Type expectations by SQL type:
     ///
@@ -208,6 +209,7 @@ pub struct GetTableDataResponse {
     /// * id, deleted
     /// * all user-defined columns from the table definition
     /// * FK columns named "\<linked_table>\_id" for each table link
+    /// * account_id for ACCOUNTING-enabled tables
     ///
     /// All values are returned as TEXT via col::TEXT and COALESCEed to empty string
     /// (NULL becomes ""). The row is returned only if deleted = FALSE.
@@ -498,7 +500,8 @@ pub mod tables_data_client {
         /// * Validates profile and table definition
         /// * Returns all columns as strings (COALESCE(col::TEXT, '') AS col)
         ///  including: id, deleted, row_revision, all user-defined columns, and FK columns
-        ///  named "\<linked_table>\_id" for each table link
+        ///  named "\<linked_table>\_id" for each table link, plus "account_id" on
+        ///  ACCOUNTING-enabled tables
         /// * Fails with NOT_FOUND if record does not exist or is soft-deleted
         /// * If the physical table is missing but the definition exists, returns INTERNAL
         pub async fn get_table_data(
@@ -690,7 +693,8 @@ pub mod tables_data_server {
         /// * Validates profile and table definition
         /// * Returns all columns as strings (COALESCE(col::TEXT, '') AS col)
         ///  including: id, deleted, row_revision, all user-defined columns, and FK columns
-        ///  named "\<linked_table>\_id" for each table link
+        ///  named "\<linked_table>\_id" for each table link, plus "account_id" on
+        ///  ACCOUNTING-enabled tables
         /// * Fails with NOT_FOUND if record does not exist or is soft-deleted
         /// * If the physical table is missing but the definition exists, returns INTERNAL
         async fn get_table_data(
