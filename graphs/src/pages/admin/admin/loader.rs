@@ -69,7 +69,7 @@ pub(crate) async fn load_admin_page(
                 .map(|table| TableView {
                     name: table.name.clone(),
                     depends_on: table.depends_on.clone(),
-                    row_display_column: table.row_display_column.clone(),
+                    row_display_columns: table.row_display_columns.clone(),
                 })
                 .collect::<Vec<_>>()
         })

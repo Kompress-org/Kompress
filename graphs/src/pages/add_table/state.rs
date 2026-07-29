@@ -18,8 +18,8 @@ pub(crate) struct CreateTableForm {
     pub optional_links: String,
     #[serde(default)]
     pub base_currency: String,
-    #[serde(default = "default_row_display_column")]
-    pub row_display_column: String,
+    #[serde(default)]
+    pub row_display_columns: String,
 }
 
 pub(crate) struct AddTablePageState {
@@ -121,10 +121,7 @@ impl CreateTableForm {
             indexes,
             profile_name,
             base_currency: if has_money { base_currency } else { String::new() },
-            row_display_column: {
-                let value = self.row_display_column.trim();
-                if value.is_empty() { "id".to_string() } else { value.to_string() }
-            },
+            row_display_columns: comma_separated(&self.row_display_columns),
         })
     }
 }
@@ -136,10 +133,6 @@ fn comma_separated(value: &str) -> Vec<String> {
         .filter(|value| !value.is_empty())
         .map(str::to_string)
         .collect()
-}
-
-fn default_row_display_column() -> String {
-    "id".to_string()
 }
 
 #[cfg(test)]
@@ -154,7 +147,7 @@ mod tests {
             columns: "number: text:indexed\namount: money:half-up,recompute".into(),
             required_links: "customer".into(),
             base_currency: "eur".into(),
-            row_display_column: "number".into(),
+            row_display_columns: "number, amount".into(),
             ..Default::default()
         }
         .into_request()
@@ -164,7 +157,7 @@ mod tests {
         assert_eq!(request.links[0].linked_table_name, "customer");
         assert!(request.links[0].required);
         assert_eq!(request.base_currency, "EUR");
-        assert_eq!(request.row_display_column, "number");
+        assert_eq!(request.row_display_columns, vec!["number", "amount"]);
         assert!(request.columns[1].recompute_on_dependency_change);
     }
 }

@@ -26,7 +26,7 @@ pub(crate) struct ProfileView {
 pub(crate) struct TableView {
     pub name: String,
     pub depends_on: Vec<String>,
-    pub row_display_column: String,
+    pub row_display_columns: Vec<String>,
 }
 
 #[derive(Debug)]

@@ -69,7 +69,7 @@ fn render_tables(page: &AdminPageState) -> String {
                     crate::escape_html(&table.name),
                     crate::escape_html(&table.name),
                     crate::escape_html(&dependencies),
-                    crate::escape_html(&table.row_display_column),
+                    crate::escape_html(&table.row_display_columns.join(", ")),
                 )
             })
             .collect()
