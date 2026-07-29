@@ -108,9 +108,6 @@ pub struct StoredTableScript {
     /// Complete allowlist of data inputs that may be exposed to this script.
     #[prost(message, repeated, tag = "6")]
     pub dependencies: ::prost::alloc::vec::Vec<ScriptDependency>,
-    /// Whether changes to dependency rows trigger authoritative server propagation.
-    #[prost(bool, tag = "7")]
-    pub recompute_on_dependency_change: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScriptDependency {

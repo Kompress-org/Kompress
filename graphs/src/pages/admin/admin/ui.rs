@@ -95,9 +95,6 @@ fn render_columns(page: &AdminPageState) -> String {
                 } else {
                     flags.push("required");
                 }
-                if column.recompute_on_dependency_change {
-                    flags.push("recomputed");
-                }
                 format!(
                     "<div class=\"column\"><span>{}</span><code>{}</code><small>{}</small></div>",
                     crate::escape_html(&column.name),

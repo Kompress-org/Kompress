@@ -157,10 +157,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".komp_ac.table_definition.ColumnDefinition",
             "#[derive(serde::Serialize, serde::Deserialize)]",
         )
-        .field_attribute(
-            ".komp_ac.table_definition.ColumnDefinition.recompute_on_dependency_change",
-            "#[serde(default)]",
-        )
         .type_attribute(
             ".komp_ac.table_definition.TableLink",
             "#[derive(serde::Serialize, serde::Deserialize)]"

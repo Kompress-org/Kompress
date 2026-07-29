@@ -113,7 +113,6 @@ pub(crate) async fn load_admin_page(
                     data_type: column.data_type.clone(),
                     nullable: column.is_nullable,
                     primary_key: column.is_primary_key,
-                    recompute_on_dependency_change: column.recompute_on_dependency_change,
                 })
                 .collect()
         }
