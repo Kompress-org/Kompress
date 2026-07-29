@@ -249,7 +249,6 @@ message JournalLine {
   string source_table_name = 10;
   int64 source_record_id = 11;
   int64 source_row_revision = 12;
-  reserved 13;
 }
 
 message Journal {

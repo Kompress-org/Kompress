@@ -227,16 +227,14 @@ message ValidationSetRuleItem {
 }
 
 message ValidationSetDefinition {
-  reserved 3;
-
   string name = 1;
   optional string description = 2;
 
   // Ordered set items.
-  repeated ValidationSetRuleItem ruleItems = 5;
+  repeated ValidationSetRuleItem ruleItems = 4;
 
   // Server-resolved snapshot of all set items in order.
-  FieldValidation resolvedValidation = 4;
+  FieldValidation resolvedValidation = 3;
 }
 
 message UpsertValidationRuleRequest {

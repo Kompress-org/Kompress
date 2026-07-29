@@ -122,10 +122,10 @@ pub struct ScriptDependency {
     pub column: ::prost::alloc::string::String,
     /// Aggregate operation name, such as sum, count_rows, or exists; empty for
     /// column_access dependencies.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag = "4")]
     pub operation: ::prost::alloc::string::String,
     /// Relationship table used to match the owner row to the related collection.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag = "5")]
     pub via_table: ::prost::alloc::string::String,
 }
 /// Identifies the active form row whose external Steel inputs must be hydrated.
