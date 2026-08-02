@@ -1,4 +1,4 @@
-/target
+target/
 .env
 /tantivy_indexes
 server/tantivy_indexes
@@ -11,3 +11,4 @@ TODO.md
 tui-pages-cli/
 tui-canvas-validation-core/
 WEBSITE.md
+mutants*/
