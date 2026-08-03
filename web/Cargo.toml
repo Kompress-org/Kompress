@@ -1,5 +1,5 @@
 [package]
-name = "analytics-graphs"
+name = "web"
 version = "0.1.0"
 edition = "2024"
 

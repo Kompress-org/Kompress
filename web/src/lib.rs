@@ -141,7 +141,7 @@ struct ColumnOutput {
 pub fn spawn() -> tokio::task::JoinHandle<()> {
     tokio::spawn(async {
         if let Err(error) = serve().await {
-            eprintln!("Analytics graphs stopped: {error}");
+            eprintln!("Web UI stopped: {error}");
         }
     })
 }
@@ -179,7 +179,7 @@ pub async fn serve() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .with_state(state);
 
     let listener = tokio::net::TcpListener::bind(listen_address).await?;
-    println!("Analytics graphs: http://{listen_address}");
+    println!("Web UI: http://{listen_address}");
     println!("Analytics gRPC endpoint: {grpc_endpoint}");
     axum::serve(listener, app).await?;
     Ok(())
