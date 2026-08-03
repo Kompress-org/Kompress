@@ -22,8 +22,6 @@ pub struct AnalyticsTable {
     pub columns: ::prost::alloc::vec::Vec<AnalyticsCatalogColumn>,
     #[prost(message, repeated, tag = "4")]
     pub links: ::prost::alloc::vec::Vec<AnalyticsTableLink>,
-    #[prost(string, tag = "5")]
-    pub base_currency: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AnalyticsCatalogColumn {
@@ -36,6 +34,9 @@ pub struct AnalyticsCatalogColumn {
     pub is_system: bool,
     #[prost(string, tag = "4")]
     pub rounding: ::prost::alloc::string::String,
+    /// Canonical ISO-4217 code for MONEY; empty for every other type.
+    #[prost(string, tag = "5")]
+    pub currency: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AnalyticsTableLink {

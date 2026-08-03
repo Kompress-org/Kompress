@@ -48,7 +48,6 @@ pub(crate) struct CatalogView {
 
 pub(crate) struct CatalogTableView {
     pub name: String,
-    pub base_currency: String,
     pub starter_query: String,
     pub columns: Vec<CatalogColumnView>,
     pub links: Vec<CatalogLinkView>,

@@ -168,9 +168,9 @@ pub struct HydratedColumnValue {
     /// Logical database type used to create a typed client ScriptValue.
     #[prost(string, tag = "5")]
     pub field_type: ::prost::alloc::string::String,
-    /// Related table's base currency for MONEY values; otherwise empty.
+    /// Related MONEY column's currency; otherwise empty.
     #[prost(string, tag = "6")]
-    pub base_currency: ::prost::alloc::string::String,
+    pub currency: ::prost::alloc::string::String,
 }
 /// One declared related-collection aggregate input for the client Steel context.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -194,9 +194,9 @@ pub struct HydratedAggregateValue {
     /// Logical source-column type; empty for row-only aggregates.
     #[prost(string, tag = "6")]
     pub field_type: ::prost::alloc::string::String,
-    /// Aggregate table's base currency for MONEY values; otherwise empty.
+    /// Aggregated MONEY column's currency; otherwise empty.
     #[prost(string, tag = "7")]
-    pub base_currency: ::prost::alloc::string::String,
+    pub currency: ::prost::alloc::string::String,
 }
 /// Complete external dependency snapshot for client-side Steel execution.
 #[derive(Clone, PartialEq, ::prost::Message)]

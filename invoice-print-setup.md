@@ -146,7 +146,6 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     "profile_name":"fakturacia_2026",
     "table_name":"faktura",
     "row_display_column":"cislo",
-    "base_currency":"EUR",
     "links":[
       {"linked_table_name":"dodavatel","required":true},
       {"linked_table_name":"odberatel","required":true}
@@ -158,9 +157,9 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       {"name":"datum_splatnosti","field_type":"DATE"},
       {"name":"variabilny_symbol","field_type":"TEXT"},
       {"name":"sposob_uhrady","field_type":"TEXT"},
-      {"name":"zaklad_dane","field_type":"MONEY","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
-      {"name":"dph_celkom","field_type":"MONEY","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
-      {"name":"celkom_spolu","field_type":"MONEY","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
+      {"name":"zaklad_dane","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
+      {"name":"dph_celkom","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
+      {"name":"celkom_spolu","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
       {"name":"poznamka","field_type":"TEXT"}
     ]
   }' \
@@ -176,17 +175,16 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     "profile_name":"fakturacia_2026",
     "table_name":"polozka",
     "row_display_column":"nazov",
-    "base_currency":"EUR",
     "links":[{"linked_table_name":"faktura","required":true}],
     "columns":[
       {"name":"nazov","field_type":"TEXT"},
       {"name":"mnozstvo","field_type":"DECIMAL(12,3)"},
       {"name":"mj","field_type":"TEXT"},
-      {"name":"cena","field_type":"MONEY","rounding":"MONEY_ROUNDING_HALF_UP"},
+      {"name":"cena","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP"},
       {"name":"dph","field_type":"DECIMAL(5,2)"},
-      {"name":"bez","field_type":"MONEY","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
-      {"name":"dph_suma","field_type":"MONEY","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
-      {"name":"spolu","field_type":"MONEY","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true}
+      {"name":"bez","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
+      {"name":"dph_suma","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
+      {"name":"spolu","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true}
     ]
   }' \
   "$GRPC_ADDR" komp_ac.table_definition.TableDefinition/PostTableDefinition

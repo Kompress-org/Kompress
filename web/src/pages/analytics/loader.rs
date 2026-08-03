@@ -144,7 +144,6 @@ fn catalog_view(catalog: &GetAnalyticsCatalogResponse) -> CatalogView {
 fn catalog_table_view(table: &AnalyticsTable) -> CatalogTableView {
     CatalogTableView {
         name: table.name.clone(),
-        base_currency: table.base_currency.clone(),
         starter_query: format!("SELECT *\nFROM {}\nLIMIT 100;", quote_identifier(&table.name)),
         columns: table
             .columns
@@ -156,6 +155,9 @@ fn catalog_table_view(table: &AnalyticsTable) -> CatalogTableView {
                 }
                 if !column.rounding.is_empty() {
                     details.push_str(&format!(", rounding {}", column.rounding));
+                }
+                if !column.currency.is_empty() {
+                    details.push_str(&format!(", currency {}", column.currency));
                 }
                 CatalogColumnView {
                     name: column.name.clone(),
@@ -193,9 +195,6 @@ AVAILABLE ANALYTICS SCHEMA\n",
 
     for table in &catalog.tables {
         text.push_str(&format!("\nTABLE {}\n", quote_identifier(&table.name)));
-        if !table.base_currency.is_empty() {
-            text.push_str(&format!("  Base currency: {}\n", table.base_currency));
-        }
         text.push_str("  Columns:\n");
         for column in &table.columns {
             text.push_str(&format!(
@@ -208,6 +207,9 @@ AVAILABLE ANALYTICS SCHEMA\n",
             }
             if !column.rounding.is_empty() {
                 text.push_str(&format!(" [rounding: {}]", column.rounding));
+            }
+            if !column.currency.is_empty() {
+                text.push_str(&format!(" [currency: {}]", column.currency));
             }
             text.push('\n');
         }
