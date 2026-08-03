@@ -1,0 +1,17 @@
+{#
+  Card layout shared by every admin form page. A page supplies `eyebrow`,
+  `heading`, an optional `lead` paragraph, and the `form` itself.
+#}
+{% extends "ui/base.html" %}
+
+{% block content %}
+<main class="form-main">
+  <a class="back-link" href="/admin">← Admin panel</a>
+  <section class="form-card">
+    <p class="eyebrow">{% block eyebrow %}{% endblock %}</p>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block lead %}{% endblock %}
+    {% block form %}{% endblock %}
+  </section>
+</main>
+{% endblock %}

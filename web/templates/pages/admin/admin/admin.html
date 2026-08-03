@@ -1,0 +1,25 @@
+{# GET /admin — crate::pages::admin::admin::ui::AdminPage #}
+{% extends "ui/base.html" %}
+
+{% block title %}Admin panel{% endblock %}
+
+{% block content %}
+<main>
+  <section class="heading">
+    <div>
+      <p class="eyebrow">Workspace</p>
+      <h1>Admin panel</h1>
+      <p>Browse profiles, tables, and their physical columns.</p>
+    </div>
+    <div class="actions">
+      <a href="/admin/tables/new">Add table</a>
+      <a href="/admin/logic/new">Add logic</a>
+      <a href="/admin/validation/new">Add validation</a>
+      <a href="/admin/validation/sets/new">Add rule</a>
+      <a href="/admin/import">Import</a>
+      <a href="/admin/export">Export</a>
+    </div>
+  </section>
+  <div id="admin-workspace">{% include "pages/admin/admin/workspace.html" %}</div>
+</main>
+{% endblock %}

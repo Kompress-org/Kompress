@@ -1,0 +1,34 @@
+{# GET /admin/export — crate::pages::import_export::export::ui::ExportPage #}
+{% extends "ui/form_page.html" %}
+
+{% block title %}Export CSV{% endblock %}
+{% block eyebrow %}Data transfer{% endblock %}
+{% block heading %}Export CSV{% endblock %}
+{% block lead %}<p>The download is generated from live table data through gRPC.</p>{% endblock %}
+
+{% block form %}
+{# A real form post, not HTMX: the response is a file download. #}
+<form method="post" action="/admin/export.csv">
+  <div class="form-grid">
+    <label>Profile
+      <select name="profile_name" required>
+        <option value="">Choose a profile</option>
+        {% for profile in page.catalog.profiles %}
+          <option value="{{ profile.name }}">{{ profile.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Tables
+      <input name="table_names" list="export-tables" required placeholder="invoices, customers">
+      <small>Separate multiple tables with commas.</small>
+    </label>
+  </div>
+  <datalist id="export-tables">
+    {%- for profile in page.catalog.profiles %}{% for table in profile.tables %}<option value="{{ table }}"></option>{% endfor %}{% endfor -%}
+  </datalist>
+  <div class="form-actions">
+    <a href="/admin">Cancel</a>
+    <button type="submit">Download CSV</button>
+  </div>
+</form>
+{% endblock %}

@@ -121,7 +121,7 @@ pub(crate) async fn load_admin_page(
     };
 
     Ok(AdminPageState {
-        role: authorization.role,
+        nav: crate::ui::Nav::new(headers, "admin").with_role(authorization.role),
         profiles,
         selected_profile,
         tables,

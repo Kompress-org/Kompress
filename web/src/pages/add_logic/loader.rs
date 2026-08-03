@@ -49,7 +49,12 @@ pub(crate) async fn load_page(
             })
         })
         .collect();
-    Ok(AddLogicPageState { tables, form, error })
+    Ok(AddLogicPageState {
+        nav: crate::ui::Nav::new(headers, "admin").with_role(authorization.role),
+        tables,
+        form,
+        error,
+    })
 }
 
 pub(crate) enum LoadError {

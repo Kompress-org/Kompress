@@ -7,6 +7,7 @@ pub(crate) struct ExportForm {
 }
 
 pub(crate) struct ExportPageState {
+    pub nav: crate::ui::Nav,
     pub catalog: super::super::common::loader::Catalog,
 }
 

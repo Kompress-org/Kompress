@@ -15,6 +15,7 @@ pub(crate) struct CreateLogicForm {
 }
 
 pub(crate) struct AddLogicPageState {
+    pub nav: crate::ui::Nav,
     pub tables: Vec<TableOption>,
     pub form: CreateLogicForm,
     pub error: Option<String>,

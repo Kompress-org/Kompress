@@ -8,7 +8,7 @@ pub(crate) struct AdminSelection {
 
 #[derive(Debug)]
 pub(crate) struct AdminPageState {
-    pub role: String,
+    pub nav: crate::ui::Nav,
     pub profiles: Vec<ProfileView>,
     pub selected_profile: Option<String>,
     pub tables: Vec<TableView>,
@@ -36,6 +36,21 @@ pub(crate) struct ColumnView {
     pub nullable: bool,
     pub primary_key: bool,
     pub quantity_ledger: bool,
+}
+
+impl ColumnView {
+    /// The badge list rendered under each column name.
+    pub(crate) fn flags(&self) -> Vec<&'static str> {
+        let mut flags = Vec::new();
+        if self.primary_key {
+            flags.push("primary key");
+        }
+        flags.push(if self.nullable { "nullable" } else { "required" });
+        if self.quantity_ledger {
+            flags.push("quantity ledger");
+        }
+        flags
+    }
 }
 
 #[derive(Debug)]

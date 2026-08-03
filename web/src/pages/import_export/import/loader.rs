@@ -13,5 +13,10 @@ pub(crate) async fn load_page(
     form: ImportForm,
     error: Option<String>,
 ) -> Result<ImportPageState, LoadError> {
-    Ok(ImportPageState { catalog: load_catalog(state, headers).await?, form, error })
+    Ok(ImportPageState {
+        nav: crate::ui::Nav::new(headers, "admin"),
+        catalog: load_catalog(state, headers).await?,
+        form,
+        error,
+    })
 }

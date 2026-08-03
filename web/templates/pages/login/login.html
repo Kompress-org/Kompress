@@ -1,0 +1,17 @@
+{# GET /login — crate::pages::login::ui::LoginPage #}
+{% extends "ui/base.html" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block content %}
+<main class="login-main">
+  <form class="login-card" hx-post="/login" hx-target="#login-status" hx-swap="innerHTML"
+        hx-disabled-elt="button" novalidate>
+    <h1>Sign in</h1>
+    <label>Username or email<input name="identifier" autocomplete="username"></label>
+    <label>Password <span>(optional)</span><input name="password" type="password" autocomplete="current-password"></label>
+    <button type="submit">Login</button>
+    <div id="login-status" aria-live="polite"></div>
+  </form>
+</main>
+{% endblock %}

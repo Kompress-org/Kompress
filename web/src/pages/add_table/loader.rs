@@ -39,6 +39,7 @@ pub(crate) async fn load_page(
         .map_err(|error| LoadError::Backend(error.message().to_string()))?
         .into_inner();
     Ok(AddTablePageState {
+        nav: crate::ui::Nav::new(headers, "admin").with_role(authorization.role),
         profiles: tree.profiles.into_iter().map(|profile| profile.name).collect(),
         form,
         error,

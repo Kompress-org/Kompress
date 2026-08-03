@@ -9,6 +9,7 @@ pub(crate) struct ImportForm {
 }
 
 pub(crate) struct ImportPageState {
+    pub nav: crate::ui::Nav,
     pub catalog: super::super::common::loader::Catalog,
     pub form: ImportForm,
     pub error: Option<String>,

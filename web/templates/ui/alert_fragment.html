@@ -1,0 +1,6 @@
+{#
+  Standalone swap target for every form POST — crate::ui::Alert.
+  Rendered into the page's #submission-status / #login-status div.
+#}
+{% import "ui/alert.html" as alert %}
+{%- if success %}{% call alert::success(title, message) %}{% endcall %}{% else %}{% call alert::error(title, message) %}{% endcall %}{% endif -%}

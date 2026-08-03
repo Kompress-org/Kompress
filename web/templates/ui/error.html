@@ -1,0 +1,14 @@
+{# Load failures that are not worth a redirect — crate::ui::ErrorPage #}
+{% extends "ui/base.html" %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<main>
+  <div class="error-page">
+    <h1>{{ heading }}</h1>
+    <p>{{ message }}</p>
+    <a href="/admin">Back to the admin panel</a>
+  </div>
+</main>
+{% endblock %}

@@ -52,6 +52,7 @@ pub(crate) struct ValidationForm {
     pub validation_set_name: String,
 }
 pub(crate) struct ValidationPageState {
+    pub nav: crate::ui::Nav,
     pub profiles: Vec<String>,
     pub tables: Vec<String>,
     pub form: ValidationForm,

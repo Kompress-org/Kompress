@@ -42,7 +42,14 @@ pub(crate) async fn load_page(
         .iter()
         .flat_map(|profile| profile.tables.iter().map(|table| table.name.clone()))
         .collect();
-    Ok(ValidationPageState { profiles, tables, form, reusable_rule, error })
+    Ok(ValidationPageState {
+        nav: crate::ui::Nav::new(headers, "admin").with_role(authorization.role),
+        profiles,
+        tables,
+        form,
+        reusable_rule,
+        error,
+    })
 }
 
 pub(crate) async fn load_set_page(
@@ -50,9 +57,10 @@ pub(crate) async fn load_set_page(
     headers: &HeaderMap,
     form: ValidationSetForm,
     error: Option<String>,
-) -> Result<(ValidationSetForm, Option<String>), LoadError> {
-    let _ = load_page(state, headers, ValidationForm::default(), true, None).await?;
-    Ok((form, error))
+) -> Result<(crate::ui::Nav, ValidationSetForm, Option<String>), LoadError> {
+    // Reuses the rule page load purely for its authorization check and nav.
+    let page = load_page(state, headers, ValidationForm::default(), true, None).await?;
+    Ok((page.nav, form, error))
 }
 
 pub(crate) enum LoadError {

@@ -9,6 +9,7 @@ pub(crate) async fn load_page(
     headers: &HeaderMap,
 ) -> Result<ExportPageState, LoadError> {
     Ok(ExportPageState {
+        nav: crate::ui::Nav::new(headers, "admin"),
         catalog: load_catalog(state, headers).await?,
     })
 }
