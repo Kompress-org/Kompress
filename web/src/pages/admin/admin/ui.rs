@@ -61,6 +61,7 @@ mod tests {
         };
         let html = render_page(&page);
         for route in [
+            "/admin/table-definition",
             "/admin/tables/new",
             "/admin/logic/new",
             "/admin/validation/new",
