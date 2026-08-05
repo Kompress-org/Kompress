@@ -16,6 +16,7 @@
       </form>
     {% else %}
       <a href="/login" {% if nav.active == "login" %}class="active"{% endif %}>Login</a>
+      <a href="/register" {% if nav.active == "register" %}class="active"{% endif %}>Register</a>
     {% endif %}
   </nav>
 </header>

@@ -136,6 +136,7 @@ fn router(state: AppState) -> Router {
         .route("/static/app.css", get(stylesheet))
         .merge(pages::analytics::router())
         .merge(pages::login::router())
+        .merge(pages::register::router())
         .merge(pages::admin::admin::router())
         .merge(pages::admin::table_definition::router())
         .merge(pages::add_table::router())
@@ -198,7 +199,7 @@ mod tests {
 
     #[tokio::test]
     async fn every_backend_free_page_renders_the_shared_shell() {
-        for path in ["/", "/login"] {
+        for path in ["/", "/login", "/register"] {
             let (status, body) = get(path).await;
             assert!(status.is_success(), "{path} returned {status}");
             assert!(
@@ -230,7 +231,32 @@ mod tests {
     async fn signed_out_navbar_offers_login_instead_of_logout() {
         let (_, body) = get("/").await;
         assert!(body.contains("href=\"/login\""));
+        assert!(body.contains("href=\"/register\""));
         assert!(!body.contains("hx-post=\"/logout\""));
+    }
+
+    /// The register form carries every `RegisterRequest` field the TUI client
+    /// asks for, and the suggestion lists for the three the client suggests.
+    #[tokio::test]
+    async fn the_register_form_offers_the_same_fields_as_the_client() {
+        let (_, body) = get("/register").await;
+        for field in [
+            "username",
+            "email",
+            "password",
+            "password_confirmation",
+            "role",
+            "timezone",
+            "phone_country",
+        ] {
+            assert!(
+                body.contains(&format!("name=\"{field}\"")),
+                "the register form is missing the {field} field"
+            );
+        }
+        assert!(body.contains("value=\"accountant\""));
+        assert!(body.contains("value=\"Europe/Bratislava\""));
+        assert!(body.contains("value=\"SK\""));
     }
 
     /// Every table-definition endpoint is mounted, and every one of them is
