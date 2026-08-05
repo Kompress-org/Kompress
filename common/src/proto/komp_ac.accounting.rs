@@ -401,10 +401,51 @@ pub struct PeriodBalance {
     #[prost(string, tag = "7")]
     pub closing_balance: ::prost::alloc::string::String,
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PeriodDenominationBalance {
+    #[prost(int64, tag = "1")]
+    pub period_id: i64,
+    /// Exact denominated account. Unlike book balances, this quantity is not
+    /// rolled up into parent accounts with a different denomination.
+    #[prost(string, repeated, tag = "2")]
+    pub account_segments: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag = "3")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    /// Signed nets use debit-positive convention and remain in the denomination
+    /// currency without conversion during carry-forward.
+    #[prost(string, tag = "4")]
+    pub opening_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub period_debit_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub period_credit_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub closing_quantity: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListPeriodBalancesResponse {
     #[prost(message, repeated, tag = "1")]
     pub balances: ::prost::alloc::vec::Vec<PeriodBalance>,
+    #[prost(message, repeated, tag = "2")]
+    pub denomination_balances: ::prost::alloc::vec::Vec<PeriodDenominationBalance>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GenerateAccountingTransferRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub source_period_id: i64,
+    #[prost(int64, tag = "4")]
+    pub target_period_id: i64,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GenerateAccountingTransferResponse {
+    #[prost(int64, tag = "1")]
+    pub table_definition_id: i64,
+    #[prost(int64, tag = "2")]
+    pub generated_row_count: i64,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MapOpeningBalanceAccountRequest {
@@ -475,6 +516,16 @@ pub struct OpeningBalanceAccountMapping {
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "14")]
     pub created_by_user_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "15")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "16")]
+    pub denomination_opening_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "17")]
+    pub denomination_period_debit_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "18")]
+    pub denomination_period_credit_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "19")]
+    pub denomination_current_quantity: ::prost::alloc::string::String,
 }
 /// A portion of a predecessor account's value that no mapping carries into the
 /// target period. Closing the target period drops this value, so each entry must
@@ -499,6 +550,24 @@ pub struct UnmappedSourceBalance {
     #[prost(enumeration = "OpeningBalanceStatus", tag = "6")]
     pub status: i32,
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UnmappedSourceDenominationBalance {
+    #[prost(int64, tag = "1")]
+    pub source_period_id: i64,
+    #[prost(string, tag = "2")]
+    pub source_profile_name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "3")]
+    pub source_account_segments: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
+    #[prost(string, tag = "4")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    /// Exact foreign-currency quantity that no mapping carries forward.
+    #[prost(string, tag = "5")]
+    pub unmapped_quantity: ::prost::alloc::string::String,
+    #[prost(enumeration = "OpeningBalanceStatus", tag = "6")]
+    pub status: i32,
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListOpeningBalanceAccountsResponse {
     #[prost(message, repeated, tag = "1")]
@@ -509,6 +578,10 @@ pub struct ListOpeningBalanceAccountsResponse {
     /// profile or when the period has at least one mapping of its own.
     #[prost(message, repeated, tag = "2")]
     pub unmapped_source_balances: ::prost::alloc::vec::Vec<UnmappedSourceBalance>,
+    #[prost(message, repeated, tag = "3")]
+    pub unmapped_source_denomination_balances: ::prost::alloc::vec::Vec<
+        UnmappedSourceDenominationBalance,
+    >,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1205,6 +1278,39 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Materialize one row per directly transferable source account in a table
+        /// containing an ACCOUNTING_TRANSFER definition. Source fields are frozen
+        /// accounting facts; target fields start as an unchanged same-path copy and
+        /// may then be changed by the table's Steel logic or by the user.
+        pub async fn generate_accounting_transfer(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GenerateAccountingTransferRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GenerateAccountingTransferResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/GenerateAccountingTransfer",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "GenerateAccountingTransfer",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Administratively map one account in a predecessor profile to one account
         /// in the current profile. Existing activity on the target account is allowed.
         pub async fn map_opening_balance_account(
@@ -1420,6 +1526,17 @@ pub mod accounting_server {
             request: tonic::Request<super::ListPeriodBalancesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListPeriodBalancesResponse>,
+            tonic::Status,
+        >;
+        /// Materialize one row per directly transferable source account in a table
+        /// containing an ACCOUNTING_TRANSFER definition. Source fields are frozen
+        /// accounting facts; target fields start as an unchanged same-path copy and
+        /// may then be changed by the table's Steel logic or by the user.
+        async fn generate_accounting_transfer(
+            &self,
+            request: tonic::Request<super::GenerateAccountingTransferRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GenerateAccountingTransferResponse>,
             tonic::Status,
         >;
         /// Administratively map one account in a predecessor profile to one account
@@ -2293,6 +2410,58 @@ pub mod accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListPeriodBalancesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/GenerateAccountingTransfer" => {
+                    #[allow(non_camel_case_types)]
+                    struct GenerateAccountingTransferSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<
+                        super::GenerateAccountingTransferRequest,
+                    > for GenerateAccountingTransferSvc<T> {
+                        type Response = super::GenerateAccountingTransferResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::GenerateAccountingTransferRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::generate_accounting_transfer(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GenerateAccountingTransferSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
