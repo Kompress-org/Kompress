@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [v0.8.38] — 2026-08-05
+
 The web crate wires up seven gRPC services and calls the following endpoints.
 Coverage notes describe which pages exercise each call and how deeply its
 response is consumed.
