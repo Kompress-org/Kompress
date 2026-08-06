@@ -120,7 +120,7 @@
         {% for column in detail.columns %}
           <tr>
             <td><code>{{ column.name }}</code></td>
-            <td>{{ column.field_type }}</td>
+            <td>{{ column.field_type }}{% if !column.sql_type.is_empty() %} <small class="hint">{{ column.sql_type }}</small>{% endif %}</td>
             <td>
               {%- for flag in column.flags() %}<span class="tag">{{ flag }}</span>{% endfor -%}
             </td>
