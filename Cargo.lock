@@ -1234,6 +1234,7 @@ dependencies = [
  "prost",
  "prost-build",
  "prost-types",
+ "rust_decimal",
  "serde",
  "serde_json",
  "tantivy",

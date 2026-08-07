@@ -1,6 +1,7 @@
 // common/src/lib.rs
 
 pub mod search;
+pub mod decimal;
 pub mod grpc_error;
 pub mod relationship;
 
