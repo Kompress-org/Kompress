@@ -142,7 +142,6 @@ fn apply_action(page: &mut AddTablePageState, form: &BuilderForm) {
             Err(message) => page.error = Some(message),
         },
         "toggle-index" => page.draft.columns.toggle_indexed(index),
-        "cycle-link" => page.draft.cycle_link_mode(index),
         "toggle-display" => page.draft.toggle_row_display_candidate(index),
         _ => {}
     }

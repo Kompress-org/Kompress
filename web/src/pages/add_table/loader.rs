@@ -80,7 +80,7 @@ pub(crate) async fn load_page(
         // A brand-new (or not-yet-named) profile has nothing to link to.
         None => {
             draft.existing_profile_tables.clear();
-            draft.links.clear();
+            draft.relation_tables.clear();
         }
     }
 
