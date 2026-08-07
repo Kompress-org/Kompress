@@ -331,6 +331,7 @@ impl TableDraft {
                 .map(|link| ProtoTableLink {
                     linked_table_name: link.linked_table_name.clone(),
                     required: link.mode.is_required(),
+                    name: link.linked_table_name.clone(),
                 })
                 .collect(),
             accounting_currency: if self.creating_new_profile {
