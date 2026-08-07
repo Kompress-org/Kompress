@@ -68,7 +68,15 @@ pub(crate) async fn load_admin_page(
                 .iter()
                 .map(|table| TableView {
                     name: table.name.clone(),
-                    depends_on: table.depends_on.clone(),
+                    // One entry per link, named by the column carrying it, so a
+                    // table pointing at one target twice reads as two links.
+                    depends_on: table
+                        .depends_on
+                        .iter()
+                        .map(|dependency| {
+                            format!("{} ({})", dependency.table_name, dependency.column_name)
+                        })
+                        .collect(),
                     row_display_columns: table.row_display_columns.clone(),
                 })
                 .collect::<Vec<_>>()
