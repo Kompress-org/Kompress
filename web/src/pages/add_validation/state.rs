@@ -163,6 +163,7 @@ impl ValidationForm {
                 self.mask_input_char.clone()
             },
             template_char: nonempty(&self.mask_template_char),
+            storage_mode: None,
         });
         let pattern = parse_pattern_rules(&self.pattern_rules, &self.pattern_description)?;
         Ok(FieldValidation {
