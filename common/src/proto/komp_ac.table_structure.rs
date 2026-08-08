@@ -26,7 +26,7 @@ pub struct GetTableStructureResponse {
 pub struct TableStructureResponse {
     /// Columns of the physical table, including system columns (id, deleted,
     /// created_at, row_revision), user-defined columns, and any foreign-key columns such as
-    /// "\<linked_table>\_id", plus the dedicated "account_id" column on
+    /// named by whoever declared each link, plus the dedicated "account_id" on
     /// ACCOUNTING-enabled tables. May be empty if the physical table is missing.
     #[prost(message, repeated, tag = "1")]
     pub columns: ::prost::alloc::vec::Vec<TableColumn>,

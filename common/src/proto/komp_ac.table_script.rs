@@ -127,6 +127,18 @@ pub struct ScriptDependency {
     /// Relationship table used to match the owner row to the related collection.
     #[prost(string, tag = "5")]
     pub via_table: ::prost::alloc::string::String,
+    /// Column of the current row holding the referenced row's id: the link this
+    /// dependency travels, resolved when the script was saved. Empty when no link
+    /// is travelled -- a self-reference, or an aggregate, which follows a path
+    /// instead. A table may link to one target several times, so this is the only
+    /// thing that says which link was meant; never derive it from target_table.
+    #[prost(string, tag = "6")]
+    pub link_column: ::prost::alloc::string::String,
+    /// The first argument exactly as the script wrote it: a link alias, or the
+    /// target table's name where one link makes that unambiguous. The Steel
+    /// runtime looks its inputs up by this text.
+    #[prost(string, tag = "7")]
+    pub name_in_script: ::prost::alloc::string::String,
 }
 /// Identifies the active form row whose external Steel inputs must be hydrated.
 #[derive(Clone, PartialEq, ::prost::Message)]
