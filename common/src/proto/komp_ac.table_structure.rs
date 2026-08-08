@@ -26,7 +26,7 @@ pub struct GetTableStructureResponse {
 pub struct TableStructureResponse {
     /// Columns of the physical table, including system columns (id, deleted,
     /// created_at, row_revision), user-defined columns, and any foreign-key columns such as
-    /// named by whoever declared each link, plus the dedicated "account_id" on
+    /// named by whoever declared each link, plus the dedicated "account" on
     /// ACCOUNTING-enabled tables. May be empty if the physical table is missing.
     #[prost(message, repeated, tag = "1")]
     pub columns: ::prost::alloc::vec::Vec<TableColumn>,
@@ -34,7 +34,7 @@ pub struct TableStructureResponse {
 /// One physical column entry as reported by information_schema.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableColumn {
-    /// Column name exactly as defined in PostgreSQL.
+    /// Public column name. Physical account_id columns are exposed as account.
     #[prost(string, tag = "1")]
     pub name: ::prost::alloc::string::String,
     /// Normalized data type string derived from information_schema:
