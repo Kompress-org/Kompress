@@ -731,6 +731,7 @@ pub(crate) fn proto_columns(columns: &[ColumnDefinition]) -> Vec<ProtoColumnDefi
             },
             quantity_ledger: column.quantity_ledger,
             currency: column.currency.clone(),
+            required: false,
         })
         .collect()
 }
