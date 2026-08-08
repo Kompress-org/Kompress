@@ -4,6 +4,7 @@ pub mod search;
 pub mod decimal;
 pub mod grpc_error;
 pub mod relationship;
+pub mod system_column;
 
 pub mod proto {
     pub mod komp_ac {

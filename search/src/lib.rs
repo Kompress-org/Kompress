@@ -10,6 +10,7 @@ use common::proto::komp_ac::search::{
     SearchOrderDirection, SearchRequest, SearchResponse, search_response::Hit,
 };
 use common::search::{SchemaFields, register_tokenizers, search_index_path};
+use common::system_column::is_system_column;
 use query_builder::{
     ConstraintMode, SearchConstraint, SearchConstraintTarget, build_master_query,
 };
@@ -536,7 +537,7 @@ fn remap_json_to_display_names(
             for (key, value) in object {
                 let final_key = match physical_to_display.get(&key) {
                     Some(display_name) => display_name.clone(),
-                    None if is_public_system_column(&key) => key,
+                    None if is_system_column(&key) => key,
                     None => {
                         return Err(Status::failed_precondition(
                             "A table column has no public alias mapping",
@@ -549,13 +550,6 @@ fn remap_json_to_display_names(
         }
         other => Ok(other),
     }
-}
-
-fn is_public_system_column(name: &str) -> bool {
-    matches!(
-        name,
-        "id" | "deleted" | "created_at" | "row_revision" | "account_id"
-    )
 }
 
 /// One value per display column, positionally aligned with them, so a column
@@ -613,7 +607,7 @@ async fn resolve_order_column(
         .find(|(_, display)| display.eq_ignore_ascii_case(&requested_column))
         .map(|(physical, _)| physical.clone())
         .or_else(|| {
-            is_public_system_column(&requested_column).then(|| requested_column.clone())
+            is_system_column(&requested_column).then(|| requested_column.clone())
         })
         .ok_or_else(|| {
             Status::invalid_argument(format!(
