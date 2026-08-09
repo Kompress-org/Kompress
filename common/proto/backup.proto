@@ -6,6 +6,7 @@ import "common.proto";
 service BackupService {
   rpc StartBackup(StartBackupRequest) returns (BackupOperationResponse);
   rpc StartCheck(komp_ac.common.Empty) returns (BackupOperationResponse);
+  rpc StartDump(komp_ac.common.Empty) returns (BackupOperationResponse);
   rpc GetBackupInfo(komp_ac.common.Empty) returns (BackupInfoResponse);
   rpc GetOperationStatus(GetOperationStatusRequest) returns (BackupOperationResponse);
 }
@@ -21,6 +22,7 @@ enum OperationKind {
   OPERATION_KIND_UNSPECIFIED = 0;
   OPERATION_KIND_BACKUP = 1;
   OPERATION_KIND_CHECK = 2;
+  OPERATION_KIND_DUMP = 3;
 }
 
 enum OperationStatus {
