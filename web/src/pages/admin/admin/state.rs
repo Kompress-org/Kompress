@@ -14,6 +14,11 @@ pub(crate) struct AdminPageState {
     pub tables: Vec<TableView>,
     pub selected_table: Option<String>,
     pub columns: Vec<ColumnView>,
+    pub can_manage_tables: bool,
+    pub can_manage_scripts: bool,
+    pub can_manage_validations: bool,
+    pub can_manage_permissions: bool,
+    pub can_export: bool,
 }
 
 #[derive(Debug)]

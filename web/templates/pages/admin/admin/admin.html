@@ -12,13 +12,13 @@
       <p>Browse profiles, tables, and their physical columns.</p>
     </div>
     <div class="actions">
-      <a href="/admin/table-definition">Table definition</a>
-      <a href="/admin/tables/new">Add table</a>
-      <a href="/admin/logic/new">Add logic</a>
-      <a href="/admin/validation/new">Add validation</a>
-      <a href="/admin/validation/sets/new">Add rule</a>
-      <a href="/admin/import">Import</a>
-      <a href="/admin/export">Export</a>
+      {% if page.can_manage_tables %}<a href="/admin/table-definition">Table definition</a>{% endif %}
+      {% if page.can_manage_tables %}<a href="/admin/tables/new">Add table</a>{% endif %}
+      {% if page.can_manage_scripts %}<a href="/admin/logic/new">Add logic</a>{% endif %}
+      {% if page.can_manage_validations %}<a href="/admin/validation/new">Add validation</a>{% endif %}
+      {% if page.can_manage_validations %}<a href="/admin/validation/sets/new">Add rule</a>{% endif %}
+      {% if page.can_manage_permissions %}<a href="/admin/permissions">Permissions</a>{% endif %}
+      {% if page.can_export %}<a href="/admin/export">Export</a>{% endif %}
     </div>
   </section>
   <div id="admin-workspace">{% include "pages/admin/admin/workspace.html" %}</div>

@@ -13,9 +13,10 @@ pub(crate) async fn load_page(
     form: ImportForm,
     error: Option<String>,
 ) -> Result<ImportPageState, LoadError> {
+    let catalog = load_catalog(state, headers, "insert").await?;
     Ok(ImportPageState {
-        nav: crate::ui::Nav::new(headers, "admin"),
-        catalog: load_catalog(state, headers).await?,
+        nav: crate::ui::Nav::new(headers, "").with_authorization(&catalog.authorization),
+        catalog,
         form,
         error,
     })

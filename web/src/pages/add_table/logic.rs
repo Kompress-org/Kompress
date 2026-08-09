@@ -100,7 +100,10 @@ pub(crate) async fn create_table(
     let mut definitions = state.definitions;
     match definitions.post_table_definition(request).await {
         Ok(response) if response.get_ref().success => {
-            let location = format!("/admin?profile={profile_name}");
+            let location = format!(
+                "/admin/table-definition?profile={profile_name}&table={}",
+                page.draft.table_name
+            );
             let Ok(location) = HeaderValue::try_from(location) else {
                 return (StatusCode::INTERNAL_SERVER_ERROR, "Invalid redirect").into_response();
             };
@@ -153,7 +156,7 @@ fn load_error_response(error: LoadError) -> Response {
         LoadError::Forbidden => (
             StatusCode::FORBIDDEN,
             Html(ui::render_submission_error(
-                "Administrator access is required.",
+                "Table-management permission is required.",
             )),
         )
             .into_response(),

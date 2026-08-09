@@ -7,7 +7,7 @@ use axum::{
 
 use crate::{
     AppState,
-    ui::{Nav, Notice, render},
+    ui::{Notice, render},
 };
 
 use super::{
@@ -16,14 +16,21 @@ use super::{
     ui,
 };
 
-pub(crate) async fn analytics_page(headers: HeaderMap) -> Html<String> {
-    Html(ui::render_page(Nav::new(&headers, "analytics")))
+pub(crate) async fn analytics_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Html<String> {
+    Html(ui::render_page(loader::load_navigation(state, &headers).await))
 }
 
-pub(crate) async fn load_profiles(State(state): State<AppState>) -> Html<String> {
-    match loader::load_profiles(state).await {
+pub(crate) async fn load_profiles(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Html<String> {
+    match loader::load_profiles(state, &headers).await {
         Ok(profiles) => Html(ui::render_profile_options(&profiles)),
-        Err(message) => Html(ui::render_profile_options_error(&message)),
+        Err(LoadError::Unauthenticated) => Html(ui::render_profile_options_error("Sign in to list the profiles you may read.")),
+        Err(LoadError::Backend(message)) => Html(ui::render_profile_options_error(&message)),
     }
 }
 

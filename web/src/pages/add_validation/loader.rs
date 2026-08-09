@@ -27,7 +27,7 @@ pub(crate) async fn load_page(
             _ => LoadError::Backend(error.message().to_string()),
         })?
         .into_inner();
-    if authorization.role != "admin" {
+    if !crate::authz::can_manage(&authorization, crate::authz::STRUCT_VALIDATION) {
         return Err(LoadError::Forbidden);
     }
     let mut definitions = state.definitions;
@@ -43,7 +43,7 @@ pub(crate) async fn load_page(
         .flat_map(|profile| profile.tables.iter().map(|table| table.name.clone()))
         .collect();
     Ok(ValidationPageState {
-        nav: crate::ui::Nav::new(headers, "admin").with_role(authorization.role),
+        nav: crate::ui::Nav::new(headers, "admin").with_authorization(&authorization),
         profiles,
         tables,
         form,

@@ -197,7 +197,7 @@ fn render_loaded(result: Result<super::state::ImportPageState, LoadError>) -> Re
 fn load_error(error: LoadError) -> Response {
     match error {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
-        LoadError::Forbidden => (StatusCode::FORBIDDEN, Html(ui::render_error("Administrator access is required."))).into_response(),
+        LoadError::Forbidden => (StatusCode::FORBIDDEN, Html(ui::render_error("Insert permission is required for at least one readable table."))).into_response(),
         LoadError::Backend(message) => backend_error(&message),
     }
 }

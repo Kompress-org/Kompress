@@ -150,7 +150,7 @@ pub(crate) async fn export_csv(
 fn load_error(error: LoadError) -> Response {
     match error {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
-        LoadError::Forbidden => (StatusCode::FORBIDDEN, Html(ui::render_error("Administrator access is required."))).into_response(),
+        LoadError::Forbidden => (StatusCode::FORBIDDEN, Html(ui::render_error("Read permission is required for at least one table."))).into_response(),
         LoadError::Backend(message) => backend_error(&message),
     }
 }

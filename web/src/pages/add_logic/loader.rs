@@ -26,7 +26,7 @@ pub(crate) async fn load_page(
             _ => LoadError::Backend(error.message().to_string()),
         })?
         .into_inner();
-    if authorization.role != "admin" {
+    if !crate::authz::can_manage(&authorization, crate::authz::STRUCT_SCRIPT) {
         return Err(LoadError::Forbidden);
     }
 
@@ -50,7 +50,7 @@ pub(crate) async fn load_page(
         })
         .collect();
     Ok(AddLogicPageState {
-        nav: crate::ui::Nav::new(headers, "admin").with_role(authorization.role),
+        nav: crate::ui::Nav::new(headers, "admin").with_authorization(&authorization),
         tables,
         form,
         error,

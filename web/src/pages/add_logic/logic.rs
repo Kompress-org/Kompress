@@ -66,7 +66,7 @@ fn render_loaded(result: Result<super::state::AddLogicPageState, LoadError>) -> 
         Err(LoadError::Unauthenticated) => Redirect::to("/login").into_response(),
         Err(LoadError::Forbidden) => (
             StatusCode::FORBIDDEN,
-            Html(ui::render_submission_error("Administrator access is required.")),
+            Html(ui::render_submission_error("Script-management permission is required.")),
         )
             .into_response(),
         Err(LoadError::Backend(message)) => (

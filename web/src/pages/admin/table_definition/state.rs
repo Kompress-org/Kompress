@@ -255,6 +255,19 @@ pub(crate) struct TableDefinitionPageState {
     pub error: Option<String>,
     pub sql: Option<String>,
     pub generated: Vec<GeneratedTableView>,
+    pub permission_object: String,
+    pub role_permissions: Vec<TableRolePermissions>,
+}
+
+pub(crate) struct TableRolePermissions {
+    pub role: String,
+    pub actions: Vec<TablePermissionAction>,
+}
+
+pub(crate) struct TablePermissionAction {
+    pub action: String,
+    pub direct: bool,
+    pub effective: bool,
 }
 
 impl TableDefinitionPageState {

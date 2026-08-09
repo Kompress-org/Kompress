@@ -9,6 +9,7 @@ use crate::{
         AnalyticsTable, ExecuteAnalyticsQueryRequest, GetAnalyticsCatalogRequest,
         GetAnalyticsCatalogResponse, analytics_value,
     },
+    auth::GetAuthorizationRequest,
     definitions::common::Empty,
     services::authenticated_request,
 };
@@ -23,12 +24,19 @@ pub(crate) enum LoadError {
     Backend(String),
 }
 
-pub(crate) async fn load_profiles(state: AppState) -> Result<Vec<ProfileOption>, String> {
+pub(crate) async fn load_profiles(
+    state: AppState,
+    headers: &HeaderMap,
+) -> Result<Vec<ProfileOption>, LoadError> {
+    let request = authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?;
     let mut definitions = state.definitions;
     let tree = definitions
-        .get_profile_tree(tonic::Request::new(Empty {}))
+        .get_profile_tree(request)
         .await
-        .map_err(|error| error.message().to_string())?
+        .map_err(|error| match error.code() {
+            tonic::Code::Unauthenticated => LoadError::Unauthenticated,
+            _ => LoadError::Backend(error.message().to_string()),
+        })?
         .into_inner();
     Ok(tree
         .profiles
@@ -38,6 +46,21 @@ pub(crate) async fn load_profiles(state: AppState) -> Result<Vec<ProfileOption>,
             name: profile.name,
         })
         .collect())
+}
+
+pub(crate) async fn load_navigation(
+    state: AppState,
+    headers: &HeaderMap,
+) -> crate::ui::Nav {
+    let Ok(request) = authenticated_request(headers, GetAuthorizationRequest {}) else {
+        return crate::ui::Nav::new(headers, "analytics");
+    };
+    let mut auth = state.auth;
+    match auth.get_authorization(request).await {
+        Ok(response) => crate::ui::Nav::new(headers, "analytics")
+            .with_authorization(response.get_ref()),
+        Err(_) => crate::ui::Nav::new(headers, "analytics"),
+    }
 }
 
 pub(crate) async fn load_catalog(
