@@ -16,6 +16,7 @@ pub(crate) async fn load_page(
     headers: &HeaderMap,
     selection: Selection,
 ) -> Result<PermissionPageState, LoadError> {
+    let updated = selection.updated;
     let mut auth = state.auth;
     let authorization = auth
         .get_authorization(
@@ -120,6 +121,7 @@ pub(crate) async fn load_page(
         grantable_objects,
         can_manage_roles,
         can_manage_users,
+        updated,
     })
 }
 

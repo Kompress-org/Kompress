@@ -16,7 +16,6 @@ pub(crate) async fn login_page(
 ) -> Html<String> {
     Html(ui::render_page(
         Nav::new(&headers, "login"),
-        query.permissions_changed,
         query.initial_password_set,
     ))
 }

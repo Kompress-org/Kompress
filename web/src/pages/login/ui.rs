@@ -7,18 +7,15 @@ use crate::ui::{Alert, Nav, render};
 #[template(path = "pages/login/login.html")]
 struct LoginPage {
     nav: Nav,
-    permissions_changed: bool,
     initial_password_set: bool,
 }
 
 pub(crate) fn render_page(
     nav: Nav,
-    permissions_changed: bool,
     initial_password_set: bool,
 ) -> String {
     render(&LoginPage {
         nav,
-        permissions_changed,
         initial_password_set,
     })
 }

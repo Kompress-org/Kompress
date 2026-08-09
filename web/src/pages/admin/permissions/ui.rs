@@ -85,6 +85,7 @@ mod tests {
             }],
             can_manage_roles: true,
             can_manage_users: true,
+            updated: false,
         };
 
         let html = render_page(&page);

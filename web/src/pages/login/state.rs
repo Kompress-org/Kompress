@@ -8,8 +8,6 @@ pub(crate) struct LoginInput {
 #[derive(Default, serde::Deserialize)]
 pub(crate) struct LoginQuery {
     #[serde(default)]
-    pub permissions_changed: bool,
-    #[serde(default)]
     pub initial_password_set: bool,
 }
 

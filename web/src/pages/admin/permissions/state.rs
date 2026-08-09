@@ -4,6 +4,8 @@ use crate::auth::{GrantableObject, Permission, Role, UserSummary};
 pub(crate) struct Selection {
     #[serde(default)]
     pub role: String,
+    #[serde(default)]
+    pub updated: bool,
 }
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
@@ -41,6 +43,7 @@ pub(crate) struct PermissionPageState {
     pub grantable_objects: Vec<GrantableObject>,
     pub can_manage_roles: bool,
     pub can_manage_users: bool,
+    pub updated: bool,
 }
 
 impl PermissionPageState {
