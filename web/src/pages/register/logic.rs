@@ -31,7 +31,6 @@ pub(crate) async fn register(
             email: input.email.trim().to_string(),
             password: input.password.trim().to_string(),
             password_confirmation: input.password_confirmation.trim().to_string(),
-            role: input.role.trim().to_string(),
             timezone: timezone.clone(),
             phone_country: phone_country.clone(),
         }))

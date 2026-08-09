@@ -6,8 +6,6 @@
 //! The client filters these itself as the field is typed into; here the lists
 //! ship whole in `<datalist>` elements and the browser does the filtering.
 
-pub(crate) const ROLES: &[&str] = &["admin", "moderator", "accountant", "viewer"];
-
 pub(crate) fn timezones() -> Vec<String> {
     jiff::tz::db()
         .available()

@@ -12,7 +12,6 @@ use super::suggestions;
 #[template(path = "pages/register/register.html")]
 struct RegisterPage {
     nav: Nav,
-    roles: &'static [&'static str],
     timezones: Vec<String>,
     phone_countries: Vec<String>,
 }
@@ -20,7 +19,6 @@ struct RegisterPage {
 pub(crate) fn render_page(nav: Nav) -> String {
     render(&RegisterPage {
         nav,
-        roles: suggestions::ROLES,
         timezones: suggestions::timezones(),
         phone_countries: suggestions::phone_countries(),
     })
