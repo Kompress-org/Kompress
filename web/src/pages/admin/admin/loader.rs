@@ -138,8 +138,6 @@ pub(crate) async fn load_admin_page(
         can_manage_tables: crate::authz::can_manage(&authorization, crate::authz::STRUCT_TABLE),
         can_manage_scripts: crate::authz::can_manage(&authorization, crate::authz::STRUCT_SCRIPT),
         can_manage_validations: crate::authz::can_manage(&authorization, crate::authz::STRUCT_VALIDATION),
-        can_manage_permissions: crate::authz::can_manage(&authorization, crate::authz::STRUCT_ROLE)
-            || crate::authz::can_manage(&authorization, crate::authz::STRUCT_USER),
         can_export: authorization.permissions.iter().any(|permission| {
             permission.action == "read" && permission.object.starts_with("data:")
         }),

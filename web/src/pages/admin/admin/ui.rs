@@ -50,6 +50,7 @@ mod tests {
             authenticated: true,
             role: "admin".to_string(),
             can_admin: true,
+            can_permissions: true,
             can_import: false,
             can_export: false,
             active: "admin",
@@ -64,7 +65,6 @@ mod tests {
             can_manage_tables: true,
             can_manage_scripts: true,
             can_manage_validations: true,
-            can_manage_permissions: true,
             can_export: true,
         };
         let html = render_page(&page);
@@ -75,7 +75,6 @@ mod tests {
             "/admin/validation/new",
             "/admin/validation/sets/new",
             "/admin/export",
-            "/admin/permissions",
             "/logout",
         ] {
             assert!(html.contains(route), "missing admin action route {route}");
