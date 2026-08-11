@@ -5,15 +5,10 @@ pub(crate) struct LoginInput {
     pub password: String,
 }
 
-#[derive(Default, serde::Deserialize)]
-pub(crate) struct LoginQuery {
-    #[serde(default)]
-    pub initial_password_set: bool,
-}
-
 #[derive(serde::Deserialize)]
-pub(crate) struct InitialPasswordInput {
-    pub username: String,
-    pub password: String,
-    pub password_confirmation: String,
+pub(crate) struct ChangePasswordInput {
+    #[serde(default)]
+    pub current_password: String,
+    pub new_password: String,
+    pub new_password_confirmation: String,
 }

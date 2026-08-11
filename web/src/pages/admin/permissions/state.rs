@@ -33,6 +33,13 @@ pub(crate) struct AssignRoleForm {
     pub role: String,
 }
 
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub(crate) struct ResetPasswordForm {
+    pub username: String,
+    pub new_password: String,
+    pub new_password_confirmation: String,
+}
+
 pub(crate) struct PermissionPageState {
     pub nav: crate::ui::Nav,
     pub roles: Vec<Role>,
@@ -77,6 +84,14 @@ impl PermissionPageState {
             .iter()
             .find(|role| role.name == self.selected_role)
             .is_some_and(|role| !role.built_in && role.kind == "data")
+    }
+
+    pub(crate) fn can_reset_password(&self, user: &UserSummary) -> bool {
+        match self.nav.role.as_str() {
+            "superadmin" => user.role != "superadmin",
+            "admin" => !matches!(user.role.as_str(), "superadmin" | "admin"),
+            _ => false,
+        }
     }
 }
 

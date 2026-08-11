@@ -7,17 +7,10 @@ use crate::ui::{Alert, Nav, render};
 #[template(path = "pages/login/login.html")]
 struct LoginPage {
     nav: Nav,
-    initial_password_set: bool,
 }
 
-pub(crate) fn render_page(
-    nav: Nav,
-    initial_password_set: bool,
-) -> String {
-    render(&LoginPage {
-        nav,
-        initial_password_set,
-    })
+pub(crate) fn render_page(nav: Nav) -> String {
+    render(&LoginPage { nav })
 }
 
 /// POST /login — the #login-status swap when the credentials are rejected.
@@ -26,15 +19,19 @@ pub(crate) fn render_error(message: &str) -> String {
 }
 
 #[derive(Template)]
-#[template(path = "pages/login/initial_password.html")]
-struct InitialPasswordPage {
+#[template(path = "pages/login/password.html")]
+struct PasswordPage {
     nav: Nav,
 }
 
-pub(crate) fn render_initial_password_page(nav: Nav) -> String {
-    render(&InitialPasswordPage { nav })
+pub(crate) fn render_password_page(nav: Nav) -> String {
+    render(&PasswordPage { nav })
 }
 
-pub(crate) fn render_initial_password_error(message: &str) -> String {
-    render(&Alert::error("Could not claim the bootstrap account", message))
+pub(crate) fn render_password_error(message: &str) -> String {
+    render(&Alert::error("Could not change password", message))
+}
+
+pub(crate) fn render_password_success() -> String {
+    render(&Alert::success("Password changed", "Your new password is active."))
 }

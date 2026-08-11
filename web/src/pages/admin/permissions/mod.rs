@@ -15,4 +15,5 @@ pub(crate) fn router() -> Router<AppState> {
         .route("/admin/permissions/grant", post(logic::grant))
         .route("/admin/permissions/revoke", post(logic::revoke))
         .route("/admin/permissions/users/role", post(logic::assign_user_role))
+        .route("/admin/permissions/users/password", post(logic::reset_user_password))
 }

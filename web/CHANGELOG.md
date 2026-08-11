@@ -25,8 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   its grant matrix for every editable data role. Creating a table redirects to
   that table in the definition workspace so its initial grants can be assigned
   immediately.
-- **Bootstrap administrator claim** — `/initial-password` consumes
-  `SetInitialPassword` for the one-time `admin` and `superadmin` setup flow.
+- **Password management** — `/password` consumes `ChangePassword` for the
+  signed-in user, while the user table consumes `ResetUserPassword` for
+  administrator resets allowed by the backend role hierarchy.
 - **`TableDefinition.ListColumnTypes`** — called by the add-table and
   table-definition loaders. The whole response is consumed: `name`, `group`,
   `declarable`, `compound`, `spelling`, `requires_currency`, `creation_only`,

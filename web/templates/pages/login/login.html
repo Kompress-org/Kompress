@@ -8,12 +8,10 @@
   <form class="login-card" hx-post="/login" hx-target="#login-status" hx-swap="innerHTML"
         hx-disabled-elt="button" novalidate>
     <h1>Sign in</h1>
-    {% if initial_password_set %}<p class="notice">The initial password was set. You can sign in now.</p>{% endif %}
     <label>Username or email<input name="identifier" autocomplete="username"></label>
     <label>Password <span>(optional)</span><input name="password" type="password" autocomplete="current-password"></label>
     <button type="submit">Login</button>
     <p class="login-alt">No account yet? <a href="/register">Register</a></p>
-    <p class="login-alt">Fresh installation? <a href="/initial-password">Claim a bootstrap administrator</a></p>
     <div id="login-status" aria-live="polite"></div>
   </form>
 </main>
