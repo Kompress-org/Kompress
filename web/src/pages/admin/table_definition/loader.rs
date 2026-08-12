@@ -177,6 +177,9 @@ pub(crate) async fn load_page(
                                 generated_from: behavior
                                     .map(|behavior| behavior.generated_from.clone())
                                     .unwrap_or_default(),
+                                // Renaming changes shared table metadata, so an
+                                // incomplete server capability response does
+                                // not grant permission by omission.
                                 renameable: behavior.is_some_and(|behavior| behavior.renameable),
                             }
                         })

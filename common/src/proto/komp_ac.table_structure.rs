@@ -67,6 +67,9 @@ pub struct TableColumn {
     /// Logical source column name, empty for ordinary and system columns.
     #[prost(string, tag = "8")]
     pub generated_from: ::prost::alloc::string::String,
+    /// True when clients may offer this column in an alias rename picker.
+    #[prost(bool, tag = "9")]
+    pub renameable: bool,
 }
 /// Generated client implementations.
 pub mod table_structure_service_client {
