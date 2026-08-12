@@ -20,6 +20,20 @@ pub(crate) struct AdminPageState {
     pub can_export: bool,
 }
 
+impl AdminPageState {
+    /// The columns the user defined, in the order the backend reported them.
+    /// The columns pane renders these first.
+    pub(crate) fn user_columns(&self) -> Vec<&ColumnView> {
+        self.columns.iter().filter(|column| !column.system).collect()
+    }
+
+    /// The columns the server puts on every managed table. They are hidden
+    /// everywhere else, so they trail the user's own here.
+    pub(crate) fn system_columns(&self) -> Vec<&ColumnView> {
+        self.columns.iter().filter(|column| column.system).collect()
+    }
+}
+
 #[derive(Debug)]
 pub(crate) struct ProfileView {
     pub name: String,
@@ -40,12 +54,18 @@ pub(crate) struct ColumnView {
     pub nullable: bool,
     pub primary_key: bool,
     pub quantity_ledger: bool,
+    /// The server named this column, not the user. Ordinary screens never show
+    /// it, so the admin panel is the only place it is visible.
+    pub system: bool,
 }
 
 impl ColumnView {
     /// The badge list rendered under each column name.
     pub(crate) fn flags(&self) -> Vec<&'static str> {
         let mut flags = Vec::new();
+        if self.system {
+            flags.push("system");
+        }
         if self.primary_key {
             flags.push("primary key");
         }

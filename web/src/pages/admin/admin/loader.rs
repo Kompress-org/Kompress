@@ -122,6 +122,7 @@ pub(crate) async fn load_admin_page(
                     nullable: column.is_nullable,
                     primary_key: column.is_primary_key,
                     quantity_ledger: column.quantity_ledger,
+                    system: crate::system_column::is_system_column(&column.name),
                 })
                 .collect()
         }

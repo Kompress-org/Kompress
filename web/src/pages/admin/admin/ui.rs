@@ -80,4 +80,41 @@ mod tests {
             assert!(html.contains(route), "missing admin action route {route}");
         }
     }
+
+    #[test]
+    fn system_columns_render_after_the_user_defined_ones() {
+        let column = |name: &str, system: bool| crate::pages::admin::admin::state::ColumnView {
+            name: name.to_string(),
+            data_type: "TEXT".to_string(),
+            nullable: true,
+            primary_key: false,
+            quantity_ledger: false,
+            system,
+        };
+        let page = AdminPageState {
+            nav: Nav::default(),
+            profiles: Vec::new(),
+            selected_profile: Some("books".to_string()),
+            tables: Vec::new(),
+            selected_table: Some("invoice".to_string()),
+            // The backend reports the physical order, system columns first.
+            columns: vec![
+                column("id", true),
+                column("title", false),
+                column("created_at", true),
+            ],
+            can_manage_tables: true,
+            can_manage_scripts: true,
+            can_manage_validations: true,
+            can_export: true,
+        };
+
+        let html = render_workspace(&page);
+        let title = html.find(">title<").expect("the user column is rendered");
+        let label = html
+            .find("System columns")
+            .expect("the system group is labelled");
+        let id = html.find(">id<").expect("the system column is rendered");
+        assert!(title < label && label < id, "system columns must trail");
+    }
 }
