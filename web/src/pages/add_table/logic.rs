@@ -152,6 +152,10 @@ fn apply_action(page: &mut AddTablePageState, form: &BuilderForm) {
             Ok(status) => page.status = Some(status),
             Err(message) => page.error = Some(message),
         },
+        // The order columns are declared in is the order the table gets them
+        // in, so moving one is a change to the draft like any other.
+        "move-column-up" => page.status = page.draft.move_column(index, -1),
+        "move-column-down" => page.status = page.draft.move_column(index, 1),
         "toggle-index" => page.draft.columns.toggle_indexed(index),
         "toggle-display" => page.draft.toggle_row_display_candidate(index),
         _ => {}
