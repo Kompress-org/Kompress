@@ -21,6 +21,11 @@ pub(crate) struct AdminPageState {
 }
 
 impl AdminPageState {
+    /// Whether the pane is pointed at the global scope rather than a profile.
+    pub(crate) fn is_global(&self) -> bool {
+        self.selected_profile.as_deref() == Some(crate::pages::GLOBAL_SCOPE)
+    }
+
     /// The columns the user defined, in the order the backend reported them.
     /// The columns pane renders these first.
     pub(crate) fn user_columns(&self) -> Vec<&ColumnView> {
@@ -34,10 +39,16 @@ impl AdminPageState {
     }
 }
 
+/// One entry in the Profiles pane: a real profile, or the global scope the
+/// shared tables live in.
 #[derive(Debug)]
 pub(crate) struct ProfileView {
-    pub name: String,
+    /// What the pane shows.
+    pub label: String,
+    /// What the pane posts as `?profile=`.
+    pub scope: String,
     pub table_count: usize,
+    pub global: bool,
 }
 
 #[derive(Debug)]

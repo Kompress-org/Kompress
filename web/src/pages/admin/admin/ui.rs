@@ -82,6 +82,45 @@ mod tests {
     }
 
     #[test]
+    fn the_profiles_pane_offers_the_global_scope() {
+        use crate::pages::admin::admin::state::ProfileView;
+
+        let page = AdminPageState {
+            nav: Nav::default(),
+            profiles: vec![
+                ProfileView {
+                    label: "Global".to_string(),
+                    scope: crate::pages::GLOBAL_SCOPE.to_string(),
+                    table_count: 2,
+                    global: true,
+                },
+                ProfileView {
+                    label: "books".to_string(),
+                    scope: "books".to_string(),
+                    table_count: 5,
+                    global: false,
+                },
+            ],
+            selected_profile: Some(crate::pages::GLOBAL_SCOPE.to_string()),
+            tables: Vec::new(),
+            selected_table: None,
+            columns: Vec::new(),
+            can_manage_tables: true,
+            can_manage_scripts: true,
+            can_manage_validations: true,
+            can_export: true,
+        };
+
+        let html = render_workspace(&page);
+        assert!(html.contains(r#"name="profile" value="__global""#));
+        assert!(html.contains("shared by every profile"));
+        // Selecting it marks it, and its empty state names the global scope
+        // rather than a profile that has no tables.
+        assert!(html.contains("browser-item selected"));
+        assert!(html.contains("There are no global tables."));
+    }
+
+    #[test]
     fn system_columns_render_after_the_user_defined_ones() {
         let column = |name: &str, system: bool| crate::pages::admin::admin::state::ColumnView {
             name: name.to_string(),

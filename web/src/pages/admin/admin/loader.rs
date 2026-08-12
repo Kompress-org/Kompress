@@ -3,7 +3,11 @@ use axum::http::HeaderMap;
 use crate::{
     AppState,
     auth::GetAuthorizationRequest,
-    definitions::{common::Empty, table_structure::GetTableStructureRequest},
+    definitions::{
+        common::Empty, table_definition::GetTableCatalogRequest,
+        table_structure::GetTableStructureRequest,
+    },
+    pages::GLOBAL_SCOPE,
     services::{AuthenticationError, authenticated_request},
 };
 
@@ -40,32 +44,52 @@ pub(crate) async fn load_admin_page(
         .map_err(|error| LoadError::Backend(error.message().to_string()))?
         .into_inner();
 
-    let profiles = profile_tree
-        .profiles
-        .iter()
-        .map(|profile| ProfileView {
-            name: profile.name.clone(),
-            table_count: profile.tables.len(),
-        })
-        .collect::<Vec<_>>();
+    // Global tables belong to every profile, so the tree repeats them under
+    // each one. They are browsed under the global scope instead, and a
+    // profile shows only the tables it owns.
+    let global_tables = definitions
+        .get_table_catalog(
+            authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
+                .map_err(authentication_error)?,
+        )
+        .await
+        .map_err(|error| LoadError::Backend(error.message().to_string()))?
+        .into_inner()
+        .tables;
+
+    let mut profiles = vec![ProfileView {
+        label: "Global".to_string(),
+        scope: GLOBAL_SCOPE.to_string(),
+        table_count: global_tables.len(),
+        global: true,
+    }];
+    profiles.extend(profile_tree.profiles.iter().map(|profile| ProfileView {
+        label: profile.name.clone(),
+        scope: profile.name.clone(),
+        table_count: profile.tables.iter().filter(|table| !table.global).count(),
+        global: false,
+    }));
 
     let selected_profile = (!selection.profile.is_empty()).then_some(selection.profile);
-    let profile = match selected_profile.as_deref() {
+    let selected_tables = match selected_profile.as_deref() {
+        Some(GLOBAL_SCOPE) => Some(global_tables.as_slice()),
         Some(name) => Some(
             profile_tree
                 .profiles
                 .iter()
                 .find(|profile| profile.name == name)
-                .ok_or_else(|| LoadError::InvalidSelection(format!("Unknown profile '{name}'")))?,
+                .ok_or_else(|| LoadError::InvalidSelection(format!("Unknown profile '{name}'")))?
+                .tables
+                .as_slice(),
         ),
         None => None,
     };
 
-    let tables = profile
-        .map(|profile| {
-            profile
-                .tables
+    let tables = selected_tables
+        .map(|tables| {
+            tables
                 .iter()
+                .filter(|table| table.global == (selected_profile.as_deref() == Some(GLOBAL_SCOPE)))
                 .map(|table| TableView {
                     name: table.name.clone(),
                     // One entry per link, named by the column carrying it, so a
@@ -85,7 +109,7 @@ pub(crate) async fn load_admin_page(
 
     let selected_table = (!selection.table.is_empty()).then_some(selection.table);
     if let Some(table_name) = selected_table.as_deref() {
-        if profile.is_none() || !tables.iter().any(|table| table.name == table_name) {
+        if selected_tables.is_none() || !tables.iter().any(|table| table.name == table_name) {
             return Err(LoadError::InvalidSelection(format!(
                 "Table '{table_name}' is not part of the selected profile"
             )));
