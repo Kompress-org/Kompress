@@ -74,13 +74,13 @@ impl TableDetailView {
         self.table_kind == "system"
     }
 
-    /// Columns a rename may target. A generated companion (`phone_country`,
-    /// the accounting fields) belongs to the column it was derived from, and
-    /// the server refuses to rename one.
+    /// Columns a rename may target. Provenance and renameability are separate:
+    /// accounting companions remain renameable while protected generated
+    /// columns do not.
     pub(crate) fn renameable_columns(&self) -> Vec<&DetailColumn> {
         self.columns
             .iter()
-            .filter(|column| !column.generated)
+            .filter(|column| column.renameable)
             .collect()
     }
 }
@@ -98,6 +98,7 @@ pub(crate) struct DetailColumn {
     pub generated: bool,
     pub read_only: bool,
     pub generated_from: String,
+    pub renameable: bool,
 }
 
 impl DetailColumn {
@@ -116,12 +117,10 @@ impl DetailColumn {
         if self.read_only {
             flags.push("read only".to_string());
         }
-        if self.generated {
-            flags.push(if self.generated_from.is_empty() {
-                "generated".to_string()
-            } else {
-                format!("generated from {}", self.generated_from)
-            });
+        if !self.generated_from.is_empty() {
+            flags.push(format!("generated from {}", self.generated_from));
+        } else if self.generated {
+            flags.push("generated".to_string());
         }
         flags
     }
@@ -361,7 +360,7 @@ mod tests {
     }
 
     #[test]
-    fn a_generated_column_says_what_it_came_from_and_cannot_be_renamed() {
+    fn provenance_and_renameability_are_independent() {
         let detail = TableDetailView {
             id: 1,
             name: "contact".to_string(),
@@ -379,6 +378,7 @@ mod tests {
                     generated: false,
                     read_only: false,
                     generated_from: String::new(),
+                    renameable: true,
                 },
                 DetailColumn {
                     name: "work_phone_country".to_string(),
@@ -390,16 +390,34 @@ mod tests {
                     generated: true,
                     read_only: true,
                     generated_from: "work_phone".to_string(),
+                    renameable: false,
+                },
+                DetailColumn {
+                    name: "charge".to_string(),
+                    field_type: "money".to_string(),
+                    sql_type: "NUMERIC".to_string(),
+                    currency: "EUR".to_string(),
+                    quantity_ledger: false,
+                    rounded: false,
+                    generated: true,
+                    read_only: false,
+                    generated_from: "accounting".to_string(),
+                    renameable: true,
                 },
             ],
         };
 
         let renameable = detail.renameable_columns();
-        assert_eq!(renameable.len(), 1);
+        assert_eq!(renameable.len(), 2);
         assert_eq!(renameable[0].name, "work_phone");
+        assert_eq!(renameable[1].name, "charge");
         assert_eq!(
             detail.columns[1].flags(),
             vec!["read only", "generated from work_phone"]
+        );
+        assert_eq!(
+            detail.columns[2].flags(),
+            vec!["EUR", "generated from accounting"]
         );
     }
 }

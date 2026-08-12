@@ -177,6 +177,7 @@ pub(crate) async fn load_page(
                                 generated_from: behavior
                                     .map(|behavior| behavior.generated_from.clone())
                                     .unwrap_or_default(),
+                                renameable: behavior.is_some_and(|behavior| behavior.renameable),
                             }
                         })
                         .collect(),
