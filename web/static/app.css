@@ -58,6 +58,18 @@
   .column.system { color: #6b7686; background: #fafbfc; }
   .column.system code { color: #67788e; }
   .group-label { margin: 14px 0 4px; padding: 0 11px; color: #7c8796; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+
+  /* What can be done to whatever the pane is pointed at, rendered directly
+     under it: under the selected table, and under the tables list for the
+     profile-wide actions. Each link is a page of its own. */
+  .browser-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 12px; }
+  .browser-actions a { padding: 6px 12px; border: 1px solid #a9c7f6; border-radius: 7px; color: #1d4ed8; background: #eaf2ff; font-size: 13px; font-weight: 600; text-decoration: none; }
+  .browser-actions a:hover { background: #d8e8ff; }
+  .browser-actions a.danger-action { border-color: #eccfcf; color: #a12b2b; background: #fdf3f3; }
+  .browser-actions a.danger-action:hover { background: #fbe6e6; }
+  .pane-footer { margin: 0 10px 10px; border-top: 1px solid #e5e8ed; padding-top: 12px; }
+  .pane-footer a { border-color: #d9dfe7; color: #33415c; background: white; font-weight: 500; }
+  .pane-footer a:hover { background: #f2f6fc; }
   .empty { margin: 8px; color: #7c8796; }
 
   /* ---------- Forms (components/form_card.html) ---------- */
@@ -199,8 +211,11 @@
 
   /* ---------- Permissions (pages/permissions) ---------- */
 
-  /* The three sections — roles, people, access — are separate pages, and this
-     is the switcher between them, rendered by pages/permissions/tabs.html. */
+  /* The switcher between pages that belong together but are deliberately
+     apart: the three permission sections (pages/permissions/tabs.html), and
+     the table-definition actions (pages/admin/table_definition/context.html).
+     Both split one crowded screen into a page per decision, so both need the
+     same thing — a way back to the siblings. */
   .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
   .tab { display: grid; gap: 2px; padding: 10px 16px; border: 1px solid #d9dfe7; border-radius: 9px; color: #33415c; background: white; text-decoration: none; }
   .tab small { color: #7c8796; font-size: 11px; }

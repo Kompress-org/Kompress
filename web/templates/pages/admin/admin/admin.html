@@ -9,10 +9,9 @@
     <div>
       <p class="eyebrow">Workspace</p>
       <h1>Admin panel</h1>
-      <p>Browse profiles, tables, and their physical columns.</p>
+      <p>Browse profiles, tables, and their physical columns. Pick a table to reach what can be done to it.</p>
     </div>
     <div class="actions">
-      {% if page.can_manage_tables %}<a href="/admin/table-definition">Table definition</a>{% endif %}
       {% if page.can_manage_tables %}<a href="/admin/tables/new">Add table</a>{% endif %}
       {% if page.can_manage_scripts %}<a href="/admin/logic/new">Add logic</a>{% endif %}
       {% if page.can_manage_validations %}<a href="/admin/validation/new">Add validation</a>{% endif %}

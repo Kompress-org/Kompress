@@ -102,6 +102,7 @@ pub(crate) async fn load_admin_page(
                         })
                         .collect(),
                     row_display_columns: table.row_display_columns.clone(),
+                    table_kind: table.table_kind.clone(),
                 })
                 .collect::<Vec<_>>()
         })

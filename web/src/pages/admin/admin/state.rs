@@ -56,6 +56,15 @@ pub(crate) struct TableView {
     pub name: String,
     pub depends_on: Vec<String>,
     pub row_display_columns: Vec<String>,
+    pub table_kind: String,
+}
+
+impl TableView {
+    /// System tables are backend-managed: the server refuses every structural
+    /// write on them, so the pane offers none of the action links for one.
+    pub(crate) fn is_system(&self) -> bool {
+        self.table_kind == "system"
+    }
 }
 
 #[derive(Debug)]

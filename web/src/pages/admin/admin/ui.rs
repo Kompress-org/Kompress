@@ -69,7 +69,6 @@ mod tests {
         };
         let html = render_page(&page);
         for route in [
-            "/admin/table-definition",
             "/admin/tables/new",
             "/admin/logic/new",
             "/admin/validation/new",
@@ -118,6 +117,42 @@ mod tests {
         // rather than a profile that has no tables.
         assert!(html.contains("browser-item selected"));
         assert!(html.contains("There are no global tables."));
+    }
+
+    /// Selecting a table has to put what can be done to it on the screen. It
+    /// is the only way in: these pages take their selection from the URL, and
+    /// nobody is going to type one.
+    #[test]
+    fn selecting_a_table_shows_what_can_be_done_to_it() {
+        use crate::pages::admin::admin::state::TableView;
+
+        let page = AdminPageState {
+            nav: Nav::default(),
+            profiles: Vec::new(),
+            selected_profile: Some("books".to_string()),
+            tables: vec![TableView {
+                name: "invoice".to_string(),
+                depends_on: Vec::new(),
+                row_display_columns: vec!["number".to_string()],
+                table_kind: "dynamic".to_string(),
+            }],
+            selected_table: Some("invoice".to_string()),
+            columns: Vec::new(),
+            can_manage_tables: true,
+            can_manage_scripts: true,
+            can_manage_validations: true,
+            can_export: true,
+        };
+
+        let html = render_workspace(&page);
+        for route in [
+            "/admin/tables/columns?profile=books&table=invoice",
+            "/admin/tables/delete?profile=books&table=invoice",
+            "/admin/tables/new?profile=books",
+            "/admin/profiles/copy?profile=books",
+        ] {
+            assert!(html.contains(route), "missing {route}\n{html}");
+        }
     }
 
     #[test]

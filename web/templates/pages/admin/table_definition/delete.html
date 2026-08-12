@@ -1,0 +1,14 @@
+{# GET /admin/tables/delete — crate::pages::admin::table_definition::ui::DeletePage #}
+{% extends "ui/base.html" %}
+
+{% block title %}Delete table{% endblock %}
+
+{% block content %}
+<main>
+  {% include "pages/admin/table_definition/context.html" %}
+
+  <div id="table-panel" aria-live="polite">
+    {% include "pages/admin/table_definition/delete_panel.html" %}
+  </div>
+</main>
+{% endblock %}
