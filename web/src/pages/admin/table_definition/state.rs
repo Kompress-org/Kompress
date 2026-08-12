@@ -277,6 +277,14 @@ pub(crate) struct TablePermissionAction {
 }
 
 impl TableDefinitionPageState {
+    pub(crate) fn link_target_tables(&self) -> Vec<&str> {
+        self.tables
+            .iter()
+            .filter(|table| table.name != self.selection.table && table.name != "accounts")
+            .map(|table| table.name.as_str())
+            .collect()
+    }
+
     /// The selected table's summary, which is where its kind and dependencies
     /// come from.
     pub(crate) fn selected_table(&self) -> Option<&TableSummary> {

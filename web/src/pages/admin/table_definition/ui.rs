@@ -229,6 +229,20 @@ mod tests {
         assert!(!html.contains(r#"<option value="accounting""#));
     }
 
+    #[test]
+    fn the_append_panel_offers_link_targets_and_an_alias() {
+        let mut state = page();
+        state.columns.type_input = "link".to_string();
+        state.tables.push(table("customer", "dynamic"));
+
+        let html = render_column_panel(&state);
+
+        assert!(html.contains("Link alias"));
+        assert!(html.contains(r#"name="link_table_input""#));
+        assert!(html.contains(r#"<option value="customer""#));
+        assert!(!html.contains(r#"<option value="invoice""#));
+    }
+
     /// A system table is the backend's own; every write below is refused for
     /// it, so the workspace shows the definition and stops there.
     #[test]

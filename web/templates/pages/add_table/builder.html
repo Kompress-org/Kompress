@@ -98,8 +98,9 @@
 <section class="builder-section">
   <h2>Add a column</h2>
   <div class="form-grid">
-    <label>Column name
+    <label>{% if page.draft.columns.show_link_target() %}Link alias{% else %}Column name{% endif %}
       <input name="column_name_input" value="{{ page.draft.columns.name_input }}" placeholder="number">
+      {% if page.draft.columns.show_link_target() %}<small>The alias is the column name used to distinguish this relationship.</small>{% endif %}
     </label>
     <label>Column type
       <select name="column_type_input" hx-post="/admin/tables/builder" hx-trigger="change"
@@ -144,6 +145,18 @@
         <input name="decimal_scale_input" value="{{ page.draft.columns.decimal_scale_input }}"
                inputmode="numeric" placeholder="3">
         <small>Digits after the point, no more than the precision.</small>
+      </label>
+    {% endif %}
+
+    {% if page.draft.columns.show_link_target() %}
+      <label>Referenced table
+        <select name="link_table_input">
+          <option value="">Choose a table</option>
+          {% for table in page.draft.relation_tables %}
+            <option value="{{ table }}" {% if page.draft.columns.link_table_input == *table %}selected{% endif %}>{{ table }}</option>
+          {% endfor %}
+        </select>
+        {% if page.draft.relation_tables.is_empty() %}<small>No eligible tables exist in this scope.</small>{% endif %}
       </label>
     {% endif %}
 

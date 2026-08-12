@@ -169,6 +169,12 @@ mod tests {
         let html = render_builder(&state);
         assert!(html.contains(r#"name="column_rounding_input""#));
         assert!(html.contains(r#"list="currency-codes""#));
+
+        state.draft.columns.type_input = "link".to_string();
+        let html = render_builder(&state);
+        assert!(html.contains("Link alias"));
+        assert!(html.contains(r#"name="link_table_input""#));
+        assert!(html.contains(r#"<option value="customer""#));
     }
 
     #[test]

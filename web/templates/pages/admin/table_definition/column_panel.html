@@ -23,8 +23,9 @@
 {% endif %}
 
 <div class="form-grid">
-  <label>Column name
+  <label>{% if page.columns.show_link_target() %}Link alias{% else %}Column name{% endif %}
     <input name="column_name_input" value="{{ page.columns.name_input }}" placeholder="issued_on">
+    {% if page.columns.show_link_target() %}<small>The alias is the column name used to distinguish this relationship.</small>{% endif %}
   </label>
   <label>Column type
     <select name="column_type_input"
@@ -71,6 +72,18 @@
       <input name="decimal_scale_input" value="{{ page.columns.decimal_scale_input }}"
              inputmode="numeric" placeholder="3">
       <small>Digits after the point, no more than the precision.</small>
+    </label>
+  {% endif %}
+
+  {% if page.columns.show_link_target() %}
+    <label>Referenced table
+      <select name="link_table_input">
+        <option value="">Choose a table</option>
+        {% for table in page.link_target_tables() %}
+          <option value="{{ table }}" {% if page.columns.link_table_input == *table %}selected{% endif %}>{{ table }}</option>
+        {% endfor %}
+      </select>
+      {% if page.link_target_tables().is_empty() %}<small>No eligible tables exist in this scope.</small>{% endif %}
     </label>
   {% endif %}
 
