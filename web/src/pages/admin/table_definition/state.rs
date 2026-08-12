@@ -7,6 +7,8 @@
 
 use crate::schema::{ColumnCatalog, ColumnDraft};
 
+pub(crate) const GLOBAL_SCOPE: &str = "__global";
+
 /// The profile and table the workspace is pointed at. Arrives as a query
 /// string on the selector and on the column-panel endpoints, and as hidden
 /// fields on the panels that write.
@@ -25,6 +27,10 @@ impl Selection {
 
     pub(crate) fn has_table(&self) -> bool {
         !self.table.is_empty()
+    }
+
+    pub(crate) fn is_global(&self) -> bool {
+        self.profile == GLOBAL_SCOPE
     }
 
     /// The query string the column panel posts back to, so the panel's own
