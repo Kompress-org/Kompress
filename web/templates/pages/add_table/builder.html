@@ -22,18 +22,41 @@
 {%- if let Some(message) = page.error %}{% call dialog::error("Could not continue", message) %}{% endcall %}{% endif -%}
 
 <section class="builder-section">
-  <h2>Table</h2>
+  <h2>Table details</h2>
   <div class="form-grid">
-    <label>Scope
-      <span><input type="checkbox" name="global" value="true"
-             {% if page.draft.global %}checked{% endif %}
-             hx-post="/admin/tables/builder" hx-trigger="change"
-             hx-include="#table-form" hx-target="#builder" hx-swap="innerHTML"
-             hx-vals='{"action": "refresh"}'> Shared across profiles</span>
-    </label>
+    {# Penguin UI custom radio, adapted from radio/custom-radio.html with this form's values and htmx behaviour. #}
+    <fieldset class="col-span-full m-0 border-0 p-0">
+      <legend class="mb-2 text-xs text-on-surface">Where should this table be available?</legend>
+      <div class="grid grid-cols-1 gap-2">
+      <label class="relative flex items-center gap-3 rounded-radius border border-outline bg-surface-alt px-3 py-2.5 text-on-surface transition-colors has-checked:border-primary has-checked:bg-primary/5 has-checked:text-on-surface-strong has-focus:outline-2 has-focus:outline-offset-2 has-focus:outline-primary">
+        <input id="scope-profile" type="radio" name="global" value="false" class="peer sr-only"
+               aria-describedby="scope-profile-description"
+               {% if !page.draft.global %}checked{% endif %}
+               hx-post="/admin/tables/builder" hx-trigger="change"
+               hx-include="#table-form" hx-target="#builder" hx-swap="innerHTML"
+               hx-vals='{"action": "refresh"}'>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="invisible size-5 shrink-0 peer-checked:visible">
+          <path fill-rule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path>
+        </svg>
+        <span class="flex flex-col"><strong class="text-sm font-medium">One profile</strong><small id="scope-profile-description">Only the selected profile can use this table.</small></span>
+      </label>
+      <label class="relative flex items-center gap-3 rounded-radius border border-outline bg-surface-alt px-3 py-2.5 text-on-surface transition-colors has-checked:border-primary has-checked:bg-primary/5 has-checked:text-on-surface-strong has-focus:outline-2 has-focus:outline-offset-2 has-focus:outline-primary">
+        <input id="scope-global" type="radio" name="global" value="true" class="peer sr-only"
+               aria-describedby="scope-global-description"
+               {% if page.draft.global %}checked{% endif %}
+               hx-post="/admin/tables/builder" hx-trigger="change"
+               hx-include="#table-form" hx-target="#builder" hx-swap="innerHTML"
+               hx-vals='{"action": "refresh"}'>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="invisible size-5 shrink-0 peer-checked:visible">
+          <path fill-rule="evenodd" d="M12.416 3.376a.75.75 0 0 1 .208 1.04l-5 7.5a.75.75 0 0 1-1.154.114l-3-3a.75.75 0 0 1 1.06-1.06l2.353 2.353 4.493-6.74a.75.75 0 0 1 1.04-.207Z" clip-rule="evenodd"></path>
+        </svg>
+        <span class="flex flex-col"><strong class="text-sm font-medium">All profiles</strong><small id="scope-global-description">Every profile can use this shared table.</small></span>
+      </label>
+      </div>
+    </fieldset>
 
     {% if !page.draft.global %}
-    <label>Profile
+    <label>Which profile?
       <select name="profile_name" hx-post="/admin/tables/builder" hx-trigger="change"
               hx-include="#table-form" hx-target="#builder" hx-swap="innerHTML"
               hx-vals='{"action": "refresh"}'>
