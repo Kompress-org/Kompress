@@ -108,6 +108,7 @@ mod tests {
         TableSummary {
             name: name.to_string(),
             table_kind: kind.to_string(),
+            global: false,
             depends_on: Vec::new(),
             row_display_columns: vec!["number".to_string()],
         }
@@ -234,12 +235,21 @@ mod tests {
         let mut state = page();
         state.columns.type_input = "link".to_string();
         state.tables.push(table("customer", "dynamic"));
+        state.tables.push(TableSummary {
+            global: true,
+            ..table("currencies", "dynamic")
+        });
+        state.tables.push(table("audit_log", "system"));
 
         let html = render_column_panel(&state);
 
+        assert!(html.contains(r#">FKlink</option>"#));
         assert!(html.contains("Link alias"));
         assert!(html.contains(r#"name="link_table_input""#));
         assert!(html.contains(r#"<option value="customer""#));
+        assert!(html.contains(r#"<optgroup label="Global">"#));
+        assert!(html.contains(r#"<optgroup label="User-created">"#));
+        assert!(html.contains(r#"<optgroup label="System-created">"#));
         assert!(!html.contains(r#"<option value="invoice""#));
     }
 
