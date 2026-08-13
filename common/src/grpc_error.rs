@@ -1,6 +1,11 @@
 pub const ERROR_REASON_METADATA_KEY: &str = "komp-ac-error-reason";
 pub const AFFECTED_PROFILES_METADATA_KEY: &str = "komp-ac-affected-profiles";
+pub const ACCOUNT_PATH_METADATA_KEY: &str = "komp-ac-account-path-bin";
+pub const ACCOUNT_PREFIX_METADATA_KEY: &str = "komp-ac-account-prefix-bin";
+pub const ACCOUNT_CURRENCY_METADATA_KEY: &str = "komp-ac-account-currency";
+pub const ACCOUNT_FIELD_METADATA_KEY: &str = "komp-ac-account-field-bin";
 pub const COMPUTED_VALUE_MISMATCH_REASON: &str = "computed-value-mismatch";
+pub const ACCOUNT_NOT_FOUND_REASON: &str = "account-not-found";
 pub const ROW_STALE_REASON: &str = "row-stale";
 pub const ROW_ID_CONFLICT_REASON: &str = "row-id-conflict";
 pub const VERSIONED_UPDATE_CONFIRMATION_REASON: &str = "versioned-update-confirmation";
