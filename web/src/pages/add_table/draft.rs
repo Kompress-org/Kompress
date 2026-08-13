@@ -21,10 +21,6 @@ use crate::{
 /// them, and [`TableDraft::preview_rows`] is where that is explained.
 pub(crate) const ACCOUNTING_FIELD_TYPE: &str = "accounting";
 
-/// The compound type whose companions the backend refuses to rename: they are
-/// the connectors a transfer is posted through, and are looked up by name.
-pub(crate) const ACCOUNTING_TRANSFER_FIELD_TYPE: &str = "accounting_transfer";
-
 /// The virtual field the ACCOUNTING foreign key is written as. It is a column
 /// like any other once created, so it can be aliased too.
 pub(crate) const ACCOUNT_API_COLUMN: &str = "account";
@@ -229,13 +225,18 @@ impl TableDraft {
     /// The generated columns this draft would let the user rename, in the order
     /// they appear in the column list.
     ///
-    /// ACCOUNTING_TRANSFER's companions are left out: the backend refuses to
-    /// name them anything else. Everything else a definition row or a companion
-    /// type generates is a display name over a physical column, and is free.
+    /// ACCOUNTING's, and only ACCOUNTING's. A generated column can carry a name
+    /// of its own once the rest of the system can find it without that name --
+    /// which for ACCOUNTING is `table_accounting_definitions`, recording its
+    /// columns by physical name. The ACCOUNTING_TRANSFER connectors and the
+    /// PHONE and IBAN companions have no such record: a companion is found on
+    /// write by rebuilding its name from its parent's, so renaming one would
+    /// hide it from the write path. The backend refuses those, and this does
+    /// not offer what the backend refuses.
     pub(crate) fn aliasable_generated_columns(&self) -> Vec<String> {
         let mut names = Vec::new();
         for (index, column) in self.columns.added.iter().enumerate() {
-            if column.data_type == ACCOUNTING_TRANSFER_FIELD_TYPE {
+            if column.data_type != ACCOUNTING_FIELD_TYPE {
                 continue;
             }
             names.extend(
@@ -244,9 +245,7 @@ impl TableDraft {
                     .iter()
                     .map(|generated| generated.name.clone()),
             );
-            if column.data_type == ACCOUNTING_FIELD_TYPE {
-                names.push(ACCOUNT_API_COLUMN.to_string());
-            }
+            names.push(ACCOUNT_API_COLUMN.to_string());
         }
         names
     }
@@ -556,13 +555,24 @@ mod tests {
         );
     }
 
-    /// The transfer connectors are resolved by name by the posting engine, and
-    /// the backend refuses to rename them, so they are never offered.
+    /// Only ACCOUNTING's columns are offered. The transfer connectors are
+    /// resolved by name by the posting engine, and a phone or IBAN companion is
+    /// found on write by rebuilding its name from its parent's -- the backend
+    /// refuses both, so neither is offered here.
     #[test]
-    fn accounting_transfer_connectors_are_not_aliasable() {
-        let draft = draft_with_column("accounting_transfer", "accounting_transfer");
+    fn only_accounting_columns_are_aliasable() {
+        for (name, data_type) in [
+            ("accounting_transfer", "accounting_transfer"),
+            ("work_phone", "phone"),
+            ("bank_account", "iban"),
+        ] {
+            let draft = draft_with_column(name, data_type);
 
-        assert!(draft.aliasable_generated_columns().is_empty());
+            assert!(
+                draft.aliasable_generated_columns().is_empty(),
+                "`{data_type}` should offer no aliases"
+            );
+        }
     }
 
     #[test]
