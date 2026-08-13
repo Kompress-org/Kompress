@@ -7,7 +7,7 @@ use crate::{
         common::Empty, table_definition::GetTableCatalogRequest,
         table_structure::GetTableStructureRequest,
     },
-    pages::GLOBAL_SCOPE,
+    pages::{GLOBAL_SCOPE, table_scope},
     services::{AuthenticationError, authenticated_request},
 };
 
@@ -46,16 +46,19 @@ pub(crate) async fn load_admin_page(
 
     // Global tables belong to every profile, so the tree repeats them under
     // each one. They are browsed under the global scope instead, and a
-    // profile shows only the tables it owns.
-    let global_tables = definitions
-        .get_table_catalog(
-            authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
-                .map_err(authentication_error)?,
-        )
-        .await
-        .map_err(|error| LoadError::Backend(error.message().to_string()))?
-        .into_inner()
-        .tables;
+    // profile shows only the tables it owns. The catalog is where every page
+    // reads the global scope from — see `crate::pages::table_scope`.
+    let global_tables = table_scope::global_tables(
+        &definitions
+            .get_table_catalog(
+                authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
+                    .map_err(authentication_error)?,
+            )
+            .await
+            .map_err(|error| LoadError::Backend(error.message().to_string()))?
+            .into_inner()
+            .tables,
+    );
 
     let mut profiles = vec![ProfileView {
         label: "Global".to_string(),
@@ -72,49 +75,46 @@ pub(crate) async fn load_admin_page(
 
     let selected_profile = (!selection.profile.is_empty()).then_some(selection.profile);
     let selected_tables = match selected_profile.as_deref() {
-        Some(GLOBAL_SCOPE) => Some(global_tables.as_slice()),
-        Some(name) => Some(
-            profile_tree
-                .profiles
-                .iter()
-                .find(|profile| profile.name == name)
-                .ok_or_else(|| LoadError::InvalidSelection(format!("Unknown profile '{name}'")))?
-                .tables
-                .as_slice(),
-        ),
+        Some(GLOBAL_SCOPE) => Some(global_tables),
+        Some(name) => {
+            if !profile_tree.profiles.iter().any(|profile| profile.name == name) {
+                return Err(LoadError::InvalidSelection(format!("Unknown profile '{name}'")));
+            }
+            Some(table_scope::profile_owned_tables(&profile_tree.profiles, name))
+        }
         None => None,
     };
 
+    let scope_is_chosen = selected_tables.is_some();
     let tables = selected_tables
         .map(|tables| {
             tables
-                .iter()
-                .filter(|table| table.global == (selected_profile.as_deref() == Some(GLOBAL_SCOPE)))
+                .into_iter()
                 .map(|table| TableView {
-                    name: table.name.clone(),
+                    name: table.name,
                     // One entry per link, named by the column carrying it, so a
                     // table pointing at one target twice reads as two links.
                     depends_on: table
                         .depends_on
-                        .iter()
+                        .into_iter()
                         .map(|dependency| {
                             format!("{} ({})", dependency.table_name, dependency.column_name)
                         })
                         .collect(),
-                    row_display_columns: table.row_display_columns.clone(),
-                    table_kind: table.table_kind.clone(),
+                    row_display_columns: table.row_display_columns,
+                    table_kind: table.table_kind,
                 })
                 .collect::<Vec<_>>()
         })
         .unwrap_or_default();
 
     let selected_table = (!selection.table.is_empty()).then_some(selection.table);
-    if let Some(table_name) = selected_table.as_deref() {
-        if selected_tables.is_none() || !tables.iter().any(|table| table.name == table_name) {
-            return Err(LoadError::InvalidSelection(format!(
-                "Table '{table_name}' is not part of the selected profile"
-            )));
-        }
+    if let Some(table_name) = selected_table.as_deref()
+        && (!scope_is_chosen || !tables.iter().any(|table| table.name == table_name))
+    {
+        return Err(LoadError::InvalidSelection(format!(
+            "Table '{table_name}' is not part of the selected profile"
+        )));
     }
 
     let columns = match (selected_profile.as_deref(), selected_table.as_deref()) {

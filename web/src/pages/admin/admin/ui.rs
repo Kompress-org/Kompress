@@ -159,6 +159,40 @@ mod tests {
         }
     }
 
+    /// A global table is picked in the global scope, and the actions offered
+    /// for it carry that scope. The page they lead to has to accept it — see
+    /// `the_delete_page_accepts_a_global_table` for the other half of this.
+    #[test]
+    fn a_global_table_is_offered_the_same_actions() {
+        use crate::pages::admin::admin::state::TableView;
+
+        let page = AdminPageState {
+            nav: Nav::default(),
+            profiles: Vec::new(),
+            selected_profile: Some(crate::pages::GLOBAL_SCOPE.to_string()),
+            tables: vec![TableView {
+                name: "currencies".to_string(),
+                depends_on: Vec::new(),
+                row_display_columns: vec!["code".to_string()],
+                table_kind: "dynamic".to_string(),
+            }],
+            selected_table: Some("currencies".to_string()),
+            columns: Vec::new(),
+            can_manage_tables: true,
+            can_manage_scripts: true,
+            can_manage_validations: true,
+            can_export: true,
+            can_ecb: true,
+        };
+
+        let html = render_workspace(&page);
+        assert!(
+            html.contains("/admin/tables/delete?profile=__global&table=currencies"),
+            "{html}"
+        );
+        assert!(html.contains("/admin/tables/new?global=true"));
+    }
+
     #[test]
     fn system_columns_render_after_the_user_defined_ones() {
         let column = |name: &str, system: bool| crate::pages::admin::admin::state::ColumnView {

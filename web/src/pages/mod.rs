@@ -14,3 +14,4 @@ pub(crate) mod import_export;
 pub(crate) mod login;
 pub(crate) mod permissions;
 pub(crate) mod register;
+pub(crate) mod table_scope;
