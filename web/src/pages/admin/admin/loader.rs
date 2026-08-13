@@ -167,6 +167,7 @@ pub(crate) async fn load_admin_page(
         can_export: authorization.permissions.iter().any(|permission| {
             permission.action == "read" && permission.object.starts_with("data:")
         }),
+        can_ecb: crate::authz::can_read_ecb(&authorization),
     })
 }
 

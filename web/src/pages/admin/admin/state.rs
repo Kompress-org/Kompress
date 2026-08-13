@@ -18,6 +18,10 @@ pub(crate) struct AdminPageState {
     pub can_manage_scripts: bool,
     pub can_manage_validations: bool,
     pub can_export: bool,
+    /// Whether the exchange-rate pipeline is visible to this caller. Not a
+    /// structural area: it is granted through the ECB object, like the
+    /// conversions it reports on.
+    pub can_ecb: bool,
 }
 
 impl AdminPageState {

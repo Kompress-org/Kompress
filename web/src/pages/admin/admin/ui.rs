@@ -53,6 +53,7 @@ mod tests {
             can_permissions: true,
             can_import: false,
             can_export: false,
+            can_ecb: false,
             active: "admin",
         };
         let page = AdminPageState {
@@ -66,6 +67,7 @@ mod tests {
             can_manage_scripts: true,
             can_manage_validations: true,
             can_export: true,
+            can_ecb: true,
         };
         let html = render_page(&page);
         for route in [
@@ -108,6 +110,7 @@ mod tests {
             can_manage_scripts: true,
             can_manage_validations: true,
             can_export: true,
+            can_ecb: true,
         };
 
         let html = render_workspace(&page);
@@ -142,6 +145,7 @@ mod tests {
             can_manage_scripts: true,
             can_manage_validations: true,
             can_export: true,
+            can_ecb: true,
         };
 
         let html = render_workspace(&page);
@@ -181,6 +185,7 @@ mod tests {
             can_manage_scripts: true,
             can_manage_validations: true,
             can_export: true,
+            can_ecb: true,
         };
 
         let html = render_workspace(&page);
