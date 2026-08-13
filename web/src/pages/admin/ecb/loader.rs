@@ -69,6 +69,8 @@ pub(crate) async fn load_ecb_page(
         import_running: status.import_running,
         next_import_at: status.next_import_at,
         covered_currencies: status.covered_currencies,
+        transactions_postable_through: status.transactions_postable_through,
+        statements_postable_through: status.statements_postable_through,
         batches: status
             .batches
             .into_iter()

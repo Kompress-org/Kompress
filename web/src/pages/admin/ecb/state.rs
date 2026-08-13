@@ -37,8 +37,12 @@ fn coarse(duration: SignedDuration) -> String {
         format!("{hours}h {minutes}m")
     } else if minutes > 0 {
         format!("{minutes}m {}s", seconds % 60)
-    } else {
+    } else if seconds > 0 {
         format!("{seconds}s")
+    } else {
+        // A run that finished inside the same second is fast, not instant, and
+        // "0s" reads like a missing measurement.
+        "<1s".to_string()
     }
 }
 
@@ -133,6 +137,8 @@ pub(crate) struct EcbPageState {
     pub next_import_at: String,
     pub batches: Vec<ImportBatchView>,
     pub covered_currencies: Vec<String>,
+    pub transactions_postable_through: Option<String>,
+    pub statements_postable_through: Option<String>,
 }
 
 impl EcbPageState {

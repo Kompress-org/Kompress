@@ -69,6 +69,22 @@ pub struct GetEcbPipelineStatusResponse {
     /// for one currency is visible even when the date itself is covered.
     #[prost(string, repeated, tag = "8")]
     pub covered_currencies: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Current coverage restated as the question a reader actually has: what may
+    /// be posted right now. Both are the latest basis date whose derived
+    /// publication date is still covered, under the two rules
+    /// required_publication_date applies -- transactions look strictly before the
+    /// basis date, statements and decisive dates look at it directly, so the
+    /// transaction bound is the later of the two. Derived here rather than by the
+    /// caller so it cannot disagree with the calendar the conversion path uses.
+    /// Absent when nothing has ever been verified and nothing can be posted.
+    #[prost(string, optional, tag = "9")]
+    pub transactions_postable_through: ::core::option::Option<
+        ::prost::alloc::string::String,
+    >,
+    #[prost(string, optional, tag = "10")]
+    pub statements_postable_through: ::core::option::Option<
+        ::prost::alloc::string::String,
+    >,
 }
 /// Exact inputs for a conversion preview. Decimal values are strings so the
 /// client never loses precision through binary floating point.
