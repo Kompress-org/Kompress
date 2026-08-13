@@ -159,6 +159,21 @@ fn apply_action(page: &mut AddTablePageState, form: &BuilderForm) {
         // in, so moving one is a change to the draft like any other.
         "move-column-up" => page.status = page.draft.move_column(index, -1),
         "move-column-down" => page.status = page.draft.move_column(index, 1),
+        // The alias fields carry no `change` trigger of their own — a text
+        // input fires `change` on blur, which would swap the builder out from
+        // under the click that is still in flight. This button is what applies
+        // what was typed, so the column list and the preview say what the
+        // table will really be called.
+        "apply-generated-names" => match page.draft.validate_generated_aliases() {
+            Ok(()) => {
+                page.status = Some(match page.draft.aliased_generated_columns().len() {
+                    0 => "The generated columns keep their own names.".to_string(),
+                    1 => "1 generated column renamed.".to_string(),
+                    count => format!("{count} generated columns renamed."),
+                })
+            }
+            Err(message) => page.error = Some(message),
+        },
         "toggle-index" => page.draft.columns.toggle_indexed(index),
         "toggle-display" => page.draft.toggle_row_display_candidate(index),
         _ => {}

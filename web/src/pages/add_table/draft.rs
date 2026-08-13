@@ -290,6 +290,11 @@ impl TableDraft {
             .collect()
     }
 
+    /// Whether any generated column has been given a name of its own.
+    pub(crate) fn has_generated_aliases(&self) -> bool {
+        !self.aliased_generated_columns().is_empty()
+    }
+
     pub(crate) fn aliased_generated_columns(&self) -> Vec<(String, String)> {
         self.aliasable_generated_columns()
             .into_iter()
@@ -303,7 +308,7 @@ impl TableDraft {
     /// Every alias has to be a legal column name, and has to be free: the table
     /// is about to hold the declared columns, the generated ones and the system
     /// ones, and two columns cannot share a name.
-    fn validate_generated_aliases(&self) -> Result<(), String> {
+    pub(crate) fn validate_generated_aliases(&self) -> Result<(), String> {
         let generated = self.aliasable_generated_columns();
         let renames = self.aliased_generated_columns();
 
