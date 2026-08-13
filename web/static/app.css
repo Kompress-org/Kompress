@@ -180,6 +180,17 @@
   .compound-note li { padding: 1px 0; }
   .compound-note .hint { font-size: 12px; }
 
+  /* Renaming what a compound row generates: closed by default, because the
+     backend's names are the answer most tables keep. */
+  .rename-generated > summary { font-size: 15px; color: #33415c; cursor: pointer; }
+  .rename-generated > summary::marker { color: #8a94a6; }
+  .rename-generated > .hint { margin: 8px 0 0; font-size: 13px; }
+  .rename-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+  .rename-list li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid #e1e6ee; border-radius: 7px; background: white; }
+  .rename-list li > code { flex: none; }
+  .rename-list li > .hint { flex: none; font-size: 12px; }
+  .rename-list input { flex: 1; min-width: 90px; }
+
   .builder-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
   .builder-list li { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid #e1e6ee; border-radius: 7px; background: white; }
 
