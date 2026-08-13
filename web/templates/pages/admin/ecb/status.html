@@ -16,21 +16,43 @@
   </h2>
   <p class="hint">{{ page.explanation() }}</p>
 
+  {# Coverage first and on its own line: the two dates and the gap between
+     them are the whole answer, and burying them in a four-column grid made
+     them read as trivia. #}
+  <div class="coverage">
+    <div class="coverage-point">
+      <span class="coverage-label">Verified through</span>
+      <span class="coverage-date">
+        {%- if let Some(date) = page.verified_through_date %}{{ date }}
+        {%- else %}never{% endif -%}
+      </span>
+    </div>
+    <div class="coverage-gap">
+      {%- if page.healthy %}<span class="tag tag-ok">up to date</span>
+      {%- else if page.days_behind > 0 %}<span class="tag tag-bad">{{ page.days_behind }} publication day{% if page.days_behind != 1 %}s{% endif %} behind</span>
+      {%- else %}<span class="tag tag-bad">no coverage</span>{% endif -%}
+    </div>
+    <div class="coverage-point">
+      <span class="coverage-label">Should reach</span>
+      <span class="coverage-date">{{ page.latest_verifiable_date }}</span>
+    </div>
+  </div>
+
   <dl class="status-grid">
     <div>
-      <dt>Verified through</dt>
-      <dd>{% if let Some(date) = page.verified_through_date %}{{ date }}{% else %}<span class="hint">never</span>{% endif %}</dd>
+      <dt>Last attempt</dt>
+      <dd>{% if let Some(when) = page.last_attempt() %}{{ when }}{% else %}<span class="hint">none recorded</span>{% endif %}</dd>
     </div>
     <div>
-      <dt>Should reach</dt>
-      <dd>{{ page.latest_verifiable_date }}</dd>
+      <dt>Last success</dt>
+      <dd>{% if let Some(when) = page.last_success() %}{{ when }}{% else %}<span class="hint">none</span>{% endif %}</dd>
     </div>
     <div>
       <dt>Next import</dt>
-      <dd>{{ page.next_import_at }}</dd>
+      <dd>{{ page.next_import() }}</dd>
     </div>
     <div>
-      <dt>Currencies on that day</dt>
+      <dt>Currencies on {% if let Some(date) = page.verified_through_date %}{{ date }}{% else %}the covered day{% endif %}</dt>
       <dd>
         {%- if page.covered_currencies.is_empty() %}<span class="hint">none</span>
         {%- else %}{{ page.covered_currencies.len() }}{% endif -%}
@@ -40,13 +62,13 @@
 
   {% if !page.covered_currencies.is_empty() %}
     <div class="currency-list">
-      {% for currency in page.covered_currencies %}<span class="tag">{{ currency }}</span>{% endfor %}
+      {% for currency in page.currencies() %}<span class="tag">{{ currency }}</span>{% endfor %}
     </div>
   {% endif %}
 
   {% if let Some(failure) = page.last_failure() %}
     <p class="hint failure-note">
-      Most recent failure — batch {{ failure.batch_id }}, started {{ failure.started_at }}:
+      Most recent failure — batch {{ failure.batch_id }}, started {{ failure.started() }}:
       {% if let Some(message) = failure.error_message %}{{ message }}{% else %}no reason was recorded.{% endif %}
     </p>
   {% endif %}
