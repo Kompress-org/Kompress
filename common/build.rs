@@ -208,11 +208,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[derive(serde::Serialize, serde::Deserialize)]"
         )
         .type_attribute(
-            ".komp_ac.table_definition.RenameColumnAliasRequest",
+            ".komp_ac.table_definition.ColumnPresentation",
             "#[derive(serde::Serialize, serde::Deserialize)]"
         )
         .type_attribute(
-            ".komp_ac.table_definition.RenameColumnAliasResponse",
+            ".komp_ac.table_definition.SetColumnPresentationRequest",
+            "#[derive(serde::Serialize, serde::Deserialize)]"
+        )
+        .type_attribute(
+            ".komp_ac.table_definition.SetColumnPresentationResponse",
             "#[derive(serde::Serialize, serde::Deserialize)]"
         )
         .type_attribute(

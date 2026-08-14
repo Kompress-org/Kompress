@@ -160,8 +160,8 @@ response is consumed.
   (table, old/new column names, timestamp); only those four fields are rendered.
 - **`TableDefinition.AddTableColumns`** — called by
   `POST /admin/table-definition/columns`. Adds columns to an existing table.
-- **`TableDefinition.RenameColumnAlias`** — called by
-  `POST /admin/table-definition/rename`. Renames a table column alias.
+- **`TableDefinition.SetColumnPresentation`** — called by
+  `POST /admin/tables/presentation`. Atomically changes column aliases and order.
 - **`TableDefinition.DeleteTable`** — called by
   `POST /admin/table-definition/delete`. Deletes a table definition.
 - **`TableDefinition.CopyProfile`** — called by

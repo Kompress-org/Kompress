@@ -36,7 +36,7 @@ pub(crate) fn router() -> Router<AppState> {
             "/admin/tables/columns/builder",
             post(logic::update_columns),
         )
-        .route("/admin/tables/rename", post(logic::rename_column))
+        .route("/admin/tables/presentation", post(logic::set_column_presentation))
         .route("/admin/tables/delete", get(logic::delete_page))
         .route("/admin/tables/delete", post(logic::delete_table))
         // Profile-scoped.

@@ -323,7 +323,7 @@ mod tests {
         for path in [
             "/admin/tables/columns",
             "/admin/tables/columns/builder",
-            "/admin/tables/rename",
+            "/admin/tables/presentation",
             "/admin/tables/delete",
             "/admin/profiles/copy",
             "/admin/tables/from-template",
