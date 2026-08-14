@@ -350,6 +350,10 @@ pub struct GetTableDataResponse {
     /// The generation returned by this response. Zero is never returned.
     #[prost(int64, tag = "5")]
     pub row_version: i64,
+    /// Active journal containing this row's automatic accounting line, when the
+    /// table is ACCOUNTING-enabled and the row has been posted.
+    #[prost(int64, optional, tag = "6")]
+    pub journal_id: ::core::option::Option<i64>,
 }
 /// Count non-deleted rows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
