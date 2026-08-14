@@ -61,7 +61,10 @@ pub(crate) async fn load_admin_page(
     );
 
     let mut profiles = vec![ProfileView {
-        label: "Global".to_string(),
+        label: crate::tr!(
+            crate::i18n::Locale::from_headers(headers),
+            "admin-global-label"
+        ),
         scope: GLOBAL_SCOPE.to_string(),
         table_count: global_tables.len(),
         global: true,
@@ -78,7 +81,11 @@ pub(crate) async fn load_admin_page(
         Some(GLOBAL_SCOPE) => Some(global_tables),
         Some(name) => {
             if !profile_tree.profiles.iter().any(|profile| profile.name == name) {
-                return Err(LoadError::InvalidSelection(format!("Unknown profile '{name}'")));
+                return Err(LoadError::InvalidSelection(crate::tr!(
+                    crate::i18n::Locale::from_headers(headers),
+                    "admin-err-unknown-profile",
+                    "name" => name.to_string(),
+                )));
             }
             Some(table_scope::profile_owned_tables(&profile_tree.profiles, name))
         }
@@ -112,8 +119,10 @@ pub(crate) async fn load_admin_page(
     if let Some(table_name) = selected_table.as_deref()
         && (!scope_is_chosen || !tables.iter().any(|table| table.name == table_name))
     {
-        return Err(LoadError::InvalidSelection(format!(
-            "Table '{table_name}' is not part of the selected profile"
+        return Err(LoadError::InvalidSelection(crate::tr!(
+            crate::i18n::Locale::from_headers(headers),
+            "admin-err-table-not-in-profile",
+            "name" => table_name.to_string(),
         )));
     }
 
@@ -135,8 +144,10 @@ pub(crate) async fn load_admin_page(
                 .table_structures
                 .get(table_name)
                 .ok_or_else(|| {
-                    LoadError::Backend(format!(
-                        "The backend did not return the structure for '{table_name}'"
+                    LoadError::Backend(crate::tr!(
+                        crate::i18n::Locale::from_headers(headers),
+                        "admin-err-backend-no-structure",
+                        "name" => table_name.to_string(),
                     ))
                 })?
                 .columns

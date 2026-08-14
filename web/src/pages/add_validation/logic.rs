@@ -37,7 +37,14 @@ pub(crate) async fn save_field_validation(
         return render_loaded(&headers, Err(error));
     }
     if cross_site(&headers) {
-        return (StatusCode::FORBIDDEN, "Cross-site form submission rejected").into_response();
+        return (
+            StatusCode::FORBIDDEN,
+            tr!(
+                Locale::from_headers(&headers),
+                "services-cross-site-rejected"
+            ),
+        )
+            .into_response();
     }
     if !form.validation_set_name.trim().is_empty() {
         let request = match form.apply_set_request(Locale::from_headers(&headers)) {
@@ -125,7 +132,14 @@ pub(crate) async fn save_validation_rule(
         return render_loaded(&headers, Err(error));
     }
     if cross_site(&headers) {
-        return (StatusCode::FORBIDDEN, "Cross-site form submission rejected").into_response();
+        return (
+            StatusCode::FORBIDDEN,
+            tr!(
+                Locale::from_headers(&headers),
+                "services-cross-site-rejected"
+            ),
+        )
+            .into_response();
     }
     let request = match form.rule_request(Locale::from_headers(&headers)) {
         Ok(request) => request,
@@ -174,7 +188,14 @@ pub(crate) async fn save_validation_set(
         return render_set_loaded(&headers, Err(error));
     }
     if cross_site(&headers) {
-        return (StatusCode::FORBIDDEN, "Cross-site form submission rejected").into_response();
+        return (
+            StatusCode::FORBIDDEN,
+            tr!(
+                Locale::from_headers(&headers),
+                "services-cross-site-rejected"
+            ),
+        )
+            .into_response();
     }
     let request = match form.request(Locale::from_headers(&headers)) {
         Ok(request) => request,

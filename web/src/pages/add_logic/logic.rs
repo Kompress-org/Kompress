@@ -37,7 +37,14 @@ pub(crate) async fn create_logic(
         .get("sec-fetch-site")
         .is_some_and(|value| value == "cross-site")
     {
-        return (StatusCode::FORBIDDEN, "Cross-site form submission rejected").into_response();
+        return (
+            StatusCode::FORBIDDEN,
+            tr!(
+                Locale::from_headers(&headers),
+                "services-cross-site-rejected"
+            ),
+        )
+            .into_response();
     }
     let request = match form.into_request(Locale::from_headers(&headers)) {
         Ok(request) => request,

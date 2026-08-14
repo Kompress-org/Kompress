@@ -431,11 +431,11 @@ mod tests {
         assert_eq!(renameable[0].name, "work_phone");
         assert_eq!(renameable[1].name, "charge");
         assert_eq!(
-            detail.columns[1].flags(),
+            detail.columns[1].flags(&crate::i18n::Locale::default()),
             vec!["read only", "generated from work_phone"]
         );
         assert_eq!(
-            detail.columns[2].flags(),
+            detail.columns[2].flags(&crate::i18n::Locale::default()),
             vec!["EUR", "generated from accounting"]
         );
     }

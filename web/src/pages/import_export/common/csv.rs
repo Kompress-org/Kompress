@@ -72,6 +72,6 @@ mod tests {
         let fields = vec!["name".to_string(), "hello, \"world\"\nnext".to_string()];
         let mut csv = String::new();
         write_record(&mut csv, &fields);
-        assert_eq!(parse_csv(&csv).unwrap(), vec![fields]);
+        assert_eq!(parse_csv(crate::i18n::Locale::default(), &csv).unwrap(), vec![fields]);
     }
 }

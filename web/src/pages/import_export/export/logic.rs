@@ -49,7 +49,14 @@ pub(crate) async fn export_csv(
         Err(error) => return load_error(&headers, error),
     };
     if cross_site(&headers) {
-        return (StatusCode::FORBIDDEN, "Cross-site form submission rejected").into_response();
+        return (
+            StatusCode::FORBIDDEN,
+            tr!(
+                Locale::from_headers(&headers),
+                "services-cross-site-rejected"
+            ),
+        )
+            .into_response();
     }
     let (profile_name, table_names) = match form.targets(Locale::from_headers(&headers)) {
         Ok(targets) => targets,

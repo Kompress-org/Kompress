@@ -591,7 +591,7 @@ mod tests {
 
     #[test]
     fn a_load_failure_answers_with_the_dialog() {
-        let html = render_load_error("The backend is unreachable.");
+        let html = render_load_error(crate::i18n::Locale::default(), "The backend is unreachable.");
 
         assert!(!html.contains("Template error"), "{html}");
         assert!(html.contains(r#"role="dialog""#));

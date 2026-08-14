@@ -15,6 +15,7 @@ ui-back-to-admin-panel = ← Administračný panel
 ui-back-to-form = Späť do formulára
 ui-dismiss-alert = zatvoriť upozornenie
 notice-log-in-first = Najprv sa prosím <a href="/login">prihláste</a>.
+services-cross-site-rejected = Zamietnuté odoslanie formulára z inej stránky
 
 nav-admin = Administrácia
 nav-permissions = Oprávnenia
@@ -112,6 +113,10 @@ admin-unavailable-title = Administračný panel nie je dostupný
 admin-forbidden = Tento účet nemá povolenie otvoriť administračný panel.
 
 admin-profiles = Profily
+admin-global-label = Globálne
+admin-err-unknown-profile = Neznámy profil '{ $name }'
+admin-err-table-not-in-profile = Tabuľka '{ $name }' nie je súčasťou vybraného profilu
+admin-err-backend-no-structure = Backend nevrátil štruktúru pre '{ $name }'
 admin-no-profiles-available = Nie sú k dispozícii žiadne profily.
 admin-table-count = { $count ->
     [one] { $count } tabuľka

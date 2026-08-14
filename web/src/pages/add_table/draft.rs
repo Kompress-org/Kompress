@@ -1089,6 +1089,6 @@ mod tests {
             source: "name".to_string(),
             alias: "row_revision".to_string(),
         }];
-        assert!(draft.validate_generated_aliases().is_err());
+        assert!(draft.validate_generated_aliases(crate::i18n::Locale::default()).is_err());
     }
 }

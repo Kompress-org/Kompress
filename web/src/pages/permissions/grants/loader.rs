@@ -235,7 +235,7 @@ mod tests {
         let direct = [permission("data:acme/*", "read")];
         let effective = [permission("data:acme/*", "read")];
 
-        let groups = group_objects(&objects, &direct, &effective);
+        let groups = group_objects(crate::i18n::Locale::default(), &objects, &direct, &effective);
         assert_eq!(groups.len(), 2);
         assert!(groups[0].global);
         assert_eq!(groups[1].title, "acme");
