@@ -19,7 +19,7 @@ pub(crate) async fn admin_page(
 ) -> Response {
     match load_admin_page(state, &headers, selection).await {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(error) => error_response(error),
+        Err(error) => error_response(&headers, error),
     }
 }
 
@@ -30,7 +30,7 @@ pub(crate) async fn admin_workspace(
 ) -> Response {
     match load_admin_page(state, &headers, selection).await {
         Ok(page) => Html(ui::render_workspace(&page)).into_response(),
-        Err(error) => error_response(error),
+        Err(error) => error_response(&headers, error),
     }
 }
 
@@ -48,24 +48,27 @@ pub(crate) async fn logout() -> Response {
     response
 }
 
-fn error_response(error: LoadError) -> Response {
+fn error_response(headers: &HeaderMap, error: LoadError) -> Response {
+    use crate::{i18n::Locale, tr};
+    let locale = Locale::from_headers(headers);
     match error {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
         LoadError::Forbidden => (
             axum::http::StatusCode::FORBIDDEN,
             Html(ui::render_error(
-                "This account is not allowed to open the admin panel.",
+                locale,
+                &tr!(locale, "admin-forbidden"),
             )),
         )
             .into_response(),
         LoadError::InvalidSelection(message) => (
             axum::http::StatusCode::BAD_REQUEST,
-            Html(ui::render_error(&message)),
+            Html(ui::render_error(locale, &message)),
         )
             .into_response(),
         LoadError::Backend(message) => (
             axum::http::StatusCode::BAD_GATEWAY,
-            Html(ui::render_error(&message)),
+            Html(ui::render_error(locale, &message)),
         )
             .into_response(),
     }

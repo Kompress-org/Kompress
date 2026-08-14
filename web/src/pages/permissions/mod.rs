@@ -38,6 +38,6 @@ async fn entry(State(state): State<AppState>, headers: HeaderMap) -> Response {
     match common::loader::access(&mut auth, &headers).await {
         Ok(access) if access.can_manage_roles => Redirect::to("/permissions/roles").into_response(),
         Ok(_) => Redirect::to("/permissions/users").into_response(),
-        Err(error) => common::logic::load_error(error),
+        Err(error) => common::logic::load_error(&headers, error),
     }
 }

@@ -1,23 +1,23 @@
 {# GET /admin — crate::pages::admin::admin::ui::AdminPage #}
 {% extends "ui/base.html" %}
 
-{% block title %}Admin panel{% endblock %}
+{% block title %}{{ nav.tr("admin-title") }}{% endblock %}
 
 {% block content %}
 <main>
   <section class="heading">
     <div>
-      <p class="eyebrow">Workspace</p>
-      <h1>Admin panel</h1>
-      <p>Browse profiles, tables, and their physical columns. Pick a table to reach what can be done to it.</p>
+      <p class="eyebrow">{{ nav.tr("admin-eyebrow-workspace") }}</p>
+      <h1>{{ nav.tr("admin-title") }}</h1>
+      <p>{{ nav.tr("admin-description") }}</p>
     </div>
     <div class="actions">
-      {% if page.can_manage_tables %}<a href="/admin/tables/new">Add table</a>{% endif %}
-      {% if page.can_manage_scripts %}<a href="/admin/logic/new">Add logic</a>{% endif %}
-      {% if page.can_manage_validations %}<a href="/admin/validation/new">Add validation</a>{% endif %}
-      {% if page.can_manage_validations %}<a href="/admin/validation/sets/new">Add rule</a>{% endif %}
-      {% if page.can_export %}<a href="/admin/export">Export</a>{% endif %}
-      {% if page.can_ecb %}<a href="/admin/ecb">Exchange rates</a>{% endif %}
+      {% if page.can_manage_tables %}<a href="/admin/tables/new">{{ nav.tr("admin-add-table") }}</a>{% endif %}
+      {% if page.can_manage_scripts %}<a href="/admin/logic/new">{{ nav.tr("admin-add-logic") }}</a>{% endif %}
+      {% if page.can_manage_validations %}<a href="/admin/validation/new">{{ nav.tr("admin-add-validation") }}</a>{% endif %}
+      {% if page.can_manage_validations %}<a href="/admin/validation/sets/new">{{ nav.tr("admin-add-rule") }}</a>{% endif %}
+      {% if page.can_export %}<a href="/admin/export">{{ nav.tr("admin-export") }}</a>{% endif %}
+      {% if page.can_ecb %}<a href="/admin/ecb">{{ nav.tr("admin-exchange-rates") }}</a>{% endif %}
     </div>
   </section>
   <div id="admin-workspace">{% include "pages/admin/admin/workspace.html" %}</div>

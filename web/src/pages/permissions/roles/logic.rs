@@ -8,6 +8,7 @@ use axum_extra::extract::Form;
 use crate::{
     AppState,
     auth::{AddRoleRequest, GrantPermissionRequest, RemoveRoleRequest},
+    {i18n::Locale, tr},
     pages::permissions::common::logic::{load_error, mutate},
     services::authenticated_request,
 };
@@ -25,7 +26,7 @@ pub(crate) async fn page(
 ) -> Response {
     match loader::load_page(state, &headers, selection).await {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(error) => load_error(error),
+        Err(error) => load_error(&headers, error),
     }
 }
 
@@ -41,8 +42,9 @@ pub(crate) async fn create(
     let role = form.name.trim().to_string();
     let destination = format!("/permissions/grants?role={role}&updated=true");
     let request_headers = headers.clone();
+    let locale = Locale::from_headers(&headers);
     mutate(&headers, &destination, async move {
-        let grants = starter_grants(form.access.trim())?;
+        let grants = starter_grants(locale, form.access.trim())?;
         let mut auth = state.auth;
         auth.add_role(
             authenticated_request(
@@ -52,7 +54,7 @@ pub(crate) async fn create(
                     parent: form.parent.trim().to_string(),
                 },
             )
-            .map_err(|_| "Missing session".to_string())?,
+            .map_err(|_| tr!(locale, "perm-err-missing-session"))?,
         )
         .await
         .map_err(|error| error.message().to_string())?;
@@ -67,13 +69,17 @@ pub(crate) async fn create(
                         action: action.to_string(),
                     },
                 )
-                .map_err(|_| "Missing session".to_string())?,
+                .map_err(|_| tr!(locale, "perm-err-missing-session"))?,
             )
             .await
             .map_err(|error| {
-                format!(
-                    "Role '{role}' was created, but granting {action} on {object} failed: {}",
-                    error.message()
+                tr!(
+                    locale,
+                    "perm-role-created-grant-failed",
+                    "role" => role.clone(),
+                    "action" => action.to_string(),
+                    "object" => object.to_string(),
+                    "error" => error.message().to_string(),
                 )
             })?;
         }
@@ -88,11 +94,12 @@ pub(crate) async fn remove(
     Form(form): Form<RemoveRoleForm>,
 ) -> Response {
     let request_headers = headers.clone();
+    let locale = Locale::from_headers(&headers);
     mutate(&headers, "/permissions/roles?updated=true", async move {
         let mut auth = state.auth;
         auth.remove_role(
             authenticated_request(&request_headers, RemoveRoleRequest { name: form.role })
-                .map_err(|_| "Missing session".to_string())?,
+                .map_err(|_| tr!(locale, "perm-err-missing-session"))?,
         )
         .await
         .map_err(|error| error.message().to_string())?;

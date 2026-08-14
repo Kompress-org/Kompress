@@ -1,4 +1,6 @@
-pub(crate) fn parse_csv(input: &str) -> Result<Vec<Vec<String>>, String> {
+use crate::{i18n::Locale, tr};
+
+pub(crate) fn parse_csv(locale: Locale, input: &str) -> Result<Vec<Vec<String>>, String> {
     let mut rows = Vec::new();
     let mut row = Vec::new();
     let mut field = String::new();
@@ -27,7 +29,7 @@ pub(crate) fn parse_csv(input: &str) -> Result<Vec<Vec<String>>, String> {
         }
     }
     if quoted {
-        return Err("CSV contains an unterminated quoted value.".to_string());
+        return Err(tr!(locale, "import-err-unterminated-quote"));
     }
     if field.ends_with('\r') {
         field.pop();
@@ -39,7 +41,7 @@ pub(crate) fn parse_csv(input: &str) -> Result<Vec<Vec<String>>, String> {
         }
     }
     if rows.is_empty() {
-        Err("CSV is empty.".to_string())
+        Err(tr!(locale, "import-err-empty"))
     } else {
         Ok(rows)
     }

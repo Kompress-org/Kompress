@@ -9,6 +9,7 @@ use tonic::Request;
 use crate::{
     AppState,
     auth::{ChangePasswordRequest, LoginRequest},
+    {i18n::Locale, tr},
     services::{authenticated_request, reject_cross_site},
     ui::Nav,
 };
@@ -46,10 +47,15 @@ pub(crate) async fn change_password(
     };
     let mut auth = state.auth;
     match auth.change_password(request).await {
-        Ok(_) => Html(ui::render_password_success()).into_response(),
+        Ok(_) => {
+            Html(ui::render_password_success(Locale::from_headers(&headers))).into_response()
+        }
         Err(status) => (
             StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_password_error(status.message())),
+            Html(ui::render_password_error(
+                Locale::from_headers(&headers),
+                status.message(),
+            )),
         )
             .into_response(),
     }
@@ -57,10 +63,19 @@ pub(crate) async fn change_password(
 
 pub(crate) async fn login(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Form(input): Form<LoginInput>,
 ) -> Response {
     if input.identifier.trim().is_empty() {
-        return error(StatusCode::BAD_REQUEST, "Username or email is required");
+        let message = tr!(
+            Locale::from_headers(&headers),
+            "login-error-identifier-required"
+        );
+        return error(
+            Locale::from_headers(&headers),
+            StatusCode::BAD_REQUEST,
+            &message,
+        );
     }
 
     let mut client = state.auth;
@@ -72,7 +87,13 @@ pub(crate) async fn login(
         .await
     {
         Ok(response) => response.into_inner(),
-        Err(status) => return error(StatusCode::UNAUTHORIZED, status.message()),
+        Err(status) => {
+            return error(
+                Locale::from_headers(&headers),
+                StatusCode::UNAUTHORIZED,
+                status.message(),
+            )
+        }
     };
 
     let cookie = format!(
@@ -83,8 +104,9 @@ pub(crate) async fn login(
     );
     let Ok(cookie) = HeaderValue::try_from(cookie) else {
         return error(
+            Locale::from_headers(&headers),
             StatusCode::BAD_GATEWAY,
-            "The server returned an invalid access token",
+            &tr!(Locale::from_headers(&headers), "login-error-invalid-token"),
         );
     };
 
@@ -106,6 +128,6 @@ pub(crate) async fn login(
     response
 }
 
-fn error(status: StatusCode, message: &str) -> Response {
-    (status, Html(ui::render_error(message))).into_response()
+fn error(locale: Locale, status: StatusCode, message: &str) -> Response {
+    (status, Html(ui::render_error(locale, message))).into_response()
 }

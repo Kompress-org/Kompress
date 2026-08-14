@@ -1,5 +1,6 @@
 use askama::Template;
 
+use crate::{i18n::Locale, tr};
 use crate::ui::{Alert, Nav, render};
 
 use super::state::ImportPageState;
@@ -20,13 +21,30 @@ pub(crate) fn render_page(page: &ImportPageState) -> String {
 }
 
 /// POST /admin/import — the #submission-status swaps.
-pub(crate) fn render_error(message: &str) -> String {
-    render(&Alert::error("Could not import CSV", message))
+pub(crate) fn render_error(locale: Locale, message: &str) -> String {
+    render(&Alert::error(
+        locale,
+        &tr!(locale, "import-error-title"),
+        message,
+    ))
 }
 
-pub(crate) fn render_success(inserted: usize, source_rows: usize, table_count: usize) -> String {
-    let message = format!(
-        "Inserted {inserted} record(s) from {source_rows} CSV row(s) across {table_count} table(s)."
+pub(crate) fn render_success(
+    locale: Locale,
+    inserted: usize,
+    source_rows: usize,
+    table_count: usize,
+) -> String {
+    let message = tr!(
+        locale,
+        "import-success-message",
+        "inserted" => inserted as i64,
+        "source_rows" => source_rows as i64,
+        "table_count" => table_count as i64,
     );
-    render(&Alert::success("Import complete", &message))
+    render(&Alert::success(
+        locale,
+        &tr!(locale, "import-success-title"),
+        &message,
+    ))
 }

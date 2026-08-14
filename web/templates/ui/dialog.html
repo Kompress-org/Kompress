@@ -19,7 +19,7 @@
     {% import "ui/dialog.html" as dialog %}
     {% call dialog::error("Could not add the column", message) %}{% endcall %}
 #}
-{% macro error(title, message) %}
+{% macro error(locale, title, message) %}
 <div x-data="{ dangerModalIsOpen: true }">
     <div x-cloak x-show="dangerModalIsOpen" x-transition.opacity.duration.200ms x-trap.inert.noscroll="dangerModalIsOpen" x-on:keydown.esc.window="dangerModalIsOpen = false" x-on:click.self="dangerModalIsOpen = false" class="fixed inset-0 z-30 flex items-end justify-center bg-black/20 p-4 pb-8 backdrop-blur-md sm:items-center lg:p-8" role="dialog" aria-modal="true" aria-labelledby="dangerModalTitle">
         <!-- Modal Dialog -->
@@ -44,7 +44,7 @@
             </div>
             <!-- Dialog Footer -->
             <div class="flex items-center justify-center border-outline p-4 dark:border-outline-dark">
-                <button x-on:click="dangerModalIsOpen = false" type="button" class="w-full whitespace-nowrap rounded-radius border border-danger bg-danger px-4 py-2 text-center text-sm font-semibold tracking-wide text-on-danger transition hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger active:opacity-100 active:outline-offset-0">Back to the form</button>
+                <button x-on:click="dangerModalIsOpen = false" type="button" class="w-full whitespace-nowrap rounded-radius border border-danger bg-danger px-4 py-2 text-center text-sm font-semibold tracking-wide text-on-danger transition hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger active:opacity-100 active:outline-offset-0">{{ locale.lookup("ui-back-to-form") }}</button>
             </div>
         </div>
     </div>

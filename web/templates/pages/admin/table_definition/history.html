@@ -7,21 +7,23 @@
 #}
 {% extends "ui/base.html" %}
 
-{% block title %}Rename history{% endblock %}
+{% block title %}{{ nav.tr("td-history-title") }}{% endblock %}
 
 {% block content %}
 <main>
   {% include "pages/admin/table_definition/context.html" %}
 
   <section class="panel">
-    <h2>Column rename history</h2>
+    <h2>{{ nav.tr("td-history-heading") }}</h2>
     {% if page.history.is_empty() %}
-      <p class="hint">
-        No column in {% if page.selection.has_table() %}<code>{{ page.selection.table }}</code>{% else %}this profile{% endif %} has been renamed.
-      </p>
+      {% if page.selection.has_table() %}
+        <p class="hint">{{ nav.tr_args("td-history-empty", [("scope", page.selection.table.clone())]) }}</p>
+      {% else %}
+        <p class="hint">{{ nav.tr("td-history-empty-this-profile") }}</p>
+      {% endif %}
     {% else %}
       <table class="builder-table">
-        <thead><tr><th>Table</th><th>Was</th><th>Is</th><th>When</th></tr></thead>
+        <thead><tr><th>{{ nav.tr("td-col-table") }}</th><th>{{ nav.tr("td-col-was") }}</th><th>{{ nav.tr("td-col-is") }}</th><th>{{ nav.tr("td-col-when") }}</th></tr></thead>
         <tbody>
           {% for entry in page.history %}
             <tr>

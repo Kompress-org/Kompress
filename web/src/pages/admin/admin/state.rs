@@ -41,6 +41,16 @@ impl AdminPageState {
     pub(crate) fn system_columns(&self) -> Vec<&ColumnView> {
         self.columns.iter().filter(|column| column.system).collect()
     }
+
+    /// The "{n} user · {n} system" count line above the column list.
+    pub(crate) fn column_counts_label(&self, locale: &crate::i18n::Locale) -> String {
+        crate::tr!(
+            *locale,
+            "admin-column-counts",
+            "user" => self.user_columns().len() as i64,
+            "system" => self.system_columns().len() as i64,
+        )
+    }
 }
 
 /// One entry in the Profiles pane: a real profile, or the global scope the
@@ -53,6 +63,13 @@ pub(crate) struct ProfileView {
     pub scope: String,
     pub table_count: usize,
     pub global: bool,
+}
+
+impl ProfileView {
+    /// "3 tables" in the request's language, with the correct plural form.
+    pub(crate) fn table_count_label(&self, locale: &crate::i18n::Locale) -> String {
+        crate::tr!(*locale, "admin-table-count", "count" => self.table_count as i64)
+    }
 }
 
 #[derive(Debug)]
@@ -85,17 +102,24 @@ pub(crate) struct ColumnView {
 
 impl ColumnView {
     /// The badge list rendered under each column name.
-    pub(crate) fn flags(&self) -> Vec<&'static str> {
+    pub(crate) fn flags(&self, locale: &crate::i18n::Locale) -> Vec<String> {
         let mut flags = Vec::new();
         if self.system {
-            flags.push("system");
+            flags.push(crate::tr!(*locale, "column-flag-system"));
         }
         if self.primary_key {
-            flags.push("primary key");
+            flags.push(crate::tr!(*locale, "column-flag-primary-key"));
         }
-        flags.push(if self.nullable { "nullable" } else { "required" });
+        flags.push(if self.nullable {
+            crate::tr!(*locale, "column-flag-nullable")
+        } else {
+            crate::tr!(*locale, "column-flag-required")
+        });
         if self.quantity_ledger {
-            flags.push("quantity ledger");
+            flags.push(crate::tr!(
+                *locale,
+                "column-flag-quantity-ledger"
+            ));
         }
         flags
     }

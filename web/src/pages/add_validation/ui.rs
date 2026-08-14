@@ -1,5 +1,6 @@
 use askama::Template;
 
+use crate::{i18n::Locale, tr};
 use crate::ui::{Alert, Nav, render};
 
 use super::state::{ValidationPageState, ValidationSetForm};
@@ -43,10 +44,18 @@ pub(crate) fn render_set_page(nav: Nav, form: &ValidationSetForm, error: Option<
 }
 
 /// The #submission-status swaps for all three validation POST endpoints.
-pub(crate) fn render_error(message: &str) -> String {
-    render(&Alert::error("Could not save validation", message))
+pub(crate) fn render_error(locale: Locale, message: &str) -> String {
+    render(&Alert::error(
+        locale,
+        &tr!(locale, "validation-error-title"),
+        message,
+    ))
 }
 
-pub(crate) fn render_success(message: &str) -> String {
-    render(&Alert::success("Validation saved", message))
+pub(crate) fn render_success(locale: Locale, message: &str) -> String {
+    render(&Alert::success(
+        locale,
+        &tr!(locale, "validation-success-title"),
+        message,
+    ))
 }

@@ -16,6 +16,6 @@
 {%- if success -%}
 {% call toast::success(title, message) %}{% endcall %}
 {%- else -%}
-{% call alert::error(title, message) %}{% endcall %}
-{% call dialog::error(title, message) %}{% endcall %}
+{% call alert::error(locale, title, message) %}{% endcall %}
+{% call dialog::error(locale, title, message) %}{% endcall %}
 {%- endif -%}

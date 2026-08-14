@@ -1,5 +1,6 @@
 use askama::Template;
 
+use crate::{i18n::Locale, tr};
 use crate::ui::{Alert, Nav, render};
 
 /// GET /login
@@ -14,8 +15,12 @@ pub(crate) fn render_page(nav: Nav) -> String {
 }
 
 /// POST /login — the #login-status swap when the credentials are rejected.
-pub(crate) fn render_error(message: &str) -> String {
-    render(&Alert::error("Could not sign in", message))
+pub(crate) fn render_error(locale: Locale, message: &str) -> String {
+    render(&Alert::error(
+        locale,
+        &tr!(locale, "login-error-title"),
+        message,
+    ))
 }
 
 #[derive(Template)]
@@ -28,10 +33,18 @@ pub(crate) fn render_password_page(nav: Nav) -> String {
     render(&PasswordPage { nav })
 }
 
-pub(crate) fn render_password_error(message: &str) -> String {
-    render(&Alert::error("Could not change password", message))
+pub(crate) fn render_password_error(locale: Locale, message: &str) -> String {
+    render(&Alert::error(
+        locale,
+        &tr!(locale, "password-error-title"),
+        message,
+    ))
 }
 
-pub(crate) fn render_password_success() -> String {
-    render(&Alert::success("Password changed", "Your new password is active."))
+pub(crate) fn render_password_success(locale: Locale) -> String {
+    render(&Alert::success(
+        locale,
+        &tr!(locale, "password-success-title"),
+        &tr!(locale, "password-changed-message"),
+    ))
 }

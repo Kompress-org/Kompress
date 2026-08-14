@@ -6,6 +6,7 @@ use axum::{
 };
 
 use crate::services::reject_cross_site;
+use crate::{i18n::Locale, tr};
 
 use super::{state::LoadError, ui};
 
@@ -23,7 +24,10 @@ where
         Ok(()) => success_redirect(destination),
         Err(message) => (
             StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_mutation_error(&message)),
+            Html(ui::render_mutation_error(
+                Locale::from_headers(headers),
+                &message,
+            )),
         )
             .into_response(),
     }
@@ -45,21 +49,33 @@ fn success_redirect(destination: &str) -> Response {
     response
 }
 
-pub(crate) fn load_error(error: LoadError) -> Response {
+pub(crate) fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
     match error {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
         LoadError::Forbidden => (
             StatusCode::FORBIDDEN,
             Html(ui::render_error(
-                "This account manages neither roles nor users.",
+                Locale::from_headers(headers),
+                &tr!(
+                    Locale::from_headers(headers),
+                    "perm-forbidden"
+                ),
             )),
         )
             .into_response(),
         LoadError::InvalidSelection(message) => {
-            (StatusCode::BAD_REQUEST, Html(ui::render_error(&message))).into_response()
+            (
+                StatusCode::BAD_REQUEST,
+                Html(ui::render_error(Locale::from_headers(headers), &message)),
+            )
+                .into_response()
         }
         LoadError::Backend(message) => {
-            (StatusCode::BAD_GATEWAY, Html(ui::render_error(&message))).into_response()
+            (
+                StatusCode::BAD_GATEWAY,
+                Html(ui::render_error(Locale::from_headers(headers), &message)),
+            )
+                .into_response()
         }
     }
 }

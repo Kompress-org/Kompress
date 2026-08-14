@@ -2,6 +2,7 @@ use askama::Template;
 
 use crate::{
     auth::AuthResponse,
+    {i18n::Locale, tr},
     ui::{Alert, Nav, render},
 };
 
@@ -27,26 +28,33 @@ pub(crate) fn render_page(nav: Nav) -> String {
 /// POST /register — the #register-status swap when the account was created.
 /// The lines are the client's success dialog, field for field.
 pub(crate) fn render_success(
+    locale: Locale,
     registered: &AuthResponse,
     timezone: &str,
     phone_country: &str,
 ) -> String {
-    let message = format!(
-        "User ID: {}\nUsername: {}\nEmail: {}\nRole: {}\nTimezone: {}\nPhone country: {}",
-        registered.id,
-        registered.username,
-        registered.email,
-        registered.role,
-        timezone,
-        phone_country,
+    let message = tr!(
+        locale,
+        "register-success-message",
+        "id" => registered.id.to_string(),
+        "username" => registered.username.clone(),
+        "email" => registered.email.clone(),
+        "role" => registered.role.clone(),
+        "timezone" => timezone.to_string(),
+        "phone_country" => phone_country.to_string(),
     );
     render(&Alert::success(
-        "Registration successful. You can sign in now.",
+        locale,
+        &tr!(locale, "register-success-title"),
         &message,
     ))
 }
 
 /// POST /register — the #register-status swap when the backend refused.
-pub(crate) fn render_error(message: &str) -> String {
-    render(&Alert::error("Could not register", message))
+pub(crate) fn render_error(locale: Locale, message: &str) -> String {
+    render(&Alert::error(
+        locale,
+        &tr!(locale, "register-error-title"),
+        message,
+    ))
 }

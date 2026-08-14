@@ -4,6 +4,7 @@ use crate::definitions::table_validation::{
     UpsertValidationRuleRequest, UpsertValidationSetRequest, ValidationRuleDefinition,
     ValidationSetDefinition, ValidationSetRuleItem, validation_set_rule_item,
 };
+use crate::{i18n::Locale, tr};
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub(crate) struct ValidationForm {
@@ -71,11 +72,11 @@ pub(crate) struct ValidationSetForm {
 }
 
 impl ValidationSetForm {
-    pub(crate) fn request(&self) -> Result<UpsertValidationSetRequest, String> {
-        let name = required(&self.name, "set name")?;
+    pub(crate) fn request(&self, locale: Locale) -> Result<UpsertValidationSetRequest, String> {
+        let name = required(locale, &self.name, "label-set-name")?;
         let rules = comma_separated(&self.global_rules);
         if rules.is_empty() {
-            return Err("Enter at least one reusable rule name.".to_string());
+            return Err(tr!(locale, "validation-err-at-least-one-rule"));
         }
         let rule_items = rules.into_iter().enumerate().map(|(position, rule_name)| ValidationSetRuleItem {
             position: position as i32,
@@ -96,47 +97,56 @@ impl ValidationSetForm {
 }
 
 impl ValidationForm {
-    pub(crate) fn field_request(&self) -> Result<UpdateFieldValidationRequest, String> {
-        let profile_name = required(&self.profile_name, "profile")?;
-        let table_name = required(&self.table_name, "table")?;
-        let data_key = required(&self.data_key, "column")?;
+    pub(crate) fn field_request(
+        &self,
+        locale: Locale,
+    ) -> Result<UpdateFieldValidationRequest, String> {
+        let profile_name = required(locale, &self.profile_name, "label-profile")?;
+        let table_name = required(locale, &self.table_name, "label-table")?;
+        let data_key = required(locale, &self.data_key, "label-column")?;
         Ok(UpdateFieldValidationRequest {
             profile_name,
             table_name,
             data_key: data_key.clone(),
-            validation: Some(self.validation(data_key)?),
+            validation: Some(self.validation(locale, data_key)?),
         })
     }
 
-    pub(crate) fn rule_request(&self) -> Result<UpsertValidationRuleRequest, String> {
-        let name = required(&self.rule_name, "rule name")?;
+    pub(crate) fn rule_request(
+        &self,
+        locale: Locale,
+    ) -> Result<UpsertValidationRuleRequest, String> {
+        let name = required(locale, &self.rule_name, "label-rule-name")?;
         Ok(UpsertValidationRuleRequest {
             profile_name: String::new(),
             rule: Some(ValidationRuleDefinition {
                 id: None,
                 name,
                 description: nonempty(&self.description),
-                validation: Some(self.validation(String::new())?),
+                validation: Some(self.validation(locale, String::new())?),
             }),
         })
     }
 
-    pub(crate) fn apply_set_request(&self) -> Result<ApplyValidationSetRequest, String> {
+    pub(crate) fn apply_set_request(
+        &self,
+        locale: Locale,
+    ) -> Result<ApplyValidationSetRequest, String> {
         Ok(ApplyValidationSetRequest {
-            profile_name: required(&self.profile_name, "profile")?,
-            table_name: required(&self.table_name, "table")?,
-            data_key: required(&self.data_key, "column")?,
-            set_name: required(&self.validation_set_name, "validation set name")?,
+            profile_name: required(locale, &self.profile_name, "label-profile")?,
+            table_name: required(locale, &self.table_name, "label-table")?,
+            data_key: required(locale, &self.data_key, "label-column")?,
+            set_name: required(locale, &self.validation_set_name, "label-validation-set-name")?,
         })
     }
 
-    fn validation(&self, data_key: String) -> Result<FieldValidation, String> {
-        let minimum = parse_u32(&self.minimum, "Minimum")?.unwrap_or(0);
-        let maximum = parse_u32(&self.maximum, "Maximum")?.unwrap_or(0);
+    fn validation(&self, locale: Locale, data_key: String) -> Result<FieldValidation, String> {
+        let minimum = parse_u32(locale, &self.minimum, "label-minimum")?.unwrap_or(0);
+        let maximum = parse_u32(locale, &self.maximum, "label-maximum")?.unwrap_or(0);
         if maximum > 0 && minimum > maximum {
-            return Err("Minimum cannot be greater than maximum.".to_string());
+            return Err(tr!(locale, "validation-err-min-max"));
         }
-        let warn_at = parse_u32(&self.warn_at, "Warning threshold")?;
+        let warn_at = parse_u32(locale, &self.warn_at, "label-warning-threshold")?;
         let count_mode = match self.count_mode.as_str() {
             "bytes" => 2,
             "display-width" => 3,
@@ -165,7 +175,7 @@ impl ValidationForm {
             template_char: nonempty(&self.mask_template_char),
             storage_mode: None,
         });
-        let pattern = parse_pattern_rules(&self.pattern_rules, &self.pattern_description)?;
+        let pattern = parse_pattern_rules(locale, &self.pattern_rules, &self.pattern_description)?;
         Ok(FieldValidation {
             data_key,
             limits,
@@ -179,21 +189,31 @@ impl ValidationForm {
     }
 }
 
-fn required(value: &str, label: &str) -> Result<String, String> {
+fn required(locale: Locale, value: &str, label_key: &str) -> Result<String, String> {
     let value = value.trim();
     if value.is_empty() {
-        Err(format!("Enter a {label}."))
+        Err(tr!(
+            locale,
+            "validation-err-enter",
+            "label" => tr!(locale, label_key),
+        ))
     } else {
         Ok(value.to_string())
     }
 }
 
-fn parse_u32(value: &str, label: &str) -> Result<Option<u32>, String> {
+fn parse_u32(locale: Locale, value: &str, label_key: &str) -> Result<Option<u32>, String> {
     let value = value.trim();
     if value.is_empty() {
         Ok(None)
     } else {
-        value.parse().map(Some).map_err(|_| format!("{label} must be a non-negative integer."))
+        value.parse().map(Some).map_err(|_| {
+            tr!(
+                locale,
+                "validation-err-non-negative",
+                "label" => tr!(locale, label_key),
+            )
+        })
     }
 }
 
@@ -206,44 +226,71 @@ fn nonempty(value: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_string())
 }
 
-fn parse_pattern_rules(value: &str, description: &str) -> Result<Option<PatternRules>, String> {
+fn parse_pattern_rules(
+    locale: Locale,
+    value: &str,
+    description: &str,
+) -> Result<Option<PatternRules>, String> {
     let mut rules = Vec::new();
     for (index, line) in value.lines().enumerate() {
         let line = line.trim();
         if line.is_empty() { continue; }
         let Some((position, constraint)) = line.split_once('|') else {
-            return Err(format!("Pattern line {} must use `position | constraint`.", index + 1));
+            return Err(tr!(
+                locale,
+                "validation-err-pattern-line",
+                "line" => (index + 1) as i64,
+            ));
         };
         rules.push(PatternRule {
-            position: Some(parse_position(position.trim())?),
-            constraint: Some(parse_constraint(constraint.trim())?),
+            position: Some(parse_position(locale, position.trim())?),
+            constraint: Some(parse_constraint(locale, constraint.trim())?),
         });
     }
     Ok((!rules.is_empty()).then_some(PatternRules { rules, description: nonempty(description) }))
 }
 
-fn parse_position(value: &str) -> Result<PatternPosition, String> {
+fn parse_position(locale: Locale, value: &str) -> Result<PatternPosition, String> {
     if let Some(start) = value.strip_suffix('+') {
-        return Ok(PatternPosition { kind: 3, start: parse_position_number(start)?, ..Default::default() });
+        return Ok(PatternPosition {
+            kind: 3,
+            start: parse_position_number(locale, start)?,
+            ..Default::default()
+        });
     }
     if value.contains(',') {
-        let positions = value.split(',').map(parse_position_number).collect::<Result<Vec<_>, _>>()?;
+        let positions = value
+            .split(',')
+            .map(|position| parse_position_number(locale, position))
+            .collect::<Result<Vec<_>, _>>()?;
         return Ok(PatternPosition { kind: 4, positions, ..Default::default() });
     }
     if let Some((start, end)) = value.split_once('-') {
-        let start = parse_position_number(start)?;
-        let end = parse_position_number(end)?;
-        if start > end { return Err("Pattern range start cannot exceed its end.".to_string()); }
+        let start = parse_position_number(locale, start)?;
+        let end = parse_position_number(locale, end)?;
+        if start > end {
+            return Err(tr!(locale, "validation-err-range-start"));
+        }
         return Ok(PatternPosition { kind: 2, start, end, ..Default::default() });
     }
-    Ok(PatternPosition { kind: 1, single: parse_position_number(value)?, ..Default::default() })
+    Ok(PatternPosition {
+        kind: 1,
+        single: parse_position_number(locale, value)?,
+        ..Default::default()
+    })
 }
 
-fn parse_position_number(value: &str) -> Result<u32, String> {
-    value.trim().parse().map_err(|_| format!("Invalid pattern position '{}'.", value.trim()))
+fn parse_position_number(locale: Locale, value: &str) -> Result<u32, String> {
+    value.trim().parse().map_err(|_| {
+        tr!(
+            locale,
+            "validation-err-bad-position",
+            "value" => value.trim().to_string(),
+        )
+    })
 }
 
-fn parse_constraint(value: &str) -> Result<CharacterConstraint, String> {
+fn parse_constraint(locale: Locale, value: &str) -> Result<CharacterConstraint, String> {
     let normalized = value.to_ascii_lowercase();
     match normalized.as_str() {
         "alphabetic" => Ok(CharacterConstraint { kind: 1, ..Default::default() }),
@@ -256,7 +303,11 @@ fn parse_constraint(value: &str) -> Result<CharacterConstraint, String> {
             ..Default::default()
         }),
         _ if normalized.starts_with("regex=") => Ok(CharacterConstraint { kind: 6, regex: Some(value[6..].to_string()), ..Default::default() }),
-        _ => Err(format!("Unknown character constraint '{value}'.")),
+        _ => Err(tr!(
+            locale,
+            "validation-err-bad-constraint",
+            "value" => value.to_string(),
+        )),
     }
 }
 
@@ -266,7 +317,13 @@ mod pattern_tests {
 
     #[test]
     fn parses_position_and_constraint_rules() {
-        let rules = parse_pattern_rules("0-3 | alphabetic\n4,5 | one-of=-,+\n6+ | regex=[0-9]", "code").unwrap().unwrap();
+        let rules = parse_pattern_rules(
+            Locale::default(),
+            "0-3 | alphabetic\n4,5 | one-of=-,+\n6+ | regex=[0-9]",
+            "code",
+        )
+        .unwrap()
+        .unwrap();
         assert_eq!(rules.rules.len(), 3);
         assert_eq!(rules.rules[0].position.as_ref().unwrap().kind, 2);
         assert_eq!(rules.rules[1].constraint.as_ref().unwrap().kind, 5);

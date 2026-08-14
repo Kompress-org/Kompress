@@ -13,6 +13,7 @@ use axum_extra::extract::Form;
 
 use crate::{
     AppState,
+    {i18n::Locale, tr},
     services::{authenticated_request, reject_cross_site},
 };
 
@@ -45,7 +46,7 @@ pub(crate) async fn new_table_page(
 
     match load_page(state, &headers, draft, None, None).await {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(error) => load_error_response(error),
+        Err(error) => load_error_response(&headers, error),
     }
 }
 
@@ -61,7 +62,7 @@ pub(crate) async fn update_builder(
 
     let mut page = match load_page(state, &headers, form.to_draft(), None, None).await {
         Ok(page) => page,
-        Err(error) => return load_error_response(error),
+        Err(error) => return load_error_response(&headers, error),
     };
 
     apply_action(&mut page, &form);
@@ -80,12 +81,12 @@ pub(crate) async fn create_table(
 
     let mut page = match load_page(state.clone(), &headers, form.to_draft(), None, None).await {
         Ok(page) => page,
-        Err(error) => return load_error_response(error),
+        Err(error) => return load_error_response(&headers, error),
     };
 
     // The draft is validated here with exactly the checks the client runs
     // before it will save; the server re-validates authoritatively.
-    let request = match page.draft.clone().into_request() {
+    let request = match page.draft.clone().into_request(Locale::from_headers(&headers)) {
         Ok(request) => request,
         Err(message) => {
             page.error = Some(message);
@@ -127,7 +128,10 @@ pub(crate) async fn create_table(
         }
         Ok(response) => {
             page.error = Some(if response.get_ref().sql.is_empty() {
-                "The backend did not create the table.".to_string()
+                tr!(
+                    Locale::from_headers(&headers),
+                    "builder-err-backend-no-create"
+                )
             } else {
                 response.get_ref().sql.clone()
             });
@@ -146,30 +150,35 @@ pub(crate) async fn create_table(
 /// changes which fields apply, which is the client's field-visibility rule.
 fn apply_action(page: &mut AddTablePageState, form: &BuilderForm) {
     let index = form.index.unwrap_or(0);
+    let locale = page.nav.locale;
     match form.action.as_str() {
-        "add-column" => match page.draft.columns.add_from_inputs() {
+        "add-column" => match page.draft.columns.add_from_inputs(locale) {
             Ok(status) => page.status = Some(status),
             Err(message) => page.error = Some(message),
         },
-        "remove-column" => match page.draft.remove_column(index) {
+        "remove-column" => match page.draft.remove_column(locale, index) {
             Ok(status) => page.status = Some(status),
             Err(message) => page.error = Some(message),
         },
         // The order columns are declared in is the order the table gets them
         // in, so moving one is a change to the draft like any other.
-        "move-column-up" => page.status = page.draft.move_column(index, -1),
-        "move-column-down" => page.status = page.draft.move_column(index, 1),
+        "move-column-up" => page.status = page.draft.move_column(locale, index, -1),
+        "move-column-down" => page.status = page.draft.move_column(locale, index, 1),
         // The alias fields carry no `change` trigger of their own — a text
         // input fires `change` on blur, which would swap the builder out from
         // under the click that is still in flight. This button is what applies
         // what was typed, so the column list and the preview say what the
         // table will really be called.
-        "apply-generated-names" => match page.draft.validate_generated_aliases() {
+        "apply-generated-names" => match page.draft.validate_generated_aliases(locale) {
             Ok(()) => {
                 page.status = Some(match page.draft.aliased_generated_columns().len() {
-                    0 => "The generated columns keep their own names.".to_string(),
-                    1 => "1 generated column renamed.".to_string(),
-                    count => format!("{count} generated columns renamed."),
+                    0 => tr!(locale, "builder-status-generated-keep"),
+                    1 => tr!(locale, "builder-status-generated-one"),
+                    count => tr!(
+                        locale,
+                        "builder-status-generated-many",
+                        "count" => count as i64,
+                    ),
                 })
             }
             Err(message) => page.error = Some(message),
@@ -182,7 +191,7 @@ fn apply_action(page: &mut AddTablePageState, form: &BuilderForm) {
         // one that does: the picker stops offering the columns that post to a
         // profile's books, and one added before the switch is still there.
         "refresh" => {
-            if let Err(message) = page.draft.columns.validate() {
+            if let Err(message) = page.draft.columns.validate(locale) {
                 page.error = Some(message);
             }
         }
@@ -190,19 +199,26 @@ fn apply_action(page: &mut AddTablePageState, form: &BuilderForm) {
     }
 }
 
-fn load_error_response(error: LoadError) -> Response {
+fn load_error_response(headers: &HeaderMap, error: LoadError) -> Response {
     match error {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
         LoadError::Forbidden => (
             StatusCode::FORBIDDEN,
             Html(ui::render_submission_error(
-                "Table-management permission is required.",
+                Locale::from_headers(headers),
+                &tr!(
+                    Locale::from_headers(headers),
+                    "builder-err-permission"
+                ),
             )),
         )
             .into_response(),
         LoadError::Backend(message) => (
             StatusCode::BAD_GATEWAY,
-            Html(ui::render_submission_error(&message)),
+            Html(ui::render_submission_error(
+                Locale::from_headers(headers),
+                &message,
+            )),
         )
             .into_response(),
     }

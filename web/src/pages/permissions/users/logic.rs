@@ -8,6 +8,7 @@ use axum_extra::extract::Form;
 use crate::{
     AppState,
     auth::{AssignUserRoleRequest, ResetUserPasswordRequest},
+    {i18n::Locale, tr},
     pages::permissions::common::logic::{load_error, mutate},
     services::authenticated_request,
 };
@@ -27,7 +28,7 @@ pub(crate) async fn page(
 ) -> Response {
     match loader::load_page(state, &headers, selection).await {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(error) => load_error(error),
+        Err(error) => load_error(&headers, error),
     }
 }
 
@@ -37,6 +38,7 @@ pub(crate) async fn assign_role(
     Form(form): Form<AssignRoleForm>,
 ) -> Response {
     let request_headers = headers.clone();
+    let locale = Locale::from_headers(&headers);
     mutate(&headers, DESTINATION, async move {
         let mut auth = state.auth;
         auth.assign_user_role(
@@ -47,7 +49,7 @@ pub(crate) async fn assign_role(
                     role: form.role,
                 },
             )
-            .map_err(|_| "Missing session".to_string())?,
+            .map_err(|_| tr!(locale, "perm-err-missing-session"))?,
         )
         .await
         .map_err(|error| error.message().to_string())?;
@@ -62,6 +64,7 @@ pub(crate) async fn reset_password(
     Form(form): Form<ResetPasswordForm>,
 ) -> Response {
     let request_headers = headers.clone();
+    let locale = Locale::from_headers(&headers);
     mutate(&headers, DESTINATION, async move {
         let mut auth = state.auth;
         auth.reset_user_password(
@@ -73,7 +76,7 @@ pub(crate) async fn reset_password(
                     new_password_confirmation: form.new_password_confirmation,
                 },
             )
-            .map_err(|_| "Missing session".to_string())?,
+            .map_err(|_| tr!(locale, "perm-err-missing-session"))?,
         )
         .await
         .map_err(|error| error.message().to_string())?;

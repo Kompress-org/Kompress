@@ -1,3 +1,5 @@
+use crate::{i18n::Locale, tr};
+
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub(crate) struct ImportForm {
     #[serde(default)]
@@ -16,10 +18,10 @@ pub(crate) struct ImportPageState {
 }
 
 impl ImportForm {
-    pub(crate) fn targets(&self) -> Result<(String, Vec<String>), String> {
+    pub(crate) fn targets(&self, locale: Locale) -> Result<(String, Vec<String>), String> {
         let profile = self.profile_name.trim();
         if profile.is_empty() {
-            return Err("Select a profile.".to_string());
+            return Err(tr!(locale, "import-err-select-profile"));
         }
         let tables = self
             .table_names
@@ -29,10 +31,10 @@ impl ImportForm {
             .map(str::to_string)
             .collect::<Vec<_>>();
         if tables.is_empty() {
-            return Err("Enter at least one target table.".to_string());
+            return Err(tr!(locale, "import-err-tables-required"));
         }
         if self.csv_data.trim().is_empty() {
-            return Err("Choose a CSV file or paste CSV data.".to_string());
+            return Err(tr!(locale, "import-err-csv-required"));
         }
         Ok((profile.to_string(), tables))
     }

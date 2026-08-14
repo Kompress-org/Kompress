@@ -1,3 +1,5 @@
+use crate::{i18n::Locale, tr};
+
 /// Why a permissions page could not be shown.
 pub(crate) enum LoadError {
     Unauthenticated,
@@ -44,9 +46,9 @@ pub(crate) fn pair(object: &str, action: &str) -> String {
 }
 
 /// Splits the pairs a form posted, rejecting anything not shaped like one.
-pub(crate) fn parse_pairs(raw: &[String]) -> Result<Vec<(String, String)>, String> {
+pub(crate) fn parse_pairs(locale: Locale, raw: &[String]) -> Result<Vec<(String, String)>, String> {
     if raw.is_empty() {
-        return Err("Nothing to change: the form carried no permissions.".to_string());
+        return Err(tr!(locale, "perm-err-nothing-to-change"));
     }
     raw.iter()
         .map(|value| {
@@ -54,7 +56,13 @@ pub(crate) fn parse_pairs(raw: &[String]) -> Result<Vec<(String, String)>, Strin
                 .split_once('|')
                 .filter(|(object, action)| !object.is_empty() && !action.is_empty())
                 .map(|(object, action)| (object.to_string(), action.to_string()))
-                .ok_or_else(|| format!("'{value}' is not an object|action pair."))
+                .ok_or_else(|| {
+                    tr!(
+                        locale,
+                        "perm-err-bad-pair",
+                        "value" => value.clone(),
+                    )
+                })
         })
         .collect()
 }
@@ -81,16 +89,16 @@ mod tests {
     fn pairs_survive_a_round_trip_and_malformed_ones_are_refused() {
         let encoded = vec![pair("data:acme/*", "read"), pair("journal:*", "insert")];
         assert_eq!(
-            parse_pairs(&encoded).unwrap(),
+            parse_pairs(Locale::default(), &encoded).unwrap(),
             vec![
                 ("data:acme/*".to_string(), "read".to_string()),
                 ("journal:*".to_string(), "insert".to_string()),
             ]
         );
 
-        assert!(parse_pairs(&[]).is_err());
-        assert!(parse_pairs(&["data:acme/*".to_string()]).is_err());
-        assert!(parse_pairs(&["|read".to_string()]).is_err());
+        assert!(parse_pairs(Locale::default(), &[]).is_err());
+        assert!(parse_pairs(Locale::default(), &["data:acme/*".to_string()]).is_err());
+        assert!(parse_pairs(Locale::default(), &["|read".to_string()]).is_err());
     }
 
     #[test]

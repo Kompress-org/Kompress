@@ -11,6 +11,7 @@ use crate::{
         table_structure::GetTableStructureRequest,
         tables_data::{GetTableDataByPositionRequest, GetTableDataCountRequest},
     },
+    {i18n::Locale, tr},
     services::authenticated_request,
 };
 
@@ -34,7 +35,7 @@ struct ExportTable {
 pub(crate) async fn export_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
     match load_page(state, &headers).await {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(error) => load_error(error),
+        Err(error) => load_error(&headers, error),
     }
 }
 
@@ -45,20 +46,46 @@ pub(crate) async fn export_csv(
 ) -> Response {
     let catalog = match load_page(state.clone(), &headers).await {
         Ok(page) => page.catalog,
-        Err(error) => return load_error(error),
+        Err(error) => return load_error(&headers, error),
     };
     if cross_site(&headers) {
         return (StatusCode::FORBIDDEN, "Cross-site form submission rejected").into_response();
     }
-    let (profile_name, table_names) = match form.targets() {
+    let (profile_name, table_names) = match form.targets(Locale::from_headers(&headers)) {
         Ok(targets) => targets,
-        Err(message) => return (StatusCode::BAD_REQUEST, Html(ui::render_error(&message))).into_response(),
+        Err(message) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Html(ui::render_error(
+                    Locale::from_headers(&headers),
+                    &message,
+                )),
+            )
+                .into_response()
+        }
     };
     let Some(profile) = catalog.profiles.iter().find(|profile| profile.name == profile_name) else {
-        return (StatusCode::BAD_REQUEST, Html(ui::render_error("Unknown profile."))).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            Html(ui::render_error(
+                Locale::from_headers(&headers),
+                &tr!(Locale::from_headers(&headers), "export-err-unknown-profile"),
+            )),
+        )
+            .into_response();
     };
     if table_names.iter().any(|name| !profile.tables.contains(name)) {
-        return (StatusCode::BAD_REQUEST, Html(ui::render_error("One or more tables do not belong to the selected profile."))).into_response();
+        return (
+            StatusCode::BAD_REQUEST,
+            Html(ui::render_error(
+                Locale::from_headers(&headers),
+                &tr!(
+                    Locale::from_headers(&headers),
+                    "export-err-tables-not-in-profile"
+                ),
+            )),
+        )
+            .into_response();
     }
 
     let mut tables = Vec::new();
@@ -76,10 +103,16 @@ pub(crate) async fn export_csv(
             .await
         {
             Ok(response) => response.into_inner().table_structures.remove(table_name),
-            Err(error) => return backend_error(error.message()),
+            Err(error) => return backend_error(&headers, error.message()),
         };
         let Some(structure) = structure else {
-            return backend_error("The backend omitted a requested table structure.");
+            return backend_error(
+                &headers,
+                &tr!(
+                    Locale::from_headers(&headers),
+                    "export-err-missing-structure"
+                ),
+            );
         };
         let count_request = GetTableDataCountRequest {
             profile_name: profile_name.clone(),
@@ -94,10 +127,13 @@ pub(crate) async fn export_csv(
             .await
         {
             Ok(response) => response.into_inner().count,
-            Err(error) => return backend_error(error.message()),
+            Err(error) => return backend_error(&headers, error.message()),
         };
         let Ok(count) = u64::try_from(count) else {
-            return backend_error("The backend returned a negative row count.");
+            return backend_error(
+                &headers,
+                &tr!(Locale::from_headers(&headers), "export-err-negative-count"),
+            );
         };
         tables.push(ExportTable { name: table_name.clone(), columns: exportable_columns(&structure), count });
     }
@@ -111,7 +147,10 @@ pub(crate) async fn export_csv(
     write_record(&mut csv, &headers_row);
     let max_count = tables.iter().map(|table| table.count).max().unwrap_or(0);
     if max_count > i32::MAX as u64 {
-        return backend_error("The export exceeds the supported row-position range.");
+        return backend_error(
+            &headers,
+            &tr!(Locale::from_headers(&headers), "export-err-range"),
+        );
     }
     for position in 1..=max_count {
         let mut row = Vec::new();
@@ -131,7 +170,7 @@ pub(crate) async fn export_csv(
                 Err(_) => return Redirect::to("/login").into_response(),
             }).await {
                 Ok(response) => response.into_inner(),
-                Err(error) => return backend_error(error.message()),
+                Err(error) => return backend_error(&headers, error.message()),
             };
             row.extend(table.columns.iter().map(|column| response.data.get(column).cloned().unwrap_or_default()));
         }
@@ -147,16 +186,30 @@ pub(crate) async fn export_csv(
     response
 }
 
-fn load_error(error: LoadError) -> Response {
+fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
     match error {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
-        LoadError::Forbidden => (StatusCode::FORBIDDEN, Html(ui::render_error("Read permission is required for at least one table."))).into_response(),
-        LoadError::Backend(message) => backend_error(&message),
+        LoadError::Forbidden => (
+            StatusCode::FORBIDDEN,
+            Html(ui::render_error(
+                Locale::from_headers(headers),
+                &tr!(
+                    Locale::from_headers(headers),
+                    "export-err-permission"
+                ),
+            )),
+        )
+            .into_response(),
+        LoadError::Backend(message) => backend_error(headers, &message),
     }
 }
 
-fn backend_error(message: &str) -> Response {
-    (StatusCode::BAD_GATEWAY, Html(ui::render_error(message))).into_response()
+fn backend_error(headers: &HeaderMap, message: &str) -> Response {
+    (
+        StatusCode::BAD_GATEWAY,
+        Html(ui::render_error(Locale::from_headers(headers), message)),
+    )
+        .into_response()
 }
 
 fn cross_site(headers: &HeaderMap) -> bool {

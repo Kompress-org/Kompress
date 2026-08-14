@@ -8,7 +8,7 @@ use axum::{
     response::{Html, IntoResponse, Redirect, Response},
 };
 
-use crate::AppState;
+use crate::{AppState, {i18n::Locale, tr}};
 
 use super::{loader::load_ecb_page, state::LoadError, ui};
 
@@ -16,7 +16,7 @@ use super::{loader::load_ecb_page, state::LoadError, ui};
 pub(crate) async fn page(State(state): State<AppState>, headers: HeaderMap) -> Response {
     match load_ecb_page(state, &headers).await {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(error) => error_response(error),
+        Err(error) => error_response(&headers, error),
     }
 }
 
@@ -31,22 +31,30 @@ pub(crate) async fn status_fragment(
 ) -> Response {
     match load_ecb_page(state, &headers).await {
         Ok(page) => Html(ui::render_status(&page)).into_response(),
-        Err(error) => error_response(error),
+        Err(error) => error_response(&headers, error),
     }
 }
 
-fn error_response(error: LoadError) -> Response {
+fn error_response(headers: &HeaderMap, error: LoadError) -> Response {
     match error {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
         LoadError::Forbidden => (
             StatusCode::FORBIDDEN,
             Html(ui::render_error(
-                "Reading exchange-rate data is required to open this page.",
+                Locale::from_headers(headers),
+                &tr!(
+                    Locale::from_headers(headers),
+                    "ecb-forbidden"
+                ),
             )),
         )
             .into_response(),
         LoadError::Backend(message) => {
-            (StatusCode::BAD_GATEWAY, Html(ui::render_error(&message))).into_response()
+            (
+                StatusCode::BAD_GATEWAY,
+                Html(ui::render_error(Locale::from_headers(headers), &message)),
+            )
+                .into_response()
         }
     }
 }

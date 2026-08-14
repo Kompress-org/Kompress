@@ -10,14 +10,14 @@
 {% import "ui/dialog.html" as feedback_dialog %}
 {% import "ui/toast.html" as feedback_toast %}
 
-{%- if let Some(message) = page.error %}{% call feedback_alert::error("Could not continue", message) %}{% endcall %}{% endif -%}
-{%- if let Some(message) = page.status %}{% call feedback_toast::success("Done", message) %}{% endcall %}{% endif -%}
-{%- if let Some(message) = page.error %}{% call feedback_dialog::error("Could not continue", message) %}{% endcall %}{% endif -%}
+{%- if let Some(message) = page.error %}{% call feedback_alert::error(nav.locale, nav.tr("td-could-not-continue"), message) %}{% endcall %}{% endif -%}
+{%- if let Some(message) = page.status %}{% call feedback_toast::success(nav.tr("td-done"), message) %}{% endcall %}{% endif -%}
+{%- if let Some(message) = page.error %}{% call feedback_dialog::error(nav.locale, nav.tr("td-could-not-continue"), message) %}{% endcall %}{% endif -%}
 
 {% if let Some(sql) = page.sql %}
   {% if !sql.is_empty() %}
     <section class="panel">
-      <h2>SQL the backend ran</h2>
+      <h2>{{ nav.tr("td-sql-ran") }}</h2>
       <pre class="sql-preview">{{ sql }}</pre>
     </section>
   {% endif %}

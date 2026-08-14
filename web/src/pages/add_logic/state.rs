@@ -1,4 +1,5 @@
 use crate::definitions::table_script::PostTableScriptRequest;
+use crate::{i18n::Locale, tr};
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub(crate) struct CreateLogicForm {
@@ -28,20 +29,20 @@ pub(crate) struct TableOption {
 }
 
 impl CreateLogicForm {
-    pub(crate) fn into_request(self) -> Result<PostTableScriptRequest, String> {
+    pub(crate) fn into_request(self, locale: Locale) -> Result<PostTableScriptRequest, String> {
         if self.table_definition_id <= 0 {
-            return Err("Select a target table.".to_string());
+            return Err(tr!(locale, "add-logic-err-select-table"));
         }
         let target_column = self.target_column.trim().to_string();
         if target_column.is_empty() {
-            return Err("Enter the target column.".to_string());
+            return Err(tr!(locale, "add-logic-err-target-column"));
         }
         let script = self.script.trim().to_string();
         if script.is_empty() {
-            return Err("Enter a Steel expression.".to_string());
+            return Err(tr!(locale, "add-logic-err-script"));
         }
         if !script.starts_with('(') {
-            return Err("The Steel expression must start with `(`.".to_string());
+            return Err(tr!(locale, "add-logic-err-script-paren"));
         }
         Ok(PostTableScriptRequest {
             table_definition_id: self.table_definition_id,

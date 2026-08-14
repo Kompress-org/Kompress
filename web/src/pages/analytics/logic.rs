@@ -7,6 +7,7 @@ use axum::{
 
 use crate::{
     AppState,
+    {i18n::Locale, tr},
     ui::{Notice, render},
 };
 
@@ -28,9 +29,18 @@ pub(crate) async fn load_profiles(
     headers: HeaderMap,
 ) -> Html<String> {
     match loader::load_profiles(state, &headers).await {
-        Ok(profiles) => Html(ui::render_profile_options(&profiles)),
-        Err(LoadError::Unauthenticated) => Html(ui::render_profile_options_error("Sign in to list the profiles you may read.")),
-        Err(LoadError::Backend(message)) => Html(ui::render_profile_options_error(&message)),
+        Ok(profiles) => Html(ui::render_profile_options(
+            crate::ui::Nav::new(&headers, ""),
+            &profiles,
+        )),
+        Err(LoadError::Unauthenticated) => Html(ui::render_profile_options_error(
+            crate::ui::Nav::new(&headers, ""),
+            &tr!(Locale::from_headers(&headers), "analytics-sign-in"),
+        )),
+        Err(LoadError::Backend(message)) => Html(ui::render_profile_options_error(
+            crate::ui::Nav::new(&headers, ""),
+            &message,
+        )),
     }
 }
 
@@ -40,11 +50,21 @@ pub(crate) async fn load_catalog(
     Form(input): Form<CatalogInput>,
 ) -> Response {
     if input.profile_name.trim().is_empty() {
-        return notice(Notice::error("Enter a profile name to load its schema"));
+        return notice(Notice::error(
+            Locale::from_headers(&headers),
+            &tr!(
+                Locale::from_headers(&headers),
+                "analytics-err-profile-required"
+            ),
+        ));
     }
     match loader::load_catalog(state, &headers, input.profile_name).await {
-        Ok(catalog) => Html(ui::render_catalog(&catalog)).into_response(),
-        Err(error) => load_error(error, "loading the schema"),
+        Ok(catalog) => Html(ui::render_catalog(
+            crate::ui::Nav::new(&headers, ""),
+            &catalog,
+        ))
+        .into_response(),
+        Err(error) => load_error(&headers, error, "analytics-action-loading-schema"),
     }
 }
 
@@ -54,7 +74,10 @@ pub(crate) async fn run_query(
     Form(input): Form<QueryInput>,
 ) -> Response {
     if input.profile_name.trim().is_empty() || input.sql.trim().is_empty() {
-        return notice(Notice::error("Profile name and SQL are required"));
+        return notice(Notice::error(
+            Locale::from_headers(&headers),
+            &tr!(Locale::from_headers(&headers), "analytics-err-input-required"),
+        ));
     }
     let result = loader::run_query(
         state,
@@ -65,20 +88,26 @@ pub(crate) async fn run_query(
     )
     .await;
     match result {
-        Ok(output) => match ui::render_result(&output, &input.chart_type) {
+        Ok(output) => match ui::render_result(Locale::from_headers(&headers), &output, &input.chart_type) {
             Ok(html) => Html(html).into_response(),
-            Err(message) => notice(Notice::error(&message)),
+            Err(message) => notice(Notice::error(Locale::from_headers(&headers), &message)),
         },
-        Err(error) => load_error(error, "running a query"),
+        Err(error) => load_error(&headers, error, "analytics-action-running-query"),
     }
 }
 
-fn load_error(error: LoadError, action: &str) -> Response {
+fn load_error(headers: &HeaderMap, error: LoadError, action_key: &str) -> Response {
+    let locale = Locale::from_headers(headers);
     match error {
-        LoadError::Unauthenticated => notice(Notice::login_required(&format!(
-            "You are not signed in for {action}."
-        ))),
-        LoadError::Backend(message) => notice(Notice::error(&message)),
+        LoadError::Unauthenticated => notice(Notice::login_required(
+            locale,
+            &tr!(
+                locale,
+                "analytics-not-signed-in",
+                "action" => tr!(locale, action_key),
+            ),
+        )),
+        LoadError::Backend(message) => notice(Notice::error(locale, &message)),
     }
 }
 

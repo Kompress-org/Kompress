@@ -1,6 +1,7 @@
 use askama::Template;
 use serde_json::{Value, json};
 
+use crate::{i18n::Locale, tr};
 use crate::ui::{Nav, render};
 
 use super::state::{CatalogView, ColumnOutput, ProfileOption, QueryOutput};
@@ -16,6 +17,7 @@ struct AnalyticsPage {
 #[derive(Template)]
 #[template(path = "pages/analytics/profile_options.html")]
 struct ProfileOptions<'a> {
+    nav: Nav,
     profiles: &'a [ProfileOption],
     error: Option<&'a str>,
 }
@@ -24,6 +26,7 @@ struct ProfileOptions<'a> {
 #[derive(Template)]
 #[template(path = "pages/analytics/catalog.html")]
 struct CatalogFragment<'a> {
+    nav: Nav,
     tables: &'a [super::state::CatalogTableView],
     llm_context: &'a str,
 }
@@ -35,9 +38,9 @@ struct CatalogFragment<'a> {
 struct QueryResult<'a> {
     columns: &'a [ColumnOutput],
     rows: Vec<Vec<String>>,
-    row_count: u64,
-    elapsed_ms: u64,
-    truncated: bool,
+    /// "3 rows in 12 ms (truncated)" in the request's language, built here
+    /// because the count needs Fluent plural selection.
+    meta: String,
     chart_option: Option<String>,
 }
 
@@ -45,22 +48,25 @@ pub(crate) fn render_page(nav: Nav) -> String {
     render(&AnalyticsPage { nav })
 }
 
-pub(crate) fn render_profile_options(profiles: &[ProfileOption]) -> String {
+pub(crate) fn render_profile_options(nav: Nav, profiles: &[ProfileOption]) -> String {
     render(&ProfileOptions {
+        nav,
         profiles,
         error: None,
     })
 }
 
-pub(crate) fn render_profile_options_error(message: &str) -> String {
+pub(crate) fn render_profile_options_error(nav: Nav, message: &str) -> String {
     render(&ProfileOptions {
+        nav,
         profiles: &[],
         error: Some(message),
     })
 }
 
-pub(crate) fn render_catalog(catalog: &CatalogView) -> String {
+pub(crate) fn render_catalog(nav: Nav, catalog: &CatalogView) -> String {
     render(&CatalogFragment {
+        nav,
         tables: &catalog.tables,
         llm_context: &catalog.llm_context,
     })
@@ -68,10 +74,14 @@ pub(crate) fn render_catalog(catalog: &CatalogView) -> String {
 
 /// `Err` carries a message for the caller to show as a notice — the only
 /// failure is a chart type that the result shape cannot satisfy.
-pub(crate) fn render_result(result: &QueryOutput, chart_type: &str) -> Result<String, String> {
+pub(crate) fn render_result(
+    locale: Locale,
+    result: &QueryOutput,
+    chart_type: &str,
+) -> Result<String, String> {
     let chart_option = match chart_type {
         "table" => None,
-        _ => Some(chart_option(result, chart_type)?.to_string()),
+        _ => Some(chart_option(locale, result, chart_type)?.to_string()),
     };
     Ok(render(&QueryResult {
         columns: &result.columns,
@@ -80,16 +90,28 @@ pub(crate) fn render_result(result: &QueryOutput, chart_type: &str) -> Result<St
             .iter()
             .map(|row| row.iter().map(display_value).collect())
             .collect(),
-        row_count: result.row_count,
-        elapsed_ms: result.elapsed_ms,
-        truncated: result.truncated,
+        meta: if result.truncated {
+            tr!(
+                locale,
+                "analytics-result-meta-truncated",
+                "rows" => result.row_count as i64,
+                "elapsed" => result.elapsed_ms as i64,
+            )
+        } else {
+            tr!(
+                locale,
+                "analytics-result-meta",
+                "rows" => result.row_count as i64,
+                "elapsed" => result.elapsed_ms as i64,
+            )
+        },
         chart_option,
     }))
 }
 
-fn chart_option(result: &QueryOutput, chart_type: &str) -> Result<Value, String> {
+fn chart_option(locale: Locale, result: &QueryOutput, chart_type: &str) -> Result<Value, String> {
     if result.columns.len() < 2 {
-        return Err("Charts require at least two result columns".to_string());
+        return Err(tr!(locale, "analytics-err-chart-columns"));
     }
     let names = result
         .columns
@@ -147,7 +169,7 @@ fn chart_option(result: &QueryOutput, chart_type: &str) -> Result<Value, String>
                 "series": series,
             })
         }
-        _ => return Err("Unknown chart type".to_string()),
+        _ => return Err(tr!(locale, "analytics-err-chart-type")),
     })
 }
 

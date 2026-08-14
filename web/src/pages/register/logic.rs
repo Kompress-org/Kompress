@@ -6,7 +6,7 @@ use axum::{
 };
 use tonic::Request;
 
-use crate::{AppState, auth::RegisterRequest, ui::Nav};
+use crate::{AppState, auth::RegisterRequest, i18n::Locale, ui::Nav};
 
 use super::{state::RegisterInput, ui};
 
@@ -16,6 +16,7 @@ pub(crate) async fn register_page(headers: HeaderMap) -> Html<String> {
 
 pub(crate) async fn register(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Form(input): Form<RegisterInput>,
 ) -> Response {
     // Same shaping as the client's `RegisterFormState::try_register`: trim
@@ -40,7 +41,10 @@ pub(crate) async fn register(
         Err(status) => {
             return (
                 StatusCode::BAD_REQUEST,
-                Html(ui::render_error(status.message())),
+                Html(ui::render_error(
+                    Locale::from_headers(&headers),
+                    status.message(),
+                )),
             )
                 .into_response();
         }
@@ -48,5 +52,11 @@ pub(crate) async fn register(
 
     // The client reports the registered account back to the user and stays on
     // the form — registering does not sign anyone in.
-    Html(ui::render_success(&registered, &timezone, &phone_country)).into_response()
+    Html(ui::render_success(
+        Locale::from_headers(&headers),
+        &registered,
+        &timezone,
+        &phone_country,
+    ))
+    .into_response()
 }

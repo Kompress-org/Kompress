@@ -8,6 +8,7 @@ use axum_extra::extract::Form;
 use crate::{
     AppState,
     auth::{GrantPermissionRequest, RevokePermissionRequest},
+    {i18n::Locale, tr},
     pages::permissions::common::{
         logic::{load_error, mutate},
         state::{parse_pairs, return_path},
@@ -28,7 +29,7 @@ pub(crate) async fn page(
 ) -> Response {
     match loader::load_page(state, &headers, selection).await {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(error) => load_error(error),
+        Err(error) => load_error(&headers, error),
     }
 }
 
@@ -50,12 +51,19 @@ pub(crate) async fn apply(
         format!("/permissions/grants?role={role}&updated=true"),
     );
     let request_headers = headers.clone();
+    let locale = Locale::from_headers(&headers);
     mutate(&headers, &destination, async move {
-        let pairs = parse_pairs(&form.pair)?;
+        let pairs = parse_pairs(locale, &form.pair)?;
         let granting = match form.mode.as_str() {
             "grant" => true,
             "revoke" => false,
-            other => return Err(format!("'{other}' is neither grant nor revoke.")),
+            other => {
+                return Err(tr!(
+                    locale,
+                    "perm-err-neither-grant-nor-revoke",
+                    "value" => other.to_string(),
+                ))
+            }
         };
 
         let mut auth = state.auth;
@@ -70,11 +78,17 @@ pub(crate) async fn apply(
                             action: action.clone(),
                         },
                     )
-                    .map_err(|_| "Missing session".to_string())?,
+                    .map_err(|_| tr!(locale, "perm-err-missing-session"))?,
                 )
                 .await
                 .map_err(|error| {
-                    format!("Granting {action} on {object} failed: {}", error.message())
+                    tr!(
+                        locale,
+                        "perm-err-grant-failed",
+                        "action" => action.clone(),
+                        "object" => object.clone(),
+                        "error" => error.message().to_string(),
+                    )
                 })?;
             } else if let Err(error) = auth
                 .revoke_permission(
@@ -86,14 +100,17 @@ pub(crate) async fn apply(
                             action: action.clone(),
                         },
                     )
-                    .map_err(|_| "Missing session".to_string())?,
+                    .map_err(|_| tr!(locale, "perm-err-missing-session"))?,
                 )
                 .await
                 && error.code() != tonic::Code::NotFound
             {
-                return Err(format!(
-                    "Revoking {action} on {object} failed: {}",
-                    error.message()
+                return Err(tr!(
+                    locale,
+                    "perm-err-revoke-failed",
+                    "action" => action,
+                    "object" => object,
+                    "error" => error.message().to_string(),
                 ));
             }
         }

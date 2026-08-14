@@ -7,6 +7,7 @@
 //! have to decode, and how long a batch took is only knowable by subtracting
 //! two of them. A string that will not parse is shown as it arrived.
 
+use crate::{i18n::Locale, tr};
 use jiff::{SignedDuration, Timestamp};
 
 /// `2026-08-12T17:00:04.512Z` → `2026-08-12 17:00 UTC`.
@@ -26,7 +27,7 @@ fn time_of_day(raw: &str) -> String {
 }
 
 /// Coarse duration, largest unit first and never more than two of them.
-fn coarse(duration: SignedDuration) -> String {
+fn coarse(locale: Locale, duration: SignedDuration) -> String {
     let seconds = duration.as_secs().max(0);
     let days = seconds / 86_400;
     let hours = (seconds % 86_400) / 3600;
@@ -42,23 +43,31 @@ fn coarse(duration: SignedDuration) -> String {
     } else {
         // A run that finished inside the same second is fast, not instant, and
         // "0s" reads like a missing measurement.
-        "<1s".to_string()
+        tr!(locale, "ecb-less-than-1s")
     }
 }
 
-fn elapsed_between(from: &str, to: &str) -> Option<String> {
+fn elapsed_between(locale: Locale, from: &str, to: &str) -> Option<String> {
     let (from, to) = (from.parse::<Timestamp>().ok()?, to.parse::<Timestamp>().ok()?);
-    Some(coarse(from.duration_until(to)))
+    Some(coarse(locale, from.duration_until(to)))
 }
 
 /// How far a timestamp is from now, phrased for whichever side of now it is on.
-fn from_now(raw: &str) -> Option<String> {
+fn from_now(locale: Locale, raw: &str) -> Option<String> {
     let timestamp = raw.parse::<Timestamp>().ok()?;
     let now = Timestamp::now();
     Some(if timestamp >= now {
-        format!("in {}", coarse(now.duration_until(timestamp)))
+        tr!(
+            locale,
+            "ecb-in",
+            "time" => coarse(locale, now.duration_until(timestamp)),
+        )
     } else {
-        format!("{} ago", coarse(timestamp.duration_until(now)))
+        tr!(
+            locale,
+            "ecb-ago",
+            "time" => coarse(locale, timestamp.duration_until(now)),
+        )
     })
 }
 
@@ -102,8 +111,8 @@ impl ImportBatchView {
 
     /// How long the attempt took. A run that suddenly takes minutes instead of
     /// seconds is the first sign the endpoint is struggling.
-    pub(crate) fn took(&self) -> Option<String> {
-        elapsed_between(&self.started_at, self.completed_at.as_deref()?)
+    pub(crate) fn took(&self, locale: &Locale) -> Option<String> {
+        elapsed_between(*locale, &self.started_at, self.completed_at.as_deref()?)
     }
 
     /// The row's own date range, collapsed when it covers a single day.
@@ -117,10 +126,15 @@ impl ImportBatchView {
 
     /// New observations against those the response carried. They differ when a
     /// batch re-fetched days an earlier one already owned.
-    pub(crate) fn observations(&self) -> String {
+    pub(crate) fn observations(&self, locale: &Locale) -> String {
         match (self.inserted_observation_count, self.observation_count) {
             (Some(inserted), Some(total)) if inserted == total => inserted.to_string(),
-            (Some(inserted), Some(total)) => format!("{inserted} new of {total}"),
+            (Some(inserted), Some(total)) => tr!(
+                *locale,
+                "ecb-new-of",
+                "inserted" => inserted as i64,
+                "total" => total as i64,
+            ),
             (None, Some(total)) => total.to_string(),
             _ => "—".to_string(),
         }
@@ -144,29 +158,49 @@ pub(crate) struct EcbPageState {
 impl EcbPageState {
     /// The headline. Three states, because "behind" and "never ran" need
     /// different things done about them.
-    pub(crate) fn headline(&self) -> &'static str {
+    pub(crate) fn headline(&self) -> String {
+        let locale = self.nav.locale;
         if self.healthy {
-            "Rates are current"
+            tr!(locale, "ecb-headline-current")
         } else if self.verified_through_date.is_none() {
-            "No rates have ever been imported"
+            tr!(locale, "ecb-headline-never-ran")
         } else {
-            "Rates are behind"
+            tr!(locale, "ecb-headline-behind")
         }
     }
 
     /// What a reader should do about it, in one sentence.
     pub(crate) fn explanation(&self) -> String {
+        let locale = self.nav.locale;
         if self.healthy {
-            "Every publication day up to the latest one is verified, so conversions post normally.".to_string()
+            tr!(locale, "ecb-explanation-current")
         } else if self.verified_through_date.is_none() {
-            "Until one succeeds, every conversion in a foreign currency is refused for want of coverage.".to_string()
+            tr!(locale, "ecb-explanation-never-ran")
         } else {
-            format!(
-                "{} publication {} missing. A conversion dated inside the gap is refused until the importer catches up.",
-                self.days_behind,
-                if self.days_behind == 1 { "day is" } else { "days are" }
+            tr!(
+                locale,
+                "ecb-explanation-behind",
+                "count" => self.days_behind as i64,
             )
         }
+    }
+
+    /// The "3 publication days behind" tag in the coverage row.
+    pub(crate) fn behind_label(&self) -> String {
+        tr!(
+            self.nav.locale,
+            "ecb-behind-count",
+            "count" => self.days_behind as i64,
+        )
+    }
+
+    /// "2 failed" above the attempts table.
+    pub(crate) fn failed_count_label(&self) -> String {
+        tr!(
+            self.nav.locale,
+            "ecb-failed-count",
+            "count" => self.failure_count() as i64,
+        )
     }
 
     /// The class the status card is painted with.
@@ -187,7 +221,7 @@ impl EcbPageState {
     /// When the scheduler next wakes, and how long that is from now — the
     /// second half is what tells a reader whether waiting is an option.
     pub(crate) fn next_import(&self) -> String {
-        match from_now(&self.next_import_at) {
+        match from_now(self.nav.locale, &self.next_import_at) {
             Some(relative) => format!("{} ({relative})", moment(&self.next_import_at)),
             None => self.next_import_at.clone(),
         }
@@ -198,7 +232,7 @@ impl EcbPageState {
     pub(crate) fn last_attempt(&self) -> Option<String> {
         let batch = self.batches.first()?;
         let when = batch.completed_at.as_deref().unwrap_or(&batch.started_at);
-        Some(match from_now(when) {
+        Some(match from_now(self.nav.locale, when) {
             Some(relative) => format!("{} ({relative})", moment(when)),
             None => moment(when),
         })
@@ -209,7 +243,7 @@ impl EcbPageState {
     pub(crate) fn last_success(&self) -> Option<String> {
         let batch = self.batches.iter().find(|batch| batch.succeeded())?;
         let when = batch.completed_at.as_deref().unwrap_or(&batch.started_at);
-        Some(match from_now(when) {
+        Some(match from_now(self.nav.locale, when) {
             Some(relative) => format!("{} ({relative})", moment(when)),
             None => moment(when),
         })

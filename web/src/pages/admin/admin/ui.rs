@@ -1,5 +1,6 @@
 use askama::Template;
 
+use crate::{i18n::Locale, tr};
 use crate::ui::{ErrorPage, Nav, render};
 
 use super::state::AdminPageState;
@@ -16,6 +17,7 @@ struct AdminPage<'a> {
 #[derive(Template)]
 #[template(path = "pages/admin/admin/workspace.html")]
 struct AdminWorkspace<'a> {
+    nav: Nav,
     page: &'a AdminPageState,
 }
 
@@ -27,13 +29,16 @@ pub(crate) fn render_page(page: &AdminPageState) -> String {
 }
 
 pub(crate) fn render_workspace(page: &AdminPageState) -> String {
-    render(&AdminWorkspace { page })
+    render(&AdminWorkspace {
+        nav: page.nav.clone(),
+        page,
+    })
 }
 
-pub(crate) fn render_error(message: &str) -> String {
+pub(crate) fn render_error(locale: Locale, message: &str) -> String {
     render(&ErrorPage {
         nav: Nav::default(),
-        heading: "Admin panel unavailable",
+        heading: &tr!(locale, "admin-unavailable-title"),
         message,
     })
 }

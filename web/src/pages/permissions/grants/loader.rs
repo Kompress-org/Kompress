@@ -7,6 +7,7 @@ use axum::http::HeaderMap;
 use crate::{
     AppState,
     auth::{GrantableObject, ListGrantableObjectsRequest, ListRolePermissionsRequest, Permission},
+    {i18n::Locale, tr},
     pages::permissions::common::{
         loader,
         state::{LoadError, Tabs},
@@ -37,12 +38,15 @@ pub(crate) async fn load_page(
         match editable.iter().find(|role| role.name == requested) {
             Some(role) => Some(role.clone()),
             None => {
-                return Err(LoadError::InvalidSelection(format!(
-                    "'{requested}' is not a role you may edit."
+                return Err(LoadError::InvalidSelection(tr!(
+                    Locale::from_headers(headers),
+                    "perm-err-not-editable-role",
+                    "role" => requested.to_string(),
                 )));
             }
         }
     };
+    let locale = Locale::from_headers(headers);
 
     let (permissions, objects) = match &selected {
         Some(role) => {
@@ -100,6 +104,7 @@ pub(crate) async fn load_page(
             .as_ref()
             .is_some_and(|role| role.kind == "structural"),
         groups: group_objects(
+            locale,
             &objects,
             &permissions.permissions,
             &permissions.effective_permissions,
@@ -112,6 +117,7 @@ pub(crate) async fn load_page(
 /// order it sent: the wildcards that cover everything first, then each profile
 /// with its own wildcards ahead of its tables.
 fn group_objects(
+    locale: Locale,
     objects: &[GrantableObject],
     direct: &[Permission],
     effective: &[Permission],
@@ -121,7 +127,7 @@ fn group_objects(
     for object in objects {
         let global = object.profile.is_empty();
         let title = if global {
-            "Everything".to_string()
+            tr!(locale, "grants-everything-title")
         } else {
             object.profile.clone()
         };
@@ -138,7 +144,7 @@ fn group_objects(
             }
         };
 
-        let (label, note) = describe(object);
+        let (label, note) = describe(locale, object);
         groups[index].rows.push(ObjectRow {
             wildcard: object.table.is_empty(),
             label,
@@ -165,35 +171,35 @@ fn group_objects(
 
 /// What each object covers, said in the terms the person granting it thinks in
 /// rather than in object strings.
-fn describe(object: &GrantableObject) -> (String, String) {
+fn describe(locale: Locale, object: &GrantableObject) -> (String, String) {
     match object.kind.as_str() {
         "global_data" => (
-            "All tables".to_string(),
-            "Every table in every profile, including ones added later.".to_string(),
+            tr!(locale, "grants-label-all-tables"),
+            tr!(locale, "grants-note-all-tables"),
         ),
         "global_journal" => (
-            "All journals".to_string(),
-            "Every profile's accounting journal.".to_string(),
+            tr!(locale, "grants-label-all-journals"),
+            tr!(locale, "grants-note-all-journals"),
         ),
         "global_ecb" => (
-            "All exchange rates".to_string(),
-            "ECB rates are imported by the server, so they can only be read.".to_string(),
+            tr!(locale, "grants-label-all-rates"),
+            tr!(locale, "grants-note-all-rates"),
         ),
         "profile" => (
-            "All tables".to_string(),
-            "Every table in this profile, including ones added later.".to_string(),
+            tr!(locale, "grants-label-all-tables"),
+            tr!(locale, "grants-note-profile-tables"),
         ),
         "journal" => (
-            "Journal".to_string(),
-            "This profile's accounting journal.".to_string(),
+            tr!(locale, "grants-label-journal"),
+            tr!(locale, "grants-note-journal"),
         ),
         "ecb" => (
-            "Exchange rates".to_string(),
-            "Imported by the server, so read is the only grant.".to_string(),
+            tr!(locale, "grants-label-rates"),
+            tr!(locale, "grants-note-rates"),
         ),
         _ => (
             object.table.clone(),
-            "This table and its whole template family.".to_string(),
+            tr!(locale, "grants-note-table"),
         ),
     }
 }

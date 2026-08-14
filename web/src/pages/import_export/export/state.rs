@@ -1,3 +1,5 @@
+use crate::{i18n::Locale, tr};
+
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub(crate) struct ExportForm {
     #[serde(default)]
@@ -12,10 +14,10 @@ pub(crate) struct ExportPageState {
 }
 
 impl ExportForm {
-    pub(crate) fn targets(&self) -> Result<(String, Vec<String>), String> {
+    pub(crate) fn targets(&self, locale: Locale) -> Result<(String, Vec<String>), String> {
         let profile = self.profile_name.trim();
         if profile.is_empty() {
-            return Err("Select a profile.".to_string());
+            return Err(tr!(locale, "export-err-select-profile"));
         }
         let tables = self
             .table_names
@@ -25,7 +27,7 @@ impl ExportForm {
             .map(str::to_string)
             .collect::<Vec<_>>();
         if tables.is_empty() {
-            return Err("Enter at least one table.".to_string());
+            return Err(tr!(locale, "export-err-tables-required"));
         }
         Ok((profile.to_string(), tables))
     }
