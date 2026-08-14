@@ -18,7 +18,7 @@
             pkgs.krb5
             pkgs.lz4
             pkgs.zstd
-            pkgs.libxml2
+            pkgs.libxml2_13.out
             pkgs.zlib
             pkgs.readline
           ];
@@ -54,7 +54,7 @@
             krb5
             lz4
             zstd
-            libxml2
+            libxml2_13.out
             zlib
             readline
             
