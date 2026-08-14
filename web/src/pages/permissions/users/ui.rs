@@ -31,6 +31,7 @@ mod tests {
     fn a_user_the_caller_does_not_outrank_gets_no_controls() {
         let page = UsersPage {
             nav: Nav {
+                locale: Default::default(),
                 authenticated: true,
                 role: "admin".to_string(),
                 can_admin: true,

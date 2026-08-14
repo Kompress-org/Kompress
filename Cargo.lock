@@ -9101,6 +9101,7 @@ dependencies = [
  "askama",
  "axum",
  "axum-extra",
+ "fluent-templates",
  "isocountry",
  "jiff",
  "prost",

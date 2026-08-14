@@ -31,6 +31,7 @@ mod tests {
     fn the_role_list_offers_creation_and_holds_back_deletion_of_a_role_in_use() {
         let page = RolesPage {
             nav: Nav {
+                locale: Default::default(),
                 authenticated: true,
                 role: "admin".to_string(),
                 can_admin: true,

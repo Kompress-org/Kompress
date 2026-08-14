@@ -12,6 +12,7 @@ mod schema;
 mod services;
 mod ui;
 mod authz;
+mod i18n;
 // The server's system column vocabulary, read out of `common` the same way the
 // generated protos are: this crate compiles that source tree directly instead
 // of depending on the crate. Only `is_system_column` is used here.

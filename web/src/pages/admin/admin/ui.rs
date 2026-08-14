@@ -47,6 +47,7 @@ mod tests {
         // The admin page is only reachable with a session, so the navbar
         // shows the role badge and the log-out button.
         let nav = Nav {
+            locale: Default::default(),
             authenticated: true,
             role: "admin".to_string(),
             can_admin: true,

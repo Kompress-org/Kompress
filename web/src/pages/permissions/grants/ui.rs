@@ -42,6 +42,7 @@ mod tests {
     fn page() -> GrantsPage {
         GrantsPage {
             nav: Nav {
+                locale: Default::default(),
                 authenticated: true,
                 role: "admin".to_string(),
                 can_admin: true,
