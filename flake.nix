@@ -13,7 +13,7 @@
       in
       {
         devShells.default = pkgs.mkShell {
-          LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.openssl ];
+          LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.openssl pkgs.krb5 ];
 
           buildInputs = with pkgs; [
             mermaid-cli
@@ -43,6 +43,7 @@
             # OpenSSL for crypto dependencies
             openssl
             openssl.dev
+            krb5
             
             # PostgreSQL for sqlx
             postgresql
