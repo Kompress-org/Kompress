@@ -13,16 +13,15 @@
 
 use crate::{
     definitions::table_definition::{GeneratedColumnAlias, PostTableDefinitionRequest},
-    schema::{ColumnCatalog, ColumnDraft, proto_columns, validate_identifier},
+    schema::{
+        ColumnCatalog, ColumnDraft, proto_columns, validate_identifier, validate_table_name,
+    },
 };
 
 /// The compound type that also brings a system column with it. Which columns
 /// it generates is the catalog's answer; the physical `account_id` is not one
 /// of them, and [`TableDraft::preview_rows`] is where that is explained.
-pub(crate) const ACCOUNTING_FIELD_TYPE: &str = "accounting";
-
-/// The compound type whose connectors remain tied to their backend names.
-pub(crate) const ACCOUNTING_TRANSFER_FIELD_TYPE: &str = "accounting_transfer";
+pub(crate) use crate::schema::{ACCOUNTING_FIELD_TYPE, ACCOUNTING_TRANSFER_FIELD_TYPE};
 
 /// The virtual field the ACCOUNTING foreign key is written as. It is a column
 /// like any other once created, so it can be aliased too.
@@ -143,17 +142,9 @@ impl TableDraft {
             self.row_display_columns.clear();
             return;
         }
-        // A compound column leaves no column of its own name behind, so it can
-        // never identify a row; `row_display_candidates` does not offer one.
-        if !self.columns.is_indexable(index - 1) {
-            return;
-        }
-        let Some(column) = self
-            .columns
-            .added
-            .get(index - 1)
-            .map(|column| column.name.clone())
-        else {
+        // Whatever is not on the candidate list is not the user's to choose,
+        // so a crafted post naming a definition row changes nothing.
+        let Some(column) = self.row_display_column_names().get(index - 1).cloned() else {
             return;
         };
         match self
@@ -166,6 +157,38 @@ impl TableDraft {
             }
             None => self.row_display_columns.push(column),
         }
+    }
+
+    /// The columns a row may be identified by, in the order the table declares
+    /// them.
+    ///
+    /// Every column the table will really hold: the declared ones, and what the
+    /// definition rows among them expand into — under the names they were
+    /// aliased to, which is what the table will carry. A definition row itself
+    /// is not one, having no column of its own name.
+    pub(crate) fn row_display_column_names(&self) -> Vec<String> {
+        let mut names = Vec::new();
+        for (index, column) in self.columns.added.iter().enumerate() {
+            if self.columns.can_identify_row(index) {
+                names.push(column.name.clone());
+            }
+            let generated = self.columns.generated_columns_of(index);
+            let account_reported = generated
+                .iter()
+                .any(|generated| generated.name == ACCOUNT_API_COLUMN);
+            names.extend(
+                generated
+                    .iter()
+                    .map(|generated| self.generated_display_name(&generated.name)),
+            );
+            // The account link is a column of the table like the rest of
+            // ACCOUNTING's companions, whether or not the catalog reports it
+            // among them.
+            if column.data_type == ACCOUNTING_FIELD_TYPE && !account_reported {
+                names.push(self.generated_display_name(ACCOUNT_API_COLUMN));
+            }
+        }
+        names
     }
 
     /// Records the tables the target profile offers as link targets. A table
@@ -316,6 +339,7 @@ impl TableDraft {
         let mut taken: Vec<String> = vec![
             "id".to_string(),
             "deleted".to_string(),
+            "row_revision".to_string(),
             "created_at".to_string(),
         ];
         taken.extend(self.columns.added.iter().map(|column| column.name.clone()));
@@ -386,6 +410,15 @@ impl TableDraft {
                 column: "deleted".to_string(),
                 data_type: "BOOLEAN".to_string(),
                 option: "default false".to_string(),
+                source: "system".to_string(),
+            },
+            // Every managed table carries one, and the preview claims to be the
+            // schema as it will exist.
+            PreviewRow {
+                mark: String::new(),
+                column: "row_revision".to_string(),
+                data_type: "BIGINT".to_string(),
+                option: "not null, default 1".to_string(),
                 source: "system".to_string(),
             },
         ];
@@ -462,14 +495,24 @@ impl TableDraft {
         if let Some(error) = validate_accounting_currency(self) {
             return Err(error);
         }
-        if let Some(error) = validate_identifier(self.table_name.trim(), "Table name", true) {
+        if let Some(error) = validate_table_name(self.table_name.trim()) {
             return Err(error);
         }
         if self.table_name_conflicts() {
-            return Err(format!(
-                "A table named `{}` already exists in profile `{}`.",
-                self.table_name, profile_name
-            ));
+            // A shared table lands in every profile at once, so its name has to
+            // be free in all of them — and naming a profile in that message
+            // would name the wrong thing, there being none.
+            return Err(if self.global {
+                format!(
+                    "A table named `{}` already exists. A shared table's name has to be free in every profile.",
+                    self.table_name
+                )
+            } else {
+                format!(
+                    "A table named `{}` already exists in profile `{profile_name}`, or is shared by every profile.",
+                    self.table_name
+                )
+            });
         }
         if self.columns.is_empty() {
             return Err("Add at least one column before saving.".to_string());
@@ -530,6 +573,7 @@ mod tests {
             data_type: data_type.to_string(),
             indexed: false,
             quantity_ledger: false,
+            required: false,
             money_mode: MoneyMode::Exact,
             currency: if matches!(data_type, "money" | "accounting") {
                 "EUR".to_string()
@@ -648,6 +692,7 @@ mod tests {
             data_type: "text".to_string(),
             indexed: false,
             quantity_ledger: false,
+            required: false,
             money_mode: MoneyMode::Exact,
             currency: String::new(),
         });
@@ -685,7 +730,15 @@ mod tests {
         let mut draft = draft_with_column("total", "int");
         draft.existing_profile_tables = vec!["invoice".to_string()];
 
-        assert!(draft.validate().is_err());
+        let error = draft.validate().unwrap_err();
+        assert!(error.contains("profile `billing`"), "{error}");
+
+        // A shared table has no profile to name, and its name has to be free
+        // everywhere rather than in one place.
+        draft.global = true;
+        let error = draft.validate().unwrap_err();
+        assert!(!error.contains("profile ``"), "{error}");
+        assert!(error.contains("every profile"), "{error}");
     }
 
     #[test]
@@ -721,6 +774,7 @@ mod tests {
             data_type: "date".to_string(),
             indexed: false,
             quantity_ledger: false,
+            required: false,
             money_mode: MoneyMode::Exact,
             currency: String::new(),
         });
@@ -735,24 +789,49 @@ mod tests {
         assert!(draft.row_display_columns.is_empty());
     }
 
-    /// A compound column expands into schema-managed companions, so there is
-    /// no column of that name for a row to be identified by — the builder does
-    /// not offer it, and a crafted post cannot choose it either.
+    /// A definition row expands into schema-managed companions, so there is no
+    /// column of *its* name for a row to be identified by — but the columns it
+    /// expands into are columns like any other, and the server takes them here.
+    /// Offering only the declared ones is what left a table whose only readable
+    /// column was generated with nothing to be shown by.
     #[test]
-    fn a_compound_column_never_identifies_a_row() {
+    fn a_row_is_identified_by_the_columns_the_table_really_holds() {
         let mut draft = draft_with_column("number", "text");
         draft.columns.added.push(ColumnDefinition {
             name: "accounting".to_string(),
             data_type: "accounting".to_string(),
             indexed: false,
             quantity_ledger: false,
+            required: false,
             money_mode: MoneyMode::Exact,
             currency: "EUR".to_string(),
         });
 
-        draft.toggle_row_display_candidate(2);
+        // The declared column, then what the definition row generates — and
+        // never the definition row itself.
+        assert_eq!(
+            draft.row_display_column_names(),
+            ["number", "name", "tax_point_date", "debit", "credit", "account"]
+        );
+        assert!(!draft.row_display_column_names().contains(&"accounting".to_string()));
 
-        assert!(draft.row_display_columns.is_empty());
+        // `name` is the second candidate, and choosing it names the generated
+        // column rather than the row it came from.
+        draft.toggle_row_display_candidate(2);
+        assert_eq!(draft.row_display_columns, vec!["name"]);
+
+        // Under the name it was aliased to, which is what the table will carry.
+        draft.toggle_row_display_candidate(2);
+        draft.generated_aliases = vec![GeneratedAlias {
+            source: "name".to_string(),
+            alias: "popis".to_string(),
+        }];
+        draft.toggle_row_display_candidate(2);
+        assert_eq!(draft.row_display_columns, vec!["popis"]);
+
+        // Past the end of the candidate list nothing is chosen.
+        draft.toggle_row_display_candidate(99);
+        assert_eq!(draft.row_display_columns, vec!["popis"]);
     }
 
     #[test]
@@ -775,7 +854,10 @@ mod tests {
             .map(|row| row.column.as_str())
             .collect::<Vec<_>>();
 
-        assert_eq!(columns, vec!["id", "deleted", "number", "created_at"]);
+        assert_eq!(
+            columns,
+            vec!["id", "deleted", "row_revision", "number", "created_at"]
+        );
         // No display column chosen, so `id` identifies the row.
         assert_eq!(rows[0].mark, "[x]");
     }
@@ -791,6 +873,7 @@ mod tests {
             data_type: "date".to_string(),
             indexed: false,
             quantity_ledger: false,
+            required: false,
             money_mode: MoneyMode::Exact,
             currency: String::new(),
         });
@@ -821,6 +904,7 @@ mod tests {
             data_type: "accounting".to_string(),
             indexed: false,
             quantity_ledger: false,
+            required: false,
             money_mode: MoneyMode::Rounded,
             currency: "CZK".to_string(),
         });
@@ -836,6 +920,7 @@ mod tests {
             vec![
                 "id",
                 "deleted",
+                "row_revision",
                 "number",
                 "accounting",
                 "name",
@@ -870,5 +955,99 @@ mod tests {
         draft.columns.toggle_indexed(0);
 
         assert_eq!(draft.into_request().unwrap().indexes, vec!["number"]);
+    }
+
+    /// The request the builder sends is one the server will take: a link
+    /// carries no index of the request's own — the server makes that one — and
+    /// `required` travels with the column it belongs to.
+    #[test]
+    fn the_request_names_no_link_among_its_indexes_and_carries_required() {
+        let mut draft = draft_with_column("number", "text");
+        draft.columns.added[0].required = true;
+        draft.columns.added.push(ColumnDefinition {
+            name: "billing_customer".to_string(),
+            data_type: "link(customer)".to_string(),
+            // As a tampered post would have it.
+            indexed: true,
+            quantity_ledger: false,
+            required: false,
+            money_mode: MoneyMode::Exact,
+            currency: String::new(),
+        });
+
+        // Refused rather than quietly repaired, because the server refuses it.
+        let error = draft.clone().into_request().unwrap_err();
+        assert!(error.contains("indexed automatically"), "{error}");
+
+        draft.columns.added[1].indexed = false;
+        draft.columns.toggle_indexed(0);
+        let request = draft.into_request().unwrap();
+
+        assert_eq!(request.indexes, vec!["number"]);
+        assert!(request.columns[0].required);
+        assert!(!request.columns[1].required);
+    }
+
+    /// A table name has less room than a column name, and the names every
+    /// profile's own tables carry are not free.
+    #[test]
+    fn a_table_name_is_held_to_the_rules_a_table_name_has() {
+        let mut draft = draft_with_column("total", "int");
+
+        draft.table_name = "t".repeat(39);
+        let error = draft.validate().unwrap_err();
+        assert!(error.contains("38 characters"), "{error}");
+
+        draft.table_name = "accounts".to_string();
+        assert!(draft.validate().is_err());
+        draft.table_name = "general_ledger".to_string();
+        assert!(draft.validate().is_err());
+
+        draft.table_name = "invoice".to_string();
+        assert!(draft.validate().is_ok());
+    }
+
+    /// A shared table has no books of its own, so the two definition rows that
+    /// post to a profile's books are refused on one.
+    #[test]
+    fn a_shared_table_refuses_the_columns_that_belong_to_one_profile() {
+        let mut draft = draft_with_column("accounting", "accounting");
+        draft.global = true;
+        draft.columns.global = true;
+
+        assert!(draft.validate().is_err());
+
+        draft.columns.added.clear();
+        draft.columns.added.push(ColumnDefinition {
+            name: "quantity".to_string(),
+            data_type: "int".to_string(),
+            indexed: false,
+            quantity_ledger: true,
+            required: false,
+            money_mode: MoneyMode::Exact,
+            currency: String::new(),
+        });
+        assert!(draft.validate().is_err());
+    }
+
+    /// The preview is the schema as it will exist, so it carries every system
+    /// column the server puts on a managed table — including the one an alias
+    /// may therefore not take.
+    #[test]
+    fn the_preview_and_the_aliases_know_every_system_column() {
+        let draft = draft_with_column("number", "text");
+        assert!(
+            draft
+                .preview_rows()
+                .iter()
+                .any(|row| row.column == "row_revision" && row.source == "system")
+        );
+
+        let mut draft = draft_with_column("accounting", "accounting");
+        draft.generated_aliases = vec![GeneratedAlias {
+            source: "name".to_string(),
+            alias: "row_revision".to_string(),
+        }];
+        assert!(draft.validate_generated_aliases().is_err());
     }
 }

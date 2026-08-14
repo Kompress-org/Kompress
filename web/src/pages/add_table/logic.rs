@@ -176,6 +176,16 @@ fn apply_action(page: &mut AddTablePageState, form: &BuilderForm) {
         },
         "toggle-index" => page.draft.columns.toggle_indexed(index),
         "toggle-display" => page.draft.toggle_row_display_candidate(index),
+        // Picking a scope or a type only changes which fields apply, so there
+        // is nothing to do — except when the change has just made a column
+        // already in the list impossible. Switching to the shared scope is the
+        // one that does: the picker stops offering the columns that post to a
+        // profile's books, and one added before the switch is still there.
+        "refresh" => {
+            if let Err(message) = page.draft.columns.validate() {
+                page.error = Some(message);
+            }
+        }
         _ => {}
     }
 }
@@ -195,5 +205,59 @@ fn load_error_response(error: LoadError) -> Response {
             Html(ui::render_submission_error(&message)),
         )
             .into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::schema::{ColumnDefinition, MoneyMode};
+
+    fn page_with_accounting() -> AddTablePageState {
+        let mut draft = TableDraft::new();
+        draft.columns.catalog = crate::schema::tests::catalog();
+        draft.profile_name = "billing".to_string();
+        draft.table_name = "invoice".to_string();
+        draft.columns.added.push(ColumnDefinition {
+            name: "accounting".to_string(),
+            data_type: "accounting".to_string(),
+            indexed: false,
+            quantity_ledger: false,
+            required: false,
+            money_mode: MoneyMode::Exact,
+            currency: "EUR".to_string(),
+        });
+        AddTablePageState {
+            nav: crate::ui::Nav::default(),
+            profiles: vec!["billing".to_string()],
+            draft,
+            status: None,
+            error: None,
+        }
+    }
+
+    fn refresh() -> BuilderForm {
+        BuilderForm {
+            action: "refresh".to_string(),
+            ..BuilderForm::default()
+        }
+    }
+
+    /// Switching an ACCOUNTING draft to the shared scope says so at once. Left
+    /// to the save, the column stays in a list whose picker no longer offers it
+    /// and the reason only arrives after the Create button.
+    #[test]
+    fn switching_to_the_shared_scope_reports_a_column_that_cannot_come_along() {
+        let mut page = page_with_accounting();
+        apply_action(&mut page, &refresh());
+        assert!(page.error.is_none(), "nothing is wrong yet");
+
+        // What the loader does with the posted scope before the action runs.
+        page.draft.global = true;
+        page.draft.columns.global = true;
+        apply_action(&mut page, &refresh());
+
+        let error = page.error.expect("the switch is refused out loud");
+        assert!(error.contains("shared table"), "{error}");
     }
 }
