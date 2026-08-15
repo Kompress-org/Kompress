@@ -34,7 +34,10 @@ pub(crate) async fn admin_workspace(
     }
 }
 
-pub(crate) async fn logout() -> Response {
+pub(crate) async fn logout(headers: HeaderMap) -> Response {
+    if let Some(rejection) = crate::services::reject_cross_site(&headers) {
+        return rejection;
+    }
     let mut response = Html(String::new()).into_response();
     response.headers_mut().insert(
         header::SET_COOKIE,

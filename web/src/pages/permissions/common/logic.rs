@@ -21,7 +21,7 @@ where
         return rejection;
     }
     match operation.await {
-        Ok(()) => success_redirect(destination),
+        Ok(()) => success_redirect(Locale::from_headers(headers), destination),
         Err(message) => (
             StatusCode::UNPROCESSABLE_ENTITY,
             Html(ui::render_mutation_error(
@@ -40,9 +40,16 @@ where
 /// the browser follows a 303 itself, transparently — htmx then sees a 200
 /// holding the whole redirected page and swaps *that* into the form's target,
 /// putting a second copy of the page inside the status line.
-fn success_redirect(destination: &str) -> Response {
+fn success_redirect(locale: Locale, destination: &str) -> Response {
     let Ok(destination) = HeaderValue::try_from(destination) else {
-        return (StatusCode::INTERNAL_SERVER_ERROR, "Invalid redirect").into_response();
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Html(ui::render_mutation_error(
+                locale,
+                &tr!(locale, "ui-err-invalid-redirect"),
+            )),
+        )
+            .into_response();
     };
     let mut response = Html(String::new()).into_response();
     response.headers_mut().insert("hx-redirect", destination);
@@ -90,7 +97,8 @@ mod tests {
     /// and nothing in the body.
     #[test]
     fn a_successful_form_redirects_by_header_and_returns_no_markup_to_swap() {
-        let response = success_redirect("/permissions/users?updated=true");
+        let response =
+            success_redirect(Locale::default(), "/permissions/users?updated=true");
 
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(

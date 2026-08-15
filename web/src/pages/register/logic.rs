@@ -6,7 +6,9 @@ use axum::{
 };
 use tonic::Request;
 
-use crate::{AppState, auth::RegisterRequest, i18n::Locale, ui::Nav};
+use crate::{
+    AppState, auth::RegisterRequest, i18n::Locale, services::reject_cross_site, ui::Nav,
+};
 
 use super::{state::RegisterInput, ui};
 
@@ -19,6 +21,9 @@ pub(crate) async fn register(
     headers: HeaderMap,
     Form(input): Form<RegisterInput>,
 ) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     // Same shaping as the client's `RegisterFormState::try_register`: trim
     // every field, upper-case the country code, and leave the checking to the
     // backend.

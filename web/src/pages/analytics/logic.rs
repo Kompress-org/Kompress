@@ -8,6 +8,7 @@ use axum::{
 use crate::{
     AppState,
     {i18n::Locale, tr},
+    services::reject_cross_site,
     ui::{Notice, render},
 };
 
@@ -49,6 +50,9 @@ pub(crate) async fn load_catalog(
     headers: HeaderMap,
     Form(input): Form<CatalogInput>,
 ) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     if input.profile_name.trim().is_empty() {
         return notice(Notice::error(
             Locale::from_headers(&headers),
@@ -73,6 +77,9 @@ pub(crate) async fn run_query(
     headers: HeaderMap,
     Form(input): Form<QueryInput>,
 ) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     if input.profile_name.trim().is_empty() || input.sql.trim().is_empty() {
         return notice(Notice::error(
             Locale::from_headers(&headers),

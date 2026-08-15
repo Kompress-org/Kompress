@@ -12,7 +12,7 @@ use crate::{
         tables_data::{GetTableDataByPositionRequest, GetTableDataCountRequest},
     },
     {i18n::Locale, tr},
-    services::authenticated_request,
+    services::{authenticated_request, reject_cross_site},
 };
 
 use super::{
@@ -44,20 +44,13 @@ pub(crate) async fn export_csv(
     headers: HeaderMap,
     Form(form): Form<ExportForm>,
 ) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     let catalog = match load_page(state.clone(), &headers).await {
         Ok(page) => page.catalog,
         Err(error) => return load_error(&headers, error),
     };
-    if cross_site(&headers) {
-        return (
-            StatusCode::FORBIDDEN,
-            tr!(
-                Locale::from_headers(&headers),
-                "services-cross-site-rejected"
-            ),
-        )
-            .into_response();
-    }
     let (profile_name, table_names) = match form.targets(Locale::from_headers(&headers)) {
         Ok(targets) => targets,
         Err(message) => {
@@ -217,8 +210,4 @@ fn backend_error(headers: &HeaderMap, message: &str) -> Response {
         Html(ui::render_error(Locale::from_headers(headers), message)),
     )
         .into_response()
-}
-
-fn cross_site(headers: &HeaderMap) -> bool {
-    headers.get("sec-fetch-site").is_some_and(|value| value == "cross-site")
 }

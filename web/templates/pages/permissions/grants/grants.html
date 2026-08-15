@@ -55,9 +55,9 @@
     </form>
     <p class="hint">
       {% if !page.selected_parent.is_empty() %}
-        {{ nav.tr_args("grants-inherits-parent", [("role", page.selected_role.clone()), ("parent", page.selected_parent.clone())])|safe }}
+        {{ nav.tr_args_html("grants-inherits-parent", [("role", page.selected_role.clone()), ("parent", page.selected_parent.clone())])|safe }}
       {% else %}
-        {{ nav.tr_args("grants-inherits-none", [("role", page.selected_role.clone())])|safe }}
+        {{ nav.tr_args_html("grants-inherits-none", [("role", page.selected_role.clone())])|safe }}
       {% endif %}
       {% if page.selected_is_structural %}
         {{ nav.tr("grants-structural-hint") }}

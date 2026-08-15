@@ -8,7 +8,7 @@ use axum::{
 use crate::{
     AppState,
     {i18n::Locale, tr},
-    services::authenticated_request,
+    services::{authenticated_request, reject_cross_site},
 };
 
 use super::{
@@ -32,19 +32,12 @@ pub(crate) async fn new_validation_set_page(State(state): State<AppState>, heade
 pub(crate) async fn save_field_validation(
     State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ValidationForm>,
 ) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     let submitted = form.clone();
     if let Err(error) = load_page(state.clone(), &headers, submitted.clone(), false, None).await {
         return render_loaded(&headers, Err(error));
-    }
-    if cross_site(&headers) {
-        return (
-            StatusCode::FORBIDDEN,
-            tr!(
-                Locale::from_headers(&headers),
-                "services-cross-site-rejected"
-            ),
-        )
-            .into_response();
     }
     if !form.validation_set_name.trim().is_empty() {
         let request = match form.apply_set_request(Locale::from_headers(&headers)) {
@@ -127,19 +120,12 @@ pub(crate) async fn save_field_validation(
 pub(crate) async fn save_validation_rule(
     State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ValidationForm>,
 ) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     let submitted = form.clone();
     if let Err(error) = load_page(state.clone(), &headers, submitted.clone(), true, None).await {
         return render_loaded(&headers, Err(error));
-    }
-    if cross_site(&headers) {
-        return (
-            StatusCode::FORBIDDEN,
-            tr!(
-                Locale::from_headers(&headers),
-                "services-cross-site-rejected"
-            ),
-        )
-            .into_response();
     }
     let request = match form.rule_request(Locale::from_headers(&headers)) {
         Ok(request) => request,
@@ -183,19 +169,12 @@ pub(crate) async fn save_validation_rule(
 pub(crate) async fn save_validation_set(
     State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ValidationSetForm>,
 ) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     let submitted = form.clone();
     if let Err(error) = load_set_page(state.clone(), &headers, submitted.clone(), None).await {
         return render_set_loaded(&headers, Err(error));
-    }
-    if cross_site(&headers) {
-        return (
-            StatusCode::FORBIDDEN,
-            tr!(
-                Locale::from_headers(&headers),
-                "services-cross-site-rejected"
-            ),
-        )
-            .into_response();
     }
     let request = match form.request(Locale::from_headers(&headers)) {
         Ok(request) => request,
@@ -288,8 +267,4 @@ fn render_loaded(
         )
             .into_response(),
     }
-}
-
-fn cross_site(headers: &HeaderMap) -> bool {
-    headers.get("sec-fetch-site").is_some_and(|value| value == "cross-site")
 }

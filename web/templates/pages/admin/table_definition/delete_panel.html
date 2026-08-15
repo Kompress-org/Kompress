@@ -19,7 +19,7 @@
       <input type="hidden" name="profile" value="{{ page.selection.profile }}">
       <input type="hidden" name="table" value="{{ page.selection.table }}">
       <div class="form-grid">
-        <label class="wide">{{ nav.tr("td-type-to-confirm") }} <code>{{ page.selection.table }}</code>
+        <label class="wide">{{ nav.tr_args_html("td-type-to-confirm", [("table", page.selection.table.clone())])|safe }}
           <input name="confirm_table_name" value="" autocomplete="off" placeholder="{{ page.selection.table }}">
         </label>
       </div>

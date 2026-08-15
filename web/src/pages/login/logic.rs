@@ -66,6 +66,13 @@ pub(crate) async fn login(
     headers: HeaderMap,
     Form(input): Form<LoginInput>,
 ) -> Response {
+    // Logging in is state-changing even though it needs no session: without
+    // this, another site can post its own credentials here and silently move
+    // the browser into an account the attacker controls. `SameSite=Strict`
+    // does not stop it — Strict governs sending the cookie, not setting one.
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
     if input.identifier.trim().is_empty() {
         let message = tr!(
             Locale::from_headers(&headers),

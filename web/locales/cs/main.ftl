@@ -13,6 +13,8 @@ common-yes = Ano
 ui-back-to-admin = Zpět do administračního panelu
 ui-back-to-admin-panel = ← Administrační panel
 ui-back-to-form = Zpět do formuláře
+ui-close-dialog = Zavřít dialog
+ui-err-invalid-redirect = Stránku se nepodařilo znovu načíst. Vraťte se zpět a zkuste to znovu.
 ui-dismiss-alert = zavřít upozornění
 notice-log-in-first = Nejprve se prosím <a href="/login">přihlaste</a>.
 services-cross-site-rejected = Zamítnuto odeslání formuláře z jiné stránky
@@ -254,7 +256,7 @@ td-delete-title = Smazat tabulku
 td-delete-table = Smazat tabulku
 td-delete-hint = Odebere tabulku i její definici, a pokud to byla poslední tabulka profilu, i profil. Backend odmítne smazat tabulku, která má stále řádky.
 td-links-to = Odkazuje na { $tables }.
-td-type-to-confirm = Napište
+td-type-to-confirm = Pro potvrzení napište <code>{ $table }</code>
 td-no-table-chosen = Nebyla vybrána žádná tabulka
 td-pick-table-delete = Nejprve vyberte tabulku ke smazání v <a href="/admin">administračním panelu</a>.
 td-copy-title = Kopírovat profil
@@ -737,14 +739,14 @@ schema-err-currency-code = Měna musí být třímístný kód ISO-4217
 schema-err-profile-only-type = Sdílená tabulka nemůže používat { $type }: účtuje do deníku jednoho profilu a sdílená tabulka patří každému profilu.
 schema-err-shared-ql = Sloupec `{ $name }`: sdílená tabulka nemůže vést kvantitativní evidenci, která patří jednomu profilu.
 schema-err-profile-reserved = Tento název profilu je vyhrazen PostgreSQL.
-schema-err-table-name-too-long = Název tabulky nemůže být delší než 63 znaků, protože indexy jejích sloupců jsou pojmenované po ní.
+schema-err-table-name-too-long = Název tabulky nemůže být delší než { $limit } znaků, protože indexy jejích sloupců jsou pojmenované po ní.
 schema-err-table-name-reserved = `{ $name }` je název tabulky, kterou dostane každý profil, takže ho nelze použít.
 
 error-identifier-empty = { $label } nemůže být prázdné.
 error-identifier-whitespace = { $label } nesmí začínat ani končit mezerou.
 error-identifier-underscore = { $label } nesmí začínat podtržítkem.
 error-identifier-number = { $label } nesmí začínat číslicí.
-error-identifier-too-long = { $label } nesmí být delší než 63 znaků.
+error-identifier-too-long = { $label } nesmí být delší než { $limit } znaků.
 error-identifier-charset = { $label } může obsahovat jen malá písmena, číslice a podtržítko.
 error-identifier-reserved = { $label } používá vyhrazený název.
 error-decimal-required = { $label } je povinné pro desetinný sloupec.
