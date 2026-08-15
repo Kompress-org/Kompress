@@ -661,6 +661,7 @@ builder-choose-profile = Vyberte profil
 builder-new-profile = Nový profil…
 builder-new-profile-name = Název nového profilu
 builder-accounting-currency = Účetní měna
+builder-accounting-currency-hint = Účetnictví se zatím vede v EUR — ostatní měny jsou v seznamu, ale server je zatím odmítá.
 builder-table-name = Název tabulky
 builder-add-column-heading = Přidat sloupec
 builder-add-column-button = Přidat sloupec

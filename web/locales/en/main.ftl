@@ -648,6 +648,7 @@ builder-choose-profile = Choose a profile
 builder-new-profile = New profile…
 builder-new-profile-name = New profile name
 builder-accounting-currency = Accounting currency
+builder-accounting-currency-hint = Books are kept in EUR for now — other currencies are listed but the server still refuses them.
 builder-table-name = Table name
 builder-add-column-heading = Add a column
 builder-add-column-button = Add column
