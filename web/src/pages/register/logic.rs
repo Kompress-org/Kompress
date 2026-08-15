@@ -1,7 +1,7 @@
 use axum::{
     Form,
     extract::State,
-    http::{HeaderMap, StatusCode},
+    http::HeaderMap,
     response::{Html, IntoResponse, Response},
 };
 use tonic::Request;
@@ -44,14 +44,15 @@ pub(crate) async fn register(
     {
         Ok(response) => response.into_inner(),
         Err(status) => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Html(ui::render_error(
-                    Locale::from_headers(&headers),
-                    status.message(),
-                )),
-            )
-                .into_response();
+            // /register is public, so `Unauthenticated` here is the backend
+            // refusing this submission, not a lost session to redirect on.
+            let failure = match crate::ui::FormError::from_status(&status) {
+                crate::ui::FormError::Unauthenticated => {
+                    crate::ui::FormError::Rejected(status.message().to_string())
+                }
+                other => other,
+            };
+            return failure.into_response(Locale::from_headers(&headers), ui::render_error);
         }
     };
 

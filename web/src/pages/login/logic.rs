@@ -84,9 +84,11 @@ pub(crate) async fn login(
             Locale::from_headers(&headers),
             "login-error-identifier-required"
         );
+        // 422, not 400: the form parsed fine, its contents were refused —
+        // the same class as every other rejected submission in the app.
         return error(
             Locale::from_headers(&headers),
-            StatusCode::BAD_REQUEST,
+            StatusCode::UNPROCESSABLE_ENTITY,
             &message,
         );
     }

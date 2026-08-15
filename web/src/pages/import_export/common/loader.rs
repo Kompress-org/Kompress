@@ -113,3 +113,19 @@ pub(crate) enum LoadError {
     Forbidden,
     Backend(String),
 }
+
+impl LoadError {
+    /// Hands the page load's failure to the one place that decides statuses.
+    /// `permission_key` names the message shown when the load was refused.
+    pub(crate) fn into_form_error(
+        self,
+        locale: crate::i18n::Locale,
+        permission_key: &str,
+    ) -> crate::ui::FormError {
+        match self {
+            Self::Unauthenticated => crate::ui::FormError::Unauthenticated,
+            Self::Forbidden => crate::ui::FormError::Forbidden(locale.lookup(permission_key)),
+            Self::Backend(message) => crate::ui::FormError::Unavailable(message),
+        }
+    }
+}

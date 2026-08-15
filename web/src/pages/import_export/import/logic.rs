@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use axum::{
     Form,
     extract::State,
-    http::{HeaderMap, StatusCode},
+    http::HeaderMap,
     response::{Html, IntoResponse, Redirect, Response},
 };
 
@@ -53,61 +53,31 @@ pub(crate) async fn import_csv(
     };
     let (profile_name, table_names) = match form.targets(Locale::from_headers(&headers)) {
         Ok(targets) => targets,
-        Err(message) => {
-            return render_loaded(
-                &headers,
-                load_page(state, &headers, submitted, Some(message)).await,
-            )
-        }
+        Err(message) => return reject(&headers, message),
     };
     let Some(profile) = page.catalog.profiles.iter().find(|profile| profile.name == profile_name) else {
-        return render_loaded(
+        return reject(
             &headers,
-            load_page(
-                state,
-                &headers,
-                submitted,
-                Some(tr!(
-                    Locale::from_headers(&headers),
-                    "import-err-unknown-profile"
-                )),
-            )
-            .await,
+            tr!(Locale::from_headers(&headers), "import-err-unknown-profile"),
         );
     };
     if table_names.iter().any(|name| !profile.tables.contains(name)) {
-        return render_loaded(
+        return reject(
             &headers,
-            load_page(
-                state,
-                &headers,
-                submitted,
-                Some(tr!(
-                    Locale::from_headers(&headers),
-                    "import-err-tables-not-in-profile"
-                )),
-            )
-            .await,
+            tr!(
+                Locale::from_headers(&headers),
+                "import-err-tables-not-in-profile"
+            ),
         );
     }
     let rows = match parse_csv(Locale::from_headers(&headers), &form.csv_data) {
         Ok(rows) => rows,
-        Err(message) => {
-            return render_loaded(
-                &headers,
-                load_page(state, &headers, submitted, Some(message)).await,
-            )
-        }
+        Err(message) => return reject(&headers, message),
     };
     let (table_headers, columns, data_rows) =
         match split_headers(Locale::from_headers(&headers), rows, &table_names) {
         Ok(parts) => parts,
-        Err(message) => {
-            return render_loaded(
-                &headers,
-                load_page(state, &headers, submitted, Some(message)).await,
-            )
-        }
+        Err(message) => return reject(&headers, message),
     };
 
     let mut tables = Vec::new();
@@ -122,10 +92,10 @@ pub(crate) async fn import_csv(
             Err(_) => return Redirect::to("/login").into_response(),
         }).await {
             Ok(response) => response.into_inner().table_structures.remove(table_name),
-            Err(error) => return backend_error(&headers, error.message().to_string()),
+            Err(error) => return grpc_error(&headers, &error),
         };
         let Some(structure) = structure else {
-            return backend_error(
+            return unavailable(
                 &headers,
                 tr!(
                     Locale::from_headers(&headers),
@@ -153,38 +123,26 @@ pub(crate) async fn import_csv(
             .map(|(index, column)| (index, column.clone()))
             .collect::<Vec<_>>();
         if positions.is_empty() {
-            return render_loaded(
+            return reject(
                 &headers,
-                load_page(
-                    state,
-                    &headers,
-                    submitted,
-                    Some(tr!(
-                        Locale::from_headers(&headers),
-                        "import-err-no-importable-columns",
-                        "table" => table.name.clone(),
-                    )),
-                )
-                .await,
+                tr!(
+                    Locale::from_headers(&headers),
+                    "import-err-no-importable-columns",
+                    "table" => table.name.clone(),
+                ),
             );
         }
         for (index, column) in columns.iter().enumerate() {
             let belongs = table_headers.as_ref().map_or(table_names.len() == 1, |headers| headers.get(index).is_some_and(|name| name == &table.name));
             if belongs && !table.columns.contains(column) {
-                return render_loaded(
+                return reject(
                     &headers,
-                    load_page(
-                        state,
-                        &headers,
-                        submitted,
-                        Some(tr!(
-                            Locale::from_headers(&headers),
-                            "import-err-column-not-importable",
-                            "column" => column.clone(),
-                            "table" => table.name.clone(),
-                        )),
-                    )
-                    .await,
+                    tr!(
+                        Locale::from_headers(&headers),
+                        "import-err-column-not-importable",
+                        "column" => column.clone(),
+                        "table" => table.name.clone(),
+                    ),
                 );
             }
         }
@@ -206,12 +164,7 @@ pub(crate) async fn import_csv(
             .collect::<Result<Vec<_>, _>>()
         {
             Ok(rows) => rows,
-            Err(message) => {
-                return render_loaded(
-                    &headers,
-                    load_page(state, &headers, submitted, Some(message)).await,
-                )
-            }
+            Err(message) => return reject(&headers, message),
         };
         for chunk in converted.chunks(1_000) {
             let request = PostTableDataBulkRequest {
@@ -225,7 +178,7 @@ pub(crate) async fn import_csv(
                 Err(_) => return Redirect::to("/login").into_response(),
             }).await {
                 Ok(response) => response.into_inner(),
-                Err(error) => return backend_error(&headers, error.message().to_string()),
+                Err(error) => return grpc_error(&headers, &error),
             };
             inserted += response.responses.iter().filter(|row| row.inserted_id > 0).count();
         }
@@ -309,30 +262,38 @@ fn render_loaded(headers: &HeaderMap, result: Result<super::state::ImportPageSta
     }
 }
 
-fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
-    match error {
-        LoadError::Unauthenticated => Redirect::to("/login").into_response(),
-        LoadError::Forbidden => (
-            StatusCode::FORBIDDEN,
-            Html(ui::render_error(
-                Locale::from_headers(headers),
-                &tr!(
-                    Locale::from_headers(headers),
-                    "import-err-permission"
-                ),
-            )),
-        )
-            .into_response(),
-        LoadError::Backend(message) => backend_error(headers, message),
-    }
+/// A CSV this crate rejected before any of it reached the backend: an unknown
+/// profile, a column the table has no place for, an unparseable cell. The
+/// form's `hx-target` is `#submission-status`, so the answer is the alert
+/// fragment — re-rendering the page here sent a whole `<html>` document to be
+/// swapped into a status block.
+fn reject(headers: &HeaderMap, message: String) -> Response {
+    crate::ui::FormError::Rejected(message)
+        .into_response(Locale::from_headers(headers), ui::render_error)
 }
 
-fn backend_error(headers: &HeaderMap, message: String) -> Response {
-    (
-        StatusCode::BAD_GATEWAY,
-        Html(ui::render_error(Locale::from_headers(headers), &message)),
-    )
-        .into_response()
+/// A gRPC failure, classified by its code. An import that the server refused
+/// because of what was *in* the CSV — a script-consistency mismatch, a
+/// validation pattern the value does not satisfy — is the user's to fix and
+/// answers 422; only an actually unreachable backend answers 502.
+fn grpc_error(headers: &HeaderMap, error: &tonic::Status) -> Response {
+    crate::ui::FormError::from_status(error)
+        .into_response(Locale::from_headers(headers), ui::render_error)
+}
+
+fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
+    let locale = Locale::from_headers(headers);
+    error
+        .into_form_error(locale, "import-err-permission")
+        .into_response(locale, ui::render_error)
+}
+
+/// The backend answered, but not with what the import needs — a table the
+/// catalogue lists and the structure service does not know. Nothing the user
+/// can fix from the form.
+fn unavailable(headers: &HeaderMap, message: String) -> Response {
+    crate::ui::FormError::Unavailable(message)
+        .into_response(Locale::from_headers(headers), ui::render_error)
 }
 
 #[cfg(test)]

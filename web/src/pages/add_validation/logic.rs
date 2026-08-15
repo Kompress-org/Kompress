@@ -1,14 +1,15 @@
 use axum::{
     Form,
     extract::State,
-    http::{HeaderMap, StatusCode},
+    http::HeaderMap,
     response::{Html, IntoResponse, Redirect, Response},
 };
 
 use crate::{
     AppState,
-    {i18n::Locale, tr},
+    i18n::Locale,
     services::{authenticated_request, reject_cross_site},
+    ui::FormError,
 };
 
 use super::{
@@ -16,6 +17,9 @@ use super::{
     state::{ValidationForm, ValidationSetForm},
     ui,
 };
+
+/// The message shown when the page load itself was refused.
+const PERMISSION_KEY: &str = "validation-err-permission";
 
 pub(crate) async fn new_field_validation_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
     render_loaded(&headers, load_page(state, &headers, ValidationForm::default(), false, None).await)
@@ -36,85 +40,51 @@ pub(crate) async fn save_field_validation(
         return rejection;
     }
     let submitted = form.clone();
-    if let Err(error) = load_page(state.clone(), &headers, submitted.clone(), false, None).await {
-        return render_loaded(&headers, Err(error));
+    if let Err(error) = load_page(state.clone(), &headers, submitted, false, None).await {
+        return load_failed(&headers, error);
     }
+    // A set name turns this into "apply that set to this column" instead of
+    // "save these checks on this column".
     if !form.validation_set_name.trim().is_empty() {
         let request = match form.apply_set_request(Locale::from_headers(&headers)) {
             Ok(request) => request,
-            Err(message) => {
-                return render_loaded(
-                    &headers,
-                    load_page(state, &headers, submitted, false, Some(message)).await,
-                )
-            }
+            Err(message) => return reject(&headers, message),
         };
         let mut validations = state.validations;
         let request = match authenticated_request(&headers, request) {
             Ok(request) => request,
             Err(_) => return Redirect::to("/login").into_response(),
         };
-        return match validations.apply_validation_set(request).await {
-            Ok(response) if response.get_ref().success => Html(ui::render_success(
-                Locale::from_headers(&headers),
-                &response.get_ref().message,
-            ))
-            .into_response(),
-            Ok(response) => (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Html(ui::render_error(
-                    Locale::from_headers(&headers),
-                    &response.get_ref().message,
-                )),
-            )
-                .into_response(),
-            Err(error) => (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Html(ui::render_error(
-                    Locale::from_headers(&headers),
-                    error.message(),
-                )),
-            )
-                .into_response(),
-        };
+        return answer(
+            &headers,
+            validations
+                .apply_validation_set(request)
+                .await
+                .map(|response| {
+                    let response = response.into_inner();
+                    (response.success, response.message)
+                }),
+        );
     }
     let request = match form.field_request(Locale::from_headers(&headers)) {
         Ok(request) => request,
-        Err(message) => {
-            return render_loaded(
-                &headers,
-                load_page(state, &headers, submitted, false, Some(message)).await,
-            )
-        }
+        Err(message) => return reject(&headers, message),
     };
     let mut validations = state.validations;
     let request = match authenticated_request(&headers, request) {
         Ok(request) => request,
         Err(_) => return Redirect::to("/login").into_response(),
     };
-    match validations.update_field_validation(request).await {
-        Ok(response) if response.get_ref().success => Html(ui::render_success(
-            Locale::from_headers(&headers),
-            &response.get_ref().message,
-        ))
-        .into_response(),
-        Ok(response) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_error(
-                Locale::from_headers(&headers),
-                &response.get_ref().message,
-            )),
-        )
-            .into_response(),
-        Err(error) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_error(
-                Locale::from_headers(&headers),
-                error.message(),
-            )),
-        )
-            .into_response(),
-    }
+    answer(
+        &headers,
+        validations
+            .update_field_validation(request)
+            .await
+            .map(|response| {
+                let response = response.into_inner();
+                (response.success, response.message)
+            }),
+    )
 }
 
 pub(crate) async fn save_validation_rule(
@@ -124,46 +94,28 @@ pub(crate) async fn save_validation_rule(
         return rejection;
     }
     let submitted = form.clone();
-    if let Err(error) = load_page(state.clone(), &headers, submitted.clone(), true, None).await {
-        return render_loaded(&headers, Err(error));
+    if let Err(error) = load_page(state.clone(), &headers, submitted, true, None).await {
+        return load_failed(&headers, error);
     }
     let request = match form.rule_request(Locale::from_headers(&headers)) {
         Ok(request) => request,
-        Err(message) => {
-            return render_loaded(
-                &headers,
-                load_page(state, &headers, submitted, true, Some(message)).await,
-            )
-        }
+        Err(message) => return reject(&headers, message),
     };
     let mut validations = state.validations;
     let request = match authenticated_request(&headers, request) {
         Ok(request) => request,
         Err(_) => return Redirect::to("/login").into_response(),
     };
-    match validations.upsert_validation_rule(request).await {
-        Ok(response) if response.get_ref().success => Html(ui::render_success(
-            Locale::from_headers(&headers),
-            &response.get_ref().message,
-        ))
-        .into_response(),
-        Ok(response) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_error(
-                Locale::from_headers(&headers),
-                &response.get_ref().message,
-            )),
-        )
-            .into_response(),
-        Err(error) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_error(
-                Locale::from_headers(&headers),
-                error.message(),
-            )),
-        )
-            .into_response(),
-    }
+    answer(
+        &headers,
+        validations
+            .upsert_validation_rule(request)
+            .await
+            .map(|response| {
+                let response = response.into_inner();
+                (response.success, response.message)
+            }),
+    )
 }
 
 pub(crate) async fn save_validation_set(
@@ -173,46 +125,57 @@ pub(crate) async fn save_validation_set(
         return rejection;
     }
     let submitted = form.clone();
-    if let Err(error) = load_set_page(state.clone(), &headers, submitted.clone(), None).await {
-        return render_set_loaded(&headers, Err(error));
+    if let Err(error) = load_set_page(state.clone(), &headers, submitted, None).await {
+        return load_failed(&headers, error);
     }
     let request = match form.request(Locale::from_headers(&headers)) {
         Ok(request) => request,
-        Err(message) => {
-            return render_set_loaded(
-                &headers,
-                load_set_page(state, &headers, submitted, Some(message)).await,
-            )
-        }
+        Err(message) => return reject(&headers, message),
     };
     let mut validations = state.validations;
     let request = match authenticated_request(&headers, request) {
         Ok(request) => request,
         Err(_) => return Redirect::to("/login").into_response(),
     };
-    match validations.upsert_validation_set(request).await {
-        Ok(response) if response.get_ref().success => Html(ui::render_success(
-            Locale::from_headers(&headers),
-            &response.get_ref().message,
-        ))
-        .into_response(),
-        Ok(response) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_error(
-                Locale::from_headers(&headers),
-                &response.get_ref().message,
-            )),
-        )
-            .into_response(),
-        Err(error) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            Html(ui::render_error(
-                Locale::from_headers(&headers),
-                error.message(),
-            )),
-        )
-            .into_response(),
+    answer(
+        &headers,
+        validations
+            .upsert_validation_set(request)
+            .await
+            .map(|response| {
+                let response = response.into_inner();
+                (response.success, response.message)
+            }),
+    )
+}
+
+/// What every one of these three POSTs does with the backend's answer. The
+/// endpoints report a refusal in the body (`success: false`) as readily as
+/// through a gRPC status, and both are the same thing to the user.
+fn answer(headers: &HeaderMap, outcome: Result<(bool, String), tonic::Status>) -> Response {
+    let locale = Locale::from_headers(headers);
+    match outcome {
+        Ok((true, message)) => Html(ui::render_success(locale, &message)).into_response(),
+        Ok((false, message)) => {
+            FormError::Rejected(message).into_response(locale, ui::render_error)
+        }
+        Err(status) => FormError::from_status(&status).into_response(locale, ui::render_error),
     }
+}
+
+/// A submission this crate rejected before it reached the backend — a pattern
+/// line in the wrong shape, a missing column. It answers exactly like a
+/// backend rejection: the form's `hx-target` is the status block either way,
+/// and the user has to change something either way.
+fn reject(headers: &HeaderMap, message: String) -> Response {
+    FormError::Rejected(message).into_response(Locale::from_headers(headers), ui::render_error)
+}
+
+fn load_failed(headers: &HeaderMap, error: LoadError) -> Response {
+    let locale = Locale::from_headers(headers);
+    error
+        .into_form_error(locale, PERMISSION_KEY)
+        .into_response(locale, ui::render_error)
 }
 
 fn render_set_loaded(
@@ -223,23 +186,7 @@ fn render_set_loaded(
         Ok((nav, form, error)) => {
             Html(ui::render_set_page(nav, &form, error.as_deref())).into_response()
         }
-        Err(LoadError::Unauthenticated) => Redirect::to("/login").into_response(),
-        Err(LoadError::Forbidden) => (
-            StatusCode::FORBIDDEN,
-            Html(ui::render_error(
-                Locale::from_headers(headers),
-                &tr!(
-                    Locale::from_headers(headers),
-                    "validation-err-permission"
-                ),
-            )),
-        )
-            .into_response(),
-        Err(LoadError::Backend(message)) => (
-            StatusCode::BAD_GATEWAY,
-            Html(ui::render_error(Locale::from_headers(headers), &message)),
-        )
-            .into_response(),
+        Err(error) => load_failed(headers, error),
     }
 }
 
@@ -249,22 +196,6 @@ fn render_loaded(
 ) -> Response {
     match result {
         Ok(page) => Html(ui::render_page(&page)).into_response(),
-        Err(LoadError::Unauthenticated) => Redirect::to("/login").into_response(),
-        Err(LoadError::Forbidden) => (
-            StatusCode::FORBIDDEN,
-            Html(ui::render_error(
-                Locale::from_headers(headers),
-                &tr!(
-                    Locale::from_headers(headers),
-                    "validation-err-permission"
-                ),
-            )),
-        )
-            .into_response(),
-        Err(LoadError::Backend(message)) => (
-            StatusCode::BAD_GATEWAY,
-            Html(ui::render_error(Locale::from_headers(headers), &message)),
-        )
-            .into_response(),
+        Err(error) => load_failed(headers, error),
     }
 }

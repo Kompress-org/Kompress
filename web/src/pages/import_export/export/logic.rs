@@ -1,7 +1,7 @@
 use axum::{
     Form,
     extract::State,
-    http::{HeaderMap, HeaderValue, StatusCode, header},
+    http::{HeaderMap, HeaderValue, header},
     response::{Html, IntoResponse, Redirect, Response},
 };
 
@@ -53,39 +53,22 @@ pub(crate) async fn export_csv(
     };
     let (profile_name, table_names) = match form.targets(Locale::from_headers(&headers)) {
         Ok(targets) => targets,
-        Err(message) => {
-            return (
-                StatusCode::BAD_REQUEST,
-                Html(ui::render_error(
-                    Locale::from_headers(&headers),
-                    &message,
-                )),
-            )
-                .into_response()
-        }
+        Err(message) => return reject(&headers, message),
     };
     let Some(profile) = catalog.profiles.iter().find(|profile| profile.name == profile_name) else {
-        return (
-            StatusCode::BAD_REQUEST,
-            Html(ui::render_error(
-                Locale::from_headers(&headers),
-                &tr!(Locale::from_headers(&headers), "export-err-unknown-profile"),
-            )),
-        )
-            .into_response();
+        return reject(
+            &headers,
+            tr!(Locale::from_headers(&headers), "export-err-unknown-profile"),
+        );
     };
     if table_names.iter().any(|name| !profile.tables.contains(name)) {
-        return (
-            StatusCode::BAD_REQUEST,
-            Html(ui::render_error(
+        return reject(
+            &headers,
+            tr!(
                 Locale::from_headers(&headers),
-                &tr!(
-                    Locale::from_headers(&headers),
-                    "export-err-tables-not-in-profile"
-                ),
-            )),
-        )
-            .into_response();
+                "export-err-tables-not-in-profile"
+            ),
+        );
     }
 
     let mut tables = Vec::new();
@@ -103,7 +86,7 @@ pub(crate) async fn export_csv(
             .await
         {
             Ok(response) => response.into_inner().table_structures.remove(table_name),
-            Err(error) => return backend_error(&headers, error.message()),
+            Err(error) => return grpc_error(&headers, &error),
         };
         let Some(structure) = structure else {
             return backend_error(
@@ -127,7 +110,7 @@ pub(crate) async fn export_csv(
             .await
         {
             Ok(response) => response.into_inner().count,
-            Err(error) => return backend_error(&headers, error.message()),
+            Err(error) => return grpc_error(&headers, &error),
         };
         let Ok(count) = u64::try_from(count) else {
             return backend_error(
@@ -170,7 +153,7 @@ pub(crate) async fn export_csv(
                 Err(_) => return Redirect::to("/login").into_response(),
             }).await {
                 Ok(response) => response.into_inner(),
-                Err(error) => return backend_error(&headers, error.message()),
+                Err(error) => return grpc_error(&headers, &error),
             };
             row.extend(table.columns.iter().map(|column| response.data.get(column).cloned().unwrap_or_default()));
         }
@@ -187,27 +170,29 @@ pub(crate) async fn export_csv(
 }
 
 fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
-    match error {
-        LoadError::Unauthenticated => Redirect::to("/login").into_response(),
-        LoadError::Forbidden => (
-            StatusCode::FORBIDDEN,
-            Html(ui::render_error(
-                Locale::from_headers(headers),
-                &tr!(
-                    Locale::from_headers(headers),
-                    "export-err-permission"
-                ),
-            )),
-        )
-            .into_response(),
-        LoadError::Backend(message) => backend_error(headers, &message),
-    }
+    let locale = Locale::from_headers(headers);
+    error
+        .into_form_error(locale, "export-err-permission")
+        .into_response(locale, ui::render_error)
 }
 
+/// An export the user has to change: a profile that is not theirs to read, a
+/// table that is not in it.
+fn reject(headers: &HeaderMap, message: String) -> Response {
+    crate::ui::FormError::Rejected(message)
+        .into_response(Locale::from_headers(headers), ui::render_error)
+}
+
+/// A gRPC failure, classified by its code rather than assumed to be a dead
+/// backend.
+fn grpc_error(headers: &HeaderMap, error: &tonic::Status) -> Response {
+    crate::ui::FormError::from_status(error)
+        .into_response(Locale::from_headers(headers), ui::render_error)
+}
+
+/// The backend answered, with something the export cannot use — a structure
+/// it does not know, a row count that is negative or past `i32`.
 fn backend_error(headers: &HeaderMap, message: &str) -> Response {
-    (
-        StatusCode::BAD_GATEWAY,
-        Html(ui::render_error(Locale::from_headers(headers), message)),
-    )
-        .into_response()
+    crate::ui::FormError::Unavailable(message.to_string())
+        .into_response(Locale::from_headers(headers), ui::render_error)
 }
