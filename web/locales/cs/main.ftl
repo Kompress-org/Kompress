@@ -133,6 +133,7 @@ admin-no-profile-tables = Tento profil nemá vlastní tabulky.
 admin-no-dependencies = Bez závislostí
 admin-depends-on-prefix = Závisí na
 admin-row-display-prefix = zobrazení:
+admin-add-columns = Přidat sloupce
 admin-column-presentation = Aliasy sloupců
 admin-delete-table = Smazat tabulku
 admin-who-may-use-it = Kdo ji může používat

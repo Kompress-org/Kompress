@@ -137,6 +137,7 @@ admin-no-profile-tables = This profile has no tables of its own.
 admin-no-dependencies = No dependencies
 admin-depends-on-prefix = Depends on
 admin-row-display-prefix = display:
+admin-add-columns = Add columns
 admin-column-presentation = Column aliases
 admin-delete-table = Delete table
 admin-who-may-use-it = Who may use it
