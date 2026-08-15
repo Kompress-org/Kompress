@@ -237,6 +237,7 @@ mod tests {
             link_targets: vec![table("invoice", "dynamic"), table("accounts", "system")],
             detail: Some(TableDetailView {
                 id: 7,
+                row_version: 1,
                 row_display_columns: vec!["number".to_string()],
                 scripts: Vec::new(),
                 columns: vec![DetailColumn {
@@ -377,6 +378,7 @@ mod tests {
 
         assert!(html.contains(r#"hx-post="/admin/tables/presentation""#), "{html}");
         assert!(html.contains(r#"name="column_ids" value="1""#), "{html}");
+        assert!(html.contains(r#"name="expected_row_version" value="1""#), "{html}");
         assert!(html.contains(r#"name="aliases" value="number""#), "{html}");
         assert!(html.contains(r#"name="action" value="save""#), "{html}");
     }

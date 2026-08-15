@@ -363,6 +363,7 @@ pub(crate) async fn set_column_presentation(
         profile_name: form.profile.clone(),
         table_name: form.table.clone(),
         columns,
+        expected_row_version: form.expected_row_version,
     };
     let Ok(request) = authenticated_request(&headers, request) else {
         return Redirect::to("/login").into_response();
