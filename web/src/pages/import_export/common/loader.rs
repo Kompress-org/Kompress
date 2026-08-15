@@ -25,10 +25,19 @@ pub(crate) struct Profile {
     pub tables: Vec<String>,
 }
 
+/// The tables one transfer page may offer.
+///
+/// `transfer_action` is the page's own grant — `export` or `import`.
+/// `row_action` is what the transfer does underneath, `read` or `insert`, and
+/// it is checked as well: the backend authorizes the row calls the transfer
+/// makes, so a table offered on the strength of the transfer grant alone would
+/// be refused halfway through the download. A table appears here only when the
+/// role holds both.
 pub(crate) async fn load_catalog(
     state: AppState,
     headers: &HeaderMap,
-    required_action: &str,
+    transfer_action: &str,
+    row_action: &str,
 ) -> Result<Catalog, LoadError> {
     let request = authenticated_request(headers, GetAuthorizationRequest {})
         .map_err(|_| LoadError::Unauthenticated)?;
@@ -43,9 +52,13 @@ pub(crate) async fn load_catalog(
         .into_inner();
     // Hiding the link is not the check: the route is refused here too, so a
     // typed URL gets the same answer as a missing button.
-    if !crate::authz::is_superadmin(&authorization) {
+    if !crate::authz::can_transfer_anything(&authorization, transfer_action) {
         return Err(LoadError::Forbidden);
     }
+    let permits = |profile: &str, table: &str| {
+        crate::authz::permits_table(&authorization, profile, table, transfer_action)
+            && crate::authz::permits_table(&authorization, profile, table, row_action)
+    };
     let mut definitions = state.definitions;
     let tree = definitions
         .get_profile_tree(authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?)
@@ -72,9 +85,7 @@ pub(crate) async fn load_catalog(
     )
     .into_iter()
     .map(|table| table.name)
-    .filter(|table| {
-        crate::authz::permits_table(&authorization, GLOBAL_SCOPE, table, required_action)
-    })
+    .filter(|table| permits(GLOBAL_SCOPE, table))
     .collect::<Vec<_>>();
 
     let locale = Locale::from_headers(headers);
@@ -91,14 +102,7 @@ pub(crate) async fn load_catalog(
             .tables
             .into_iter()
             .filter(|table| !table.global)
-            .filter(|table| {
-                crate::authz::permits_table(
-                    &authorization,
-                    &profile.name,
-                    &table.name,
-                    required_action,
-                )
-            })
+            .filter(|table| permits(&profile.name, &table.name))
             .map(|table| table.name)
             .collect::<Vec<_>>();
         (!tables.is_empty()).then_some(Profile {
@@ -108,15 +112,15 @@ pub(crate) async fn load_catalog(
         })
     }));
 
-    // An insert-only role is deliberately absent from GetProfileTree because
-    // that listing is filtered by read permission. Exact table grants still
-    // carry enough information to offer their target here. A wildcard-only
-    // insert role has no table name to offer, so its scope stays empty and the
-    // backend remains the authoritative permission check.
+    // A role that may import but not read is deliberately absent from
+    // GetProfileTree, because that listing is filtered by read permission.
+    // Exact table grants still carry enough information to offer their target
+    // here. A wildcard-only grant has no table name to offer, so its scope
+    // stays empty and the backend remains the authoritative permission check.
     for permission in authorization
         .permissions
         .iter()
-        .filter(|permission| permission.action == required_action)
+        .filter(|permission| permission.action == transfer_action)
     {
         let Some(target) = permission.object.strip_prefix("data:") else {
             continue;
@@ -125,6 +129,9 @@ pub(crate) async fn load_catalog(
             continue;
         };
         if profile_name == "*" || table_name == "*" {
+            continue;
+        }
+        if !permits(profile_name, table_name) {
             continue;
         }
         if let Some(profile) = profiles

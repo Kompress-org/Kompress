@@ -604,7 +604,7 @@ import-err-header-lengths = Riadok hlavičky tabuliek a stĺpcov majú rôznu d�
 import-err-row-width = Riadok údajov CSV má iný počet polí ako hlavička.
 import-err-no-data-rows = CSV obsahuje hlavičky, ale žiadne riadky údajov.
 import-err-missing-type = Chýba typ stĺpca '{ $column }'
-import-err-permission = Vyžaduje sa oprávnenie na vkladanie pre aspoň jednu čitateľnú tabuľku.
+import-err-permission = Vyžaduje sa oprávnenie na import. Tabuľka navyše potrebuje oprávnenie na vkladanie, aby sa do nej dalo načítať.
 import-err-unterminated-quote = CSV obsahuje neuzavretú úvodzovkovú hodnotu.
 import-err-empty = CSV je prázdny.
 import-err-bad-boolean = Neplatná boolovská hodnota '{ $value }'
@@ -627,7 +627,7 @@ export-err-tables-not-in-profile = Tabuľka nepatrí do vybraného rozsahu.
 export-err-missing-structure = Backend vynechal požadovanú štruktúru tabuľky.
 export-err-negative-count = Backend vrátil záporný počet riadkov.
 export-err-range = Export presahuje podporovaný rozsah pozícií riadkov.
-export-err-permission = Vyžaduje sa oprávnenie na čítanie pre aspoň jednu tabuľku.
+export-err-permission = Vyžaduje sa oprávnenie na export. Tabuľka navyše potrebuje oprávnenie na čítanie, aby sa dala stiahnuť.
 
 # --- Pridať logiku ------------------------------------------------------------
 add-logic-title = Pridať logiku

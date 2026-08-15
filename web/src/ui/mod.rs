@@ -154,10 +154,10 @@ impl Nav {
         // panel: managing either roles or users is enough to open it.
         nav.can_permissions = crate::authz::can_manage(authorization, crate::authz::STRUCT_ROLE)
             || crate::authz::can_manage(authorization, crate::authz::STRUCT_USER);
-        // Both transfer pages are the superadmin's — see
-        // `crate::authz::is_superadmin`.
-        nav.can_import = crate::authz::is_superadmin(authorization);
-        nav.can_export = nav.can_import;
+        nav.can_import =
+            crate::authz::can_transfer_anything(authorization, crate::authz::IMPORT);
+        nav.can_export =
+            crate::authz::can_transfer_anything(authorization, crate::authz::EXPORT);
         nav.can_ecb = crate::authz::can_read_ecb(authorization);
         nav
     }

@@ -4,7 +4,14 @@ use crate::{
 };
 
 /// The columns of every grant matrix, in the order the server lists them.
-pub(crate) const ACTIONS: [&str; 4] = ["read", "insert", "update", "delete"];
+pub(crate) const ACTIONS: [&str; 6] = [
+    "read",
+    "insert",
+    "update",
+    "delete",
+    "export",
+    "import",
+];
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub(crate) struct Selection {
@@ -81,7 +88,7 @@ pub(crate) struct Cell {
 }
 
 impl GrantsPage {
-    pub(crate) fn actions(&self) -> [&'static str; 4] {
+    pub(crate) fn actions(&self) -> [&'static str; ACTIONS.len()] {
         ACTIONS
     }
 
@@ -250,6 +257,8 @@ mod tests {
                 "data:acme/*|insert",
                 "data:acme/*|update",
                 "data:acme/*|delete",
+                "data:acme/*|export",
+                "data:acme/*|import",
                 "ecb:acme|read",
             ]
         );
