@@ -66,6 +66,27 @@ fn is_read_omitted_column(name: &str) -> bool {
         .any(|column| column.name == name)
 }
 
+/// Column names keyed by their lowercased form, for the one caller allowed to
+/// match loosely: the normalizer, which rewrites a header into the column's own
+/// spelling and shows the user the result before anything is imported.
+///
+/// Two columns that fold to the same key leave that key out entirely. There is
+/// no answer to "which one did the header mean", and inventing one would be the
+/// normalizer quietly choosing for the user.
+pub(crate) fn folded_column_lookup(columns: &[String]) -> HashMap<String, String> {
+    let mut lookup: HashMap<String, Option<String>> = HashMap::new();
+    for column in columns {
+        lookup
+            .entry(column.to_lowercase())
+            .and_modify(|entry| *entry = None)
+            .or_insert_with(|| Some(column.clone()));
+    }
+    lookup
+        .into_iter()
+        .filter_map(|(folded, column)| Some((folded, column?)))
+        .collect()
+}
+
 pub(crate) fn column_types(schema: &TableStructureResponse) -> HashMap<String, String> {
     schema
         .columns

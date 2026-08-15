@@ -10,34 +10,18 @@
 {% block form %}
 <form hx-post="/admin/import" hx-target="#submission-status" hx-swap="innerHTML"
       hx-disabled-elt="button[type=submit]">
-  <div class="form-grid">
-    <label>{{ nav.tr("import-scope") }}
-      <select name="profile_name" data-profile-select required>
-        <option value="">{{ nav.tr("import-choose-scope") }}</option>
-        {% for profile in page.catalog.profiles %}
-          <option value="{{ profile.name }}"{% if page.form.profile_name == profile.name %} selected{% endif %}>{{ profile.label }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>{{ nav.tr("import-target-tables") }}
-      <select name="table_names" data-table-select required>
-        <option value="">{{ nav.tr("import-choose-table") }}</option>
-        {%- for profile in page.catalog.profiles %}{% for table in profile.tables %}
-        <option value="{{ table }}" data-profile="{{ profile.name }}"{% if page.form.table_names.contains(table) %} selected{% endif %}>{{ table }}</option>
-        {%- endfor %}{% endfor %}
-      </select>
-    </label>
-    <label class="wide">{{ nav.tr("import-csv-file") }}
-      <input type="file" accept=".csv,text/csv"
-             onchange="this.files[0]?.text().then(value =&gt; document.getElementById('csv-data').value = value)">
-    </label>
-    <label class="wide">{{ nav.tr("import-csv-data") }}<textarea id="csv-data" name="csv_data" rows="14" required>{{ page.form.csv_data }}</textarea></label>
-  </div>
+  {% include "pages/import_export/import/fields.html" %}
   <div id="submission-status" aria-live="polite">
     {%- if let Some(message) = page.error %}{% call alert::error(nav.locale, nav.tr("import-error-title"), message) %}{% endcall %}{% endif -%}
   </div>
   <div class="form-actions">
     <a href="/">{{ nav.tr("common-cancel") }}</a>
+    {# Rewrites the header rows and puts the result back in the textarea. It
+       imports nothing: the file that gets imported is the one the user can see
+       and has had the chance to read. #}
+    <button type="button" hx-post="/admin/import/normalize" hx-include="closest form"
+            hx-target="#import-fields" hx-swap="outerHTML"
+            title="{{ nav.tr("import-normalize-hint") }}">{{ nav.tr("import-normalize") }}</button>
     <button type="submit">{{ nav.tr("import-import-rows") }}</button>
   </div>
 </form>

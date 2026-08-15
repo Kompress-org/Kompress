@@ -1,6 +1,12 @@
 use crate::{i18n::Locale, tr};
 
 pub(crate) fn parse_csv(locale: Locale, input: &str) -> Result<Vec<Vec<String>>, String> {
+    // The byte-order mark Excel writes at the head of a "CSV UTF-8" file is
+    // encoding metadata, not a character of the first field, so decoding
+    // consumes it. Nothing else about the file is touched here: what the
+    // fields contain is the user's, and the import validates it rather than
+    // tidying it up.
+    let input = input.strip_prefix('\u{feff}').unwrap_or(input);
     let mut rows = Vec::new();
     let mut row = Vec::new();
     let mut field = String::new();

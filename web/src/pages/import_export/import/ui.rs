@@ -11,12 +11,36 @@ use super::state::ImportPageState;
 struct ImportPage<'a> {
     nav: Nav,
     page: &'a ImportPageState,
+    /// `None` on a fresh page: the included fields template shows its
+    /// "normalized" line only after a rewrite has actually run.
+    changed: Option<bool>,
+}
+
+/// POST /admin/import/normalize — the form comes back with the rewritten CSV
+/// in it, so the user reads what changed before importing anything.
+#[derive(Template)]
+#[template(path = "pages/import_export/import/fields.html")]
+struct ImportFields<'a> {
+    nav: Nav,
+    page: &'a ImportPageState,
+    /// Whether the rewrite actually changed the text, so a file that was
+    /// already exact says so instead of looking like it was edited.
+    changed: Option<bool>,
 }
 
 pub(crate) fn render_page(page: &ImportPageState) -> String {
     render(&ImportPage {
         nav: page.nav.clone(),
         page,
+        changed: None,
+    })
+}
+
+pub(crate) fn render_normalized(page: &ImportPageState, changed: bool) -> String {
+    render(&ImportFields {
+        nav: page.nav.clone(),
+        page,
+        changed: Some(changed),
     })
 }
 
