@@ -58,14 +58,25 @@ pub(crate) fn render_success(
     inserted: usize,
     source_rows: usize,
     table_count: usize,
+    ignored_system_columns: &[String],
 ) -> String {
-    let message = tr!(
+    let mut message = tr!(
         locale,
         "import-success-message",
         "inserted" => inserted as i64,
         "source_rows" => source_rows as i64,
         "table_count" => table_count as i64,
     );
+    // What the file said and what was written differ here, so the result says
+    // so rather than leaving the user to assume their ids came across.
+    if !ignored_system_columns.is_empty() {
+        message.push('\n');
+        message.push_str(&tr!(
+            locale,
+            "import-success-ignored-system",
+            "columns" => ignored_system_columns.join(", "),
+        ));
+    }
     render(&Alert::success(
         locale,
         &tr!(locale, "import-success-title"),

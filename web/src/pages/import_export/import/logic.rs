@@ -24,7 +24,8 @@ use super::{
         csv::{parse_csv, write_record},
         loader::LoadError,
         schema::{
-            column_types, csv_value, exportable_columns, folded_column_lookup, is_system_column,
+            all_columns, column_types, csv_value, exportable_columns, folded_column_lookup,
+            is_importable_system_column, is_system_column,
         },
     },
     loader::load_page,
@@ -46,11 +47,20 @@ struct ImportTable {
 }
 
 impl ImportTable {
-    fn new(name: String, columns: Vec<String>, types: HashMap<String, String>) -> Self {
+    /// `columns` are the ones a header may name; `known` is every column a row
+    /// can arrive with, the system ones included, which is what the hint in a
+    /// refusal is drawn from — a file written `ID` should be told about `id`
+    /// rather than told that no such column exists.
+    fn new(
+        name: String,
+        columns: Vec<String>,
+        known: Vec<String>,
+        types: HashMap<String, String>,
+    ) -> Self {
         Self {
             name,
             types,
-            by_folded_name: folded_column_lookup(&columns),
+            by_folded_name: folded_column_lookup(&known),
             columns: columns.into_iter().collect(),
         }
     }
@@ -140,10 +150,21 @@ pub(crate) async fn import_csv(
         tables.push(ImportTable::new(
             table_name.clone(),
             exportable_columns(&structure),
+            all_columns(&structure),
             column_types(&structure),
         ));
     }
 
+    let file_has_system_columns = form.import_system_columns();
+    let system_columns_in_file = system_columns_of(&columns);
+    if let Err(message) = check_system_columns(
+        Locale::from_headers(&headers),
+        file_has_system_columns,
+        &system_columns_in_file,
+    ) {
+        return reject(&headers, message);
+    }
+    let server_assigned = server_assigned_of(&system_columns_in_file);
     let mut inserted = 0usize;
     for table in &tables {
         let belongs_to_table = |index: usize| {
@@ -154,7 +175,11 @@ pub(crate) async fn import_csv(
         let positions = columns
             .iter()
             .enumerate()
-            .filter(|(index, column)| belongs_to_table(*index) && table.has_column(column))
+            .filter(|(index, column)| {
+                belongs_to_table(*index)
+                    && (table.has_column(column)
+                        || (file_has_system_columns && is_importable_system_column(column)))
+            })
             .map(|(index, column)| (index, column.clone()))
             .collect::<Vec<_>>();
         if positions.is_empty() {
@@ -169,9 +194,6 @@ pub(crate) async fn import_csv(
         }
         for (index, column) in columns.iter().enumerate() {
             let belongs = belongs_to_table(index);
-            // A system column is the server's to write, so a file that carries
-            // one -- an export taken with the system columns included -- loads
-            // with that column left where it is, not refused.
             if belongs && is_system_column(column) {
                 continue;
             }
@@ -239,8 +261,53 @@ pub(crate) async fn import_csv(
         inserted,
         data_rows.len(),
         tables.len(),
+        &server_assigned,
     ))
     .into_response()
+}
+
+/// The system columns a header row carries, in one order regardless of the
+/// order they appear in.
+fn system_columns_of(columns: &[String]) -> Vec<String> {
+    let mut found = columns
+        .iter()
+        .filter(|column| is_system_column(column))
+        .cloned()
+        .collect::<Vec<_>>();
+    found.sort();
+    found.dedup();
+    found
+}
+
+/// The ones the server assigns and will not take from a client. `deleted` is
+/// not among them: it is written from the file, which is what makes a ticked
+/// import a copy of what was exported rather than a fresh set of live rows.
+fn server_assigned_of(system_columns: &[String]) -> Vec<String> {
+    system_columns
+        .iter()
+        .filter(|column| !is_importable_system_column(column))
+        .cloned()
+        .collect()
+}
+
+/// The checkbox says what kind of file this is, and the file has to agree.
+///
+/// Unticked means plain data, so a server-managed column in it is a mismatch
+/// said out loud rather than dropped on the user's behalf. Ticked means an
+/// export taken with the system columns in it, which loads as it stands.
+fn check_system_columns(
+    locale: Locale,
+    file_has_system_columns: bool,
+    system_columns: &[String],
+) -> Result<(), String> {
+    if !file_has_system_columns && !system_columns.is_empty() {
+        return Err(tr!(
+            locale,
+            "import-err-system-columns-present",
+            "columns" => system_columns.join(", "),
+        ));
+    }
+    Ok(())
 }
 
 /// A header cell is an identifier the file states, so it is checked rather
@@ -333,9 +400,13 @@ pub(crate) async fn normalize_headers(
         let Some(structure) = structure else {
             return unavailable(&headers, tr!(locale, "import-err-missing-structure"));
         };
+        // Every column a row can arrive with, the system ones included: a file
+        // exported with them has `ID` and `Row_Revision` headers to normalize
+        // too, and leaving those to fall through would send the user back to a
+        // strict refusal the button was supposed to settle.
         lookups.push((
             table_name.clone(),
-            folded_column_lookup(&exportable_columns(&structure)),
+            folded_column_lookup(&all_columns(&structure)),
         ));
     }
 
@@ -550,9 +621,11 @@ mod tests {
     }
 
     fn table(columns: &[&str]) -> ImportTable {
+        let columns: Vec<String> = columns.iter().map(|column| column.to_string()).collect();
         ImportTable::new(
             "invoice".to_string(),
-            columns.iter().map(|column| column.to_string()).collect(),
+            columns.clone(),
+            columns,
             HashMap::new(),
         )
     }
@@ -640,6 +713,66 @@ mod tests {
             vec!["I-1".to_string(), "Acme".to_string()],
         ];
         assert!(split_headers(Locale::default(), rows, &targets).is_err());
+    }
+
+    /// Which system columns the checkbox can actually deliver. `deleted` is
+    /// the one an insert takes; the rest are the database's, so ticking the box
+    /// on a file carrying them is an error rather than a silent drop. Mirrors
+    /// `server/src/tables_data/operations/post_table_data.rs`.
+    #[test]
+    fn only_deleted_can_be_imported_of_the_system_columns() {
+        assert!(is_importable_system_column("deleted"));
+        for column in ["id", "row_revision", "created_at"] {
+            assert!(is_system_column(column), "{column}");
+            assert!(!is_importable_system_column(column), "{column}");
+        }
+        // And it is a system column, so the unticked box still leaves it to
+        // the server rather than treating it as a user column.
+        assert!(is_system_column("deleted"));
+    }
+
+    /// The checkbox and the file have to agree, and the refusal names what is
+    /// in the file so it can be removed or the box ticked.
+    #[test]
+    fn a_plain_import_refuses_a_file_that_carries_system_columns() {
+        let columns = vec![
+            "id".to_string(),
+            "label".to_string(),
+            "deleted".to_string(),
+            "id".to_string(),
+        ];
+        let found = system_columns_of(&columns);
+        assert_eq!(found, vec!["deleted".to_string(), "id".to_string()]);
+
+        let error = check_system_columns(Locale::default(), false, &found)
+            .expect_err("a plain file may not carry system columns");
+        assert!(error.contains("deleted") && error.contains("id"), "{error}");
+
+        // Ticked, the same file is exactly what was asked for.
+        assert!(check_system_columns(Locale::default(), true, &found).is_ok());
+        // And a file without them is fine either way.
+        assert!(system_columns_of(&["label".to_string()]).is_empty());
+        assert!(check_system_columns(Locale::default(), false, &[]).is_ok());
+    }
+
+    /// `deleted` is written from the file, so it is not among the columns the
+    /// result reports as the server's.
+    #[test]
+    fn only_the_columns_the_server_assigns_are_reported() {
+        let found = system_columns_of(&[
+            "deleted".to_string(),
+            "id".to_string(),
+            "row_revision".to_string(),
+            "created_at".to_string(),
+        ]);
+        assert_eq!(
+            server_assigned_of(&found),
+            vec![
+                "created_at".to_string(),
+                "id".to_string(),
+                "row_revision".to_string()
+            ]
+        );
     }
 
     /// The normalizer rewrites a cell only when exactly one candidate matches

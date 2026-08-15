@@ -47,6 +47,20 @@ pub(crate) fn all_columns(schema: &TableStructureResponse) -> Vec<String> {
         .collect()
 }
 
+/// The system columns an insert will actually take, mirroring the list in
+/// `server/src/tables_data/operations/post_table_data.rs`.
+///
+/// The others are the database's own: `id` comes from a sequence,
+/// `row_revision` starts at 1 and counts the row's updates, `created_at` is the
+/// moment the server wrote it. A request naming one of those is refused there
+/// with `Invalid column`, so offering to import it would be offering something
+/// that cannot work.
+pub(crate) const IMPORTABLE_SYSTEM_COLUMNS: [&str; 1] = ["deleted"];
+
+pub(crate) fn is_importable_system_column(name: &str) -> bool {
+    IMPORTABLE_SYSTEM_COLUMNS.contains(&name)
+}
+
 /// Whether `name` is one of the columns the server puts on every managed
 /// table. The virtual `account` name is deliberately not checked: it is an
 /// alias a user may write to, not a column the server fills in.

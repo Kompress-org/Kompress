@@ -10,6 +10,12 @@ pub(crate) struct ImportForm {
     pub table_names: Vec<String>,
     #[serde(default)]
     pub csv_data: String,
+    /// Whether a system column in the file is written rather than left to the
+    /// server. Only `deleted` can be: see
+    /// [`IMPORTABLE_SYSTEM_COLUMNS`](super::super::common::schema::IMPORTABLE_SYSTEM_COLUMNS).
+    /// An unchecked box is not posted at all, so its absence is the `false`.
+    #[serde(default)]
+    pub import_system_columns: Option<String>,
 }
 
 pub(crate) struct ImportPageState {
@@ -20,6 +26,10 @@ pub(crate) struct ImportPageState {
 }
 
 impl ImportForm {
+    pub(crate) fn import_system_columns(&self) -> bool {
+        self.import_system_columns.is_some()
+    }
+
     pub(crate) fn targets(&self, locale: Locale) -> Result<(String, Vec<String>), String> {
         let profile = self.profile_name.trim();
         if profile.is_empty() {
