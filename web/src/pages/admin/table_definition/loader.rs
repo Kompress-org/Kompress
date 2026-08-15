@@ -1,4 +1,4 @@
-//! Reads the context every one of the five pages shows.
+//! Reads the context every table-definition page shows.
 //!
 //! One loader serves them all, because they all need the same thing: which
 //! table is being worked on, and what it currently is. Four calls, in this

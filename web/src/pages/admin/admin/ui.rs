@@ -156,7 +156,7 @@ mod tests {
 
         let html = render_workspace(&page);
         for route in [
-            "/admin/tables/columns?profile=books&table=invoice",
+            "/admin/tables/presentation?profile=books&table=invoice",
             "/admin/tables/delete?profile=books&table=invoice",
             "/admin/tables/new?profile=books",
             "/admin/profiles/copy?profile=books",

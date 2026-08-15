@@ -1,29 +1,7 @@
-{#
-  The columns page's body — crate::pages::admin::table_definition::ui::ColumnsFragment.
-  Both writes on this page swap it, so it carries the outcome as well as the
-  forms.
-#}
+{# The column-presentation page body — crate::pages::admin::table_definition::ui::PresentationFragment. #}
 {% include "pages/admin/table_definition/feedback.html" %}
 
 {% if page.table_is_writable() %}
-  {#
-    Append columns. The panel stages columns without writing anything; the
-    selection travels in the URL so the posted fields are exactly the ones the
-    Add-table builder posts, and both are decoded by the same code.
-  #}
-  <section class="panel">
-    <h2>{{ nav.tr("td-add-columns-to") }} <code>{{ page.selection.table }}</code></h2>
-    <p class="hint">{{ nav.tr("td-append-hint") }}</p>
-    <form id="column-form"
-          hx-post="/admin/tables/columns{{ page.selection.query() }}"
-          hx-target="#table-panel" hx-swap="innerHTML"
-          hx-disabled-elt="button[type=submit]">
-      <div id="column-panel">
-        {% include "pages/admin/table_definition/column_panel.html" %}
-      </div>
-    </form>
-  </section>
-
   {% if let Some(detail) = page.detail %}
     <section class="panel">
       <h2>{{ nav.tr("td-rename-column") }}</h2>

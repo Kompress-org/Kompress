@@ -29,7 +29,7 @@
   </label>
   <label>{{ nav.tr("td-column-type") }}
     <select name="column_type_input"
-            hx-post="/admin/tables/columns/builder{{ page.selection.query() }}"
+            hx-post="/admin/tables/columns/add/builder{{ page.selection.query() }}"
             hx-trigger="change" hx-include="#column-form"
             hx-target="#column-panel" hx-swap="innerHTML"
             hx-vals='{"action": "refresh"}'>
@@ -157,7 +157,7 @@
 </div>
 
 <button type="button" class="secondary"
-        hx-post="/admin/tables/columns/builder{{ page.selection.query() }}"
+        hx-post="/admin/tables/columns/add/builder{{ page.selection.query() }}"
         hx-include="#column-form" hx-target="#column-panel" hx-swap="innerHTML"
         hx-vals='{"action": "add-column"}'>{{ nav.tr("td-stage-column") }}</button>
 
@@ -176,7 +176,7 @@
                there is no column of its own name to index. #}
             {% if page.columns.is_indexable(*loop.index0) %}
               <button type="button" class="toggle"
-                      hx-post="/admin/tables/columns/builder{{ page.selection.query() }}"
+                      hx-post="/admin/tables/columns/add/builder{{ page.selection.query() }}"
                       hx-include="#column-form" hx-target="#column-panel" hx-swap="innerHTML"
                       hx-vals='{"action": "toggle-index", "index": "{{ loop.index0 }}"}'>
                 {% if column.indexed %}[x]{% else %}[ ]{% endif %}
@@ -194,7 +194,7 @@
           </td>
           <td>
             <button type="button" class="danger"
-                    hx-post="/admin/tables/columns/builder{{ page.selection.query() }}"
+                    hx-post="/admin/tables/columns/add/builder{{ page.selection.query() }}"
                     hx-include="#column-form" hx-target="#column-panel" hx-swap="innerHTML"
                     hx-vals='{"action": "remove-column", "index": "{{ loop.index0 }}"}'>{{ nav.tr("common-remove") }}</button>
           </td>

@@ -1,14 +1,13 @@
 {#
-  The heading and action switcher shared by the five table-definition pages.
+  The heading and action switcher shared by the table-definition pages.
   Every one of them carries a `page` (crate::pages::admin::table_definition::
   state::TableDefinitionPageState), whose `active` says which is open.
 
   These are deliberately separate pages, for the same reason the permission
-  sections are: adding a column, dropping a table, copying a profile and
-  reading its rename history are four different decisions, and stacking them
-  on one screen was what made the old workspace impossible to find anything
-  in. Which links appear follows how much has been selected — the table-wide
-  ones need a table, the profile-wide ones only a profile.
+  sections are: adding columns, presenting them, dropping a table, copying a
+  profile and reading its rename history are different decisions. Which links
+  appear follows how much has been selected — the table-wide ones need a
+  table, the profile-wide ones only a profile.
 #}
 <section class="heading">
   <div>
@@ -40,8 +39,11 @@
 <nav class="tabs" aria-label="{{ nav.tr("td-tab-aria") }}">
   {% if page.selection.has_table() %}
     {% if page.table_is_writable() %}
-      <a href="/admin/tables/columns{{ page.selection.query() }}" class="tab {% if page.is("columns") %}selected{% endif %}" {% if page.is("columns") %}aria-current="page"{% endif %}>
-        <span>{{ nav.tr("td-tab-columns") }}</span><small>{{ nav.tr("td-tab-columns-sub") }}</small>
+      <a href="/admin/tables/columns/add{{ page.selection.query() }}" class="tab {% if page.is("add-columns") %}selected{% endif %}" {% if page.is("add-columns") %}aria-current="page"{% endif %}>
+        <span>{{ nav.tr("td-tab-add-columns") }}</span><small>{{ nav.tr("td-tab-add-columns-sub") }}</small>
+      </a>
+      <a href="/admin/tables/presentation{{ page.selection.query() }}" class="tab {% if page.is("presentation") %}selected{% endif %}" {% if page.is("presentation") %}aria-current="page"{% endif %}>
+        <span>{{ nav.tr("td-tab-presentation") }}</span><small>{{ nav.tr("td-tab-presentation-sub") }}</small>
       </a>
       <a href="/admin/tables/delete{{ page.selection.query() }}" class="tab {% if page.is("delete") %}selected{% endif %}" {% if page.is("delete") %}aria-current="page"{% endif %}>
         <span>{{ nav.tr("td-tab-delete") }}</span><small>{{ nav.tr("td-tab-delete-sub") }}</small>

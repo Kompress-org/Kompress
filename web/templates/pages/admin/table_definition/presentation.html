@@ -1,0 +1,14 @@
+{# GET /admin/tables/presentation — crate::pages::admin::table_definition::ui::PresentationPage #}
+{% extends "ui/base.html" %}
+
+{% block title %}{{ nav.tr("td-presentation-title") }}{% endblock %}
+
+{% block content %}
+<main>
+  {% include "pages/admin/table_definition/context.html" %}
+
+  <div id="table-panel" aria-live="polite">
+    {% include "pages/admin/table_definition/presentation_panel.html" %}
+  </div>
+</main>
+{% endblock %}
