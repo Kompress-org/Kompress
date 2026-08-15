@@ -109,6 +109,7 @@ admin-add-table = Pridať tabuľku
 admin-add-logic = Pridať logiku
 admin-add-validation = Pridať validáciu
 admin-add-rule = Pridať pravidlo
+admin-import = Import
 admin-export = Export
 admin-exchange-rates = Devízové kurzy
 admin-unavailable-title = Administračný panel nie je dostupný

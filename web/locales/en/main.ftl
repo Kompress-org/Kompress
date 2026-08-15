@@ -114,6 +114,7 @@ admin-add-table = Add table
 admin-add-logic = Add logic
 admin-add-validation = Add validation
 admin-add-rule = Add rule
+admin-import = Import
 admin-export = Export
 admin-exchange-rates = Exchange rates
 admin-unavailable-title = Admin panel unavailable

@@ -41,10 +41,9 @@ pub(crate) async fn load_catalog(
             _ => LoadError::Backend(error.message().to_string()),
         })?
         .into_inner();
-    let has_required_permission = authorization.permissions.iter().any(|permission| {
-        permission.action == required_action && permission.object.starts_with("data:")
-    });
-    if !has_required_permission {
+    // Hiding the link is not the check: the route is refused here too, so a
+    // typed URL gets the same answer as a missing button.
+    if !crate::authz::is_superadmin(&authorization) {
         return Err(LoadError::Forbidden);
     }
     let mut definitions = state.definitions;

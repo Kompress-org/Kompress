@@ -72,6 +72,7 @@ mod tests {
             can_manage_tables: true,
             can_manage_scripts: true,
             can_manage_validations: true,
+            can_import: true,
             can_export: true,
             can_ecb: true,
         };
@@ -81,6 +82,7 @@ mod tests {
             "/admin/logic/new",
             "/admin/validation/new",
             "/admin/validation/sets/new",
+            "/admin/import",
             "/admin/export",
             "/logout",
         ] {
@@ -115,6 +117,7 @@ mod tests {
             can_manage_tables: true,
             can_manage_scripts: true,
             can_manage_validations: true,
+            can_import: true,
             can_export: true,
             can_ecb: true,
         };
@@ -150,6 +153,7 @@ mod tests {
             can_manage_tables: true,
             can_manage_scripts: true,
             can_manage_validations: true,
+            can_import: true,
             can_export: true,
             can_ecb: true,
         };
@@ -188,6 +192,7 @@ mod tests {
             can_manage_tables: true,
             can_manage_scripts: true,
             can_manage_validations: true,
+            can_import: true,
             can_export: true,
             can_ecb: true,
         };
@@ -225,6 +230,7 @@ mod tests {
             can_manage_tables: true,
             can_manage_scripts: true,
             can_manage_validations: true,
+            can_import: true,
             can_export: true,
             can_ecb: true,
         };

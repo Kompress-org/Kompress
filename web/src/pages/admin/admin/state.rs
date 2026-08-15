@@ -17,6 +17,10 @@ pub(crate) struct AdminPageState {
     pub can_manage_tables: bool,
     pub can_manage_scripts: bool,
     pub can_manage_validations: bool,
+    /// The two transfer pages are separate actions with separate permissions:
+    /// loading rows needs `insert`, taking them out needs `read`, and a role
+    /// with one of them is not offered the other.
+    pub can_import: bool,
     pub can_export: bool,
     /// Whether the exchange-rate pipeline is visible to this caller. Not a
     /// structural area: it is granted through the ECB object, like the

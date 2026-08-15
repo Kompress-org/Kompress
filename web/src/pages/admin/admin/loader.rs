@@ -175,9 +175,8 @@ pub(crate) async fn load_admin_page(
         can_manage_tables: crate::authz::can_manage(&authorization, crate::authz::STRUCT_TABLE),
         can_manage_scripts: crate::authz::can_manage(&authorization, crate::authz::STRUCT_SCRIPT),
         can_manage_validations: crate::authz::can_manage(&authorization, crate::authz::STRUCT_VALIDATION),
-        can_export: authorization.permissions.iter().any(|permission| {
-            permission.action == "read" && permission.object.starts_with("data:")
-        }),
+        can_import: crate::authz::is_superadmin(&authorization),
+        can_export: crate::authz::is_superadmin(&authorization),
         can_ecb: crate::authz::can_read_ecb(&authorization),
     })
 }
