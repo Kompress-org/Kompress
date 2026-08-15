@@ -52,7 +52,7 @@ pub(crate) async fn access(
 /// The navbar every permissions page carries. `"permissions"` is a nav entry of
 /// its own, so the section is reachable without going through the admin panel.
 pub(crate) fn nav(headers: &HeaderMap, access: &Access) -> crate::ui::Nav {
-    crate::ui::Nav::new(headers, "permissions").with_authorization(&access.authorization)
+    crate::ui::Nav::from_authorization(headers, "permissions", &access.authorization)
 }
 
 pub(crate) async fn roles(

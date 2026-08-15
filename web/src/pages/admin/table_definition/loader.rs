@@ -274,7 +274,7 @@ pub(crate) async fn load_page(
     inputs.columns.table_name = inputs.selection.table.clone();
 
     Ok(TableDefinitionPageState {
-        nav: crate::ui::Nav::new(headers, "admin").with_authorization(&authorization),
+        nav: crate::ui::Nav::from_authorization(headers, "admin", &authorization),
         tables,
         link_targets,
         detail,

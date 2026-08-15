@@ -12,8 +12,6 @@ tui-pages-cli/
 tui-canvas-validation-core/
 WEBSITE.md
 mutants*/
-AGENT_TESTING_NOTES.md
-AGENT_TESTING_NOTES_CLIENT.md
-AGENT_TESTING_NOTES_WEB.md
+testing/
 run_bins/
 result

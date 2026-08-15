@@ -124,7 +124,7 @@ pub(crate) async fn load_page(
     draft.set_available_relation_table_options(table_options);
 
     Ok(AddTablePageState {
-        nav: crate::ui::Nav::new(headers, "admin").with_authorization(&authorization),
+        nav: crate::ui::Nav::from_authorization(headers, "admin", &authorization),
         profiles: tree
             .profiles
             .into_iter()

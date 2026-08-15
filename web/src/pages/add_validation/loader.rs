@@ -43,7 +43,7 @@ pub(crate) async fn load_page(
         .flat_map(|profile| profile.tables.iter().map(|table| table.name.clone()))
         .collect();
     Ok(ValidationPageState {
-        nav: crate::ui::Nav::new(headers, "admin").with_authorization(&authorization),
+        nav: crate::ui::Nav::from_authorization(headers, "admin", &authorization),
         profiles,
         tables,
         form,

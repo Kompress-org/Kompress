@@ -10,7 +10,7 @@ pub(crate) async fn load_page(
 ) -> Result<ExportPageState, LoadError> {
     let catalog = load_catalog(state, headers, "read").await?;
     Ok(ExportPageState {
-        nav: crate::ui::Nav::new(headers, "").with_authorization(&catalog.authorization),
+        nav: crate::ui::Nav::from_authorization(headers, "", &catalog.authorization),
         catalog,
     })
 }

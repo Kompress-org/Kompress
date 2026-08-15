@@ -9,7 +9,6 @@ use crate::{
         AnalyticsTable, ExecuteAnalyticsQueryRequest, GetAnalyticsCatalogRequest,
         GetAnalyticsCatalogResponse, analytics_value,
     },
-    auth::GetAuthorizationRequest,
     definitions::common::Empty,
     services::authenticated_request,
 };
@@ -46,21 +45,6 @@ pub(crate) async fn load_profiles(
             name: profile.name,
         })
         .collect())
-}
-
-pub(crate) async fn load_navigation(
-    state: AppState,
-    headers: &HeaderMap,
-) -> crate::ui::Nav {
-    let Ok(request) = authenticated_request(headers, GetAuthorizationRequest {}) else {
-        return crate::ui::Nav::new(headers, "analytics");
-    };
-    let mut auth = state.auth;
-    match auth.get_authorization(request).await {
-        Ok(response) => crate::ui::Nav::new(headers, "analytics")
-            .with_authorization(response.get_ref()),
-        Err(_) => crate::ui::Nav::new(headers, "analytics"),
-    }
 }
 
 pub(crate) async fn load_catalog(

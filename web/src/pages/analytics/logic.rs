@@ -22,7 +22,9 @@ pub(crate) async fn analytics_page(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Html<String> {
-    Html(ui::render_page(loader::load_navigation(state, &headers).await))
+    Html(ui::render_page(
+        crate::ui::Nav::for_request(state, &headers, "analytics").await,
+    ))
 }
 
 pub(crate) async fn load_profiles(
@@ -31,15 +33,15 @@ pub(crate) async fn load_profiles(
 ) -> Html<String> {
     match loader::load_profiles(state, &headers).await {
         Ok(profiles) => Html(ui::render_profile_options(
-            crate::ui::Nav::new(&headers, ""),
+            crate::ui::Nav::without_authorization(&headers, ""),
             &profiles,
         )),
         Err(LoadError::Unauthenticated) => Html(ui::render_profile_options_error(
-            crate::ui::Nav::new(&headers, ""),
+            crate::ui::Nav::without_authorization(&headers, ""),
             &tr!(Locale::from_headers(&headers), "analytics-sign-in"),
         )),
         Err(LoadError::Backend(message)) => Html(ui::render_profile_options_error(
-            crate::ui::Nav::new(&headers, ""),
+            crate::ui::Nav::without_authorization(&headers, ""),
             &message,
         )),
     }
@@ -64,7 +66,7 @@ pub(crate) async fn load_catalog(
     }
     match loader::load_catalog(state, &headers, input.profile_name).await {
         Ok(catalog) => Html(ui::render_catalog(
-            crate::ui::Nav::new(&headers, ""),
+            crate::ui::Nav::without_authorization(&headers, ""),
             &catalog,
         ))
         .into_response(),

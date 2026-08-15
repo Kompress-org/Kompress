@@ -13,7 +13,7 @@ use crate::{
 use super::{state::RegisterInput, ui};
 
 pub(crate) async fn register_page(headers: HeaderMap) -> Html<String> {
-    Html(ui::render_page(Nav::new(&headers, "register")))
+    Html(ui::render_page(Nav::without_authorization(&headers, "register")))
 }
 
 pub(crate) async fn register(

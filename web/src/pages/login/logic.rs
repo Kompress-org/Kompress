@@ -19,14 +19,20 @@ use super::{state::{ChangePasswordInput, LoginInput}, ui};
 pub(crate) async fn login_page(
     headers: HeaderMap,
 ) -> Html<String> {
-    Html(ui::render_page(Nav::new(&headers, "login")))
+    Html(ui::render_page(Nav::without_authorization(&headers, "login")))
 }
 
-pub(crate) async fn password_page(headers: HeaderMap) -> Response {
+pub(crate) async fn password_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
     if authenticated_request(&headers, ()).is_err() {
         return axum::response::Redirect::to("/login").into_response();
     }
-    Html(ui::render_password_page(Nav::new(&headers, ""))).into_response()
+    Html(ui::render_password_page(
+        Nav::for_request(state, &headers, "").await,
+    ))
+    .into_response()
 }
 
 pub(crate) async fn change_password(
