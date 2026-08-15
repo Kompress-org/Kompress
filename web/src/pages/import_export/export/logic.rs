@@ -1,9 +1,11 @@
 use axum::{
-    Form,
     extract::State,
     http::{HeaderMap, HeaderValue, header},
     response::{Html, IntoResponse, Redirect, Response},
 };
+// The table checkboxes post `table_names` once per checked box, and
+// `axum::Form` (serde_urlencoded) cannot decode repeated keys into a `Vec`.
+use axum_extra::extract::Form;
 
 use crate::{
     AppState,

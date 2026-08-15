@@ -4,8 +4,10 @@ use crate::{i18n::Locale, tr};
 pub(crate) struct ImportForm {
     #[serde(default)]
     pub profile_name: String,
+    /// One entry per checked table. The form posts the key once per checked
+    /// box, which only `axum_extra`'s `Form` decodes into a `Vec`.
     #[serde(default)]
-    pub table_names: String,
+    pub table_names: Vec<String>,
     #[serde(default)]
     pub csv_data: String,
 }
@@ -25,8 +27,8 @@ impl ImportForm {
         }
         let tables = self
             .table_names
-            .split(',')
-            .map(str::trim)
+            .iter()
+            .map(|table| table.trim())
             .filter(|table| !table.is_empty())
             .map(str::to_string)
             .collect::<Vec<_>>();

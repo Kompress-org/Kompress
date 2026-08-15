@@ -10,17 +10,21 @@
 {# A real form post, not HTMX: the response is a file download. #}
 <form method="post" action="/admin/export.csv">
   <div class="form-grid">
-    <label>{{ nav.tr("export-profile") }}
-      <select name="profile_name" required>
-        <option value="">{{ nav.tr("export-choose-profile") }}</option>
+    <label>{{ nav.tr("export-scope") }}
+      <select name="profile_name" data-profile-select required>
+        <option value="">{{ nav.tr("export-choose-scope") }}</option>
         {% for profile in page.catalog.profiles %}
-          <option value="{{ profile.name }}">{{ profile.name }}</option>
+          <option value="{{ profile.name }}">{{ profile.label }}</option>
         {% endfor %}
       </select>
     </label>
     <label>{{ nav.tr("export-tables") }}
-      <input name="table_names" list="export-tables" required placeholder="invoices, customers">
-      <small>{{ nav.tr("export-comma-hint") }}</small>
+      <select name="table_names" data-table-select required>
+        <option value="">{{ nav.tr("export-choose-table") }}</option>
+        {%- for profile in page.catalog.profiles %}{% for table in profile.tables %}
+        <option value="{{ table }}" data-profile="{{ profile.name }}">{{ table }}</option>
+        {%- endfor %}{% endfor %}
+      </select>
     </label>
   </div>
   <label class="check">
@@ -28,12 +32,10 @@
     {{ nav.tr("export-include-system") }}
   </label>
   <small>{{ nav.tr("export-include-system-hint") }}</small>
-  <datalist id="export-tables">
-    {%- for profile in page.catalog.profiles %}{% for table in profile.tables %}<option value="{{ table }}"></option>{% endfor %}{% endfor -%}
-  </datalist>
   <div class="form-actions">
     <a href="/">{{ nav.tr("common-cancel") }}</a>
     <button type="submit">{{ nav.tr("export-download") }}</button>
   </div>
 </form>
+{% include "pages/import_export/table_picker.html" %}
 {% endblock %}
