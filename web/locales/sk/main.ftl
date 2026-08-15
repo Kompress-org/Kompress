@@ -712,6 +712,7 @@ draft-err-profile-name = Zadajte názov nového profilu.
 draft-err-table-conflict-global = Tabuľka s názvom `{ $name }` už existuje. Názov zdieľanej tabuľky musí byť voľný v každom profile.
 draft-err-table-conflict = Tabuľka s názvom `{ $name }` už existuje v profile `{ $profile }`, alebo je zdieľaná všetkými profilmi.
 draft-err-no-columns = Pred uložením pridajte aspoň jeden stĺpec.
+draft-err-ragged-columns = Odoslané údaje o stĺpcoch sú neúplné: odoslaných bolo { $posted } stĺpcov, ale iba { $kept } má všetky polia. Každý stĺpec potrebuje názov, typ, indexovanie, kvantitatívnu evidenciu, povinnosť, zaokrúhľovanie a menu.
 draft-err-alias-taken = Alias `{ $alias }` pre generovaný stĺpec `{ $source }` už používa iný stĺpec.
 draft-err-accounting-currency = Účtovná mena musí byť trojpísmenový kód ISO-4217
 

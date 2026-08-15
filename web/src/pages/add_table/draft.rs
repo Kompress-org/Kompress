@@ -545,6 +545,11 @@ impl TableDraft {
                 )
             });
         }
+        // A ragged post can leave no columns at all, and "add at least one
+        // column" would then be answering a question nobody asked.
+        if let Some(ragged) = self.columns.ragged {
+            return Err(ragged.message(locale));
+        }
         if self.columns.is_empty() {
             return Err(tr!(locale, "draft-err-no-columns"));
         }
