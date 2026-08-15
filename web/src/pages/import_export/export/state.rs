@@ -6,6 +6,10 @@ pub(crate) struct ExportForm {
     pub profile_name: String,
     #[serde(default)]
     pub table_names: String,
+    /// An unchecked checkbox is not posted at all, so its absence is the
+    /// `false` and any value it does carry is the `true`.
+    #[serde(default)]
+    pub include_system_columns: Option<String>,
 }
 
 pub(crate) struct ExportPageState {
@@ -30,5 +34,10 @@ impl ExportForm {
             return Err(tr!(locale, "export-err-tables-required"));
         }
         Ok((profile.to_string(), tables))
+    }
+
+    /// Whether the download carries the system columns as well.
+    pub(crate) fn include_system_columns(&self) -> bool {
+        self.include_system_columns.is_some()
     }
 }

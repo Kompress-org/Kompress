@@ -340,7 +340,7 @@ mod tests {
         assert!(html.contains("/admin/tables/delete"));
         assert!(html.contains("Type <code>invoice</code> to confirm"));
         // The other writes are links in the switcher, not forms on the page.
-        assert!(!html.contains(r#"hx-post="/admin/tables/presentation""#));
+        assert!(!html.contains(r#"hx-post="/admin/tables/presentation/alias""#));
         assert!(!html.contains("/admin/profiles/copy?profile=billing\" method"));
     }
 
@@ -404,28 +404,54 @@ mod tests {
         assert!(!html.contains(r#"id="column-form""#));
 
         let html = render_presentation_page(&state);
-        assert!(!html.contains(r#"name="aliases""#));
+        assert!(!html.contains(r#"name="alias""#));
     }
 
+    /// Renaming and reordering are two forms, and the split is what the page
+    /// has to keep: an alias is posted with the id of the column it was typed
+    /// into, and the order form posts no alias at all, so moving a column
+    /// cannot carry a stale name along with it.
     #[test]
-    fn column_presentation_posts_stable_ids_aliases_and_order_controls() {
+    fn renaming_and_reordering_are_separate_forms() {
         let html = render_presentation_page(&page());
 
-        assert!(html.contains(r#"hx-post="/admin/tables/presentation""#), "{html}");
-        assert!(html.contains(r#"name="column_ids" value="1""#), "{html}");
+        assert!(
+            html.contains(r#"hx-post="/admin/tables/presentation/alias""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"hx-post="/admin/tables/presentation/order""#),
+            "{html}"
+        );
+        assert!(html.contains(r#"name="column_id" value="1""#), "{html}");
         assert!(html.contains(r#"name="expected_row_version" value="1""#), "{html}");
-        assert!(html.contains(r#"name="aliases" value="number""#), "{html}");
-        assert!(html.contains(r#"name="action" value="save""#), "{html}");
+        assert!(html.contains(r#"name="alias" value="number""#), "{html}");
+        assert!(html.contains(r#"name="direction" value="up""#), "{html}");
+        assert!(html.contains(r#"name="direction" value="down""#), "{html}");
+
+        // The old fused form is gone: no list of ids paired positionally with a
+        // list of aliases, and no single save that posts both at once.
+        assert!(!html.contains(r#"name="column_ids""#), "{html}");
+        assert!(!html.contains(r#"name="aliases""#), "{html}");
+        assert!(!html.contains(r#"name="action""#), "{html}");
+
+        // And the order form's own markup names no alias.
+        let order_form = html
+            .split(r#"hx-post="/admin/tables/presentation/order""#)
+            .nth(1)
+            .and_then(|rest| rest.split("</form>").next())
+            .expect("the order form is rendered");
+        assert!(!order_form.contains(r#"name="alias""#), "{order_form}");
     }
 
     #[test]
     fn adding_columns_and_presentation_are_separate_pages() {
         let add_html = render_add_columns_page(&page());
         assert!(add_html.contains(r#"id="column-form""#), "{add_html}");
-        assert!(!add_html.contains(r#"name="aliases""#), "{add_html}");
+        assert!(!add_html.contains(r#"name="alias""#), "{add_html}");
 
         let presentation_html = render_presentation_page(&page());
-        assert!(presentation_html.contains(r#"name="aliases""#), "{presentation_html}");
+        assert!(presentation_html.contains(r#"name="alias""#), "{presentation_html}");
         assert!(!presentation_html.contains(r#"id="column-form""#), "{presentation_html}");
     }
 

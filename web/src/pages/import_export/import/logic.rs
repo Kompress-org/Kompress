@@ -21,7 +21,7 @@ use super::{
     super::common::{
         csv::parse_csv,
         loader::LoadError,
-        schema::{column_types, csv_value, exportable_columns},
+        schema::{column_types, csv_value, exportable_columns, is_system_column},
     },
     loader::load_page,
     state::ImportForm,
@@ -134,6 +134,12 @@ pub(crate) async fn import_csv(
         }
         for (index, column) in columns.iter().enumerate() {
             let belongs = table_headers.as_ref().map_or(table_names.len() == 1, |headers| headers.get(index).is_some_and(|name| name == &table.name));
+            // A system column is the server's to write, so a file that carries
+            // one -- an export taken with the system columns included -- loads
+            // with that column left where it is, not refused.
+            if belongs && is_system_column(column) {
+                continue;
+            }
             if belongs && !table.columns.contains(column) {
                 return reject(
                     &headers,

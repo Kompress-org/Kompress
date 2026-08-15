@@ -6,11 +6,10 @@ use crate::{i18n::Locale, tr};
 
 use crate::definitions::table_structure::TableStructureResponse;
 
-/// The columns a CSV carries, for an export and for the import that reads one
-/// back.
+/// The columns an import can write, and the export's default header.
 ///
-/// Both ends use this list, so a file the export writes is a file the import
-/// accepts. That only holds if every system column is left out: a row is
+/// Both ends use this list, so a file the default export writes is a file the
+/// import accepts. That only holds if every system column is left out: a row is
 /// inserted with `post_table_data`, which takes user columns and nothing else,
 /// so exporting `row_revision` or `created_at` produced a file whose own
 /// re-import the server answered with `Invalid column`. The names come from
@@ -25,13 +24,45 @@ pub(crate) fn exportable_columns(schema: &TableStructureResponse) -> Vec<String>
         .collect()
 }
 
+/// Every column of a row the server will actually hand over: the user's
+/// columns, plus `id`, `deleted` and `row_revision`. This is what the export
+/// writes when asked for the whole row.
+///
+/// "Everything" is bounded twice, and both bounds are the server's. Internal
+/// columns -- the link version columns, `version`, `closed_by_user_id` -- are
+/// dropped inside `get_table_structure` and never reach this crate. And
+/// `created_at` is in the structure but not in the row: a read selects the
+/// leading system columns and the user's, so asking for it would write a header
+/// over a column of blanks. Filtering by what a read returns keeps the file
+/// honest about that.
+///
+/// Such a file is a record of the table, not a file to load back: the system
+/// columns in it are the server's to write, and an import ignores them.
+pub(crate) fn all_columns(schema: &TableStructureResponse) -> Vec<String> {
+    schema
+        .columns
+        .iter()
+        .filter(|column| !is_read_omitted_column(&column.name))
+        .map(|column| column.name.clone())
+        .collect()
+}
+
 /// Whether `name` is one of the columns the server puts on every managed
 /// table. The virtual `account` name is deliberately not checked: it is an
 /// alias a user may write to, not a column the server fills in.
-fn is_system_column(name: &str) -> bool {
+pub(crate) fn is_system_column(name: &str) -> bool {
     crate::system_column::LEADING_SYSTEM_COLUMNS
         .iter()
         .chain(crate::system_column::TRAILING_SYSTEM_COLUMNS.iter())
+        .any(|column| column.name == name)
+}
+
+/// Whether the structure lists `name` but a row read leaves it out. The
+/// trailing system columns are declared after the user's and are not part of
+/// what `get_table_data` selects.
+fn is_read_omitted_column(name: &str) -> bool {
+    crate::system_column::TRAILING_SYSTEM_COLUMNS
+        .iter()
         .any(|column| column.name == name)
 }
 
@@ -114,5 +145,31 @@ mod tests {
         };
 
         assert_eq!(exportable_columns(&schema), vec!["number".to_string()]);
+    }
+
+    /// The whole-row export keeps the system columns the server hands over,
+    /// and drops `created_at`, which the structure lists but a read does not
+    /// return.
+    #[test]
+    fn the_whole_row_is_what_a_read_returns() {
+        let schema = TableStructureResponse {
+            columns: vec![
+                column("id", true),
+                column("deleted", false),
+                column("row_revision", false),
+                column("number", false),
+                column("created_at", false),
+            ],
+        };
+
+        assert_eq!(
+            all_columns(&schema),
+            vec![
+                "id".to_string(),
+                "deleted".to_string(),
+                "row_revision".to_string(),
+                "number".to_string(),
+            ]
+        );
     }
 }

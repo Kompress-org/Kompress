@@ -19,7 +19,7 @@ use super::{
     super::common::{
         csv::write_record,
         loader::LoadError,
-        schema::exportable_columns,
+        schema::{all_columns, exportable_columns},
     },
     loader::load_page,
     state::ExportForm,
@@ -54,6 +54,14 @@ pub(crate) async fn export_csv(
     let (profile_name, table_names) = match form.targets(Locale::from_headers(&headers)) {
         Ok(targets) => targets,
         Err(message) => return reject(&headers, message),
+    };
+    // Everything the structure exposes, or only what an import could write
+    // back. The first is a record of the table, the second a file that round
+    // trips.
+    let columns_of = if form.include_system_columns() {
+        all_columns
+    } else {
+        exportable_columns
     };
     let Some(profile) = catalog.profiles.iter().find(|profile| profile.name == profile_name) else {
         return reject(
@@ -118,7 +126,7 @@ pub(crate) async fn export_csv(
                 &tr!(Locale::from_headers(&headers), "export-err-negative-count"),
             );
         };
-        tables.push(ExportTable { name: table_name.clone(), columns: exportable_columns(&structure), count });
+        tables.push(ExportTable { name: table_name.clone(), columns: columns_of(&structure), count });
     }
 
     let mut csv = String::new();
