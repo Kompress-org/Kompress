@@ -3,6 +3,7 @@
 pub mod search;
 pub mod decimal;
 pub mod grpc_error;
+pub mod money;
 pub mod relationship;
 pub mod system_column;
 

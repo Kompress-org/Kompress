@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 prost-types = { workspace = true }
 rust_decimal = { workspace = true }
+rusty-money = { workspace = true }
 
 tonic = "0.14.6"
 prost = "0.14.4"
