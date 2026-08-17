@@ -54,7 +54,7 @@ pub(crate) async fn load_admin_page(
         &definitions
             .get_table_catalog(
                 authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: shared_profile.clone(),
+                    profile_name: None,
                 })
                     .map_err(authentication_error)?,
             )

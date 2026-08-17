@@ -83,7 +83,7 @@ pub(crate) async fn load_catalog(
         &definitions
             .get_table_catalog(
                 authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: shared_profile.clone(),
+                    profile_name: None,
                 })
                     .map_err(|_| LoadError::Unauthenticated)?,
             )
