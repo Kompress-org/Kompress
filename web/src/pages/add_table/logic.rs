@@ -95,8 +95,10 @@ pub(crate) async fn create_table(
         }
     };
 
+    // A global table is stored in the shared profile, which the loader read
+    // off the profile tree; the redirect below browses it under that name.
     let profile_name = if request.global {
-        "__global".to_string()
+        page.shared_profile.clone()
     } else {
         request.profile_name.clone()
     };
@@ -245,6 +247,7 @@ mod tests {
         });
         AddTablePageState {
             nav: crate::ui::Nav::default(),
+            shared_profile: "__global".to_string(),
             profiles: vec!["billing".to_string()],
             draft,
             status: None,

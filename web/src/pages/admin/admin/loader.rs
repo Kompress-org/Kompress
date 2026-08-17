@@ -7,7 +7,7 @@ use crate::{
         common::Empty, table_definition::GetTableCatalogRequest,
         table_structure::GetTableStructureRequest,
     },
-    pages::{GLOBAL_SCOPE, table_scope},
+    pages::table_scope,
     services::{AuthenticationError, authenticated_request},
 };
 
@@ -45,14 +45,16 @@ pub(crate) async fn load_admin_page(
         .into_inner();
 
     // Global tables belong to every profile, so the tree repeats them under
-    // each one. They are browsed under the global scope instead, and a
-    // profile shows only the tables it owns. The catalog is where every page
-    // reads the global scope from — see `crate::pages::table_scope`.
+    // each one. They are browsed under the shared profile instead, whose name
+    // only the server knows, and a profile shows only the tables it owns. The
+    // catalog is where every page reads the global scope from — see
+    // `crate::pages::table_scope`.
+    let shared_profile = profile_tree.shared_profile_name.clone();
     let global_tables = table_scope::global_tables(
         &definitions
             .get_table_catalog(
                 authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: crate::pages::GLOBAL_SCOPE.to_string(),
+                    profile_name: shared_profile.clone(),
                 })
                     .map_err(authentication_error)?,
             )
@@ -67,7 +69,7 @@ pub(crate) async fn load_admin_page(
             crate::i18n::Locale::from_headers(headers),
             "admin-global-label"
         ),
-        scope: GLOBAL_SCOPE.to_string(),
+        scope: shared_profile.clone(),
         table_count: global_tables.len(),
         global: true,
     }];
@@ -80,7 +82,7 @@ pub(crate) async fn load_admin_page(
 
     let selected_profile = (!selection.profile.is_empty()).then_some(selection.profile);
     let selected_tables = match selected_profile.as_deref() {
-        Some(GLOBAL_SCOPE) => Some(global_tables),
+        Some(name) if name == shared_profile => Some(global_tables),
         Some(name) => {
             if !profile_tree.profiles.iter().any(|profile| profile.name == name) {
                 return Err(LoadError::InvalidSelection(crate::tr!(
@@ -170,6 +172,7 @@ pub(crate) async fn load_admin_page(
     Ok(AdminPageState {
         nav: crate::ui::Nav::from_authorization(headers, "admin", &authorization),
         profiles,
+        shared_profile,
         selected_profile,
         tables,
         selected_table,

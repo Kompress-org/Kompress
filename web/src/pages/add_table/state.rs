@@ -192,6 +192,9 @@ impl BuilderForm {
 pub(crate) struct AddTablePageState {
     pub nav: crate::ui::Nav,
     pub profiles: Vec<String>,
+    /// The profile a global table lands in, as the profile tree reports it.
+    /// The builder posts it as the created table's scope.
+    pub shared_profile: String,
     pub draft: TableDraft,
     /// The outcome of the last builder action, if any.
     pub status: Option<String>,
@@ -492,6 +495,7 @@ mod tests {
     fn the_column_list_shows_what_a_definition_row_expands_into() {
         let mut page = AddTablePageState {
             nav: crate::ui::Nav::default(),
+            shared_profile: "__global".to_string(),
             profiles: Vec::new(),
             draft: posted_form().to_draft(),
             status: None,
@@ -567,6 +571,7 @@ mod tests {
 
         let page = AddTablePageState {
             nav: crate::ui::Nav::default(),
+            shared_profile: "__global".to_string(),
             profiles: Vec::new(),
             draft,
             status: None,

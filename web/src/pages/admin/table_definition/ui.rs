@@ -256,9 +256,14 @@ mod tests {
         }
     }
 
+    /// What this deployment's server happens to call the shared profile. The
+    /// page is handed the name rather than knowing it.
+    const SHARED_PROFILE: &str = "__global";
+
     fn page() -> TableDefinitionPageState {
         TableDefinitionPageState {
             nav: Nav::default(),
+            shared_profile: SHARED_PROFILE.to_string(),
             selection: Selection {
                 profile: "billing".to_string(),
                 table: "invoice".to_string(),
@@ -351,7 +356,7 @@ mod tests {
     fn the_delete_page_accepts_a_global_table() {
         let mut state = page();
         state.selection = Selection {
-            profile: crate::pages::GLOBAL_SCOPE.to_string(),
+            profile: SHARED_PROFILE.to_string(),
             table: "currencies".to_string(),
         };
         state.tables = vec![TableSummary {
@@ -661,7 +666,7 @@ mod tests {
     #[test]
     fn global_tables_have_their_own_scope() {
         let mut state = page();
-        state.selection.profile = "__global".to_string();
+        state.selection.profile = SHARED_PROFILE.to_string();
 
         let html = render_presentation_page(&state);
 

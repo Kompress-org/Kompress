@@ -47,6 +47,11 @@ pub(crate) fn render_error(locale: Locale, message: &str) -> String {
 mod tests {
     use super::*;
 
+    /// What this deployment's server happens to call the shared profile. The
+    /// page is handed the name rather than knowing it, so the tests spell it
+    /// once here.
+    const SHARED_PROFILE: &str = "__global";
+
     #[test]
     fn dashboard_links_every_admin_action() {
         // The admin page is only reachable with a session, so the navbar
@@ -65,6 +70,7 @@ mod tests {
         let page = AdminPageState {
             nav,
             profiles: Vec::new(),
+            shared_profile: SHARED_PROFILE.to_string(),
             selected_profile: None,
             tables: Vec::new(),
             selected_table: None,
@@ -99,7 +105,7 @@ mod tests {
             profiles: vec![
                 ProfileView {
                     label: "Global".to_string(),
-                    scope: crate::pages::GLOBAL_SCOPE.to_string(),
+                    scope: SHARED_PROFILE.to_string(),
                     table_count: 2,
                     global: true,
                 },
@@ -110,7 +116,8 @@ mod tests {
                     global: false,
                 },
             ],
-            selected_profile: Some(crate::pages::GLOBAL_SCOPE.to_string()),
+            shared_profile: SHARED_PROFILE.to_string(),
+            selected_profile: Some(SHARED_PROFILE.to_string()),
             tables: Vec::new(),
             selected_table: None,
             columns: Vec::new(),
@@ -141,6 +148,7 @@ mod tests {
         let page = AdminPageState {
             nav: Nav::default(),
             profiles: Vec::new(),
+            shared_profile: SHARED_PROFILE.to_string(),
             selected_profile: Some("books".to_string()),
             tables: vec![TableView {
                 name: "invoice".to_string(),
@@ -180,7 +188,8 @@ mod tests {
         let page = AdminPageState {
             nav: Nav::default(),
             profiles: Vec::new(),
-            selected_profile: Some(crate::pages::GLOBAL_SCOPE.to_string()),
+            shared_profile: SHARED_PROFILE.to_string(),
+            selected_profile: Some(SHARED_PROFILE.to_string()),
             tables: vec![TableView {
                 name: "currencies".to_string(),
                 depends_on: Vec::new(),
@@ -218,6 +227,7 @@ mod tests {
         let page = AdminPageState {
             nav: Nav::default(),
             profiles: Vec::new(),
+            shared_profile: SHARED_PROFILE.to_string(),
             selected_profile: Some("books".to_string()),
             tables: Vec::new(),
             selected_table: Some("invoice".to_string()),

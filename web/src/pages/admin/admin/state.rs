@@ -10,6 +10,9 @@ pub(crate) struct AdminSelection {
 pub(crate) struct AdminPageState {
     pub nav: crate::ui::Nav,
     pub profiles: Vec<ProfileView>,
+    /// The profile the shared tables are stored in, as the profile tree
+    /// reports it. The page never spells the name itself.
+    pub shared_profile: String,
     pub selected_profile: Option<String>,
     pub tables: Vec<TableView>,
     pub selected_table: Option<String>,
@@ -31,7 +34,7 @@ pub(crate) struct AdminPageState {
 impl AdminPageState {
     /// Whether the pane is pointed at the global scope rather than a profile.
     pub(crate) fn is_global(&self) -> bool {
-        self.selected_profile.as_deref() == Some(crate::pages::GLOBAL_SCOPE)
+        self.selected_profile.as_deref() == Some(self.shared_profile.as_str())
     }
 
     /// The columns the user defined, in the order the backend reported them.

@@ -63,7 +63,10 @@ pub(crate) fn linkable_tables(
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::pages::GLOBAL_SCOPE;
+
+    /// What this deployment's server happens to call the shared profile; the
+    /// tables carry it, and nothing here composes it.
+    const SHARED_PROFILE: &str = "__global";
 
     pub(crate) fn table(name: &str, global: bool) -> Table {
         Table {
@@ -74,7 +77,7 @@ pub(crate) mod tests {
             table_kind: "dynamic".to_string(),
             global,
             profile_name: if global {
-                GLOBAL_SCOPE.to_string()
+                SHARED_PROFILE.to_string()
             } else {
                 "test_profile".to_string()
             },

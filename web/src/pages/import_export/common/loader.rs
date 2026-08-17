@@ -5,7 +5,7 @@ use crate::{
     auth::GetAuthorizationRequest,
     definitions::{common::Empty, table_definition::GetTableCatalogRequest},
     i18n::Locale,
-    pages::{GLOBAL_SCOPE, table_scope},
+    pages::table_scope,
     services::authenticated_request,
 };
 
@@ -16,8 +16,9 @@ pub(crate) struct Catalog {
 
 /// One entry of the scope selector: the global scope, or a profile.
 pub(crate) struct Profile {
-    /// What the form posts, and what the backend resolves the table in —
-    /// `__global` for the shared tables, the schema name otherwise.
+    /// What the form posts, and what the backend resolves the table in — the
+    /// schema name, which for the shared tables is the profile the server
+    /// reports as holding them.
     pub name: String,
     /// What the selector shows. The global scope is not a schema a user names,
     /// so it is labelled in their language instead.
@@ -69,14 +70,16 @@ pub(crate) async fn load_catalog(
     // A global table is shared by every profile, so the tree repeats it under
     // each one. Listing it there would offer the same table once per profile
     // and make "the tables of this profile" mean two different things; it is
-    // offered under the global scope instead, which — like every other page —
-    // is read from the catalog rather than derived from the tree. See
+    // offered under the shared profile instead — named by the tree, since only
+    // the server knows it — whose tables, like on every other page, are read
+    // from the catalog rather than derived from the tree. See
     // `crate::pages::table_scope`.
+    let shared_profile = tree.shared_profile_name.clone();
     let global = table_scope::global_tables(
         &definitions
             .get_table_catalog(
                 authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: crate::pages::GLOBAL_SCOPE.to_string(),
+                    profile_name: shared_profile.clone(),
                 })
                     .map_err(|_| LoadError::Unauthenticated)?,
             )
@@ -87,15 +90,15 @@ pub(crate) async fn load_catalog(
     )
     .into_iter()
     .map(|table| table.name)
-    .filter(|table| permits(GLOBAL_SCOPE, table))
+    .filter(|table| permits(&shared_profile, table))
     .collect::<Vec<_>>();
 
     let locale = Locale::from_headers(headers);
     let mut profiles = Vec::new();
     if !global.is_empty() {
         profiles.push(Profile {
-            name: GLOBAL_SCOPE.to_string(),
-            label: scope_label(locale, GLOBAL_SCOPE),
+            label: scope_label(locale, &shared_profile, &shared_profile),
+            name: shared_profile.clone(),
             tables: global,
         });
     }
@@ -146,7 +149,7 @@ pub(crate) async fn load_catalog(
         } else {
             profiles.push(Profile {
                 name: profile_name.to_string(),
-                label: scope_label(locale, profile_name),
+                label: scope_label(locale, profile_name, &shared_profile),
                 tables: vec![table_name.to_string()],
             });
         }
@@ -157,10 +160,10 @@ pub(crate) async fn load_catalog(
     })
 }
 
-/// A profile shows its schema name; the global scope is not one a user named,
-/// so it is labelled in their language.
-fn scope_label(locale: Locale, name: &str) -> String {
-    if name == GLOBAL_SCOPE {
+/// A profile shows its schema name; the shared profile is not one a user
+/// named, so it is labelled in their language.
+fn scope_label(locale: Locale, name: &str, shared_profile: &str) -> String {
+    if name == shared_profile {
         crate::tr!(locale, "admin-global-label")
     } else {
         name.to_string()
