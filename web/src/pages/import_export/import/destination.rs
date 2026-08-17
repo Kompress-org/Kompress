@@ -1,9 +1,8 @@
 //! The columns an import may write into, and how the form names one.
 //!
-//! The mapping is read destination-first: every writable column of the table
-//! gets one row, and the row asks where its value comes from. That is what
-//! makes "one destination filled twice" impossible to express rather than
-//! merely refused — each destination appears exactly once, by construction.
+//! The review is source-first: every file position gets one row and chooses a
+//! destination by stable identity. Duplicate destination choices are prevented
+//! in the browser and refused again by the Rust mapping validation.
 
 use crate::definitions::table_structure::{TableColumn, TableStructureResponse};
 

@@ -38,6 +38,8 @@
     <label class="wide">{{ nav.tr("import-csv-data") }}<textarea id="csv-data" name="csv_data" rows="12">{{ page.form.csv_data }}</textarea></label>
     <small class="wide">{{ nav.tr("import-csv-format-hint") }}</small>
   </div>
+  {% for key in page.form.destination %}<input type="hidden" name="destination" value="{{ key }}">{% endfor %}
+  {% for position in page.form.source_position %}<input type="hidden" name="source_position" value="{{ position }}">{% endfor %}
   <div class="form-actions">
     <a href="/">{{ nav.tr("common-cancel") }}</a>
     <button type="button" hx-post="/admin/import/prepare" hx-include="closest form">{{ nav.tr("import-continue") }}</button>
@@ -53,40 +55,59 @@
   <div class="builder-section">
     <h2>{{ nav.tr_args("import-mapping-heading", [("table", step.table_name.clone())]) }}</h2>
     <p class="hint">{{ nav.tr("import-mapping-hint") }}</p>
-    <p class="hint">{{ nav.tr_args("import-mapping-rows", [("rows", step.source_rows.to_string())]) }}</p>
-    <table class="builder-table mapping-table">
-      <thead>
-        <tr>
-          <th>{{ nav.tr("import-th-destination") }}</th>
-          <th>{{ nav.tr("import-th-required") }}</th>
-          <th>{{ nav.tr("import-th-source") }}</th>
-          <th>{{ nav.tr("import-th-example") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for row in step.rows %}
-        <tr>
-          <td><code>{{ row.name }}</code></td>
-          <td>{% if row.required %}{{ nav.tr("common-yes") }}{% else %}<span class="hint">{{ nav.tr("common-no") }}</span>{% endif %}</td>
-          <td>
-            {#
-              The destination travels as its stable identity, so a rename
-              between here and Import moves the mapping with the column
-              instead of leaving it pointing at a name.
-            #}
+    <div class="mapping-summary" data-mapping-summary
+         data-mapped-label="{{ nav.tr("import-summary-mapped-short") }}"
+         data-attention-label="{{ nav.tr("import-summary-attention-short") }}">
+      <span><strong data-mapped-count>{{ step.mapped }}</strong> {{ nav.tr("import-summary-mapped-short") }}</span>
+      <span><strong data-attention-count>{{ step.attention }}</strong> {{ nav.tr("import-summary-attention-short") }}</span>
+      <span class="hint">{{ nav.tr_args("import-mapping-rows", [("rows", step.source_rows.to_string())]) }}</span>
+    </div>
+
+    <div class="mapping-workbench" data-mapping-workbench
+         data-unmapped-label="{{ nav.tr("import-destination-unmapped") }}">
+      <section class="source-palette">
+        <h3>{{ nav.tr("import-csv-columns") }}</h3>
+        <p class="hint">{{ nav.tr("import-csv-columns-hint") }}</p>
+        <div class="source-chips">
+          {% for source in step.sources %}
+          <button type="button" class="source-chip" draggable="true"
+                  data-source-chip data-source-position="{{ source.position }}"
+                  aria-label="{{ nav.tr_args("import-drag-source", [("column", source.label.clone())]) }}">
+            <code>{% if source.name.is_empty() %}{{ nav.tr_args("import-source-column", [("position", source.position.to_string())]) }}{% else %}{{ source.name }}{% endif %}</code>
+            <small>{{ source.example }}</small>
+          </button>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="destination-map">
+        <h3>{{ nav.tr("import-table-columns") }}</h3>
+        <p class="hint">{{ nav.tr("import-table-columns-hint") }}</p>
+        <ol class="destination-rows">
+          {% for row in step.rows %}
+          <li data-map-target>
             <input type="hidden" name="destination" value="{{ row.key }}">
-            <select name="source_position" data-source-select>
-              <option value="">{{ nav.tr("import-source-none") }}</option>
-              {% for option in step.sources %}
-              <option value="{{ option.position }}" data-example="{{ option.example }}"{% if row.takes(option) %} selected{% endif %}>{{ option.label }}</option>
-              {% endfor %}
-            </select>
-          </td>
-          <td class="example" data-example-cell>{{ row.example }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+            <div class="destination-name">
+              <code>{{ row.name }}</code>
+              {% if row.required %}<span class="tag">{{ nav.tr("import-required-short") }}</span>{% endif %}
+            </div>
+            <span class="mapping-arrow" aria-hidden="true">←</span>
+            <label>
+              <span>{{ nav.tr("import-value-from") }}</span>
+              <select name="source_position" data-source-select>
+                <option value="">{{ nav.tr("import-destination-unmapped") }}</option>
+                {% for source in step.sources %}
+                <option value="{{ source.position }}" data-example="{{ source.example }}"{% if row.takes(source) %} selected{% endif %}>{{ source.label }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <span class="mapped-example" data-example-cell>{{ row.example }}</span>
+            <button type="button" class="clear-mapping" data-clear-mapping{% if row.chosen.is_empty() %} disabled{% endif %}>{{ nav.tr("import-clear-mapping") }}</button>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+    </div>
   </div>
   <div class="form-actions">
     <button type="button" class="secondary" hx-post="/admin/import/source" hx-include="closest form">{{ nav.tr("import-back-to-source") }}</button>
@@ -150,10 +171,11 @@
   </div>
   <div class="form-actions">
     <button type="button" class="secondary" hx-post="/admin/import/prepare" hx-include="closest form">{{ nav.tr("import-back-to-mapping") }}</button>
-    {# A real submit: the answer is a file. #}
-    <button type="submit" formnovalidate>{{ nav.tr("import-download-prepared") }}</button>
-    <button type="button" hx-post="/admin/import" hx-include="closest form"
+    <button type="submit" hx-post="/admin/import" hx-include="closest form"
             hx-target="#submission-status" hx-swap="innerHTML">{{ nav.tr("import-import-rows") }}</button>
+    {# A real submit: the answer is a file, and only this button asks for it. #}
+    <button type="submit" class="secondary" formaction="/admin/import/prepared.csv"
+            formnovalidate>{{ nav.tr("import-download-prepared") }}</button>
   </div>
 {% endmatch %}
 

@@ -1,11 +1,9 @@
 //! Turning the uploaded file plus the user's mapping into the one CSV the
 //! import understands.
 //!
-//! There is one shape of input: a header row, then data rows. The header is
-//! read so the user can tell the file's columns apart, and is then done with —
-//! it is never imported, and it never decides anything. What decides is the
-//! mapping: destination column `a` takes source position 3, because the user
-//! said so.
+//! The first row names the CSV columns and every later row is data. The names
+//! are displayed as draggable sources; what decides where values land is the
+//! mapping: destination column `a` takes source position 3.
 //!
 //! Positions, not names, all the way through. A file may perfectly well have
 //! two columns called `name`; the page shows them as `name — position 1` and
@@ -60,7 +58,6 @@ impl Source {
 /// the same width.
 pub(crate) fn read_source(locale: Locale, csv: &str) -> Result<Source, String> {
     let mut rows = parse_csv(locale, csv)?;
-    // One row is a header with nothing under it, which is not an import.
     if rows.len() < 2 {
         return Err(tr!(locale, "import-err-no-data-rows"));
     }

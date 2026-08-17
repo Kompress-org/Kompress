@@ -6,8 +6,8 @@
   keyboard. With scripting off the dropdown lists every table it was rendered
   with, and the server still refuses a table that is not in the scope.
 
-  Bound again after every HTMX swap, because "Normalize headers" replaces the
-  fields — and with them both selects — with fresh nodes.
+  Bound again after every HTMX step swap, which replaces both selects with
+  fresh nodes when the user returns to the source step.
 #}
 <script>
   (function () {

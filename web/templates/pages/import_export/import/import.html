@@ -12,11 +12,11 @@
   than the form itself, so the scope, the table and the CSV the user chose stay
   where they are while they move back and forth.
 
-  Its own `action` is the prepared-CSV download: a file has to come back from a
-  real browser submit, so the plain submit button is the one that downloads and
-  every other button carries an `hx-post` of its own.
+  Import is the form's default action, including an implicit submit with Enter.
+  Download overrides the action on its own button, so only that explicit click
+  can return a file.
 #}
-<form id="import-form" method="post" action="/admin/import/prepared.csv"
+<form id="import-form" method="post" action="/admin/import"
       hx-target="#import-step" hx-swap="outerHTML" hx-disabled-elt="this">
   {% include "pages/import_export/import/step.html" %}
 </form>

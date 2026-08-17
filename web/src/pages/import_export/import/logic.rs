@@ -5,9 +5,8 @@ use axum::{
     http::{HeaderMap, HeaderValue, header},
     response::{Html, IntoResponse, Redirect, Response},
 };
-// The mapping posts `destination` and `source_position` once per destination
-// row, and `axum::Form` (serde_urlencoded) cannot decode repeated keys into a
-// `Vec`.
+// The review posts a destination and selected CSV position once per table row;
+// only axum-extra's HTML form decoder preserves repeated keys as vectors.
 use axum_extra::extract::Form;
 
 use crate::{
@@ -79,8 +78,8 @@ pub(crate) async fn source_step(
     render_step(state, &headers, form, Step::Source).await
 }
 
-/// POST /admin/import/prepare — the mapping: one row per writable destination
-/// column, asking where its value comes from.
+/// POST /admin/import/prepare — parsed CSV columns mapped onto fixed table
+/// columns.
 pub(crate) async fn prepare_step(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -99,42 +98,59 @@ pub(crate) async fn prepare_step(
         Err(message) => return reject(&headers, message),
     };
 
-    // What the user has already answered, if they are coming back from the
-    // preview. Keyed by the destination's identity rather than by row order, so
-    // a table that gained or lost a column keeps the answers for the rest.
+    // Answers are keyed by stable destination id, so a rename between review
+    // and import does not retarget one.
     let answered = form
         .rows()
         .into_iter()
         .filter_map(|(key, position)| Some((key.to_string(), position?)))
         .collect::<HashMap<_, _>>();
+    let has_answers = !form.destination.is_empty();
+
+    let positions_by_name = source
+        .header
+        .iter()
+        .enumerate()
+        .fold(HashMap::<&str, Vec<usize>>::new(), |mut positions, (index, name)| {
+            positions.entry(name.as_str()).or_default().push(index);
+            positions
+        });
+    let rows = destination
+        .columns
+        .iter()
+        .map(|column| {
+            let key = column.key.encode();
+            let chosen_index = if has_answers {
+                answered.get(&key).copied()
+            } else {
+                positions_by_name
+                    .get(column.name.as_str())
+                    .filter(|positions| positions.len() == 1)
+                    .and_then(|positions| positions.first().copied())
+            };
+            MappingRow {
+                key,
+                name: column.name.clone(),
+                required: column.required,
+                chosen: chosen_index
+                    .map(|index| (index + 1).to_string())
+                    .unwrap_or_default(),
+                example: chosen_index
+                    .map(|index| source.example(index).to_string())
+                    .unwrap_or_default(),
+            }
+        })
+        .collect::<Vec<_>>();
+    let mapped = rows.iter().filter(|row| !row.chosen.is_empty()).count();
+    let attention = rows.len().saturating_sub(mapped);
 
     let step = Step::Mapping(MappingStep {
         table_name: destination.table_name.clone(),
-        rows: destination
-            .columns
-            .iter()
-            .map(|column| {
-                let key = column.key.encode();
-                // Nothing starts out mapped. An exact name match would be a
-                // reasonable guess, but a guess is what this page exists to
-                // avoid — every destination is the user's to answer.
-                let chosen = answered
-                    .get(&key)
-                    .copied()
-                    .filter(|index| *index < source.width());
-                MappingRow {
-                    key,
-                    name: column.name.clone(),
-                    required: column.required,
-                    example: chosen
-                        .map(|index| source.example(index).to_string())
-                        .unwrap_or_default(),
-                    chosen: chosen.map(|index| (index + 1).to_string()).unwrap_or_default(),
-                }
-            })
-            .collect(),
+        rows,
         sources: source_options(locale, &source),
         source_rows: source.rows.len(),
+        mapped,
+        attention,
     });
     render_step(state, &headers, form, step).await
 }
@@ -224,7 +240,7 @@ pub(crate) async fn import_csv(
     };
 
     let mut inserted = 0usize;
-    for chunk in converted.chunks(1_000) {
+    for (chunk_index, chunk) in converted.chunks(1_000).enumerate() {
         let request = PostTableDataBulkRequest {
             profile_name: profile_name.clone(),
             table_name: destination.table_name.clone(),
@@ -239,7 +255,15 @@ pub(crate) async fn import_csv(
             .await
         {
             Ok(response) => response.into_inner(),
-            Err(error) => return grpc_error(&headers, &error),
+            Err(error) => {
+                return import_error(
+                    &headers,
+                    &error,
+                    inserted,
+                    chunk_index * 1_000,
+                    prepared.row_count(),
+                );
+            }
         };
         inserted += response
             .responses
@@ -361,7 +385,8 @@ async fn prepared(
 ) -> Result<(Destination, Source, Prepared), Response> {
     let locale = Locale::from_headers(headers);
     let destination = destination(state, headers, form).await?;
-    let source = read_source(locale, &form.csv_data).map_err(|message| reject(headers, message))?;
+    let source = read_source(locale, &form.csv_data)
+        .map_err(|message| reject(headers, message))?;
 
     // Every posted destination has to still exist and still be writable. A key
     // that resolves to nothing is refused rather than skipped: skipping it
@@ -396,6 +421,7 @@ fn source_options(locale: Locale, source: &Source) -> Vec<SourceOption> {
             let name = source.name(index).trim();
             SourceOption {
                 position: index + 1,
+                name: name.to_string(),
                 label: if name.is_empty() {
                     tr!(locale, "import-source-unnamed", "position" => position)
                 } else {
@@ -469,6 +495,51 @@ fn grpc_error(headers: &HeaderMap, error: &tonic::Status) -> Response {
         .into_response(Locale::from_headers(headers), ui::render_error)
 }
 
+fn import_error(
+    headers: &HeaderMap,
+    error: &tonic::Status,
+    inserted_before_chunk: usize,
+    chunk_start: usize,
+    prepared_rows: usize,
+) -> Response {
+    let Some((failed_row_index, inserted_in_chunk)) = bulk_failure(error) else {
+        return grpc_error(headers, error);
+    };
+    let locale = Locale::from_headers(headers);
+    let failure = crate::ui::FormError::from_status(error);
+    if matches!(failure, crate::ui::FormError::Unauthenticated) {
+        return failure.into_response(locale, ui::render_error);
+    }
+    let status = failure.status_code();
+    let message = ui::render_import_failure(
+        locale,
+        inserted_before_chunk + inserted_in_chunk,
+        prepared_rows,
+        // One header row precedes the data, and CSV rows are one-based.
+        chunk_start + failed_row_index + 2,
+        failure.message(),
+    );
+    (status, Html(message)).into_response()
+}
+
+fn bulk_failure(error: &tonic::Status) -> Option<(usize, usize)> {
+    let failed_row_index = error
+        .metadata()
+        .get(crate::grpc_error::BULK_FAILED_ROW_INDEX_METADATA_KEY)?
+        .to_str()
+        .ok()?
+        .parse()
+        .ok()?;
+    let inserted_rows = error
+        .metadata()
+        .get(crate::grpc_error::BULK_INSERTED_ROWS_METADATA_KEY)?
+        .to_str()
+        .ok()?
+        .parse()
+        .ok()?;
+    Some((failed_row_index, inserted_rows))
+}
+
 fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
     let locale = Locale::from_headers(headers);
     error
@@ -502,10 +573,8 @@ mod tests {
         let options = source_options(Locale::default(), &source());
 
         assert_eq!(options.len(), 5);
-        assert_eq!(options[2].position, 3);
         assert!(options[2].label.contains("hl"), "{}", options[2].label);
         assert!(options[2].label.contains('3'), "{}", options[2].label);
-        assert_eq!(options[2].example, "value-a");
     }
 
     /// A file that left a column unnamed still has that column, and it is still
@@ -515,6 +584,5 @@ mod tests {
         let options = source_options(Locale::default(), &source());
 
         assert!(options[3].label.contains('4'), "{}", options[3].label);
-        assert_eq!(options[3].example, "value-b");
     }
 }

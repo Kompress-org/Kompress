@@ -580,11 +580,16 @@ import-target-tables = Cieľová tabuľka
 import-choose-table = Vyberte tabuľku
 import-csv-file = Súbor CSV
 import-csv-data = Údaje CSV
-import-csv-format-hint = Prvý riadok je vlastná hlavička súboru a každý ďalší riadok sú údaje. Použite CSV v UTF-8 s oddeľovačom čiarka a každé pole uzavrite do dvojitých úvodzoviek, napríklad: "hl","he","s"
+import-csv-format-hint = Prvý riadok sa zvyčajne použije ako názvy stĺpcov súboru. Použite CSV v UTF-8 s oddeľovačom čiarka a každé pole uzavrite do dvojitých úvodzoviek, napríklad: "hl","he","s"
 import-continue = Pokračovať
 import-carried = Import do tabuľky { $table } v rozsahu { $scope }.
 import-error-title = CSV sa nepodarilo importovať
 import-import-rows = Importovať
+import-failure-message = Pred zastavením importu sa importovalo { $inserted } z { $source_rows } riadkov. Zlyhal riadok CSV { $row }.
+    Backend: { $error }
+    Už importované riadky zostávajú v tabuľke. Aby nevznikli duplicity, neimportujte znova celý súbor: najprv tieto riadky odstráňte alebo importujte iba chybný a zostávajúce riadky.
+import-failure-no-rows-message = Nič sa neimportovalo. Zlyhal riadok CSV { $row }.
+    Backend: { $error }
 import-success-title = Import dokončený
 import-success-message = Vložený { $inserted ->
     [one] { $inserted } riadok
@@ -595,14 +600,32 @@ import-success-message = Vložený { $inserted ->
 }.
 
 # --- Krok 2: mapovanie -----------------------------------------------------
-import-mapping-heading = Odkiaľ berie hodnotu každý stĺpec tabuľky { $table }?
-import-mapping-hint = Každý stĺpec tabuľky je uvedený raz, takže žiadny z nich sa nedá naplniť dvakrát. Hodnoty sa berú podľa pozície: názov zdrojového stĺpca sa zobrazuje preto, aby ste ho rozoznali, a o ničom nerozhoduje. Stĺpec ponechaný na Neimportovať sa nezapíše a ostatné stĺpce súboru sa ignorujú.
+import-mapping-heading = Priraďte stĺpce CSV do tabuľky { $table }
+import-mapping-hint = Prvý riadok CSV bol načítaný ako názvy jeho stĺpcov. Pripojte iba stĺpce CSV, ktoré chcete importovať; nepripojené stĺpce tabuľky zostanú prázdne.
 import-mapping-rows = Súbor obsahuje { $rows } riadkov údajov.
+import-summary-mapped-short = namapovaných
+import-summary-attention-short = stĺpcov tabuľky bez mapovania
+import-csv-columns = Nájdené stĺpce CSV
+import-csv-columns-hint = Potiahnite stĺpec na stĺpec tabuľky alebo naň kliknite a potom kliknite na riadok tabuľky. Malý text je prvá hodnota údajov.
+import-table-columns = Pôvodné stĺpce tabuľky
+import-table-columns-hint = Zobrazený je každý stĺpec tabuľky. Ak ho zámerne nechcete importovať, ponechajte riadok ako „Nenamapované“.
+import-drag-source = Namapovať stĺpec CSV { $column }
+import-destination-unmapped = Nenamapované — ponechať prázdne
+import-value-from = Berie hodnoty z
+import-clear-mapping = Zrušiť
 import-th-destination = Stĺpec tabuľky
 import-th-required = Povinný
 import-th-source = Berie hodnotu z
 import-th-example = Ukážka
-import-source-none = Neimportovať
+import-th-status = Stav
+import-source-none = Preskočiť tento stĺpec súboru
+import-source-column = Stĺpec { $position }
+import-required-short = povinný
+import-status-mapped = Namapované
+import-status-duplicate = Rovnaký názov je použitý dvakrát
+import-status-unmapped = Nenamapované
+import-status-near = Podobá sa na
+import-status-near-match = Podobá sa na { $column }
 import-source-option = { $name } — pozícia { $position }
 import-source-unnamed = pozícia { $position }
 import-back-to-source = Späť na súbor

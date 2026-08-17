@@ -47,6 +47,32 @@ pub(crate) fn render_error(locale: Locale, message: &str) -> String {
     ))
 }
 
+pub(crate) fn render_import_failure(
+    locale: Locale,
+    inserted: usize,
+    prepared_rows: usize,
+    csv_row: usize,
+    backend_message: &str,
+) -> String {
+    let message_key = if inserted == 0 {
+        "import-failure-no-rows-message"
+    } else {
+        "import-failure-message"
+    };
+    render(&Alert::error(
+        locale,
+        &tr!(locale, "import-error-title"),
+        &tr!(
+            locale,
+            message_key,
+            "inserted" => inserted as i64,
+            "source_rows" => prepared_rows as i64,
+            "row" => csv_row as i64,
+            "error" => backend_message.to_string(),
+        ),
+    ))
+}
+
 pub(crate) fn render_success(
     locale: Locale,
     inserted: usize,
@@ -73,9 +99,7 @@ mod tests {
     use crate::auth::AuthorizationSnapshot;
     use crate::pages::import_export::common::loader::{Catalog, Profile};
 
-    use super::super::state::{
-        ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption,
-    };
+    use super::super::state::{ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption};
 
     fn strings(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
@@ -101,7 +125,7 @@ mod tests {
                 table_name: "customers".to_string(),
                 csv_data: "\"hl\",\"he\"\n\"value-a\",\"value-b\"\n".to_string(),
                 destination: strings(&["id:42", "id:57"]),
-                source_position: strings(&["1", ""]),
+                source_position: strings(&["1", "2"]),
             },
             step,
         }
@@ -115,60 +139,64 @@ mod tests {
                     key: "id:42".to_string(),
                     name: "a".to_string(),
                     required: true,
-                    chosen: "1".to_string(),
                     example: "value-a".to_string(),
+                    chosen: "1".to_string(),
                 },
                 MappingRow {
                     key: "id:57".to_string(),
                     name: "b".to_string(),
                     required: false,
-                    chosen: String::new(),
                     example: String::new(),
+                    chosen: String::new(),
                 },
             ],
             sources: vec![
                 SourceOption {
                     position: 1,
-                    label: "hl \u{2014} position 1".to_string(),
+                    name: "hl".to_string(),
+                    label: "hl — position 1".to_string(),
                     example: "value-a".to_string(),
                 },
                 SourceOption {
                     position: 2,
-                    label: "he \u{2014} position 2".to_string(),
+                    name: "he".to_string(),
+                    label: "he — position 2".to_string(),
                     example: "value-b".to_string(),
                 },
             ],
             source_rows: 1,
+            mapped: 1,
+            attention: 1,
         })
     }
 
-    /// The first step asks for a destination and a file, and nothing else —
-    /// there is one shape of input, so there is nothing to choose about it.
+    /// The first step stays focused on the destination and file. The first-row
+    /// question comes after parsing, where the page can show the real values.
     #[test]
     fn the_first_step_asks_for_a_table_and_a_file() {
         let html = render_page(&page(Step::Source));
 
+        assert!(html.contains(r#"action="/admin/import""#), "{html}");
         assert!(html.contains(r#"name="table_name""#), "{html}");
         assert!(html.contains(r#"name="csv_data""#), "{html}");
-        assert!(!html.contains("source_mode"), "{html}");
+        assert!(!html.contains(r#"name="header_mode""#), "{html}");
     }
 
-    /// The mapping is read destination-first: one row per column of the table,
-    /// each asking where its value comes from. A destination cannot be filled
-    /// twice because it appears exactly once.
+    /// The table columns stay fixed while parsed CSV columns can be connected
+    /// to them or deliberately left unused.
     #[test]
-    fn the_mapping_step_asks_every_destination_column_once() {
+    fn the_mapping_step_reviews_every_source_column_once() {
         let html = render_step(&page(mapping()));
 
         assert_eq!(html.matches(r#"name="source_position""#).count(), 2);
         assert_eq!(html.matches(r#"name="destination""#).count(), 2);
-        assert!(html.contains("<code>a</code>"), "{html}");
-        assert!(html.contains("<code>b</code>"), "{html}");
-        // The file's columns are offered by name and position together.
-        assert!(html.contains("hl \u{2014} position 1"), "{html}");
+        assert!(html.contains("CSV columns found"), "{html}");
+        assert!(html.contains("Original table columns"), "{html}");
+        assert!(html.contains(r#"data-source-position="1""#), "{html}");
+        assert!(html.contains("value-a"), "{html}");
+        assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
         assert!(html.contains(r#"<option value="1" data-example="value-a" selected>"#), "{html}");
-        // Nothing is mapped unless the user said so.
-        assert!(html.contains(">Do not import</option>"), "{html}");
+        assert!(html.contains(">Not mapped — leave empty</option>"), "{html}");
     }
 
     /// The destination travels as its stable identity, never as its name, so a
@@ -202,10 +230,38 @@ mod tests {
         assert!(html.contains("aa \u{2014} position 6"), "{html}");
         assert!(html.contains("number"), "{html}");
         assert!(html.contains(r#"hx-post="/admin/import""#), "{html}");
+        assert!(
+            html.contains(r#"formaction="/admin/import/prepared.csv""#),
+            "{html}"
+        );
         assert!(html.contains("&#34;a&#34;,&#34;b&#34;,&#34;c&#34;"), "{html}");
         // The mapping travels with it, so the download and the import prepare
         // the identical file.
         assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
         assert!(html.contains(r#"name="source_position" value="1""#), "{html}");
+    }
+
+    #[test]
+    fn an_import_failure_explains_partial_progress_and_the_backend_error() {
+        let html = render_import_failure(
+            Locale::English,
+            599,
+            1_200,
+            601,
+            "Internal server error (reference: example-id)",
+        );
+
+        assert!(html.contains("Imported 599 of 1200 rows"), "{html}");
+        assert!(html.contains("CSV row 601 failed"), "{html}");
+        assert!(html.contains("reference: example-id"), "{html}");
+        assert!(html.contains("Rows already imported remain"), "{html}");
+    }
+
+    #[test]
+    fn a_first_row_failure_does_not_claim_that_rows_remain() {
+        let html = render_import_failure(Locale::English, 0, 20, 2, "Invalid value");
+
+        assert!(html.contains("Nothing was imported"), "{html}");
+        assert!(!html.contains("already imported remain"), "{html}");
     }
 }

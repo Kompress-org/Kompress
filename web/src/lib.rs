@@ -19,6 +19,9 @@ mod i18n;
 #[path = "../../common/src/system_column.rs"]
 #[allow(dead_code)]
 mod system_column;
+#[path = "../../common/src/grpc_error.rs"]
+#[allow(dead_code)]
+mod grpc_error;
 mod analytics {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),

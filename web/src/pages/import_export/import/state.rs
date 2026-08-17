@@ -16,17 +16,15 @@ pub(crate) struct ImportForm {
     /// The uploaded file, header row and all.
     #[serde(default)]
     pub csv_data: String,
-    /// One entry per writable destination column, in the order the mapping step
-    /// renders them: the column's stable identity, not its name. See
+    /// One entry per table-column row: the destination's stable identity. See
     /// [`DestinationKey`](super::destination::DestinationKey).
     ///
     /// Posted once per row, which only `axum_extra`'s `Form` decodes into a
     /// `Vec`.
     #[serde(default)]
     pub destination: Vec<String>,
-    /// The source position chosen for the destination at the same index, from
-    /// 1; empty means "do not import". The two vectors are filled in document
-    /// order, so they line up row for row.
+    /// The selected CSV position for the destination at the same index, from
+    /// 1; empty means intentionally not mapped.
     #[serde(default)]
     pub source_position: Vec<String>,
 }
@@ -65,6 +63,7 @@ impl ImportForm {
         self.destination
             .iter()
             .enumerate()
+            .filter(|(_, key)| !key.trim().is_empty())
             .map(|(index, key)| {
                 let position = self
                     .source_position
@@ -90,32 +89,27 @@ pub(crate) enum Step {
 
 pub(crate) struct MappingStep {
     pub table_name: String,
-    /// One row per writable destination column. A destination cannot be filled
-    /// twice because it appears exactly once.
+    /// One fixed row per destination table column.
     pub rows: Vec<MappingRow>,
-    /// The file's columns, as they are offered in every picker.
+    /// Columns parsed from the CSV's first row, available to connect to a
+    /// destination by dragging or selecting.
     pub sources: Vec<SourceOption>,
     pub source_rows: usize,
+    pub mapped: usize,
+    pub attention: usize,
 }
 
-/// One destination column, asking where its value comes from.
+/// One destination table column and the source position connected to it.
 pub(crate) struct MappingRow {
-    /// The stable identity, for the hidden field.
     pub key: String,
-    /// The name the table shows, and the name the prepared header will use.
     pub name: String,
     pub required: bool,
-    /// The chosen source position as the form carries it — one-based, empty for
-    /// "do not import".
+    /// One-based source position, empty when intentionally not mapped.
     pub chosen: String,
-    /// The first data row's value at the chosen position, so the row shows what
-    /// it is actually going to import.
     pub example: String,
 }
 
 impl MappingRow {
-    /// Whether this row takes `option`'s position, for re-rendering the picker
-    /// with the user's own answer selected.
     pub(crate) fn takes(&self, option: &SourceOption) -> bool {
         self.chosen == option.position.to_string()
     }
@@ -123,8 +117,8 @@ impl MappingRow {
 
 /// One column of the uploaded file, as the pickers offer it.
 pub(crate) struct SourceOption {
-    /// One-based, which is how the page counts and how the form posts.
     pub position: usize,
+    pub name: String,
     /// `hl — position 3`, or just the position when the file left the name
     /// blank. Built in Rust so it is translated once.
     pub label: String,
@@ -242,5 +236,16 @@ mod tests {
         };
 
         assert_eq!(form.rows(), vec![("id:1", Some(1)), ("id:2", None)]);
+    }
+
+    #[test]
+    fn an_ignored_source_row_has_no_destination_assignment() {
+        let form = ImportForm {
+            destination: vec![String::new(), "id:2".to_string()],
+            source_position: vec!["1".to_string(), "2".to_string()],
+            ..ImportForm::default()
+        };
+
+        assert_eq!(form.rows(), vec![("id:2", Some(1))]);
     }
 }
