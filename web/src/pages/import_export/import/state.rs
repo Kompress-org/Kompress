@@ -1,54 +1,37 @@
 use crate::{i18n::Locale, tr};
 
-use super::prepare::SourceMode;
-
 /// Every field the import form carries, at every step.
 ///
 /// The whole preparation is one form posted back and forth: the page keeps no
-/// server-side session, so each step re-renders the fields the next one needs
-/// and the user can go back without losing what they chose.
+/// server-side draft, so each step re-states the answers the next one needs and
+/// the user can go back without losing what they chose.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub(crate) struct ImportForm {
     #[serde(default)]
     pub profile_name: String,
     /// One table. An import writes into one table, and a file for two tables is
-    /// two prepared imports rather than one file with a second header row.
+    /// two prepared imports.
     #[serde(default)]
     pub table_name: String,
-    /// `header`, `data` or `template` — see [`SourceMode`]. Kept as text so an
-    /// unrecognised value is a message rather than a form rejection.
-    #[serde(default)]
-    pub source_mode: String,
+    /// The uploaded file, header row and all.
     #[serde(default)]
     pub csv_data: String,
-    /// The destination chosen for each source position, in position order, one
-    /// entry per position; empty means "ignore". Posted once per `<select>`,
-    /// which only `axum_extra`'s `Form` decodes into a `Vec`.
+    /// One entry per writable destination column, in the order the mapping step
+    /// renders them: the column's stable identity, not its name. See
+    /// [`DestinationKey`](super::destination::DestinationKey).
+    ///
+    /// Posted once per row, which only `axum_extra`'s `Form` decodes into a
+    /// `Vec`.
     #[serde(default)]
-    pub mapping: Vec<String>,
-    /// Every destination column in the order the template step has them
-    /// arranged, chosen or not, so the arrangement survives a re-render.
+    pub destination: Vec<String>,
+    /// The source position chosen for the destination at the same index, from
+    /// 1; empty means "do not import". The two vectors are filled in document
+    /// order, so they line up row for row.
     #[serde(default)]
-    pub template_order: Vec<String>,
-    /// The columns ticked in the template step, which the checkboxes post in
-    /// the arranged order — so this *is* the generated header.
-    #[serde(default)]
-    pub template_columns: Vec<String>,
-    /// `up` or `down` when a move button posted, with `index` naming the row.
-    #[serde(default)]
-    pub action: Option<String>,
-    #[serde(default)]
-    pub index: Option<usize>,
+    pub source_position: Vec<String>,
 }
 
 impl ImportForm {
-    pub(crate) fn mode(&self, locale: Locale) -> Result<SourceMode, String> {
-        if self.source_mode.is_empty() {
-            return Ok(SourceMode::default());
-        }
-        SourceMode::parse(locale, &self.source_mode)
-    }
-
     /// The scope and table this import writes into, checked for being answered
     /// at all. Whether they are the user's to write into is the catalog's
     /// answer, and then the backend's.
@@ -61,7 +44,7 @@ impl ImportForm {
         if table.is_empty() {
             return Err(tr!(locale, "import-err-tables-required"));
         }
-        if self.mode(locale)?.reads_a_file() && self.csv_data.trim().is_empty() {
+        if self.csv_data.trim().is_empty() {
             return Err(tr!(locale, "import-err-csv-required"));
         }
         Ok((profile.to_string(), table.to_string()))
@@ -72,81 +55,80 @@ impl ImportForm {
         self.table_name == name
     }
 
-    /// Whether the radio for `mode` is the one selected, for re-rendering the
-    /// choice the user made.
-    pub(crate) fn is_mode(&self, mode: &str) -> bool {
-        if self.source_mode.is_empty() {
-            return mode == SourceMode::default().as_str();
-        }
-        self.source_mode == mode
+    /// The mapping as posted: the destination key of each row, and the source
+    /// position it was given.
+    ///
+    /// A row whose position is blank, unparseable or zero is "do not import".
+    /// Positions are one-based on the page and zero-based here, since what they
+    /// index is a row of the file.
+    pub(crate) fn rows(&self) -> Vec<(&str, Option<usize>)> {
+        self.destination
+            .iter()
+            .enumerate()
+            .map(|(index, key)| {
+                let position = self
+                    .source_position
+                    .get(index)
+                    .and_then(|raw| raw.trim().parse::<usize>().ok())
+                    .and_then(|position| position.checked_sub(1));
+                (key.as_str(), position)
+            })
+            .collect()
     }
 }
 
 /// Which of the preparation's steps the page is showing.
 ///
-/// One page, three stops: say what the source is, say where each position goes,
-/// then look at the result before anything is written.
+/// One page, three stops: say where the data is going and hand over the file,
+/// say where each destination column's value comes from, then look at the
+/// result before anything is written.
 pub(crate) enum Step {
-    /// Choose the destination table and describe the source.
     Source,
-    /// Point each source position at a destination column.
     Mapping(MappingStep),
-    /// Pick and arrange destination columns, and take away the header.
-    Template(TemplateStep),
-    /// The prepared import, as it will be sent.
     Preview(PreviewStep),
 }
 
 pub(crate) struct MappingStep {
     pub table_name: String,
-    /// The destinations to offer, in the order the table declares them.
-    pub columns: Vec<String>,
+    /// One row per writable destination column. A destination cannot be filled
+    /// twice because it appears exactly once.
     pub rows: Vec<MappingRow>,
+    /// The file's columns, as they are offered in every picker.
+    pub sources: Vec<SourceOption>,
     pub source_rows: usize,
-    /// Whether the source stated a header, so the table can show that column at
-    /// all — and say that it decides nothing.
-    pub has_source_names: bool,
 }
 
-/// One source position, and what the user has pointed it at.
+/// One destination column, asking where its value comes from.
 pub(crate) struct MappingRow {
-    /// Numbered from 1, the way the source is read by a person.
-    pub position: usize,
-    /// What the source called this position, when it said. Orientation only.
-    pub source_name: Option<String>,
-    /// The first data row's value here — usually the fastest way to recognise
-    /// which column this is.
+    /// The stable identity, for the hidden field.
+    pub key: String,
+    /// The name the table shows, and the name the prepared header will use.
+    pub name: String,
+    pub required: bool,
+    /// The chosen source position as the form carries it — one-based, empty for
+    /// "do not import".
+    pub chosen: String,
+    /// The first data row's value at the chosen position, so the row shows what
+    /// it is actually going to import.
     pub example: String,
-    /// The chosen destination, empty for "ignore".
-    pub target: String,
 }
 
 impl MappingRow {
-    /// Whether this position is pointed at `column`, for re-rendering the
-    /// picker with the user's own answer selected.
-    pub(crate) fn targets(&self, column: &str) -> bool {
-        self.target == column
+    /// Whether this row takes `option`'s position, for re-rendering the picker
+    /// with the user's own answer selected.
+    pub(crate) fn takes(&self, option: &SourceOption) -> bool {
+        self.chosen == option.position.to_string()
     }
 }
 
-pub(crate) struct TemplateStep {
-    pub table_name: String,
-    pub rows: Vec<TemplateRow>,
-    /// The generated header as it stands, empty when nothing is ticked.
-    pub header: String,
-    pub chosen: usize,
-}
-
-pub(crate) struct TemplateRow {
-    /// Position in the arrangement, from 0, for the move buttons.
-    pub index: usize,
-    pub name: String,
-    pub chosen: bool,
-    /// Declared `NOT NULL`, so leaving it out of the template is likely to
-    /// produce rows the server refuses.
-    pub required: bool,
-    pub first: bool,
-    pub last: bool,
+/// One column of the uploaded file, as the pickers offer it.
+pub(crate) struct SourceOption {
+    /// One-based, which is how the page counts and how the form posts.
+    pub position: usize,
+    /// `hl — position 3`, or just the position when the file left the name
+    /// blank. Built in Rust so it is translated once.
+    pub label: String,
+    pub example: String,
 }
 
 pub(crate) struct PreviewStep {
@@ -156,8 +138,8 @@ pub(crate) struct PreviewStep {
     /// Rows the preview does not show, so a large file says how large.
     pub hidden_rows: usize,
     pub source_rows: usize,
-    /// Source positions written nowhere, labelled with the source's own name
-    /// when it gave one.
+    /// The file's columns no destination takes, labelled the way the pickers
+    /// labelled them.
     pub ignored: Vec<String>,
     /// Destination columns this import does not write.
     pub omitted: Vec<String>,
@@ -180,35 +162,84 @@ pub(crate) struct ImportPageState {
 mod tests {
     use super::*;
 
-    /// A template needs no file, so the form does not insist on one — and the
-    /// other two modes do.
     #[test]
-    fn only_a_file_import_needs_a_file() {
-        let form = ImportForm {
+    fn a_target_needs_a_scope_a_table_and_a_file() {
+        let complete = ImportForm {
             profile_name: "acme".to_string(),
             table_name: "customers".to_string(),
-            source_mode: "template".to_string(),
+            csv_data: "\"a\"\n\"1\"\n".to_string(),
             ..ImportForm::default()
         };
         assert_eq!(
-            form.target(Locale::default()).unwrap(),
+            complete.target(Locale::default()).unwrap(),
             ("acme".to_string(), "customers".to_string())
         );
 
-        let form = ImportForm {
-            source_mode: "data".to_string(),
-            ..form
-        };
-        assert!(form.target(Locale::default()).is_err());
+        for missing in [
+            ImportForm {
+                profile_name: String::new(),
+                ..complete.clone()
+            },
+            ImportForm {
+                table_name: String::new(),
+                ..complete.clone()
+            },
+            ImportForm {
+                csv_data: "  ".to_string(),
+                ..complete.clone()
+            },
+        ] {
+            assert!(missing.target(Locale::default()).is_err());
+        }
     }
 
-    /// The default is a file with a header, and the radio renders as such
-    /// before anything has been posted.
+    /// The two posted vectors line up row for row, and the page's one-based
+    /// positions become the zero-based indexes a row is read with.
     #[test]
-    fn the_source_mode_defaults_to_a_header_file() {
-        let form = ImportForm::default();
-        assert_eq!(form.mode(Locale::default()).unwrap(), SourceMode::Header);
-        assert!(form.is_mode("header"));
-        assert!(!form.is_mode("data"));
+    fn the_posted_rows_pair_up_and_lose_their_offset() {
+        let form = ImportForm {
+            destination: vec![
+                "id:42".to_string(),
+                "id:57".to_string(),
+                "system:deleted".to_string(),
+            ],
+            source_position: vec!["3".to_string(), String::new(), "1".to_string()],
+            ..ImportForm::default()
+        };
+
+        assert_eq!(
+            form.rows(),
+            vec![
+                ("id:42", Some(2)),
+                ("id:57", None),
+                ("system:deleted", Some(0)),
+            ]
+        );
+    }
+
+    /// Anything that is not a position is "do not import" rather than a guess.
+    /// Zero is not a position either: the page counts from 1.
+    #[test]
+    fn an_unusable_position_means_do_not_import() {
+        let form = ImportForm {
+            destination: vec!["id:1".to_string(), "id:2".to_string(), "id:3".to_string()],
+            source_position: vec!["0".to_string(), "x".to_string(), "-1".to_string()],
+            ..ImportForm::default()
+        };
+
+        assert!(form.rows().iter().all(|(_, position)| position.is_none()));
+    }
+
+    /// A row with no position posted at all is still a row, so the pairing
+    /// cannot slide by one.
+    #[test]
+    fn a_missing_position_does_not_shift_the_rows() {
+        let form = ImportForm {
+            destination: vec!["id:1".to_string(), "id:2".to_string()],
+            source_position: vec!["2".to_string()],
+            ..ImportForm::default()
+        };
+
+        assert_eq!(form.rows(), vec![("id:1", Some(1)), ("id:2", None)]);
     }
 }

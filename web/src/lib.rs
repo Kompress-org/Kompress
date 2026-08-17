@@ -473,7 +473,6 @@ mod tests {
             ("/admin/import/prepare", ""),
             ("/admin/import/preview", ""),
             ("/admin/import/prepared.csv", ""),
-            ("/admin/import/template.csv", ""),
             ("/admin/export.csv", ""),
         ] {
             let response = test_router()

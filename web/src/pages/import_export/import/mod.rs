@@ -1,3 +1,4 @@
+mod destination;
 mod loader;
 mod logic;
 mod prepare;
@@ -24,6 +25,5 @@ pub(crate) fn router() -> Router<AppState> {
         // to look at first. Both read the same preparation.
         .route("/admin/import", post(logic::import_csv))
         .route("/admin/import/prepared.csv", post(logic::download_prepared))
-        .route("/admin/import/template.csv", post(logic::download_template))
         .layer(DefaultBodyLimit::max(128 * 1024 * 1024))
 }

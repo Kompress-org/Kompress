@@ -74,7 +74,7 @@ mod tests {
     use crate::pages::import_export::common::loader::{Catalog, Profile};
 
     use super::super::state::{
-        ImportForm, MappingRow, MappingStep, PreviewStep, TemplateRow, TemplateStep,
+        ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption,
     };
 
     fn strings(values: &[&str]) -> Vec<String> {
@@ -99,127 +99,113 @@ mod tests {
             form: ImportForm {
                 profile_name: "acme".to_string(),
                 table_name: "customers".to_string(),
-                source_mode: "header".to_string(),
-                csv_data: "\"Company\"\n\"Acme\"\n".to_string(),
-                mapping: strings(&["name"]),
-                ..ImportForm::default()
+                csv_data: "\"hl\",\"he\"\n\"value-a\",\"value-b\"\n".to_string(),
+                destination: strings(&["id:42", "id:57"]),
+                source_position: strings(&["1", ""]),
             },
             step,
         }
     }
 
-    /// The first step asks where the data goes and how the source is laid out,
-    /// and asks the second question outright — the page never decides for
-    /// itself whether the first row is a header.
+    fn mapping() -> Step {
+        Step::Mapping(MappingStep {
+            table_name: "customers".to_string(),
+            rows: vec![
+                MappingRow {
+                    key: "id:42".to_string(),
+                    name: "a".to_string(),
+                    required: true,
+                    chosen: "1".to_string(),
+                    example: "value-a".to_string(),
+                },
+                MappingRow {
+                    key: "id:57".to_string(),
+                    name: "b".to_string(),
+                    required: false,
+                    chosen: String::new(),
+                    example: String::new(),
+                },
+            ],
+            sources: vec![
+                SourceOption {
+                    position: 1,
+                    label: "hl \u{2014} position 1".to_string(),
+                    example: "value-a".to_string(),
+                },
+                SourceOption {
+                    position: 2,
+                    label: "he \u{2014} position 2".to_string(),
+                    example: "value-b".to_string(),
+                },
+            ],
+            source_rows: 1,
+        })
+    }
+
+    /// The first step asks for a destination and a file, and nothing else —
+    /// there is one shape of input, so there is nothing to choose about it.
     #[test]
-    fn the_first_step_asks_how_the_source_is_laid_out() {
+    fn the_first_step_asks_for_a_table_and_a_file() {
         let html = render_page(&page(Step::Source));
 
-        for mode in ["header", "data", "template"] {
-            assert!(
-                html.contains(&format!(r#"name="source_mode" value="{mode}""#)),
-                "{html}"
-            );
-        }
         assert!(html.contains(r#"name="table_name""#), "{html}");
         assert!(html.contains(r#"name="csv_data""#), "{html}");
+        assert!(!html.contains("source_mode"), "{html}");
     }
 
-    /// The mapping step is one picker per source position, and every picker
-    /// offers Ignore alongside the table's own columns. The source's own name
-    /// is shown next to it and is not what any option is built from.
+    /// The mapping is read destination-first: one row per column of the table,
+    /// each asking where its value comes from. A destination cannot be filled
+    /// twice because it appears exactly once.
     #[test]
-    fn the_mapping_step_offers_a_destination_for_every_position() {
-        let html = render_step(&page(Step::Mapping(MappingStep {
-            table_name: "customers".to_string(),
-            columns: strings(&["name", "company_number"]),
-            rows: vec![
-                MappingRow {
-                    position: 1,
-                    source_name: Some("Company".to_string()),
-                    example: "Acme".to_string(),
-                    target: "name".to_string(),
-                },
-                MappingRow {
-                    position: 2,
-                    source_name: Some("Internal note".to_string()),
-                    example: "old customer".to_string(),
-                    target: String::new(),
-                },
-            ],
-            source_rows: 2,
-            has_source_names: true,
-        })));
+    fn the_mapping_step_asks_every_destination_column_once() {
+        let html = render_step(&page(mapping()));
 
-        assert_eq!(html.matches(r#"name="mapping""#).count(), 2);
-        assert!(html.contains(r#"<option value="name" selected>"#), "{html}");
-        assert!(html.contains("Internal note"), "{html}");
-        assert!(html.contains("old customer"), "{html}");
-        // The destination and the source it came from are carried forward, so
-        // going back does not lose the file.
-        assert!(html.contains(r#"name="csv_data""#), "{html}");
+        assert_eq!(html.matches(r#"name="source_position""#).count(), 2);
+        assert_eq!(html.matches(r#"name="destination""#).count(), 2);
+        assert!(html.contains("<code>a</code>"), "{html}");
+        assert!(html.contains("<code>b</code>"), "{html}");
+        // The file's columns are offered by name and position together.
+        assert!(html.contains("hl \u{2014} position 1"), "{html}");
+        assert!(html.contains(r#"<option value="1" data-example="value-a" selected>"#), "{html}");
+        // Nothing is mapped unless the user said so.
+        assert!(html.contains(">Do not import</option>"), "{html}");
     }
 
-    /// The template step is a chooser with an arrangement, and it shows the
-    /// header it would generate rather than describing it.
+    /// The destination travels as its stable identity, never as its name, so a
+    /// rename between the mapping and the import moves with the column.
     #[test]
-    fn the_template_step_shows_the_header_it_generates() {
-        let html = render_step(&page(Step::Template(TemplateStep {
-            table_name: "customers".to_string(),
-            rows: vec![
-                TemplateRow {
-                    index: 0,
-                    name: "name".to_string(),
-                    chosen: true,
-                    required: true,
-                    first: true,
-                    last: false,
-                },
-                TemplateRow {
-                    index: 1,
-                    name: "note".to_string(),
-                    chosen: false,
-                    required: false,
-                    first: false,
-                    last: true,
-                },
-            ],
-            header: "\"name\"\n".to_string(),
-            chosen: 1,
-        })));
+    fn a_destination_is_carried_as_its_identity() {
+        let html = render_step(&page(mapping()));
 
-        assert!(html.contains("&#34;name&#34;"), "{html}");
-        assert_eq!(html.matches(r#"name="template_order""#).count(), 2);
-        assert!(html.contains(r#"formaction="/admin/import/template.csv""#), "{html}");
-        // The ends of the arrangement have nowhere to move to.
-        assert_eq!(html.matches("disabled").count(), 2);
+        assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
+        assert!(!html.contains(r#"name="destination" value="a""#), "{html}");
     }
 
-    /// The preview shows the values under the columns they will actually be
-    /// written to, says what is being left out, and offers both exits.
+    /// The preview shows the values under the columns they will be written to,
+    /// says what is being left out, and offers both exits.
     #[test]
     fn the_preview_shows_the_prepared_import_and_both_ways_out() {
         let html = render_step(&page(Step::Preview(PreviewStep {
             table_name: "customers".to_string(),
-            columns: strings(&["name", "active"]),
-            rows: vec![strings(&["Acme", "true"])],
+            columns: strings(&["a", "b", "c"]),
+            rows: vec![strings(&["value-a", "value-b", "value-c"])],
             hidden_rows: 3,
             source_rows: 4,
-            ignored: strings(&["2 (Internal note)"]),
+            ignored: strings(&["1 \u{2014} position 1", "aa \u{2014} position 6"]),
             omitted: strings(&["note"]),
-            missing_required: strings(&["company_number"]),
-            csv: "\"name\",\"active\"\n\"Acme\",\"true\"\n".to_string(),
+            missing_required: strings(&["number"]),
+            csv: "\"a\",\"b\",\"c\"\n".to_string(),
         })));
 
-        assert!(html.contains("<th>name</th>"), "{html}");
-        assert!(html.contains("<td>Acme</td>"), "{html}");
-        assert!(html.contains("2 (Internal note)"), "{html}");
-        assert!(html.contains("company_number"), "{html}");
-        // Import, and download the very same file.
+        assert!(html.contains("<th>a</th>"), "{html}");
+        assert!(html.contains("<td>value-a</td>"), "{html}");
+        assert!(html.contains("aa \u{2014} position 6"), "{html}");
+        assert!(html.contains("number"), "{html}");
         assert!(html.contains(r#"hx-post="/admin/import""#), "{html}");
-        assert!(html.contains("&#34;name&#34;,&#34;active&#34;"), "{html}");
+        assert!(html.contains("&#34;a&#34;,&#34;b&#34;,&#34;c&#34;"), "{html}");
         // The mapping travels with it, so the download and the import prepare
         // the identical file.
-        assert!(html.contains(r#"name="mapping" value="name""#), "{html}");
+        assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
+        assert!(html.contains(r#"name="source_position" value="1""#), "{html}");
     }
 }
