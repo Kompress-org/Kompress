@@ -75,7 +75,9 @@ pub(crate) async fn load_catalog(
     let global = table_scope::global_tables(
         &definitions
             .get_table_catalog(
-                authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
+                authenticated_request(headers, GetTableCatalogRequest {
+                    profile_name: crate::pages::GLOBAL_SCOPE.to_string(),
+                })
                     .map_err(|_| LoadError::Unauthenticated)?,
             )
             .await

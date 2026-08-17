@@ -51,7 +51,9 @@ pub(crate) async fn load_admin_page(
     let global_tables = table_scope::global_tables(
         &definitions
             .get_table_catalog(
-                authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
+                authenticated_request(headers, GetTableCatalogRequest {
+                    profile_name: crate::pages::GLOBAL_SCOPE.to_string(),
+                })
                     .map_err(authentication_error)?,
             )
             .await
