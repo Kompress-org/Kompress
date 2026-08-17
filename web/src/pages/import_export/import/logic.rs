@@ -1,12 +1,12 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use axum::{
     extract::State,
-    http::HeaderMap,
+    http::{HeaderMap, HeaderValue, header},
     response::{Html, IntoResponse, Redirect, Response},
 };
-// The table checkboxes post `table_names` once per checked box, and
-// `axum::Form` (serde_urlencoded) cannot decode repeated keys into a `Vec`.
+// A mapping posts `mapping` once per source position, and `axum::Form`
+// (serde_urlencoded) cannot decode repeated keys into a `Vec`.
 use axum_extra::extract::Form;
 
 use crate::{
@@ -15,74 +15,55 @@ use crate::{
         table_structure::GetTableStructureRequest,
         tables_data::{PostTableDataBulkRequest, PostTableDataBulkRow},
     },
-    {i18n::Locale, tr},
     services::{authenticated_request, reject_cross_site},
+    {i18n::Locale, tr},
 };
 
 use super::{
     super::common::{
-        csv::{parse_csv, write_record},
         loader::LoadError,
-        schema::{
-            all_columns, column_types, csv_value, exportable_columns, folded_column_lookup,
-            is_importable_system_column, is_system_column,
-        },
+        schema::{column_types, csv_value, importable_columns, required_columns},
     },
     loader::load_page,
-    state::ImportForm,
+    prepare::{
+        Prepared, SourceMode, canonical_csv, prepare, read_mapping, read_source, suggest_mapping,
+        template_csv,
+    },
+    state::{
+        ImportForm, MappingRow, MappingStep, PreviewStep, Step, TemplateRow, TemplateStep,
+    },
     ui,
 };
 
-struct ImportTable {
-    name: String,
+/// How many prepared rows the preview shows.
+const PREVIEW_ROWS: usize = 20;
+
+/// The table an import writes into, as the server currently declares it.
+///
+/// Loaded again at every step rather than carried in the form. The destination
+/// list is what makes a mapping mean anything, so it comes from the table each
+/// time: a column dropped or renamed while the form sat open turns into a
+/// refusal on the next click instead of a value written somewhere else.
+struct Destination {
+    table_name: String,
+    /// The columns a mapping may point at.
+    columns: Vec<String>,
+    /// Of those, the ones declared `NOT NULL`.
+    required: Vec<String>,
     types: HashMap<String, String>,
-    /// The columns an import may write, matched exactly. A header is an
-    /// identifier the file states, not something to be interpreted: it either
-    /// is the column's name or it is not.
-    columns: HashSet<String>,
-    /// The same columns keyed by their lowercased name. Never used to accept a
-    /// header — only to tell the user that the header they wrote is one
-    /// "Normalize headers" would turn into a real column.
-    by_folded_name: HashMap<String, String>,
 }
 
-impl ImportTable {
-    /// `columns` are the ones a header may name; `known` is every column a row
-    /// can arrive with, the system ones included, which is what the hint in a
-    /// refusal is drawn from — a file written `ID` should be told about `id`
-    /// rather than told that no such column exists.
-    fn new(
-        name: String,
-        columns: Vec<String>,
-        known: Vec<String>,
-        types: HashMap<String, String>,
-    ) -> Self {
-        Self {
-            name,
-            types,
-            by_folded_name: folded_column_lookup(&known),
-            columns: columns.into_iter().collect(),
-        }
-    }
-
-    fn has_column(&self, header: &str) -> bool {
-        self.columns.contains(header)
-    }
-
-    /// The column a header would name once its spacing and capitalisation were
-    /// normalized, for the error message that offers to do exactly that.
-    fn near_match(&self, header: &str) -> Option<&str> {
-        self.by_folded_name
-            .get(&header.trim().to_lowercase())
-            .map(String::as_str)
-    }
-}
-
+/// GET /admin/import
 pub(crate) async fn import_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    render_loaded(&headers, load_page(state, &headers, ImportForm::default(), None).await)
+    match load_page(state, &headers, ImportForm::default(), Step::Source).await {
+        Ok(page) => Html(ui::render_page(&page)).into_response(),
+        Err(error) => load_error(&headers, error),
+    }
 }
 
-pub(crate) async fn import_csv(
+/// POST /admin/import/source — back to the first step, with the answers the
+/// user already gave still in the fields.
+pub(crate) async fn source_step(
     State(state): State<AppState>,
     headers: HeaderMap,
     Form(form): Form<ImportForm>,
@@ -90,277 +71,15 @@ pub(crate) async fn import_csv(
     if let Some(rejection) = reject_cross_site(&headers) {
         return rejection;
     }
-    let submitted = form.clone();
-    let page = match load_page(state.clone(), &headers, submitted.clone(), None).await {
-        Ok(page) => page,
-        Err(error) => return load_error(&headers, error),
-    };
-    let (profile_name, table_names) = match form.targets(Locale::from_headers(&headers)) {
-        Ok(targets) => targets,
-        Err(message) => return reject(&headers, message),
-    };
-    let Some(profile) = page.catalog.profiles.iter().find(|profile| profile.name == profile_name) else {
-        return reject(
-            &headers,
-            tr!(Locale::from_headers(&headers), "import-err-unknown-profile"),
-        );
-    };
-    if table_names.iter().any(|name| !profile.tables.contains(name)) {
-        return reject(
-            &headers,
-            tr!(
-                Locale::from_headers(&headers),
-                "import-err-tables-not-in-profile"
-            ),
-        );
-    }
-    let rows = match parse_csv(Locale::from_headers(&headers), &form.csv_data) {
-        Ok(rows) => rows,
-        Err(message) => return reject(&headers, message),
-    };
-    let (table_headers, columns, data_rows) =
-        match split_headers(Locale::from_headers(&headers), rows, &table_names) {
-        Ok(parts) => parts,
-        Err(message) => return reject(&headers, message),
-    };
-
-    let mut tables = Vec::new();
-    for table_name in &table_names {
-        let request = GetTableStructureRequest {
-            profile_name: profile_name.clone(),
-            table_names: vec![table_name.clone()],
-        };
-        let mut structures = state.structures.clone();
-        let structure = match structures.get_table_structure(match authenticated_request(&headers, request) {
-            Ok(request) => request,
-            Err(_) => return Redirect::to("/login").into_response(),
-        }).await {
-            Ok(response) => response.into_inner().table_structures.remove(table_name),
-            Err(error) => return grpc_error(&headers, &error),
-        };
-        let Some(structure) = structure else {
-            return unavailable(
-                &headers,
-                tr!(
-                    Locale::from_headers(&headers),
-                    "import-err-missing-structure"
-                ),
-            );
-        };
-        tables.push(ImportTable::new(
-            table_name.clone(),
-            exportable_columns(&structure),
-            all_columns(&structure),
-            column_types(&structure),
-        ));
-    }
-
-    let file_has_system_columns = form.import_system_columns();
-    let system_columns_in_file = system_columns_of(&columns);
-    if let Err(message) = check_system_columns(
-        Locale::from_headers(&headers),
-        file_has_system_columns,
-        &system_columns_in_file,
-    ) {
-        return reject(&headers, message);
-    }
-    let server_assigned = server_assigned_of(&system_columns_in_file);
-    let mut inserted = 0usize;
-    for table in &tables {
-        let belongs_to_table = |index: usize| {
-            table_headers.as_ref().map_or(table_names.len() == 1, |headers| {
-                headers.get(index).is_some_and(|name| name == &table.name)
-            })
-        };
-        let positions = columns
-            .iter()
-            .enumerate()
-            .filter(|(index, column)| {
-                belongs_to_table(*index)
-                    && (table.has_column(column)
-                        || (file_has_system_columns && is_importable_system_column(column)))
-            })
-            .map(|(index, column)| (index, column.clone()))
-            .collect::<Vec<_>>();
-        if positions.is_empty() {
-            return reject(
-                &headers,
-                tr!(
-                    Locale::from_headers(&headers),
-                    "import-err-no-importable-columns",
-                    "table" => table.name.clone(),
-                ),
-            );
-        }
-        for (index, column) in columns.iter().enumerate() {
-            let belongs = belongs_to_table(index);
-            if belongs && is_system_column(column) {
-                continue;
-            }
-            if belongs && !table.has_column(column) {
-                // A header that is only a normalization away from a real column
-                // says so, instead of accusing a name the user can see in the
-                // table of not existing.
-                let message = match table.near_match(column) {
-                    Some(near) => tr!(
-                        Locale::from_headers(&headers),
-                        "import-err-column-near-match",
-                        "header" => column.clone(),
-                        "column" => near.to_string(),
-                        "table" => table.name.clone(),
-                    ),
-                    None => tr!(
-                        Locale::from_headers(&headers),
-                        "import-err-column-not-importable",
-                        "column" => column.clone(),
-                        "table" => table.name.clone(),
-                    ),
-                };
-                return reject(&headers, message);
-            }
-        }
-        let converted = match data_rows
-            .iter()
-            .enumerate()
-            .map(|(row_index, row)| {
-                row_for_table(Locale::from_headers(&headers), table, &positions, row).map_err(
-                    |error| {
-                        tr!(
-                            Locale::from_headers(&headers),
-                            "import-err-csv-row",
-                            "row" => (row_index + 2) as i64,
-                            "error" => error,
-                        )
-                    },
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()
-        {
-            Ok(rows) => rows,
-            Err(message) => return reject(&headers, message),
-        };
-        for chunk in converted.chunks(1_000) {
-            let request = PostTableDataBulkRequest {
-                profile_name: profile_name.clone(),
-                table_name: table.name.clone(),
-                rows: chunk.to_vec(),
-            };
-            let mut data = state.tables_data.clone();
-            let response = match data.post_table_data_bulk(match authenticated_request(&headers, request) {
-                Ok(request) => request,
-                Err(_) => return Redirect::to("/login").into_response(),
-            }).await {
-                Ok(response) => response.into_inner(),
-                Err(error) => return grpc_error(&headers, &error),
-            };
-            inserted += response.responses.iter().filter(|row| row.inserted_id > 0).count();
-        }
-    }
-    Html(ui::render_success(
-        Locale::from_headers(&headers),
-        inserted,
-        data_rows.len(),
-        tables.len(),
-        &server_assigned,
-    ))
-    .into_response()
+    render_step(state, &headers, form, Step::Source).await
 }
 
-/// The system columns a header row carries, in one order regardless of the
-/// order they appear in.
-fn system_columns_of(columns: &[String]) -> Vec<String> {
-    let mut found = columns
-        .iter()
-        .filter(|column| is_system_column(column))
-        .cloned()
-        .collect::<Vec<_>>();
-    found.sort();
-    found.dedup();
-    found
-}
-
-/// The ones the server assigns and will not take from a client. `deleted` is
-/// not among them: it is written from the file, which is what makes a ticked
-/// import a copy of what was exported rather than a fresh set of live rows.
-fn server_assigned_of(system_columns: &[String]) -> Vec<String> {
-    system_columns
-        .iter()
-        .filter(|column| !is_importable_system_column(column))
-        .cloned()
-        .collect()
-}
-
-/// The checkbox says what kind of file this is, and the file has to agree.
+/// POST /admin/import/prepare — the second step: the mapping table for a file,
+/// or the column chooser for a template.
 ///
-/// Unticked means plain data, so a server-managed column in it is a mismatch
-/// said out loud rather than dropped on the user's behalf. Ticked means an
-/// export taken with the system columns in it, which loads as it stands.
-fn check_system_columns(
-    locale: Locale,
-    file_has_system_columns: bool,
-    system_columns: &[String],
-) -> Result<(), String> {
-    if !file_has_system_columns && !system_columns.is_empty() {
-        return Err(tr!(
-            locale,
-            "import-err-system-columns-present",
-            "columns" => system_columns.join(", "),
-        ));
-    }
-    Ok(())
-}
-
-/// A header cell is an identifier the file states, so it is checked rather
-/// than tidied: a name with spaces around it is a different name, and the file
-/// is refused with the cell quoted so the difference is visible. "Normalize
-/// headers" is how a user asks for the tidying, and it rewrites the CSV in
-/// front of them instead of happening in here.
-fn reject_padded_headers(locale: Locale, row: &[String]) -> Result<(), String> {
-    match row.iter().find(|cell| cell.trim() != cell.as_str()) {
-        Some(cell) => Err(tr!(
-            locale,
-            "import-err-header-padded",
-            "header" => cell.clone(),
-            "trimmed" => cell.trim().to_string(),
-        )),
-        None => Ok(()),
-    }
-}
-
-/// Two headers naming the same column of the same table make the file
-/// ambiguous: whichever one is read second decides the value, silently. In a
-/// multi-table file the pair is (table, column), since two tables may each have
-/// a `name` column.
-fn reject_duplicate_headers(
-    locale: Locale,
-    table_headers: Option<&[String]>,
-    columns: &[String],
-) -> Result<(), String> {
-    let mut seen = HashSet::new();
-    for (index, column) in columns.iter().enumerate() {
-        let table = table_headers.and_then(|headers| headers.get(index)).cloned();
-        if !seen.insert((table.clone(), column.clone())) {
-            return Err(tr!(
-                locale,
-                "import-err-duplicate-header",
-                "header" => column.clone(),
-                "table" => table.unwrap_or_default(),
-            ));
-        }
-    }
-    Ok(())
-}
-
-/// POST /admin/import/normalize — rewrites the header rows and hands the CSV
-/// back for the user to look at. Nothing is imported.
-///
-/// This is the one place allowed to change what the user pasted, and it is
-/// explicit: the button says what it does, the result goes back into the
-/// textarea, and the import that follows reads that text as strictly as it
-/// reads any other. A header keeps its own spelling unless it matches a column
-/// exactly once the spacing and capitalisation are taken out, so nothing is
-/// renamed on a guess.
-pub(crate) async fn normalize_headers(
+/// Also where the template's move buttons land, because reordering is a change
+/// to the same step rather than a step of its own.
+pub(crate) async fn prepare_step(
     State(state): State<AppState>,
     headers: HeaderMap,
     Form(form): Form<ImportForm>,
@@ -369,167 +88,409 @@ pub(crate) async fn normalize_headers(
         return rejection;
     }
     let locale = Locale::from_headers(&headers);
-    let (profile_name, table_names) = match form.targets(locale) {
-        Ok(targets) => targets,
+    let destination = match destination(state.clone(), &headers, &form).await {
+        Ok(destination) => destination,
+        Err(response) => return response,
+    };
+    let mode = match form.mode(locale) {
+        Ok(mode) => mode,
         Err(message) => return reject(&headers, message),
     };
-    let mut rows = match parse_csv(locale, &form.csv_data) {
+
+    let step = match mode {
+        SourceMode::Template => template_step(&form, &destination),
+        SourceMode::Header | SourceMode::Data => {
+            let source = match read_source(locale, &form.csv_data, mode) {
+                Ok(source) => source,
+                Err(message) => return reject(&headers, message),
+            };
+            // A mapping that does not cover this file was built against a
+            // different one — the user edited the CSV and came back. Start it
+            // over rather than lining up positions that no longer correspond.
+            let chosen = if form.mapping.len() == source.width {
+                form.mapping.clone()
+            } else {
+                suggest_mapping(&source, &destination.columns)
+            };
+            let examples = source.examples();
+            Step::Mapping(MappingStep {
+                table_name: destination.table_name.clone(),
+                columns: destination.columns.clone(),
+                rows: (0..source.width)
+                    .map(|position| MappingRow {
+                        position: position + 1,
+                        source_name: source.source_name(position),
+                        example: examples.get(position).cloned().unwrap_or_default(),
+                        target: chosen.get(position).cloned().unwrap_or_default(),
+                    })
+                    .collect(),
+                source_rows: source.rows.len(),
+                has_source_names: source.header.is_some(),
+            })
+        }
+    };
+    render_step(state, &headers, form, step).await
+}
+
+/// POST /admin/import/preview — the prepared import, before anything is sent.
+pub(crate) async fn preview_step(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ImportForm>,
+) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
+    let locale = Locale::from_headers(&headers);
+    let (destination, prepared) = match prepared(state.clone(), &headers, &form).await {
+        Ok(parts) => parts,
+        Err(response) => return response,
+    };
+
+    let source_names = source_names(locale, &form);
+    let step = Step::Preview(PreviewStep {
+        table_name: destination.table_name.clone(),
+        columns: prepared.columns.clone(),
+        rows: prepared.preview_rows(PREVIEW_ROWS).to_vec(),
+        hidden_rows: prepared.hidden_rows(PREVIEW_ROWS),
+        source_rows: prepared.row_count(),
+        ignored: prepared
+            .ignored
+            .iter()
+            .map(|position| match source_names.get(position - 1) {
+                Some(name) if !name.is_empty() => format!("{position} ({name})"),
+                _ => position.to_string(),
+            })
+            .collect(),
+        missing_required: destination
+            .required
+            .iter()
+            .filter(|column| !prepared.columns.contains(column))
+            .cloned()
+            .collect(),
+        omitted: prepared.omitted.clone(),
+        csv: canonical_csv(&prepared),
+    });
+    render_step(state, &headers, form, step).await
+}
+
+/// POST /admin/import — the prepared rows, converted and inserted.
+///
+/// From here on nothing about mapping exists any more: what is sent is the
+/// canonical import, and the server decides types, validations, scripts, links
+/// and permissions exactly as it does for any other insert.
+pub(crate) async fn import_csv(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ImportForm>,
+) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
+    let locale = Locale::from_headers(&headers);
+    let (profile_name, _) = match form.target(locale) {
+        Ok(target) => target,
+        Err(message) => return reject(&headers, message),
+    };
+    let (destination, prepared) = match prepared(state.clone(), &headers, &form).await {
+        Ok(parts) => parts,
+        Err(response) => return response,
+    };
+
+    let converted = match prepared
+        .rows
+        .iter()
+        .enumerate()
+        .map(|(index, row)| {
+            bulk_row(locale, &destination, &prepared.columns, row).map_err(|error| {
+                tr!(
+                    locale,
+                    "import-err-csv-row",
+                    "row" => (index + 1) as i64,
+                    "error" => error,
+                )
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()
+    {
         Ok(rows) => rows,
         Err(message) => return reject(&headers, message),
     };
 
-    // The columns of every selected table, so a header can be rewritten into
-    // the spelling the table actually declares.
-    let mut lookups = Vec::new();
-    for table_name in &table_names {
-        let request = GetTableStructureRequest {
+    let mut inserted = 0usize;
+    for chunk in converted.chunks(1_000) {
+        let request = PostTableDataBulkRequest {
             profile_name: profile_name.clone(),
-            table_names: vec![table_name.clone()],
+            table_name: destination.table_name.clone(),
+            rows: chunk.to_vec(),
         };
-        let mut structures = state.structures.clone();
-        let structure = match structures
-            .get_table_structure(match authenticated_request(&headers, request) {
+        let mut data = state.tables_data.clone();
+        let response = match data
+            .post_table_data_bulk(match authenticated_request(&headers, request) {
                 Ok(request) => request,
                 Err(_) => return Redirect::to("/login").into_response(),
             })
             .await
         {
-            Ok(response) => response.into_inner().table_structures.remove(table_name),
+            Ok(response) => response.into_inner(),
             Err(error) => return grpc_error(&headers, &error),
         };
-        let Some(structure) = structure else {
-            return unavailable(&headers, tr!(locale, "import-err-missing-structure"));
-        };
-        // Every column a row can arrive with, the system ones included: a file
-        // exported with them has `ID` and `Row_Revision` headers to normalize
-        // too, and leaving those to fall through would send the user back to a
-        // strict refusal the button was supposed to settle.
-        lookups.push((
-            table_name.clone(),
-            folded_column_lookup(&all_columns(&structure)),
+        inserted += response
+            .responses
+            .iter()
+            .filter(|row| row.inserted_id > 0)
+            .count();
+    }
+
+    Html(ui::render_success(
+        locale,
+        inserted,
+        prepared.row_count(),
+        &destination.table_name,
+    ))
+    .into_response()
+}
+
+/// POST /admin/import/prepared.csv — the same file the import would read, to
+/// look at elsewhere and bring back later.
+pub(crate) async fn download_prepared(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ImportForm>,
+) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
+    let (destination, prepared) = match prepared(state, &headers, &form).await {
+        Ok(parts) => parts,
+        Err(response) => return response,
+    };
+    attachment(
+        canonical_csv(&prepared),
+        &format!("{}_prepared.csv", destination.table_name),
+    )
+}
+
+/// POST /admin/import/template.csv — the chosen columns as a header row, and
+/// nothing else.
+pub(crate) async fn download_template(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ImportForm>,
+) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
+    let locale = Locale::from_headers(&headers);
+    let destination = match destination(state, &headers, &form).await {
+        Ok(destination) => destination,
+        Err(response) => return response,
+    };
+    let columns = match template_selection(locale, &form, &destination) {
+        Ok(columns) => columns,
+        Err(message) => return reject(&headers, message),
+    };
+    attachment(
+        template_csv(&columns),
+        &format!("{}_template.csv", destination.table_name),
+    )
+}
+
+/// The table this import writes into, once the form's scope and table have been
+/// checked against what the caller may actually import into.
+async fn destination(
+    state: AppState,
+    headers: &HeaderMap,
+    form: &ImportForm,
+) -> Result<Destination, Response> {
+    let locale = Locale::from_headers(headers);
+    let page = load_page(state.clone(), headers, form.clone(), Step::Source)
+        .await
+        .map_err(|error| load_error(headers, error))?;
+    let (profile_name, table_name) = form
+        .target(locale)
+        .map_err(|message| reject(headers, message))?;
+    let profile = page
+        .catalog
+        .profiles
+        .iter()
+        .find(|profile| profile.name == profile_name)
+        .ok_or_else(|| reject(headers, tr!(locale, "import-err-unknown-profile")))?;
+    if !profile.tables.contains(&table_name) {
+        return Err(reject(
+            headers,
+            tr!(locale, "import-err-tables-not-in-profile"),
         ));
     }
 
-    let multi_table = table_names.len() > 1;
-    let table_row = multi_table.then(|| rows.first().cloned()).flatten();
-    if multi_table && rows.len() < 2 {
-        return reject(&headers, tr!(locale, "import-err-multi-headers"));
-    }
-    let column_row_index = usize::from(multi_table);
+    let request = GetTableStructureRequest {
+        profile_name,
+        table_names: vec![table_name.clone()],
+    };
+    let mut structures = state.structures.clone();
+    let structure = structures
+        .get_table_structure(
+            authenticated_request(headers, request)
+                .map_err(|_| Redirect::to("/login").into_response())?,
+        )
+        .await
+        .map_err(|error| grpc_error(headers, &error))?
+        .into_inner()
+        .table_structures
+        .remove(&table_name)
+        .ok_or_else(|| unavailable(headers, tr!(locale, "import-err-missing-structure")))?;
 
-    // The table-name row first: a column header is looked up in the table its
-    // own cell names, so that row has to be settled before the other one.
-    let table_row = table_row.map(|row| {
-        row.iter()
-            .map(|cell| normalized_name(cell, table_names.iter().map(String::as_str)))
-            .collect::<Vec<_>>()
-    });
-    if let Some(row) = table_row.clone() {
-        rows[0] = row;
+    let columns = importable_columns(&structure);
+    if columns.is_empty() {
+        return Err(reject(
+            headers,
+            tr!(
+                locale,
+                "import-err-no-importable-columns",
+                "table" => table_name.clone(),
+            ),
+        ));
     }
-    if let Some(columns) = rows.get(column_row_index).cloned() {
-        rows[column_row_index] = columns
+    Ok(Destination {
+        table_name,
+        required: required_columns(&structure),
+        types: column_types(&structure),
+        columns,
+    })
+}
+
+/// The prepared import: the source read as the user said it is laid out, the
+/// mapping checked against the table as it stands, and the two applied.
+///
+/// Shared by preview, download and import so that all three are the same file
+/// — looking at it and importing it cannot disagree about what it contains.
+async fn prepared(
+    state: AppState,
+    headers: &HeaderMap,
+    form: &ImportForm,
+) -> Result<(Destination, Prepared), Response> {
+    let locale = Locale::from_headers(headers);
+    let destination = destination(state, headers, form).await?;
+    let mode = form.mode(locale).map_err(|message| reject(headers, message))?;
+    if !mode.reads_a_file() {
+        return Err(reject(
+            headers,
+            tr!(locale, "import-err-template-has-no-source"),
+        ));
+    }
+    let source = read_source(locale, &form.csv_data, mode)
+        .map_err(|message| reject(headers, message))?;
+    let mapping = read_mapping(locale, &form.mapping, source.width, &destination.columns)
+        .map_err(|message| reject(headers, message))?;
+    let prepared = prepare(&mapping, &source, &destination.columns);
+    Ok((destination, prepared))
+}
+
+/// The column chooser, with the arrangement the form carries and whatever move
+/// button was pressed applied to it.
+fn template_step(form: &ImportForm, destination: &Destination) -> Step {
+    let mut order = arranged_columns(form, destination);
+    if let (Some(action), Some(index)) = (form.action.as_deref(), form.index) {
+        let swap_with = match action {
+            "up" if index > 0 => Some(index - 1),
+            "down" if index + 1 < order.len() => Some(index + 1),
+            _ => None,
+        };
+        if let Some(other) = swap_with {
+            order.swap(index, other);
+        }
+    }
+
+    let chosen = order
+        .iter()
+        .filter(|column| form.template_columns.contains(column))
+        .cloned()
+        .collect::<Vec<_>>();
+    let last = order.len().saturating_sub(1);
+    Step::Template(TemplateStep {
+        table_name: destination.table_name.clone(),
+        rows: order
             .iter()
             .enumerate()
-            .map(|(index, cell)| {
-                let table = table_row
-                    .as_ref()
-                    .and_then(|row| row.get(index))
-                    .cloned()
-                    .unwrap_or_else(|| table_names.first().cloned().unwrap_or_default());
-                lookups
-                    .iter()
-                    .find(|(name, _)| name == &table)
-                    .and_then(|(_, lookup)| lookup.get(&cell.trim().to_lowercase()))
-                    .cloned()
-                    .unwrap_or_else(|| cell.trim().to_string())
+            .map(|(index, name)| TemplateRow {
+                index,
+                chosen: form.template_columns.contains(name),
+                required: destination.required.contains(name),
+                name: name.clone(),
+                first: index == 0,
+                last: index == last,
             })
-            .collect();
-    }
-
-    let mut csv = String::new();
-    for row in &rows {
-        write_record(&mut csv, row);
-    }
-    let changed = csv != form.csv_data;
-    let page = match load_page(
-        state,
-        &headers,
-        ImportForm {
-            csv_data: csv,
-            ..form
+            .collect(),
+        header: if chosen.is_empty() {
+            String::new()
+        } else {
+            template_csv(&chosen)
         },
-        None,
-    )
-    .await
-    {
-        Ok(page) => page,
-        Err(error) => return load_error(&headers, error),
-    };
-    Html(ui::render_normalized(&page, changed)).into_response()
+        chosen: chosen.len(),
+    })
 }
 
-/// A cell rewritten to the one candidate it matches once spacing and
-/// capitalisation are set aside, or trimmed and left alone when it matches none.
-fn normalized_name<'a>(cell: &str, candidates: impl Iterator<Item = &'a str>) -> String {
-    let folded = cell.trim().to_lowercase();
-    candidates
-        .filter(|candidate| candidate.to_lowercase() == folded)
-        .map(str::to_string)
-        .next()
-        .unwrap_or_else(|| cell.trim().to_string())
-}
-
-fn split_headers(
-    locale: Locale,
-    rows: Vec<Vec<String>>,
-    tables: &[String],
-) -> Result<(Option<Vec<String>>, Vec<String>, Vec<Vec<String>>), String> {
-    if tables.len() > 1 {
-        if rows.len() < 2 {
-            return Err(tr!(locale, "import-err-multi-headers"));
+/// The destination columns in the order the template step has them arranged.
+///
+/// The table's own order until the user moves something, and thereafter what
+/// the form carries — minus anything the table no longer has, plus anything it
+/// has gained, so a table changed mid-arrangement neither drops a column from
+/// the chooser nor offers one that is gone.
+fn arranged_columns(form: &ImportForm, destination: &Destination) -> Vec<String> {
+    let mut order = form
+        .template_order
+        .iter()
+        .filter(|column| destination.columns.contains(column))
+        .cloned()
+        .collect::<Vec<_>>();
+    order.dedup();
+    for column in &destination.columns {
+        if !order.contains(column) {
+            order.push(column.clone());
         }
-        let table_headers = rows[0].clone();
-        reject_padded_headers(locale, &table_headers)?;
-        if table_headers.iter().any(|name| !tables.contains(name)) {
-            return Err(tr!(locale, "import-err-first-row"));
-        }
-        let columns = rows[1].clone();
-        reject_padded_headers(locale, &columns)?;
-        if columns.len() != table_headers.len() {
-            return Err(tr!(locale, "import-err-header-lengths"));
-        }
-        reject_duplicate_headers(locale, Some(&table_headers), &columns)?;
-        validate_width(locale, &rows[2..], columns.len())?;
-        Ok((Some(table_headers), columns, rows[2..].to_vec()))
-    } else {
-        let columns = rows[0].clone();
-        reject_padded_headers(locale, &columns)?;
-        reject_duplicate_headers(locale, None, &columns)?;
-        validate_width(locale, &rows[1..], columns.len())?;
-        Ok((None, columns, rows[1..].to_vec()))
     }
+    order
 }
 
-fn validate_width(locale: Locale, rows: &[Vec<String>], width: usize) -> Result<(), String> {
-    if rows.iter().any(|row| row.len() != width) {
-        Err(tr!(locale, "import-err-row-width"))
-    } else if rows.is_empty() {
-        Err(tr!(locale, "import-err-no-data-rows"))
-    } else {
-        Ok(())
-    }
-}
-
-fn row_for_table(
+/// The template's columns, in the arranged order, checked for being answered.
+fn template_selection(
     locale: Locale,
-    table: &ImportTable,
-    positions: &[(usize, String)],
+    form: &ImportForm,
+    destination: &Destination,
+) -> Result<Vec<String>, String> {
+    let chosen = arranged_columns(form, destination)
+        .into_iter()
+        .filter(|column| form.template_columns.contains(column))
+        .collect::<Vec<_>>();
+    if chosen.is_empty() {
+        return Err(tr!(locale, "import-err-template-empty"));
+    }
+    Ok(chosen)
+}
+
+/// The source's own names for its positions, for labelling the ignored ones in
+/// the summary. Best effort: a source that cannot be read at all has already
+/// been refused elsewhere.
+fn source_names(locale: Locale, form: &ImportForm) -> Vec<String> {
+    form.mode(locale)
+        .ok()
+        .filter(|mode| *mode == SourceMode::Header)
+        .and_then(|mode| read_source(locale, &form.csv_data, mode).ok())
+        .and_then(|source| source.header)
+        .unwrap_or_default()
+}
+
+/// One prepared row as the bulk insert takes it: values under their destination
+/// names, converted to the column's type.
+fn bulk_row(
+    locale: Locale,
+    destination: &Destination,
+    columns: &[String],
     row: &[String],
 ) -> Result<PostTableDataBulkRow, String> {
     let mut data = HashMap::new();
-    for (index, column) in positions {
-        let data_type = table.types.get(column).ok_or_else(|| {
+    for (index, column) in columns.iter().enumerate() {
+        let data_type = destination.types.get(column).ok_or_else(|| {
             tr!(
                 locale,
                 "import-err-missing-type",
@@ -538,37 +499,53 @@ fn row_for_table(
         })?;
         let value = csv_value(
             locale,
-            row.get(*index).map(String::as_str).unwrap_or_default(),
+            row.get(index).map(String::as_str).unwrap_or_default(),
             data_type,
         )?;
         data.insert(column.clone(), value);
     }
-    Ok(PostTableDataBulkRow {
-        data,
-    })
+    Ok(PostTableDataBulkRow { data })
 }
 
-fn render_loaded(headers: &HeaderMap, result: Result<super::state::ImportPageState, LoadError>) -> Response {
-    match result {
-        Ok(page) => Html(ui::render_page(&page)).into_response(),
+async fn render_step(
+    state: AppState,
+    headers: &HeaderMap,
+    form: ImportForm,
+    step: Step,
+) -> Response {
+    match load_page(state, headers, form, step).await {
+        Ok(page) => Html(ui::render_step(&page)).into_response(),
         Err(error) => load_error(headers, error),
     }
 }
 
-/// A CSV this crate rejected before any of it reached the backend: an unknown
-/// profile, a column the table has no place for, an unparseable cell. The
-/// form's `hx-target` is `#submission-status`, so the answer is the alert
-/// fragment — re-rendering the page here sent a whole `<html>` document to be
-/// swapped into a status block.
+fn attachment(csv: String, filename: &str) -> Response {
+    let mut response = csv.into_response();
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/csv; charset=utf-8"),
+    );
+    if let Ok(value) = HeaderValue::try_from(format!("attachment; filename=\"{filename}\"")) {
+        response
+            .headers_mut()
+            .insert(header::CONTENT_DISPOSITION, value);
+    }
+    response
+}
+
+/// Something this crate refused before any of it reached the backend: an
+/// unknown scope, a mapping that does not fit the file, a cell no type accepts.
+/// The buttons target `#submission-status`, so the answer is the alert fragment
+/// rather than a whole page.
 fn reject(headers: &HeaderMap, message: String) -> Response {
     crate::ui::FormError::Rejected(message)
         .into_response(Locale::from_headers(headers), ui::render_error)
 }
 
-/// A gRPC failure, classified by its code. An import that the server refused
-/// because of what was *in* the CSV — a script-consistency mismatch, a
-/// validation pattern the value does not satisfy — is the user's to fix and
-/// answers 422; only an actually unreachable backend answers 502.
+/// A gRPC failure, classified by its code. An import the server refused because
+/// of what was *in* the rows — a script-consistency mismatch, a validation
+/// pattern a value does not satisfy — is the user's to fix and answers 422;
+/// only an actually unreachable backend answers 502.
 fn grpc_error(headers: &HeaderMap, error: &tonic::Status) -> Response {
     crate::ui::FormError::from_status(error)
         .into_response(Locale::from_headers(headers), ui::render_error)
@@ -582,8 +559,7 @@ fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
 }
 
 /// The backend answered, but not with what the import needs — a table the
-/// catalogue lists and the structure service does not know. Nothing the user
-/// can fix from the form.
+/// catalogue lists and the structure service does not know.
 fn unavailable(headers: &HeaderMap, message: String) -> Response {
     crate::ui::FormError::Unavailable(message)
         .into_response(Locale::from_headers(headers), ui::render_error)
@@ -593,205 +569,134 @@ fn unavailable(headers: &HeaderMap, message: String) -> Response {
 mod tests {
     use super::*;
 
-    #[test]
-    fn splits_single_table_csv_headers() {
-        let rows = vec![
-            vec!["name".to_string(), "amount".to_string()],
-            vec!["One".to_string(), "10".to_string()],
-        ];
-        let (tables, columns, data) =
-            split_headers(Locale::default(), rows, &["invoice".to_string()]).unwrap();
-        assert!(tables.is_none());
-        assert_eq!(columns, vec!["name", "amount"]);
-        assert_eq!(data.len(), 1);
+    fn strings(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| value.to_string()).collect()
     }
 
-    #[test]
-    fn splits_multi_table_csv_headers() {
-        let rows = vec![
-            vec!["invoice".to_string(), "customer".to_string()],
-            vec!["number".to_string(), "name".to_string()],
-            vec!["I-1".to_string(), "Acme".to_string()],
-        ];
-        let targets = vec!["invoice".to_string(), "customer".to_string()];
-        let (tables, columns, data) = split_headers(Locale::default(), rows, &targets).unwrap();
-        assert_eq!(tables.unwrap(), targets);
-        assert_eq!(columns, vec!["number", "name"]);
-        assert_eq!(data.len(), 1);
-    }
-
-    fn table(columns: &[&str]) -> ImportTable {
-        let columns: Vec<String> = columns.iter().map(|column| column.to_string()).collect();
-        ImportTable::new(
-            "invoice".to_string(),
-            columns.clone(),
-            columns,
-            HashMap::new(),
-        )
-    }
-
-    /// The byte-order mark is encoding metadata, so decoding consumes it and
-    /// the first header is the name the user typed. Everything else about the
-    /// header is left exactly as it arrived.
-    #[test]
-    fn the_byte_order_mark_is_decoded_away_and_nothing_else_is() {
-        let rows = parse_csv(
-            Locale::default(),
-            "\u{feff}\"label\",\"amount\"\n\"Acme\",\"10\"\n",
-        )
-        .unwrap();
-        assert_eq!(rows[0], vec!["label", "amount"]);
-
-        let rows = parse_csv(
-            Locale::default(),
-            "\"LABEL\",\" amount \"\n\"Acme\",\"10\"\n",
-        )
-        .unwrap();
-        assert_eq!(rows[0], vec!["LABEL", " amount "]);
-    }
-
-    /// A padded header is a different name, and the file says so. It is
-    /// refused with the cell quoted, because the difference between `amount`
-    /// and ` amount` is invisible everywhere else.
-    #[test]
-    fn a_padded_header_is_refused_and_the_message_shows_the_cell() {
-        let rows = vec![
-            vec!["label".to_string(), " amount".to_string()],
-            vec!["Acme".to_string(), "10".to_string()],
-        ];
-        let error = split_headers(Locale::default(), rows, &["invoice".to_string()])
-            .expect_err("a padded header is not the column's name");
-        assert!(error.contains(" amount"), "{error}");
-    }
-
-    /// Two headers naming one column let the second silently win. The file is
-    /// refused instead.
-    #[test]
-    fn a_repeated_header_is_refused() {
-        let rows = vec![
-            vec!["label".to_string(), "label".to_string()],
-            vec!["Acme".to_string(), "Other".to_string()],
-        ];
-        let error = split_headers(Locale::default(), rows, &["invoice".to_string()])
-            .expect_err("one column cannot be given twice");
-        assert!(error.contains("label"), "{error}");
-
-        // Two tables may each have their own `name`, so the pair is what has
-        // to be unique.
-        let rows = vec![
-            vec!["invoice".to_string(), "customer".to_string()],
-            vec!["name".to_string(), "name".to_string()],
-            vec!["I-1".to_string(), "Acme".to_string()],
-        ];
-        let targets = vec!["invoice".to_string(), "customer".to_string()];
-        assert!(split_headers(Locale::default(), rows, &targets).is_ok());
-    }
-
-    /// Matching stays exact. The folded lookup exists only so the refusal can
-    /// name the column the header nearly is, and point at the button that
-    /// would rewrite it.
-    #[test]
-    fn a_near_miss_is_refused_but_recognised() {
-        let table = table(&["label", "amount"]);
-
-        assert!(table.has_column("label"));
-        assert!(!table.has_column("LABEL"));
-        assert!(!table.has_column(" label"));
-
-        assert_eq!(table.near_match("LABEL"), Some("label"));
-        assert_eq!(table.near_match(" amount "), Some("amount"));
-        assert_eq!(table.near_match("total"), None);
-    }
-
-    /// A table-header row names tables exactly too, padding included.
-    #[test]
-    fn the_table_header_row_is_checked_as_strictly_as_the_columns() {
-        let targets = vec!["invoice".to_string(), "customer".to_string()];
-
-        let rows = vec![
-            vec![" invoice".to_string(), "customer".to_string()],
-            vec!["number".to_string(), "name".to_string()],
-            vec!["I-1".to_string(), "Acme".to_string()],
-        ];
-        assert!(split_headers(Locale::default(), rows, &targets).is_err());
-
-        let rows = vec![
-            vec!["Invoice".to_string(), "customer".to_string()],
-            vec!["number".to_string(), "name".to_string()],
-            vec!["I-1".to_string(), "Acme".to_string()],
-        ];
-        assert!(split_headers(Locale::default(), rows, &targets).is_err());
-    }
-
-    /// Which system columns the checkbox can actually deliver. `deleted` is
-    /// the one an insert takes; the rest are the database's, so ticking the box
-    /// on a file carrying them is an error rather than a silent drop. Mirrors
-    /// `server/src/tables_data/operations/post_table_data.rs`.
-    #[test]
-    fn only_deleted_can_be_imported_of_the_system_columns() {
-        assert!(is_importable_system_column("deleted"));
-        for column in ["id", "row_revision", "created_at"] {
-            assert!(is_system_column(column), "{column}");
-            assert!(!is_importable_system_column(column), "{column}");
+    fn destination() -> Destination {
+        Destination {
+            table_name: "customers".to_string(),
+            columns: strings(&["name", "company_number", "active"]),
+            required: strings(&["name"]),
+            types: HashMap::new(),
         }
-        // And it is a system column, so the unticked box still leaves it to
-        // the server rather than treating it as a user column.
-        assert!(is_system_column("deleted"));
     }
 
-    /// The checkbox and the file have to agree, and the refusal names what is
-    /// in the file so it can be removed or the box ticked.
-    #[test]
-    fn a_plain_import_refuses_a_file_that_carries_system_columns() {
-        let columns = vec![
-            "id".to_string(),
-            "label".to_string(),
-            "deleted".to_string(),
-            "id".to_string(),
-        ];
-        let found = system_columns_of(&columns);
-        assert_eq!(found, vec!["deleted".to_string(), "id".to_string()]);
-
-        let error = check_system_columns(Locale::default(), false, &found)
-            .expect_err("a plain file may not carry system columns");
-        assert!(error.contains("deleted") && error.contains("id"), "{error}");
-
-        // Ticked, the same file is exactly what was asked for.
-        assert!(check_system_columns(Locale::default(), true, &found).is_ok());
-        // And a file without them is fine either way.
-        assert!(system_columns_of(&["label".to_string()]).is_empty());
-        assert!(check_system_columns(Locale::default(), false, &[]).is_ok());
+    fn template_rows(step: &Step) -> Vec<(String, bool)> {
+        match step {
+            Step::Template(step) => step
+                .rows
+                .iter()
+                .map(|row| (row.name.clone(), row.chosen))
+                .collect(),
+            _ => panic!("not the template step"),
+        }
     }
 
-    /// `deleted` is written from the file, so it is not among the columns the
-    /// result reports as the server's.
+    /// The chooser starts in the table's own order, with nothing ticked.
     #[test]
-    fn only_the_columns_the_server_assigns_are_reported() {
-        let found = system_columns_of(&[
-            "deleted".to_string(),
-            "id".to_string(),
-            "row_revision".to_string(),
-            "created_at".to_string(),
-        ]);
+    fn the_template_starts_in_table_order() {
+        let step = template_step(&ImportForm::default(), &destination());
         assert_eq!(
-            server_assigned_of(&found),
+            template_rows(&step),
             vec![
-                "created_at".to_string(),
-                "id".to_string(),
-                "row_revision".to_string()
+                ("name".to_string(), false),
+                ("company_number".to_string(), false),
+                ("active".to_string(), false),
             ]
         );
     }
 
-    /// The normalizer rewrites a cell only when exactly one candidate matches
-    /// it once spacing and capitalisation are set aside.
+    /// Moving a row rearranges the chooser, and the generated header follows
+    /// the arrangement rather than the table.
     #[test]
-    fn normalizing_rewrites_a_recognised_name_and_leaves_the_rest_alone() {
-        let tables = ["invoice", "customer"];
-        assert_eq!(normalized_name(" Invoice ", tables.into_iter()), "invoice");
-        assert_eq!(normalized_name("orders", tables.into_iter()), "orders");
-        // An unknown name still loses its padding, so the strict import that
-        // follows complains about the name rather than the spaces.
-        assert_eq!(normalized_name("  orders ", tables.into_iter()), "orders");
+    fn moving_a_row_rearranges_the_generated_header() {
+        let form = ImportForm {
+            template_order: strings(&["name", "company_number", "active"]),
+            template_columns: strings(&["name", "active"]),
+            action: Some("down".to_string()),
+            index: Some(0),
+            ..ImportForm::default()
+        };
+        let step = template_step(&form, &destination());
+        assert_eq!(
+            template_rows(&step)
+                .into_iter()
+                .map(|(name, _)| name)
+                .collect::<Vec<_>>(),
+            strings(&["company_number", "name", "active"])
+        );
+        match step {
+            Step::Template(step) => {
+                assert_eq!(step.header, "\"name\",\"active\"\n");
+                assert_eq!(step.chosen, 2);
+            }
+            _ => panic!("not the template step"),
+        }
+    }
+
+    /// A move off either end does nothing rather than wrapping around.
+    #[test]
+    fn a_move_past_the_end_is_ignored() {
+        for (action, index) in [("up", 0), ("down", 2)] {
+            let form = ImportForm {
+                template_order: strings(&["name", "company_number", "active"]),
+                action: Some(action.to_string()),
+                index: Some(index),
+                ..ImportForm::default()
+            };
+            assert_eq!(
+                template_rows(&template_step(&form, &destination()))
+                    .into_iter()
+                    .map(|(name, _)| name)
+                    .collect::<Vec<_>>(),
+                strings(&["name", "company_number", "active"])
+            );
+        }
+    }
+
+    /// A table changed while the chooser was open: the column it lost leaves
+    /// the arrangement, and the one it gained joins the end of it.
+    #[test]
+    fn the_arrangement_follows_the_table_it_is_for() {
+        let form = ImportForm {
+            template_order: strings(&["active", "gone", "name"]),
+            ..ImportForm::default()
+        };
+        assert_eq!(
+            arranged_columns(&form, &destination()),
+            strings(&["active", "name", "company_number"])
+        );
+    }
+
+    /// Generating a template with nothing ticked is refused rather than
+    /// producing an empty header.
+    #[test]
+    fn a_template_needs_at_least_one_column() {
+        assert!(
+            template_selection(Locale::default(), &ImportForm::default(), &destination()).is_err()
+        );
+    }
+
+    /// The ignored positions are labelled with the source's own names when the
+    /// file gave any, which is what makes the summary readable.
+    #[test]
+    fn a_header_files_names_are_read_back_for_the_summary() {
+        let form = ImportForm {
+            source_mode: "header".to_string(),
+            csv_data: "\"Company\",\"Internal note\"\n\"Acme\",\"old\"\n".to_string(),
+            ..ImportForm::default()
+        };
+        assert_eq!(
+            source_names(Locale::default(), &form),
+            strings(&["Company", "Internal note"])
+        );
+
+        // A data-only file has none, and the summary falls back to positions.
+        let form = ImportForm {
+            source_mode: "data".to_string(),
+            ..form
+        };
+        assert!(source_names(Locale::default(), &form).is_empty());
     }
 }

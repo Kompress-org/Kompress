@@ -1,0 +1,44 @@
+{#
+  Two things the mapping form does in the browser, both of them conveniences
+  over rules the server enforces anyway.
+
+  Everything is delegated from `document`, because each step swaps the whole
+  block: a listener bound to a select would be thrown away with it.
+#}
+<script>
+  (function () {
+    // A template is generated from the table, so there is no file to give.
+    // Hiding the fields is not the check — the server refuses a file import
+    // with no CSV either way.
+    function syncSourceFields() {
+      const mode = document.querySelector("[data-source-mode]:checked");
+      const fields = document.querySelector("[data-source-fields]");
+      if (!mode || !fields) return;
+      fields.hidden = mode.value === "template";
+    }
+
+    // A destination column can be filled from one source position only. The
+    // mapping step refuses a repeat outright; this stops it being offered, so
+    // the refusal is not how the user finds out.
+    function syncDestinations() {
+      const selects = Array.from(document.querySelectorAll("[data-destination]"));
+      const taken = new Set(selects.map((select) => select.value).filter(Boolean));
+      for (const select of selects) {
+        for (const option of select.options) {
+          option.disabled = option.value !== "" && option.value !== select.value && taken.has(option.value);
+        }
+      }
+    }
+
+    document.addEventListener("change", function (event) {
+      if (event.target.matches("[data-source-mode]")) syncSourceFields();
+      if (event.target.matches("[data-destination]")) syncDestinations();
+    });
+    document.body.addEventListener("htmx:afterSwap", function () {
+      syncSourceFields();
+      syncDestinations();
+    });
+    syncSourceFields();
+    syncDestinations();
+  })();
+</script>
