@@ -579,6 +579,12 @@ import-choose-scope = Vyberte globálne alebo profil
 import-target-tables = Cieľová tabuľka
 import-choose-table = Vyberte tabuľku
 import-csv-file = Súbor CSV
+import-date-format = Formát dátumu
+import-date-format-yy-mm-dd = YY-MM-DD (26-08-18)
+import-date-format-dd-mm-yy = DD-MM-YY (18-08-26)
+import-date-format-yyyy-mm-dd = YYYY-MM-DD (2026-08-18)
+import-date-format-dd-mm-yyyy = DD-MM-YYYY (18-08-2026)
+import-date-format-hint = Používa sa pre stĺpce DATE. Jiff rozvinie hodnoty YY 69–99 na roky 1969–1999 a 00–68 na 2000–2068 a potom každý dátum pred importom normalizuje.
 import-csv-data = Údaje CSV
 import-csv-format-hint = Prvý riadok sa zvyčajne použije ako názvy stĺpcov súboru. Použite CSV v UTF-8 s oddeľovačom čiarka a každé pole uzavrite do dvojitých úvodzoviek, napríklad: "hl","he","s"
 import-continue = Pokračovať
@@ -590,6 +596,7 @@ import-failure-message = Pred zastavením importu sa importovalo { $inserted } z
     Už importované riadky zostávajú v tabuľke. Aby nevznikli duplicity, neimportujte znova celý súbor: najprv tieto riadky odstráňte alebo importujte iba chybný a zostávajúce riadky.
 import-failure-no-rows-message = Nič sa neimportovalo. Zlyhal riadok CSV { $row }.
     Backend: { $error }
+import-err-bad-date = Riadok CSV { $row }, stĺpec { $column }: „{ $value }“ nie je platný dátum vo formáte { $format }.
 import-success-title = Import dokončený
 import-success-message = Vložený { $inserted ->
     [one] { $inserted } riadok

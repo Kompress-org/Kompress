@@ -26,7 +26,9 @@ use super::{
     },
     destination::{DestinationColumn, destination_columns, resolve},
     loader::load_page,
-    prepare::{Prepared, Source, canonical_csv, prepare, read_mapping, read_source},
+    prepare::{
+        Prepared, Source, canonical_csv, normalize_dates, prepare, read_mapping, read_source,
+    },
     state::{ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption, Step},
     ui,
 };
@@ -408,7 +410,14 @@ async fn prepared(
 
     let assignments =
         read_mapping(locale, &chosen, &source).map_err(|message| reject(headers, message))?;
-    let prepared = prepare(&assignments, &source, &destination.names());
+    let mut prepared = prepare(&assignments, &source, &destination.names());
+    normalize_dates(
+        locale,
+        &mut prepared,
+        &destination.types,
+        form.date_format,
+    )
+    .map_err(|message| reject(headers, message))?;
     Ok((destination, source, prepared))
 }
 

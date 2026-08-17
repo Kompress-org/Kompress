@@ -1,5 +1,82 @@
 use crate::{i18n::Locale, tr};
 
+/// The exact date format used by the source CSV.
+///
+/// Keep the accepted spellings, parser pattern and selector options together:
+/// adding another supported input format should mean adding one variant here,
+/// rather than teaching each import step about it separately.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Deserialize)]
+pub(crate) enum DateFormat {
+    #[default]
+    #[serde(rename = "yyyy-mm-dd")]
+    YearMonthDayFourDigit,
+    #[serde(rename = "dd-mm-yyyy")]
+    DayMonthYearFourDigit,
+    #[serde(rename = "yy-mm-dd")]
+    YearMonthDayTwoDigit,
+    #[serde(rename = "dd-mm-yy")]
+    DayMonthYearTwoDigit,
+}
+
+impl DateFormat {
+    const ALL: [Self; 4] = [
+        Self::YearMonthDayTwoDigit,
+        Self::DayMonthYearTwoDigit,
+        Self::YearMonthDayFourDigit,
+        Self::DayMonthYearFourDigit,
+    ];
+
+    pub(crate) const fn value(self) -> &'static str {
+        match self {
+            Self::YearMonthDayFourDigit => "yyyy-mm-dd",
+            Self::DayMonthYearFourDigit => "dd-mm-yyyy",
+            Self::YearMonthDayTwoDigit => "yy-mm-dd",
+            Self::DayMonthYearTwoDigit => "dd-mm-yy",
+        }
+    }
+
+    pub(crate) const fn pattern(self) -> &'static str {
+        match self {
+            Self::YearMonthDayFourDigit => "%Y-%m-%d",
+            Self::DayMonthYearFourDigit => "%d-%m-%Y",
+            Self::YearMonthDayTwoDigit => "%y-%m-%d",
+            Self::DayMonthYearTwoDigit => "%d-%m-%y",
+        }
+    }
+
+    fn label(self, locale: Locale) -> String {
+        match self {
+            Self::YearMonthDayFourDigit => tr!(locale, "import-date-format-yyyy-mm-dd"),
+            Self::DayMonthYearFourDigit => tr!(locale, "import-date-format-dd-mm-yyyy"),
+            Self::YearMonthDayTwoDigit => tr!(locale, "import-date-format-yy-mm-dd"),
+            Self::DayMonthYearTwoDigit => tr!(locale, "import-date-format-dd-mm-yy"),
+        }
+    }
+
+    pub(crate) fn options(locale: Locale, selected: Self) -> Vec<DateFormatOption> {
+        Self::ALL
+            .into_iter()
+            .map(|format| DateFormatOption {
+                value: format.value(),
+                label: format.label(locale),
+                selected: format == selected,
+            })
+            .collect()
+    }
+}
+
+impl std::fmt::Display for DateFormat {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.value())
+    }
+}
+
+pub(crate) struct DateFormatOption {
+    pub value: &'static str,
+    pub label: String,
+    pub selected: bool,
+}
+
 /// Every field the import form carries, at every step.
 ///
 /// The whole preparation is one form posted back and forth: the page keeps no
@@ -16,6 +93,9 @@ pub(crate) struct ImportForm {
     /// The uploaded file, header row and all.
     #[serde(default)]
     pub csv_data: String,
+    /// The format used to interpret non-empty values mapped into DATE columns.
+    #[serde(default)]
+    pub date_format: DateFormat,
     /// One entry per table-column row: the destination's stable identity. See
     /// [`DestinationKey`](super::destination::DestinationKey).
     ///
@@ -150,6 +230,7 @@ pub(crate) struct ImportPageState {
     pub nav: crate::ui::Nav,
     pub catalog: super::super::common::loader::Catalog,
     pub form: ImportForm,
+    pub date_formats: Vec<DateFormatOption>,
     pub step: Step,
 }
 

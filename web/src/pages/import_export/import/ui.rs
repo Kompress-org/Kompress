@@ -99,7 +99,9 @@ mod tests {
     use crate::auth::AuthorizationSnapshot;
     use crate::pages::import_export::common::loader::{Catalog, Profile};
 
-    use super::super::state::{ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption};
+    use super::super::state::{
+        DateFormat, ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption,
+    };
 
     fn strings(values: &[&str]) -> Vec<String> {
         values.iter().map(|value| value.to_string()).collect()
@@ -124,9 +126,14 @@ mod tests {
                 profile_name: "acme".to_string(),
                 table_name: "customers".to_string(),
                 csv_data: "\"hl\",\"he\"\n\"value-a\",\"value-b\"\n".to_string(),
+                date_format: DateFormat::YearMonthDayFourDigit,
                 destination: strings(&["id:42", "id:57"]),
                 source_position: strings(&["1", "2"]),
             },
+            date_formats: DateFormat::options(
+                Locale::English,
+                DateFormat::YearMonthDayFourDigit,
+            ),
             step,
         }
     }
@@ -179,7 +186,24 @@ mod tests {
         assert!(html.contains(r#"action="/admin/import""#), "{html}");
         assert!(html.contains(r#"name="table_name""#), "{html}");
         assert!(html.contains(r#"name="csv_data""#), "{html}");
+        assert!(html.contains(r#"name="date_format""#), "{html}");
+        for value in ["yy-mm-dd", "dd-mm-yy", "yyyy-mm-dd", "dd-mm-yyyy"] {
+            assert!(html.contains(&format!(r#"value="{value}""#)), "{html}");
+        }
+        assert!(html.contains(r#"value="yyyy-mm-dd" selected"#), "{html}");
         assert!(!html.contains(r#"name="header_mode""#), "{html}");
+    }
+
+    #[test]
+    fn selected_date_format_is_carried_through_later_steps() {
+        let mut page = page(mapping());
+        page.form.date_format = DateFormat::DayMonthYearTwoDigit;
+        let html = render_step(&page);
+
+        assert!(
+            html.contains(r#"name="date_format" value="dd-mm-yy""#),
+            "{html}"
+        );
     }
 
     /// The table columns stay fixed while parsed CSV columns can be connected

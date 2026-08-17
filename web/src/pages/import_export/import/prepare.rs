@@ -17,9 +17,12 @@ use std::collections::{HashMap, HashSet};
 
 use crate::{i18n::Locale, tr};
 
-use super::super::common::{
-    csv::{parse_csv, write_record},
-    schema::is_system_column,
+use super::{
+    super::common::{
+        csv::{parse_csv, write_record},
+        schema::is_system_column,
+    },
+    state::DateFormat,
 };
 
 /// The uploaded file: its header, and its data.
@@ -234,6 +237,55 @@ pub(crate) fn prepare(
     }
 }
 
+/// Parses source DATE cells using the order selected for this import and
+/// rewrites them to Jiff's canonical `YYYY-MM-DD` representation.
+///
+/// Doing this on the prepared data keeps the preview, downloaded CSV and bulk
+/// request identical. A downloaded prepared file can consequently be imported
+/// later using the default order without carrying hidden page state with it.
+pub(crate) fn normalize_dates(
+    locale: Locale,
+    prepared: &mut Prepared,
+    column_types: &HashMap<String, String>,
+    date_format: DateFormat,
+) -> Result<(), String> {
+    let date_columns = prepared
+        .columns
+        .iter()
+        .enumerate()
+        .filter(|(_, column)| {
+            column_types
+                .get(*column)
+                .is_some_and(|data_type| data_type.eq_ignore_ascii_case("DATE"))
+        })
+        .map(|(index, column)| (index, column.clone()))
+        .collect::<Vec<_>>();
+
+    for (row_index, row) in prepared.rows.iter_mut().enumerate() {
+        for (column_index, column) in &date_columns {
+            let Some(value) = row.get_mut(*column_index) else {
+                continue;
+            };
+            let raw = value.trim();
+            if raw.is_empty() {
+                continue;
+            }
+            let date = jiff::civil::Date::strptime(date_format.pattern(), raw).map_err(|_| {
+                tr!(
+                    locale,
+                    "import-err-bad-date",
+                    "value" => raw.to_string(),
+                    "column" => column.clone(),
+                    "row" => (row_index + 2) as i64,
+                    "format" => date_format.value().to_string(),
+                )
+            })?;
+            *value = date.to_string();
+        }
+    }
+    Ok(())
+}
+
 /// The prepared import as text: exactly what the importer reads, and exactly
 /// what "Download prepared CSV" hands over, so inspecting the file and
 /// importing it cannot disagree.
@@ -342,6 +394,93 @@ mod tests {
             "\"a\",\"b\",\"c\"\n\"unused\",\"\",\"x1\"\n\"unused\",\"\",\"y1\"\n"
         );
         assert_eq!(prepared.empty, strings(&["b"]));
+    }
+
+    #[test]
+    fn selected_four_digit_date_format_is_normalized_in_the_prepared_csv() {
+        let mut prepared = Prepared {
+            columns: strings(&["issued_on", "note"]),
+            rows: vec![strings(&["18-08-2026", "keep me"])],
+            ignored: Vec::new(),
+            empty: Vec::new(),
+        };
+        let types = HashMap::from([
+            ("issued_on".to_string(), "DATE".to_string()),
+            ("note".to_string(), "TEXT".to_string()),
+        ]);
+
+        normalize_dates(
+            Locale::English,
+            &mut prepared,
+            &types,
+            DateFormat::DayMonthYearFourDigit,
+        )
+        .unwrap();
+
+        assert_eq!(prepared.rows[0], strings(&["2026-08-18", "keep me"]));
+        assert_eq!(
+            canonical_csv(&prepared),
+            "\"issued_on\",\"note\"\n\"2026-08-18\",\"keep me\"\n"
+        );
+    }
+
+    #[test]
+    fn both_two_digit_year_formats_are_normalized_by_jiff() {
+        let types = HashMap::from([("issued_on".to_string(), "DATE".to_string())]);
+        let mut year_first = Prepared {
+            columns: strings(&["issued_on"]),
+            rows: vec![strings(&["26-08-18"])],
+            ignored: Vec::new(),
+            empty: Vec::new(),
+        };
+        let mut day_first = Prepared {
+            columns: strings(&["issued_on"]),
+            rows: vec![strings(&["18-08-26"]), strings(&["01-01-69"])],
+            ignored: Vec::new(),
+            empty: Vec::new(),
+        };
+
+        normalize_dates(
+            Locale::English,
+            &mut year_first,
+            &types,
+            DateFormat::YearMonthDayTwoDigit,
+        )
+        .unwrap();
+        normalize_dates(
+            Locale::English,
+            &mut day_first,
+            &types,
+            DateFormat::DayMonthYearTwoDigit,
+        )
+        .unwrap();
+
+        assert_eq!(year_first.rows[0], strings(&["2026-08-18"]));
+        assert_eq!(day_first.rows[0], strings(&["2026-08-18"]));
+        assert_eq!(day_first.rows[1], strings(&["1969-01-01"]));
+    }
+
+    #[test]
+    fn a_date_that_does_not_match_the_selected_format_is_refused() {
+        let mut prepared = Prepared {
+            columns: strings(&["issued_on"]),
+            rows: vec![strings(&["2026-08-18"])],
+            ignored: Vec::new(),
+            empty: Vec::new(),
+        };
+        let types = HashMap::from([("issued_on".to_string(), "DATE".to_string())]);
+
+        let error = normalize_dates(
+            Locale::English,
+            &mut prepared,
+            &types,
+            DateFormat::DayMonthYearFourDigit,
+        )
+        .unwrap_err();
+
+        assert!(error.contains("2026-08-18"), "{error}");
+        assert!(error.contains("issued_on"), "{error}");
+        assert!(error.contains('2'), "{error}");
     }
 
     /// `deleted` is not a normal form field. When it is not mapped, leaving it

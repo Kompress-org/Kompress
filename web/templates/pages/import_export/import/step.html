@@ -35,6 +35,14 @@
       <input type="file" accept=".csv,text/csv"
              onchange="this.files[0]?.text().then(value =&gt; document.getElementById('csv-data').value = value)">
     </label>
+    <label>{{ nav.tr("import-date-format") }}
+      <select name="date_format" required>
+        {% for option in page.date_formats %}
+        <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <small>{{ nav.tr("import-date-format-hint") }}</small>
     <label class="wide">{{ nav.tr("import-csv-data") }}<textarea id="csv-data" name="csv_data" rows="12">{{ page.form.csv_data }}</textarea></label>
     <small class="wide">{{ nav.tr("import-csv-format-hint") }}</small>
   </div>
