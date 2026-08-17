@@ -635,10 +635,18 @@ mod tests {
     /// header is left exactly as it arrived.
     #[test]
     fn the_byte_order_mark_is_decoded_away_and_nothing_else_is() {
-        let rows = parse_csv(Locale::default(), "\u{feff}label,amount\nAcme,10\n").unwrap();
+        let rows = parse_csv(
+            Locale::default(),
+            "\u{feff}\"label\",\"amount\"\n\"Acme\",\"10\"\n",
+        )
+        .unwrap();
         assert_eq!(rows[0], vec!["label", "amount"]);
 
-        let rows = parse_csv(Locale::default(), "LABEL, amount \nAcme,10\n").unwrap();
+        let rows = parse_csv(
+            Locale::default(),
+            "\"LABEL\",\" amount \"\n\"Acme\",\"10\"\n",
+        )
+        .unwrap();
         assert_eq!(rows[0], vec!["LABEL", " amount "]);
     }
 
