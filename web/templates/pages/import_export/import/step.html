@@ -120,8 +120,8 @@
         <dd>{% if step.ignored.is_empty() %}<span class="hint">—</span>{% else %}{{ step.ignored|join(", ") }}{% endif %}</dd>
       </div>
       <div>
-        <dt>{{ nav.tr("import-summary-omitted") }}</dt>
-        <dd>{% if step.omitted.is_empty() %}<span class="hint">—</span>{% else %}{{ step.omitted|join(", ") }}{% endif %}</dd>
+        <dt>{{ nav.tr("import-summary-empty") }}</dt>
+        <dd>{% if step.empty.is_empty() %}<span class="hint">—</span>{% else %}{{ step.empty|join(", ") }}{% endif %}</dd>
       </div>
     </dl>
     {% if !step.missing_required.is_empty() %}

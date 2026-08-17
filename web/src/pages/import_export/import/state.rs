@@ -141,8 +141,9 @@ pub(crate) struct PreviewStep {
     /// The file's columns no destination takes, labelled the way the pickers
     /// labelled them.
     pub ignored: Vec<String>,
-    /// Destination columns this import does not write.
-    pub omitted: Vec<String>,
+    /// Destination form fields with no source mapping. They are sent as NULL,
+    /// just like fields left empty in the normal client form.
+    pub empty: Vec<String>,
     /// Of those, the ones the table declares `NOT NULL`. A warning, not a
     /// refusal: the column may have a default, and only the server knows.
     pub missing_required: Vec<String>,

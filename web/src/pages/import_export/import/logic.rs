@@ -169,10 +169,10 @@ pub(crate) async fn preview_step(
         missing_required: destination
             .columns
             .iter()
-            .filter(|column| column.required && !prepared.columns.contains(&column.name))
+            .filter(|column| column.required && prepared.empty.contains(&column.name))
             .map(|column| column.name.clone())
             .collect(),
-        omitted: prepared.omitted.clone(),
+        empty: prepared.empty.clone(),
         csv: canonical_csv(&prepared),
     });
     render_step(state, &headers, form, step).await

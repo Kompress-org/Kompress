@@ -187,14 +187,14 @@ mod tests {
     fn the_preview_shows_the_prepared_import_and_both_ways_out() {
         let html = render_step(&page(Step::Preview(PreviewStep {
             table_name: "customers".to_string(),
-            columns: strings(&["a", "b", "c"]),
-            rows: vec![strings(&["value-a", "value-b", "value-c"])],
+            columns: strings(&["a", "b", "c", "note", "number"]),
+            rows: vec![strings(&["value-a", "value-b", "value-c", "", ""])],
             hidden_rows: 3,
             source_rows: 4,
             ignored: strings(&["1 \u{2014} position 1", "aa \u{2014} position 6"]),
-            omitted: strings(&["note"]),
+            empty: strings(&["note", "number"]),
             missing_required: strings(&["number"]),
-            csv: "\"a\",\"b\",\"c\"\n".to_string(),
+            csv: "\"a\",\"b\",\"c\",\"note\",\"number\"\n".to_string(),
         })));
 
         assert!(html.contains("<th>a</th>"), "{html}");
