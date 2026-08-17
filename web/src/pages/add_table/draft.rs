@@ -1040,7 +1040,7 @@ mod tests {
         let error = draft.validate(crate::i18n::Locale::default()).unwrap_err();
         assert!(error.contains("38 characters"), "{error}");
 
-        draft.table_name = "accounts".to_string();
+        draft.table_name = "ledger_accounts".to_string();
         assert!(draft.validate(crate::i18n::Locale::default()).is_err());
         draft.table_name = "general_ledger".to_string();
         assert!(draft.validate(crate::i18n::Locale::default()).is_err());

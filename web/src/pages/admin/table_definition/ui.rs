@@ -268,8 +268,8 @@ mod tests {
                 profile: "billing".to_string(),
                 table: "invoice".to_string(),
             },
-            tables: vec![table("invoice", "dynamic"), table("accounts", "system")],
-            link_targets: vec![table("invoice", "dynamic"), table("accounts", "system")],
+            tables: vec![table("invoice", "dynamic"), table("ledger_accounts", "system")],
+            link_targets: vec![table("invoice", "dynamic"), table("ledger_accounts", "system")],
             detail: Some(TableDetailView {
                 id: 7,
                 row_version: 1,
@@ -398,7 +398,7 @@ mod tests {
     #[test]
     fn a_system_table_gets_no_write_form() {
         let mut state = page();
-        state.selection.table = "accounts".to_string();
+        state.selection.table = "ledger_accounts".to_string();
 
         let html = render_delete_page(&state);
         assert!(!html.contains("Template error"), "{html}");
@@ -551,7 +551,7 @@ mod tests {
         assert!(html.contains(r#"<optgroup label="System-created">"#));
         assert!(!html.contains(r#"<option value="invoice""#));
         // The chart of accounts is reached through ACCOUNTING, never linked to.
-        assert!(!html.contains(r#"<option value="accounts""#));
+        assert!(!html.contains(r#"<option value="ledger_accounts""#));
     }
 
     /// The append screen holds a column to the same rules the builder does,
