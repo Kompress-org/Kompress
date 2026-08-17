@@ -29,16 +29,18 @@ pub(crate) struct Profile {
 /// The tables one transfer page may offer.
 ///
 /// `transfer_action` is the page's own grant — `export` or `import`.
-/// `row_action` is what the transfer does underneath, `read` or `insert`, and
-/// it is checked as well: the backend authorizes the row calls the transfer
-/// makes, so a table offered on the strength of the transfer grant alone would
-/// be refused halfway through the download. A table appears here only when the
-/// role holds both.
+///
+/// `row_action` is a second grant to require, for a page whose work the backend
+/// authorizes as ordinary row calls: an export downloads by reading rows, so it
+/// passes `read` and a table offered on the strength of `export` alone would be
+/// refused halfway through the download. An import passes `None` — the bulk
+/// endpoint authorizes `import` itself and never asks for `insert`, so
+/// requiring one here would hide tables the server would happily accept.
 pub(crate) async fn load_catalog(
     state: AppState,
     headers: &HeaderMap,
     transfer_action: &str,
-    row_action: &str,
+    row_action: Option<&str>,
 ) -> Result<Catalog, LoadError> {
     let request = authenticated_request(headers, GetAuthorizationRequest {})
         .map_err(|_| LoadError::Unauthenticated)?;
@@ -58,7 +60,9 @@ pub(crate) async fn load_catalog(
     }
     let permits = |profile: &str, table: &str| {
         crate::authz::permits_table(&authorization, profile, table, transfer_action)
-            && crate::authz::permits_table(&authorization, profile, table, row_action)
+            && row_action.is_none_or(|action| {
+                crate::authz::permits_table(&authorization, profile, table, action)
+            })
     };
     let mut definitions = state.definitions;
     let tree = definitions

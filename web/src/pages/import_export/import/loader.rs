@@ -13,7 +13,7 @@ pub(crate) async fn load_page(
     form: ImportForm,
     step: Step,
 ) -> Result<ImportPageState, LoadError> {
-    let catalog = load_catalog(state, headers, crate::authz::IMPORT, "insert").await?;
+    let catalog = load_catalog(state, headers, crate::authz::IMPORT, None).await?;
     Ok(ImportPageState {
         nav: crate::ui::Nav::from_authorization(headers, "", &catalog.authorization),
         catalog,
