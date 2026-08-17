@@ -459,7 +459,7 @@ mod tests {
             ),
             (
                 "/admin/tables/presentation/order",
-                "profile=billing&table=invoice&column_id=1&direction=up",
+                "profile=billing&table=invoice&column_ids=1&column_ids=2",
             ),
             ("/admin/tables/columns/add", "profile=billing&table=invoice"),
             ("/admin/tables/builder", ""),

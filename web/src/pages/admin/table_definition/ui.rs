@@ -412,10 +412,9 @@ mod tests {
         assert!(!html.contains(r#"name="alias""#));
     }
 
-    /// Renaming and reordering are two forms, and the split is what the page
-    /// has to keep: an alias is posted with the id of the column it was typed
-    /// into, and the order form posts no alias at all, so moving a column
-    /// cannot carry a stale name along with it.
+    /// Renaming and reordering are separate forms. An alias is posted with its
+    /// column id, while the staged order posts ids only, so saving one cannot
+    /// carry stale values from the other.
     #[test]
     fn renaming_and_reordering_are_separate_forms() {
         let html = render_presentation_page(&page());
@@ -430,13 +429,14 @@ mod tests {
         );
         assert!(html.contains(r#"name="column_id" value="1""#), "{html}");
         assert!(html.contains(r#"name="expected_row_version" value="1""#), "{html}");
-        assert!(html.contains(r#"name="alias" value="number""#), "{html}");
-        assert!(html.contains(r#"name="direction" value="up""#), "{html}");
-        assert!(html.contains(r#"name="direction" value="down""#), "{html}");
+        assert!(html.contains(r#"name="alias" aria-label="New name: number""#), "{html}");
+        assert!(!html.contains(r#"name="alias" value="number""#), "{html}");
+        assert!(html.contains(r#"name="column_ids" value="1""#), "{html}");
+        assert!(html.contains(r#"data-order-reset disabled"#), "{html}");
+        assert!(html.contains(r#"data-order-save disabled"#), "{html}");
 
-        // The old fused form is gone: no list of ids paired positionally with a
-        // list of aliases, and no single save that posts both at once.
-        assert!(!html.contains(r#"name="column_ids""#), "{html}");
+        // The old fused form is gone: the order form carries no positionally
+        // paired alias list and no action that can mix the two operations.
         assert!(!html.contains(r#"name="aliases""#), "{html}");
         assert!(!html.contains(r#"name="action""#), "{html}");
 
