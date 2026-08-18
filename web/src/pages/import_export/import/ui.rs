@@ -223,6 +223,31 @@ mod tests {
         assert!(html.contains(">Not mapped — leave empty</option>"), "{html}");
     }
 
+    /// The two sides are two lists, not one zipped table: a source chip carries
+    /// only its own position, and a destination row only its own key. Nothing
+    /// in the markup pairs the two by their displayed order.
+    #[test]
+    fn the_mapping_step_keeps_the_two_sides_apart() {
+        let html = render_step(&page(mapping()));
+
+        assert_eq!(html.matches(r#"class="source-chip""#).count(), 2);
+        assert_eq!(html.matches("data-map-target").count(), 2);
+        // A destination names itself, so the palette can say where a column went.
+        assert!(html.contains(r#"data-destination-name="a""#), "{html}");
+    }
+
+    /// Moving a batch is the point of the step, so both ways of doing it are on
+    /// the page: the whole file at once, and a selection placed by hand.
+    #[test]
+    fn the_mapping_step_offers_the_batch_actions() {
+        let html = render_step(&page(mapping()));
+
+        assert!(html.contains("data-map-in-order"), "{html}");
+        assert!(html.contains("data-clear-all-mappings"), "{html}");
+        assert!(html.contains("data-select-all-sources"), "{html}");
+        assert!(html.contains(r#"draggable="true""#), "{html}");
+    }
+
     /// The destination travels as its stable identity, never as its name, so a
     /// rename between the mapping and the import moves with the column.
     #[test]

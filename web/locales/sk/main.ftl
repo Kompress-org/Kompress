@@ -608,12 +608,17 @@ import-success-message = Vložený { $inserted ->
 
 # --- Krok 2: mapovanie -----------------------------------------------------
 import-mapping-heading = Priraďte stĺpce CSV do tabuľky { $table }
-import-mapping-hint = Prvý riadok CSV bol načítaný ako názvy jeho stĺpcov. Pripojte iba stĺpce CSV, ktoré chcete importovať; nepripojené stĺpce tabuľky zostanú prázdne.
+import-mapping-hint = Nič sa nenamapuje, kým to nevyberiete. Namapujte celý súbor podľa poradia, alebo vyberte stĺpce CSV a pustite ich na stĺpec tabuľky, ktorým majú začať.
 import-mapping-rows = Súbor obsahuje { $rows } riadkov údajov.
 import-summary-mapped-short = namapovaných
 import-summary-attention-short = stĺpcov tabuľky bez mapovania
 import-csv-columns = Nájdené stĺpce CSV
-import-csv-columns-hint = Potiahnite stĺpec na stĺpec tabuľky alebo naň kliknite a potom kliknite na riadok tabuľky. Malý text je prvá hodnota údajov.
+import-csv-columns-hint = Kliknite na stĺpec, Ctrl/Cmd-kliknutím pridajte ďalšie alebo Shift-kliknutím vyberte rozsah. Malý text je prvá hodnota údajov.
+import-selection-hint = Kliknutím na stĺpec tabuľky alebo potiahnutím naň umiestnite vybrané stĺpce postupne od neho.
+import-select-all-columns = Vybrať všetky
+import-clear-selection = Zrušiť výber
+import-map-in-order = Namapovať podľa poradia
+import-clear-all-mappings = Zrušiť všetky mapovania
 import-table-columns = Pôvodné stĺpce tabuľky
 import-table-columns-hint = Zobrazený je každý stĺpec tabuľky. Ak ho zámerne nechcete importovať, ponechajte riadok ako „Nenamapované“.
 import-drag-source = Namapovať stĺpec CSV { $column }

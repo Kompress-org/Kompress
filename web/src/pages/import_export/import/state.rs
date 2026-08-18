@@ -169,11 +169,15 @@ pub(crate) enum Step {
 
 pub(crate) struct MappingStep {
     pub table_name: String,
-    /// One fixed row per destination table column.
-    pub rows: Vec<MappingRow>,
     /// Columns parsed from the CSV's first row, available to connect to a
     /// destination by dragging or selecting.
     pub sources: Vec<SourceOption>,
+    /// One fixed row per destination table column.
+    ///
+    /// Kept as its own list rather than zipped with `sources`: the two sides
+    /// have no row-for-row relationship, and showing them as if they did makes
+    /// mere adjacency look like a mapping.
+    pub rows: Vec<MappingRow>,
     pub source_rows: usize,
     pub mapped: usize,
     pub attention: usize,

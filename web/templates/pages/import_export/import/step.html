@@ -71,51 +71,73 @@
       <span class="hint">{{ nav.tr_args("import-mapping-rows", [("rows", step.source_rows.to_string())]) }}</span>
     </div>
 
-    <div class="mapping-workbench" data-mapping-workbench
-         data-unmapped-label="{{ nav.tr("import-destination-unmapped") }}">
-      <section class="source-palette">
-        <h3>{{ nav.tr("import-csv-columns") }}</h3>
-        <p class="hint">{{ nav.tr("import-csv-columns-hint") }}</p>
-        <div class="source-chips">
-          {% for source in step.sources %}
-          <button type="button" class="source-chip" draggable="true"
-                  data-source-chip data-source-position="{{ source.position }}"
-                  aria-label="{{ nav.tr_args("import-drag-source", [("column", source.label.clone())]) }}">
-            <code>{% if source.name.is_empty() %}{{ nav.tr_args("import-source-column", [("position", source.position.to_string())]) }}{% else %}{{ source.name }}{% endif %}</code>
-            <small>{{ source.example }}</small>
-          </button>
-          {% endfor %}
-        </div>
-      </section>
+    {#
+      Two lists, never zipped: the file's columns on the left as a movable
+      palette, the table's columns on the right as fixed destinations. Selecting
+      a run of source chips and clicking a destination fills consecutively from
+      there, which is how a whole batch moves in one gesture.
+    #}
+    <section class="mapping-workbench" data-mapping-workbench>
+      <div class="mapping-toolbar">
+        <button type="button" class="secondary" data-map-in-order>{{ nav.tr("import-map-in-order") }}</button>
+        <button type="button" class="secondary" data-clear-all-mappings>{{ nav.tr("import-clear-all-mappings") }}</button>
+      </div>
 
-      <section class="destination-map">
-        <h3>{{ nav.tr("import-table-columns") }}</h3>
-        <p class="hint">{{ nav.tr("import-table-columns-hint") }}</p>
-        <ol class="destination-rows">
-          {% for row in step.rows %}
-          <li data-map-target>
-            <input type="hidden" name="destination" value="{{ row.key }}">
-            <div class="destination-name">
-              <code>{{ row.name }}</code>
-              {% if row.required %}<span class="tag">{{ nav.tr("import-required-short") }}</span>{% endif %}
+      <div class="mapping-panels">
+        <section class="source-palette">
+          <div class="palette-heading">
+            <h3>{{ nav.tr("import-csv-columns") }}</h3>
+            <div class="palette-actions">
+              <button type="button" class="secondary" data-select-all-sources>{{ nav.tr("import-select-all-columns") }}</button>
+              <button type="button" class="secondary" data-clear-source-selection>{{ nav.tr("import-clear-selection") }}</button>
+              <span class="selection-count" data-selection-count></span>
             </div>
-            <span class="mapping-arrow" aria-hidden="true">←</span>
-            <label>
-              <span>{{ nav.tr("import-value-from") }}</span>
-              <select name="source_position" data-source-select>
-                <option value="">{{ nav.tr("import-destination-unmapped") }}</option>
-                {% for source in step.sources %}
-                <option value="{{ source.position }}" data-example="{{ source.example }}"{% if row.takes(source) %} selected{% endif %}>{{ source.label }}</option>
-                {% endfor %}
-              </select>
-            </label>
-            <span class="mapped-example" data-example-cell>{{ row.example }}</span>
-            <button type="button" class="clear-mapping" data-clear-mapping{% if row.chosen.is_empty() %} disabled{% endif %}>{{ nav.tr("import-clear-mapping") }}</button>
-          </li>
-          {% endfor %}
-        </ol>
-      </section>
-    </div>
+          </div>
+          <p class="hint">{{ nav.tr("import-csv-columns-hint") }}</p>
+          <p class="selection-hint" data-selection-hint hidden>{{ nav.tr("import-selection-hint") }}</p>
+          <div class="source-chips">
+            {% for source in step.sources %}
+            <button type="button" class="source-chip" draggable="true"
+                    data-source-chip data-source-position="{{ source.position }}" aria-pressed="false"
+                    aria-label="{{ nav.tr_args("import-drag-source", [("column", source.label.clone())]) }}">
+              <span class="chip-order" data-chip-order aria-hidden="true"></span>
+              <code>{% if source.name.is_empty() %}{{ nav.tr_args("import-source-column", [("position", source.position.to_string())]) }}{% else %}{{ source.name }}{% endif %}</code>
+              <small>{{ source.example }}</small>
+              <span class="chip-target" data-source-target></span>
+            </button>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="destination-map">
+          <h3>{{ nav.tr("import-table-columns") }}</h3>
+          <p class="hint">{{ nav.tr("import-table-columns-hint") }}</p>
+          <ol class="destination-rows">
+            {% for row in step.rows %}
+            <li data-map-target data-destination-name="{{ row.name }}">
+              <input type="hidden" name="destination" value="{{ row.key }}">
+              <div class="destination-name">
+                <code>{{ row.name }}</code>
+                {% if row.required %}<span class="tag">{{ nav.tr("import-required-short") }}</span>{% endif %}
+              </div>
+              <span class="mapping-arrow" aria-hidden="true">←</span>
+              <label>
+                <span>{{ nav.tr("import-value-from") }}</span>
+                <select name="source_position" data-source-select>
+                  <option value="">{{ nav.tr("import-destination-unmapped") }}</option>
+                  {% for source in step.sources %}
+                  <option value="{{ source.position }}" data-example="{{ source.example }}"{% if row.takes(source) %} selected{% endif %}>{{ source.label }}</option>
+                  {% endfor %}
+                </select>
+              </label>
+              <span class="mapped-example" data-example-cell>{{ row.example }}</span>
+              <button type="button" class="clear-mapping" data-clear-mapping{% if row.chosen.is_empty() %} disabled{% endif %}>{{ nav.tr("import-clear-mapping") }}</button>
+            </li>
+            {% endfor %}
+          </ol>
+        </section>
+      </div>
+    </section>
   </div>
   <div class="form-actions">
     <button type="button" class="secondary" hx-post="/admin/import/source" hx-include="closest form">{{ nav.tr("import-back-to-source") }}</button>

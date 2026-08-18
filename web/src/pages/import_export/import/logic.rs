@@ -109,14 +109,6 @@ pub(crate) async fn prepare_step(
         .collect::<HashMap<_, _>>();
     let has_answers = !form.destination.is_empty();
 
-    let positions_by_name = source
-        .header
-        .iter()
-        .enumerate()
-        .fold(HashMap::<&str, Vec<usize>>::new(), |mut positions, (index, name)| {
-            positions.entry(name.as_str()).or_default().push(index);
-            positions
-        });
     let rows = destination
         .columns
         .iter()
@@ -125,10 +117,7 @@ pub(crate) async fn prepare_step(
             let chosen_index = if has_answers {
                 answered.get(&key).copied()
             } else {
-                positions_by_name
-                    .get(column.name.as_str())
-                    .filter(|positions| positions.len() == 1)
-                    .and_then(|positions| positions.first().copied())
+                None
             };
             MappingRow {
                 key,
@@ -148,8 +137,8 @@ pub(crate) async fn prepare_step(
 
     let step = Step::Mapping(MappingStep {
         table_name: destination.table_name.clone(),
-        rows,
         sources: source_options(locale, &source),
+        rows,
         source_rows: source.rows.len(),
         mapped,
         attention,
