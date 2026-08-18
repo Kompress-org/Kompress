@@ -72,8 +72,6 @@
       workbench.classList.toggle("has-selection", selectedSources.size > 0);
       const count = workbench.querySelector("[data-selection-count]");
       if (count) count.textContent = selectedSources.size + " / " + sourceChips.length;
-      const hint = workbench.querySelector("[data-selection-hint]");
-      if (hint) hint.hidden = selectedSources.size === 0;
 
       const summary = document.querySelector("[data-mapping-summary]");
       if (summary) {
