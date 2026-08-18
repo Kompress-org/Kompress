@@ -39,7 +39,13 @@ impl FormError {
     /// on some pages and a rejected submission as an unreachable backend on
     /// others.
     pub(crate) fn from_status(status: &tonic::Status) -> Self {
-        let message = status.message().to_string();
+        Self::from_status_with_message(status, status.message().to_string())
+    }
+
+    pub(crate) fn from_status_with_message(
+        status: &tonic::Status,
+        message: String,
+    ) -> Self {
         match status.code() {
             tonic::Code::Unauthenticated => Self::Unauthenticated,
             tonic::Code::PermissionDenied => Self::Forbidden(message),
