@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use axum::{
-    extract::State,
-    http::{HeaderMap, HeaderValue, header},
+    extract::{Path, State},
+    http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header},
     response::{Html, IntoResponse, Redirect, Response},
 };
 // The review posts a destination and selected CSV position once per table row;
@@ -29,12 +29,17 @@ use super::{
     prepare::{
         Prepared, Source, canonical_csv, normalize_dates, prepare, read_mapping, read_source,
     },
+    progress::Outcome,
     state::{ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption, Step},
     ui,
 };
 
 /// How many prepared rows the preview shows.
 const PREVIEW_ROWS: usize = 20;
+
+/// How many rows one bulk insert carries. Also the granularity of the progress
+/// the page shows, since a chunk is what the running total counts.
+const CHUNK_ROWS: usize = 1_000;
 
 /// The table an import writes into, as the server currently declares it.
 ///
@@ -230,46 +235,152 @@ pub(crate) async fn import_csv(
         Err(message) => return reject(&headers, message),
     };
 
-    let mut inserted = 0usize;
-    for (chunk_index, chunk) in converted.chunks(1_000).enumerate() {
-        let request = PostTableDataBulkRequest {
-            profile_name: profile_name.clone(),
-            table_name: destination.table_name.clone(),
-            rows: chunk.to_vec(),
-        };
-        let mut data = state.tables_data.clone();
-        let response = match data
-            .post_table_data_bulk(match authenticated_request(&headers, request) {
-                Ok(request) => request,
-                Err(_) => return Redirect::to("/login").into_response(),
-            })
-            .await
-        {
-            Ok(response) => response.into_inner(),
-            Err(error) => {
-                return import_error(
-                    &headers,
-                    &error,
-                    inserted,
-                    chunk_index * 1_000,
-                    prepared.row_count(),
-                );
-            }
-        };
-        inserted += response
-            .responses
-            .iter()
-            .filter(|row| row.inserted_id > 0)
-            .count();
+    // Everything above is the request's work — refusing it is still an answer
+    // to this POST. The insert itself is not: it is as long as the file, so it
+    // becomes a job, and the answer is the card that watches it.
+    let Some(session) = crate::cookie_value(&headers, crate::ui::SESSION_COOKIE) else {
+        return Redirect::to("/login").into_response();
+    };
+    let session = session.to_string();
+    if state.imports.is_running(&session) {
+        return reject(&headers, tr!(locale, "import-err-already-running"));
     }
 
-    Html(ui::render_success(
-        locale,
-        inserted,
-        prepared.row_count(),
-        &destination.table_name,
-    ))
-    .into_response()
+    let id = state
+        .imports
+        .start(&session, &destination.table_name, prepared.row_count());
+    tokio::spawn(run_import(Running {
+        state: state.clone(),
+        headers,
+        id: id.clone(),
+        profile_name,
+        table_name: destination.table_name.clone(),
+        rows: converted,
+    }));
+
+    match state.imports.snapshot(&id, &session) {
+        Some(snapshot) => Html(ui::render_progress(locale, &id, &snapshot)).into_response(),
+        // The job was registered a line ago, so this is unreachable in
+        // practice; it is not worth a panic on the import path.
+        None => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Html(ui::render_error(locale, &tr!(locale, "import-progress-gone"))),
+        )
+            .into_response(),
+    }
+}
+
+/// GET /admin/import/progress/{id} — how far the import has got, or how it
+/// ended.
+///
+/// The card polls this every second and swaps itself for the answer, so this
+/// endpoint renders both: another card while the import runs, and the same
+/// success or failure alert the POST used to answer with once it is over.
+pub(crate) async fn import_progress(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Response {
+    let locale = Locale::from_headers(&headers);
+    let Some(session) = crate::cookie_value(&headers, crate::ui::SESSION_COOKIE) else {
+        return Redirect::to("/login").into_response();
+    };
+    // Someone else's job id, or one dropped after it finished. Either way there
+    // is nothing to report, and the alert says so rather than the card polling
+    // a job that will never answer.
+    let Some(snapshot) = state.imports.snapshot(&id, session) else {
+        return reject(&headers, tr!(locale, "import-progress-gone"));
+    };
+
+    match &snapshot.outcome {
+        None => Html(ui::render_progress(locale, &id, &snapshot)).into_response(),
+        Some(Outcome::Succeeded) => Html(ui::render_success(
+            locale,
+            snapshot.inserted,
+            snapshot.total_rows,
+            &snapshot.table_name,
+        ))
+        .into_response(),
+        Some(Outcome::RowFailed {
+            status,
+            csv_row,
+            backend,
+        }) => (
+            *status,
+            Html(ui::render_import_failure(
+                locale,
+                snapshot.inserted,
+                snapshot.total_rows,
+                *csv_row,
+                backend,
+            )),
+        )
+            .into_response(),
+        Some(Outcome::Refused { status, message }) => {
+            (*status, Html(ui::render_error(locale, message))).into_response()
+        }
+        // A poll is an XHR, so a 303 here would be followed by the XHR and the
+        // login page swapped into the card. Ask htmx to navigate the browser,
+        // which is what redirecting to /login means everywhere else.
+        Some(Outcome::SessionLost) => (
+            [(
+                HeaderName::from_static("hx-redirect"),
+                HeaderValue::from_static("/login"),
+            )],
+            Html(String::new()),
+        )
+            .into_response(),
+    }
+}
+
+/// One spawned import: what the walk through the prepared rows needs, and
+/// nothing that belonged to the request that started it.
+struct Running {
+    state: AppState,
+    /// The session cookie the chunks are sent with. The import outlives the
+    /// request, but not the session: a signed-out user's remaining chunks are
+    /// refused by the backend, exactly as they would have been inline.
+    headers: HeaderMap,
+    id: String,
+    profile_name: String,
+    table_name: String,
+    rows: Vec<PostTableDataBulkRow>,
+}
+
+/// The insert, chunk by chunk, reporting after each one.
+async fn run_import(job: Running) {
+    let jobs = job.state.imports.clone();
+    let mut inserted = 0usize;
+
+    for (chunk_index, chunk) in job.rows.chunks(CHUNK_ROWS).enumerate() {
+        let request = PostTableDataBulkRequest {
+            profile_name: job.profile_name.clone(),
+            table_name: job.table_name.clone(),
+            rows: chunk.to_vec(),
+        };
+        let Ok(request) = authenticated_request(&job.headers, request) else {
+            return jobs.finish(&job.id, inserted, Outcome::SessionLost);
+        };
+        let mut data = job.state.tables_data.clone();
+        match data.post_table_data_bulk(request).await {
+            Ok(response) => {
+                inserted += response
+                    .into_inner()
+                    .responses
+                    .iter()
+                    .filter(|row| row.inserted_id > 0)
+                    .count();
+                jobs.advance(&job.id, inserted);
+            }
+            Err(error) => {
+                let (inserted, outcome) =
+                    import_failure(&error, inserted, chunk_index * CHUNK_ROWS);
+                return jobs.finish(&job.id, inserted, outcome);
+            }
+        }
+    }
+
+    jobs.finish(&job.id, inserted, Outcome::Succeeded);
 }
 
 /// POST /admin/import/prepared.csv — the same file the import would read, to
@@ -493,32 +604,41 @@ fn grpc_error(headers: &HeaderMap, error: &tonic::Status) -> Response {
         .into_response(Locale::from_headers(headers), ui::render_error)
 }
 
-fn import_error(
-    headers: &HeaderMap,
+/// How a failed chunk ends the import: the final inserted count, and what the
+/// page will say about it.
+///
+/// The rows before the failure are in the table and stay there, so the count
+/// the job keeps is the count the message is built from.
+fn import_failure(
     error: &tonic::Status,
     inserted_before_chunk: usize,
     chunk_start: usize,
-    prepared_rows: usize,
-) -> Response {
-    let Some((failed_row_index, inserted_in_chunk)) = bulk_failure(error) else {
-        return grpc_error(headers, error);
-    };
-    let locale = Locale::from_headers(headers);
-    let failure = crate::ui::FormError::from_status(error);
+) -> (usize, Outcome) {
+    let failure = crate::ui::FormError::from_status_with_message(error, format!("{error:?}"));
     if matches!(failure, crate::ui::FormError::Unauthenticated) {
-        return failure.into_response(locale, ui::render_error);
+        return (inserted_before_chunk, Outcome::SessionLost);
     }
     let status = failure.status_code();
-    let backend_error = format!("{error:?}");
-    let message = ui::render_import_failure(
-        locale,
-        inserted_before_chunk + inserted_in_chunk,
-        prepared_rows,
-        // One header row precedes the data, and CSV rows are one-based.
-        chunk_start + failed_row_index + 2,
-        &backend_error,
-    );
-    (status, Html(message)).into_response()
+    match bulk_failure(error) {
+        Some((failed_row_index, inserted_in_chunk)) => (
+            inserted_before_chunk + inserted_in_chunk,
+            Outcome::RowFailed {
+                status,
+                // One header row precedes the data, and CSV rows are one-based.
+                csv_row: chunk_start + failed_row_index + 2,
+                backend: format!("{error:?}"),
+            },
+        ),
+        // The backend refused the batch without saying which row did it, so
+        // there is no partial progress to report inside this chunk.
+        None => (
+            inserted_before_chunk,
+            Outcome::Refused {
+                status,
+                message: failure.message().to_string(),
+            },
+        ),
+    }
 }
 
 fn bulk_failure(error: &tonic::Status) -> Option<(usize, usize)> {

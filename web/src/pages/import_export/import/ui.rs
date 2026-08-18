@@ -1,8 +1,11 @@
+use std::time::Duration;
+
 use askama::Template;
 
 use crate::ui::{Alert, Nav, render};
 use crate::{i18n::Locale, tr};
 
+use super::progress::Snapshot;
 // `Step` is named by the step template's `{% match %}`, so it has to be in
 // scope here — the derive expands into this module.
 use super::state::{ImportPageState, Step};
@@ -36,6 +39,88 @@ pub(crate) fn render_step(page: &ImportPageState) -> String {
         nav: page.nav.clone(),
         page,
     })
+}
+
+/// The card a running import answers with, and answers again at every poll.
+///
+/// Every string it shows is built here rather than in the template: the card is
+/// a fragment with no `Nav` behind it, and the numbers it puts in front of the
+/// user — a rate, a time left — are arithmetic, which is easier to read and to
+/// test in Rust than in markup.
+#[derive(Template)]
+#[template(path = "pages/import_export/import/progress.html")]
+struct ImportProgress {
+    /// Where the card asks for its own next version.
+    poll_url: String,
+    heading: String,
+    rows: String,
+    percent: u64,
+    stats: [Stat; 3],
+    hint: String,
+    label: String,
+}
+
+struct Stat {
+    label: String,
+    value: String,
+}
+
+pub(crate) fn render_progress(locale: Locale, id: &str, snapshot: &Snapshot) -> String {
+    // A measurement that does not exist yet says so, rather than showing a
+    // zero that reads as a stalled import.
+    let unknown = || tr!(locale, "import-progress-unknown-yet");
+    render(&ImportProgress {
+        poll_url: format!("/admin/import/progress/{id}"),
+        heading: tr!(
+            locale,
+            "import-progress-heading",
+            "table" => snapshot.table_name.clone(),
+        ),
+        rows: tr!(
+            locale,
+            "import-progress-rows",
+            "inserted" => snapshot.inserted as i64,
+            "total" => snapshot.total_rows as i64,
+        ),
+        percent: snapshot.percent(),
+        stats: [
+            Stat {
+                label: tr!(locale, "import-progress-elapsed"),
+                value: duration(locale, snapshot.elapsed),
+            },
+            Stat {
+                label: tr!(locale, "import-progress-rate"),
+                value: snapshot.rows_per_second().map_or_else(unknown, |rows| {
+                    tr!(locale, "import-progress-rate-value", "rows" => rows as i64)
+                }),
+            },
+            Stat {
+                label: tr!(locale, "import-progress-remaining"),
+                value: snapshot
+                    .remaining()
+                    .map_or_else(unknown, |left| duration(locale, left)),
+            },
+        ],
+        hint: tr!(locale, "import-progress-hint"),
+        label: tr!(locale, "import-progress-label"),
+    })
+}
+
+/// Whole seconds up to a minute, then minutes and seconds. Nothing an import
+/// reports is worth more precision than that, and a bare "312 s" is worse to
+/// read than "5 m 12 s".
+fn duration(locale: Locale, value: Duration) -> String {
+    let seconds = value.as_secs();
+    if seconds < 60 {
+        tr!(locale, "import-progress-seconds", "seconds" => seconds as i64)
+    } else {
+        tr!(
+            locale,
+            "import-progress-minutes",
+            "minutes" => (seconds / 60) as i64,
+            "seconds" => (seconds % 60) as i64,
+        )
+    }
 }
 
 /// The #submission-status swaps.
@@ -288,6 +373,53 @@ mod tests {
         // the identical file.
         assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
         assert!(html.contains(r#"name="source_position" value="1""#), "{html}");
+    }
+
+    /// While it runs, the card says how far along it is and asks for itself
+    /// again: the trigger is what keeps the numbers moving.
+    #[test]
+    fn a_running_import_reports_its_numbers_and_polls_for_the_next_ones() {
+        let html = render_progress(
+            Locale::English,
+            "7",
+            &Snapshot {
+                table_name: "customers".to_string(),
+                inserted: 500,
+                total_rows: 2_000,
+                elapsed: Duration::from_secs(40),
+                outcome: None,
+            },
+        );
+
+        assert!(html.contains(r#"hx-get="/admin/import/progress/7""#), "{html}");
+        assert!(html.contains(r#"hx-trigger="every 1s""#), "{html}");
+        assert!(html.contains(r#"value="25""#), "{html}");
+        assert!(html.contains("500 of 2000 rows imported"), "{html}");
+        assert!(html.contains("40 s"), "{html}");
+        // 500 rows in 40 seconds, so the 1500 left are about two minutes away.
+        assert!(html.contains("13 rows/s"), "{html}");
+        assert!(html.contains("1 m 56 s"), "{html}");
+    }
+
+    /// A rate needs rows and time behind it. Before there are either, the card
+    /// shows a dash rather than a zero that reads as a stalled import.
+    #[test]
+    fn a_just_started_import_claims_no_rate_it_has_not_measured() {
+        let html = render_progress(
+            Locale::English,
+            "7",
+            &Snapshot {
+                table_name: "customers".to_string(),
+                inserted: 0,
+                total_rows: 2_000,
+                elapsed: Duration::from_millis(120),
+                outcome: None,
+            },
+        );
+
+        assert!(html.contains(r#"value="0""#), "{html}");
+        assert!(!html.contains("rows/s"), "{html}");
+        assert_eq!(html.matches('\u{2014}').count(), 2, "{html}");
     }
 
     #[test]
