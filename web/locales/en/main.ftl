@@ -35,6 +35,7 @@ nav-log-out = Log out
 nav-login = Login
 nav-register = Register
 nav-main-menu = main menu
+nav-toggle-theme = Toggle dark mode
 nav-mobile-menu = mobile menu
 
 # --- Field labels used inside composed messages ----------------------------

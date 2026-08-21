@@ -30,6 +30,7 @@ nav-log-out = Odhlásiť sa
 nav-login = Prihlásenie
 nav-register = Registrácia
 nav-main-menu = hlavné menu
+nav-toggle-theme = Prepnúť tmavý režim
 nav-mobile-menu = mobilné menu
 
 # --- Názvy polí používané v poskladaných správach ---------------------------
