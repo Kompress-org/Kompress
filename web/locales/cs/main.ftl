@@ -592,9 +592,6 @@ import-continue = Pokračovat
 import-carried = Import do tabulky { $table } v rozsahu { $scope }.
 import-error-title = CSV se nepodařilo importovat
 import-import-rows = Importovat
-import-failure-message = Před zastavením importu se importovalo { $inserted } z { $source_rows } řádků. Selhal řádek CSV { $row }.
-    Backend: { $error }
-    Již importované řádky zůstávají v tabulce. Aby nevznikly duplicity, neimportujte znovu celý soubor: nejprve tyto řádky odstraňte nebo importujte pouze chybný a zbývající řádky.
 import-failure-no-rows-message = Nic se neimportovalo. Selhal řádek CSV { $row }.
     Backend: { $error }
 import-err-bad-date = Řádek CSV { $row }, sloupec { $column }: „{ $value }“ není platné datum ve formátu { $format }.
@@ -611,7 +608,7 @@ import-success-message = Vloženo { $inserted ->
 
 # --- Import v průběhu -------------------------------------------------------
 import-progress-heading = Importuje se do { $table }
-import-progress-rows = Importováno { $inserted } z { $total } řádků
+import-progress-rows = Připraveno { $inserted } z { $total } řádků
 import-progress-label = Průběh importu
 import-progress-elapsed = Uplynulo
 import-progress-rate = Rychlost

@@ -90,9 +90,10 @@ pub(crate) fn render_progress(locale: Locale, id: &str, snapshot: &Snapshot) -> 
             },
             Stat {
                 label: tr!(locale, "import-progress-rate"),
-                value: snapshot.rows_per_second().map_or_else(unknown, |rows| {
-                    tr!(locale, "import-progress-rate-value", "rows" => rows as i64)
-                }),
+                value: snapshot.rows_per_second().map_or_else(
+                    unknown,
+                    |rows| tr!(locale, "import-progress-rate-value", "rows" => rows as i64),
+                ),
             },
             Stat {
                 label: tr!(locale, "import-progress-remaining"),
@@ -134,24 +135,17 @@ pub(crate) fn render_error(locale: Locale, message: &str) -> String {
 
 pub(crate) fn render_import_failure(
     locale: Locale,
-    inserted: usize,
-    prepared_rows: usize,
+    _inserted: usize,
+    _prepared_rows: usize,
     csv_row: usize,
     backend_message: &str,
 ) -> String {
-    let message_key = if inserted == 0 {
-        "import-failure-no-rows-message"
-    } else {
-        "import-failure-message"
-    };
     render(&Alert::error(
         locale,
         &tr!(locale, "import-error-title"),
         &tr!(
             locale,
-            message_key,
-            "inserted" => inserted as i64,
-            "source_rows" => prepared_rows as i64,
+            "import-failure-no-rows-message",
             "row" => csv_row as i64,
             "error" => backend_message.to_string(),
         ),
@@ -215,10 +209,7 @@ mod tests {
                 destination: strings(&["id:42", "id:57"]),
                 source_position: strings(&["1", "2"]),
             },
-            date_formats: DateFormat::options(
-                Locale::English,
-                DateFormat::YearMonthDayFourDigit,
-            ),
+            date_formats: DateFormat::options(Locale::English, DateFormat::YearMonthDayFourDigit),
             step,
         }
     }
@@ -303,9 +294,18 @@ mod tests {
         assert!(html.contains("Original table columns"), "{html}");
         assert!(html.contains(r#"data-source-position="1""#), "{html}");
         assert!(html.contains("value-a"), "{html}");
-        assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
-        assert!(html.contains(r#"<option value="1" data-example="value-a" selected>"#), "{html}");
-        assert!(html.contains(">Not mapped — leave empty</option>"), "{html}");
+        assert!(
+            html.contains(r#"name="destination" value="id:42""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"<option value="1" data-example="value-a" selected>"#),
+            "{html}"
+        );
+        assert!(
+            html.contains(">Not mapped — leave empty</option>"),
+            "{html}"
+        );
     }
 
     /// The two sides are two lists, not one zipped table: a source chip carries
@@ -339,7 +339,10 @@ mod tests {
     fn a_destination_is_carried_as_its_identity() {
         let html = render_step(&page(mapping()));
 
-        assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
+        assert!(
+            html.contains(r#"name="destination" value="id:42""#),
+            "{html}"
+        );
         assert!(!html.contains(r#"name="destination" value="a""#), "{html}");
     }
 
@@ -368,11 +371,20 @@ mod tests {
             html.contains(r#"formaction="/admin/import/prepared.csv""#),
             "{html}"
         );
-        assert!(html.contains("&#34;a&#34;,&#34;b&#34;,&#34;c&#34;"), "{html}");
+        assert!(
+            html.contains("&#34;a&#34;,&#34;b&#34;,&#34;c&#34;"),
+            "{html}"
+        );
         // The mapping travels with it, so the download and the import prepare
         // the identical file.
-        assert!(html.contains(r#"name="destination" value="id:42""#), "{html}");
-        assert!(html.contains(r#"name="source_position" value="1""#), "{html}");
+        assert!(
+            html.contains(r#"name="destination" value="id:42""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"name="source_position" value="1""#),
+            "{html}"
+        );
     }
 
     /// While it runs, the card says how far along it is and asks for itself
@@ -391,10 +403,13 @@ mod tests {
             },
         );
 
-        assert!(html.contains(r#"hx-get="/admin/import/progress/7""#), "{html}");
+        assert!(
+            html.contains(r#"hx-get="/admin/import/progress/7""#),
+            "{html}"
+        );
         assert!(html.contains(r#"hx-trigger="every 1s""#), "{html}");
         assert!(html.contains(r#"value="25""#), "{html}");
-        assert!(html.contains("500 of 2000 rows imported"), "{html}");
+        assert!(html.contains("500 of 2000 rows staged"), "{html}");
         assert!(html.contains("40 s"), "{html}");
         // 500 rows in 40 seconds, so the 1500 left are about two minutes away.
         assert!(html.contains("13 rows/s"), "{html}");
@@ -423,7 +438,7 @@ mod tests {
     }
 
     #[test]
-    fn an_import_failure_explains_partial_progress_and_the_backend_error() {
+    fn an_import_failure_explains_atomic_rollback_and_the_backend_error() {
         let html = render_import_failure(
             Locale::English,
             599,
@@ -432,10 +447,10 @@ mod tests {
             "Internal server error (reference: example-id)",
         );
 
-        assert!(html.contains("Imported 599 of 1200 rows"), "{html}");
+        assert!(html.contains("Nothing was imported"), "{html}");
         assert!(html.contains("CSV row 601 failed"), "{html}");
         assert!(html.contains("reference: example-id"), "{html}");
-        assert!(html.contains("Rows already imported remain"), "{html}");
+        assert!(!html.contains("already imported remain"), "{html}");
     }
 
     #[test]

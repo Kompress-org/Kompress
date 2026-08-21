@@ -13,7 +13,10 @@ use crate::{
     AppState,
     definitions::{
         table_structure::GetTableStructureRequest,
-        tables_data::{PostTableDataBulkRequest, PostTableDataBulkRow},
+        tables_data::{
+            AbortTableDataImportRequest, BeginTableDataImportRequest, CommitTableDataImportRequest,
+            PostTableDataBulkRow, StageTableDataImportRequest,
+        },
     },
     services::{authenticated_request, reject_cross_site},
     {i18n::Locale, tr},
@@ -264,7 +267,10 @@ pub(crate) async fn import_csv(
         // practice; it is not worth a panic on the import path.
         None => (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Html(ui::render_error(locale, &tr!(locale, "import-progress-gone"))),
+            Html(ui::render_error(
+                locale,
+                &tr!(locale, "import-progress-gone"),
+            )),
         )
             .into_response(),
     }
@@ -350,37 +356,100 @@ struct Running {
 /// The insert, chunk by chunk, reporting after each one.
 async fn run_import(job: Running) {
     let jobs = job.state.imports.clone();
-    let mut inserted = 0usize;
+    let begin = BeginTableDataImportRequest {
+        profile_name: job.profile_name.clone(),
+    };
+    let Ok(begin) = authenticated_request(&job.headers, begin) else {
+        return jobs.finish(&job.id, 0, Outcome::SessionLost);
+    };
+    let mut data = job.state.tables_data.clone();
+    let import_id = match data.begin_table_data_import(begin).await {
+        Ok(response) => response.into_inner().import_id,
+        Err(error) => {
+            let (_, outcome) = import_failure(&error, 0, 0);
+            return jobs.finish(&job.id, 0, outcome);
+        }
+    };
+    let mut staged = 0usize;
 
-    for (chunk_index, chunk) in job.rows.chunks(CHUNK_ROWS).enumerate() {
-        let request = PostTableDataBulkRequest {
-            profile_name: job.profile_name.clone(),
+    for chunk in job.rows.chunks(CHUNK_ROWS) {
+        let request = StageTableDataImportRequest {
+            import_id: import_id.clone(),
             table_name: job.table_name.clone(),
             rows: chunk.to_vec(),
         };
         let Ok(request) = authenticated_request(&job.headers, request) else {
-            return jobs.finish(&job.id, inserted, Outcome::SessionLost);
+            abort_import(&job, &import_id).await;
+            return jobs.finish(&job.id, 0, Outcome::SessionLost);
         };
-        let mut data = job.state.tables_data.clone();
-        match data.post_table_data_bulk(request).await {
+        match data.stage_table_data_import(request).await {
             Ok(response) => {
-                inserted += response
-                    .into_inner()
-                    .responses
-                    .iter()
-                    .filter(|row| row.inserted_id > 0)
-                    .count();
-                jobs.advance(&job.id, inserted);
+                staged = usize::try_from(response.into_inner().total_staged_rows)
+                    .unwrap_or(job.rows.len());
+                jobs.advance(&job.id, staged);
             }
             Err(error) => {
-                let (inserted, outcome) =
-                    import_failure(&error, inserted, chunk_index * CHUNK_ROWS);
-                return jobs.finish(&job.id, inserted, outcome);
+                abort_import(&job, &import_id).await;
+                let (_, outcome) = import_failure(&error, 0, 0);
+                return jobs.finish(&job.id, 0, outcome);
             }
         }
     }
 
-    jobs.finish(&job.id, inserted, Outcome::Succeeded);
+    let mut commit_attempt = 0;
+    let committed = loop {
+        let Ok(commit) = authenticated_request(
+            &job.headers,
+            CommitTableDataImportRequest {
+                import_id: import_id.clone(),
+            },
+        ) else {
+            abort_import(&job, &import_id).await;
+            return jobs.finish(&job.id, 0, Outcome::SessionLost);
+        };
+        match data.commit_table_data_import(commit).await {
+            Err(error)
+                if commit_attempt == 0
+                    && matches!(
+                        error.code(),
+                        tonic::Code::Cancelled
+                            | tonic::Code::Unknown
+                            | tonic::Code::DeadlineExceeded
+                            | tonic::Code::Internal
+                            | tonic::Code::Unavailable
+                    ) =>
+            {
+                // The first commit may have reached PostgreSQL even if its response was lost.
+                // Completed sessions are durable, so repeating this call cannot duplicate rows.
+                commit_attempt += 1;
+            }
+            result => break result,
+        }
+    };
+    match committed {
+        Ok(response) => {
+            let inserted = usize::try_from(response.into_inner().inserted_rows).unwrap_or(staged);
+            jobs.finish(&job.id, inserted, Outcome::Succeeded);
+        }
+        Err(error) => {
+            abort_import(&job, &import_id).await;
+            let (_, outcome) = import_failure(&error, 0, 0);
+            jobs.finish(&job.id, 0, outcome);
+        }
+    }
+}
+
+async fn abort_import(job: &Running, import_id: &str) {
+    let Ok(request) = authenticated_request(
+        &job.headers,
+        AbortTableDataImportRequest {
+            import_id: import_id.to_string(),
+        },
+    ) else {
+        return;
+    };
+    let mut data = job.state.tables_data.clone();
+    let _ = data.abort_table_data_import(request).await;
 }
 
 /// POST /admin/import/prepared.csv — the same file the import would read, to
@@ -487,8 +556,7 @@ async fn prepared(
 ) -> Result<(Destination, Source, Prepared), Response> {
     let locale = Locale::from_headers(headers);
     let destination = destination(state, headers, form).await?;
-    let source = read_source(locale, &form.csv_data)
-        .map_err(|message| reject(headers, message))?;
+    let source = read_source(locale, &form.csv_data).map_err(|message| reject(headers, message))?;
 
     // Every posted destination has to still exist and still be writable. A key
     // that resolves to nothing is refused rather than skipped: skipping it
@@ -511,13 +579,8 @@ async fn prepared(
     let assignments =
         read_mapping(locale, &chosen, &source).map_err(|message| reject(headers, message))?;
     let mut prepared = prepare(&assignments, &source, &destination.names());
-    normalize_dates(
-        locale,
-        &mut prepared,
-        &destination.types,
-        form.date_format,
-    )
-    .map_err(|message| reject(headers, message))?;
+    normalize_dates(locale, &mut prepared, &destination.types, form.date_format)
+        .map_err(|message| reject(headers, message))?;
     Ok((destination, source, prepared))
 }
 
@@ -604,24 +667,21 @@ fn grpc_error(headers: &HeaderMap, error: &tonic::Status) -> Response {
         .into_response(Locale::from_headers(headers), ui::render_error)
 }
 
-/// How a failed chunk ends the import: the final inserted count, and what the
-/// page will say about it.
-///
-/// The rows before the failure are in the table and stay there, so the count
-/// the job keeps is the count the message is built from.
+/// How a failed atomic commit ends the import. Staging progress is discarded:
+/// a failed import commits no profile rows.
 fn import_failure(
     error: &tonic::Status,
-    inserted_before_chunk: usize,
+    _inserted_before_chunk: usize,
     chunk_start: usize,
 ) -> (usize, Outcome) {
     let failure = crate::ui::FormError::from_status_with_message(error, format!("{error:?}"));
     if matches!(failure, crate::ui::FormError::Unauthenticated) {
-        return (inserted_before_chunk, Outcome::SessionLost);
+        return (0, Outcome::SessionLost);
     }
     let status = failure.status_code();
     match bulk_failure(error) {
-        Some((failed_row_index, inserted_in_chunk)) => (
-            inserted_before_chunk + inserted_in_chunk,
+        Some((failed_row_index, _inserted_in_chunk)) => (
+            0,
             Outcome::RowFailed {
                 status,
                 // One header row precedes the data, and CSV rows are one-based.
@@ -629,10 +689,9 @@ fn import_failure(
                 backend: format!("{error:?}"),
             },
         ),
-        // The backend refused the batch without saying which row did it, so
-        // there is no partial progress to report inside this chunk.
+        // The backend refused the import without identifying one row.
         None => (
-            inserted_before_chunk,
+            0,
             Outcome::Refused {
                 status,
                 message: failure.message().to_string(),

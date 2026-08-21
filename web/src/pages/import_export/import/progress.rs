@@ -33,10 +33,9 @@ const KEEP_FINISHED: Duration = Duration::from_secs(300);
 /// in their language, in whichever alert their page expects.
 #[derive(Clone, Debug)]
 pub(crate) enum Outcome {
-    /// Every chunk was accepted.
+    /// Every staged row was committed atomically.
     Succeeded,
-    /// The backend stopped on one row. `inserted` on the snapshot says how much
-    /// of the file went in before it, and stays true: those rows remain.
+    /// The backend stopped on one row. No rows from the import were committed.
     RowFailed {
         status: StatusCode,
         /// One-based row of the file the user handed over, header included.
@@ -222,8 +221,7 @@ mod tests {
         assert!(snapshot.outcome.is_none());
     }
 
-    /// A failure keeps the count it reached: those rows are in the table, and
-    /// the message about what to do next is built from that number.
+    /// Finishing replaces staging progress with the number actually committed.
     #[test]
     fn a_finished_job_keeps_its_count_and_its_outcome() {
         let jobs = ImportJobs::default();
@@ -232,7 +230,7 @@ mod tests {
         jobs.advance(&id, 300);
         jobs.finish(
             &id,
-            340,
+            0,
             Outcome::RowFailed {
                 status: StatusCode::UNPROCESSABLE_ENTITY,
                 csv_row: 342,
@@ -241,7 +239,7 @@ mod tests {
         );
         let snapshot = jobs.snapshot(&id, "session").unwrap();
 
-        assert_eq!(snapshot.inserted, 340);
+        assert_eq!(snapshot.inserted, 0);
         assert!(matches!(
             snapshot.outcome,
             Some(Outcome::RowFailed { csv_row: 342, .. })
