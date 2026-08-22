@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+tantivy = ["dep:tantivy"]
+
 [dependencies]
 prost-types = { workspace = true }
 rust_decimal = { workspace = true }
@@ -14,7 +18,7 @@ prost = "0.14.4"
 serde = { version = "1.0.228", features = ["derive"] }
 
 # Search
-tantivy = { workspace = true }
+tantivy = { workspace = true, optional = true }
 serde_json.workspace = true
 tonic-prost = "0.14.6"
 

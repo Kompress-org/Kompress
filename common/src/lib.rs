@@ -1,5 +1,6 @@
 // common/src/lib.rs
 
+#[cfg_attr(not(feature = "tantivy"), path = "search_light.rs")]
 pub mod search;
 pub mod decimal;
 pub mod grpc_error;
