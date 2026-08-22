@@ -607,6 +607,7 @@ import-progress-minutes = { $minutes } m { $seconds } s
 import-progress-unknown-yet = —
 import-progress-hint = The import runs on the server and keeps going even if this page is closed. This card updates every second.
 import-progress-gone = This import is no longer being tracked. It either finished more than five minutes ago or was started in another session.
+import-progress-done-close = Close
 import-err-already-running = An import is already running. Wait for it to finish before starting another one.
 
 # --- Step 2: mapping -------------------------------------------------------

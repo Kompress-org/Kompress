@@ -617,6 +617,7 @@ import-progress-minutes = { $minutes } m { $seconds } s
 import-progress-unknown-yet = —
 import-progress-hint = Import beží na serveri a pokračuje, aj keď túto stránku zavriete. Táto karta sa aktualizuje každú sekundu.
 import-progress-gone = Tento import sa už nesleduje. Buď skončil pred viac ako piatimi minútami, alebo bol spustený v inej relácii.
+import-progress-done-close = Zavrieť
 import-err-already-running = Jeden import už beží. Počkajte, kým skončí, a až potom spustite ďalší.
 
 # --- Krok 2: mapovanie -----------------------------------------------------

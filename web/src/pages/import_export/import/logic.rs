@@ -295,10 +295,10 @@ pub(crate) async fn import_progress(
     // is nothing to report, and the alert says so rather than the card polling
     // a job that will never answer.
     let Some(snapshot) = state.imports.snapshot(&id, session) else {
-        return reject(&headers, tr!(locale, "import-progress-gone"));
+        return no_store(reject(&headers, tr!(locale, "import-progress-gone")));
     };
 
-    match &snapshot.outcome {
+    let response = match &snapshot.outcome {
         None => Html(ui::render_progress(locale, &id, &snapshot)).into_response(),
         Some(Outcome::Succeeded) => Html(ui::render_success(
             locale,
@@ -336,7 +336,20 @@ pub(crate) async fn import_progress(
             Html(String::new()),
         )
             .into_response(),
-    }
+    };
+    no_store(response)
+}
+
+/// A browser or an intermediary caching this poll's answer is exactly how "the
+/// backend finished" and "what the page shows" come apart: the dialog's whole
+/// point is that every second's answer is the server's current answer, never
+/// a replay of an earlier one.
+fn no_store(mut response: Response) -> Response {
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-store"),
+    );
+    response
 }
 
 /// One spawned import: what the walk through the prepared rows needs, and
