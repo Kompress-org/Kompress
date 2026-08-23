@@ -71,8 +71,8 @@ impl RoleRow {
 ///
 /// These are wildcard objects on purpose: they keep covering profiles and
 /// tables added later, which is what "everything" has to mean for a role
-/// created before the data exists. ECB rates are written by the server, so they
-/// are readable and nothing more.
+/// created before the data exists. Official rates are written by the server,
+/// so they are readable and nothing more.
 pub(crate) fn starter_grants(
     locale: Locale,
     access: &str,
@@ -110,7 +110,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn starter_access_never_hands_out_a_write_on_ecb_rates() {
+    fn starter_access_never_hands_out_a_write_on_exchange_rates() {
         let locale = Locale::default();
         assert!(starter_grants(locale, "none").unwrap().is_empty());
         assert!(starter_grants(locale, "nonsense").is_err());
@@ -121,12 +121,12 @@ mod tests {
                 grants
                     .iter()
                     .all(|(object, action)| *object != "exchange-rates:*" || *action == "read"),
-                "{level} granted a write on ECB rates"
+                "{level} granted a write on exchange rates"
             );
         }
 
         assert_eq!(starter_grants(locale, "read").unwrap().len(), 3);
-        // Four row actions on two wildcard objects, ECB read, and the two
+        // Four row actions on two wildcard objects, rate read, and the two
         // transfer actions, which apply to tables alone.
         assert_eq!(starter_grants(locale, "full").unwrap().len(), 11);
     }

@@ -229,7 +229,7 @@ mod tests {
                 },
                 ObjectRow {
                     object: "exchange-rates:acme".to_string(),
-                    label: "ECB rates".to_string(),
+                    label: "Exchange rates".to_string(),
                     note: String::new(),
                     wildcard: true,
                     cells: cells(&["read"], &[]),
@@ -249,7 +249,7 @@ mod tests {
     fn a_profile_shortcut_grants_the_wildcards_and_never_an_action_the_server_refuses() {
         let group = group();
         // The table row is covered by data:acme/*, so it is not granted again,
-        // and ECB rates only ever offer read.
+        // and official rates only ever offer read.
         assert_eq!(
             group.all_pairs(),
             vec![

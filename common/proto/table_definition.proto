@@ -104,8 +104,8 @@ message PostTableDefinitionRequest {
   // to this one when they reach the ledger.
   string accounting_currency = 8;
 
-  // Compiled direct-rate provider selected when the profile is created.
-  // The server validates this identifier against its compiled provider registry.
+  // Initial compiled direct-rate provider. It is enabled for each initial
+  // foreign currency below; more provider/currency bindings may be appended later.
   string rate_source_id = 11;
 
   // Append-only foreign currencies initially enabled for this profile.

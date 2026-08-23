@@ -51,8 +51,8 @@ pub struct PostTableDefinitionRequest {
     /// to this one when they reach the ledger.
     #[prost(string, tag = "8")]
     pub accounting_currency: ::prost::alloc::string::String,
-    /// Compiled direct-rate provider selected when the profile is created.
-    /// The server validates this identifier against its compiled provider registry.
+    /// Initial compiled direct-rate provider. It is enabled for each initial
+    /// foreign currency below; more provider/currency bindings may be appended later.
     #[prost(string, tag = "11")]
     pub rate_source_id: ::prost::alloc::string::String,
     /// Append-only foreign currencies initially enabled for this profile.

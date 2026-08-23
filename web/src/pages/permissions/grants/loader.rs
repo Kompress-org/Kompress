@@ -181,7 +181,7 @@ fn describe(locale: Locale, object: &GrantableObject) -> (String, String) {
             tr!(locale, "grants-label-all-journals"),
             tr!(locale, "grants-note-all-journals"),
         ),
-        "global_ecb" => (
+        "global_exchange_rates" => (
             tr!(locale, "grants-label-all-rates"),
             tr!(locale, "grants-note-all-rates"),
         ),
@@ -193,7 +193,7 @@ fn describe(locale: Locale, object: &GrantableObject) -> (String, String) {
             tr!(locale, "grants-label-journal"),
             tr!(locale, "grants-note-journal"),
         ),
-        "ecb" => (
+        "exchange_rates" => (
             tr!(locale, "grants-label-rates"),
             tr!(locale, "grants-note-rates"),
         ),

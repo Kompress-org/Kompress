@@ -26,7 +26,7 @@ pub(crate) struct AdminPageState {
     pub can_import: bool,
     pub can_export: bool,
     /// Whether the exchange-rate pipeline is visible to this caller. Not a
-    /// structural area: it is granted through the ECB object, like the
+    /// structural area: it is granted through the exchange-rate object, like the
     /// conversions it reports on.
     pub can_exchange_rates: bool,
 }
