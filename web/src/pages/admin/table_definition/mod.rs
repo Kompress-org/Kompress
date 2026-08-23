@@ -1,6 +1,6 @@
 //! What can be done to a table once it exists, as one page per decision.
 //!
-//! Adding columns, presenting columns, dropping the table, copying its profile,
+//! Adjusting columns, presenting columns, dropping the table, copying its profile,
 //! generating tables from a template and reading the rename history are six
 //! different jobs, and they used to be panels stacked on one `/admin/table-definition`
 //! workspace — which meant that after creating a table you landed on a screen

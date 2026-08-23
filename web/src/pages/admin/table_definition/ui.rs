@@ -291,6 +291,7 @@ mod tests {
             }),
             history: Vec::new(),
             columns: ColumnDraft::for_append(crate::schema::tests::catalog()),
+            remove_column_ids: Vec::new(),
             copy: CopyForm::default(),
             invoice: InvoiceTemplateForm::default(),
             status: None,
@@ -453,6 +454,9 @@ mod tests {
     fn adding_columns_and_presentation_are_separate_pages() {
         let add_html = render_add_columns_page(&page());
         assert!(add_html.contains(r#"id="column-form""#), "{add_html}");
+        assert!(add_html.contains(r#"name="expected_row_version" value="1""#), "{add_html}");
+        assert!(add_html.contains(r#"name="remove_column_ids" value="1""#), "{add_html}");
+        assert!(add_html.contains("Adjust columns"), "{add_html}");
         assert!(!add_html.contains(r#"name="alias""#), "{add_html}");
 
         let presentation_html = render_presentation_page(&page());

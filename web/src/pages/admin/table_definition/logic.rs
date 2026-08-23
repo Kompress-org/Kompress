@@ -24,6 +24,7 @@ use crate::{
     definitions::table_definition::{
         AddTableColumnsRequest, CopyProfileRequest, CreateInvoiceTemplateTableRequest,
         ColumnPresentation, DeleteTableRequest, SetColumnPresentationRequest,
+        PutTableDefinitionRequest,
     },
     {i18n::Locale, tr},
     schema::{ColumnForm, proto_columns},
@@ -214,7 +215,8 @@ pub(crate) async fn update_columns(
     }
 }
 
-/// POST /admin/tables/columns/add — AddTableColumns.
+/// POST /admin/tables/columns/add — append columns, or atomically replace part
+/// of an empty table through PutTableDefinition.
 pub(crate) async fn add_columns(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -235,6 +237,7 @@ pub(crate) async fn add_columns(
 
     let mut inputs = PageInputs::for_selection(selection);
     inputs.columns = form.to_draft(catalog.clone(), false);
+    inputs.remove_column_ids = form.remove_column_ids.clone();
 
     if !inputs.selection.has_table() {
         let message = tr!(
@@ -250,10 +253,10 @@ pub(crate) async fn add_columns(
         )
         .await;
     }
-    if inputs.columns.is_empty() {
+    if inputs.columns.is_empty() && inputs.remove_column_ids.is_empty() {
         let message = tr!(
             Locale::from_headers(&headers),
-            "td-err-describe-column"
+            "td-err-describe-change"
         );
         return refuse(
             state,
@@ -266,9 +269,87 @@ pub(crate) async fn add_columns(
     }
     // The same checks the server runs, applied to a draft that may have been
     // rebuilt from a posted form rather than through the panel.
-    if let Err(message) = inputs.columns.validate(Locale::from_headers(&headers)) {
+    if !inputs.columns.is_empty()
+        && let Err(message) = inputs.columns.validate(Locale::from_headers(&headers))
+    {
         return refuse(state, headers, inputs, Page::AddColumns, message).await;
     }
+
+    // Keep the old append capability for populated tables. Put is used only
+    // when a removal was requested, because that operation deliberately
+    // refuses every table which has ever stored a row.
+    if inputs.remove_column_ids.is_empty() {
+        return append_columns(state, headers, inputs, catalog, definitions).await;
+    }
+
+    let current = match load_page(state.clone(), &headers, inputs.clone()).await {
+        Ok(page) => page.detail,
+        Err(error) => return load_error_response(&headers, error),
+    };
+    let Some(current) = current else {
+        let message = tr!(Locale::from_headers(&headers), "td-err-select-table-first");
+        return refuse(state, headers, inputs, Page::AddColumns, message).await;
+    };
+    let remove_column_ids = match current.expanded_removal_ids(&inputs.remove_column_ids) {
+        Ok(ids) => ids,
+        Err(()) => {
+            let message = tr!(Locale::from_headers(&headers), "td-err-unknown-column");
+            return refuse(state, headers, inputs, Page::AddColumns, message).await;
+        }
+    };
+
+    let request = PutTableDefinitionRequest {
+        profile_name: inputs.selection.profile.clone(),
+        table_name: inputs.selection.table.clone(),
+        remove_column_ids,
+        add_columns: proto_columns(&inputs.columns.added),
+        add_indexes: inputs.columns.selected_index_names(),
+        generated_aliases: Vec::new(),
+        expected_row_version: form.expected_row_version,
+    };
+    let Ok(request) = authenticated_request(&headers, request) else {
+        return Redirect::to("/login").into_response();
+    };
+
+    match definitions.put_table_definition(request).await {
+        Ok(response) if response.get_ref().success => {
+            let response = response.into_inner();
+            let removed = response.removed_column_ids.len();
+            let added = inputs.columns.added.len();
+            inputs.sql = Some(response.sql);
+            inputs.status = Some(tr!(
+                Locale::from_headers(&headers),
+                "td-definition-adjusted",
+                "added" => added as i64,
+                "removed" => removed as i64,
+                "table" => inputs.selection.table.clone(),
+            ));
+            inputs.columns = crate::schema::ColumnDraft::for_append(catalog);
+            inputs.remove_column_ids.clear();
+            respond(state, headers, inputs, Page::AddColumns, StatusCode::OK).await
+        }
+        Ok(response) => {
+            let message = response.into_inner().sql;
+            let message = if message.is_empty() {
+                tr!(Locale::from_headers(&headers), "td-err-backend-no-adjustment")
+            } else {
+                message
+            };
+            refuse(state, headers, inputs, Page::AddColumns, message).await
+        }
+        Err(error) => {
+            refuse(state, headers, inputs, Page::AddColumns, error.message().to_string()).await
+        }
+    }
+}
+
+async fn append_columns(
+    state: AppState,
+    headers: HeaderMap,
+    mut inputs: PageInputs,
+    catalog: crate::schema::ColumnCatalog,
+    mut definitions: crate::definitions::table_definition::table_definition_client::TableDefinitionClient<tonic::transport::Channel>,
+) -> Response {
 
     let request = AddTableColumnsRequest {
         profile_name: inputs.selection.profile.clone(),

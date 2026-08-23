@@ -289,6 +289,7 @@ pub(crate) async fn load_page(
         history,
         selection: inputs.selection,
         columns: inputs.columns,
+        remove_column_ids: inputs.remove_column_ids,
         copy: inputs.copy,
         invoice: inputs.invoice,
         status: inputs.status,
