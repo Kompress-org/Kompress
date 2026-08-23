@@ -182,7 +182,7 @@ pub(crate) async fn load_admin_page(
         can_manage_validations: crate::authz::can_manage(&authorization, crate::authz::STRUCT_VALIDATION),
         can_import: crate::authz::can_transfer_anything(&authorization, crate::authz::IMPORT),
         can_export: crate::authz::can_transfer_anything(&authorization, crate::authz::EXPORT),
-        can_ecb: crate::authz::can_read_ecb(&authorization),
+        can_exchange_rates: crate::authz::can_read_exchange_rates(&authorization),
     })
 }
 

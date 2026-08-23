@@ -64,7 +64,7 @@ mod tests {
             can_permissions: true,
             can_import: false,
             can_export: false,
-            can_ecb: false,
+            can_exchange_rates: false,
             active: "admin",
         };
         let page = AdminPageState {
@@ -80,7 +80,7 @@ mod tests {
             can_manage_validations: true,
             can_import: true,
             can_export: true,
-            can_ecb: true,
+            can_exchange_rates: true,
         };
         let html = render_page(&page);
         for route in [
@@ -126,7 +126,7 @@ mod tests {
             can_manage_validations: true,
             can_import: true,
             can_export: true,
-            can_ecb: true,
+            can_exchange_rates: true,
         };
 
         let html = render_workspace(&page);
@@ -163,7 +163,7 @@ mod tests {
             can_manage_validations: true,
             can_import: true,
             can_export: true,
-            can_ecb: true,
+            can_exchange_rates: true,
         };
 
         let html = render_workspace(&page);
@@ -203,7 +203,7 @@ mod tests {
             can_manage_validations: true,
             can_import: true,
             can_export: true,
-            can_ecb: true,
+            can_exchange_rates: true,
         };
 
         let html = render_workspace(&page);
@@ -242,7 +242,7 @@ mod tests {
             can_manage_validations: true,
             can_import: true,
             can_export: true,
-            can_ecb: true,
+            can_exchange_rates: true,
         };
 
         let html = render_workspace(&page);

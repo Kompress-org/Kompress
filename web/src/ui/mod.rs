@@ -112,7 +112,7 @@ pub(crate) struct Nav {
     pub can_permissions: bool,
     pub can_import: bool,
     pub can_export: bool,
-    pub can_ecb: bool,
+    pub can_exchange_rates: bool,
     pub active: &'static str,
 }
 
@@ -164,7 +164,7 @@ impl Nav {
             crate::authz::can_transfer_anything(authorization, crate::authz::IMPORT);
         nav.can_export =
             crate::authz::can_transfer_anything(authorization, crate::authz::EXPORT);
-        nav.can_ecb = crate::authz::can_read_ecb(authorization);
+        nav.can_exchange_rates = crate::authz::can_read_exchange_rates(authorization);
         nav
     }
 
@@ -185,7 +185,7 @@ impl Nav {
             can_permissions: false,
             can_import: false,
             can_export: false,
-            can_ecb: false,
+            can_exchange_rates: false,
             active,
         }
     }
@@ -268,7 +268,7 @@ impl Default for Nav {
             can_permissions: false,
             can_import: false,
             can_export: false,
-            can_ecb: false,
+            can_exchange_rates: false,
             active: "",
         }
     }

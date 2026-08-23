@@ -28,7 +28,7 @@ pub(crate) struct AdminPageState {
     /// Whether the exchange-rate pipeline is visible to this caller. Not a
     /// structural area: it is granted through the ECB object, like the
     /// conversions it reports on.
-    pub can_ecb: bool,
+    pub can_exchange_rates: bool,
 }
 
 impl AdminPageState {

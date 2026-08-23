@@ -49,7 +49,7 @@ mod tests {
                 can_permissions: true,
                 can_import: false,
                 can_export: false,
-                can_ecb: true,
+                can_exchange_rates: true,
                 active: "permissions",
             },
             tabs: Tabs {

@@ -82,10 +82,10 @@ pub(crate) fn starter_grants(
         "read" => Ok(vec![
             ("data:*", "read"),
             ("journal:*", "read"),
-            ("ecb:*", "read"),
+            ("exchange-rates:*", "read"),
         ]),
         "full" => {
-            let mut grants = vec![("ecb:*", "read")];
+            let mut grants = vec![("exchange-rates:*", "read")];
             for object in ["data:*", "journal:*"] {
                 for action in ["read", "insert", "update", "delete"] {
                     grants.push((object, action));
@@ -120,7 +120,7 @@ mod tests {
             assert!(
                 grants
                     .iter()
-                    .all(|(object, action)| *object != "ecb:*" || *action == "read"),
+                    .all(|(object, action)| *object != "exchange-rates:*" || *action == "read"),
                 "{level} granted a write on ECB rates"
             );
         }

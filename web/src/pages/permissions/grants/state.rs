@@ -59,7 +59,7 @@ pub(crate) struct RoleOption {
 /// The objects of one profile, or the wildcards that cover every profile.
 pub(crate) struct ObjectGroup {
     pub title: String,
-    /// The `data:*` / `journal:*` / `ecb:*` group, which is the one whose
+    /// The `data:*` / `journal:*` / `exchange-rates:*` group, which is the one whose
     /// shortcuts mean "everything, including what is created later".
     pub global: bool,
     pub rows: Vec<ObjectRow>,
@@ -228,7 +228,7 @@ mod tests {
                     cells: cells(&ACTIONS, &["read"]),
                 },
                 ObjectRow {
-                    object: "ecb:acme".to_string(),
+                    object: "exchange-rates:acme".to_string(),
                     label: "ECB rates".to_string(),
                     note: String::new(),
                     wildcard: true,
@@ -259,12 +259,12 @@ mod tests {
                 "data:acme/*|delete",
                 "data:acme/*|export",
                 "data:acme/*|import",
-                "ecb:acme|read",
+                "exchange-rates:acme|read",
             ]
         );
         assert_eq!(
             group.read_pairs(),
-            vec!["data:acme/*|read", "ecb:acme|read"]
+            vec!["data:acme/*|read", "exchange-rates:acme|read"]
         );
     }
 

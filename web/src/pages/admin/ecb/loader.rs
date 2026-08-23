@@ -37,7 +37,7 @@ pub(crate) async fn load_ecb_page(
         })?
         .into_inner();
 
-    if !crate::authz::can_read_ecb(&authorization) {
+    if !crate::authz::can_read_exchange_rates(&authorization) {
         return Err(LoadError::Forbidden);
     }
 

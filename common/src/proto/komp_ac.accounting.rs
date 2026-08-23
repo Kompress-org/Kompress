@@ -68,7 +68,7 @@ pub struct JournalLineInput {
     pub amount: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
-    /// Empty uses previous publication and ECB. Set this per line when the
+    /// Empty uses the profile provider's previous publication. Set this per line when the
     /// accountant needs a different rule, a saved custom rate, or a one-off rate.
     #[prost(message, optional, tag = "5")]
     pub exchange_rate_selection: ::core::option::Option<

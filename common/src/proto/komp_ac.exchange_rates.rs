@@ -52,7 +52,7 @@ pub struct PreviewDirectConversionResponse {
     #[prost(string, tag = "12")]
     pub source_id: ::prost::alloc::string::String,
     #[prost(int64, optional, tag = "13")]
-    pub rate_observation_id: ::core::option::Option<i64>,
+    pub official_observation_id: ::core::option::Option<i64>,
     #[prost(string, optional, tag = "14")]
     pub observation_hash: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "15")]
@@ -126,7 +126,7 @@ pub struct ConversionEvidence {
     #[prost(string, tag = "15")]
     pub source_id: ::prost::alloc::string::String,
     #[prost(int64, optional, tag = "16")]
-    pub rate_observation_id: ::core::option::Option<i64>,
+    pub official_observation_id: ::core::option::Option<i64>,
     #[prost(string, optional, tag = "17")]
     pub observation_hash: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "18")]

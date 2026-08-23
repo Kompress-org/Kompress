@@ -165,7 +165,7 @@ message JournalLineInput {
   string account = 2;
   string amount = 3;
   string description = 4;
-  // Empty uses previous publication and ECB. Set this per line when the
+  // Empty uses the profile provider's previous publication. Set this per line when the
   // accountant needs a different rule, a saved custom rate, or a one-off rate.
   optional komp_ac.exchange_rates.ExchangeRateSelection exchange_rate_selection = 5;
 }
