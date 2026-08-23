@@ -31,6 +31,9 @@ pub mod proto {
         pub mod ecb {
             include!("proto/komp_ac.ecb.rs");
         }
+        pub mod exchange_rates {
+            include!("proto/komp_ac.exchange_rates.rs");
+        }
         pub mod table_structure {
             include!("proto/komp_ac.table_structure.rs");
         }

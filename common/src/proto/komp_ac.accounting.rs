@@ -72,7 +72,7 @@ pub struct JournalLineInput {
     /// accountant needs a different rule, a saved custom rate, or a one-off rate.
     #[prost(message, optional, tag = "5")]
     pub exchange_rate_selection: ::core::option::Option<
-        super::ecb::ExchangeRateSelection,
+        super::exchange_rates::ExchangeRateSelection,
     >,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

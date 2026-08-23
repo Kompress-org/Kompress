@@ -88,8 +88,19 @@
         #}
         <small>{{ nav.tr("builder-accounting-currency-hint") }}</small>
       </label>
+      <label>Rate source
+        <select name="rate_source_id">
+          <option value="ecb" {% if page.draft.rate_source_id == "ecb" %}selected{% endif %}>ECB</option>
+        </select>
+      </label>
+      <label>Initial foreign currencies
+        <input name="foreign_currencies" value="{{ page.draft.foreign_currencies }}"
+               placeholder="CZK, USD">
+      </label>
     {% else %}
       <input type="hidden" name="accounting_currency" value="{{ page.draft.accounting_currency }}">
+      <input type="hidden" name="rate_source_id" value="{{ page.draft.rate_source_id }}">
+      <input type="hidden" name="foreign_currencies" value="{{ page.draft.foreign_currencies }}">
     {% endif %}
 
     {#
