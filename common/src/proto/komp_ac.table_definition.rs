@@ -188,6 +188,10 @@ pub struct PutTableDefinitionRequest {
     /// overwriting a newer structural or presentation change.
     #[prost(int64, tag = "7")]
     pub expected_row_version: i64,
+    /// New physical/catalog name. Empty, or equal to table_name, keeps the
+    /// current name for backwards-compatible callers.
+    #[prost(string, tag = "8")]
+    pub new_table_name: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PutTableDefinitionResponse {

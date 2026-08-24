@@ -456,6 +456,7 @@ mod tests {
         let add_html = render_add_columns_page(&page());
         assert!(add_html.contains(r#"id="column-form""#), "{add_html}");
         assert!(add_html.contains(r#"name="expected_row_version" value="1""#), "{add_html}");
+        assert!(add_html.contains(r#"name="table_name_input" value="invoice""#), "{add_html}");
         assert!(add_html.contains(r#"name="remove_column_ids" value="1""#), "{add_html}");
         assert!(add_html.contains("Adjust table"), "{add_html}");
         assert!(!add_html.contains(r#"name="alias""#), "{add_html}");
