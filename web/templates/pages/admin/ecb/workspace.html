@@ -103,7 +103,9 @@
                   {% for provider in page.providers %}<option value="{{ provider }}" {% if page.configuration.source_id == *provider %}selected{% endif %}>{{ provider }}</option>{% endfor %}
                 </select>
               </label>
-              <label class="check"><input type="checkbox" name="make_default" value="true" {% if page.configuration.make_default %}checked{% endif %}>{{ nav.tr("rates-make-default-now") }}</label>
+              {% if page.providers.len() > 1 %}
+                <label class="check"><input type="checkbox" name="make_default" value="true" {% if page.configuration.make_default %}checked{% endif %}>{{ nav.tr("rates-make-default-now") }}</label>
+              {% endif %}
             </div>
             <div class="form-actions"><button type="submit">{{ nav.tr("rates-add-binding") }}</button></div>
           </form>
