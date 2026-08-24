@@ -41,9 +41,7 @@ pub fn parse_archived_search_row_key(row_key: &str) -> Option<(i64, i64, i64)> {
 
 pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<String, String> {
     let normalized_type = field_type.trim().to_ascii_lowercase();
-    if matches!(normalized_type.as_str(), "numeric" | "money")
-        || normalized_type.starts_with("decimal(")
-    {
+    if matches!(normalized_type.as_str(), "numeric" | "money") {
         return input
             .parse::<rust_decimal::Decimal>()
             .map(|value| value.normalize().to_string())
@@ -98,10 +96,6 @@ mod tests {
         );
         assert_eq!(
             canonical_exact_search_value("10.50", "money").unwrap(),
-            "10.5"
-        );
-        assert_eq!(
-            canonical_exact_search_value("10.50", "decimal(12, 2)").unwrap(),
             "10.5"
         );
     }

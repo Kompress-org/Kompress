@@ -178,10 +178,10 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     "links":[{"linked_table_name":"faktura","required":true}],
     "columns":[
       {"name":"nazov","field_type":"TEXT"},
-      {"name":"mnozstvo","field_type":"DECIMAL(12,3)"},
+      {"name":"mnozstvo","field_type":"numeric"},
       {"name":"mj","field_type":"TEXT"},
       {"name":"cena","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP"},
-      {"name":"dph","field_type":"DECIMAL(5,2)"},
+      {"name":"dph","field_type":"numeric"},
       {"name":"bez","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
       {"name":"dph_suma","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true},
       {"name":"spolu","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true}
