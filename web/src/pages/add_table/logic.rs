@@ -249,6 +249,7 @@ mod tests {
             nav: crate::ui::Nav::default(),
             shared_profile: "__global".to_string(),
             profiles: vec!["billing".to_string()],
+            rate_sources: vec!["ecb".to_string()],
             draft,
             status: None,
             error: None,

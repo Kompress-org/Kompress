@@ -21,4 +21,7 @@
 <datalist id="currency-codes">
   {% for code in currency_codes %}<option value="{{ code }}"></option>{% endfor %}
 </datalist>
+<datalist id="rate-source-ids">
+  {% for source in page.rate_sources %}<option value="{{ source }}"></option>{% endfor %}
+</datalist>
 {% endblock %}

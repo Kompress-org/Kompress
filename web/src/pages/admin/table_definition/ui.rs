@@ -273,6 +273,7 @@ mod tests {
             detail: Some(TableDetailView {
                 id: 7,
                 row_version: 1,
+                has_data: false,
                 row_display_columns: vec!["number".to_string()],
                 scripts: Vec::new(),
                 columns: vec![DetailColumn {
@@ -456,12 +457,25 @@ mod tests {
         assert!(add_html.contains(r#"id="column-form""#), "{add_html}");
         assert!(add_html.contains(r#"name="expected_row_version" value="1""#), "{add_html}");
         assert!(add_html.contains(r#"name="remove_column_ids" value="1""#), "{add_html}");
-        assert!(add_html.contains("Adjust columns"), "{add_html}");
+        assert!(add_html.contains("Adjust table"), "{add_html}");
         assert!(!add_html.contains(r#"name="alias""#), "{add_html}");
 
         let presentation_html = render_presentation_page(&page());
         assert!(presentation_html.contains(r#"name="alias""#), "{presentation_html}");
         assert!(!presentation_html.contains(r#"id="column-form""#), "{presentation_html}");
+    }
+
+    #[test]
+    fn a_populated_table_offers_append_only_columns() {
+        let mut state = page();
+        state.detail.as_mut().unwrap().has_data = true;
+
+        let html = render_add_columns_page(&state);
+
+        assert!(html.contains("Add columns"), "{html}");
+        assert!(html.contains("Columns are appended"), "{html}");
+        assert!(!html.contains(r#"name="remove_column_ids""#), "{html}");
+        assert!(!html.contains("Save table definition"), "{html}");
     }
 
     /// The profile-wide pages need only a profile, and say so by still

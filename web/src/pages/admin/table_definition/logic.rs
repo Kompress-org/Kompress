@@ -215,8 +215,8 @@ pub(crate) async fn update_columns(
     }
 }
 
-/// POST /admin/tables/columns/add — append columns, or atomically replace part
-/// of an empty table through PutTableDefinition.
+/// POST /admin/tables/columns/add — atomically adjust an empty table, or append
+/// columns once the table contains data.
 pub(crate) async fn add_columns(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -275,13 +275,6 @@ pub(crate) async fn add_columns(
         return refuse(state, headers, inputs, Page::AddColumns, message).await;
     }
 
-    // Keep the old append capability for populated tables. Put is used only
-    // when a removal was requested, because that operation deliberately
-    // refuses every table which has ever stored a row.
-    if inputs.remove_column_ids.is_empty() {
-        return append_columns(state, headers, inputs, catalog, definitions).await;
-    }
-
     let current = match load_page(state.clone(), &headers, inputs.clone()).await {
         Ok(page) => page.detail,
         Err(error) => return load_error_response(&headers, error),
@@ -290,6 +283,19 @@ pub(crate) async fn add_columns(
         let message = tr!(Locale::from_headers(&headers), "td-err-select-table-first");
         return refuse(state, headers, inputs, Page::AddColumns, message).await;
     };
+
+    // The read model makes the mode explicit: an empty table is adjusted with
+    // PutTableDefinition, while a populated table exposes append-only changes.
+    // Re-checking here also keeps crafted posts from smuggling removals through
+    // the append-only UI.
+    if current.has_data {
+        if !inputs.remove_column_ids.is_empty() {
+            let message = tr!(Locale::from_headers(&headers), "td-err-populated-append-only");
+            return refuse(state, headers, inputs, Page::AddColumns, message).await;
+        }
+        return append_columns(state, headers, inputs, catalog, definitions).await;
+    }
+
     let remove_column_ids = match current.expanded_removal_ids(&inputs.remove_column_ids) {
         Ok(ids) => ids,
         Err(()) => {

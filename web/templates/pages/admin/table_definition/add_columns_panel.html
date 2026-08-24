@@ -3,13 +3,18 @@
 
 {% if page.table_is_writable() %}
   <section class="panel">
-    <h2>{{ nav.tr("td-adjust-columns-of") }} <code>{{ page.selection.table }}</code></h2>
-    <p class="hint">{{ nav.tr("td-adjust-hint") }}</p>
+    {% if page.can_adjust_definition() %}
+      <h2>{{ nav.tr("td-adjust-table-of") }} <code>{{ page.selection.table }}</code></h2>
+      <p class="hint">{{ nav.tr("td-adjust-table-hint") }}</p>
+    {% else %}
+      <h2>{{ nav.tr("td-add-columns-to") }} <code>{{ page.selection.table }}</code></h2>
+      <p class="hint">{{ nav.tr("td-append-hint") }}</p>
+    {% endif %}
     <form id="column-form"
           hx-post="/admin/tables/columns/add{{ page.selection.query() }}"
           hx-target="#table-panel" hx-swap="innerHTML"
           hx-disabled-elt="button[type=submit]">
-      {% if let Some(detail) = page.detail %}
+      {% if page.can_adjust_definition() %}{% if let Some(detail) = page.detail %}
         <input type="hidden" name="expected_row_version" value="{{ detail.row_version }}">
         <h3>{{ nav.tr("td-existing-columns") }}</h3>
         <table class="builder-table">
@@ -34,7 +39,7 @@
             {% endfor %}
           </tbody>
         </table>
-      {% endif %}
+      {% endif %}{% endif %}
       <h3>{{ nav.tr("td-new-columns") }}</h3>
       <div id="column-panel">
         {% include "pages/admin/table_definition/column_panel.html" %}

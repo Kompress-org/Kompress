@@ -216,5 +216,5 @@
 {% endfor %}
 
 <div class="form-actions">
-  <button type="submit">{{ nav.tr("td-save-definition") }}</button>
+  <button type="submit">{% if page.can_adjust_definition() %}{{ nav.tr("td-save-definition") }}{% else %}{{ nav.tr("td-add-columns-title") }}{% endif %}</button>
 </div>
