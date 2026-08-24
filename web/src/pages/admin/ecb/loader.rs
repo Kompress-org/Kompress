@@ -8,9 +8,7 @@
 use axum::http::HeaderMap;
 
 use crate::{
-    AppState,
-    auth::GetAuthorizationRequest,
-    ecb::GetEcbPipelineStatusRequest,
+    AppState, auth::GetAuthorizationRequest, ecb::GetEcbPipelineStatusRequest,
     services::authenticated_request,
 };
 

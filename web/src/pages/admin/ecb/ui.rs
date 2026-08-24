@@ -1,7 +1,7 @@
 use askama::Template;
 
-use crate::{i18n::Locale, tr};
 use crate::ui::{ErrorPage, Nav, render};
+use crate::{i18n::Locale, tr};
 
 use super::state::EcbPageState;
 
@@ -21,6 +21,14 @@ struct StatusFragment<'a> {
     page: &'a EcbPageState,
 }
 
+/// Provider import attempts embedded in the administration workspace.
+#[derive(Template)]
+#[template(path = "pages/admin/ecb/attempts.html")]
+struct AttemptsFragment<'a> {
+    nav: Nav,
+    page: &'a EcbPageState,
+}
+
 pub(crate) fn render_page(page: &EcbPageState) -> String {
     render(&EcbPage {
         nav: page.nav.clone(),
@@ -30,6 +38,13 @@ pub(crate) fn render_page(page: &EcbPageState) -> String {
 
 pub(crate) fn render_status(page: &EcbPageState) -> String {
     render(&StatusFragment {
+        nav: page.nav.clone(),
+        page,
+    })
+}
+
+pub(crate) fn render_attempts(page: &EcbPageState) -> String {
+    render(&AttemptsFragment {
         nav: page.nav.clone(),
         page,
     })

@@ -90,6 +90,7 @@ mod tests {
             "/admin/validation/sets/new",
             "/admin/import",
             "/admin/export",
+            "/admin/exchange-rates",
             "/logout",
         ] {
             assert!(html.contains(route), "missing admin action route {route}");

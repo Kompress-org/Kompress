@@ -48,7 +48,10 @@ fn coarse(locale: Locale, duration: SignedDuration) -> String {
 }
 
 fn elapsed_between(locale: Locale, from: &str, to: &str) -> Option<String> {
-    let (from, to) = (from.parse::<Timestamp>().ok()?, to.parse::<Timestamp>().ok()?);
+    let (from, to) = (
+        from.parse::<Timestamp>().ok()?,
+        to.parse::<Timestamp>().ok()?,
+    );
     Some(coarse(locale, from.duration_until(to)))
 }
 

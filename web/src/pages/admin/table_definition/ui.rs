@@ -465,6 +465,51 @@ mod tests {
         assert!(!presentation_html.contains(r#"id="column-form""#), "{presentation_html}");
     }
 
+    /// The edit page reuses the create builder's own section/heading/count
+    /// styling, so the two read as the same component prefilled with the
+    /// existing table rather than a differently-shaped screen.
+    #[test]
+    fn the_add_columns_page_looks_like_the_builder() {
+        let mut state = page();
+        state.columns.added.push(crate::schema::ColumnDefinition {
+            name: "total".to_string(),
+            data_type: "money".to_string(),
+            indexed: false,
+            quantity_ledger: false,
+            required: false,
+            money_mode: crate::schema::MoneyMode::Exact,
+            currency: String::new(),
+        });
+        state.columns.added.push(crate::schema::ColumnDefinition {
+            name: "issued_on".to_string(),
+            data_type: "date".to_string(),
+            indexed: false,
+            quantity_ledger: false,
+            required: false,
+            money_mode: crate::schema::MoneyMode::Exact,
+            currency: String::new(),
+        });
+
+        let html = render_add_columns_page(&state);
+
+        assert!(!html.contains(r#"class="panel""#), "{html}");
+        assert!(html.contains(r#"class="builder-section""#), "{html}");
+        assert!(html.contains("Add a column"), "{html}");
+        // One unified table: the existing column and the staged ones all
+        // under the same "Columns" heading, with a count spanning both.
+        assert!(html.contains("Columns <span class=\"count\">3</span>"), "{html}");
+        assert!(html.contains(r#"class="generated-row""#), "{html}");
+        assert!(html.contains(r#"<code>number</code>"#), "{html}");
+        assert!(html.contains(r#"<code>total</code>"#), "{html}");
+        // The existing row is locked: nothing to reorder, and its remove
+        // button reads the same as the staged row's but warns before it
+        // toggles, since there is no undoing it once saved.
+        assert!(html.contains(r#"class="danger""#), "{html}");
+        assert!(html.contains("confirm("), "{html}");
+        assert!(html.contains(r#""action": "move-column-up""#), "{html}");
+        assert!(html.contains(r#"href="/admin?profile=billing&#38;table=invoice">Cancel"#), "{html}");
+    }
+
     #[test]
     fn a_populated_table_offers_append_only_columns() {
         let mut state = page();

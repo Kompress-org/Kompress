@@ -282,6 +282,10 @@
 
   .builder-section { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--border-soft); }
   .builder-section:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+  /* The append-columns panel swaps `#column-panel` in on its own, so its
+     first section is not the first section on the page — it still needs the
+     divider that :first-of-type would otherwise strip. */
+  #column-panel .builder-section:first-of-type { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--border-soft); }
   .builder-section h2 { margin: 0; font-size: 15px; color: var(--text); }
   .builder-section > .hint { margin: 8px 0 0; font-size: 13px; }
   .builder-section .count { margin-left: 6px; padding: 1px 7px; border-radius: 9px; font-size: 12px; color: var(--text-muted); background: var(--secondary-bg); }
@@ -329,8 +333,11 @@
   button.toggle:hover { background: var(--hover-bg); }
   button.toggle.mode-optional { color: var(--primary-strong); border-color: var(--select-border); background: var(--info-bg); }
   button.toggle.mode-required { color: var(--warning); border-color: var(--warning-border); background: var(--warning-bg); }
-  button.danger { padding: 4px 10px; border: 1px solid var(--danger-border); border-radius: 5px; font-size: 12px; color: var(--danger); background: var(--danger-bg); cursor: pointer; }
-  button.danger:hover { background: var(--danger-hover-bg); }
+  button.danger, label.danger { padding: 4px 10px; border: 1px solid var(--danger-border); border-radius: 5px; font-size: 12px; color: var(--danger); background: var(--danger-bg); cursor: pointer; }
+  button.danger:hover, label.danger:hover { background: var(--danger-hover-bg); }
+  label.danger { position: relative; display: inline-flex; align-items: center; }
+  label.danger input { position: absolute; opacity: 0; pointer-events: none; }
+  label.danger:has(input:checked) { background: var(--danger); color: var(--on-danger); }
 
   .tag { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; color: var(--text-muted); background: var(--secondary-bg); }
   .tag + .tag { margin-left: 4px; }

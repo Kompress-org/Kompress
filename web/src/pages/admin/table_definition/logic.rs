@@ -203,6 +203,8 @@ pub(crate) async fn update_columns(
             }
         }
         "toggle-index" => inputs.columns.toggle_indexed(index),
+        "move-column-up" => inputs.status = inputs.columns.move_column(locale, index, -1),
+        "move-column-down" => inputs.status = inputs.columns.move_column(locale, index, 1),
         _ => {}
     }
 
