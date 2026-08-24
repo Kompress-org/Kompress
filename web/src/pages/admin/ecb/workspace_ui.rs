@@ -45,7 +45,7 @@ mod tests {
         state::{EcbPageState, ImportBatchView},
         workspace_state::{
             ConfigurationForm, CurrencySettingsView, CurrencySourceView, EvidenceForm,
-            ExchangeRateWorkspaceState, PreviewForm, ProfileSettingsView,
+            ExchangeRateWorkspaceState, ProfileSettingsView,
         },
     };
 
@@ -98,8 +98,6 @@ mod tests {
             }),
             can_configure: true,
             configuration: ConfigurationForm::default(),
-            preview_form: PreviewForm::default(),
-            preview: None,
             evidence_form: EvidenceForm::default(),
             evidence: Vec::new(),
             evidence_has_exchange: None,
@@ -116,7 +114,6 @@ mod tests {
 
         assert!(!html.contains("Template error"), "{html}");
         assert!(html.contains("Profile configuration"), "{html}");
-        assert!(html.contains("Conversion preview"), "{html}");
         assert!(html.contains("Evidence lookup"), "{html}");
         assert!(html.contains("Provider health"), "{html}");
         assert!(html.contains("CZK"), "{html}");

@@ -9,10 +9,7 @@ use axum_extra::extract::Form;
 
 use crate::{
     AppState,
-    definitions::exchange_rates::{
-        AddProfileCurrencySourceRequest, ExchangeRateDateRule, ExchangeRateSource,
-        ListConversionEvidenceRequest,
-    },
+    definitions::exchange_rates::{AddProfileCurrencySourceRequest, ListConversionEvidenceRequest},
     services::{authenticated_request, reject_cross_site},
 };
 
@@ -20,8 +17,7 @@ use super::{
     state::LoadError,
     workspace_loader::load_workspace,
     workspace_state::{
-        ConfigurationForm, EvidenceForm, EvidenceView, PreviewForm, PreviewView, WorkspaceInputs,
-        WorkspaceQuery,
+        ConfigurationForm, EvidenceForm, EvidenceView, WorkspaceInputs, WorkspaceQuery,
     },
     workspace_ui,
 };
@@ -73,57 +69,6 @@ pub(crate) async fn add_configuration(
                 "currency" => currency.currency,
                 "source" => added_source,
             ));
-            render_loaded(
-                &headers,
-                load_workspace(state, &headers, inputs).await,
-                StatusCode::OK,
-            )
-        }
-        Err(error) => {
-            inputs.error = Some(error.message().to_string());
-            render_loaded(
-                &headers,
-                load_workspace(state, &headers, inputs).await,
-                StatusCode::UNPROCESSABLE_ENTITY,
-            )
-        }
-    }
-}
-
-pub(crate) async fn preview(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Form(form): Form<PreviewForm>,
-) -> Response {
-    if let Some(rejection) = reject_cross_site(&headers) {
-        return rejection;
-    }
-    let mut inputs = WorkspaceInputs::for_profile(form.profile.clone());
-    inputs.preview_form = form.clone();
-    let request = match form.request() {
-        Ok(request) => request,
-        Err(key) => {
-            inputs.error = Some(crate::tr!(crate::i18n::Locale::from_headers(&headers), key));
-            return render_loaded(
-                &headers,
-                load_workspace(state, &headers, inputs).await,
-                StatusCode::UNPROCESSABLE_ENTITY,
-            );
-        }
-    };
-    let Ok(request) = authenticated_request(&headers, request) else {
-        return Redirect::to("/login").into_response();
-    };
-    let mut exchange_rates = state.exchange_rates.clone();
-    match exchange_rates.preview_direct_conversion(request).await {
-        Ok(response) => {
-            let response = response.into_inner();
-            let locale = crate::i18n::Locale::from_headers(&headers);
-            inputs.preview = Some(PreviewView {
-                applied_method: crate::tr!(locale, rate_method_key(response.applied_source)),
-                applied_date_rule: crate::tr!(locale, date_rule_key(response.applied_date_rule)),
-                response,
-            });
             render_loaded(
                 &headers,
                 load_workspace(state, &headers, inputs).await,
@@ -201,24 +146,6 @@ pub(crate) async fn evidence(
                 StatusCode::UNPROCESSABLE_ENTITY,
             )
         }
-    }
-}
-
-fn rate_method_key(value: i32) -> &'static str {
-    match ExchangeRateSource::try_from(value).ok() {
-        Some(ExchangeRateSource::Official) => "rates-source-official",
-        Some(ExchangeRateSource::SavedCustom) => "rates-source-saved",
-        Some(ExchangeRateSource::Manual) => "rates-source-manual",
-        _ => "rates-unknown",
-    }
-}
-
-fn date_rule_key(value: i32) -> &'static str {
-    match ExchangeRateDateRule::try_from(value).ok() {
-        Some(ExchangeRateDateRule::PreviousPublication) => "rates-rule-previous",
-        Some(ExchangeRateDateRule::OnOrBeforeDate) => "rates-rule-on-or-before",
-        Some(ExchangeRateDateRule::SpecificPublicationDate) => "rates-rule-specific",
-        _ => "rates-unknown",
     }
 }
 

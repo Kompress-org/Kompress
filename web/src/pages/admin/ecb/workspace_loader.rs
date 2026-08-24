@@ -128,8 +128,6 @@ pub(crate) async fn load_workspace(
         settings,
         can_configure: crate::authz::can_manage(&authorization, crate::authz::STRUCT_TABLE),
         configuration: inputs.configuration,
-        preview_form: inputs.preview_form,
-        preview: inputs.preview,
         evidence_form: inputs.evidence_form,
         evidence: inputs.evidence,
         evidence_has_exchange: inputs.evidence_has_exchange,

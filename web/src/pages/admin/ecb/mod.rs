@@ -25,10 +25,6 @@ pub(crate) fn router() -> Router<AppState> {
             post(workspace_logic::add_configuration),
         )
         .route(
-            "/admin/exchange-rates/preview",
-            post(workspace_logic::preview),
-        )
-        .route(
             "/admin/exchange-rates/evidence",
             post(workspace_logic::evidence),
         )
