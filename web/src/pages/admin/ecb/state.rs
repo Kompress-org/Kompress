@@ -147,7 +147,6 @@ impl ImportBatchView {
 pub(crate) struct EcbPageState {
     pub nav: crate::ui::Nav,
     pub verified_through_date: Option<String>,
-    pub latest_verifiable_date: String,
     pub healthy: bool,
     pub days_behind: i32,
     pub import_running: bool,
@@ -188,24 +187,6 @@ impl EcbPageState {
         }
     }
 
-    /// The "3 publication days behind" tag in the coverage row.
-    pub(crate) fn behind_label(&self) -> String {
-        tr!(
-            self.nav.locale,
-            "ecb-behind-count",
-            "count" => self.days_behind as i64,
-        )
-    }
-
-    /// "2 failed" above the attempts table.
-    pub(crate) fn failed_count_label(&self) -> String {
-        tr!(
-            self.nav.locale,
-            "ecb-failed-count",
-            "count" => self.failure_count() as i64,
-        )
-    }
-
     /// The class the status card is painted with.
     pub(crate) fn health_class(&self) -> &'static str {
         if self.healthy { "healthy" } else { "unhealthy" }
@@ -230,17 +211,6 @@ impl EcbPageState {
         }
     }
 
-    /// The newest attempt of any outcome, which is what "has the importer run
-    /// at all lately" asks about.
-    pub(crate) fn last_attempt(&self) -> Option<String> {
-        let batch = self.batches.first()?;
-        let when = batch.completed_at.as_deref().unwrap_or(&batch.started_at);
-        Some(match from_now(self.nav.locale, when) {
-            Some(relative) => format!("{} ({relative})", moment(when)),
-            None => moment(when),
-        })
-    }
-
     /// Successes are what move coverage; a run of failures on top of an old
     /// success is a different picture from no runs at all.
     pub(crate) fn last_success(&self) -> Option<String> {
@@ -250,13 +220,6 @@ impl EcbPageState {
             Some(relative) => format!("{} ({relative})", moment(when)),
             None => moment(when),
         })
-    }
-
-    /// Failures among the attempts on the page. One is an incident; several in
-    /// a row is a broken pipeline, and the count is the only thing that
-    /// distinguishes them at a glance.
-    pub(crate) fn failure_count(&self) -> usize {
-        self.batches.iter().filter(|batch| batch.failed()).count()
     }
 
     /// Alphabetical, because the reader is looking one up rather than reading

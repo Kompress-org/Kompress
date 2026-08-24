@@ -53,7 +53,6 @@ mod tests {
         EcbPageState {
             nav: Nav::default(),
             verified_through_date: Some("2026-08-23".to_string()),
-            latest_verifiable_date: "2026-08-23".to_string(),
             healthy: true,
             days_behind: 0,
             import_running: false,
@@ -115,7 +114,10 @@ mod tests {
         assert!(!html.contains("Template error"), "{html}");
         assert!(html.contains("Profile configuration"), "{html}");
         assert!(html.contains("Evidence lookup"), "{html}");
-        assert!(html.contains("Provider health"), "{html}");
+        assert!(
+            html.contains("Can foreign-currency records be posted?"),
+            "{html}"
+        );
         assert!(html.contains("CZK"), "{html}");
         assert!(html.contains("ecb"), "{html}");
         assert!(html.contains("Ready"), "{html}");

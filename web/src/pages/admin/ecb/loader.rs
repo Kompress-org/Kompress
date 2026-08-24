@@ -61,7 +61,6 @@ pub(crate) async fn load_ecb_page(
     Ok(EcbPageState {
         nav: crate::ui::Nav::from_authorization(headers, "ecb", &authorization),
         verified_through_date: status.verified_through_date,
-        latest_verifiable_date: status.latest_verifiable_date,
         healthy: status.healthy,
         days_behind: status.days_behind,
         import_running: status.import_running,

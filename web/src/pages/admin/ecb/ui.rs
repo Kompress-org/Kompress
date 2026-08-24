@@ -83,7 +83,6 @@ mod tests {
         EcbPageState {
             nav: Nav::default(),
             verified_through_date: Some("2026-08-12".to_string()),
-            latest_verifiable_date: "2026-08-12".to_string(),
             healthy: true,
             days_behind: 0,
             import_running: false,
@@ -102,7 +101,7 @@ mod tests {
         let html = render_page(&healthy_page());
 
         assert!(!html.contains("Template error"), "{html}");
-        assert!(html.contains("Rates are current"));
+        assert!(html.contains("Foreign-currency posting is available"));
         assert!(html.contains("healthy"));
         assert!(html.contains("2026-08-12"));
         assert!(html.contains("CZK"));
@@ -120,10 +119,9 @@ mod tests {
         let html = render_page(&page);
 
         assert!(!html.contains("Template error"), "{html}");
-        assert!(html.contains("Rates are behind"));
+        assert!(html.contains("Some foreign-currency records may be blocked"));
         assert!(html.contains("unhealthy"));
         assert!(html.contains("3 publication days are missing"));
-        assert!(html.contains("3 publication days behind"));
     }
 
     /// Timestamps arrive as RFC 3339 instants and must not reach the page that
@@ -140,17 +138,19 @@ mod tests {
         assert!(html.contains("4s"));
     }
 
-    /// The counts above the table are how a run of bad days is told apart from
-    /// one bad day without reading every row.
+    /// Historical failures are troubleshooting detail, not a contradictory
+    /// headline beside a healthy current status.
     #[test]
-    fn failed_attempts_are_counted_above_the_table() {
+    fn historical_failures_are_collapsed_as_technical_history() {
         let mut page = healthy_page();
         page.batches.push(batch(8, "failed"));
         page.batches.push(batch(7, "failed"));
 
         let html = render_page(&page);
 
-        assert!(html.contains("2 failed"), "{html}");
+        assert!(html.contains("Technical update history"), "{html}");
+        assert!(html.contains("<details class=\"panel\">"), "{html}");
+        assert!(!html.contains("2 failed"), "{html}");
     }
 
     /// Coverage is a publication date; the reader's question is which dates
@@ -160,12 +160,12 @@ mod tests {
     fn the_card_says_which_dates_can_be_posted() {
         let html = render_page(&healthy_page());
 
-        assert!(html.contains("What can be posted right now"), "{html}");
-        assert!(html.contains("Ordinary transactions"));
+        assert!(html.contains("Accepted transaction dates"), "{html}");
+        assert!(html.contains("Regular transactions"));
         assert!(html.contains("<strong>2026-08-13</strong>"), "{html}");
         // Askama escapes `&` numerically. The title now comes from the
         // catalogue as plain text, where it was pre-escaped markup before.
-        assert!(html.contains("Statements &#38; decisive dates"), "{html}");
+        assert!(html.contains("Statements and dated balances"), "{html}");
         assert!(html.contains("<strong>2026-08-12</strong>"), "{html}");
     }
 
@@ -184,8 +184,8 @@ mod tests {
         let html = render_page(&page);
 
         assert!(!html.contains("Template error"), "{html}");
-        assert!(html.contains("No rates have ever been imported"));
-        assert!(html.contains("every conversion in a foreign currency is refused"));
+        assert!(html.contains("Foreign-currency posting is unavailable"));
+        assert!(html.contains("Foreign-currency records cannot be posted"));
         // And the postable block says so too rather than showing an empty date.
         assert!(html.contains("<strong>Nothing.</strong>"), "{html}");
     }
