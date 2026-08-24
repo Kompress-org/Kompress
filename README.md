@@ -3,6 +3,10 @@
 TUI accounting system. Client/server application with two extracted open-source
 libraries.
 
+Column designers default to unconstrained exact decimals. The legacy-compatible
+fixed-scale form is an explicit advanced option; see
+[`docs/fixed-scale-decimal.md`](docs/fixed-scale-decimal.md).
+
 ## Crates
 
 | Crate | What | Published |

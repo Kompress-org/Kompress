@@ -61,6 +61,8 @@ pub(crate) struct BuilderForm {
     #[serde(default)]
     pub decimal_scale_input: String,
     #[serde(default)]
+    pub fixed_decimal_input: String,
+    #[serde(default)]
     pub column_indexing_input: String,
     #[serde(default)]
     pub column_quantity_ledger_input: String,
@@ -128,6 +130,7 @@ impl BuilderForm {
             link_table_input: self.link_table_input.clone(),
             decimal_precision_input: self.decimal_precision_input.clone(),
             decimal_scale_input: self.decimal_scale_input.clone(),
+            fixed_decimal_input: self.fixed_decimal_input.clone(),
             indexing_input: self.column_indexing_input.clone(),
             quantity_ledger_input: self.column_quantity_ledger_input.clone(),
             required_input: self.column_required_input.clone(),
