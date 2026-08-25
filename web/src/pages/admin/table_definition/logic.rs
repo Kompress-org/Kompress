@@ -27,7 +27,7 @@ use crate::{
         PutTableDefinitionRequest,
     },
     {i18n::Locale, tr},
-    schema::{ColumnForm, proto_columns, validate_table_name},
+    schema::{ColumnForm, proto_columns, validate_column_alias, validate_table_name},
     services::{authenticated_request, reject_cross_site},
 };
 
@@ -445,9 +445,8 @@ pub(crate) async fn set_column_alias(
         table: form.table.clone(),
     });
 
-    let alias = form.alias.trim().to_string();
-    if alias.is_empty() {
-        let message = tr!(Locale::from_headers(&headers), "td-err-choose-rename");
+    let alias = form.alias;
+    if let Some(message) = validate_column_alias(Locale::from_headers(&headers), &alias) {
         return refuse(state, headers, inputs, Page::Presentation, message).await;
     }
 

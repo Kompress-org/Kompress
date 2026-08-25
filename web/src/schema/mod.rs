@@ -1138,6 +1138,38 @@ pub(crate) fn validate_identifier(
     None
 }
 
+pub(crate) fn validate_column_alias(
+    locale: crate::i18n::Locale,
+    value: &str,
+) -> Option<String> {
+    let label = crate::tr!(locale, "label-column-alias");
+    if value.is_empty() {
+        return Some(crate::tr!(locale, "error-identifier-empty", "label" => label));
+    }
+    if value != value.trim() {
+        return Some(crate::tr!(locale, "error-identifier-whitespace", "label" => label));
+    }
+    if value.len() > common::alias::MAX_ALIAS_BYTES {
+        return Some(crate::tr!(
+            locale,
+            "error-alias-too-long",
+            "label" => label,
+            "limit" => common::alias::MAX_ALIAS_BYTES as i64,
+        ));
+    }
+    if common::alias::has_disallowed_alias_characters(value)
+        || value.chars().any(|character| matches!(character, '\u{2028}' | '\u{2029}'))
+        || common::alias::canonical_alias(value).is_empty()
+    {
+        return Some(crate::tr!(locale, "error-alias-charset", "label" => label));
+    }
+    let canonical = common::alias::canonical_alias(value);
+    if canonical != "account" && crate::system_column::is_system_column(&canonical) {
+        return Some(crate::tr!(locale, "error-identifier-reserved", "label" => label));
+    }
+    None
+}
+
 /// Postgres's `NAMEDATALEN - 1`: a longer identifier is truncated, not refused.
 const MAX_IDENTIFIER_LENGTH: usize = 63;
 

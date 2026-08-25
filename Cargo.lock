@@ -1284,6 +1284,7 @@ dependencies = [
 name = "common"
 version = "0.8.48"
 dependencies = [
+ "icu_casemap",
  "prost",
  "prost-build",
  "prost-types",
@@ -1296,6 +1297,8 @@ dependencies = [
  "tonic-build",
  "tonic-prost",
  "tonic-prost-build",
+ "unicode-normalization",
+ "unicode-properties",
 ]
 
 [[package]]
@@ -9106,6 +9109,7 @@ dependencies = [
  "askama",
  "axum",
  "axum-extra",
+ "common",
  "fluent-templates",
  "isocountry",
  "jiff",

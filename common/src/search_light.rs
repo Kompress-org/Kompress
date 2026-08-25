@@ -65,7 +65,7 @@ pub fn canonical_search_number(input: &str) -> String {
 }
 
 pub fn normalize_column_name(column: &str) -> String {
-    column.to_ascii_lowercase()
+    crate::alias::canonical_alias(column)
 }
 
 #[cfg(test)]

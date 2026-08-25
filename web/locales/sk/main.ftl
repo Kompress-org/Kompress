@@ -851,6 +851,8 @@ error-identifier-underscore = { $label } nesmie začínať podčiarkovníkom.
 error-identifier-number = { $label } nesmie začínať číslom.
 error-identifier-too-long = { $label } nesmie byť dlhšie ako { $limit } znakov.
 error-identifier-charset = { $label } môže obsahovať len malé písmená, číslice a podčiarkovník.
+error-alias-charset = { $label } musí obsahovať písmeno, číslo, interpunkciu alebo symbol mimo emoji a nesmie obsahovať riadiace znaky.
+error-alias-too-long = { $label } nesmie byť dlhšie ako { $limit } bajtov UTF-8.
 error-identifier-reserved = { $label } používa vyhradený názov.
 
 # --- Pridať validáciu ----------------------------------------------------------

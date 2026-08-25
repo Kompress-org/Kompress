@@ -2,6 +2,7 @@
 
 #[cfg_attr(not(feature = "tantivy"), path = "search_light.rs")]
 pub mod search;
+pub mod alias;
 pub mod decimal;
 pub mod grpc_error;
 pub mod money;
