@@ -224,7 +224,10 @@ impl TableDraft {
     ) {
         self.relation_table_options = options
             .into_iter()
-            .filter(|option| option.name != self.table_name)
+            .filter(|option| {
+                common::alias::canonical_table_name(&option.name)
+                    != common::alias::canonical_table_name(&self.table_name)
+            })
             .collect();
         self.relation_tables = self
             .relation_table_options
@@ -399,7 +402,10 @@ impl TableDraft {
             && self
                 .existing_profile_tables
                 .iter()
-                .any(|name| name == &self.table_name)
+                .any(|name| {
+                    common::alias::canonical_table_name(name)
+                        == common::alias::canonical_table_name(&self.table_name)
+                })
     }
 
     /// Position of `column` among the display columns, counting from 1.
