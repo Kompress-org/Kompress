@@ -13,6 +13,3 @@
 [submodule "client-gui"]
 	path = client-gui
 	url = git@gitlab.com:filipriec/komp_ac_client_gui.git
-[submodule "shadcn-slint"]
-	path = shadcn-slint
-	url = git@gitlab.com:filipriec/shadcn-slint.git
