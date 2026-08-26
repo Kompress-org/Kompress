@@ -298,7 +298,7 @@ impl TableDraft {
         self.generated_aliases
             .iter()
             .find(|entry| entry.source == source)
-            .map(|entry| entry.alias.trim())
+            .map(|entry| entry.alias.as_str())
             .unwrap_or_default()
     }
 
@@ -530,7 +530,7 @@ impl TableDraft {
         if let Some(error) = validate_accounting_currency(locale, self) {
             return Err(error);
         }
-        if let Some(error) = validate_table_name(locale, self.table_name.trim()) {
+        if let Some(error) = validate_table_name(locale, &self.table_name) {
             return Err(error);
         }
         if self.table_name_conflicts() {
@@ -565,10 +565,9 @@ impl TableDraft {
     }
 
     pub(crate) fn into_request(
-        mut self,
+        self,
         locale: Locale,
     ) -> Result<PostTableDefinitionRequest, String> {
-        self.table_name = self.table_name.trim().to_string();
         self.validate(locale)?;
 
         Ok(PostTableDefinitionRequest {
@@ -769,6 +768,12 @@ mod tests {
             alias: "Md".to_string(),
         }];
         assert!(draft.validate(crate::i18n::Locale::default()).is_ok());
+
+        draft.generated_aliases[0].alias = " Md ".to_string();
+        assert!(
+            draft.validate(crate::i18n::Locale::default()).is_err(),
+            "boundary whitespace must not be silently removed"
+        );
 
         draft.generated_aliases[0].alias = "NOTE🙂".to_string();
         assert!(
@@ -1105,8 +1110,18 @@ mod tests {
         draft.table_name = "general_ledger".to_string();
         assert!(draft.validate(crate::i18n::Locale::default()).is_err());
 
-        draft.table_name = "invoice".to_string();
+        draft.table_name = " Invoice ".to_string();
+        assert!(draft.validate(crate::i18n::Locale::default()).is_err());
+
+        draft.table_name = "2026-Sales_Q4".to_string();
         assert!(draft.validate(crate::i18n::Locale::default()).is_ok());
+        assert_eq!(
+            draft
+                .into_request(crate::i18n::Locale::default())
+                .unwrap()
+                .table_name,
+            "2026-Sales_Q4"
+        );
     }
 
     /// A shared table has no books of its own, so the two definition rows that

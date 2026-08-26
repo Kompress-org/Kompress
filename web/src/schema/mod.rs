@@ -629,7 +629,7 @@ impl ColumnDraft {
         let column_name = if compound {
             column_type.clone()
         } else {
-            self.name_input.trim().to_string()
+            self.name_input.clone()
         };
 
         if column_name.is_empty() {
@@ -820,10 +820,13 @@ impl ColumnDraft {
         column_type: &str,
     ) -> Option<String> {
         let target = link_target(column_type)?;
-        if target == LEDGER_ACCOUNTS_TABLE {
+        if common::alias::canonical_table_name(target) == LEDGER_ACCOUNTS_TABLE {
             return Some(crate::tr!(locale, "schema-err-account-link"));
         }
-        (!self.table_name.is_empty() && target == self.table_name).then(|| {
+        (!self.table_name.is_empty()
+            && common::alias::canonical_table_name(target)
+                == common::alias::canonical_table_name(&self.table_name))
+        .then(|| {
             crate::tr!(
                 locale,
                 "schema-err-link-self",
@@ -1781,6 +1784,8 @@ pub(crate) mod tests {
 
         draft.name_input = "Total".to_string();
         assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        draft.name_input = " total".to_string();
+        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
         draft.name_input = "created_at".to_string();
         assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
 
@@ -2220,7 +2225,7 @@ pub(crate) mod tests {
         draft.table_name = "invoice".to_string();
         draft.name_input = "parent".to_string();
         draft.type_input = "link".to_string();
-        draft.link_table_input = "invoice".to_string();
+        draft.link_table_input = "INVOICE".to_string();
 
         let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
         assert!(error.contains("cannot point at the table"), "{error}");
@@ -2243,6 +2248,10 @@ pub(crate) mod tests {
         draft.type_input = "link".to_string();
         draft.link_table_input = LEDGER_ACCOUNTS_TABLE.to_string();
 
+        let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
+        assert!(error.contains("built into ACCOUNTING"), "{error}");
+
+        draft.link_table_input = "LEDGER_ACCOUNTS".to_string();
         let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
         assert!(error.contains("built into ACCOUNTING"), "{error}");
     }
