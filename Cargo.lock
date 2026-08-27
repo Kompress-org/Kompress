@@ -1721,6 +1721,7 @@ dependencies = [
  "sanitise-file-name",
  "serde",
  "serde_json",
+ "shadcn-slint",
  "slint",
  "slint-build",
  "steel-core",
@@ -9738,6 +9739,10 @@ dependencies = [
  "cpufeatures 0.3.0",
  "digest 0.11.3",
 ]
+
+[[package]]
+name = "shadcn-slint"
+version = "0.1.0"
 
 [[package]]
 name = "sharded-slab"
