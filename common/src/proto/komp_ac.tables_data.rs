@@ -376,6 +376,10 @@ pub struct GetTableDataResponse {
     /// table is ACCOUNTING-enabled and the row has been posted.
     #[prost(int64, optional, tag = "6")]
     pub journal_id: ::core::option::Option<i64>,
+    /// Present when the row was loaded through a form-navigation RPC. The row and
+    /// its numbering bounds come from the same server operation.
+    #[prost(message, optional, tag = "7")]
+    pub navigation: ::core::option::Option<RowNavigation>,
 }
 /// Count non-deleted rows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -394,15 +398,33 @@ pub struct GetLastTableDataRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
+    #[prost(enumeration = "RowNavigationMode", tag = "3")]
+    pub navigation_mode: i32,
+}
+/// Complete numbering state returned with a navigated row.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowNavigation {
+    #[prost(enumeration = "RowNavigationMode", tag = "1")]
+    pub mode: i32,
+    /// Actual row id in ID mode; 1-based ordinal in POSITION mode. For an empty
+    /// table this is the first new-row slot (1).
+    #[prost(uint64, tag = "2")]
+    pub current: u64,
+    /// Highest visible id in ID mode; exact visible-row count in POSITION mode.
+    #[prost(uint64, tag = "3")]
+    pub total: u64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetLastTableDataResponse {
-    /// Zero when the table has no visible rows.
+    /// Zero when the table has no visible rows. Retained as row identity; clients
+    /// should use navigation for display bounds.
     #[prost(int64, tag = "1")]
     pub last_id: i64,
     /// Absent when last_id is zero.
     #[prost(message, optional, tag = "2")]
     pub row: ::core::option::Option<GetTableDataResponse>,
+    #[prost(message, optional, tag = "3")]
+    pub navigation: ::core::option::Option<RowNavigation>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetAdjacentTableDataRequest {
@@ -414,12 +436,19 @@ pub struct GetAdjacentTableDataRequest {
     pub anchor_id: i64,
     #[prost(enumeration = "RowIdDirection", tag = "4")]
     pub direction: i32,
+    #[prost(enumeration = "RowNavigationMode", tag = "5")]
+    pub navigation_mode: i32,
+    /// Current ordinal position when navigation_mode is POSITION. Ignored in ID mode.
+    #[prost(uint64, tag = "6")]
+    pub anchor_position: u64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetAdjacentTableDataResponse {
     /// Absent when no visible row exists in the requested direction.
     #[prost(message, optional, tag = "1")]
     pub row: ::core::option::Option<GetTableDataResponse>,
+    #[prost(message, optional, tag = "2")]
+    pub navigation: ::core::option::Option<RowNavigation>,
 }
 /// Fetch by ordinal position among non-deleted rows (1-based).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -430,9 +459,15 @@ pub struct GetTableDataByPositionRequest {
     /// Required. Table name within the profile.
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
-    /// Required. 1-based position by id ascending among rows with deleted = FALSE.
+    /// Set this or record_id, never both. This is the 1-based position by id
+    /// ascending among rows with deleted = FALSE.
     #[prost(int32, tag = "3")]
     pub position: i32,
+    /// Direct row lookup that also returns its ID or ordinal navigation bounds.
+    #[prost(int64, tag = "4")]
+    pub record_id: i64,
+    #[prost(enumeration = "RowNavigationMode", tag = "5")]
+    pub navigation_mode: i32,
 }
 /// A link resolved exactly as the source row stored it, together with the
 /// target row's current state. The physical companion version column remains
@@ -470,6 +505,35 @@ impl ResolvedTableLinkStatus {
             "UNAVAILABLE" => Some(Self::Unavailable),
             "DELETED" => Some(Self::Deleted),
             "RESTRICTED" => Some(Self::Restricted),
+            _ => None,
+        }
+    }
+}
+/// Controls how an unfiltered form numbers rows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RowNavigationMode {
+    /// Actual database row id / highest visible row id. Deleted ids leave gaps.
+    Id = 0,
+    /// Ordinal position / exact visible-row count. Deleted rows are omitted.
+    Position = 1,
+}
+impl RowNavigationMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Id => "ROW_NAVIGATION_MODE_ID",
+            Self::Position => "ROW_NAVIGATION_MODE_POSITION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ROW_NAVIGATION_MODE_ID" => Some(Self::Id),
+            "ROW_NAVIGATION_MODE_POSITION" => Some(Self::Position),
             _ => None,
         }
     }
