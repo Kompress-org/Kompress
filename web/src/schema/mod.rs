@@ -95,6 +95,7 @@ pub(crate) struct ColumnType {
     /// Only choosable while the table is being created.
     pub creation_only: bool,
     pub allows_quantity_ledger: bool,
+    pub allows_boolean_ledger: bool,
     /// Groups several types behind one choice in the picker; empty when the
     /// type stands on its own.
     pub group: String,
@@ -1269,6 +1270,7 @@ pub(crate) fn proto_columns(columns: &[ColumnDefinition]) -> Vec<ProtoColumnDefi
                 MoneyMode::Exact => MoneyRounding::None.into(),
             },
             quantity_ledger: column.quantity_ledger,
+            boolean_ledger: 0,
             currency: column.currency.clone(),
             required: column.required,
         })
@@ -1290,6 +1292,7 @@ pub(crate) fn column_catalog(column_types: Vec<ProtoColumnType>) -> ColumnCatalo
                 requires_currency: column_type.requires_currency,
                 creation_only: column_type.creation_only,
                 allows_quantity_ledger: column_type.allows_quantity_ledger,
+                allows_boolean_ledger: column_type.allows_boolean_ledger,
                 group: column_type.group,
                 generated_columns: column_type
                     .generated_columns

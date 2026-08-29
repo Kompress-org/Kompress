@@ -158,8 +158,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[derive(serde::Serialize, serde::Deserialize)]",
         )
         .field_attribute(
-            ".komp_ac.table_definition.ColumnDefinition.boolean_ledger_operator",
-            "#[serde(default)]",
+            ".komp_ac.table_definition.ColumnDefinition.boolean_ledger",
+            "#[serde(default, alias = \"boolean_ledger_operator\")]",
         )
         .type_attribute(
             ".komp_ac.table_definition.PostTableDefinitionRequest",
