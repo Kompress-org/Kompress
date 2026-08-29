@@ -1688,62 +1688,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "client-gui"
-version = "0.8.48"
-dependencies = [
- "anyhow",
- "async-trait",
- "card-validate",
- "common",
- "crossterm",
- "directories",
- "dirs",
- "dotenvy",
- "email_address",
- "fluent-templates",
- "fontique",
- "futures",
- "gtin-validate",
- "iban_validate",
- "isocountry",
- "jiff",
- "lazy_static",
- "nucleo",
- "phonenumber",
- "prost",
- "prost-types",
- "quick-xml 0.39.4",
- "ratatui",
- "regex",
- "rstest",
- "rust_decimal",
- "rusty-money",
- "sanitise-file-name",
- "serde",
- "serde_json",
- "shadcn-slint",
- "slint",
- "slint-build",
- "steel-core",
- "steel-decimal",
- "strum 0.28.0",
- "strum_macros 0.28.0",
- "time",
- "tokio",
- "tokio-test",
- "toml",
- "toml_edit",
- "tonic",
- "tracing",
- "tracing-subscriber",
- "tui-pages",
- "unic-langid",
- "unicode-segmentation",
- "unicode-width 0.2.2",
- "uuid",
-]
-
-[[package]]
 name = "clipboard-win"
 version = "5.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -10,6 +10,6 @@
 [submodule "tui-pages"]
 	path = tui-pages
 	url = git@gitlab.com:filipriec/tui-pages.git
-[submodule "client-gui"]
-	path = client-gui
-	url = git@gitlab.com:filipriec/komp_ac_client_gui.git
+[submodule "client-gui2"]
+	path = client-gui2
+	url = git@gitlab.com:filipriec/komp_ac_client_gui2.git
