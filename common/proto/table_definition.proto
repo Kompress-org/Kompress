@@ -157,23 +157,12 @@ message GeneratedColumnAlias {
 }
 
 // Defines the input for explicitly creating tables backed by one invoice
-// template. typst_source must contain exactly one field declaration:
-//
-//   #let komp_ac_fields = (
-//     "sidlo.nazov",
-//     "people[].name",
-//     "people[].requested_quantity",
-//   )
-//
-// A path matching an existing profile table and column becomes a reference to
-// that table. Otherwise its final segment becomes a local TEXT column for an
-// administrator to refine later. Every [] creates a child table with a required
-// FK to its immediate generated parent.
+// Enables a stored global Typst template for one profile and immediately
+// creates the input-table family declared by that template.
 message CreateInvoiceTemplateTableRequest {
   string profile_name = 1;
-  string table_name = 2;
-  string typst_source = 3;
-  repeated string row_display_columns = 5;
+  string template_name = 2;
+  repeated string row_display_columns = 3;
 }
 
 // One physical dynamic table created for an invoice template scope. The root
