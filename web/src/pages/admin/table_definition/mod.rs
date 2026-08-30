@@ -50,6 +50,10 @@ pub(crate) fn router() -> Router<AppState> {
             "/admin/tables/presentation/order",
             post(logic::set_column_order),
         )
+        .route(
+            "/admin/tables/presentation/visibility",
+            post(logic::set_column_visibility),
+        )
         .route("/admin/tables/delete", get(logic::delete_page))
         .route("/admin/tables/delete", post(logic::delete_table))
         // Profile-scoped.

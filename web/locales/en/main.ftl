@@ -64,6 +64,7 @@ column-flag-half-up = half-up
 column-flag-read-only = read only
 column-flag-generated = generated
 column-flag-generated-from = generated from { $source }
+column-flag-hidden-from-forms = hidden from forms
 
 # --- Login / register / change password ------------------------------------
 login-title = Sign in
@@ -193,6 +194,9 @@ td-columns-now = Columns it has now
 td-col-column = Column
 td-col-type = Type
 td-col-notes = Notes
+td-form-visibility = Form visibility
+td-hide-from-forms = Hide
+td-show-in-forms = Show
 td-scripts = Scripts
 td-col-target-column = Target column
 td-col-description = Description

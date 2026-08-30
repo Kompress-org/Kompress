@@ -23,8 +23,8 @@ use crate::{
     AppState,
     definitions::table_definition::{
         AddTableColumnsRequest, CopyProfileRequest, CreateInvoiceTemplateTableRequest,
-        ColumnPresentation, DeleteTableRequest, SetColumnPresentationRequest,
-        PutTableDefinitionRequest,
+        ColumnPresentation, DeleteTableRequest, PutTableDefinitionRequest,
+        SetColumnFormVisibilityRequest, SetColumnPresentationRequest,
     },
     {i18n::Locale, tr},
     schema::{ColumnForm, proto_columns, validate_column_alias, validate_table_name},
@@ -35,7 +35,7 @@ use super::{
     loader::{self, load_page},
     state::{
         AliasForm, CopyForm, DeleteForm, DetailColumn, GeneratedTableView, InvoiceTemplateForm,
-        LoadError, OrderForm, PageInputs, Selection, TableDefinitionPageState,
+        LoadError, OrderForm, PageInputs, Selection, TableDefinitionPageState, VisibilityForm,
     },
     ui,
 };
@@ -549,6 +549,49 @@ pub(crate) async fn set_column_order(
         presentation,
     )
     .await
+}
+
+/// POST /admin/tables/presentation/visibility — show or hide one column in
+/// bundled data-entry forms without changing its data-plane behavior.
+pub(crate) async fn set_column_visibility(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<VisibilityForm>,
+) -> Response {
+    if let Some(rejection) = reject_cross_site(&headers) {
+        return rejection;
+    }
+
+    let inputs = PageInputs::for_selection(Selection {
+        profile: form.profile.clone(),
+        table: form.table.clone(),
+    });
+    let request = SetColumnFormVisibilityRequest {
+        profile_name: form.profile,
+        table_name: form.table,
+        column_id: form.column_id,
+        hidden_from_forms: form.hidden_from_forms,
+        expected_row_version: form.expected_row_version,
+    };
+    let Ok(request) = authenticated_request(&headers, request) else {
+        return Redirect::to("/login").into_response();
+    };
+
+    let mut definitions = state.definitions.clone();
+    match definitions.set_column_form_visibility(request).await {
+        Ok(response) if response.get_ref().success => {
+            let mut inputs = inputs;
+            inputs.status = Some(response.into_inner().message);
+            respond(state, headers, inputs, Page::Presentation, StatusCode::OK).await
+        }
+        Ok(response) => {
+            let message = response.into_inner().message;
+            refuse(state, headers, inputs, Page::Presentation, message).await
+        }
+        Err(error) => {
+            refuse(state, headers, inputs, Page::Presentation, error.message().to_string()).await
+        }
+    }
 }
 
 /// The table's columns as the backend has them now, in their current order.

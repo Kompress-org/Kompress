@@ -288,6 +288,7 @@ mod tests {
                     read_only: false,
                     generated_from: String::new(),
                     renameable: true,
+                    hidden_from_forms: false,
                 }],
             }),
             history: Vec::new(),

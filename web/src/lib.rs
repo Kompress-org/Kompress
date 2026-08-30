@@ -344,6 +344,7 @@ mod tests {
             "/admin/tables/columns/add/builder",
             "/admin/tables/presentation/alias",
             "/admin/tables/presentation/order",
+            "/admin/tables/presentation/visibility",
             "/admin/tables/delete",
             "/admin/profiles/copy",
             "/admin/tables/from-template",
@@ -480,6 +481,10 @@ mod tests {
             (
                 "/admin/tables/presentation/order",
                 "profile=billing&table=invoice&column_ids=1&column_ids=2",
+            ),
+            (
+                "/admin/tables/presentation/visibility",
+                "profile=billing&table=invoice&column_id=1&hidden_from_forms=true",
             ),
             ("/admin/tables/columns/add", "profile=billing&table=invoice"),
             ("/admin/tables/builder", ""),

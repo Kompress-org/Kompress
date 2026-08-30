@@ -59,6 +59,7 @@ column-flag-half-up = zaokrúhlené nahor
 column-flag-read-only = len na čítanie
 column-flag-generated = generovaný
 column-flag-generated-from = generovaný z { $source }
+column-flag-hidden-from-forms = skrytý vo formulároch
 
 # --- Prihlásenie / registrácia / zmena hesla -------------------------------
 login-title = Prihlásenie
@@ -189,6 +190,9 @@ td-columns-now = Súčasné stĺpce
 td-col-column = Stĺpec
 td-col-type = Typ
 td-col-notes = Poznámky
+td-form-visibility = Viditeľnosť vo formulári
+td-hide-from-forms = Skryť
+td-show-in-forms = Zobraziť
 td-scripts = Skripty
 td-col-target-column = Cieľový stĺpec
 td-col-description = Popis
