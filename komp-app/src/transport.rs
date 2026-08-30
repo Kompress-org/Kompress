@@ -1,0 +1,125 @@
+use anyhow::{bail, Context, Result};
+use jiff::Timestamp;
+use std::time::Duration;
+use tonic::metadata::{Ascii, MetadataValue};
+use tonic::transport::{Channel, Endpoint};
+use tonic::Request;
+use uuid::Uuid;
+
+pub const DEFAULT_GRPC_ENDPOINT: &str = "http://[::1]:50051";
+
+pub fn normalize_endpoint(endpoint_url: &str) -> Result<String> {
+    let endpoint = endpoint_url.trim();
+    if endpoint.is_empty() {
+        bail!("Endpoint cannot be empty");
+    }
+    let scheme = endpoint
+        .split_once("://")
+        .map(|(scheme, _)| scheme.to_ascii_lowercase());
+    if !matches!(scheme.as_deref(), Some("http") | Some("https")) {
+        bail!("Expected an HTTP or HTTPS endpoint");
+    }
+    Endpoint::from_shared(endpoint.to_string()).context("Endpoint is not a valid URI")?;
+    Ok(endpoint.to_string())
+}
+
+pub async fn connect_channel(endpoint_url: &str) -> Result<Channel> {
+    let endpoint_url = normalize_endpoint(endpoint_url)?;
+    let endpoint = Endpoint::from_shared(endpoint_url)
+        .context("Endpoint is not a valid URI")?
+        .connect_timeout(Duration::from_secs(5))
+        .tcp_keepalive(Some(Duration::from_secs(30)))
+        .keep_alive_while_idle(true)
+        .http2_keep_alive_interval(Duration::from_secs(15))
+        .keep_alive_timeout(Duration::from_secs(5));
+    endpoint
+        .connect()
+        .await
+        .context("Failed to create gRPC channel")
+}
+
+pub fn bearer(token: &str) -> Result<MetadataValue<Ascii>> {
+    MetadataValue::try_from(format!("Bearer {token}"))
+        .context("Failed to encode authorization header")
+}
+
+pub fn authenticated_request<T>(auth_token: Option<&str>, message: T) -> Result<Request<T>> {
+    let token = auth_token.context("Authentication is required for this request")?;
+    let mut request = Request::new(message);
+    request.metadata_mut().insert("authorization", bearer(token)?);
+    Ok(request)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PostOperation {
+    pub idempotency_key: Uuid,
+    pub created_at: Timestamp,
+}
+
+impl PostOperation {
+    pub fn new() -> Self {
+        Self {
+            idempotency_key: Uuid::new_v4(),
+            created_at: Timestamp::now(),
+        }
+    }
+
+    pub fn add_metadata<T>(&self, request: &mut Request<T>) -> Result<()> {
+        request.metadata_mut().insert(
+            "idempotency-key",
+            self.idempotency_key
+                .to_string()
+                .parse()
+                .context("Failed to encode idempotency key")?,
+        );
+        request.metadata_mut().insert(
+            "operation-created-at",
+            self.created_at
+                .to_string()
+                .parse()
+                .context("Failed to encode operation creation time")?,
+        );
+        Ok(())
+    }
+}
+
+impl Default for PostOperation {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub fn retryable_write_status(code: tonic::Code) -> bool {
+    matches!(
+        code,
+        tonic::Code::Cancelled
+            | tonic::Code::Unknown
+            | tonic::Code::DeadlineExceeded
+            | tonic::Code::Internal
+            | tonic::Code::Unavailable
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn authenticated_requests_have_bearer_metadata() {
+        let request = authenticated_request(Some("access-token"), ()).unwrap();
+        assert_eq!(
+            request.metadata().get("authorization").unwrap(),
+            "Bearer access-token"
+        );
+    }
+
+    #[test]
+    fn post_operations_have_stable_metadata() {
+        let operation = PostOperation::new();
+        let mut first = Request::new(());
+        let mut second = Request::new(());
+        operation.add_metadata(&mut first).unwrap();
+        operation.add_metadata(&mut second).unwrap();
+        assert_eq!(first.metadata(), second.metadata());
+    }
+}

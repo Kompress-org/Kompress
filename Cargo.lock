@@ -1178,6 +1178,7 @@ dependencies = [
  "iban_validate",
  "isocountry",
  "jiff",
+ "komp-app",
  "lazy_static",
  "nucleo",
  "phonenumber",
@@ -1189,7 +1190,6 @@ dependencies = [
  "rstest",
  "rust_decimal",
  "rusty-money",
- "sanitise-file-name",
  "serde",
  "serde_json",
  "steel-core",
@@ -4244,6 +4244,20 @@ dependencies = [
  "hashbrown 0.16.1",
  "portable-atomic",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "komp-app"
+version = "0.8.48"
+dependencies = [
+ "anyhow",
+ "common",
+ "jiff",
+ "prost-types",
+ "sanitise-file-name",
+ "serde",
+ "tonic",
+ "uuid",
 ]
 
 [[package]]

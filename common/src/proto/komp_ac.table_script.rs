@@ -72,6 +72,7 @@ pub struct TableScriptResponse {
     #[prost(string, tag = "2")]
     pub warnings: ::prost::alloc::string::String,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetTableScriptsRequest {
     /// Required. Profile (schema) name.
@@ -81,12 +82,14 @@ pub struct GetTableScriptsRequest {
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetTableScriptsResponse {
     /// Scripts and dependency allowlists used to configure the client Steel runtime.
     #[prost(message, repeated, tag = "1")]
     pub scripts: ::prost::alloc::vec::Vec<StoredTableScript>,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct StoredTableScript {
     /// Persistent script identifier.
@@ -108,6 +111,7 @@ pub struct StoredTableScript {
     #[prost(message, repeated, tag = "6")]
     pub dependencies: ::prost::alloc::vec::Vec<ScriptDependency>,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScriptDependency {
     /// Logical table name referenced by the script.
@@ -140,6 +144,7 @@ pub struct ScriptDependency {
     pub name_in_script: ::prost::alloc::string::String,
 }
 /// Identifies the active form row whose external Steel inputs must be hydrated.
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HydrateScriptDependenciesRequest {
     /// Required profile/database schema containing the scripted table.
@@ -162,6 +167,7 @@ pub struct HydrateScriptDependenciesRequest {
     >,
 }
 /// One declared cross-table column input for the client Steel context.
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HydratedColumnValue {
     /// Logical related-table name used by steel_get_column.
@@ -184,6 +190,7 @@ pub struct HydratedColumnValue {
     pub currency: ::prost::alloc::string::String,
 }
 /// One declared related-collection aggregate input for the client Steel context.
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HydratedAggregateValue {
     /// Normalized aggregate operation: sum, min, max, count, count_distinct,
@@ -210,6 +217,7 @@ pub struct HydratedAggregateValue {
     pub currency: ::prost::alloc::string::String,
 }
 /// Complete external dependency snapshot for client-side Steel execution.
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HydrateScriptDependenciesResponse {
     /// Exact related-column inputs declared by stored scripts.
