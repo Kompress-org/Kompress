@@ -194,6 +194,8 @@ pub struct TypstTemplateVersion {
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
     pub input_table_name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "10")]
+    pub field_paths: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

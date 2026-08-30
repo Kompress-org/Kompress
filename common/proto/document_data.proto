@@ -128,6 +128,7 @@ message TypstTemplateVersion {
   string typst_compiler_version = 7;
   string created_at = 8;
   string input_table_name = 9;
+  repeated string field_paths = 10;
 }
 
 message GetTypstTemplateVersionResponse {
