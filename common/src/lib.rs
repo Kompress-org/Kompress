@@ -8,6 +8,7 @@ pub mod grpc_error;
 pub mod money;
 pub mod relationship;
 pub mod system_column;
+pub mod typst_contract;
 
 pub mod proto {
     pub mod komp_ac {

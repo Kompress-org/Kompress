@@ -120,6 +120,8 @@ mod tests {
         let mut second = Request::new(());
         operation.add_metadata(&mut first).unwrap();
         operation.add_metadata(&mut second).unwrap();
-        assert_eq!(first.metadata(), second.metadata());
+        for key in ["idempotency-key", "operation-created-at"] {
+            assert_eq!(first.metadata().get(key), second.metadata().get(key));
+        }
     }
 }

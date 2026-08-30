@@ -13,4 +13,5 @@ pub mod navigation;
 mod search;
 pub mod session;
 pub mod transport;
+pub mod typst;
 pub mod value;
