@@ -31,7 +31,8 @@ use common::proto::komp_ac::search::{
     ColumnConstraint, MatchMode, SearchOrder, SearchRequest, SearchResponse,
 };
 use common::proto::komp_ac::table_definition::{
-    CreateCustomExchangeRatesTableRequest, CreateCustomExchangeRatesTableResponse,
+    ApplyInvoiceTemplateTableRequest, CreateCustomExchangeRatesTableRequest,
+    CreateCustomExchangeRatesTableResponse, CreateInvoiceTemplateTableResponse,
     GetProfileDetailsRequest, GetProfileDetailsResponse, GetTableCatalogRequest,
     GetTableCatalogResponse, ListColumnTypesResponse, PostTableDefinitionRequest,
     ProfileTreeResponse, PutTableDefinitionRequest, PutTableDefinitionResponse,
@@ -1204,13 +1205,26 @@ impl GrpcClient {
     pub async fn create_invoice_template_table(
         &mut self,
         request: common::proto::komp_ac::table_definition::CreateInvoiceTemplateTableRequest,
-    ) -> Result<common::proto::komp_ac::table_definition::CreateInvoiceTemplateTableResponse> {
+    ) -> Result<CreateInvoiceTemplateTableResponse> {
         let request = self.authenticated_request(request)?;
         Ok(self
             .table_definition_client
             .create_invoice_template_table(request)
             .await
             .context("gRPC CreateInvoiceTemplateTable call failed")?
+            .into_inner())
+    }
+
+    pub async fn apply_invoice_template_table(
+        &mut self,
+        request: ApplyInvoiceTemplateTableRequest,
+    ) -> Result<CreateInvoiceTemplateTableResponse> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .table_definition_client
+            .apply_invoice_template_table(request)
+            .await
+            .context("gRPC ApplyInvoiceTemplateTable call failed")?
             .into_inner())
     }
 

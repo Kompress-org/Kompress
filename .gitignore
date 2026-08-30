@@ -16,3 +16,4 @@ testing/
 run_bins/
 result
 corporate_erp/
+.codex-scheduled/
