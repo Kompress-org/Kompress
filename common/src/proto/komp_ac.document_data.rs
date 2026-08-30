@@ -20,6 +20,8 @@ pub struct SaveDocumentRequest {
     pub template_name: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub data_json: ::prost::alloc::string::String,
+    #[prost(int64, tag = "4")]
+    pub expected_template_version_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -100,6 +102,10 @@ pub struct GetDocumentsRequest {
     pub limit: u32,
     #[prost(string, optional, tag = "3")]
     pub template_name: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "4")]
+    pub source_profile_name: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "5")]
+    pub source_table_name: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
