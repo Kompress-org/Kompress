@@ -12,5 +12,7 @@ jiff = { version = "0.2.15", default-features = false, features = ["std", "tzdb-
 prost-types.workspace = true
 sanitise-file-name = "1"
 serde.workspace = true
+toml.workspace = true
 tonic.workspace = true
+ux-config = { path = "../tui-pages/ux-config" }
 uuid = { version = "1.23.3", features = ["v4"] }

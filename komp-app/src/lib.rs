@@ -8,6 +8,7 @@ pub mod auth;
 pub mod csv;
 pub mod grpc;
 pub mod import_export;
+pub mod keybindings;
 pub mod navigation;
 mod search;
 pub mod session;
