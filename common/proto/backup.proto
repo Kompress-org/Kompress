@@ -12,7 +12,6 @@ service BackupService {
   rpc ListDatabases(komp_ac.common.Empty) returns (ListDatabasesResponse);
   rpc CreateDatabase(CreateDatabaseRequest) returns (DatabaseInfo);
   rpc RunDatabaseMigrations(DatabaseRequest) returns (DatabaseInfo);
-  rpc ActivateDatabase(DatabaseRequest) returns (ActivateDatabaseResponse);
 }
 
 message DatabaseRequest {
@@ -38,12 +37,6 @@ message DatabaseInfo {
 message ListDatabasesResponse {
   string mode = 1;
   repeated DatabaseInfo databases = 2;
-}
-
-message ActivateDatabaseResponse {
-  string database_name = 1;
-  bool switching = 2;
-  string message = 3;
 }
 
 enum BackupType {
