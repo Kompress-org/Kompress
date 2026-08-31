@@ -24,6 +24,12 @@ pub struct DatabaseDumpInfo {
     pub size_bytes: i64,
     #[prost(int64, tag = "3")]
     pub modified_at_unix_seconds: i64,
+    #[prost(bool, tag = "4")]
+    pub readable: bool,
+    #[prost(string, tag = "5")]
+    pub permissions: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub owner: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListDatabaseDumpsResponse {
@@ -111,6 +117,32 @@ pub struct BackupInfoResponse {
     pub ecb_healthy: bool,
     #[prost(string, tag = "8")]
     pub ecb_status: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub dump_directory: ::prost::alloc::string::String,
+    #[prost(bool, tag = "10")]
+    pub dump_directory_exists: bool,
+    #[prost(bool, tag = "11")]
+    pub dump_directory_readable: bool,
+    #[prost(bool, tag = "12")]
+    pub dump_directory_writable: bool,
+    #[prost(string, tag = "13")]
+    pub dump_directory_permissions: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub dump_directory_owner: ::prost::alloc::string::String,
+    #[prost(string, tag = "15")]
+    pub postgres_data_directory: ::prost::alloc::string::String,
+    #[prost(string, tag = "16")]
+    pub database_user: ::prost::alloc::string::String,
+    #[prost(string, tag = "17")]
+    pub database_owner: ::prost::alloc::string::String,
+    #[prost(bool, tag = "18")]
+    pub database_user_owns_database: bool,
+    #[prost(bool, tag = "19")]
+    pub database_user_can_connect: bool,
+    #[prost(bool, tag = "20")]
+    pub database_user_can_create_database: bool,
+    #[prost(string, tag = "21")]
+    pub database_default_tablespace: ::prost::alloc::string::String,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
