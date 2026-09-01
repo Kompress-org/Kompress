@@ -37,6 +37,7 @@ use common::proto::komp_ac::table_definition::{
     GetTableCatalogResponse, ListColumnTypesResponse, PostTableDefinitionRequest,
     ProfileTreeResponse, PutTableDefinitionRequest, PutTableDefinitionResponse,
     SetColumnFormVisibilityRequest, SetColumnFormVisibilityResponse,
+    SetColumnOptionAliasesRequest, SetColumnOptionAliasesResponse,
     SetColumnPresentationRequest, SetColumnPresentationResponse,
     TableDefinitionResponse, table_definition_client::TableDefinitionClient,
 };
@@ -564,6 +565,19 @@ impl GrpcClient {
             .set_column_presentation(tonic_request)
             .await
             .context("gRPC SetColumnPresentation call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn set_column_option_aliases(
+        &mut self,
+        request: SetColumnOptionAliasesRequest,
+    ) -> Result<SetColumnOptionAliasesResponse> {
+        let tonic_request = self.authenticated_request(request)?;
+        let response = self
+            .table_definition_client
+            .set_column_option_aliases(tonic_request)
+            .await
+            .context("gRPC SetColumnOptionAliases call failed")?;
         Ok(response.into_inner())
     }
 
