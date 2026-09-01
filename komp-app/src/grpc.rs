@@ -1190,16 +1190,16 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn get_column_alias_rename_history(
+    pub async fn get_alias_change_history(
         &mut self,
-        request: common::proto::komp_ac::table_definition::GetColumnAliasRenameHistoryRequest,
-    ) -> Result<common::proto::komp_ac::table_definition::GetColumnAliasRenameHistoryResponse> {
+        request: common::proto::komp_ac::table_definition::GetAliasChangeHistoryRequest,
+    ) -> Result<common::proto::komp_ac::table_definition::GetAliasChangeHistoryResponse> {
         let request = self.authenticated_request(request)?;
         Ok(self
             .table_definition_client
-            .get_column_alias_rename_history(request)
+            .get_alias_change_history(request)
             .await
-            .context("gRPC GetColumnAliasRenameHistory call failed")?
+            .context("gRPC GetAliasChangeHistory call failed")?
             .into_inner())
     }
 

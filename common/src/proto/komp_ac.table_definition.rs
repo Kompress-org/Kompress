@@ -447,44 +447,6 @@ pub struct CopyProfileResponse {
     #[prost(int32, tag = "4")]
     pub scripts_copied: i32,
 }
-/// Request to fetch recorded column alias rename history for one profile.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetColumnAliasRenameHistoryRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    /// Filter. When omitted, returns all tables in the profile.
-    #[prost(int64, optional, tag = "2")]
-    pub table_definition_id: ::core::option::Option<i64>,
-}
-/// One recorded column alias rename.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ColumnAliasRenameHistoryEntry {
-    #[prost(int64, tag = "1")]
-    pub id: i64,
-    #[prost(string, tag = "2")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
-    pub table_definition_id: i64,
-    #[prost(string, tag = "4")]
-    pub table_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub old_column_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub new_column_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub created_at: ::prost::alloc::string::String,
-}
-/// Response with stored column alias rename history rows.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct GetColumnAliasRenameHistoryResponse {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "2")]
-    pub entries: ::prost::alloc::vec::Vec<ColumnAliasRenameHistoryEntry>,
-}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetAliasChangeHistoryRequest {
@@ -1459,36 +1421,6 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Returns the stored rename history for column aliases in one profile.
-        pub async fn get_column_alias_rename_history(
-            &mut self,
-            request: impl tonic::IntoRequest<super::GetColumnAliasRenameHistoryRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::GetColumnAliasRenameHistoryResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.table_definition.TableDefinition/GetColumnAliasRenameHistory",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.table_definition.TableDefinition",
-                        "GetColumnAliasRenameHistory",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
         /// Returns the unified append-only history for column and option aliases.
         pub async fn get_alias_change_history(
             &mut self,
@@ -1757,14 +1689,6 @@ pub mod table_definition_server {
             request: tonic::Request<super::CopyProfileRequest>,
         ) -> std::result::Result<
             tonic::Response<super::CopyProfileResponse>,
-            tonic::Status,
-        >;
-        /// Returns the stored rename history for column aliases in one profile.
-        async fn get_column_alias_rename_history(
-            &self,
-            request: tonic::Request<super::GetColumnAliasRenameHistoryRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::GetColumnAliasRenameHistoryResponse>,
             tonic::Status,
         >;
         /// Returns the unified append-only history for column and option aliases.
@@ -2408,60 +2332,6 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = CopyProfileSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.table_definition.TableDefinition/GetColumnAliasRenameHistory" => {
-                    #[allow(non_camel_case_types)]
-                    struct GetColumnAliasRenameHistorySvc<T: TableDefinition>(
-                        pub Arc<T>,
-                    );
-                    impl<
-                        T: TableDefinition,
-                    > tonic::server::UnaryService<
-                        super::GetColumnAliasRenameHistoryRequest,
-                    > for GetColumnAliasRenameHistorySvc<T> {
-                        type Response = super::GetColumnAliasRenameHistoryResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<
-                                super::GetColumnAliasRenameHistoryRequest,
-                            >,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as TableDefinition>::get_column_alias_rename_history(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = GetColumnAliasRenameHistorySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
