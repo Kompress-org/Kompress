@@ -524,7 +524,7 @@ pub struct TableDetail {
 }
 /// Server-owned behavior for one logical column returned in table details.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ColumnBehavior {
     /// True when the server created the column as a companion of another column.
     #[prost(bool, tag = "1")]
@@ -545,6 +545,10 @@ pub struct ColumnBehavior {
     /// This is not an authorization boundary; data APIs still expose the column.
     #[prost(bool, tag = "6")]
     pub hidden_from_forms: bool,
+    /// User-selected labels for stable option values. Empty means clients display
+    /// the canonical value. Writes may submit either value or alias.
+    #[prost(message, repeated, tag = "7")]
+    pub option_value_aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
 }
 /// A script that targets a specific column in a table.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -597,6 +601,45 @@ pub struct SetColumnPresentationResponse {
     pub columns: ::prost::alloc::vec::Vec<ColumnPresentation>,
     /// New row version after the update.
     #[prost(int64, tag = "4")]
+    pub row_version: i64,
+}
+/// One stable machine value and its optional user-visible/input alias.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OptionValueAlias {
+    #[prost(string, tag = "1")]
+    pub value: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub alias: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetColumnOptionAliasesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub column_id: i64,
+    /// Partial sets are supported; omitted values use their canonical spelling.
+    /// An empty list removes every alias from the column.
+    #[prost(message, repeated, tag = "4")]
+    pub aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
+    #[prost(int64, tag = "5")]
+    pub expected_row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetColumnOptionAliasesResponse {
+    #[prost(bool, tag = "1")]
+    pub success: bool,
+    #[prost(string, tag = "2")]
+    pub message: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub column_id: i64,
+    #[prost(message, repeated, tag = "4")]
+    pub aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
+    #[prost(int64, tag = "5")]
     pub row_version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1391,6 +1434,37 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Replaces the optional user-visible aliases for a fixed-option column.
+        /// Stored values remain stable machine values and scripts never depend on labels.
+        pub async fn set_column_option_aliases(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetColumnOptionAliasesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetColumnOptionAliasesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetColumnOptionAliases",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetColumnOptionAliases",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Shows or hides one column in bundled data-entry forms. This is presentation
         /// metadata only: hidden columns remain available to data APIs, scripts and
         /// backend calculations.
@@ -1584,6 +1658,15 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetColumnPresentationRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetColumnPresentationResponse>,
+            tonic::Status,
+        >;
+        /// Replaces the optional user-visible aliases for a fixed-option column.
+        /// Stored values remain stable machine values and scripts never depend on labels.
+        async fn set_column_option_aliases(
+            &self,
+            request: tonic::Request<super::SetColumnOptionAliasesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetColumnOptionAliasesResponse>,
             tonic::Status,
         >;
         /// Shows or hides one column in bundled data-entry forms. This is presentation
@@ -2304,6 +2387,55 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetColumnPresentationSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetColumnOptionAliases" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetColumnOptionAliasesSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::SetColumnOptionAliasesRequest>
+                    for SetColumnOptionAliasesSvc<T> {
+                        type Response = super::SetColumnOptionAliasesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetColumnOptionAliasesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_column_option_aliases(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetColumnOptionAliasesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
