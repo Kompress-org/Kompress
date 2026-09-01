@@ -39,6 +39,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[serde(default)]",
         )
         .field_attribute(
+            ".komp_ac.table_validation.UpdateFieldValidationRequest.update_mask",
+            "#[serde(skip)]",
+        )
+        .field_attribute(
             ".komp_ac.table_definition.ColumnDefinition.boolean_ledger",
             "#[serde(default, alias = \"boolean_ledger_operator\")]",
         )

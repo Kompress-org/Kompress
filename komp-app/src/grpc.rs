@@ -257,6 +257,7 @@ impl GrpcClient {
             table_name,
             data_key,
             validation: Some(validation),
+            update_mask: None,
         };
         let request = self.authenticated_request(req)?;
         let resp = self

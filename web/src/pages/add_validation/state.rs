@@ -109,6 +109,7 @@ impl ValidationForm {
             table_name,
             data_key: data_key.clone(),
             validation: Some(self.validation(locale, data_key)?),
+            update_mask: None,
         })
     }
 
