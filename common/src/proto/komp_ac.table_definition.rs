@@ -485,6 +485,62 @@ pub struct GetColumnAliasRenameHistoryResponse {
     #[prost(message, repeated, tag = "2")]
     pub entries: ::prost::alloc::vec::Vec<ColumnAliasRenameHistoryEntry>,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetAliasChangeHistoryRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "2")]
+    pub table_definition_id: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "3")]
+    pub column_id: ::core::option::Option<i64>,
+    #[prost(enumeration = "AliasChangeKind", tag = "4")]
+    pub alias_kind: i32,
+    #[prost(string, optional, tag = "5")]
+    pub option_value: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(uint32, tag = "6")]
+    pub limit: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AliasChangeHistoryEntry {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(string, tag = "2")]
+    pub change_set_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "AliasChangeKind", tag = "3")]
+    pub alias_kind: i32,
+    #[prost(string, tag = "4")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "5")]
+    pub table_definition_id: i64,
+    #[prost(string, tag = "6")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "7")]
+    pub column_id: ::core::option::Option<i64>,
+    #[prost(string, tag = "8")]
+    pub column_name: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "9")]
+    pub option_value: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "10")]
+    pub old_alias: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "11")]
+    pub new_alias: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "12")]
+    pub changed_by_user_id: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "13")]
+    pub changed_by_user_name: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag = "14")]
+    pub changed_at: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetAliasChangeHistoryResponse {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub entries: ::prost::alloc::vec::Vec<AliasChangeHistoryEntry>,
+}
 /// Describes a table with its columns and associated scripts.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -545,8 +601,8 @@ pub struct ColumnBehavior {
     /// This is not an authorization boundary; data APIs still expose the column.
     #[prost(bool, tag = "6")]
     pub hidden_from_forms: bool,
-    /// User-selected labels for stable option values. Empty means clients display
-    /// the canonical value. Writes may submit either value or alias.
+    /// Current public aliases for stable option values. Identity aliases equal the
+    /// canonical value. Once renamed, public writes must use the current alias.
     #[prost(message, repeated, tag = "7")]
     pub option_value_aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
 }
@@ -896,6 +952,36 @@ impl BooleanLedgerOperator {
             "BOOLEAN_LEDGER_OPERATOR_UNSPECIFIED" => Some(Self::Unspecified),
             "BOOLEAN_LEDGER_OPERATOR_ANY" => Some(Self::Any),
             "BOOLEAN_LEDGER_OPERATOR_ALL" => Some(Self::All),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum AliasChangeKind {
+    Unspecified = 0,
+    Column = 1,
+    Option = 2,
+}
+impl AliasChangeKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ALIAS_CHANGE_KIND_UNSPECIFIED",
+            Self::Column => "ALIAS_CHANGE_KIND_COLUMN",
+            Self::Option => "ALIAS_CHANGE_KIND_OPTION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ALIAS_CHANGE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "ALIAS_CHANGE_KIND_COLUMN" => Some(Self::Column),
+            "ALIAS_CHANGE_KIND_OPTION" => Some(Self::Option),
             _ => None,
         }
     }
@@ -1403,6 +1489,36 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Returns the unified append-only history for column and option aliases.
+        pub async fn get_alias_change_history(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetAliasChangeHistoryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetAliasChangeHistoryResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/GetAliasChangeHistory",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "GetAliasChangeHistory",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Atomically replaces the aliases and presentation order of a table's columns.
         /// Physical column names and identities remain unchanged.
         pub async fn set_column_presentation(
@@ -1649,6 +1765,14 @@ pub mod table_definition_server {
             request: tonic::Request<super::GetColumnAliasRenameHistoryRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetColumnAliasRenameHistoryResponse>,
+            tonic::Status,
+        >;
+        /// Returns the unified append-only history for column and option aliases.
+        async fn get_alias_change_history(
+            &self,
+            request: tonic::Request<super::GetAliasChangeHistoryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetAliasChangeHistoryResponse>,
             tonic::Status,
         >;
         /// Atomically replaces the aliases and presentation order of a table's columns.
@@ -2338,6 +2462,55 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetColumnAliasRenameHistorySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/GetAliasChangeHistory" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetAliasChangeHistorySvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::GetAliasChangeHistoryRequest>
+                    for GetAliasChangeHistorySvc<T> {
+                        type Response = super::GetAliasChangeHistoryResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetAliasChangeHistoryRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::get_alias_change_history(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetAliasChangeHistorySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
