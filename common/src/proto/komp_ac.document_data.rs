@@ -174,6 +174,7 @@ pub struct GetTypstTemplateVersionRequest {
     pub document_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TypstTemplateVersion {
     #[prost(int64, tag = "1")]
