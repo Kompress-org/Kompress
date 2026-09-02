@@ -48,6 +48,10 @@ RUN node --version \
     && test "$yarn_version" = 1.22.22 \
     && echo "yarn $yarn_version"
 
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends lld \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY container-build-debian.sh /usr/local/bin/build-komp-ac-debian
 RUN chmod 755 /usr/local/bin/build-komp-ac-debian
 
