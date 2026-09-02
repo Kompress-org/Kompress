@@ -162,11 +162,15 @@ case "$appimage_bundle_dir" in
         exit 1
         ;;
 esac
-echo "+ yarn tauri build --bundles appimage"
+gui_features=()
+if [[ "$server_db_mode" == embedded ]]; then
+    gui_features=(--features full-embed)
+fi
+echo "+ yarn tauri build --bundles appimage ${gui_features[*]}"
 set +e
 APPIMAGE_EXTRACT_AND_RUN=1 \
 CARGO_TARGET_DIR=/cargo-target \
-yarn tauri build --bundles appimage
+yarn tauri build --bundles appimage "${gui_features[@]}"
 tauri_status=$?
 set -e
 

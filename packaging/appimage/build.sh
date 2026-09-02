@@ -31,7 +31,7 @@ trap cleanup EXIT INT TERM HUP
 set +e
 (
     cd -- "$repo_root/client-gui2"
-    yarn tauri build --bundles appimage
+    yarn tauri build --bundles appimage --features full-embed
 )
 tauri_status=$?
 set -e
