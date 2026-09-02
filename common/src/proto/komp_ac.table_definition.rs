@@ -546,6 +546,9 @@ pub struct TableDetail {
     /// no longer available, while AddTableColumns remains available.
     #[prost(bool, tag = "12")]
     pub has_data: bool,
+    /// User-managed single-column indexes. Backend-managed indexes are omitted.
+    #[prost(string, repeated, tag = "13")]
+    pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Server-owned behavior for one logical column returned in table details.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -650,6 +653,32 @@ pub struct SetRowDisplayColumnsResponse {
     pub success: bool,
     #[prost(string, repeated, tag = "2")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// New row version after the update, or the current version for a no-op.
+    #[prost(int64, tag = "3")]
+    pub row_version: i64,
+}
+/// Atomically replaces the table's user-managed single-column indexes. Indexes
+/// owned by the backend, including link and navigation indexes, are unchanged.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetTableIndexesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "3")]
+    pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Row version returned by GetProfileDetails when the indexes were read.
+    #[prost(int64, tag = "4")]
+    pub expected_row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetTableIndexesResponse {
+    #[prost(bool, tag = "1")]
+    pub success: bool,
+    #[prost(string, repeated, tag = "2")]
+    pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// New row version after the update, or the current version for a no-op.
     #[prost(int64, tag = "3")]
     pub row_version: i64,
@@ -1551,6 +1580,37 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Replaces the user-managed indexes of an existing dynamic table. Physical
+        /// indexes are created or dropped even when rows have already been stored.
+        pub async fn set_table_indexes(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetTableIndexesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableIndexesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetTableIndexes",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetTableIndexes",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Replaces the optional user-visible aliases for a fixed-option column.
         /// Stored values remain stable machine values and scripts never depend on labels.
         pub async fn set_column_option_aliases(
@@ -1784,6 +1844,15 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetRowDisplayColumnsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetRowDisplayColumnsResponse>,
+            tonic::Status,
+        >;
+        /// Replaces the user-managed indexes of an existing dynamic table. Physical
+        /// indexes are created or dropped even when rows have already been stored.
+        async fn set_table_indexes(
+            &self,
+            request: tonic::Request<super::SetTableIndexesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableIndexesResponse>,
             tonic::Status,
         >;
         /// Replaces the optional user-visible aliases for a fixed-option column.
@@ -2557,6 +2626,52 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetRowDisplayColumnsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetTableIndexes" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetTableIndexesSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::SetTableIndexesRequest>
+                    for SetTableIndexesSvc<T> {
+                        type Response = super::SetTableIndexesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetTableIndexesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_table_indexes(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetTableIndexesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
