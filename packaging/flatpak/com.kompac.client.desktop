@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Komp AC
+Comment=Accounting application
+Exec=komp-ac
+Icon=com.kompac.client
+Terminal=false
+Categories=Office;Finance;
