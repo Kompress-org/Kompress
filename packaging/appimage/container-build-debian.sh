@@ -129,6 +129,8 @@ yarn install --frozen-lockfile --non-interactive
 cd "$source_root"
 echo "+ cargo build --release --package server --features $server_feature"
 OPENSSL_STATIC=1 \
+OPENSSL_LIB_DIR=/usr/lib/x86_64-linux-gnu \
+OPENSSL_INCLUDE_DIR=/usr/include \
 POSTGRESQL_VERSION='=17.10.0' \
 SQLX_OFFLINE=true \
 CARGO_TARGET_DIR=/cargo-target \

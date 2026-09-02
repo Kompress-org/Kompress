@@ -1,6 +1,6 @@
 FROM docker.io/library/node:22-bookworm
 
-ARG RUST_TOOLCHAIN=1.85.0
+ARG RUST_TOOLCHAIN=1.94.0
 
 ENV DEBIAN_FRONTEND=noninteractive \
     RUSTUP_HOME=/opt/rust/rustup \
@@ -24,6 +24,7 @@ RUN apt-get update \
         libclang-dev \
         libfuse2 \
         libgtk-3-dev \
+        libprotobuf-dev \
         librsvg2-dev \
         libssl-dev \
         libwebkit2gtk-4.1-dev \
