@@ -111,8 +111,6 @@ pub struct BackupInfoResponse {
     pub database_name: ::prost::alloc::string::String,
     #[prost(bool, tag = "5")]
     pub database_healthy: bool,
-    #[prost(bool, tag = "6")]
-    pub search_healthy: bool,
     #[prost(bool, tag = "7")]
     pub ecb_healthy: bool,
     #[prost(string, tag = "8")]

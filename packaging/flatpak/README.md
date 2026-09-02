@@ -12,11 +12,18 @@ binary are downloaded by `flatpak-builder` as checksum-pinned sources.
 
 ## Build
 
-Install `flatpak` and `flatpak-builder` through the host package manager, then
-run from the repository root:
+Install `flatpak`, `flatpak-builder`, and `appstreamcli` through the host package
+manager, then run from the repository root:
 
 ```sh
 packaging/flatpak/build.sh
+```
+
+On NixOS, all three tools can be provided without changing the system
+configuration:
+
+```sh
+nix shell nixpkgs#flatpak nixpkgs#flatpak-builder nixpkgs#appstream
 ```
 
 The script configures the per-user Flathub remote when necessary, installs the
