@@ -11,6 +11,7 @@ use common::proto::komp_ac::search2::search2_client::Search2Client;
 use common::proto::komp_ac::accounting::{
     Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest,
     CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest, EnsureAccountRequest,
+    GenerateAccountingTransferRequest, GenerateAccountingTransferResponse,
     GetAccountingStatusRequest, GetJournalRequest, GetProfileApprovalRequest,
     GetTrialBalanceRequest, GetTrialBalanceResponse, Journal,
     ListAccountingPeriodsRequest, ListAccountingPeriodsResponse,
@@ -306,6 +307,15 @@ impl GrpcClient {
         let request = self.authenticated_request(GetTrialBalanceRequest { period_id })?;
         Ok(self.accounting_client.get_trial_balance(request).await
             .context("gRPC GetTrialBalance call failed")?.into_inner())
+    }
+
+    pub async fn generate_accounting_transfer(
+        &mut self,
+        request: GenerateAccountingTransferRequest,
+    ) -> Result<GenerateAccountingTransferResponse> {
+        let request = self.authenticated_request(request)?;
+        Ok(self.accounting_client.generate_accounting_transfer(request).await
+            .context("gRPC GenerateAccountingTransfer call failed")?.into_inner())
     }
 
     pub async fn map_opening_balance_account(
