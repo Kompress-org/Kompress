@@ -34,7 +34,7 @@ const KEEP_FINISHED: Duration = Duration::from_secs(300);
 #[derive(Clone, Debug)]
 pub(crate) enum Outcome {
     /// Every staged row was committed atomically.
-    Succeeded,
+    Succeeded { warnings: Vec<String> },
     /// The backend stopped on one row. No rows from the import were committed.
     RowFailed {
         status: StatusCode,
@@ -255,7 +255,7 @@ mod tests {
         assert!(jobs.is_running("session"));
         assert!(!jobs.is_running("other"));
 
-        jobs.finish(&id, 10, Outcome::Succeeded);
+        jobs.finish(&id, 10, Outcome::Succeeded { warnings: Vec::new() });
         assert!(!jobs.is_running("session"));
     }
 
@@ -267,7 +267,7 @@ mod tests {
             inserted: 0,
             total_rows: 0,
             elapsed: Duration::from_secs(1),
-            outcome: Some(Outcome::Succeeded),
+            outcome: Some(Outcome::Succeeded { warnings: Vec::new() }),
         };
 
         assert_eq!(snapshot.percent(), 100);

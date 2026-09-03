@@ -60,12 +60,17 @@ process_csv() {
         cleaned = clean_account($5)
         key = key_value(cleaned)
 
+        if (key == "") {
+            cleaned = "\"000\""
+            key = "000"
+        }
+
         $5 = cleaned
 
         # Deleted:
         # "000"  -> true
         # "000/" -> cleaned to "000" -> true
-        # ""     -> true
+        # ""     -> changed to "000" -> true
         #
         # Everything else -> false
         if (key == "000" || key == "") {

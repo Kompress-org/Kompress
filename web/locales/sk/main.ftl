@@ -614,6 +614,7 @@ import-success-message = Vložený { $inserted ->
     [one] { $source_rows } pripraveného riadka
    *[other] { $source_rows } pripravených riadkov
 }.
+import-success-warnings = Upozornenia: { $warnings }
 
 # --- Import počas behu ------------------------------------------------------
 import-progress-heading = Importuje sa do { $table }
