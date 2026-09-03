@@ -122,7 +122,7 @@ pub struct CommitTableDataImportRequest {
     #[prost(string, tag = "1")]
     pub import_id: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CommitTableDataImportResponse {
     #[prost(bool, tag = "1")]
     pub success: bool,

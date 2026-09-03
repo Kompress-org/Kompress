@@ -169,23 +169,14 @@ pub(crate) fn render_success(
     inserted: usize,
     prepared_rows: usize,
     table_name: &str,
-    warnings: &[String],
 ) -> String {
-    let mut message = tr!(
+    let message = tr!(
         locale,
         "import-success-message",
         "inserted" => inserted as i64,
         "source_rows" => prepared_rows as i64,
         "table" => table_name.to_string(),
     );
-    if !warnings.is_empty() {
-        message.push(' ');
-        message.push_str(&tr!(
-            locale,
-            "import-success-warnings",
-            "warnings" => warnings.join("; "),
-        ));
-    }
     render(&ImportSuccessDialog {
         locale,
         title: &tr!(locale, "import-success-title"),
@@ -495,7 +486,7 @@ mod tests {
     /// dialog the user has to actively dismiss, not a toast on its own timer.
     #[test]
     fn a_finished_import_answers_with_a_dismissible_dialog_not_a_toast() {
-        let html = render_success(Locale::English, 500, 500, "customers", &[]);
+        let html = render_success(Locale::English, 500, 500, "customers");
 
         assert!(!html.contains("Template error"), "{html}");
         assert!(html.contains(r#"role="dialog""#), "{html}");
@@ -508,18 +499,4 @@ mod tests {
         assert!(html.contains("keydown.esc"), "{html}");
     }
 
-    #[test]
-    fn a_finished_import_displays_non_blocking_warnings() {
-        let html = render_success(
-            Locale::English,
-            1,
-            1,
-            "customers",
-            &["CSV row 2 (customers): Deleted row omitted required column 'name'".to_string()],
-        );
-
-        assert!(html.contains("Warnings:"), "{html}");
-        assert!(html.contains("CSV row 2"), "{html}");
-        assert!(html.contains("Deleted row omitted required column"), "{html}");
-    }
 }

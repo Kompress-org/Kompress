@@ -302,12 +302,11 @@ pub(crate) async fn import_progress(
 
     let response = match &snapshot.outcome {
         None => Html(ui::render_progress(locale, &id, &snapshot)).into_response(),
-        Some(Outcome::Succeeded { warnings }) => Html(ui::render_success(
+        Some(Outcome::Succeeded) => Html(ui::render_success(
             locale,
             snapshot.inserted,
             snapshot.total_rows,
             &snapshot.table_name,
-            warnings,
         ))
         .into_response(),
         Some(Outcome::RowFailed {
@@ -448,19 +447,7 @@ async fn run_import(job: Running) {
         Ok(response) => {
             let response = response.into_inner();
             let inserted = usize::try_from(response.inserted_rows).unwrap_or(staged);
-            let warnings = response
-                .warnings
-                .into_iter()
-                .map(|warning| {
-                    format!(
-                        "CSV row {} ({}): {}",
-                        warning.row_index + 2,
-                        warning.table_name,
-                        warning.message,
-                    )
-                })
-                .collect();
-            jobs.finish(&job.id, inserted, Outcome::Succeeded { warnings });
+            jobs.finish(&job.id, inserted, Outcome::Succeeded);
         }
         Err(error) => {
             abort_import(&job, &import_id).await;

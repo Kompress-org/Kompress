@@ -605,7 +605,6 @@ import-success-message = Inserted { $inserted ->
     [one] { $source_rows } prepared row
    *[other] { $source_rows } prepared rows
 }.
-import-success-warnings = Warnings: { $warnings }
 
 # --- The import while it runs ----------------------------------------------
 import-progress-heading = Importing into { $table }
