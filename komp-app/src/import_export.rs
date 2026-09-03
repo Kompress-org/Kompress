@@ -425,7 +425,7 @@ pub fn row_to_table_data(
         };
         data.insert(target_column.clone(), value);
     }
-    Ok(TableDataImportRow { data })
+    Ok(TableDataImportRow { data, link_display_columns: Vec::new() })
 }
 
 pub fn exportable_columns(schema: &TableStructureResponse) -> Vec<String> {
