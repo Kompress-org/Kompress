@@ -27,10 +27,13 @@ use super::{
         loader::LoadError,
         schema::{column_types, csv_value},
     },
-    destination::{DestinationColumn, destination_columns, resolve},
+    destination::{
+        DestinationColumn, destination_columns, projection_verification_column_ids, resolve,
+    },
     loader::load_page,
     prepare::{
-        Prepared, Source, canonical_csv, normalize_dates, prepare, read_mapping, read_source,
+        Assignment, Prepared, Source, canonical_csv, normalize_dates, prepare, read_mapping,
+        read_source,
     },
     progress::Outcome,
     state::{ImportForm, MappingRow, MappingStep, PreviewStep, SourceOption, Step},
@@ -58,11 +61,16 @@ struct Destination {
 }
 
 impl Destination {
-    /// The destination names, for the parts of the preparation that only need
-    /// to know which columns exist.
-    fn names(&self) -> Vec<String> {
+    /// Writable columns are always prepared so an unmapped form field keeps
+    /// its existing NULL/default behavior. Projection verifications only
+    /// travel when the user mapped a CSV value to them.
+    fn prepared_names(&self, assignments: &[Assignment]) -> Vec<String> {
         self.columns
             .iter()
+            .filter(|column| {
+                !column.verification
+                    || assignments.iter().any(|assignment| assignment.column == column.name)
+            })
             .map(|column| column.name.clone())
             .collect()
     }
@@ -132,6 +140,7 @@ pub(crate) async fn prepare_step(
                 key,
                 name: column.name.clone(),
                 required: column.required,
+                verification: column.verification,
                 chosen: chosen_index
                     .map(|index| (index + 1).to_string())
                     .unwrap_or_default(),
@@ -142,7 +151,10 @@ pub(crate) async fn prepare_step(
         })
         .collect::<Vec<_>>();
     let mapped = rows.iter().filter(|row| !row.chosen.is_empty()).count();
-    let attention = rows.len().saturating_sub(mapped);
+    let attention = rows
+        .iter()
+        .filter(|row| row.chosen.is_empty() && !row.verification)
+        .count();
 
     let step = Step::Mapping(MappingStep {
         table_name: destination.table_name.clone(),
@@ -196,9 +208,9 @@ pub(crate) async fn preview_step(
 
 /// POST /admin/import — the prepared rows, converted and inserted.
 ///
-/// From here on nothing about mapping exists any more: what is sent is the
-/// canonical import, and the server decides types, validations, scripts, links
-/// and permissions exactly as it does for any other insert.
+/// From here on the prepared column names carry the mapping. The server applies
+/// ordinary insert rules and treats any mapped linked projection as an
+/// assertion that must match the value reached through its link.
 pub(crate) async fn import_csv(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -557,7 +569,8 @@ async fn destination(
         .remove(&table_name)
         .ok_or_else(|| unavailable(headers, tr!(locale, "import-err-missing-structure")))?;
 
-    let columns = destination_columns(&structure);
+    let projection_column_ids = projection_verification_column_ids(&descriptor.fields);
+    let columns = destination_columns(&structure, &projection_column_ids);
     if columns.is_empty() {
         return Err(reject(
             headers,
@@ -610,7 +623,8 @@ async fn prepared(
 
     let assignments =
         read_mapping(locale, &chosen, &source).map_err(|message| reject(headers, message))?;
-    let mut prepared = prepare(&assignments, &source, &destination.names());
+    let prepared_names = destination.prepared_names(&assignments);
+    let mut prepared = prepare(&assignments, &source, &prepared_names);
     normalize_dates(locale, &mut prepared, &destination.types, form.date_format)
         .map_err(|message| reject(headers, message))?;
     Ok((destination, source, prepared))

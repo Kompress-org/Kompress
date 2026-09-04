@@ -181,10 +181,11 @@ impl Prepared {
 /// Applies the mapping: the values that were asked for, under the names they
 /// were asked for.
 ///
-/// `writable` is every destination column the table offers. Normal form fields
-/// are always included: an unmapped one becomes NULL, exactly as when the user
-/// leaves that field empty in the client form. An unmapped system column is
-/// omitted so its server-owned default still applies (`deleted = false`).
+/// `writable` contains every writable destination plus any mapped projection
+/// verification. Normal form fields are always included: an unmapped one
+/// becomes NULL, exactly as when the user leaves that field empty in the
+/// client form. An unmapped system column is omitted so its server-owned
+/// default still applies (`deleted = false`).
 pub(crate) fn prepare(
     assignments: &[Assignment],
     source: &Source,

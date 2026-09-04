@@ -188,6 +188,8 @@ pub(crate) struct MappingRow {
     pub key: String,
     pub name: String,
     pub required: bool,
+    /// This destination asserts a linked FROM value instead of writing it.
+    pub verification: bool,
     /// One-based source position, empty when intentionally not mapped.
     pub chosen: String,
     pub example: String,

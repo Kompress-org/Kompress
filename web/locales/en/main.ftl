@@ -648,6 +648,7 @@ import-th-status = Status
 import-source-none = Skip this file column
 import-source-column = Column { $position }
 import-required-short = required
+import-verification-short = verify FROM
 import-status-mapped = Mapped
 import-status-duplicate = Same name appears twice
 import-status-unmapped = Not mapped

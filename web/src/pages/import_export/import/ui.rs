@@ -235,6 +235,7 @@ mod tests {
                     key: "id:42".to_string(),
                     name: "a".to_string(),
                     required: true,
+                    verification: false,
                     example: "value-a".to_string(),
                     chosen: "1".to_string(),
                 },
@@ -242,6 +243,7 @@ mod tests {
                     key: "id:57".to_string(),
                     name: "b".to_string(),
                     required: false,
+                    verification: false,
                     example: String::new(),
                     chosen: String::new(),
                 },
@@ -299,7 +301,11 @@ mod tests {
     /// to them or deliberately left unused.
     #[test]
     fn the_mapping_step_reviews_every_source_column_once() {
-        let html = render_step(&page(mapping()));
+        let mut step = mapping();
+        if let Step::Mapping(mapping) = &mut step {
+            mapping.rows[1].verification = true;
+        }
+        let html = render_step(&page(step));
 
         assert_eq!(html.matches(r#"name="source_position""#).count(), 2);
         assert_eq!(html.matches(r#"name="destination""#).count(), 2);
@@ -319,6 +325,7 @@ mod tests {
             html.contains(">Not mapped — leave empty</option>"),
             "{html}"
         );
+        assert!(html.contains("verify FROM"), "{html}");
     }
 
     /// The two sides are two lists, not one zipped table: a source chip carries

@@ -657,6 +657,7 @@ import-th-status = Stav
 import-source-none = Preskočiť tento stĺpec súboru
 import-source-column = Stĺpec { $position }
 import-required-short = povinný
+import-verification-short = overiť FROM
 import-status-mapped = Namapované
 import-status-duplicate = Rovnaký názov je použitý dvakrát
 import-status-unmapped = Nenamapované
