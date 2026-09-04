@@ -505,7 +505,7 @@ mod tests {
     fn the_column_list_shows_what_a_definition_row_expands_into() {
         let mut page = AddTablePageState {
             nav: crate::ui::Nav::default(),
-            shared_profile: "__global".to_string(),
+            shared_profile: "global".to_string(),
             profiles: Vec::new(),
             rate_sources: vec!["ecb".to_string()],
             draft: posted_form().to_draft(),
@@ -592,7 +592,7 @@ mod tests {
 
         let page = AddTablePageState {
             nav: crate::ui::Nav::default(),
-            shared_profile: "__global".to_string(),
+            shared_profile: "global".to_string(),
             profiles: Vec::new(),
             rate_sources: vec!["ecb".to_string()],
             draft,

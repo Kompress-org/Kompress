@@ -50,7 +50,7 @@ mod tests {
     /// What this deployment's server happens to call the shared profile. The
     /// page is handed the name rather than knowing it, so the tests spell it
     /// once here.
-    const SHARED_PROFILE: &str = "__global";
+    const SHARED_PROFILE: &str = "global";
 
     #[test]
     fn dashboard_links_every_admin_action() {
@@ -131,7 +131,7 @@ mod tests {
         };
 
         let html = render_workspace(&page);
-        assert!(html.contains(r#"name="profile" value="__global""#));
+        assert!(html.contains(r#"name="profile" value="global""#));
         assert!(html.contains("shared by every profile"));
         // Selecting it marks it, and its empty state names the global scope
         // rather than a profile that has no tables.
@@ -209,7 +209,7 @@ mod tests {
 
         let html = render_workspace(&page);
         assert!(
-            html.contains("/admin/tables/delete?profile=__global&table=currencies"),
+            html.contains("/admin/tables/delete?profile=global&table=currencies"),
             "{html}"
         );
         assert!(html.contains("/admin/tables/new?global=true"));

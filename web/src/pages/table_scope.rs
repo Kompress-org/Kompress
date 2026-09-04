@@ -66,7 +66,7 @@ pub(crate) mod tests {
 
     /// What this deployment's server happens to call the shared profile; the
     /// tables carry it, and nothing here composes it.
-    const SHARED_PROFILE: &str = "__global";
+    const SHARED_PROFILE: &str = "global";
 
     pub(crate) fn table(name: &str, global: bool) -> Table {
         Table {

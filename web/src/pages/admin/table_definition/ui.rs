@@ -258,7 +258,7 @@ mod tests {
 
     /// What this deployment's server happens to call the shared profile. The
     /// page is handed the name rather than knowing it.
-    const SHARED_PROFILE: &str = "__global";
+    const SHARED_PROFILE: &str = "global";
 
     fn page() -> TableDefinitionPageState {
         TableDefinitionPageState {
