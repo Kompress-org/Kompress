@@ -1222,6 +1222,28 @@ impl GrpcClient {
         self.search_client.search(request).await
     }
 
+    pub async fn get_filtered_table_row(
+        &mut self,
+        profile_name: String,
+        table_name: String,
+        free_query: String,
+        must: Vec<ColumnConstraint>,
+        offset: u32,
+        order: Option<SearchOrder>,
+    ) -> Result<GetTableDataResponse> {
+        let request = self.authenticated_request(SearchRequest {
+            profile_name,
+            table_name: Some(table_name),
+            free_query,
+            must,
+            limit: Some(1),
+            offset: Some(offset),
+            order,
+            version_scope: 0,
+        })?;
+        self.search_client.get_filtered_row(request).await
+    }
+
     pub async fn count_table_rows(
         &mut self,
         profile_name: String,

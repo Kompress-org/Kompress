@@ -3,9 +3,15 @@ syntax = "proto3";
 package komp_ac.search;
 
 import "common.proto";
+import "tables_data.proto";
 
 service Searcher {
   rpc Search(SearchRequest) returns (SearchResponse);
+  // Loads one current row at the zero-based offset using the requested filter
+  // and ordering. Requires a table and a nonempty filter; limit is ignored.
+  // Returns live authorized row data and one-based filtered navigation bounds.
+  // A missing position returns NOT_FOUND. Search and row reads are not a snapshot.
+  rpc GetFilteredRow(SearchRequest) returns (komp_ac.tables_data.GetTableDataResponse);
   rpc Count(SearchRequest) returns (SearchCountResponse);
 }
 

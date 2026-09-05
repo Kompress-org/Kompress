@@ -351,6 +351,34 @@ pub mod searcher_client {
                 .insert(GrpcMethod::new("komp_ac.search.Searcher", "Search"));
             self.inner.unary(req, path, codec).await
         }
+        /// Loads one current row at the zero-based offset using the requested filter
+        /// and ordering. Requires a table and a nonempty filter; limit is ignored.
+        /// Returns live authorized row data and one-based filtered navigation bounds.
+        /// A missing position returns NOT_FOUND. Search and row reads are not a snapshot.
+        pub async fn get_filtered_row(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SearchRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::GetTableDataResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.search.Searcher/GetFilteredRow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.search.Searcher", "GetFilteredRow"));
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn count(
             &mut self,
             request: impl tonic::IntoRequest<super::SearchRequest>,
@@ -394,6 +422,17 @@ pub mod searcher_server {
             &self,
             request: tonic::Request<super::SearchRequest>,
         ) -> std::result::Result<tonic::Response<super::SearchResponse>, tonic::Status>;
+        /// Loads one current row at the zero-based offset using the requested filter
+        /// and ordering. Requires a table and a nonempty filter; limit is ignored.
+        /// Returns live authorized row data and one-based filtered navigation bounds.
+        /// A missing position returns NOT_FOUND. Search and row reads are not a snapshot.
+        async fn get_filtered_row(
+            &self,
+            request: tonic::Request<super::SearchRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::GetTableDataResponse>,
+            tonic::Status,
+        >;
         async fn count(
             &self,
             request: tonic::Request<super::SearchRequest>,
@@ -506,6 +545,49 @@ pub mod searcher_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SearchSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.search.Searcher/GetFilteredRow" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetFilteredRowSvc<T: Searcher>(pub Arc<T>);
+                    impl<T: Searcher> tonic::server::UnaryService<super::SearchRequest>
+                    for GetFilteredRowSvc<T> {
+                        type Response = super::super::tables_data::GetTableDataResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SearchRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Searcher>::get_filtered_row(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetFilteredRowSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

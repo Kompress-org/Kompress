@@ -1981,6 +1981,13 @@ impl Searcher for SearcherService {
     }
 
 
+    async fn get_filtered_row(
+        &self,
+        _request: Request<SearchRequest>,
+    ) -> Result<Response<common::proto::komp_ac::tables_data::GetTableDataResponse>, Status> {
+        Err(Status::unimplemented("Filtered row loading requires the authorized full-text search service"))
+    }
+
     async fn count(
         &self,
         request: Request<SearchRequest>,

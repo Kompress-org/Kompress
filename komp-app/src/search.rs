@@ -21,6 +21,13 @@ impl SearchGrpc {
         Ok(self.client.search(request).await?.into_inner())
     }
 
+    pub async fn get_filtered_row(
+        &mut self,
+        request: Request<SearchRequest>,
+    ) -> Result<common::proto::komp_ac::tables_data::GetTableDataResponse> {
+        Ok(self.client.get_filtered_row(request).await?.into_inner())
+    }
+
     pub async fn count(&mut self, request: Request<SearchRequest>) -> Result<SearchCountResponse> {
         Ok(self.client.count(request).await?.into_inner())
     }
