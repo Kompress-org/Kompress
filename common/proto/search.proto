@@ -12,6 +12,8 @@ service Searcher {
   // Returns live authorized row data and one-based filtered navigation bounds.
   // A missing position returns NOT_FOUND. Search and row reads are not a snapshot.
   rpc GetFilteredRow(SearchRequest) returns (komp_ac.tables_data.GetTableDataResponse);
+  // Up to 64 independent counts. Results preserve request order; errors are per item.
+  rpc BatchCount(BatchCountRequest) returns (BatchCountResponse);
   rpc Count(SearchRequest) returns (SearchCountResponse);
 }
 
@@ -126,4 +128,19 @@ message SearchResponse {
     bool archived = 9;
   }
   repeated Hit hits = 1;
+}
+
+message BatchCountRequest {
+  repeated SearchRequest requests = 1;
+}
+
+message BatchCountResult {
+  oneof outcome {
+    uint64 count = 1;
+    string error = 2;
+  }
+}
+
+message BatchCountResponse {
+  repeated BatchCountResult results = 1;
 }
