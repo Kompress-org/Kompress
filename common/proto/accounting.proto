@@ -360,6 +360,7 @@ message ConfigureAccountingPeriodRequest {
 
 message CloseAccountingPeriodRequest {
   int64 period_id = 1;
+  string revaluation_preview = 2;
 }
 
 message ReopenAccountingPeriodRequest {
@@ -409,6 +410,7 @@ message AccountingPeriod {
 
 message ListPeriodBalancesRequest {
   int64 period_id = 1;
+  bool preview_revaluation = 2;
 }
 
 message PeriodBalance {
@@ -440,6 +442,9 @@ message PeriodDenominationBalance {
 message ListPeriodBalancesResponse {
   repeated PeriodBalance balances = 1;
   repeated PeriodDenominationBalance denomination_balances = 2;
+  // JSON array of proposed valuations for an open period, or the frozen
+  // evidence for a closed period. Pass the open-period value unchanged to close.
+  string revaluation_preview = 3;
 }
 
 message GetTrialBalanceRequest {

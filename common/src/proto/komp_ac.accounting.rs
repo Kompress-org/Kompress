@@ -368,10 +368,12 @@ pub struct ConfigureAccountingPeriodRequest {
     pub period_end: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CloseAccountingPeriodRequest {
     #[prost(int64, tag = "1")]
     pub period_id: i64,
+    #[prost(string, tag = "2")]
+    pub revaluation_preview: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -450,6 +452,8 @@ pub struct AccountingPeriod {
 pub struct ListPeriodBalancesRequest {
     #[prost(int64, tag = "1")]
     pub period_id: i64,
+    #[prost(bool, tag = "2")]
+    pub preview_revaluation: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -500,6 +504,10 @@ pub struct ListPeriodBalancesResponse {
     pub balances: ::prost::alloc::vec::Vec<PeriodBalance>,
     #[prost(message, repeated, tag = "2")]
     pub denomination_balances: ::prost::alloc::vec::Vec<PeriodDenominationBalance>,
+    /// JSON array of proposed valuations for an open period, or the frozen
+    /// evidence for a closed period. Pass the open-period value unchanged to close.
+    #[prost(string, tag = "3")]
+    pub revaluation_preview: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
