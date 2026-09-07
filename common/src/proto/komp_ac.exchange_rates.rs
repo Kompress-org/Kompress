@@ -97,6 +97,10 @@ pub struct PreviewDirectConversionResponse {
     pub applied_source: i32,
     #[prost(string, tag = "25")]
     pub selection_reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "26")]
+    pub module_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "27")]
+    pub provider_evidence_json: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -173,6 +177,10 @@ pub struct ConversionEvidence {
     pub selection_reason: ::prost::alloc::string::String,
     #[prost(string, optional, tag = "28")]
     pub selected_by_user_id: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag = "29")]
+    pub module_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "30")]
+    pub provider_evidence_json: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

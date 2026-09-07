@@ -127,6 +127,8 @@ message PreviewDirectConversionResponse {
   ExchangeRateDateRule applied_date_rule = 23;
   ExchangeRateSource applied_source = 24;
   string selection_reason = 25;
+  string module_id = 26;
+  string provider_evidence_json = 27;
 }
 
 message ListConversionEvidenceRequest {
@@ -167,6 +169,8 @@ message ConversionEvidence {
   optional string custom_rate_note = 26;
   string selection_reason = 27;
   optional string selected_by_user_id = 28;
+  string module_id = 29;
+  string provider_evidence_json = 30;
 }
 
 message ListConversionEvidenceResponse {

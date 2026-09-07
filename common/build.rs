@@ -9,6 +9,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.accounting", serde)
         .type_attribute(".komp_ac.analytics", serde)
         .type_attribute(".komp_ac.auth", serde)
+        .type_attribute(".komp_ac.common", serde)
         .type_attribute(".komp_ac.document_data", serde)
         .type_attribute(
             ".komp_ac.document_data.TypstTemplateVersion",
