@@ -22,12 +22,7 @@ mod grpc_error;
 #[path = "../../common/src/system_column.rs"]
 #[allow(dead_code)]
 mod system_column;
-mod analytics {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../common/src/proto/komp_ac.analytics.rs"
-    ));
-}
+use common::proto::komp_ac::analytics;
 mod auth {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
