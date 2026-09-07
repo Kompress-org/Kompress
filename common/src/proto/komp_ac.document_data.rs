@@ -120,8 +120,8 @@ pub struct Document {
     pub source_records: ::prost::alloc::vec::Vec<SourceRecord>,
     #[prost(string, tag = "5")]
     pub data_json: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub change_kind: ::prost::alloc::string::String,
+    #[prost(enumeration = "DocumentDataChangeKind", tag = "6")]
+    pub change_kind: i32,
     #[prost(int32, tag = "7")]
     pub version_number: i32,
     #[prost(string, tag = "8")]
@@ -220,6 +220,36 @@ pub struct TypstTemplateFieldBinding {
 pub struct GetTypstTemplateVersionResponse {
     #[prost(message, optional, tag = "1")]
     pub template_version: ::core::option::Option<TypstTemplateVersion>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DocumentDataChangeKind {
+    Unspecified = 0,
+    Generated = 1,
+    UserAdjustment = 2,
+}
+impl DocumentDataChangeKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DOCUMENT_DATA_CHANGE_KIND_UNSPECIFIED",
+            Self::Generated => "DOCUMENT_DATA_CHANGE_KIND_GENERATED",
+            Self::UserAdjustment => "DOCUMENT_DATA_CHANGE_KIND_USER_ADJUSTMENT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DOCUMENT_DATA_CHANGE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "DOCUMENT_DATA_CHANGE_KIND_GENERATED" => Some(Self::Generated),
+            "DOCUMENT_DATA_CHANGE_KIND_USER_ADJUSTMENT" => Some(Self::UserAdjustment),
+            _ => None,
+        }
+    }
 }
 /// Generated client implementations.
 pub mod document_data_service_client {

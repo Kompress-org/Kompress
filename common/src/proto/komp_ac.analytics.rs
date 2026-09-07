@@ -36,8 +36,8 @@ pub struct AnalyticsCatalogColumn {
     pub field_type: ::prost::alloc::string::String,
     #[prost(bool, tag = "3")]
     pub is_system: bool,
-    #[prost(string, tag = "4")]
-    pub rounding: ::prost::alloc::string::String,
+    #[prost(enumeration = "super::table_definition::MoneyRounding", tag = "4")]
+    pub rounding: i32,
     /// Canonical ISO-4217 code for MONEY; empty for every other type.
     #[prost(string, tag = "5")]
     pub currency: ::prost::alloc::string::String,

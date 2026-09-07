@@ -59,8 +59,8 @@ pub struct PreviewDirectConversionResponse {
     pub conversion_basis_date: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub determination_method: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub rounding_method: ::prost::alloc::string::String,
+    #[prost(enumeration = "super::table_definition::MoneyRounding", tag = "7")]
+    pub rounding_method: i32,
     #[prost(string, optional, tag = "8")]
     pub rate_date: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "9")]
@@ -141,8 +141,8 @@ pub struct ConversionEvidence {
     pub conversion_basis_date: ::prost::alloc::string::String,
     #[prost(string, tag = "12")]
     pub determination_method: ::prost::alloc::string::String,
-    #[prost(string, tag = "13")]
-    pub rounding_method: ::prost::alloc::string::String,
+    #[prost(enumeration = "super::table_definition::MoneyRounding", tag = "13")]
+    pub rounding_method: i32,
     #[prost(string, optional, tag = "14")]
     pub rate_date: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, tag = "15")]
