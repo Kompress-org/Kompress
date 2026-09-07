@@ -14,3 +14,12 @@ pub struct PositionRequest {
     #[prost(int64, tag = "1")]
     pub position: i64,
 }
+/// Options interpreted only by the named currency-conversion module.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CurrencyConversionOptions {
+    #[prost(string, tag = "1")]
+    pub module_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub options_json: ::prost::alloc::string::String,
+}

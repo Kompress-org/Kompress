@@ -9,3 +9,9 @@ message CountResponse {
 message PositionRequest {
   int64 position = 1;
 }
+
+// Options interpreted only by the named currency-conversion module.
+message CurrencyConversionOptions {
+  string module_id = 1;
+  string options_json = 2;
+}

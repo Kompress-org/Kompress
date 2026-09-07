@@ -72,11 +72,11 @@ pub struct JournalLineInput {
     pub amount: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
-    /// Empty uses the profile provider's previous publication. Set this per line when the
-    /// accountant needs a different rule, a saved custom rate, or a one-off rate.
+    /// Omit to use the selected conversion module's posting policy.
+    /// Explicit options are interpreted only by their named module.
     #[prost(message, optional, tag = "5")]
-    pub exchange_rate_selection: ::core::option::Option<
-        super::exchange_rates::ExchangeRateSelection,
+    pub conversion_options: ::core::option::Option<
+        super::common::CurrencyConversionOptions,
     >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -314,6 +314,8 @@ pub struct JournalLine {
     pub original_currency: ::prost::alloc::string::String,
     #[prost(int64, tag = "18")]
     pub conversion_evidence_id: i64,
+    #[prost(int64, tag = "19")]
+    pub conversion_table_definition_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
