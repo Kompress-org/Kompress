@@ -117,16 +117,11 @@ pub struct ScriptDependency {
     /// Logical table name referenced by the script.
     #[prost(string, tag = "1")]
     pub target_table: ::prost::alloc::string::String,
-    /// Normalized dependency kind, such as column_access or related_aggregate.
-    #[prost(string, tag = "2")]
-    pub dependency_type: ::prost::alloc::string::String,
+    #[prost(enumeration = "ScriptDependencyKind", tag = "2")]
+    pub dependency_type: i32,
     /// Logical column name. Empty for aggregates that operate on rows only.
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
-    /// Aggregate operation name, such as sum, count_rows, or exists; empty for
-    /// column_access dependencies.
-    #[prost(string, tag = "4")]
-    pub operation: ::prost::alloc::string::String,
     /// Relationship table used to match the owner row to the related collection.
     #[prost(string, tag = "5")]
     pub via_table: ::prost::alloc::string::String,
@@ -142,6 +137,21 @@ pub struct ScriptDependency {
     /// runtime looks its inputs up by this text.
     #[prost(string, tag = "7")]
     pub name_in_script: ::prost::alloc::string::String,
+    /// Absent for column access; otherwise matches the dependency kind.
+    #[prost(oneof = "script_dependency::Operation", tags = "4, 8")]
+    pub operation: ::core::option::Option<script_dependency::Operation>,
+}
+/// Nested message and enum types in `ScriptDependency`.
+pub mod script_dependency {
+    /// Absent for column access; otherwise matches the dependency kind.
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Operation {
+        #[prost(enumeration = "super::AggregateOperation", tag = "4")]
+        AggregateOperation(i32),
+        #[prost(enumeration = "super::LedgerEffectOperation", tag = "8")]
+        LedgerOperation(i32),
+    }
 }
 /// Identifies the active form row whose external Steel inputs must be hydrated.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -193,10 +203,8 @@ pub struct HydratedColumnValue {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HydratedAggregateValue {
-    /// Normalized aggregate operation: sum, min, max, count, count_distinct,
-    /// any, all, count_rows, or exists.
-    #[prost(string, tag = "1")]
-    pub operation: ::prost::alloc::string::String,
+    #[prost(enumeration = "AggregateOperation", tag = "1")]
+    pub operation: i32,
     /// Logical table whose related rows were aggregated.
     #[prost(string, tag = "2")]
     pub target_table: ::prost::alloc::string::String,
@@ -226,6 +234,123 @@ pub struct HydrateScriptDependenciesResponse {
     /// Exact related aggregate inputs declared by stored scripts.
     #[prost(message, repeated, tag = "2")]
     pub aggregates: ::prost::alloc::vec::Vec<HydratedAggregateValue>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ScriptDependencyKind {
+    Unspecified = 0,
+    ColumnAccess = 1,
+    RelatedAggregate = 2,
+    LedgerEffect = 3,
+}
+impl ScriptDependencyKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "SCRIPT_DEPENDENCY_KIND_UNSPECIFIED",
+            Self::ColumnAccess => "SCRIPT_DEPENDENCY_KIND_COLUMN_ACCESS",
+            Self::RelatedAggregate => "SCRIPT_DEPENDENCY_KIND_RELATED_AGGREGATE",
+            Self::LedgerEffect => "SCRIPT_DEPENDENCY_KIND_LEDGER_EFFECT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SCRIPT_DEPENDENCY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "SCRIPT_DEPENDENCY_KIND_COLUMN_ACCESS" => Some(Self::ColumnAccess),
+            "SCRIPT_DEPENDENCY_KIND_RELATED_AGGREGATE" => Some(Self::RelatedAggregate),
+            "SCRIPT_DEPENDENCY_KIND_LEDGER_EFFECT" => Some(Self::LedgerEffect),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum AggregateOperation {
+    Unspecified = 0,
+    Sum = 1,
+    Min = 2,
+    Max = 3,
+    Count = 4,
+    CountDistinct = 5,
+    Any = 6,
+    All = 7,
+    CountRows = 8,
+    Exists = 9,
+}
+impl AggregateOperation {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "AGGREGATE_OPERATION_UNSPECIFIED",
+            Self::Sum => "AGGREGATE_OPERATION_SUM",
+            Self::Min => "AGGREGATE_OPERATION_MIN",
+            Self::Max => "AGGREGATE_OPERATION_MAX",
+            Self::Count => "AGGREGATE_OPERATION_COUNT",
+            Self::CountDistinct => "AGGREGATE_OPERATION_COUNT_DISTINCT",
+            Self::Any => "AGGREGATE_OPERATION_ANY",
+            Self::All => "AGGREGATE_OPERATION_ALL",
+            Self::CountRows => "AGGREGATE_OPERATION_COUNT_ROWS",
+            Self::Exists => "AGGREGATE_OPERATION_EXISTS",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "AGGREGATE_OPERATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "AGGREGATE_OPERATION_SUM" => Some(Self::Sum),
+            "AGGREGATE_OPERATION_MIN" => Some(Self::Min),
+            "AGGREGATE_OPERATION_MAX" => Some(Self::Max),
+            "AGGREGATE_OPERATION_COUNT" => Some(Self::Count),
+            "AGGREGATE_OPERATION_COUNT_DISTINCT" => Some(Self::CountDistinct),
+            "AGGREGATE_OPERATION_ANY" => Some(Self::Any),
+            "AGGREGATE_OPERATION_ALL" => Some(Self::All),
+            "AGGREGATE_OPERATION_COUNT_ROWS" => Some(Self::CountRows),
+            "AGGREGATE_OPERATION_EXISTS" => Some(Self::Exists),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LedgerEffectOperation {
+    Unspecified = 0,
+    Add = 1,
+    Subtract = 2,
+    Boolean = 3,
+}
+impl LedgerEffectOperation {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "LEDGER_EFFECT_OPERATION_UNSPECIFIED",
+            Self::Add => "LEDGER_EFFECT_OPERATION_ADD",
+            Self::Subtract => "LEDGER_EFFECT_OPERATION_SUBTRACT",
+            Self::Boolean => "LEDGER_EFFECT_OPERATION_BOOLEAN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "LEDGER_EFFECT_OPERATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "LEDGER_EFFECT_OPERATION_ADD" => Some(Self::Add),
+            "LEDGER_EFFECT_OPERATION_SUBTRACT" => Some(Self::Subtract),
+            "LEDGER_EFFECT_OPERATION_BOOLEAN" => Some(Self::Boolean),
+            _ => None,
+        }
+    }
 }
 /// Generated client implementations.
 pub mod table_script_client {

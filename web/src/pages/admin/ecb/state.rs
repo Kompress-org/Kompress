@@ -77,7 +77,7 @@ fn from_now(locale: Locale, raw: &str) -> Option<String> {
 /// One import attempt, as the audit log recorded it.
 pub(crate) struct ImportBatchView {
     pub batch_id: i64,
-    pub status: String,
+    pub status: crate::ecb::ImportBatchStatus,
     pub requested_from: String,
     pub requested_through: String,
     pub endpoint: String,
@@ -91,15 +91,15 @@ pub(crate) struct ImportBatchView {
 
 impl ImportBatchView {
     pub(crate) fn succeeded(&self) -> bool {
-        self.status == "succeeded"
+        self.status == crate::ecb::ImportBatchStatus::Succeeded
     }
 
     pub(crate) fn running(&self) -> bool {
-        self.status == "running"
+        self.status == crate::ecb::ImportBatchStatus::Running
     }
 
     pub(crate) fn failed(&self) -> bool {
-        self.status == "failed"
+        self.status == crate::ecb::ImportBatchStatus::Failed
     }
 
     pub(crate) fn started(&self) -> String {

@@ -10,8 +10,8 @@ pub struct GetEcbPipelineStatusRequest {
 pub struct EcbImportBatch {
     #[prost(int64, tag = "1")]
     pub batch_id: i64,
-    #[prost(string, tag = "2")]
-    pub status: ::prost::alloc::string::String,
+    #[prost(enumeration = "ImportBatchStatus", tag = "2")]
+    pub status: i32,
     #[prost(string, tag = "3")]
     pub requested_from: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
@@ -36,8 +36,8 @@ pub struct EcbImportBatch {
 pub struct EcbCurrencyCoverage {
     #[prost(string, tag = "1")]
     pub currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub status: ::prost::alloc::string::String,
+    #[prost(enumeration = "CurrencyCoverageStatus", tag = "2")]
+    pub status: i32,
     #[prost(string, optional, tag = "3")]
     pub verified_from_date: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "4")]
@@ -72,6 +72,69 @@ pub struct GetEcbPipelineStatusResponse {
     >,
     #[prost(message, repeated, tag = "11")]
     pub currency_coverage: ::prost::alloc::vec::Vec<EcbCurrencyCoverage>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ImportBatchStatus {
+    Unspecified = 0,
+    Running = 1,
+    Succeeded = 2,
+    Failed = 3,
+}
+impl ImportBatchStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "IMPORT_BATCH_STATUS_UNSPECIFIED",
+            Self::Running => "IMPORT_BATCH_STATUS_RUNNING",
+            Self::Succeeded => "IMPORT_BATCH_STATUS_SUCCEEDED",
+            Self::Failed => "IMPORT_BATCH_STATUS_FAILED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "IMPORT_BATCH_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "IMPORT_BATCH_STATUS_RUNNING" => Some(Self::Running),
+            "IMPORT_BATCH_STATUS_SUCCEEDED" => Some(Self::Succeeded),
+            "IMPORT_BATCH_STATUS_FAILED" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CurrencyCoverageStatus {
+    Unspecified = 0,
+    Pending = 1,
+    Complete = 2,
+}
+impl CurrencyCoverageStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CURRENCY_COVERAGE_STATUS_UNSPECIFIED",
+            Self::Pending => "CURRENCY_COVERAGE_STATUS_PENDING",
+            Self::Complete => "CURRENCY_COVERAGE_STATUS_COMPLETE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CURRENCY_COVERAGE_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "CURRENCY_COVERAGE_STATUS_PENDING" => Some(Self::Pending),
+            "CURRENCY_COVERAGE_STATUS_COMPLETE" => Some(Self::Complete),
+            _ => None,
+        }
+    }
 }
 /// Generated client implementations.
 pub mod ecb_service_client {

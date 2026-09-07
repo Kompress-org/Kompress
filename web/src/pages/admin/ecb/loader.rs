@@ -71,9 +71,14 @@ pub(crate) async fn load_ecb_page(
         batches: status
             .batches
             .into_iter()
-            .map(|batch| ImportBatchView {
+            .map(|batch| Ok(ImportBatchView {
                 batch_id: batch.batch_id,
-                status: batch.status,
+                status: match crate::ecb::ImportBatchStatus::try_from(batch.status) {
+                    Ok(status @ (crate::ecb::ImportBatchStatus::Running
+                        | crate::ecb::ImportBatchStatus::Succeeded
+                        | crate::ecb::ImportBatchStatus::Failed)) => status,
+                    _ => return Err(LoadError::Backend(format!("Invalid import batch status: {}", batch.status))),
+                },
                 requested_from: batch.requested_from,
                 requested_through: batch.requested_through,
                 endpoint: batch.endpoint,
@@ -83,7 +88,7 @@ pub(crate) async fn load_ecb_page(
                 observation_count: batch.observation_count,
                 inserted_observation_count: batch.inserted_observation_count,
                 error_message: batch.error_message,
-            })
-            .collect(),
+            }))
+            .collect::<Result<Vec<_>, LoadError>>()?,
     })
 }

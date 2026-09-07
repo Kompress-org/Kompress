@@ -11,9 +11,22 @@ service EcbService {
 
 message GetEcbPipelineStatusRequest { int32 batch_limit = 1; }
 
+enum ImportBatchStatus {
+  IMPORT_BATCH_STATUS_UNSPECIFIED = 0;
+  IMPORT_BATCH_STATUS_RUNNING = 1;
+  IMPORT_BATCH_STATUS_SUCCEEDED = 2;
+  IMPORT_BATCH_STATUS_FAILED = 3;
+}
+
+enum CurrencyCoverageStatus {
+  CURRENCY_COVERAGE_STATUS_UNSPECIFIED = 0;
+  CURRENCY_COVERAGE_STATUS_PENDING = 1;
+  CURRENCY_COVERAGE_STATUS_COMPLETE = 2;
+}
+
 message EcbImportBatch {
   int64 batch_id = 1;
-  string status = 2;
+  ImportBatchStatus status = 2;
   string requested_from = 3;
   string requested_through = 4;
   string endpoint = 5;
@@ -27,7 +40,7 @@ message EcbImportBatch {
 
 message EcbCurrencyCoverage {
   string currency = 1;
-  string status = 2;
+  CurrencyCoverageStatus status = 2;
   optional string verified_from_date = 3;
   optional string verified_through_date = 4;
 }
