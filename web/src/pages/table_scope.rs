@@ -13,6 +13,14 @@
 //! profile's own tables are the tree's. Neither is derived from the other.
 
 use crate::definitions::table_definition::profile_tree_response::{Profile, Table};
+use crate::definitions::table_definition::ManagedTableKind;
+
+pub(crate) fn table_kind(value: i32) -> Result<ManagedTableKind, String> {
+    match ManagedTableKind::try_from(value) {
+        Ok(kind @ (ManagedTableKind::Dynamic | ManagedTableKind::System)) => Ok(kind),
+        _ => Err(format!("Invalid managed table kind: {value}")),
+    }
+}
 
 /// The tables of the global scope: the catalog for `profile_name: None`, which
 /// is every shared table in the deployment, whether or not any profile exists
@@ -74,7 +82,7 @@ pub(crate) mod tests {
             name: name.to_string(),
             depends_on: Vec::new(),
             row_display_columns: Vec::new(),
-            table_kind: "dynamic".to_string(),
+            table_kind: ManagedTableKind::Dynamic.into(),
             global,
             profile_name: if global {
                 SHARED_PROFILE.to_string()

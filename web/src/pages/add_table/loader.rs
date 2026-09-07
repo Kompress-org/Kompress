@@ -112,12 +112,13 @@ pub(crate) async fn load_page(
         // The profile's ledger accounts are not a link target of their own: an
         // ACCOUNTING column is how a row is posted to one.
         .filter(|table| table.name != crate::schema::LEDGER_ACCOUNTS_TABLE)
-        .map(|table| RelationTableOption {
+        .map(|table| Ok(RelationTableOption {
             name: table.name,
             global: table.global,
-            system: table.table_kind == "system",
-        })
-        .collect::<Vec<_>>();
+            system: table_scope::table_kind(table.table_kind).map_err(LoadError::Backend)?
+                == crate::definitions::table_definition::ManagedTableKind::System,
+        }))
+        .collect::<Result<Vec<_>, LoadError>>()?;
 
     // Every table the new one would sit beside holds its name — including the
     // shared ones, which exist in every profile, and including in a profile

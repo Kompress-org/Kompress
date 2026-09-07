@@ -146,9 +146,9 @@ pub(crate) async fn load_page(
     } else {
         table_scope::linkable_tables(&tree.profiles, &catalog_tables, &inputs.selection.profile)
     };
-    let summary = |table: crate::definitions::table_definition::profile_tree_response::Table| TableSummary {
+    let summary = |table: crate::definitions::table_definition::profile_tree_response::Table| -> Result<TableSummary, LoadError> { Ok(TableSummary {
         name: table.name,
-        table_kind: table.table_kind,
+        table_kind: table_scope::table_kind(table.table_kind).map_err(LoadError::Backend)?,
         global: table.global,
         // One entry per link, named by the column carrying it, so a table
         // pointing at one target twice reads as two links.
@@ -157,9 +157,9 @@ pub(crate) async fn load_page(
             .into_iter()
             .map(|dependency| format!("{} ({})", dependency.table_name, dependency.column_name))
             .collect(),
-    };
-    let tables = selected_tables.into_iter().map(summary).collect::<Vec<_>>();
-    let link_targets = link_targets.into_iter().map(summary).collect::<Vec<_>>();
+    }) };
+    let tables = selected_tables.into_iter().map(summary).collect::<Result<Vec<_>, _>>()?;
+    let link_targets = link_targets.into_iter().map(summary).collect::<Result<Vec<_>, _>>()?;
 
     // A table the scope does not hold is dropped rather than acted on. It is
     // said out loud, though: dropping it in silence is what left the panel

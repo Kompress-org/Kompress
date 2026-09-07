@@ -101,7 +101,7 @@ pub(crate) async fn load_admin_page(
         .map(|tables| {
             tables
                 .into_iter()
-                .map(|table| TableView {
+                .map(|table| Ok(TableView {
                     name: table.name,
                     // One entry per link, named by the column carrying it, so a
                     // table pointing at one target twice reads as two links.
@@ -113,10 +113,11 @@ pub(crate) async fn load_admin_page(
                         })
                         .collect(),
                     row_display_columns: table.row_display_columns,
-                    table_kind: table.table_kind,
-                })
-                .collect::<Vec<_>>()
+                    table_kind: table_scope::table_kind(table.table_kind).map_err(LoadError::Backend)?,
+                }))
+                .collect::<Result<Vec<_>, LoadError>>()
         })
+        .transpose()?
         .unwrap_or_default();
 
     let selected_table = (!selection.table.is_empty()).then_some(selection.table);

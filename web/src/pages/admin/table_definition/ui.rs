@@ -247,10 +247,10 @@ mod tests {
         schema::ColumnDraft,
     };
 
-    fn table(name: &str, kind: &str) -> TableSummary {
+    fn table(name: &str, kind: crate::definitions::table_definition::ManagedTableKind) -> TableSummary {
         TableSummary {
             name: name.to_string(),
-            table_kind: kind.to_string(),
+            table_kind: kind,
             global: false,
             depends_on: Vec::new(),
         }
@@ -268,8 +268,8 @@ mod tests {
                 profile: "billing".to_string(),
                 table: "invoice".to_string(),
             },
-            tables: vec![table("invoice", "dynamic"), table("ledger_accounts", "system")],
-            link_targets: vec![table("invoice", "dynamic"), table("ledger_accounts", "system")],
+            tables: vec![table("invoice", crate::definitions::table_definition::ManagedTableKind::Dynamic), table("ledger_accounts", crate::definitions::table_definition::ManagedTableKind::System)],
+            link_targets: vec![table("invoice", crate::definitions::table_definition::ManagedTableKind::Dynamic), table("ledger_accounts", crate::definitions::table_definition::ManagedTableKind::System)],
             detail: Some(TableDetailView {
                 id: 7,
                 row_version: 1,
@@ -364,7 +364,7 @@ mod tests {
         };
         state.tables = vec![TableSummary {
             name: "currencies".to_string(),
-            table_kind: "dynamic".to_string(),
+            table_kind: crate::definitions::table_definition::ManagedTableKind::Dynamic,
             global: true,
             depends_on: Vec::new(),
         }];
@@ -598,12 +598,12 @@ mod tests {
         state.columns.type_input = "link".to_string();
         // The link targets are their own list: a profile's table may point at
         // a shared one, which is not among the profile's own tables.
-        state.link_targets.push(table("customer", "dynamic"));
+        state.link_targets.push(table("customer", crate::definitions::table_definition::ManagedTableKind::Dynamic));
         state.link_targets.push(TableSummary {
             global: true,
-            ..table("currencies", "dynamic")
+            ..table("currencies", crate::definitions::table_definition::ManagedTableKind::Dynamic)
         });
-        state.link_targets.push(table("audit_log", "system"));
+        state.link_targets.push(table("audit_log", crate::definitions::table_definition::ManagedTableKind::System));
 
         let html = render_column_panel(&state);
 

@@ -389,8 +389,8 @@ pub mod profile_tree_response {
             ::prost::alloc::string::String,
         >,
         /// "dynamic" for user-defined tables, "system" for backend-managed tables.
-        #[prost(string, tag = "5")]
-        pub table_kind: ::prost::alloc::string::String,
+        #[prost(enumeration = "super::ManagedTableKind", tag = "5")]
+        pub table_kind: i32,
         /// True when this table is shared by every profile.
         #[prost(bool, tag = "6")]
         pub global: bool,
@@ -625,8 +625,8 @@ pub struct TableDetail {
         ::prost::alloc::string::String,
         ColumnBehavior,
     >,
-    #[prost(string, tag = "8")]
-    pub table_kind: ::prost::alloc::string::String,
+    #[prost(enumeration = "ManagedTableKind", tag = "8")]
+    pub table_kind: i32,
     #[prost(bool, tag = "9")]
     pub global: bool,
     /// Revision of this table definition for optimistic concurrency control.
@@ -1152,6 +1152,36 @@ impl AliasChangeKind {
             "ALIAS_CHANGE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "ALIAS_CHANGE_KIND_COLUMN" => Some(Self::Column),
             "ALIAS_CHANGE_KIND_OPTION" => Some(Self::Option),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ManagedTableKind {
+    Unspecified = 0,
+    Dynamic = 1,
+    System = 2,
+}
+impl ManagedTableKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "MANAGED_TABLE_KIND_UNSPECIFIED",
+            Self::Dynamic => "MANAGED_TABLE_KIND_DYNAMIC",
+            Self::System => "MANAGED_TABLE_KIND_SYSTEM",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "MANAGED_TABLE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "MANAGED_TABLE_KIND_DYNAMIC" => Some(Self::Dynamic),
+            "MANAGED_TABLE_KIND_SYSTEM" => Some(Self::System),
             _ => None,
         }
     }
