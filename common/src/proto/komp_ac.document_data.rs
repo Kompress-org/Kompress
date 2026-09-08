@@ -22,42 +22,48 @@ pub struct SaveDocumentRequest {
     pub data_json: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
     pub expected_template_version_id: i64,
+    #[prost(string, tag = "5")]
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RegisterTypstTemplateRequest {
+pub struct RegisterDocumentTemplateRequest {
     #[prost(string, tag = "1")]
     pub template_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub input_table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
-    pub typst_source: ::prost::alloc::string::String,
+    pub template_source: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
-    pub typst_compiler_version: ::prost::alloc::string::String,
+    pub renderer_version: ::prost::alloc::string::String,
+    #[prost(enumeration = "DocumentFormat", tag = "5")]
+    pub format: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct RegisterTypstTemplateResponse {
+pub struct RegisterDocumentTemplateResponse {
     #[prost(message, optional, tag = "1")]
-    pub template_version: ::core::option::Option<TypstTemplateVersion>,
+    pub template_version: ::core::option::Option<DocumentTemplateVersion>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ListTypstTemplatesRequest {
+pub struct ListDocumentTemplatesRequest {
     #[prost(string, tag = "1")]
     pub search: ::prost::alloc::string::String,
     #[prost(uint32, tag = "2")]
     pub limit: u32,
+    #[prost(enumeration = "DocumentFormat", tag = "3")]
+    pub format: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ListTypstTemplatesResponse {
+pub struct ListDocumentTemplatesResponse {
     #[prost(message, repeated, tag = "1")]
-    pub templates: ::prost::alloc::vec::Vec<TypstTemplateVersion>,
+    pub templates: ::prost::alloc::vec::Vec<DocumentTemplateVersion>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ListEnabledTypstTemplatesRequest {
+pub struct ListEnabledDocumentTemplatesRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
 }
@@ -82,6 +88,10 @@ pub struct UpdateDocumentRequest {
     pub document_id: i64,
     #[prost(string, tag = "2")]
     pub data_json: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int32, tag = "4")]
+    pub expected_version_number: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -106,6 +116,8 @@ pub struct GetDocumentsRequest {
     pub source_profile_name: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "5")]
     pub source_table_name: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag = "6")]
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -132,6 +144,12 @@ pub struct Document {
     pub template_version_id: i64,
     #[prost(string, tag = "11")]
     pub data_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(enumeration = "DocumentState", tag = "13")]
+    pub state: i32,
+    #[prost(int64, optional, tag = "14")]
+    pub archive_id: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -140,10 +158,12 @@ pub struct GetDocumentsResponse {
     pub documents: ::prost::alloc::vec::Vec<Document>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetDocumentRequest {
     #[prost(int64, tag = "1")]
     pub document_id: i64,
+    #[prost(string, tag = "2")]
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -152,12 +172,14 @@ pub struct GetDocumentResponse {
     pub document: ::core::option::Option<Document>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetDocumentVersionRequest {
     #[prost(int64, tag = "1")]
     pub document_id: i64,
     #[prost(int32, tag = "2")]
     pub version_number: i32,
+    #[prost(string, tag = "3")]
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -166,17 +188,19 @@ pub struct GetDocumentVersionResponse {
     pub document: ::core::option::Option<Document>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetTypstTemplateVersionRequest {
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetDocumentTemplateVersionRequest {
     #[prost(int64, tag = "1")]
     pub template_version_id: i64,
     #[prost(int64, tag = "2")]
     pub document_id: i64,
+    #[prost(string, tag = "3")]
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct TypstTemplateVersion {
+pub struct DocumentTemplateVersion {
     #[prost(int64, tag = "1")]
     pub id: i64,
     #[prost(int64, tag = "2")]
@@ -190,7 +214,7 @@ pub struct TypstTemplateVersion {
     #[prost(string, tag = "6")]
     pub source_sha256: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
-    pub typst_compiler_version: ::prost::alloc::string::String,
+    pub renderer_version: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
@@ -198,12 +222,14 @@ pub struct TypstTemplateVersion {
     #[prost(string, repeated, tag = "10")]
     pub field_paths: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(message, repeated, tag = "11")]
-    pub field_bindings: ::prost::alloc::vec::Vec<TypstTemplateFieldBinding>,
+    pub field_bindings: ::prost::alloc::vec::Vec<DocumentTemplateFieldBinding>,
+    #[prost(enumeration = "DocumentFormat", tag = "12")]
+    pub format: i32,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct TypstTemplateFieldBinding {
+pub struct DocumentTemplateFieldBinding {
     #[prost(string, tag = "1")]
     pub field_path: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
@@ -214,12 +240,150 @@ pub struct TypstTemplateFieldBinding {
     pub source_table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub source_column_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub source_profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct GetTypstTemplateVersionResponse {
+pub struct GetDocumentTemplateVersionResponse {
     #[prost(message, optional, tag = "1")]
-    pub template_version: ::core::option::Option<TypstTemplateVersion>,
+    pub template_version: ::core::option::Option<DocumentTemplateVersion>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RenderTextDocumentRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub document_id: i64,
+    #[prost(int32, tag = "3")]
+    pub expected_version_number: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RenderTextDocumentResponse {
+    #[prost(string, tag = "1")]
+    pub text: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub renderer_version: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub data_sha256: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FinalizeDocumentRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub document_id: i64,
+    #[prost(int32, tag = "3")]
+    pub expected_version_number: i32,
+    /// Typst output is compiled by the caller with the pinned template and data.
+    /// Plain-text output is rendered by the server; these fields must be empty.
+    #[prost(bytes = "vec", tag = "4")]
+    pub rendered_output: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag = "5")]
+    pub renderer_version: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FinalizeDocumentResponse {
+    #[prost(int64, tag = "1")]
+    pub archive_id: i64,
+    #[prost(string, tag = "2")]
+    pub output_sha256: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetArchivedDocumentRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub archive_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ArchivedDocument {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(message, optional, tag = "2")]
+    pub document: ::core::option::Option<Document>,
+    #[prost(message, optional, tag = "3")]
+    pub template_version: ::core::option::Option<DocumentTemplateVersion>,
+    #[prost(enumeration = "DocumentFormat", tag = "4")]
+    pub format: i32,
+    #[prost(bytes = "vec", tag = "5")]
+    pub output: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag = "6")]
+    pub output_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub finalized_at: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetArchivedDocumentResponse {
+    #[prost(message, optional, tag = "1")]
+    pub document: ::core::option::Option<ArchivedDocument>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DocumentFormat {
+    Unspecified = 0,
+    Typst = 1,
+    PlainText = 2,
+}
+impl DocumentFormat {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DOCUMENT_FORMAT_UNSPECIFIED",
+            Self::Typst => "DOCUMENT_FORMAT_TYPST",
+            Self::PlainText => "DOCUMENT_FORMAT_PLAIN_TEXT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DOCUMENT_FORMAT_UNSPECIFIED" => Some(Self::Unspecified),
+            "DOCUMENT_FORMAT_TYPST" => Some(Self::Typst),
+            "DOCUMENT_FORMAT_PLAIN_TEXT" => Some(Self::PlainText),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DocumentState {
+    Unspecified = 0,
+    Draft = 1,
+    Finalized = 2,
+}
+impl DocumentState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DOCUMENT_STATE_UNSPECIFIED",
+            Self::Draft => "DOCUMENT_STATE_DRAFT",
+            Self::Finalized => "DOCUMENT_STATE_FINALIZED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DOCUMENT_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "DOCUMENT_STATE_DRAFT" => Some(Self::Draft),
+            "DOCUMENT_STATE_FINALIZED" => Some(Self::Finalized),
+            _ => None,
+        }
+    }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -342,11 +506,11 @@ pub mod document_data_service_client {
             self.inner = self.inner.max_encoding_message_size(limit);
             self
         }
-        pub async fn register_typst_template(
+        pub async fn register_document_template(
             &mut self,
-            request: impl tonic::IntoRequest<super::RegisterTypstTemplateRequest>,
+            request: impl tonic::IntoRequest<super::RegisterDocumentTemplateRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::RegisterTypstTemplateResponse>,
+            tonic::Response<super::RegisterDocumentTemplateResponse>,
             tonic::Status,
         > {
             self.inner
@@ -359,23 +523,23 @@ pub mod document_data_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.document_data.DocumentDataService/RegisterTypstTemplate",
+                "/komp_ac.document_data.DocumentDataService/RegisterDocumentTemplate",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.document_data.DocumentDataService",
-                        "RegisterTypstTemplate",
+                        "RegisterDocumentTemplate",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn list_typst_templates(
+        pub async fn list_document_templates(
             &mut self,
-            request: impl tonic::IntoRequest<super::ListTypstTemplatesRequest>,
+            request: impl tonic::IntoRequest<super::ListDocumentTemplatesRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ListTypstTemplatesResponse>,
+            tonic::Response<super::ListDocumentTemplatesResponse>,
             tonic::Status,
         > {
             self.inner
@@ -388,23 +552,23 @@ pub mod document_data_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.document_data.DocumentDataService/ListTypstTemplates",
+                "/komp_ac.document_data.DocumentDataService/ListDocumentTemplates",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.document_data.DocumentDataService",
-                        "ListTypstTemplates",
+                        "ListDocumentTemplates",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn list_enabled_typst_templates(
+        pub async fn list_enabled_document_templates(
             &mut self,
-            request: impl tonic::IntoRequest<super::ListEnabledTypstTemplatesRequest>,
+            request: impl tonic::IntoRequest<super::ListEnabledDocumentTemplatesRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ListTypstTemplatesResponse>,
+            tonic::Response<super::ListDocumentTemplatesResponse>,
             tonic::Status,
         > {
             self.inner
@@ -417,14 +581,14 @@ pub mod document_data_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.document_data.DocumentDataService/ListEnabledTypstTemplates",
+                "/komp_ac.document_data.DocumentDataService/ListEnabledDocumentTemplates",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.document_data.DocumentDataService",
-                        "ListEnabledTypstTemplates",
+                        "ListEnabledDocumentTemplates",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -483,6 +647,93 @@ pub mod document_data_service_client {
                     GrpcMethod::new(
                         "komp_ac.document_data.DocumentDataService",
                         "UpdateDocument",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn render_text_document(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RenderTextDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RenderTextDocumentResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.document_data.DocumentDataService/RenderTextDocument",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.document_data.DocumentDataService",
+                        "RenderTextDocument",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn finalize_document(
+            &mut self,
+            request: impl tonic::IntoRequest<super::FinalizeDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::FinalizeDocumentResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.document_data.DocumentDataService/FinalizeDocument",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.document_data.DocumentDataService",
+                        "FinalizeDocument",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_archived_document(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetArchivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetArchivedDocumentResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.document_data.DocumentDataService/GetArchivedDocument",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.document_data.DocumentDataService",
+                        "GetArchivedDocument",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -574,11 +825,11 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn get_typst_template_version(
+        pub async fn get_document_template_version(
             &mut self,
-            request: impl tonic::IntoRequest<super::GetTypstTemplateVersionRequest>,
+            request: impl tonic::IntoRequest<super::GetDocumentTemplateVersionRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::GetTypstTemplateVersionResponse>,
+            tonic::Response<super::GetDocumentTemplateVersionResponse>,
             tonic::Status,
         > {
             self.inner
@@ -591,14 +842,14 @@ pub mod document_data_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.document_data.DocumentDataService/GetTypstTemplateVersion",
+                "/komp_ac.document_data.DocumentDataService/GetDocumentTemplateVersion",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.document_data.DocumentDataService",
-                        "GetTypstTemplateVersion",
+                        "GetDocumentTemplateVersion",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -618,25 +869,25 @@ pub mod document_data_service_server {
     /// Generated trait containing gRPC methods that should be implemented for use with DocumentDataServiceServer.
     #[async_trait]
     pub trait DocumentDataService: std::marker::Send + std::marker::Sync + 'static {
-        async fn register_typst_template(
+        async fn register_document_template(
             &self,
-            request: tonic::Request<super::RegisterTypstTemplateRequest>,
+            request: tonic::Request<super::RegisterDocumentTemplateRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::RegisterTypstTemplateResponse>,
+            tonic::Response<super::RegisterDocumentTemplateResponse>,
             tonic::Status,
         >;
-        async fn list_typst_templates(
+        async fn list_document_templates(
             &self,
-            request: tonic::Request<super::ListTypstTemplatesRequest>,
+            request: tonic::Request<super::ListDocumentTemplatesRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ListTypstTemplatesResponse>,
+            tonic::Response<super::ListDocumentTemplatesResponse>,
             tonic::Status,
         >;
-        async fn list_enabled_typst_templates(
+        async fn list_enabled_document_templates(
             &self,
-            request: tonic::Request<super::ListEnabledTypstTemplatesRequest>,
+            request: tonic::Request<super::ListEnabledDocumentTemplatesRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ListTypstTemplatesResponse>,
+            tonic::Response<super::ListDocumentTemplatesResponse>,
             tonic::Status,
         >;
         async fn save_document(
@@ -651,6 +902,27 @@ pub mod document_data_service_server {
             request: tonic::Request<super::UpdateDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::UpdateDocumentResponse>,
+            tonic::Status,
+        >;
+        async fn render_text_document(
+            &self,
+            request: tonic::Request<super::RenderTextDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RenderTextDocumentResponse>,
+            tonic::Status,
+        >;
+        async fn finalize_document(
+            &self,
+            request: tonic::Request<super::FinalizeDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::FinalizeDocumentResponse>,
+            tonic::Status,
+        >;
+        async fn get_archived_document(
+            &self,
+            request: tonic::Request<super::GetArchivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetArchivedDocumentResponse>,
             tonic::Status,
         >;
         async fn get_documents(
@@ -674,11 +946,11 @@ pub mod document_data_service_server {
             tonic::Response<super::GetDocumentVersionResponse>,
             tonic::Status,
         >;
-        async fn get_typst_template_version(
+        async fn get_document_template_version(
             &self,
-            request: tonic::Request<super::GetTypstTemplateVersionRequest>,
+            request: tonic::Request<super::GetDocumentTemplateVersionRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::GetTypstTemplateVersionResponse>,
+            tonic::Response<super::GetDocumentTemplateVersionResponse>,
             tonic::Status,
         >;
     }
@@ -758,115 +1030,16 @@ pub mod document_data_service_server {
         }
         fn call(&mut self, req: http::Request<B>) -> Self::Future {
             match req.uri().path() {
-                "/komp_ac.document_data.DocumentDataService/RegisterTypstTemplate" => {
+                "/komp_ac.document_data.DocumentDataService/RegisterDocumentTemplate" => {
                     #[allow(non_camel_case_types)]
-                    struct RegisterTypstTemplateSvc<T: DocumentDataService>(pub Arc<T>);
-                    impl<
-                        T: DocumentDataService,
-                    > tonic::server::UnaryService<super::RegisterTypstTemplateRequest>
-                    for RegisterTypstTemplateSvc<T> {
-                        type Response = super::RegisterTypstTemplateResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::RegisterTypstTemplateRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as DocumentDataService>::register_typst_template(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = RegisterTypstTemplateSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.document_data.DocumentDataService/ListTypstTemplates" => {
-                    #[allow(non_camel_case_types)]
-                    struct ListTypstTemplatesSvc<T: DocumentDataService>(pub Arc<T>);
-                    impl<
-                        T: DocumentDataService,
-                    > tonic::server::UnaryService<super::ListTypstTemplatesRequest>
-                    for ListTypstTemplatesSvc<T> {
-                        type Response = super::ListTypstTemplatesResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::ListTypstTemplatesRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as DocumentDataService>::list_typst_templates(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = ListTypstTemplatesSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.document_data.DocumentDataService/ListEnabledTypstTemplates" => {
-                    #[allow(non_camel_case_types)]
-                    struct ListEnabledTypstTemplatesSvc<T: DocumentDataService>(
+                    struct RegisterDocumentTemplateSvc<T: DocumentDataService>(
                         pub Arc<T>,
                     );
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<
-                        super::ListEnabledTypstTemplatesRequest,
-                    > for ListEnabledTypstTemplatesSvc<T> {
-                        type Response = super::ListTypstTemplatesResponse;
+                    > tonic::server::UnaryService<super::RegisterDocumentTemplateRequest>
+                    for RegisterDocumentTemplateSvc<T> {
+                        type Response = super::RegisterDocumentTemplateResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -874,12 +1047,12 @@ pub mod document_data_service_server {
                         fn call(
                             &mut self,
                             request: tonic::Request<
-                                super::ListEnabledTypstTemplatesRequest,
+                                super::RegisterDocumentTemplateRequest,
                             >,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::list_enabled_typst_templates(
+                                <T as DocumentDataService>::register_document_template(
                                         &inner,
                                         request,
                                     )
@@ -894,7 +1067,110 @@ pub mod document_data_service_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = ListEnabledTypstTemplatesSvc(inner);
+                        let method = RegisterDocumentTemplateSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.document_data.DocumentDataService/ListDocumentTemplates" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListDocumentTemplatesSvc<T: DocumentDataService>(pub Arc<T>);
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<super::ListDocumentTemplatesRequest>
+                    for ListDocumentTemplatesSvc<T> {
+                        type Response = super::ListDocumentTemplatesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListDocumentTemplatesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::list_document_templates(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListDocumentTemplatesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.document_data.DocumentDataService/ListEnabledDocumentTemplates" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListEnabledDocumentTemplatesSvc<T: DocumentDataService>(
+                        pub Arc<T>,
+                    );
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<
+                        super::ListEnabledDocumentTemplatesRequest,
+                    > for ListEnabledDocumentTemplatesSvc<T> {
+                        type Response = super::ListDocumentTemplatesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::ListEnabledDocumentTemplatesRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::list_enabled_document_templates(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListEnabledDocumentTemplatesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -987,6 +1263,153 @@ pub mod document_data_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = UpdateDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.document_data.DocumentDataService/RenderTextDocument" => {
+                    #[allow(non_camel_case_types)]
+                    struct RenderTextDocumentSvc<T: DocumentDataService>(pub Arc<T>);
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<super::RenderTextDocumentRequest>
+                    for RenderTextDocumentSvc<T> {
+                        type Response = super::RenderTextDocumentResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RenderTextDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::render_text_document(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RenderTextDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.document_data.DocumentDataService/FinalizeDocument" => {
+                    #[allow(non_camel_case_types)]
+                    struct FinalizeDocumentSvc<T: DocumentDataService>(pub Arc<T>);
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<super::FinalizeDocumentRequest>
+                    for FinalizeDocumentSvc<T> {
+                        type Response = super::FinalizeDocumentResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::FinalizeDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::finalize_document(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = FinalizeDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.document_data.DocumentDataService/GetArchivedDocument" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetArchivedDocumentSvc<T: DocumentDataService>(pub Arc<T>);
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<super::GetArchivedDocumentRequest>
+                    for GetArchivedDocumentSvc<T> {
+                        type Response = super::GetArchivedDocumentResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetArchivedDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::get_archived_document(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetArchivedDocumentSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -1143,16 +1566,17 @@ pub mod document_data_service_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.document_data.DocumentDataService/GetTypstTemplateVersion" => {
+                "/komp_ac.document_data.DocumentDataService/GetDocumentTemplateVersion" => {
                     #[allow(non_camel_case_types)]
-                    struct GetTypstTemplateVersionSvc<T: DocumentDataService>(
+                    struct GetDocumentTemplateVersionSvc<T: DocumentDataService>(
                         pub Arc<T>,
                     );
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::GetTypstTemplateVersionRequest>
-                    for GetTypstTemplateVersionSvc<T> {
-                        type Response = super::GetTypstTemplateVersionResponse;
+                    > tonic::server::UnaryService<
+                        super::GetDocumentTemplateVersionRequest,
+                    > for GetDocumentTemplateVersionSvc<T> {
+                        type Response = super::GetDocumentTemplateVersionResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -1160,12 +1584,12 @@ pub mod document_data_service_server {
                         fn call(
                             &mut self,
                             request: tonic::Request<
-                                super::GetTypstTemplateVersionRequest,
+                                super::GetDocumentTemplateVersionRequest,
                             >,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::get_typst_template_version(
+                                <T as DocumentDataService>::get_document_template_version(
                                         &inner,
                                         request,
                                     )
@@ -1180,7 +1604,7 @@ pub mod document_data_service_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = GetTypstTemplateVersionSvc(inner);
+                        let method = GetDocumentTemplateVersionSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

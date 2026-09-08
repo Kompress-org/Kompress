@@ -25,10 +25,10 @@ use common::proto::komp_ac::accounting::{
 use common::proto::komp_ac::common::Empty;
 use common::proto::komp_ac::document_data::{
     GetDocumentRequest, GetDocumentResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
-    GetDocumentsRequest, GetDocumentsResponse, GetTypstTemplateVersionRequest,
-    GetTypstTemplateVersionResponse, ListEnabledTypstTemplatesRequest,
-    ListTypstTemplatesRequest, ListTypstTemplatesResponse, RegisterTypstTemplateRequest,
-    RegisterTypstTemplateResponse, SaveDocumentRequest, SaveDocumentResponse,
+    GetDocumentsRequest, GetDocumentsResponse, GetDocumentTemplateVersionRequest,
+    GetDocumentTemplateVersionResponse, ListEnabledDocumentTemplatesRequest,
+    ListDocumentTemplatesRequest, ListDocumentTemplatesResponse, RegisterDocumentTemplateRequest,
+    RegisterDocumentTemplateResponse, SaveDocumentRequest, SaveDocumentResponse,
     UpdateDocumentRequest, UpdateDocumentResponse,
     document_data_service_client::DocumentDataServiceClient,
 };
@@ -122,7 +122,9 @@ impl GrpcClient {
         let table_definition_client = TableDefinitionClient::new(channel.clone());
         let table_script_client = TableScriptClient::new(channel.clone());
         let tables_data_client = TablesDataClient::new(channel.clone());
-        let document_data_client = DocumentDataServiceClient::new(channel.clone());
+        let document_data_client = DocumentDataServiceClient::new(channel.clone())
+            .max_decoding_message_size(64 * 1024 * 1024)
+            .max_encoding_message_size(64 * 1024 * 1024);
         let search_client = SearchGrpc::new(channel.clone());
         let table_validation_client = TableValidationServiceClient::new(channel.clone());
         let accounting_client = AccountingClient::new(channel.clone());
@@ -1092,45 +1094,46 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn list_enabled_typst_templates(
+    pub async fn list_enabled_document_templates(
         &mut self,
         profile_name: String,
-    ) -> Result<ListTypstTemplatesResponse> {
-        let request = self.authenticated_request(ListEnabledTypstTemplatesRequest {
+    ) -> Result<ListDocumentTemplatesResponse> {
+        let request = self.authenticated_request(ListEnabledDocumentTemplatesRequest {
             profile_name,
         })?;
         let response = self
             .document_data_client
-            .list_enabled_typst_templates(request)
+            .list_enabled_document_templates(request)
             .await
-            .context("gRPC ListEnabledTypstTemplates call failed")?;
+            .context("gRPC ListEnabledDocumentTemplates call failed")?;
         Ok(response.into_inner())
     }
 
-    pub async fn list_typst_templates(
+    pub async fn list_document_templates(
         &mut self,
+        format: common::proto::komp_ac::document_data::DocumentFormat,
         search: String,
         limit: u32,
-    ) -> Result<ListTypstTemplatesResponse> {
-        let request = self.authenticated_request(ListTypstTemplatesRequest { search, limit })?;
+    ) -> Result<ListDocumentTemplatesResponse> {
+        let request = self.authenticated_request(ListDocumentTemplatesRequest { search, limit, format: format.into() })?;
         let response = self
             .document_data_client
-            .list_typst_templates(request)
+            .list_document_templates(request)
             .await
-            .context("gRPC ListTypstTemplates call failed")?;
+            .context("gRPC ListDocumentTemplates call failed")?;
         Ok(response.into_inner())
     }
 
-    pub async fn register_typst_template(
+    pub async fn register_document_template(
         &mut self,
-        request: RegisterTypstTemplateRequest,
-    ) -> Result<RegisterTypstTemplateResponse> {
+        request: RegisterDocumentTemplateRequest,
+    ) -> Result<RegisterDocumentTemplateResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .register_typst_template(request)
+            .register_document_template(request)
             .await
-            .context("gRPC RegisterTypstTemplate call failed")?;
+            .context("gRPC RegisterDocumentTemplate call failed")?;
         Ok(response.into_inner())
     }
 
@@ -1186,16 +1189,46 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn get_typst_template_version(
+    pub async fn get_document_template_version(
         &mut self,
-        request: GetTypstTemplateVersionRequest,
-    ) -> Result<GetTypstTemplateVersionResponse> {
+        request: GetDocumentTemplateVersionRequest,
+    ) -> Result<GetDocumentTemplateVersionResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .get_typst_template_version(request)
+            .get_document_template_version(request)
             .await
-            .context("gRPC GetTypstTemplateVersion call failed")?;
+            .context("gRPC GetDocumentTemplateVersion call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn render_text_document(
+        &mut self,
+        request: common::proto::komp_ac::document_data::RenderTextDocumentRequest,
+    ) -> Result<common::proto::komp_ac::document_data::RenderTextDocumentResponse> {
+        let request = self.authenticated_request(request)?;
+        let response = self.document_data_client.render_text_document(request).await
+            .context("gRPC render_text_document call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn finalize_document(
+        &mut self,
+        request: common::proto::komp_ac::document_data::FinalizeDocumentRequest,
+    ) -> Result<common::proto::komp_ac::document_data::FinalizeDocumentResponse> {
+        let request = self.authenticated_request(request)?;
+        let response = self.document_data_client.finalize_document(request).await
+            .context("gRPC finalize_document call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn get_archived_document(
+        &mut self,
+        request: common::proto::komp_ac::document_data::GetArchivedDocumentRequest,
+    ) -> Result<common::proto::komp_ac::document_data::GetArchivedDocumentResponse> {
+        let request = self.authenticated_request(request)?;
+        let response = self.document_data_client.get_archived_document(request).await
+            .context("gRPC get_archived_document call failed")?;
         Ok(response.into_inner())
     }
 

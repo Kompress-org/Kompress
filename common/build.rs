@@ -12,7 +12,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.common", serde)
         .type_attribute(".komp_ac.document_data", serde)
         .type_attribute(
-            ".komp_ac.document_data.TypstTemplateVersion",
+            ".komp_ac.document_data.DocumentTemplateVersion",
             "#[derive(Eq)]",
         )
         .type_attribute(".komp_ac.ecb", serde)
