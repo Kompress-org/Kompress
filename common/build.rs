@@ -44,6 +44,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.tables_data.ResolvedTableLinkStatus", serde)
         .type_attribute(".komp_ac.tables_data.RowNavigationMode", serde)
         .field_attribute(
+            ".komp_ac.table_definition.TableDetail.catalog_features",
+            "#[serde(default)]",
+        )
+        .field_attribute(
             ".komp_ac.table_validation.FieldValidation.locked",
             "#[serde(default)]",
         )
