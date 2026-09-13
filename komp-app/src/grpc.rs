@@ -1405,6 +1405,19 @@ impl GrpcClient {
             .into_inner())
     }
 
+    pub async fn create_profile(
+        &mut self,
+        req: common::proto::komp_ac::table_definition::CreateProfileRequest,
+    ) -> Result<common::proto::komp_ac::table_definition::CreateProfileResponse> {
+        let request = self.authenticated_request(req)?;
+        Ok(self
+            .table_definition_client
+            .create_profile(request)
+            .await
+            .context("gRPC CreateProfile call failed")?
+            .into_inner())
+    }
+
     pub async fn copy_profile(
         &mut self,
         request: common::proto::komp_ac::table_definition::CopyProfileRequest,
