@@ -378,7 +378,7 @@ impl GrpcClient {
             table_name,
             data_key,
             validation: Some(validation),
-            update_mask: None,
+            update_mask: Some(prost_types::FieldMask { paths: ["limits", "pattern", "allowed_values", "external_validation_enabled", "mask", "required", "locked"].into_iter().map(String::from).collect() }),
         };
         let request = self.authenticated_request(req)?;
         let resp = self

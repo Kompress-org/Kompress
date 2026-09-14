@@ -109,7 +109,7 @@ impl ValidationForm {
             table_name,
             data_key: data_key.clone(),
             validation: Some(self.validation(locale, data_key)?),
-            update_mask: None,
+            update_mask: Some(prost_types::FieldMask { paths: ["limits", "pattern", "allowed_values", "external_validation_enabled", "mask", "required", "locked"].into_iter().map(String::from).collect() }),
         })
     }
 

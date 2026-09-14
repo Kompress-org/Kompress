@@ -28,7 +28,6 @@ pub(crate) fn router() -> Router<AppState> {
             "/admin/exchange-rates/evidence",
             post(workspace_logic::evidence),
         )
-        .route("/admin/ecb", get(workspace_logic::legacy_ecb))
         .route("/admin/ecb/provider", get(logic::page))
         // The status card on its own, for the poll that keeps it live while a
         // batch is running.

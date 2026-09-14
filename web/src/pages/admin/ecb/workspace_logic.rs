@@ -22,10 +22,6 @@ use super::{
     workspace_ui,
 };
 
-pub(crate) async fn legacy_ecb() -> Redirect {
-    Redirect::permanent("/admin/exchange-rates#providers")
-}
-
 pub(crate) async fn page(
     State(state): State<AppState>,
     headers: HeaderMap,

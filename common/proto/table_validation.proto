@@ -192,7 +192,7 @@ message UpdateFieldValidationRequest {
   string dataKey = 3;
   FieldValidation validation = 4;
 
-  // Omitted keeps the legacy full-replacement behavior. Otherwise, only the
+  // Required. Only the
   // selected FieldValidation properties are changed; selecting an absent
   // message property deliberately removes it.
   google.protobuf.FieldMask update_mask = 5;

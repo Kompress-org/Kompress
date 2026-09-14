@@ -159,7 +159,7 @@ pub struct UpdateFieldValidationRequest {
     pub data_key: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "4")]
     pub validation: ::core::option::Option<FieldValidation>,
-    /// Omitted keeps the legacy full-replacement behavior. Otherwise, only the
+    /// Required. Only the
     /// selected FieldValidation properties are changed; selecting an absent
     /// message property deliberately removes it.
     #[prost(message, optional, tag = "5")]

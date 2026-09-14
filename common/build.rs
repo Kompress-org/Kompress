@@ -44,10 +44,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.tables_data.ResolvedTableLinkStatus", serde)
         .type_attribute(".komp_ac.tables_data.RowNavigationMode", serde)
         .field_attribute(
-            ".komp_ac.table_definition.TableDetail.catalog_features",
-            "#[serde(default)]",
-        )
-        .field_attribute(
             ".komp_ac.table_validation.FieldValidation.locked",
             "#[serde(default)]",
         )
@@ -57,7 +53,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .field_attribute(
             ".komp_ac.table_definition.ColumnDefinition.boolean_ledger",
-            "#[serde(default, alias = \"boolean_ledger_operator\")]",
+            "#[serde(default)]",
         )
         .type_attribute(
             ".komp_ac.table_validation.CountMode",

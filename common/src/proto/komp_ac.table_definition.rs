@@ -349,8 +349,7 @@ pub struct PutTableDefinitionRequest {
     /// overwriting a newer structural or presentation change.
     #[prost(int64, tag = "7")]
     pub expected_row_version: i64,
-    /// New physical/catalog name. Empty, or equal to table_name, keeps the
-    /// current name for backwards-compatible callers.
+    /// Required physical/catalog name. Use table_name to keep the current name.
     #[prost(string, tag = "8")]
     pub new_table_name: ::prost::alloc::string::String,
 }
@@ -425,7 +424,7 @@ pub struct ColumnDefinition {
     /// Enables a Boolean ledger on Boolean columns. ANY means
     /// one true contribution wins; ALL means one false contribution wins.
     #[prost(enumeration = "BooleanLedgerOperator", tag = "7")]
-    #[serde(default, alias = "boolean_ledger_operator")]
+    #[serde(default)]
     pub boolean_ledger: i32,
     /// Defines this named column as a stored, read-only value copied through an
     /// existing LINK column. field_type and money metadata are inferred from the
@@ -758,14 +757,10 @@ pub struct TableDetail {
     /// User-managed single-column indexes. Backend-managed indexes are omitted.
     #[prost(string, repeated, tag = "13")]
     pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// True when module-owned storage supports catalog-managed rows and settings.
-    #[prost(bool, tag = "14")]
-    pub catalog_managed: bool,
     /// Supported catalog operations, not user permissions or a guarantee that a
     /// particular request is valid. Column restrictions, locks, existing data and
     /// optimistic concurrency checks still apply. Unknown values must be ignored.
     #[prost(enumeration = "CatalogFeature", repeated, tag = "15")]
-    #[serde(default)]
     pub catalog_features: ::prost::alloc::vec::Vec<i32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
