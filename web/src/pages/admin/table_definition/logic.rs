@@ -331,6 +331,7 @@ pub(crate) async fn add_columns(
         generated_aliases: Vec::new(),
         expected_row_version: form.expected_row_version,
         new_table_name: requested_table_name.clone(),
+        replacement: None,
     };
     let Ok(request) = authenticated_request(&headers, request) else {
         return Redirect::to("/login").into_response();
