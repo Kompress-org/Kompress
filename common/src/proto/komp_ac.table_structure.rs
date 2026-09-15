@@ -131,6 +131,8 @@ pub struct ImportFieldDescriptor {
     pub link: ::core::option::Option<ImportLinkDescriptor>,
     #[prost(enumeration = "ImportValueKind", repeated, tag = "13")]
     pub accepted_value_kinds: ::prost::alloc::vec::Vec<i32>,
+    #[prost(bool, tag = "14")]
+    pub account_reference: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
