@@ -39,6 +39,15 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
+    pub async fn validate_report(&mut self, request: ValidateReportRequest) -> Result<ReportAsset> {
+        let request = self.authenticated_request(request)?;
+        let response = ReportingServiceClient::new(self.channel.clone())
+            .validate(request)
+            .await
+            .context("gRPC ReportingService validate call failed")?;
+        Ok(response.into_inner())
+    }
+
     pub async fn publish_report(&mut self, request: PublishReportRequest) -> Result<ReportAsset> {
         let request = self.authenticated_request(request)?;
         let response = ReportingServiceClient::new(self.channel.clone())

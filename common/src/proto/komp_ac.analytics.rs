@@ -426,6 +426,18 @@ pub struct ReportDashboardDefinition {
     pub dataset_versions: ::prost::alloc::vec::Vec<ReportDatasetVersionRef>,
     #[prost(message, optional, tag = "8")]
     pub period: ::core::option::Option<ReportPeriod>,
+    /// Queries owned by this report; keys are used by panels and filter targets.
+    #[prost(message, repeated, tag = "9")]
+    #[serde(default)]
+    pub queries: ::prost::alloc::vec::Vec<ReportQuery>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportQuery {
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub definition: ::core::option::Option<ReportDatasetDefinition>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -544,6 +556,14 @@ pub struct SaveReportDraftRequest {
     pub expected_revision: u64,
     #[prost(message, optional, tag = "3")]
     pub definition: ::core::option::Option<ReportDefinition>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ValidateReportRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(uint64, tag = "2")]
+    pub expected_revision: u64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1725,6 +1745,29 @@ pub mod reporting_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn validate(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ValidateReportRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/Validate",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "Validate"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn publish(
             &mut self,
             request: impl tonic::IntoRequest<super::PublishReportRequest>,
@@ -1965,6 +2008,10 @@ pub mod reporting_service_server {
         async fn save_draft(
             &self,
             request: tonic::Request<super::SaveReportDraftRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
+        async fn validate(
+            &self,
+            request: tonic::Request<super::ValidateReportRequest>,
         ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
         async fn publish(
             &self,
@@ -2216,6 +2263,51 @@ pub mod reporting_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SaveDraftSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/Validate" => {
+                    #[allow(non_camel_case_types)]
+                    struct ValidateSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::ValidateReportRequest>
+                    for ValidateSvc<T> {
+                        type Response = super::ReportAsset;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ValidateReportRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::validate(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ValidateSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
