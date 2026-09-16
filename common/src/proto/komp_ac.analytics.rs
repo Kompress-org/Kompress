@@ -125,6 +125,966 @@ pub struct AnalyticsResultBatch {
     #[prost(uint64, tag = "6")]
     pub elapsed_ms: u64,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportScalar {
+    #[prost(oneof = "report_scalar::Value", tags = "1, 2, 3, 4, 5, 6, 7")]
+    pub value: ::core::option::Option<report_scalar::Value>,
+}
+/// Nested message and enum types in `ReportScalar`.
+pub mod report_scalar {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Value {
+        #[prost(enumeration = "::prost_types::NullValue", tag = "1")]
+        NullValue(i32),
+        #[prost(string, tag = "2")]
+        Text(::prost::alloc::string::String),
+        #[prost(string, tag = "3")]
+        Integer(::prost::alloc::string::String),
+        #[prost(string, tag = "4")]
+        Decimal(::prost::alloc::string::String),
+        #[prost(string, tag = "5")]
+        Date(::prost::alloc::string::String),
+        #[prost(string, tag = "6")]
+        Timestamp(::prost::alloc::string::String),
+        #[prost(bool, tag = "7")]
+        Boolean(bool),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportParameterChoice {
+    #[prost(string, tag = "1")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub value: ::core::option::Option<ReportScalar>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportParameterLookup {
+    #[prost(string, tag = "1")]
+    pub dataset_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub value_field: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub label_field: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportParameter {
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportDataType", tag = "3")]
+    pub data_type: i32,
+    #[prost(enumeration = "ReportFilterControl", tag = "4")]
+    pub control: i32,
+    #[prost(bool, tag = "5")]
+    pub required: bool,
+    #[prost(bool, tag = "6")]
+    pub multiple: bool,
+    #[prost(message, repeated, tag = "7")]
+    pub default_values: ::prost::alloc::vec::Vec<ReportScalar>,
+    #[prost(enumeration = "ReportDefaultKind", tag = "8")]
+    pub default_kind: i32,
+    #[prost(message, repeated, tag = "9")]
+    pub choices: ::prost::alloc::vec::Vec<ReportParameterChoice>,
+    #[prost(message, optional, tag = "10")]
+    pub lookup: ::core::option::Option<ReportParameterLookup>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportParameterBinding {
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub values: ::prost::alloc::vec::Vec<ReportScalar>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportDatasetColumn {
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportDataType", tag = "3")]
+    pub data_type: i32,
+    #[prost(enumeration = "ReportNumberFormat", tag = "4")]
+    pub number_format: i32,
+    #[prost(string, tag = "5")]
+    pub currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub currency_field: ::prost::alloc::string::String,
+    #[prost(uint32, optional, tag = "7")]
+    pub fraction_digits: ::core::option::Option<u32>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportDatasetDefinition {
+    #[prost(string, tag = "1")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub description: ::prost::alloc::string::String,
+    /// Parameters use named DataFusion placeholders, for example CAST($from AS DATE).
+    #[prost(string, tag = "3")]
+    pub sql: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "4")]
+    pub parameters: ::prost::alloc::vec::Vec<ReportParameter>,
+    #[prost(message, repeated, tag = "5")]
+    pub columns: ::prost::alloc::vec::Vec<ReportDatasetColumn>,
+    #[prost(uint32, tag = "6")]
+    pub max_rows: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportFilterTarget {
+    #[prost(string, tag = "1")]
+    pub dataset_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub parameter_key: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportDashboardFilter {
+    #[prost(message, optional, tag = "1")]
+    pub parameter: ::core::option::Option<ReportParameter>,
+    #[prost(message, repeated, tag = "2")]
+    pub targets: ::prost::alloc::vec::Vec<ReportFilterTarget>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportActionBinding {
+    #[prost(string, tag = "1")]
+    pub filter_key: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub column_key: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportFilterAction {
+    #[prost(message, repeated, tag = "1")]
+    pub bindings: ::prost::alloc::vec::Vec<ReportActionBinding>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportRecordAction {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub id_field: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportDashboardAction {
+    #[prost(string, tag = "1")]
+    pub dashboard_id: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub bindings: ::prost::alloc::vec::Vec<ReportActionBinding>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportPanelAction {
+    #[prost(string, tag = "1")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(oneof = "report_panel_action::Target", tags = "2, 3, 4")]
+    pub target: ::core::option::Option<report_panel_action::Target>,
+}
+/// Nested message and enum types in `ReportPanelAction`.
+pub mod report_panel_action {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Target {
+        #[prost(message, tag = "2")]
+        Filter(super::ReportFilterAction),
+        #[prost(message, tag = "3")]
+        Record(super::ReportRecordAction),
+        #[prost(message, tag = "4")]
+        Dashboard(super::ReportDashboardAction),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportPanel {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub description: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub dataset_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportPanelKind", tag = "5")]
+    pub kind: i32,
+    #[prost(string, tag = "6")]
+    pub x_field: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "7")]
+    pub y_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag = "8")]
+    pub series_field: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub size_field: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "10")]
+    pub table_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(enumeration = "ReportOrientation", tag = "11")]
+    pub orientation: i32,
+    #[prost(bool, tag = "12")]
+    pub stacked: bool,
+    #[prost(bool, tag = "13")]
+    pub show_legend: bool,
+    #[prost(bool, tag = "14")]
+    pub show_labels: bool,
+    #[prost(uint32, tag = "15")]
+    pub width: u32,
+    #[prost(uint32, tag = "16")]
+    pub height: u32,
+    #[prost(string, repeated, tag = "17")]
+    pub colors: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(enumeration = "ReportSortOrder", tag = "18")]
+    pub sort_order: i32,
+    #[prost(string, tag = "19")]
+    pub sort_field: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportNullPolicy", tag = "20")]
+    pub null_policy: i32,
+    #[prost(double, optional, tag = "21")]
+    pub axis_min: ::core::option::Option<f64>,
+    #[prost(double, optional, tag = "22")]
+    pub axis_max: ::core::option::Option<f64>,
+    #[prost(message, repeated, tag = "23")]
+    pub actions: ::prost::alloc::vec::Vec<ReportPanelAction>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportGrant {
+    #[prost(enumeration = "ReportCapability", repeated, tag = "3")]
+    pub capabilities: ::prost::alloc::vec::Vec<i32>,
+    #[prost(oneof = "report_grant::Subject", tags = "1, 2")]
+    pub subject: ::core::option::Option<report_grant::Subject>,
+}
+/// Nested message and enum types in `ReportGrant`.
+pub mod report_grant {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Subject {
+        #[prost(string, tag = "1")]
+        Role(::prost::alloc::string::String),
+        #[prost(string, tag = "2")]
+        UserId(::prost::alloc::string::String),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportDashboardDefinition {
+    #[prost(string, tag = "1")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub description: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub filters: ::prost::alloc::vec::Vec<ReportDashboardFilter>,
+    #[prost(message, repeated, tag = "4")]
+    pub panels: ::prost::alloc::vec::Vec<ReportPanel>,
+    #[prost(message, repeated, tag = "5")]
+    pub grants: ::prost::alloc::vec::Vec<ReportGrant>,
+    #[prost(uint32, tag = "6")]
+    pub refresh_seconds: u32,
+    #[prost(message, repeated, tag = "7")]
+    pub dataset_versions: ::prost::alloc::vec::Vec<ReportDatasetVersionRef>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportDatasetVersionRef {
+    #[prost(string, tag = "1")]
+    pub dataset_id: ::prost::alloc::string::String,
+    /// Zero selects the latest published dataset when the dashboard is published.
+    #[prost(uint64, tag = "2")]
+    pub version: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportDefinition {
+    #[prost(uint32, tag = "1")]
+    pub schema_version: u32,
+    #[prost(oneof = "report_definition::Content", tags = "2, 3")]
+    pub content: ::core::option::Option<report_definition::Content>,
+}
+/// Nested message and enum types in `ReportDefinition`.
+pub mod report_definition {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Content {
+        #[prost(message, tag = "2")]
+        Dataset(super::ReportDatasetDefinition),
+        #[prost(message, tag = "3")]
+        Dashboard(super::ReportDashboardDefinition),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportDatasetSnapshot {
+    #[prost(string, tag = "1")]
+    pub dataset_id: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "2")]
+    pub version: u64,
+    #[prost(message, optional, tag = "3")]
+    pub definition: ::core::option::Option<ReportDatasetDefinition>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportAssetRef {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub asset_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportAssetSummary {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub description: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportAssetKind", tag = "4")]
+    pub kind: i32,
+    #[prost(uint64, tag = "5")]
+    pub draft_revision: u64,
+    #[prost(uint64, tag = "6")]
+    pub published_version: u64,
+    #[prost(bool, tag = "7")]
+    pub archived: bool,
+    #[prost(string, tag = "8")]
+    pub updated_at: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportCapability", repeated, tag = "9")]
+    pub capabilities: ::prost::alloc::vec::Vec<i32>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportAsset {
+    #[prost(message, optional, tag = "1")]
+    pub summary: ::core::option::Option<ReportAssetSummary>,
+    #[prost(message, optional, tag = "2")]
+    pub definition: ::core::option::Option<ReportDefinition>,
+    #[prost(message, repeated, tag = "3")]
+    pub datasets: ::prost::alloc::vec::Vec<ReportDatasetSnapshot>,
+    #[prost(string, tag = "4")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "5")]
+    pub version: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListReportAssetsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub include_archived: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListReportAssetsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub assets: ::prost::alloc::vec::Vec<ReportAssetSummary>,
+    #[prost(bool, tag = "2")]
+    pub can_manage: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetReportAssetRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(enumeration = "ReportReadMode", tag = "2")]
+    pub mode: i32,
+    #[prost(uint64, tag = "3")]
+    pub version: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SaveReportDraftRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(uint64, tag = "2")]
+    pub expected_revision: u64,
+    #[prost(message, optional, tag = "3")]
+    pub definition: ::core::option::Option<ReportDefinition>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PublishReportRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(uint64, tag = "2")]
+    pub expected_revision: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportVersionSummary {
+    #[prost(uint64, tag = "1")]
+    pub version: u64,
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub created_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub created_by: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListReportVersionsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub versions: ::prost::alloc::vec::Vec<ReportVersionSummary>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RestoreReportDraftRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(uint64, tag = "2")]
+    pub expected_revision: u64,
+    #[prost(uint64, tag = "3")]
+    pub version: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetReportArchivedRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(uint64, tag = "2")]
+    pub expected_revision: u64,
+    #[prost(bool, tag = "3")]
+    pub archived: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ExecuteReportDatasetRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    /// Published version for viewer requests; draft revision for previews.
+    #[prost(uint64, tag = "2")]
+    pub version: u64,
+    #[prost(string, tag = "3")]
+    pub dataset_id: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "4")]
+    pub filters: ::prost::alloc::vec::Vec<ReportParameterBinding>,
+    #[prost(enumeration = "ReportExecutionPurpose", tag = "5")]
+    pub purpose: i32,
+    #[prost(string, tag = "6")]
+    pub panel_id: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "7")]
+    pub action_index: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportPanelPreference {
+    #[prost(string, tag = "1")]
+    pub panel_id: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "2")]
+    pub width: u32,
+    #[prost(uint32, tag = "3")]
+    pub height: u32,
+    #[prost(bool, tag = "4")]
+    pub hidden: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReportPersonalView {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "3")]
+    pub report_version: u64,
+    #[prost(message, repeated, tag = "4")]
+    pub filters: ::prost::alloc::vec::Vec<ReportParameterBinding>,
+    #[prost(message, repeated, tag = "5")]
+    pub panels: ::prost::alloc::vec::Vec<ReportPanelPreference>,
+    #[prost(uint64, tag = "6")]
+    pub revision: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetReportPersonalViewsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub views: ::prost::alloc::vec::Vec<ReportPersonalView>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SaveReportPersonalViewRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(message, optional, tag = "2")]
+    pub view: ::core::option::Option<ReportPersonalView>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeleteReportPersonalViewRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(string, tag = "2")]
+    pub view_id: ::prost::alloc::string::String,
+    #[prost(uint64, tag = "3")]
+    pub expected_revision: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportMutationResult {
+    #[prost(bool, tag = "1")]
+    pub success: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportAssetKind {
+    Unspecified = 0,
+    Dataset = 1,
+    Dashboard = 2,
+}
+impl ReportAssetKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_ASSET_KIND_UNSPECIFIED",
+            Self::Dataset => "REPORT_ASSET_KIND_DATASET",
+            Self::Dashboard => "REPORT_ASSET_KIND_DASHBOARD",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_ASSET_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_ASSET_KIND_DATASET" => Some(Self::Dataset),
+            "REPORT_ASSET_KIND_DASHBOARD" => Some(Self::Dashboard),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportReadMode {
+    Unspecified = 0,
+    Published = 1,
+    Draft = 2,
+    Version = 3,
+}
+impl ReportReadMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_READ_MODE_UNSPECIFIED",
+            Self::Published => "REPORT_READ_MODE_PUBLISHED",
+            Self::Draft => "REPORT_READ_MODE_DRAFT",
+            Self::Version => "REPORT_READ_MODE_VERSION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_READ_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_READ_MODE_PUBLISHED" => Some(Self::Published),
+            "REPORT_READ_MODE_DRAFT" => Some(Self::Draft),
+            "REPORT_READ_MODE_VERSION" => Some(Self::Version),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportDataType {
+    Unspecified = 0,
+    Text = 1,
+    Integer = 2,
+    Decimal = 3,
+    Date = 4,
+    Timestamp = 5,
+    Boolean = 6,
+}
+impl ReportDataType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_DATA_TYPE_UNSPECIFIED",
+            Self::Text => "REPORT_DATA_TYPE_TEXT",
+            Self::Integer => "REPORT_DATA_TYPE_INTEGER",
+            Self::Decimal => "REPORT_DATA_TYPE_DECIMAL",
+            Self::Date => "REPORT_DATA_TYPE_DATE",
+            Self::Timestamp => "REPORT_DATA_TYPE_TIMESTAMP",
+            Self::Boolean => "REPORT_DATA_TYPE_BOOLEAN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_DATA_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_DATA_TYPE_TEXT" => Some(Self::Text),
+            "REPORT_DATA_TYPE_INTEGER" => Some(Self::Integer),
+            "REPORT_DATA_TYPE_DECIMAL" => Some(Self::Decimal),
+            "REPORT_DATA_TYPE_DATE" => Some(Self::Date),
+            "REPORT_DATA_TYPE_TIMESTAMP" => Some(Self::Timestamp),
+            "REPORT_DATA_TYPE_BOOLEAN" => Some(Self::Boolean),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportFilterControl {
+    Unspecified = 0,
+    Text = 1,
+    Number = 2,
+    Date = 3,
+    Timestamp = 4,
+    Select = 5,
+    Multiselect = 6,
+    Checkbox = 7,
+}
+impl ReportFilterControl {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_FILTER_CONTROL_UNSPECIFIED",
+            Self::Text => "REPORT_FILTER_CONTROL_TEXT",
+            Self::Number => "REPORT_FILTER_CONTROL_NUMBER",
+            Self::Date => "REPORT_FILTER_CONTROL_DATE",
+            Self::Timestamp => "REPORT_FILTER_CONTROL_TIMESTAMP",
+            Self::Select => "REPORT_FILTER_CONTROL_SELECT",
+            Self::Multiselect => "REPORT_FILTER_CONTROL_MULTISELECT",
+            Self::Checkbox => "REPORT_FILTER_CONTROL_CHECKBOX",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_FILTER_CONTROL_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_FILTER_CONTROL_TEXT" => Some(Self::Text),
+            "REPORT_FILTER_CONTROL_NUMBER" => Some(Self::Number),
+            "REPORT_FILTER_CONTROL_DATE" => Some(Self::Date),
+            "REPORT_FILTER_CONTROL_TIMESTAMP" => Some(Self::Timestamp),
+            "REPORT_FILTER_CONTROL_SELECT" => Some(Self::Select),
+            "REPORT_FILTER_CONTROL_MULTISELECT" => Some(Self::Multiselect),
+            "REPORT_FILTER_CONTROL_CHECKBOX" => Some(Self::Checkbox),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportDefaultKind {
+    Unspecified = 0,
+    Literal = 1,
+    Today = 2,
+    MonthStart = 3,
+    YearStart = 4,
+}
+impl ReportDefaultKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_DEFAULT_KIND_UNSPECIFIED",
+            Self::Literal => "REPORT_DEFAULT_KIND_LITERAL",
+            Self::Today => "REPORT_DEFAULT_KIND_TODAY",
+            Self::MonthStart => "REPORT_DEFAULT_KIND_MONTH_START",
+            Self::YearStart => "REPORT_DEFAULT_KIND_YEAR_START",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_DEFAULT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_DEFAULT_KIND_LITERAL" => Some(Self::Literal),
+            "REPORT_DEFAULT_KIND_TODAY" => Some(Self::Today),
+            "REPORT_DEFAULT_KIND_MONTH_START" => Some(Self::MonthStart),
+            "REPORT_DEFAULT_KIND_YEAR_START" => Some(Self::YearStart),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportNumberFormat {
+    Unspecified = 0,
+    Number = 1,
+    Currency = 2,
+    Percent = 3,
+    Compact = 4,
+}
+impl ReportNumberFormat {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_NUMBER_FORMAT_UNSPECIFIED",
+            Self::Number => "REPORT_NUMBER_FORMAT_NUMBER",
+            Self::Currency => "REPORT_NUMBER_FORMAT_CURRENCY",
+            Self::Percent => "REPORT_NUMBER_FORMAT_PERCENT",
+            Self::Compact => "REPORT_NUMBER_FORMAT_COMPACT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_NUMBER_FORMAT_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_NUMBER_FORMAT_NUMBER" => Some(Self::Number),
+            "REPORT_NUMBER_FORMAT_CURRENCY" => Some(Self::Currency),
+            "REPORT_NUMBER_FORMAT_PERCENT" => Some(Self::Percent),
+            "REPORT_NUMBER_FORMAT_COMPACT" => Some(Self::Compact),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportPanelKind {
+    Unspecified = 0,
+    Bar = 1,
+    Line = 2,
+    Area = 3,
+    Pie = 4,
+    Donut = 5,
+    Scatter = 6,
+    Heatmap = 7,
+    Treemap = 8,
+    Funnel = 9,
+    Gauge = 10,
+    Waterfall = 11,
+    Table = 12,
+    Kpi = 13,
+}
+impl ReportPanelKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_PANEL_KIND_UNSPECIFIED",
+            Self::Bar => "REPORT_PANEL_KIND_BAR",
+            Self::Line => "REPORT_PANEL_KIND_LINE",
+            Self::Area => "REPORT_PANEL_KIND_AREA",
+            Self::Pie => "REPORT_PANEL_KIND_PIE",
+            Self::Donut => "REPORT_PANEL_KIND_DONUT",
+            Self::Scatter => "REPORT_PANEL_KIND_SCATTER",
+            Self::Heatmap => "REPORT_PANEL_KIND_HEATMAP",
+            Self::Treemap => "REPORT_PANEL_KIND_TREEMAP",
+            Self::Funnel => "REPORT_PANEL_KIND_FUNNEL",
+            Self::Gauge => "REPORT_PANEL_KIND_GAUGE",
+            Self::Waterfall => "REPORT_PANEL_KIND_WATERFALL",
+            Self::Table => "REPORT_PANEL_KIND_TABLE",
+            Self::Kpi => "REPORT_PANEL_KIND_KPI",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_PANEL_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_PANEL_KIND_BAR" => Some(Self::Bar),
+            "REPORT_PANEL_KIND_LINE" => Some(Self::Line),
+            "REPORT_PANEL_KIND_AREA" => Some(Self::Area),
+            "REPORT_PANEL_KIND_PIE" => Some(Self::Pie),
+            "REPORT_PANEL_KIND_DONUT" => Some(Self::Donut),
+            "REPORT_PANEL_KIND_SCATTER" => Some(Self::Scatter),
+            "REPORT_PANEL_KIND_HEATMAP" => Some(Self::Heatmap),
+            "REPORT_PANEL_KIND_TREEMAP" => Some(Self::Treemap),
+            "REPORT_PANEL_KIND_FUNNEL" => Some(Self::Funnel),
+            "REPORT_PANEL_KIND_GAUGE" => Some(Self::Gauge),
+            "REPORT_PANEL_KIND_WATERFALL" => Some(Self::Waterfall),
+            "REPORT_PANEL_KIND_TABLE" => Some(Self::Table),
+            "REPORT_PANEL_KIND_KPI" => Some(Self::Kpi),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportOrientation {
+    Unspecified = 0,
+    Vertical = 1,
+    Horizontal = 2,
+}
+impl ReportOrientation {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_ORIENTATION_UNSPECIFIED",
+            Self::Vertical => "REPORT_ORIENTATION_VERTICAL",
+            Self::Horizontal => "REPORT_ORIENTATION_HORIZONTAL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_ORIENTATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_ORIENTATION_VERTICAL" => Some(Self::Vertical),
+            "REPORT_ORIENTATION_HORIZONTAL" => Some(Self::Horizontal),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportSortOrder {
+    Unspecified = 0,
+    Source = 1,
+    Ascending = 2,
+    Descending = 3,
+}
+impl ReportSortOrder {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_SORT_ORDER_UNSPECIFIED",
+            Self::Source => "REPORT_SORT_ORDER_SOURCE",
+            Self::Ascending => "REPORT_SORT_ORDER_ASCENDING",
+            Self::Descending => "REPORT_SORT_ORDER_DESCENDING",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_SORT_ORDER_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_SORT_ORDER_SOURCE" => Some(Self::Source),
+            "REPORT_SORT_ORDER_ASCENDING" => Some(Self::Ascending),
+            "REPORT_SORT_ORDER_DESCENDING" => Some(Self::Descending),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportNullPolicy {
+    Unspecified = 0,
+    Gap = 1,
+    Zero = 2,
+}
+impl ReportNullPolicy {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_NULL_POLICY_UNSPECIFIED",
+            Self::Gap => "REPORT_NULL_POLICY_GAP",
+            Self::Zero => "REPORT_NULL_POLICY_ZERO",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_NULL_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_NULL_POLICY_GAP" => Some(Self::Gap),
+            "REPORT_NULL_POLICY_ZERO" => Some(Self::Zero),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportCapability {
+    Unspecified = 0,
+    View = 1,
+    Filter = 2,
+    Drill = 3,
+    Export = 4,
+    Customize = 5,
+}
+impl ReportCapability {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_CAPABILITY_UNSPECIFIED",
+            Self::View => "REPORT_CAPABILITY_VIEW",
+            Self::Filter => "REPORT_CAPABILITY_FILTER",
+            Self::Drill => "REPORT_CAPABILITY_DRILL",
+            Self::Export => "REPORT_CAPABILITY_EXPORT",
+            Self::Customize => "REPORT_CAPABILITY_CUSTOMIZE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_CAPABILITY_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_CAPABILITY_VIEW" => Some(Self::View),
+            "REPORT_CAPABILITY_FILTER" => Some(Self::Filter),
+            "REPORT_CAPABILITY_DRILL" => Some(Self::Drill),
+            "REPORT_CAPABILITY_EXPORT" => Some(Self::Export),
+            "REPORT_CAPABILITY_CUSTOMIZE" => Some(Self::Customize),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportExecutionPurpose {
+    Unspecified = 0,
+    View = 1,
+    Preview = 2,
+    Export = 3,
+    Drill = 4,
+}
+impl ReportExecutionPurpose {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_EXECUTION_PURPOSE_UNSPECIFIED",
+            Self::View => "REPORT_EXECUTION_PURPOSE_VIEW",
+            Self::Preview => "REPORT_EXECUTION_PURPOSE_PREVIEW",
+            Self::Export => "REPORT_EXECUTION_PURPOSE_EXPORT",
+            Self::Drill => "REPORT_EXECUTION_PURPOSE_DRILL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_EXECUTION_PURPOSE_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_EXECUTION_PURPOSE_VIEW" => Some(Self::View),
+            "REPORT_EXECUTION_PURPOSE_PREVIEW" => Some(Self::Preview),
+            "REPORT_EXECUTION_PURPOSE_EXPORT" => Some(Self::Export),
+            "REPORT_EXECUTION_PURPOSE_DRILL" => Some(Self::Drill),
+            _ => None,
+        }
+    }
+}
 /// Generated client implementations.
 pub mod analytics_service_client {
     #![allow(
@@ -533,6 +1493,1088 @@ pub mod analytics_service_server {
     /// Generated gRPC service name
     pub const SERVICE_NAME: &str = "komp_ac.analytics.AnalyticsService";
     impl<T> tonic::server::NamedService for AnalyticsServiceServer<T> {
+        const NAME: &'static str = SERVICE_NAME;
+    }
+}
+/// Generated client implementations.
+pub mod reporting_service_client {
+    #![allow(
+        unused_variables,
+        dead_code,
+        missing_docs,
+        clippy::wildcard_imports,
+        clippy::let_unit_value,
+    )]
+    use tonic::codegen::*;
+    use tonic::codegen::http::Uri;
+    #[derive(Debug, Clone)]
+    pub struct ReportingServiceClient<T> {
+        inner: tonic::client::Grpc<T>,
+    }
+    impl ReportingServiceClient<tonic::transport::Channel> {
+        /// Attempt to create a new client by connecting to a given endpoint.
+        pub async fn connect<D>(dst: D) -> Result<Self, tonic::transport::Error>
+        where
+            D: TryInto<tonic::transport::Endpoint>,
+            D::Error: Into<StdError>,
+        {
+            let conn = tonic::transport::Endpoint::new(dst)?.connect().await?;
+            Ok(Self::new(conn))
+        }
+    }
+    impl<T> ReportingServiceClient<T>
+    where
+        T: tonic::client::GrpcService<tonic::body::Body>,
+        T::Error: Into<StdError>,
+        T::ResponseBody: Body<Data = Bytes> + std::marker::Send + 'static,
+        <T::ResponseBody as Body>::Error: Into<StdError> + std::marker::Send,
+    {
+        pub fn new(inner: T) -> Self {
+            let inner = tonic::client::Grpc::new(inner);
+            Self { inner }
+        }
+        pub fn with_origin(inner: T, origin: Uri) -> Self {
+            let inner = tonic::client::Grpc::with_origin(inner, origin);
+            Self { inner }
+        }
+        pub fn with_interceptor<F>(
+            inner: T,
+            interceptor: F,
+        ) -> ReportingServiceClient<InterceptedService<T, F>>
+        where
+            F: tonic::service::Interceptor,
+            T::ResponseBody: Default,
+            T: tonic::codegen::Service<
+                http::Request<tonic::body::Body>,
+                Response = http::Response<
+                    <T as tonic::client::GrpcService<tonic::body::Body>>::ResponseBody,
+                >,
+            >,
+            <T as tonic::codegen::Service<
+                http::Request<tonic::body::Body>,
+            >>::Error: Into<StdError> + std::marker::Send + std::marker::Sync,
+        {
+            ReportingServiceClient::new(InterceptedService::new(inner, interceptor))
+        }
+        /// Compress requests with the given encoding.
+        ///
+        /// This requires the server to support it otherwise it might respond with an
+        /// error.
+        #[must_use]
+        pub fn send_compressed(mut self, encoding: CompressionEncoding) -> Self {
+            self.inner = self.inner.send_compressed(encoding);
+            self
+        }
+        /// Enable decompressing responses.
+        #[must_use]
+        pub fn accept_compressed(mut self, encoding: CompressionEncoding) -> Self {
+            self.inner = self.inner.accept_compressed(encoding);
+            self
+        }
+        /// Limits the maximum size of a decoded message.
+        ///
+        /// Default: `4MB`
+        #[must_use]
+        pub fn max_decoding_message_size(mut self, limit: usize) -> Self {
+            self.inner = self.inner.max_decoding_message_size(limit);
+            self
+        }
+        /// Limits the maximum size of an encoded message.
+        ///
+        /// Default: `usize::MAX`
+        #[must_use]
+        pub fn max_encoding_message_size(mut self, limit: usize) -> Self {
+            self.inner = self.inner.max_encoding_message_size(limit);
+            self
+        }
+        pub async fn list_assets(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListReportAssetsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReportAssetsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/ListAssets",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "ListAssets"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_asset(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetReportAssetRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/GetAsset",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "GetAsset"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_draft(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveReportDraftRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/SaveDraft",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "SaveDraft"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn publish(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PublishReportRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/Publish",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "Publish"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_versions(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReportAssetRef>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReportVersionsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/ListVersions",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "ListVersions"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn restore_draft(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RestoreReportDraftRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/RestoreDraft",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "RestoreDraft"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn set_archived(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetReportArchivedRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/SetArchived",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "SetArchived"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn execute_dataset(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ExecuteReportDatasetRequest>,
+        ) -> std::result::Result<
+            tonic::Response<tonic::codec::Streaming<super::AnalyticsResultBatch>>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/ExecuteDataset",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.analytics.ReportingService",
+                        "ExecuteDataset",
+                    ),
+                );
+            self.inner.server_streaming(req, path, codec).await
+        }
+        pub async fn get_personal_views(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReportAssetRef>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetReportPersonalViewsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/GetPersonalViews",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.analytics.ReportingService",
+                        "GetPersonalViews",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_personal_view(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveReportPersonalViewRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReportPersonalView>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/SavePersonalView",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.analytics.ReportingService",
+                        "SavePersonalView",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn delete_personal_view(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DeleteReportPersonalViewRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReportMutationResult>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/DeletePersonalView",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.analytics.ReportingService",
+                        "DeletePersonalView",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+    }
+}
+/// Generated server implementations.
+pub mod reporting_service_server {
+    #![allow(
+        unused_variables,
+        dead_code,
+        missing_docs,
+        clippy::wildcard_imports,
+        clippy::let_unit_value,
+    )]
+    use tonic::codegen::*;
+    /// Generated trait containing gRPC methods that should be implemented for use with ReportingServiceServer.
+    #[async_trait]
+    pub trait ReportingService: std::marker::Send + std::marker::Sync + 'static {
+        async fn list_assets(
+            &self,
+            request: tonic::Request<super::ListReportAssetsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReportAssetsResponse>,
+            tonic::Status,
+        >;
+        async fn get_asset(
+            &self,
+            request: tonic::Request<super::GetReportAssetRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
+        async fn save_draft(
+            &self,
+            request: tonic::Request<super::SaveReportDraftRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
+        async fn publish(
+            &self,
+            request: tonic::Request<super::PublishReportRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
+        async fn list_versions(
+            &self,
+            request: tonic::Request<super::ReportAssetRef>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReportVersionsResponse>,
+            tonic::Status,
+        >;
+        async fn restore_draft(
+            &self,
+            request: tonic::Request<super::RestoreReportDraftRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
+        async fn set_archived(
+            &self,
+            request: tonic::Request<super::SetReportArchivedRequest>,
+        ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
+        /// Server streaming response type for the ExecuteDataset method.
+        type ExecuteDatasetStream: tonic::codegen::tokio_stream::Stream<
+                Item = std::result::Result<super::AnalyticsResultBatch, tonic::Status>,
+            >
+            + std::marker::Send
+            + 'static;
+        async fn execute_dataset(
+            &self,
+            request: tonic::Request<super::ExecuteReportDatasetRequest>,
+        ) -> std::result::Result<
+            tonic::Response<Self::ExecuteDatasetStream>,
+            tonic::Status,
+        >;
+        async fn get_personal_views(
+            &self,
+            request: tonic::Request<super::ReportAssetRef>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetReportPersonalViewsResponse>,
+            tonic::Status,
+        >;
+        async fn save_personal_view(
+            &self,
+            request: tonic::Request<super::SaveReportPersonalViewRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReportPersonalView>,
+            tonic::Status,
+        >;
+        async fn delete_personal_view(
+            &self,
+            request: tonic::Request<super::DeleteReportPersonalViewRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReportMutationResult>,
+            tonic::Status,
+        >;
+    }
+    #[derive(Debug)]
+    pub struct ReportingServiceServer<T> {
+        inner: Arc<T>,
+        accept_compression_encodings: EnabledCompressionEncodings,
+        send_compression_encodings: EnabledCompressionEncodings,
+        max_decoding_message_size: Option<usize>,
+        max_encoding_message_size: Option<usize>,
+    }
+    impl<T> ReportingServiceServer<T> {
+        pub fn new(inner: T) -> Self {
+            Self::from_arc(Arc::new(inner))
+        }
+        pub fn from_arc(inner: Arc<T>) -> Self {
+            Self {
+                inner,
+                accept_compression_encodings: Default::default(),
+                send_compression_encodings: Default::default(),
+                max_decoding_message_size: None,
+                max_encoding_message_size: None,
+            }
+        }
+        pub fn with_interceptor<F>(
+            inner: T,
+            interceptor: F,
+        ) -> InterceptedService<Self, F>
+        where
+            F: tonic::service::Interceptor,
+        {
+            InterceptedService::new(Self::new(inner), interceptor)
+        }
+        /// Enable decompressing requests with the given encoding.
+        #[must_use]
+        pub fn accept_compressed(mut self, encoding: CompressionEncoding) -> Self {
+            self.accept_compression_encodings.enable(encoding);
+            self
+        }
+        /// Compress responses with the given encoding, if the client supports it.
+        #[must_use]
+        pub fn send_compressed(mut self, encoding: CompressionEncoding) -> Self {
+            self.send_compression_encodings.enable(encoding);
+            self
+        }
+        /// Limits the maximum size of a decoded message.
+        ///
+        /// Default: `4MB`
+        #[must_use]
+        pub fn max_decoding_message_size(mut self, limit: usize) -> Self {
+            self.max_decoding_message_size = Some(limit);
+            self
+        }
+        /// Limits the maximum size of an encoded message.
+        ///
+        /// Default: `usize::MAX`
+        #[must_use]
+        pub fn max_encoding_message_size(mut self, limit: usize) -> Self {
+            self.max_encoding_message_size = Some(limit);
+            self
+        }
+    }
+    impl<T, B> tonic::codegen::Service<http::Request<B>> for ReportingServiceServer<T>
+    where
+        T: ReportingService,
+        B: Body + std::marker::Send + 'static,
+        B::Error: Into<StdError> + std::marker::Send + 'static,
+    {
+        type Response = http::Response<tonic::body::Body>;
+        type Error = std::convert::Infallible;
+        type Future = BoxFuture<Self::Response, Self::Error>;
+        fn poll_ready(
+            &mut self,
+            _cx: &mut Context<'_>,
+        ) -> Poll<std::result::Result<(), Self::Error>> {
+            Poll::Ready(Ok(()))
+        }
+        fn call(&mut self, req: http::Request<B>) -> Self::Future {
+            match req.uri().path() {
+                "/komp_ac.analytics.ReportingService/ListAssets" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListAssetsSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::ListReportAssetsRequest>
+                    for ListAssetsSvc<T> {
+                        type Response = super::ListReportAssetsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListReportAssetsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::list_assets(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListAssetsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/GetAsset" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetAssetSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::GetReportAssetRequest>
+                    for GetAssetSvc<T> {
+                        type Response = super::ReportAsset;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetReportAssetRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::get_asset(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetAssetSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/SaveDraft" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveDraftSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::SaveReportDraftRequest>
+                    for SaveDraftSvc<T> {
+                        type Response = super::ReportAsset;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveReportDraftRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::save_draft(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveDraftSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/Publish" => {
+                    #[allow(non_camel_case_types)]
+                    struct PublishSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::PublishReportRequest>
+                    for PublishSvc<T> {
+                        type Response = super::ReportAsset;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PublishReportRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::publish(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PublishSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/ListVersions" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListVersionsSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::ReportAssetRef>
+                    for ListVersionsSvc<T> {
+                        type Response = super::ListReportVersionsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReportAssetRef>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::list_versions(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListVersionsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/RestoreDraft" => {
+                    #[allow(non_camel_case_types)]
+                    struct RestoreDraftSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::RestoreReportDraftRequest>
+                    for RestoreDraftSvc<T> {
+                        type Response = super::ReportAsset;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RestoreReportDraftRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::restore_draft(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RestoreDraftSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/SetArchived" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetArchivedSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::SetReportArchivedRequest>
+                    for SetArchivedSvc<T> {
+                        type Response = super::ReportAsset;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetReportArchivedRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::set_archived(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetArchivedSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/ExecuteDataset" => {
+                    #[allow(non_camel_case_types)]
+                    struct ExecuteDatasetSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::ServerStreamingService<
+                        super::ExecuteReportDatasetRequest,
+                    > for ExecuteDatasetSvc<T> {
+                        type Response = super::AnalyticsResultBatch;
+                        type ResponseStream = T::ExecuteDatasetStream;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::ResponseStream>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ExecuteReportDatasetRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::execute_dataset(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ExecuteDatasetSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.server_streaming(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/GetPersonalViews" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetPersonalViewsSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::ReportAssetRef>
+                    for GetPersonalViewsSvc<T> {
+                        type Response = super::GetReportPersonalViewsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReportAssetRef>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::get_personal_views(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetPersonalViewsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/SavePersonalView" => {
+                    #[allow(non_camel_case_types)]
+                    struct SavePersonalViewSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::SaveReportPersonalViewRequest>
+                    for SavePersonalViewSvc<T> {
+                        type Response = super::ReportPersonalView;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveReportPersonalViewRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::save_personal_view(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SavePersonalViewSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/DeletePersonalView" => {
+                    #[allow(non_camel_case_types)]
+                    struct DeletePersonalViewSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::DeleteReportPersonalViewRequest>
+                    for DeletePersonalViewSvc<T> {
+                        type Response = super::ReportMutationResult;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::DeleteReportPersonalViewRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::delete_personal_view(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DeletePersonalViewSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                _ => {
+                    Box::pin(async move {
+                        let mut response = http::Response::new(
+                            tonic::body::Body::default(),
+                        );
+                        let headers = response.headers_mut();
+                        headers
+                            .insert(
+                                tonic::Status::GRPC_STATUS,
+                                (tonic::Code::Unimplemented as i32).into(),
+                            );
+                        headers
+                            .insert(
+                                http::header::CONTENT_TYPE,
+                                tonic::metadata::GRPC_CONTENT_TYPE,
+                            );
+                        Ok(response)
+                    })
+                }
+            }
+        }
+    }
+    impl<T> Clone for ReportingServiceServer<T> {
+        fn clone(&self) -> Self {
+            let inner = self.inner.clone();
+            Self {
+                inner,
+                accept_compression_encodings: self.accept_compression_encodings,
+                send_compression_encodings: self.send_compression_encodings,
+                max_decoding_message_size: self.max_decoding_message_size,
+                max_encoding_message_size: self.max_encoding_message_size,
+            }
+        }
+    }
+    /// Generated gRPC service name
+    pub const SERVICE_NAME: &str = "komp_ac.analytics.ReportingService";
+    impl<T> tonic::server::NamedService for ReportingServiceServer<T> {
         const NAME: &'static str = SERVICE_NAME;
     }
 }

@@ -1,4 +1,5 @@
 use crate::search::SearchGrpc;
+mod reporting;
 use anyhow::{Context, Result, anyhow};
 use crate::transport::{
     DEFAULT_GRPC_ENDPOINT, authenticated_request as request_with_auth_token, connect_channel,

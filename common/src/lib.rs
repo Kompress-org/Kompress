@@ -8,6 +8,7 @@ pub mod decimal;
 pub mod grpc_error;
 pub mod money;
 pub mod relationship;
+pub mod reporting;
 pub mod script_operations;
 pub mod system_column;
 pub mod typst_contract;
