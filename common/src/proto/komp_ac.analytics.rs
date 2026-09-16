@@ -252,6 +252,40 @@ pub struct ReportDashboardFilter {
     pub parameter: ::core::option::Option<ReportParameter>,
     #[prost(message, repeated, tag = "2")]
     pub targets: ::prost::alloc::vec::Vec<ReportFilterTarget>,
+    #[prost(bool, tag = "3")]
+    #[serde(default)]
+    pub primary: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportDateRange {
+    #[prost(string, tag = "1")]
+    pub start_filter: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub end_filter: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportPeriodBoundary", tag = "3")]
+    pub end_boundary: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportPeriod {
+    #[prost(string, tag = "1")]
+    pub date_basis: ::prost::alloc::string::String,
+    #[prost(oneof = "report_period::Selection", tags = "2, 3, 4")]
+    pub selection: ::core::option::Option<report_period::Selection>,
+}
+/// Nested message and enum types in `ReportPeriod`.
+pub mod report_period {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Selection {
+        #[prost(message, tag = "2")]
+        DateRange(super::ReportDateRange),
+        #[prost(string, tag = "3")]
+        AccountingPeriodFilter(::prost::alloc::string::String),
+        #[prost(string, tag = "4")]
+        AsOfFilter(::prost::alloc::string::String),
+    }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -390,6 +424,8 @@ pub struct ReportDashboardDefinition {
     pub refresh_seconds: u32,
     #[prost(message, repeated, tag = "7")]
     pub dataset_versions: ::prost::alloc::vec::Vec<ReportDatasetVersionRef>,
+    #[prost(message, optional, tag = "8")]
+    pub period: ::core::option::Option<ReportPeriod>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1081,6 +1117,36 @@ impl ReportExecutionPurpose {
             "REPORT_EXECUTION_PURPOSE_PREVIEW" => Some(Self::Preview),
             "REPORT_EXECUTION_PURPOSE_EXPORT" => Some(Self::Export),
             "REPORT_EXECUTION_PURPOSE_DRILL" => Some(Self::Drill),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReportPeriodBoundary {
+    Unspecified = 0,
+    Inclusive = 1,
+    Exclusive = 2,
+}
+impl ReportPeriodBoundary {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REPORT_PERIOD_BOUNDARY_UNSPECIFIED",
+            Self::Inclusive => "REPORT_PERIOD_BOUNDARY_INCLUSIVE",
+            Self::Exclusive => "REPORT_PERIOD_BOUNDARY_EXCLUSIVE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REPORT_PERIOD_BOUNDARY_UNSPECIFIED" => Some(Self::Unspecified),
+            "REPORT_PERIOD_BOUNDARY_INCLUSIVE" => Some(Self::Inclusive),
+            "REPORT_PERIOD_BOUNDARY_EXCLUSIVE" => Some(Self::Exclusive),
             _ => None,
         }
     }

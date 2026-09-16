@@ -1,3 +1,6 @@
+[net]
+offline = true
+
 # Faster linking for local dev rebuilds.
 # Uses lld instead of the default bfd linker; requires `lld` from the flake
 # devShell. Run `direnv reload` after changing flake.nix.

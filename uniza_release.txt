@@ -1,0 +1,13 @@
+tui-pages - MIT  
+MIT je licencia pomenovana po univerzite - kompatibilna s univerzitou
+- kniznica pre pracu s terminalom a kniznicou ratatui(vyucovana tema)
+- nadvazuje na hodiny a priamo vyucbu predmetu JR
+- je v ramci existujuceho ekosystemu, ktory doplna
+
+Riadiaci a zaznamenavaju software - AGPL server GPL client
+GPL je copyleft licencia, cize kod si nemoze firma prevziat do svojho proprietarneho systemu
+- software je v podstate vysoko komplexny modularny system.
+- optimalizovany na vykon, nizku latenci a vysoky objem dat
+- nastavitelny, naprogramovatelny na lubovolne pouzitie
+- Sluzi hlavne na vstup/vystup dat a ich analyzu
+- Analyza umoznuje potencialnu optimalizaciu systemu, podvojnost, tvorbu vystupnych dokumentov, grafov apod.

@@ -263,6 +263,33 @@ fn validate_dashboard(dashboard: &ReportDashboardDefinition) -> Result<(), Strin
             }
         }
     }
+    if let Some(period) = &dashboard.period {
+        nonempty(&period.date_basis, "Period date basis", 160)?;
+        let parameter = |key: &str, kind: ReportDataType| -> Result<(), String> {
+            let parameter = dashboard.filters.iter().filter_map(|filter| filter.parameter.as_ref())
+                .find(|parameter| parameter.key == key).ok_or("Period refers to an unknown filter")?;
+            let actual_kind: ReportDataType = enum_value(parameter.data_type, "period filter type")?;
+            if parameter.multiple || actual_kind != kind {
+                return Err("Period filters must have the declared single-value type".into());
+            }
+            if !parameter.choices.is_empty() || parameter.lookup.is_some() {
+                return Err("Period filters use the period selector instead of custom choices".into());
+            }
+            Ok(())
+        };
+        match period.selection.as_ref().ok_or("A period selection is required")? {
+            report_period::Selection::DateRange(range) => {
+                parameter(&range.start_filter, ReportDataType::Date)?;
+                parameter(&range.end_filter, ReportDataType::Date)?;
+                if range.start_filter == range.end_filter {
+                    return Err("A period needs distinct start and end filters".into());
+                }
+                let _: ReportPeriodBoundary = enum_value(range.end_boundary, "period end boundary")?;
+            }
+            report_period::Selection::AccountingPeriodFilter(key) => parameter(key, ReportDataType::Integer)?,
+            report_period::Selection::AsOfFilter(key) => parameter(key, ReportDataType::Date)?,
+        }
+    }
     let mut panels = HashSet::new();
     for panel in &dashboard.panels {
         nonempty(&panel.id, "Panel ID", 64)?;
