@@ -389,25 +389,6 @@ pub struct ReportPanel {
     pub actions: ::prost::alloc::vec::Vec<ReportPanelAction>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ReportGrant {
-    #[prost(enumeration = "ReportCapability", repeated, tag = "3")]
-    pub capabilities: ::prost::alloc::vec::Vec<i32>,
-    #[prost(oneof = "report_grant::Subject", tags = "1, 2")]
-    pub subject: ::core::option::Option<report_grant::Subject>,
-}
-/// Nested message and enum types in `ReportGrant`.
-pub mod report_grant {
-    #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Subject {
-        #[prost(string, tag = "1")]
-        Role(::prost::alloc::string::String),
-        #[prost(string, tag = "2")]
-        UserId(::prost::alloc::string::String),
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReportDashboardDefinition {
     #[prost(string, tag = "1")]
@@ -418,8 +399,6 @@ pub struct ReportDashboardDefinition {
     pub filters: ::prost::alloc::vec::Vec<ReportDashboardFilter>,
     #[prost(message, repeated, tag = "4")]
     pub panels: ::prost::alloc::vec::Vec<ReportPanel>,
-    #[prost(message, repeated, tag = "5")]
-    pub grants: ::prost::alloc::vec::Vec<ReportGrant>,
     #[prost(uint32, tag = "6")]
     pub refresh_seconds: u32,
     #[prost(message, repeated, tag = "7")]
@@ -504,8 +483,6 @@ pub struct ReportAssetSummary {
     pub archived: bool,
     #[prost(string, tag = "8")]
     pub updated_at: ::prost::alloc::string::String,
-    #[prost(enumeration = "ReportCapability", repeated, tag = "9")]
-    pub capabilities: ::prost::alloc::vec::Vec<i32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1062,45 +1039,6 @@ impl ReportNullPolicy {
             "REPORT_NULL_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
             "REPORT_NULL_POLICY_GAP" => Some(Self::Gap),
             "REPORT_NULL_POLICY_ZERO" => Some(Self::Zero),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ReportCapability {
-    Unspecified = 0,
-    View = 1,
-    Filter = 2,
-    Drill = 3,
-    Export = 4,
-    Customize = 5,
-}
-impl ReportCapability {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "REPORT_CAPABILITY_UNSPECIFIED",
-            Self::View => "REPORT_CAPABILITY_VIEW",
-            Self::Filter => "REPORT_CAPABILITY_FILTER",
-            Self::Drill => "REPORT_CAPABILITY_DRILL",
-            Self::Export => "REPORT_CAPABILITY_EXPORT",
-            Self::Customize => "REPORT_CAPABILITY_CUSTOMIZE",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "REPORT_CAPABILITY_UNSPECIFIED" => Some(Self::Unspecified),
-            "REPORT_CAPABILITY_VIEW" => Some(Self::View),
-            "REPORT_CAPABILITY_FILTER" => Some(Self::Filter),
-            "REPORT_CAPABILITY_DRILL" => Some(Self::Drill),
-            "REPORT_CAPABILITY_EXPORT" => Some(Self::Export),
-            "REPORT_CAPABILITY_CUSTOMIZE" => Some(Self::Customize),
             _ => None,
         }
     }

@@ -176,10 +176,6 @@ pub fn validate_draft(definition: &ReportDefinition) -> Result<(), String> {
                 enum_value::<ReportNullPolicy>(p.null_policy, "null policy")?;
                 for action in &p.actions { action.target.as_ref().ok_or("An action target is required")?; }
             }
-            for g in &d.grants {
-                g.subject.as_ref().ok_or("A grant subject is required")?;
-                for c in &g.capabilities { enum_value::<ReportCapability>(*c, "capability")?; }
-            }
             if let Some(period) = &d.period { period.selection.as_ref().ok_or("A period selection is required")?; }
             if let Some(report_period::Selection::DateRange(range)) = d.period.as_ref().and_then(|p| p.selection.as_ref()) {
                 enum_value::<ReportPeriodBoundary>(range.end_boundary, "period end boundary")?;
@@ -299,10 +295,9 @@ fn validate_dashboard(dashboard: &ReportDashboardDefinition) -> Result<(), Strin
     if dashboard.filters.len() > 32
         || dashboard.panels.is_empty()
         || dashboard.panels.len() > 32
-        || dashboard.grants.len() > 200
     {
         return Err(
-            "Dashboards allow up to 32 filters, between 1 and 32 panels, and up to 200 grants"
+            "Dashboards allow up to 32 filters and between 1 and 32 panels"
                 .into(),
         );
     }
@@ -419,30 +414,6 @@ fn validate_dashboard(dashboard: &ReportDashboardDefinition) -> Result<(), Strin
                     }
                 }
             }
-        }
-    }
-    let mut subjects = HashSet::new();
-    for grant in &dashboard.grants {
-        let subject = grant
-            .subject
-            .as_ref()
-            .ok_or("A grant subject is required")?;
-        let value = match subject {
-            report_grant::Subject::Role(role) => role,
-            report_grant::Subject::UserId(user) => user,
-        };
-        nonempty(value, "Grant subject", 128)?;
-        if !subjects.insert(subject) {
-            return Err("Duplicate report grant subject".into());
-        }
-        let mut capabilities = HashSet::new();
-        for capability in &grant.capabilities {
-            capabilities.insert(enum_value::<ReportCapability>(*capability, "capability")?);
-        }
-        if !capabilities.contains(&ReportCapability::View)
-            || capabilities.len() != grant.capabilities.len()
-        {
-            return Err("Report grants need View and unique capabilities".into());
         }
     }
     Ok(())
