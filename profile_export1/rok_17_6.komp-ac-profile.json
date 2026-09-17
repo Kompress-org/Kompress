@@ -2631,9 +2631,9 @@
           "option_aliases": []
         },
         {
-          "physical_name": "accounting_date",
-          "field_type": "DATE",
-          "alias": "accounting_date",
+          "physical_name": "accounting_period_id",
+          "field_type": "BIGINT",
+          "alias": "accounting_period_id",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []

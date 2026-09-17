@@ -20,7 +20,7 @@ if [[ "$(uname -m)" != x86_64 ]]; then
     echo "The Flatpak production build currently supports x86_64 only" >&2
     exit 1
 fi
-for command in flatpak flatpak-builder appstreamcli; do
+for command in flatpak flatpak-builder appstreamcli python3 rsync; do
     if ! command -v "$command" >/dev/null 2>&1; then
         echo "$command is required to build the Flatpak" >&2
         exit 1
@@ -34,44 +34,6 @@ cache_home="${XDG_CACHE_HOME:-${HOME:?HOME is not set}/.cache}"
 state_dir="$cache_home/komp-ac-flatpak-builder"
 mkdir -p "$state_dir"
 
-work_dir="$(mktemp -d /tmp/komp-ac-flatpak-build.XXXXXX)"
-cleanup() {
-    case "$work_dir" in
-        /tmp/komp-ac-flatpak-build.*)
-            rm -rf -- "$work_dir"
-            ;;
-        *)
-            echo "Refusing to remove unexpected Flatpak workspace: $work_dir" >&2
-            ;;
-    esac
-}
-trap cleanup EXIT INT TERM HUP
-
-flathub_repository=https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak remote-add --user --if-not-exists flathub "$flathub_repository"
-
-echo "Building Komp AC against the GNOME 50 Flatpak runtime"
-echo "  output: $output_directory/$output_name"
-echo "  cache:  $state_dir"
-echo
-
-cd "$script_dir"
-flatpak-builder \
-    --user \
-    --install-deps-from=flathub \
-    --force-clean \
-    --state-dir="$state_dir" \
-    --repo="$work_dir/repository" \
-    "$work_dir/build" \
-    com.kompac.client.yml
-
-flatpak build-bundle \
-    --runtime-repo="$flathub_repository" \
-    "$work_dir/repository" \
-    "$work_dir/$output_name" \
-    com.kompac.client \
-    stable
-
-cp -- "$work_dir/$output_name" "$output_directory/$output_name"
-
-echo "Created $output_directory/$output_name"
+reuse_build="${KOMP_AC_FLATPAK_REUSE_BUILD:-$state_dir/build/komp-ac-9}"
+exec python3 "$script_dir/resume.py" "$reuse_build" \
+    "$state_dir" "$output_directory/$output_name"

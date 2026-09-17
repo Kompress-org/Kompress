@@ -32,6 +32,7 @@ modules:
       env:
         HOME: /run/build/komp-ac
         CARGO_HOME: /run/build/komp-ac/cargo-home
+        CARGO_NET_OFFLINE: "false"
         CARGO_TARGET_DIR: /run/build/komp-ac/target/server
         COREPACK_HOME: /run/build/komp-ac/corepack
         POSTGRESQL_VERSION: "=17.10.0"

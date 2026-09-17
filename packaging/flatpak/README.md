@@ -13,7 +13,7 @@ compatible libxml2 ABI is included for the embedded PostgreSQL binaries.
 
 ## Build
 
-Install `flatpak`, `flatpak-builder`, and `appstreamcli` through the host package
+Install `flatpak`, `flatpak-builder`, `appstreamcli`, `python3`, and `rsync` through the host package
 manager, then run from the repository root:
 
 ```sh
@@ -27,10 +27,10 @@ configuration:
 nix shell nixpkgs#flatpak nixpkgs#flatpak-builder nixpkgs#appstream
 ```
 
-The script configures the per-user Flathub remote when necessary, installs the
-GNOME SDK and SDK extensions through `flatpak-builder`, retains its reusable
-cache below `${XDG_CACHE_HOME:-$HOME/.cache}/komp-ac-flatpak-builder`, and
-creates:
+The script defaults to continuing the existing `build/komp-ac-9` workspace below
+`${XDG_CACHE_HOME:-$HOME/.cache}/komp-ac-flatpak-builder`. The GNOME SDK and SDK
+extensions must already be installed. If that workspace is missing, the script
+fails instead of starting a fresh build. It creates:
 
 ```text
 flatpak-dist/KompAC-embedded-x86_64.flatpak
@@ -41,6 +41,32 @@ An alternative output directory and filename may be supplied:
 ```sh
 packaging/flatpak/build.sh /path/to/releases KompAC-0.8.50-x86_64.flatpak
 ```
+
+The default command resumes `komp-ac-9`. To explicitly select a workspace:
+
+```sh
+KOMP_AC_FLATPAK_REUSE_BUILD="$HOME/.cache/komp-ac-flatpak-builder/build/komp-ac-9" \
+  packaging/flatpak/build.sh
+```
+
+This requires `python3` and `rsync`. Each invocation syncs current repository
+sources, including edits and deletions, into the selected workspace. Cargo targets,
+frontend dependencies, package caches and extracted tools are preserved. Commands
+run through `flatpak build` with that workspace at its original
+`/run/build/komp-ac` path; no new `komp-ac` module workspace is created.
+Stop any other build using the workspace before continuing.
+
+The first continuation reconstructs missing application staging and builds any
+remaining dependency modules. It reruns the application's commands against its
+existing outputs because the original build did not record completed commands.
+Staging, export data and successful command checkpoints are retained under the
+builder state directory's `resume/` folder. After a failure, repeat the same
+command to retry the failed step when sources are unchanged. Source changes restart
+the application commands against the preserved outputs, so Cargo and Yarn can
+reuse their existing work. Manifest changes reconstruct staging and dependency
+modules while preserving the application workspace. An older continuation without
+a saved initial staging metadata file also reconstructs staging on its first
+source update.
 
 ## Install and run
 
