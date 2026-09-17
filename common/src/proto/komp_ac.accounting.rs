@@ -372,6 +372,18 @@ pub struct ConfigureAccountingPeriodRequest {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConfigureClosingPeriodRequest {
+    #[prost(int64, tag = "1")]
+    pub financial_year_id: i64,
+    #[prost(string, tag = "2")]
+    pub period_start: ::prost::alloc::string::String,
+    #[prost(enumeration = "AccountingPeriodType", tag = "3")]
+    pub period_type: i32,
+    #[prost(string, tag = "4")]
+    pub period_end: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CloseAccountingPeriodRequest {
     #[prost(int64, tag = "1")]
     pub period_id: i64,
@@ -1641,7 +1653,7 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Configure the one accounting period owned by this profile. Repeating the
+        /// Configure the financial-year range owned by this profile. Repeating the
         /// same settings is idempotent. Changing unused, open settings is allowed;
         /// postings, opening balances and successors protect the existing settings.
         /// A predecessor always belongs to a different profile.
@@ -1674,7 +1686,8 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Closing snapshots balances and blocks posting changes to this profile.
+        /// Closing the financial year also closes remaining internal periods atomically.
+        /// Closing an internal period protects postings through that period end.
         /// A closed period may be reopened until the profile is approved.
         pub async fn close_accounting_period(
             &mut self,
@@ -1734,8 +1747,7 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Approves the profile's financial statement. One profile is one accounting
-        /// period, and approval happens once for it, not once per period inside it.
+        /// Approves the profile's financial statement once for the whole financial year.
         /// The profile must be closed first and cannot be reopened afterwards.
         pub async fn approve_profile(
             &mut self,
@@ -1875,6 +1887,66 @@ pub mod accounting_client {
                     GrpcMethod::new(
                         "komp_ac.accounting.Accounting",
                         "ListPeriodBalances",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Backend-only subdivisions of the profile's financial year. They are not
+        /// returned by ListAccountingPeriods, which exposes the annual workspace.
+        pub async fn configure_closing_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ConfigureClosingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ConfigureClosingPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ConfigureClosingPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_closing_periods(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAccountingPeriodsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ListClosingPeriods",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ListClosingPeriods",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2108,7 +2180,7 @@ pub mod accounting_server {
             &self,
             request: tonic::Request<super::CorrectJournalRequest>,
         ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status>;
-        /// Configure the one accounting period owned by this profile. Repeating the
+        /// Configure the financial-year range owned by this profile. Repeating the
         /// same settings is idempotent. Changing unused, open settings is allowed;
         /// postings, opening balances and successors protect the existing settings.
         /// A predecessor always belongs to a different profile.
@@ -2119,7 +2191,8 @@ pub mod accounting_server {
             tonic::Response<super::AccountingPeriod>,
             tonic::Status,
         >;
-        /// Closing snapshots balances and blocks posting changes to this profile.
+        /// Closing the financial year also closes remaining internal periods atomically.
+        /// Closing an internal period protects postings through that period end.
         /// A closed period may be reopened until the profile is approved.
         async fn close_accounting_period(
             &self,
@@ -2135,8 +2208,7 @@ pub mod accounting_server {
             tonic::Response<super::AccountingPeriod>,
             tonic::Status,
         >;
-        /// Approves the profile's financial statement. One profile is one accounting
-        /// period, and approval happens once for it, not once per period inside it.
+        /// Approves the profile's financial statement once for the whole financial year.
         /// The profile must be closed first and cannot be reopened afterwards.
         async fn approve_profile(
             &self,
@@ -2165,6 +2237,22 @@ pub mod accounting_server {
             request: tonic::Request<super::ListPeriodBalancesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListPeriodBalancesResponse>,
+            tonic::Status,
+        >;
+        /// Backend-only subdivisions of the profile's financial year. They are not
+        /// returned by ListAccountingPeriods, which exposes the annual workspace.
+        async fn configure_closing_period(
+            &self,
+            request: tonic::Request<super::ConfigureClosingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::AccountingPeriod>,
+            tonic::Status,
+        >;
+        async fn list_closing_periods(
+            &self,
+            request: tonic::Request<super::GetAccountingPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAccountingPeriodsResponse>,
             tonic::Status,
         >;
         /// Return a predvaha from this profile's accounting period. Closed periods use
@@ -3105,6 +3193,98 @@ pub mod accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListPeriodBalancesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ConfigureClosingPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct ConfigureClosingPeriodSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ConfigureClosingPeriodRequest>
+                    for ConfigureClosingPeriodSvc<T> {
+                        type Response = super::AccountingPeriod;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ConfigureClosingPeriodRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::configure_closing_period(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ConfigureClosingPeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ListClosingPeriods" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListClosingPeriodsSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::GetAccountingPeriodRequest>
+                    for ListClosingPeriodsSvc<T> {
+                        type Response = super::ListAccountingPeriodsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetAccountingPeriodRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::list_closing_periods(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListClosingPeriodsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

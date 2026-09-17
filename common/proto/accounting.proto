@@ -42,20 +42,20 @@ service Accounting {
   // originals and their conversion evidence remain immutable audit history.
   rpc CorrectJournal(CorrectJournalRequest) returns (Journal);
 
-  // Configure the one accounting period owned by this profile. Repeating the
+  // Configure the financial-year range owned by this profile. Repeating the
   // same settings is idempotent. Changing unused, open settings is allowed;
   // postings, opening balances and successors protect the existing settings.
   // A predecessor always belongs to a different profile.
   rpc ConfigureAccountingPeriod(ConfigureAccountingPeriodRequest)
       returns (AccountingPeriod);
 
-  // Closing snapshots balances and blocks posting changes to this profile.
+  // Closing the financial year also closes remaining internal periods atomically.
+  // Closing an internal period protects postings through that period end.
   // A closed period may be reopened until the profile is approved.
   rpc CloseAccountingPeriod(CloseAccountingPeriodRequest) returns (AccountingPeriod);
   rpc ReopenAccountingPeriod(ReopenAccountingPeriodRequest) returns (AccountingPeriod);
 
-  // Approves the profile's financial statement. One profile is one accounting
-  // period, and approval happens once for it, not once per period inside it.
+  // Approves the profile's financial statement once for the whole financial year.
   // The profile must be closed first and cannot be reopened afterwards.
   rpc ApproveProfile(ApproveProfileRequest) returns (ProfileApproval);
   rpc GetProfileApproval(GetProfileApprovalRequest) returns (ProfileApproval);
@@ -64,6 +64,12 @@ service Accounting {
   rpc ListAccountingPeriods(ListAccountingPeriodsRequest)
       returns (ListAccountingPeriodsResponse);
   rpc ListPeriodBalances(ListPeriodBalancesRequest) returns (ListPeriodBalancesResponse);
+
+  // Backend-only subdivisions of the profile's financial year. They are not
+  // returned by ListAccountingPeriods, which exposes the annual workspace.
+  rpc ConfigureClosingPeriod(ConfigureClosingPeriodRequest) returns (AccountingPeriod);
+  rpc ListClosingPeriods(GetAccountingPeriodRequest) returns (ListAccountingPeriodsResponse);
+
 
   // Return a predvaha from this profile's accounting period. Closed periods use
   // frozen balances; open periods preview closed journals only.
@@ -361,6 +367,13 @@ message ConfigureAccountingPeriodRequest {
   // Last day of the period, YYYY-MM-DD. Required for PARTIAL and rejected for
   // every other type, whose end follows from the start.
   string period_end = 6;
+}
+
+message ConfigureClosingPeriodRequest {
+  int64 financial_year_id = 1;
+  string period_start = 2;
+  AccountingPeriodType period_type = 3;
+  string period_end = 4;
 }
 
 message CloseAccountingPeriodRequest {
