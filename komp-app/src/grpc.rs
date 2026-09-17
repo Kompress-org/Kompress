@@ -240,6 +240,24 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
+    pub async fn get_accounting_period(&mut self, period_id: i64) -> Result<AccountingPeriod> {
+        let request = self.authenticated_request(common::proto::komp_ac::accounting::GetAccountingPeriodRequest { period_id })?;
+        Ok(self.accounting_client.get_accounting_period(request).await
+            .context("gRPC GetAccountingPeriod call failed")?.into_inner())
+    }
+
+    pub async fn close_journal(&mut self, profile_name: String, journal_id: i64) -> Result<Journal> {
+        let request = self.authenticated_request(common::proto::komp_ac::accounting::CloseJournalRequest { profile_name, journal_id })?;
+        Ok(self.accounting_client.close_journal(request).await
+            .context("gRPC CloseJournal call failed")?.into_inner())
+    }
+
+    pub async fn reopen_journal(&mut self, profile_name: String, journal_id: i64) -> Result<Journal> {
+        let request = self.authenticated_request(common::proto::komp_ac::accounting::ReopenJournalRequest { profile_name, journal_id })?;
+        Ok(self.accounting_client.reopen_journal(request).await
+            .context("gRPC ReopenJournal call failed")?.into_inner())
+    }
+
     pub async fn get_accounting_status(
         &mut self,
         profile_name: String,
