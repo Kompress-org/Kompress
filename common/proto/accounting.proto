@@ -166,10 +166,9 @@ message PostJournalRequest {
   // journal_id.
   string journal_name = 6;
 
-  // Explicit accounting date in YYYY-MM-DD, required when creating and inside
-  // this profile's configured range. Must be empty when appending. The actual
-  // entry timestamp does not determine the accounting date. Closed profiles
-  // reject posting changes regardless of the supplied date.
+  // Posting date in YYYY-MM-DD, required for both creation and append.
+  // Resolves the accounting period and supplies the exchange-rate basis date;
+  // the journal stores only the resolved accounting_period_id.
   string accounting_date = 7;
 
 }
@@ -232,7 +231,9 @@ message JournalSummary {
   int64 active_line_count = 8;
   bool closed = 9;
   string created_at = 10;
-  string accounting_date = 11;
+  int64 accounting_period_id = 11;
+  string period_start = 12;
+  string period_end = 13;
 }
 
 message SearchJournalsResponse {
@@ -279,7 +280,9 @@ message UnbalancedJournalSummary {
   int64 active_line_count = 9;
   string created_at = 10;
   string journal_name = 11;
-  string accounting_date = 12;
+  int64 accounting_period_id = 12;
+  string period_start = 13;
+  string period_end = 14;
 }
 
 message ListUnbalancedJournalsResponse {
@@ -300,6 +303,8 @@ message CorrectJournalRequest {
   // One or more line replacements committed as a single correction. Batching
   // lets both sides of a closed balanced journal be corrected together.
   repeated JournalLineCorrection corrections = 3;
+  // Resolves the period and supplies the exchange-rate basis for replacements.
+  string tax_point_date = 4;
 }
 
 message JournalLineCorrection {
@@ -353,7 +358,9 @@ message Journal {
   string closed_at = 11;
   string closed_by_user_id = 12;
   string journal_name = 13;
-  string accounting_date = 14;
+  int64 accounting_period_id = 14;
+  string period_start = 15;
+  string period_end = 16;
 }
 
 message ConfigureAccountingPeriodRequest {

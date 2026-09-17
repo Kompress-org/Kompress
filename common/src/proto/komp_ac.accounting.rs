@@ -54,10 +54,9 @@ pub struct PostJournalRequest {
     /// journal_id.
     #[prost(string, tag = "6")]
     pub journal_name: ::prost::alloc::string::String,
-    /// Explicit accounting date in YYYY-MM-DD, required when creating and inside
-    /// this profile's configured range. Must be empty when appending. The actual
-    /// entry timestamp does not determine the accounting date. Closed profiles
-    /// reject posting changes regardless of the supplied date.
+    /// Posting date in YYYY-MM-DD, required for both creation and append.
+    /// Resolves the accounting period and supplies the exchange-rate basis date;
+    /// the journal stores only the resolved accounting_period_id.
     #[prost(string, tag = "7")]
     pub accounting_date: ::prost::alloc::string::String,
 }
@@ -152,8 +151,12 @@ pub struct JournalSummary {
     pub closed: bool,
     #[prost(string, tag = "10")]
     pub created_at: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
-    pub accounting_date: ::prost::alloc::string::String,
+    #[prost(int64, tag = "11")]
+    pub accounting_period_id: i64,
+    #[prost(string, tag = "12")]
+    pub period_start: ::prost::alloc::string::String,
+    #[prost(string, tag = "13")]
+    pub period_end: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -222,8 +225,12 @@ pub struct UnbalancedJournalSummary {
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]
     pub journal_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "12")]
-    pub accounting_date: ::prost::alloc::string::String,
+    #[prost(int64, tag = "12")]
+    pub accounting_period_id: i64,
+    #[prost(string, tag = "13")]
+    pub period_start: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub period_end: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -256,6 +263,9 @@ pub struct CorrectJournalRequest {
     /// lets both sides of a closed balanced journal be corrected together.
     #[prost(message, repeated, tag = "3")]
     pub corrections: ::prost::alloc::vec::Vec<JournalLineCorrection>,
+    /// Resolves the period and supplies the exchange-rate basis for replacements.
+    #[prost(string, tag = "4")]
+    pub tax_point_date: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -348,8 +358,12 @@ pub struct Journal {
     pub closed_by_user_id: ::prost::alloc::string::String,
     #[prost(string, tag = "13")]
     pub journal_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "14")]
-    pub accounting_date: ::prost::alloc::string::String,
+    #[prost(int64, tag = "14")]
+    pub accounting_period_id: i64,
+    #[prost(string, tag = "15")]
+    pub period_start: ::prost::alloc::string::String,
+    #[prost(string, tag = "16")]
+    pub period_end: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
