@@ -54,9 +54,10 @@ pub struct PostJournalRequest {
     /// journal_id.
     #[prost(string, tag = "6")]
     pub journal_name: ::prost::alloc::string::String,
-    /// Accounting date in YYYY-MM-DD. Empty defaults to the current UTC date when
-    /// creating. Must be empty when appending. Rejected when it falls at or before
-    /// the latest closed or approved accounting boundary for the profile.
+    /// Explicit accounting date in YYYY-MM-DD, required when creating and inside
+    /// this profile's configured range. Must be empty when appending. The actual
+    /// entry timestamp does not determine the accounting date. Closed profiles
+    /// reject posting changes regardless of the supplied date.
     #[prost(string, tag = "7")]
     pub accounting_date: ::prost::alloc::string::String,
 }
@@ -358,7 +359,7 @@ pub struct ConfigureAccountingPeriodRequest {
     /// First day of the period, YYYY-MM-DD. Must be the first day of a month.
     #[prost(string, tag = "2")]
     pub period_start: ::prost::alloc::string::String,
-    /// Optional link to the preceding period in a carry chain.
+    /// Optional link to the preceding profile's accounting period.
     #[prost(int64, optional, tag = "4")]
     pub previous_period_id: ::core::option::Option<i64>,
     /// Required. Decides the length of the period.
@@ -1300,9 +1301,9 @@ pub mod accounting_client {
     use tonic::codegen::http::Uri;
     /// Mutable informational journals. A journal may contain only debits, only
     /// credits, or any non-zero balance. Balance is reported but never enforced.
-    /// Accounting periods close date ranges inside a profile and freeze account sums
-    /// without replacing the live accounts projection. Closed periods can be reopened;
-    /// approved periods are final.
+    /// Each accounting profile has one configured date range. Closing freezes account
+    /// sums without replacing the live accounts projection. The range is independent
+    /// of when records are entered. Approved profiles cannot be reopened.
     #[derive(Debug, Clone)]
     pub struct AccountingClient<T> {
         inner: tonic::client::Grpc<T>,
@@ -1640,8 +1641,10 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Create an open accounting period for a profile. Periods may be any length
-        /// (month, half-year, year). Overlapping ranges for the same profile are rejected.
+        /// Configure the one accounting period owned by this profile. Repeating the
+        /// same settings is idempotent. Changing unused, open settings is allowed;
+        /// postings, opening balances and successors protect the existing settings.
+        /// A predecessor always belongs to a different profile.
         pub async fn configure_accounting_period(
             &mut self,
             request: impl tonic::IntoRequest<super::ConfigureAccountingPeriodRequest>,
@@ -1671,7 +1674,7 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Closing snapshots balances and blocks mutations through the period end.
+        /// Closing snapshots balances and blocks posting changes to this profile.
         /// A closed period may be reopened until the profile is approved.
         pub async fn close_accounting_period(
             &mut self,
@@ -1733,7 +1736,7 @@ pub mod accounting_client {
         }
         /// Approves the profile's financial statement. One profile is one accounting
         /// period, and approval happens once for it, not once per period inside it.
-        /// Every period must be closed first, and none may be reopened afterwards.
+        /// The profile must be closed first and cannot be reopened afterwards.
         pub async fn approve_profile(
             &mut self,
             request: impl tonic::IntoRequest<super::ApproveProfileRequest>,
@@ -1876,7 +1879,8 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Return a predvaha from one closed period's frozen account balances.
+        /// Return a predvaha from this profile's accounting period. Closed periods use
+        /// frozen balances; open periods preview closed journals only.
         /// Opening and closing signed balances are presented on their debit or credit
         /// side, while period turnover retains the journal's debit and credit columns.
         pub async fn get_trial_balance(
@@ -2104,8 +2108,10 @@ pub mod accounting_server {
             &self,
             request: tonic::Request<super::CorrectJournalRequest>,
         ) -> std::result::Result<tonic::Response<super::Journal>, tonic::Status>;
-        /// Create an open accounting period for a profile. Periods may be any length
-        /// (month, half-year, year). Overlapping ranges for the same profile are rejected.
+        /// Configure the one accounting period owned by this profile. Repeating the
+        /// same settings is idempotent. Changing unused, open settings is allowed;
+        /// postings, opening balances and successors protect the existing settings.
+        /// A predecessor always belongs to a different profile.
         async fn configure_accounting_period(
             &self,
             request: tonic::Request<super::ConfigureAccountingPeriodRequest>,
@@ -2113,7 +2119,7 @@ pub mod accounting_server {
             tonic::Response<super::AccountingPeriod>,
             tonic::Status,
         >;
-        /// Closing snapshots balances and blocks mutations through the period end.
+        /// Closing snapshots balances and blocks posting changes to this profile.
         /// A closed period may be reopened until the profile is approved.
         async fn close_accounting_period(
             &self,
@@ -2131,7 +2137,7 @@ pub mod accounting_server {
         >;
         /// Approves the profile's financial statement. One profile is one accounting
         /// period, and approval happens once for it, not once per period inside it.
-        /// Every period must be closed first, and none may be reopened afterwards.
+        /// The profile must be closed first and cannot be reopened afterwards.
         async fn approve_profile(
             &self,
             request: tonic::Request<super::ApproveProfileRequest>,
@@ -2161,7 +2167,8 @@ pub mod accounting_server {
             tonic::Response<super::ListPeriodBalancesResponse>,
             tonic::Status,
         >;
-        /// Return a predvaha from one closed period's frozen account balances.
+        /// Return a predvaha from this profile's accounting period. Closed periods use
+        /// frozen balances; open periods preview closed journals only.
         /// Opening and closing signed balances are presented on their debit or credit
         /// side, while period turnover retains the journal's debit and credit columns.
         async fn get_trial_balance(
@@ -2208,9 +2215,9 @@ pub mod accounting_server {
     }
     /// Mutable informational journals. A journal may contain only debits, only
     /// credits, or any non-zero balance. Balance is reported but never enforced.
-    /// Accounting periods close date ranges inside a profile and freeze account sums
-    /// without replacing the live accounts projection. Closed periods can be reopened;
-    /// approved periods are final.
+    /// Each accounting profile has one configured date range. Closing freezes account
+    /// sums without replacing the live accounts projection. The range is independent
+    /// of when records are entered. Approved profiles cannot be reopened.
     #[derive(Debug)]
     pub struct AccountingServer<T> {
         inner: Arc<T>,

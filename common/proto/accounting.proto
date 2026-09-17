@@ -5,9 +5,9 @@ import "common.proto";
 
 // Mutable informational journals. A journal may contain only debits, only
 // credits, or any non-zero balance. Balance is reported but never enforced.
-// Accounting periods close date ranges inside a profile and freeze account sums
-// without replacing the live accounts projection. Closed periods can be reopened;
-// approved periods are final.
+// Each accounting profile has one configured date range. Closing freezes account
+// sums without replacing the live accounts projection. The range is independent
+// of when records are entered. Approved profiles cannot be reopened.
 service Accounting {
   // Resolve or atomically create every node in a parsed account path.
   rpc EnsureAccount(EnsureAccountRequest) returns (Account);
@@ -42,19 +42,21 @@ service Accounting {
   // originals and their conversion evidence remain immutable audit history.
   rpc CorrectJournal(CorrectJournalRequest) returns (Journal);
 
-  // Create an open accounting period for a profile. Periods may be any length
-  // (month, half-year, year). Overlapping ranges for the same profile are rejected.
+  // Configure the one accounting period owned by this profile. Repeating the
+  // same settings is idempotent. Changing unused, open settings is allowed;
+  // postings, opening balances and successors protect the existing settings.
+  // A predecessor always belongs to a different profile.
   rpc ConfigureAccountingPeriod(ConfigureAccountingPeriodRequest)
       returns (AccountingPeriod);
 
-  // Closing snapshots balances and blocks mutations through the period end.
+  // Closing snapshots balances and blocks posting changes to this profile.
   // A closed period may be reopened until the profile is approved.
   rpc CloseAccountingPeriod(CloseAccountingPeriodRequest) returns (AccountingPeriod);
   rpc ReopenAccountingPeriod(ReopenAccountingPeriodRequest) returns (AccountingPeriod);
 
   // Approves the profile's financial statement. One profile is one accounting
   // period, and approval happens once for it, not once per period inside it.
-  // Every period must be closed first, and none may be reopened afterwards.
+  // The profile must be closed first and cannot be reopened afterwards.
   rpc ApproveProfile(ApproveProfileRequest) returns (ProfileApproval);
   rpc GetProfileApproval(GetProfileApprovalRequest) returns (ProfileApproval);
 
@@ -63,7 +65,8 @@ service Accounting {
       returns (ListAccountingPeriodsResponse);
   rpc ListPeriodBalances(ListPeriodBalancesRequest) returns (ListPeriodBalancesResponse);
 
-  // Return a predvaha from one closed period's frozen account balances.
+  // Return a predvaha from this profile's accounting period. Closed periods use
+  // frozen balances; open periods preview closed journals only.
   // Opening and closing signed balances are presented on their debit or credit
   // side, while period turnover retains the journal's debit and credit columns.
   rpc GetTrialBalance(GetTrialBalanceRequest) returns (GetTrialBalanceResponse);
@@ -157,9 +160,10 @@ message PostJournalRequest {
   // journal_id.
   string journal_name = 6;
 
-  // Accounting date in YYYY-MM-DD. Empty defaults to the current UTC date when
-  // creating. Must be empty when appending. Rejected when it falls at or before
-  // the latest closed or approved accounting boundary for the profile.
+  // Explicit accounting date in YYYY-MM-DD, required when creating and inside
+  // this profile's configured range. Must be empty when appending. The actual
+  // entry timestamp does not determine the accounting date. Closed profiles
+  // reject posting changes regardless of the supplied date.
   string accounting_date = 7;
 
 }
@@ -350,7 +354,7 @@ message ConfigureAccountingPeriodRequest {
   string profile_name = 1;
   // First day of the period, YYYY-MM-DD. Must be the first day of a month.
   string period_start = 2;
-  // Optional link to the preceding period in a carry chain.
+  // Optional link to the preceding profile's accounting period.
   optional int64 previous_period_id = 4;
   // Required. Decides the length of the period.
   AccountingPeriodType period_type = 5;
