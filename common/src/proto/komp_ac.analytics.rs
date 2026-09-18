@@ -591,6 +591,14 @@ pub struct SetReportArchivedRequest {
     pub archived: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeleteReportAssetRequest {
+    #[prost(message, optional, tag = "1")]
+    pub asset: ::core::option::Option<ReportAssetRef>,
+    #[prost(uint64, tag = "2")]
+    pub expected_revision: u64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ExecuteReportDatasetRequest {
     #[prost(message, optional, tag = "1")]
@@ -1806,6 +1814,32 @@ pub mod reporting_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn delete_asset(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DeleteReportAssetRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReportMutationResult>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.analytics.ReportingService/DeleteAsset",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.analytics.ReportingService", "DeleteAsset"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn execute_dataset(
             &mut self,
             request: impl tonic::IntoRequest<super::ExecuteReportDatasetRequest>,
@@ -1975,6 +2009,13 @@ pub mod reporting_service_server {
             &self,
             request: tonic::Request<super::SetReportArchivedRequest>,
         ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
+        async fn delete_asset(
+            &self,
+            request: tonic::Request<super::DeleteReportAssetRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReportMutationResult>,
+            tonic::Status,
+        >;
         /// Server streaming response type for the ExecuteDataset method.
         type ExecuteDatasetStream: tonic::codegen::tokio_stream::Stream<
                 Item = std::result::Result<super::AnalyticsResultBatch, tonic::Status>,
@@ -2433,6 +2474,51 @@ pub mod reporting_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetArchivedSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.analytics.ReportingService/DeleteAsset" => {
+                    #[allow(non_camel_case_types)]
+                    struct DeleteAssetSvc<T: ReportingService>(pub Arc<T>);
+                    impl<
+                        T: ReportingService,
+                    > tonic::server::UnaryService<super::DeleteReportAssetRequest>
+                    for DeleteAssetSvc<T> {
+                        type Response = super::ReportMutationResult;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::DeleteReportAssetRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ReportingService>::delete_asset(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DeleteAssetSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

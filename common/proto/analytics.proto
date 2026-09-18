@@ -104,6 +104,7 @@ service ReportingService {
   rpc ListVersions(ReportAssetRef) returns (ListReportVersionsResponse);
   rpc RestoreDraft(RestoreReportDraftRequest) returns (ReportAsset);
   rpc SetArchived(SetReportArchivedRequest) returns (ReportAsset);
+  rpc DeleteAsset(DeleteReportAssetRequest) returns (ReportMutationResult);
   rpc ExecuteDataset(ExecuteReportDatasetRequest) returns (stream AnalyticsResultBatch);
   rpc GetPersonalViews(ReportAssetRef) returns (GetReportPersonalViewsResponse);
   rpc SavePersonalView(SaveReportPersonalViewRequest) returns (ReportPersonalView);
@@ -466,6 +467,11 @@ message SetReportArchivedRequest {
   ReportAssetRef asset = 1;
   uint64 expected_revision = 2;
   bool archived = 3;
+}
+
+message DeleteReportAssetRequest {
+  ReportAssetRef asset = 1;
+  uint64 expected_revision = 2;
 }
 
 message ExecuteReportDatasetRequest {
