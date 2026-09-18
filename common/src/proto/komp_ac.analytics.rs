@@ -483,6 +483,8 @@ pub struct ReportAssetSummary {
     pub archived: bool,
     #[prost(string, tag = "8")]
     pub updated_at: ::prost::alloc::string::String,
+    #[prost(bool, tag = "9")]
+    pub can_edit: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -606,6 +608,9 @@ pub struct ExecuteReportDatasetRequest {
     pub panel_id: ::prost::alloc::string::String,
     #[prost(uint32, tag = "7")]
     pub action_index: u32,
+    /// Unsaved definition for preview or export; never persisted by execution.
+    #[prost(message, optional, tag = "8")]
+    pub definition: ::core::option::Option<ReportDefinition>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

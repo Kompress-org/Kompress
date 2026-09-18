@@ -402,6 +402,7 @@ message ReportAssetSummary {
   uint64 published_version = 6;
   bool archived = 7;
   string updated_at = 8;
+  bool can_edit = 9;
 }
 
 message ReportAsset {
@@ -476,6 +477,8 @@ message ExecuteReportDatasetRequest {
   ReportExecutionPurpose purpose = 5;
   string panel_id = 6;
   uint32 action_index = 7;
+  // Unsaved definition for preview or export; never persisted by execution.
+  ReportDefinition definition = 8;
 }
 
 message ReportPanelPreference {
