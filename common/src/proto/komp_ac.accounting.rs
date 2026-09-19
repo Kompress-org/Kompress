@@ -1165,6 +1165,7 @@ pub enum FinancialReportBasis {
     Unspecified = 0,
     Posted = 1,
     BeforeTechnicalClosing = 2,
+    IncludeOpenJournals = 3,
 }
 impl FinancialReportBasis {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1178,6 +1179,7 @@ impl FinancialReportBasis {
             Self::BeforeTechnicalClosing => {
                 "FINANCIAL_REPORT_BASIS_BEFORE_TECHNICAL_CLOSING"
             }
+            Self::IncludeOpenJournals => "FINANCIAL_REPORT_BASIS_INCLUDE_OPEN_JOURNALS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1187,6 +1189,9 @@ impl FinancialReportBasis {
             "FINANCIAL_REPORT_BASIS_POSTED" => Some(Self::Posted),
             "FINANCIAL_REPORT_BASIS_BEFORE_TECHNICAL_CLOSING" => {
                 Some(Self::BeforeTechnicalClosing)
+            }
+            "FINANCIAL_REPORT_BASIS_INCLUDE_OPEN_JOURNALS" => {
+                Some(Self::IncludeOpenJournals)
             }
             _ => None,
         }
