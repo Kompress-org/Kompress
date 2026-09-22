@@ -214,6 +214,10 @@ pub fn validate_definition(definition: &ReportDefinition) -> Result<(), String> 
 }
 
 fn validate_dataset(dataset: &ReportDatasetDefinition) -> Result<(), String> {
+    if let Some(date) = &dataset.view_date {
+        nonempty(&date.table_name, "View period source table", 256)?;
+        nonempty(&date.column_name, "View period date column", 256)?;
+    }
     nonempty(&dataset.sql, "SQL", 64 * 1024)?;
     if dataset.max_rows == 0 || dataset.max_rows > MAX_DATASET_ROWS {
         return Err(format!(
@@ -622,6 +626,21 @@ mod authoring_tests {
                 data_type: ReportDataType::Integer.into(), number_format: ReportNumberFormat::Number.into(), ..Default::default() }],
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn viewing_date_mapping_preserves_old_definitions_and_validates_new_sources() {
+        let original = query();
+        let mut json = serde_json::to_value(&original).unwrap();
+        json.as_object_mut().unwrap().remove("view_date");
+        let mut dataset: ReportDatasetDefinition = serde_json::from_value(json).unwrap();
+        assert_eq!(dataset, original);
+        dataset.view_date = Some(ReportViewDate { table_name: "Invoices".into(), column_name: "Issued".into() });
+        assert!(validate_dataset(&dataset).is_ok());
+        let copy: ReportDatasetDefinition = serde_json::from_slice(&serde_json::to_vec(&dataset).unwrap()).unwrap();
+        assert_eq!(copy, dataset);
+        dataset.view_date.as_mut().unwrap().column_name.clear();
+        assert!(validate_dataset(&dataset).is_err());
     }
 
     #[test]

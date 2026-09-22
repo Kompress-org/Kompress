@@ -221,6 +221,22 @@ pub struct ReportDatasetColumn {
     pub fraction_digits: ::core::option::Option<u32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportViewDate {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub column_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReportViewPeriod {
+    #[prost(string, tag = "1")]
+    pub start: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub end: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReportDatasetDefinition {
     #[prost(string, tag = "1")]
@@ -236,6 +252,8 @@ pub struct ReportDatasetDefinition {
     pub columns: ::prost::alloc::vec::Vec<ReportDatasetColumn>,
     #[prost(uint32, tag = "6")]
     pub max_rows: u32,
+    #[prost(message, optional, tag = "7")]
+    pub view_date: ::core::option::Option<ReportViewDate>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -619,6 +637,8 @@ pub struct ExecuteReportDatasetRequest {
     /// Unsaved definition for preview or export; never persisted by execution.
     #[prost(message, optional, tag = "8")]
     pub definition: ::core::option::Option<ReportDefinition>,
+    #[prost(message, optional, tag = "9")]
+    pub view_period: ::core::option::Option<ReportViewPeriod>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

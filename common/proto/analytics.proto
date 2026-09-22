@@ -256,6 +256,16 @@ message ReportDatasetColumn {
   optional uint32 fraction_digits = 7;
 }
 
+message ReportViewDate {
+  string table_name = 1;
+  string column_name = 2;
+}
+
+message ReportViewPeriod {
+  string start = 1;
+  string end = 2;
+}
+
 message ReportDatasetDefinition {
   string title = 1;
   string description = 2;
@@ -264,6 +274,7 @@ message ReportDatasetDefinition {
   repeated ReportParameter parameters = 4;
   repeated ReportDatasetColumn columns = 5;
   uint32 max_rows = 6;
+  ReportViewDate view_date = 7;
 }
 
 message ReportFilterTarget {
@@ -485,6 +496,7 @@ message ExecuteReportDatasetRequest {
   uint32 action_index = 7;
   // Unsaved definition for preview or export; never persisted by execution.
   ReportDefinition definition = 8;
+  ReportViewPeriod view_period = 9;
 }
 
 message ReportPanelPreference {
