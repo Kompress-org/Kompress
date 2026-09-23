@@ -84,27 +84,6 @@ impl VerifiedConnection {
                 installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
             }),
         })).await?.into_inner();
-        self.finish_login(response, remember, generation).await
-    }
-    pub async fn passkey_login(self, username: String, kind: ClientKind, label: String, version: String, remember: bool) -> Result<Arc<ManagedSession>> {
-        use common::proto::komp_ac::passkeys::{BeginLoginRequest, passkeys_client::PasskeysClient};
-        let generation = self.store.invalidate_saved_session(self.connection.id, self.server)?;
-        let flow = PasskeysClient::new(self.channel.clone()).begin_login(timed(BeginLoginRequest {
-            identifier: username, client: Some(ClientInfo {
-                installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
-            }),
-        })).await?.into_inner();
-        crate::passkeys::validate_challenge(&flow, self.server)?;
-        let result = crate::passkeys::complete(self.channel.clone(), None, flow).await?;
-        ensure!(result.proof.is_empty(), "Invalid passkey sign-in result");
-        let user = result.user.context("Passkey sign-in did not return an account")?;
-        let response = common::proto::komp_ac::auth::LoginResponse {
-            user_id: user.id, username: user.username, role: user.role, timezone: user.timezone,
-            phone_country: user.phone_country, session: result.session, ..Default::default()
-        };
-        self.finish_login(response, remember, generation).await
-    }
-    async fn finish_login(self, response: common::proto::komp_ac::auth::LoginResponse, remember: bool, generation: Uuid) -> Result<Arc<ManagedSession>> {
         let credentials = response.session.context("Server did not issue a device session")?;
         validate_live_credentials(&credentials, self.server)?;
         let view = SessionView { user_id: response.user_id, username: response.username, role: response.role,

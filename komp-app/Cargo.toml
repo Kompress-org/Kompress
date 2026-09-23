@@ -18,12 +18,7 @@ ux-config = { path = "../tui-pages/ux-config" }
 uuid = { version = "1.23.3", features = ["v4", "v5", "serde"] }
 
 serde_json.workspace = true
-tokio = { workspace = true, features = ["sync", "time", "rt", "macros", "net"] }
+tokio = { workspace = true, features = ["sync", "time", "rt", "macros"] }
 url = "2.5.8"
 fs2 = "0.4.3"
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
-
-prost = "0.14.4"
-sha2 = "0.10.9"
-webbrowser = { version = "1.2.4", features = ["hardened"] }
-axum = "0.8"

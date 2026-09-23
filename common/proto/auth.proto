@@ -3,7 +3,6 @@ syntax = "proto3";
 package komp_ac.auth;
 
 import "connection_management.proto";
-import public "passkeys.proto";
 
 service AuthService {
   // Identifies the logical database before the client selects a saved token.
