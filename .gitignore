@@ -19,3 +19,4 @@ corporate_erp/
 .codex-scheduled/
 debian-dist/
 flatpak-dist/
+**/*.md

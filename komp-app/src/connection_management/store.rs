@@ -1,4 +1,4 @@
-use std::{fs::{File, OpenOptions}, io::{Read, Write}, path::{Path, PathBuf}};
+use std::{fs::{File, OpenOptions}, io::{Read, Write, Seek, SeekFrom}, path::{Path, PathBuf}};
 use anyhow::{Context, Result, ensure};
 use fs2::FileExt;
 use uuid::Uuid;
@@ -28,6 +28,56 @@ impl Store {
         let file = self.open(&format!("{id}.lock"))?;
         file.try_lock_exclusive().context("This connection is already open in another client process")?;
         Ok(ConnectionLease { _file: file })
+    }
+    // This fixed-size, non-secret generation is flushed before credentials are
+    // consumed or forgotten. A stale vault record can never restore a session.
+    pub fn invalidate_saved_session(&self, connection: Uuid, server: Uuid) -> Result<Uuid> {
+        let mut file = self.open(&format!("session-{connection}-{server}.generation"))?;
+        file.lock_exclusive()?;
+        let generation = Uuid::new_v4();
+        file.seek(SeekFrom::Start(0))?;
+        file.write_all(&[0])?;
+        file.write_all(generation.as_bytes())?;
+        file.set_len(17)?;
+        file.sync_all()?;
+        #[cfg(unix)] File::open(&self.root)?.sync_all()?;
+        Ok(generation)
+    }
+    pub fn saved_session_generation(&self, connection: Uuid, server: Uuid) -> Result<Option<Uuid>> {
+        Ok(self.read_session_state(connection, server)?.map(|(_, generation)| generation))
+    }
+    pub fn restorable_session_generation(&self, connection: Uuid, server: Uuid) -> Result<Option<Uuid>> {
+        Ok(self.read_session_state(connection, server)?.and_then(|(ready, generation)| ready.then_some(generation)))
+    }
+    pub fn commit_saved_session(&self, connection: Uuid, server: Uuid, generation: Uuid) -> Result<()> {
+        let mut file = self.open(&format!("session-{connection}-{server}.generation"))?;
+        file.lock_exclusive()?;
+        ensure!(file.metadata()?.len() == 17, "Saved session state is incomplete");
+        let mut bytes = [0; 17];
+        file.read_exact(&mut bytes)?;
+        ensure!(bytes[0] == 0 && &bytes[1..] == generation.as_bytes(), "Saved session changed before secure storage completed");
+        file.seek(SeekFrom::Start(0))?;
+        file.write_all(&[1])?;
+        file.sync_all()?;
+        Ok(())
+    }
+    fn read_session_state(&self, connection: Uuid, server: Uuid) -> Result<Option<(bool, Uuid)>> {
+        let path = self.root.join(format!("session-{connection}-{server}.generation"));
+        let mut file = match File::open(path) {
+            Ok(file) => file,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error.into()),
+        };
+        FileExt::lock_shared(&file)?;
+        ensure!(file.metadata()?.len() == 17, "Saved session state is incomplete; sign in again");
+        let mut state = [0; 1];
+        let mut bytes = [0; 16];
+        file.read_exact(&mut state)?;
+        ensure!(state[0] <= 1, "Saved session state is invalid; sign in again");
+        file.read_exact(&mut bytes)?;
+        let generation = Uuid::from_bytes(bytes);
+        ensure!(!generation.is_nil(), "Saved session state is invalid; sign in again");
+        Ok(Some((state[0] == 1, generation)))
     }
     pub fn installation_id(&self) -> Result<Uuid> {
         let mut file = self.open("installation-id")?;
@@ -94,7 +144,9 @@ impl Store {
             let mut file = self.open(&name)?;
             file.write_all(&serde_json::to_vec_pretty(&registry)?)?;
             file.sync_all()?;
+            drop(file);
             std::fs::rename(&path, self.root.join("connections.json"))?;
+            #[cfg(unix)] File::open(&self.root)?.sync_all()?;
             Ok(())
         })();
         if result_write.is_err() { let _ = std::fs::remove_file(&path); }
@@ -151,4 +203,53 @@ mod tests {
         assert!(store.update(|_| Ok(())).is_err());
         assert_eq!(std::fs::read_to_string(path).unwrap(), "not valid json");
     }
+    #[test]
+    fn invalidation_survives_reopen_and_is_scoped_to_the_connection() {
+        let (_fixture, store) = fixture();
+        let (connection, server) = (Uuid::new_v4(), Uuid::new_v4());
+        assert_eq!(store.saved_session_generation(connection, server).unwrap(), None);
+        let old = store.invalidate_saved_session(connection, server).unwrap();
+        let next = store.invalidate_saved_session(connection, server).unwrap();
+        assert_ne!(old, next);
+        let reopened = Store::new(store.root());
+        assert_eq!(reopened.saved_session_generation(connection, server).unwrap(), Some(next));
+        assert_eq!(reopened.saved_session_generation(Uuid::new_v4(), server).unwrap(), None);
+        let file = store.root().join(format!("session-{connection}-{server}.generation"));
+        std::fs::write(file, b"partial").unwrap();
+        assert!(reopened.saved_session_generation(connection, server).is_err());
+        assert!(reopened.invalidate_saved_session(connection, server).is_ok());
+    }
+    #[test]
+    fn a_detached_vault_worker_keeps_ownership_until_it_finishes() {
+        let (_fixture, store) = fixture();
+        let id = Uuid::new_v4();
+        let owner = std::sync::Arc::new(store.lease(id).unwrap());
+        let worker_lease = owner.clone();
+        let (release, wait) = std::sync::mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            let _lease = worker_lease;
+            wait.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+        });
+        drop(owner);
+        assert!(store.lease(id).is_err());
+        release.send(()).unwrap();
+        worker.join().unwrap();
+        assert!(store.lease(id).is_ok());
+    }
+
+    #[test]
+    fn only_a_completed_save_can_be_restored_and_stale_workers_cannot_commit() {
+        let (_fixture, store) = fixture();
+        let (connection, server) = (Uuid::new_v4(), Uuid::new_v4());
+        let first = store.invalidate_saved_session(connection, server).unwrap();
+        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), None);
+        store.commit_saved_session(connection, server, first).unwrap();
+        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), Some(first));
+        let second = store.invalidate_saved_session(connection, server).unwrap();
+        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), None);
+        assert!(store.commit_saved_session(connection, server, first).is_err());
+        store.commit_saved_session(connection, server, second).unwrap();
+        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), Some(second));
+    }
+
 }

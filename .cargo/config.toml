@@ -1,5 +1,5 @@
-[net]
-offline = true
+# [net]
+# offline = true
 
 # Faster linking for local dev rebuilds.
 # Uses lld instead of the default bfd linker; requires `lld` from the flake
