@@ -25,6 +25,7 @@
           # Runtime libraries needed by the Slint/Winit desktop client.
           LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
             pkgs.openssl
+            pkgs.dbus
             pkgs.fontconfig
             pkgs.libx11
             pkgs.libxcursor
@@ -62,6 +63,7 @@
             # Fast linker (lld) for quicker dev rebuilds
             lld
             pkg-config
+            dbus
             
             # OpenSSL for crypto dependencies
             openssl
