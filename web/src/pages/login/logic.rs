@@ -94,10 +94,18 @@ pub(crate) async fn login(
     }
 
     let mut client = state.auth;
+    let identity = match client.get_server_identity(Request::new(crate::auth::GetServerIdentityRequest {})).await {
+        Ok(response) if response.get_ref().connection_management_version == 1 => response.into_inner().instance_id,
+        _ => return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "ERP server identity or session protocol is unavailable"),
+    };
+    if let Ok(expected) = std::env::var("WEB_ERP_SERVER_ID") {
+        if identity != expected { return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "ERP server identity changed; credentials were not sent"); }
+    }
     let login = match client
         .login(Request::new(LoginRequest {
             identifier: input.identifier,
             password: input.password,
+            client: None,
         }))
         .await
     {
@@ -111,12 +119,17 @@ pub(crate) async fn login(
         }
     };
 
-    let cookie = format!(
-        "{}={}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
-        crate::ui::SESSION_COOKIE,
-        login.access_token,
-        login.expires_in,
-    );
+    let Some(credentials) = login.session.clone() else {
+        return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "Server did not issue a session");
+    };
+    if credentials.server_id != identity {
+        return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "ERP server identity changed during sign-in");
+    }
+    let (key, lifetime) = match crate::connection_management::create(credentials) {
+        Ok(saved) => saved,
+        Err(message) => return error(Locale::from_headers(&headers), StatusCode::SERVICE_UNAVAILABLE, message),
+    };
+    let cookie = crate::connection_management::cookie(&key, lifetime);
     let Ok(cookie) = HeaderValue::try_from(cookie) else {
         return error(
             Locale::from_headers(&headers),

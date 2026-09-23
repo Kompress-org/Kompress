@@ -74,6 +74,7 @@ impl AuthClient {
             .login(Request::new(LoginRequest {
                 identifier,
                 password,
+                client: None,
             }))
             .await?
             .into_inner())

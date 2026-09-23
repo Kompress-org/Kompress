@@ -24,5 +24,7 @@ tonic = "0.14.6"
 tonic-prost = "0.14.6"
 common = { path = "../common" }
 
+uuid = { version = "1.23.3", features = ["v4"] }
+
 [dev-dependencies]
 tower = { version = "0.5.3", features = ["util"] }

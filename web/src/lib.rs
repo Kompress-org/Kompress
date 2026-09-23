@@ -8,6 +8,7 @@ use axum::{
 };
 
 mod authz;
+mod connection_management;
 mod i18n;
 mod pages;
 mod schema;
@@ -23,12 +24,8 @@ mod grpc_error;
 #[allow(dead_code)]
 mod system_column;
 use common::proto::komp_ac::analytics;
-mod auth {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../common/src/proto/komp_ac.auth.rs"
-    ));
-}
+mod auth { pub use common::proto::komp_ac::auth::*; }
+
 mod definitions {
     #[allow(dead_code)]
     pub mod common {
@@ -101,6 +98,7 @@ const APP_CSS: &str = include_str!("../static/app.css");
 /// all of them.
 #[derive(Clone)]
 pub(crate) struct AppState {
+    channel: Channel,
     analytics: AnalyticsServiceClient<Channel>,
     auth: AuthServiceClient<Channel>,
     definitions: TableDefinitionClient<Channel>,
@@ -139,6 +137,7 @@ pub async fn serve() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     let channel = Channel::from_shared(grpc_endpoint.clone())?.connect_lazy();
     let state = AppState {
+        channel: channel.clone(),
         analytics: AnalyticsServiceClient::new(channel.clone()),
         auth: AuthServiceClient::new(channel.clone()),
         definitions: TableDefinitionClient::new(channel.clone()),
@@ -165,6 +164,7 @@ fn router(state: AppState) -> Router {
         .route("/static/app.css", get(stylesheet))
         .merge(pages::analytics::router())
         .merge(pages::login::router())
+        .merge(connection_management::router())
         .merge(pages::register::router())
         .merge(pages::admin::admin::router())
         .merge(pages::permissions::router())
@@ -174,6 +174,7 @@ fn router(state: AppState) -> Router {
         .merge(pages::add_logic::router())
         .merge(pages::add_validation::router())
         .merge(pages::import_export::router())
+        .layer(axum::middleware::from_fn_with_state(state.clone(), connection_management::middleware))
         .with_state(state)
 }
 
@@ -206,7 +207,8 @@ mod tests {
     fn test_router() -> Router {
         let channel = Channel::from_static("http://[::1]:50051").connect_lazy();
         router(AppState {
-            analytics: AnalyticsServiceClient::new(channel.clone()),
+            channel: channel.clone(),
+        analytics: AnalyticsServiceClient::new(channel.clone()),
             auth: AuthServiceClient::new(channel.clone()),
             definitions: TableDefinitionClient::new(channel.clone()),
             scripts: TableScriptClient::new(channel.clone()),

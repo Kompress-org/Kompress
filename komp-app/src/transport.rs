@@ -1,4 +1,4 @@
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 use jiff::Timestamp;
 use std::time::Duration;
 use tonic::metadata::{Ascii, MetadataValue};
@@ -9,18 +9,7 @@ use uuid::Uuid;
 pub const DEFAULT_GRPC_ENDPOINT: &str = "http://[::1]:50051";
 
 pub fn normalize_endpoint(endpoint_url: &str) -> Result<String> {
-    let endpoint = endpoint_url.trim();
-    if endpoint.is_empty() {
-        bail!("Endpoint cannot be empty");
-    }
-    let scheme = endpoint
-        .split_once("://")
-        .map(|(scheme, _)| scheme.to_ascii_lowercase());
-    if !matches!(scheme.as_deref(), Some("http") | Some("https")) {
-        bail!("Expected an HTTP or HTTPS endpoint");
-    }
-    Endpoint::from_shared(endpoint.to_string()).context("Endpoint is not a valid URI")?;
-    Ok(endpoint.to_string())
+    crate::connection_management::model::normalize_endpoint(endpoint_url)
 }
 
 pub async fn connect_channel(endpoint_url: &str) -> Result<Channel> {
@@ -46,7 +35,7 @@ pub fn bearer(token: &str) -> Result<MetadataValue<Ascii>> {
 pub fn authenticated_request<T>(auth_token: Option<&str>, message: T) -> Result<Request<T>> {
     let token = auth_token.context("Authentication is required for this request")?;
     let mut request = Request::new(message);
-    request.metadata_mut().insert("authorization", bearer(token)?);
+    request.metadata_mut().insert("authorization", bearer(&crate::connection_management::runtime::resolve_access(token)?)?);
     Ok(request)
 }
 

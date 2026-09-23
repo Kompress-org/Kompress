@@ -16,6 +16,7 @@ pub(crate) fn authenticated_request<T>(
 ) -> Result<Request<T>, AuthenticationError> {
     let token = crate::cookie_value(headers, "analytics_token")
         .ok_or(AuthenticationError::Missing)?;
+    let token = crate::connection_management::access(token).ok_or(AuthenticationError::Invalid)?;
     let value = MetadataValue::try_from(format!("Bearer {token}"))
         .map_err(|_| AuthenticationError::Invalid)?;
     let mut request = Request::new(message);

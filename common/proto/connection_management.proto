@@ -1,0 +1,58 @@
+syntax = "proto3";
+package komp_ac.connection_management;
+
+service ConnectionManagement {
+  rpc RefreshSession(RefreshSessionRequest) returns (SessionCredentials);
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  rpc RevokeSession(RevokeSessionRequest) returns (SessionOperationResponse);
+  rpc RevokeAllSessions(RevokeAllSessionsRequest) returns (SessionOperationResponse);
+  rpc TouchSession(TouchSessionRequest) returns (SessionOperationResponse);
+}
+
+enum ClientKind {
+  CLIENT_KIND_UNSPECIFIED = 0;
+  CLIENT_KIND_DESKTOP = 1;
+  CLIENT_KIND_TUI = 2;
+  CLIENT_KIND_WEB = 3;
+}
+message ClientInfo {
+  string installation_id = 1;
+  string device_label = 2;
+  ClientKind kind = 3;
+  string version = 4;
+  bool remember = 5;
+}
+message SessionCredentials {
+  string session_id = 1;
+  string server_id = 2;
+  string access_token = 3;
+  string refresh_token = 4;
+  int64 access_expires_at_unix_seconds = 5;
+  int64 session_expires_at_unix_seconds = 6;
+}
+message RefreshSessionRequest {
+  string session_id = 1;
+  string refresh_token = 2;
+  string server_id = 3;
+}
+message DeviceSession {
+  string id = 1;
+  string user_id = 2;
+  string device_label = 3;
+  ClientKind kind = 4;
+  string client_version = 5;
+  int64 created_at_unix_seconds = 6;
+  int64 last_activity_at_unix_seconds = 7;
+  int64 expires_at_unix_seconds = 8;
+  bool current = 9;
+  bool revoked = 10;
+}
+message ListSessionsRequest {
+  // Empty selects the caller; inspecting another user requires user administration.
+  string user_id = 1;
+}
+message ListSessionsResponse { repeated DeviceSession sessions = 1; }
+message RevokeSessionRequest { string session_id = 1; }
+message RevokeAllSessionsRequest {}
+message TouchSessionRequest {}
+message SessionOperationResponse {}

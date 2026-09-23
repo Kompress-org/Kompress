@@ -2,6 +2,8 @@
 syntax = "proto3";
 package komp_ac.auth;
 
+import "connection_management.proto";
+
 service AuthService {
   // Identifies the logical database before the client selects a saved token.
   // This endpoint is deliberately unauthenticated.
@@ -13,10 +15,7 @@ service AuthService {
   rpc GetAuthorization(GetAuthorizationRequest) returns (AuthorizationSnapshot);
   rpc SetTimezone(SetTimezoneRequest) returns (UserPreferences);
 
-  // Ends the caller's own sessions. Every token issued to them before this
-  // call, on every device, stops being accepted -- including the one used to
-  // make the call, so the caller must log in again afterwards. Discarding a
-  // token client-side is not a logout; this is.
+  // Ends the current device session. Other devices remain signed in.
   rpc Logout(LogoutRequest) returns (LogoutResponse);
   // Ends every session of another user, for a leaked token or a departing
   // account. Requires the struct:user area, and the target must rank strictly
@@ -47,7 +46,8 @@ service AuthService {
 }
 
 message ServerIdentity {
-  string instance_id = 1; // Stable UUID stored inside this database
+  string instance_id = 1; // Stable deployment identity
+  uint32 connection_management_version = 2;
 }
 
 message GetServerIdentityRequest {}
@@ -79,18 +79,20 @@ message PasswordOperationResponse {}
 message LoginRequest {
   string identifier = 1; // Can be username or email
   string password = 2;
+  komp_ac.connection_management.ClientInfo client = 3;
 }
 
 message LoginResponse {
   string access_token = 1; // JWT token
   string token_type = 2; // Usually "Bearer"
-  int32 expires_in = 3; // Expiration in seconds (86400 for 24 hours)
+  int32 expires_in = 3; // Access-token expiration in seconds
   string user_id = 4; // User's UUID in string format
   string role = 5; // User's role
   string username = 6;
   AuthorizationSnapshot authorization = 7;
   string timezone = 8;
   string phone_country = 9;
+  komp_ac.connection_management.SessionCredentials session = 10;
 }
 
 message SetTimezoneRequest {

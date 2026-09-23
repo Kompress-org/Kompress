@@ -24,6 +24,9 @@ pub mod proto {
         pub mod auth {
             include!("proto/komp_ac.auth.rs");
         }
+        pub mod connection_management {
+            include!("proto/komp_ac.connection_management.rs");
+        }
         pub mod backup {
             include!("proto/komp_ac.backup.rs");
         }

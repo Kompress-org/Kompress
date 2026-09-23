@@ -1,6 +1,6 @@
 use axum::{
     extract::{Query, State},
-    http::{HeaderMap, HeaderValue, header},
+    http::HeaderMap,
     response::{Html, IntoResponse, Redirect, Response},
 };
 
@@ -34,21 +34,9 @@ pub(crate) async fn admin_workspace(
     }
 }
 
-pub(crate) async fn logout(headers: HeaderMap) -> Response {
-    if let Some(rejection) = crate::services::reject_cross_site(&headers) {
-        return rejection;
-    }
-    let mut response = Html(String::new()).into_response();
-    response.headers_mut().insert(
-        header::SET_COOKIE,
-        HeaderValue::from_static(
-            "analytics_token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0",
-        ),
-    );
-    response
-        .headers_mut()
-        .insert("hx-redirect", HeaderValue::from_static("/login"));
-    response
+pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Some(rejection) = crate::services::reject_cross_site(&headers) { return rejection; }
+    crate::connection_management::logout(state, &headers).await
 }
 
 fn error_response(headers: &HeaderMap, error: LoadError) -> Response {

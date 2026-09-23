@@ -2,9 +2,11 @@
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ServerIdentity {
-    /// Stable UUID stored inside this database
+    /// Stable deployment identity
     #[prost(string, tag = "1")]
     pub instance_id: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "2")]
+    pub connection_management_version: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -64,6 +66,8 @@ pub struct LoginRequest {
     pub identifier: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub password: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub client: ::core::option::Option<super::connection_management::ClientInfo>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -74,7 +78,7 @@ pub struct LoginResponse {
     /// Usually "Bearer"
     #[prost(string, tag = "2")]
     pub token_type: ::prost::alloc::string::String,
-    /// Expiration in seconds (86400 for 24 hours)
+    /// Access-token expiration in seconds
     #[prost(int32, tag = "3")]
     pub expires_in: i32,
     /// User's UUID in string format
@@ -91,6 +95,10 @@ pub struct LoginResponse {
     pub timezone: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
     pub phone_country: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "10")]
+    pub session: ::core::option::Option<
+        super::connection_management::SessionCredentials,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -623,10 +631,7 @@ pub mod auth_service_client {
                 .insert(GrpcMethod::new("komp_ac.auth.AuthService", "SetTimezone"));
             self.inner.unary(req, path, codec).await
         }
-        /// Ends the caller's own sessions. Every token issued to them before this
-        /// call, on every device, stops being accepted -- including the one used to
-        /// make the call, so the caller must log in again afterwards. Discarding a
-        /// token client-side is not a logout; this is.
+        /// Ends the current device session. Other devices remain signed in.
         pub async fn logout(
             &mut self,
             request: impl tonic::IntoRequest<super::LogoutRequest>,
@@ -1015,10 +1020,7 @@ pub mod auth_service_server {
             &self,
             request: tonic::Request<super::SetTimezoneRequest>,
         ) -> std::result::Result<tonic::Response<super::UserPreferences>, tonic::Status>;
-        /// Ends the caller's own sessions. Every token issued to them before this
-        /// call, on every device, stops being accepted -- including the one used to
-        /// make the call, so the caller must log in again afterwards. Discarding a
-        /// token client-side is not a logout; this is.
+        /// Ends the current device session. Other devices remain signed in.
         async fn logout(
             &self,
             request: tonic::Request<super::LogoutRequest>,
