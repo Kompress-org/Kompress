@@ -1,0 +1,53 @@
+syntax = "proto3";
+package komp_ac.ssh_auth;
+import "connection_management.proto";
+
+service SshAuth {
+  rpc BeginLogin(BeginLoginRequest) returns (Challenge);
+  rpc BeginRegistration(BeginRegistrationRequest) returns (Challenge);
+  rpc Finish(FinishRequest) returns (FinishResponse);
+  rpc Cancel(CancelRequest) returns (Empty);
+  rpc List(ListKeysRequest) returns (KeyList);
+  rpc Remove(RemoveKeyRequest) returns (RemoveKeyResponse);
+}
+message Empty {}
+enum Purpose { PURPOSE_UNSPECIFIED = 0; PURPOSE_LOGIN = 1; PURPOSE_REGISTER = 2; }
+message BeginLoginRequest {
+  string identifier = 1;
+  string fingerprint = 2;
+  komp_ac.connection_management.ClientInfo client = 3;
+}
+message BeginRegistrationRequest { string public_key = 1; string label = 2; string current_password = 3; }
+// All fields form the signed SSHSIG message; the client checks server, key and purpose before signing.
+message Challenge {
+  string id = 1;
+  string server_id = 2;
+  string user_id = 3;
+  string fingerprint = 4;
+  Purpose purpose = 5;
+  bytes nonce = 6;
+  uint32 expires_in_seconds = 7;
+}
+message FinishRequest { string id = 1; string signature = 2; }
+message CancelRequest { string id = 1; }
+message FinishResponse {
+  komp_ac.connection_management.SessionCredentials session = 1;
+  string user_id = 2;
+  string username = 3;
+  string role = 4;
+  string timezone = 5;
+  string phone_country = 6;
+}
+// Empty user_id means the caller. Other accounts require existing user-administration permission and rank.
+message ListKeysRequest { string user_id = 1; }
+message RemoveKeyRequest { string id = 1; string user_id = 2; string current_password = 3; }
+message KeyInfo {
+  string id = 1;
+  string label = 2;
+  string fingerprint = 3;
+  int64 created_at_unix_seconds = 4;
+  optional int64 last_used_at_unix_seconds = 5;
+}
+message KeyList { repeated KeyInfo keys = 1; }
+
+message RemoveKeyResponse { bool current_session_revoked = 1; }

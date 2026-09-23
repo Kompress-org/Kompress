@@ -18,3 +18,5 @@ pub mod session;
 pub mod transport;
 pub mod typst;
 pub mod value;
+
+pub mod ssh_auth;

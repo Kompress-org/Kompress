@@ -84,6 +84,20 @@ impl VerifiedConnection {
                 installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
             }),
         })).await?.into_inner();
+        self.finish_login(response, remember, generation).await
+    }
+    pub async fn ssh_login(self, username: String, fingerprint: String, agent: crate::ssh_auth::AgentOptions,
+        kind: ClientKind, label: String, version: String, remember: bool) -> Result<Arc<ManagedSession>> {
+        let generation = self.store.invalidate_saved_session(self.connection.id, self.server)?;
+        let response = crate::ssh_auth::login(self.channel.clone(), self.server, username, ClientInfo {
+            installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
+        }, &agent, &fingerprint).await?;
+        self.finish_login(common::proto::komp_ac::auth::LoginResponse {
+            session: response.session, user_id: response.user_id, username: response.username, role: response.role,
+            timezone: response.timezone, phone_country: response.phone_country, ..Default::default()
+        }, remember, generation).await
+    }
+    async fn finish_login(self, response: common::proto::komp_ac::auth::LoginResponse, remember: bool, generation: Uuid) -> Result<Arc<ManagedSession>> {
         let credentials = response.session.context("Server did not issue a device session")?;
         validate_live_credentials(&credentials, self.server)?;
         let view = SessionView { user_id: response.user_id, username: response.username, role: response.role,

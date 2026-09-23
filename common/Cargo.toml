@@ -9,6 +9,8 @@ default = []
 tantivy = ["dep:tantivy"]
 
 [dependencies]
+ssh-key = { version = "0.6.7", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
+uuid = { version = "1.23.3", features = ["v4"] }
 prost-types = { workspace = true }
 rust_decimal = { workspace = true }
 rusty-money = { workspace = true }
@@ -29,3 +31,6 @@ icu_casemap.workspace = true
 tonic-build = { version = "0.14.6" }
 prost-build = "0.14.4"
 tonic-prost-build = "0.14.6"
+
+[dev-dependencies]
+rand_core = { version = "0.6.4", features = ["getrandom"] }

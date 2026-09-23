@@ -13,6 +13,8 @@ pub mod script_operations;
 pub mod system_column;
 pub mod typst_contract;
 
+pub mod ssh_auth;
+
 pub mod proto {
     pub mod komp_ac {
         pub mod accounting {
@@ -20,6 +22,9 @@ pub mod proto {
         }
         pub mod analytics {
             include!("proto/komp_ac.analytics.rs");
+        }
+        pub mod ssh_auth {
+            include!("proto/komp_ac.ssh_auth.rs");
         }
         pub mod auth {
             include!("proto/komp_ac.auth.rs");

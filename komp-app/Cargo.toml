@@ -2,10 +2,12 @@
 name = "komp-app"
 version.workspace = true
 edition.workspace = true
+rust-version = "1.89"
 license.workspace = true
 description = "Shared application services and rules for komp_ac clients"
 
 [dependencies]
+russh = { version = "=0.63.3", default-features = false, features = ["ring", "rsa"] }
 anyhow.workspace = true
 common = { path = "../common" }
 jiff = { version = "0.2.15", default-features = false, features = ["std", "tzdb-bundle-always"] }
@@ -22,3 +24,7 @@ tokio = { workspace = true, features = ["sync", "time", "rt", "macros"] }
 url = "2.5.8"
 fs2 = "0.4.3"
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+
+[dev-dependencies]
+ssh-key = { version = "0.6.7", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
+rand_core = { version = "0.6.4", features = ["getrandom"] }
