@@ -40,6 +40,7 @@ pub fn validate_optional_password(password: Option<&str>, confirmation: Option<&
 #[derive(Clone)]
 pub struct AuthClient {
     client: AuthServiceClient<Channel>,
+    channel: Channel,
 }
 
 impl AuthClient {
@@ -55,7 +56,8 @@ impl AuthClient {
 
     pub async fn with_channel(channel: Channel) -> Result<Self> {
         Ok(Self {
-            client: AuthServiceClient::new(channel),
+            client: AuthServiceClient::new(channel.clone()),
+            channel,
         })
     }
 
@@ -112,14 +114,14 @@ impl AuthClient {
         new_password_confirmation: String,
     ) -> Result<PasswordOperationResponse> {
         validate_password_change(&new_password, &new_password_confirmation)?;
-        let request = authenticated_request(
-            Some(token),
+        let request = crate::passkeys::authorize(
+            self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::ChangePassword,
             ChangePasswordRequest {
                 current_password,
                 new_password,
                 new_password_confirmation,
             },
-        )?;
+        ).await?;
         Ok(self.client.change_password(request).await?.into_inner())
     }
 
@@ -149,17 +151,17 @@ impl AuthClient {
 
     pub async fn add_role(&mut self, token: &str, name: String, parent: String) -> Result<()> {
         self.client
-            .add_role(authenticated_request(
-                Some(token),
+            .add_role(crate::passkeys::authorize(
+                self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::AddRole,
                 AddRoleRequest { name, parent },
-            )?)
+            ).await?)
             .await?;
         Ok(())
     }
 
     pub async fn remove_role(&mut self, token: &str, name: String) -> Result<()> {
         self.client
-            .remove_role(authenticated_request(Some(token), RemoveRoleRequest { name })?)
+            .remove_role(crate::passkeys::authorize(self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::RemoveRole, RemoveRoleRequest { name }).await?)
             .await?;
         Ok(())
     }
@@ -172,14 +174,14 @@ impl AuthClient {
         action: String,
     ) -> Result<()> {
         self.client
-            .grant_permission(authenticated_request(
-                Some(token),
+            .grant_permission(crate::passkeys::authorize(
+                self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::GrantPermission,
                 GrantPermissionRequest {
                     role,
                     object,
                     action,
                 },
-            )?)
+            ).await?)
             .await?;
         Ok(())
     }
@@ -192,14 +194,14 @@ impl AuthClient {
         action: String,
     ) -> Result<()> {
         self.client
-            .revoke_permission(authenticated_request(
-                Some(token),
+            .revoke_permission(crate::passkeys::authorize(
+                self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::RevokePermission,
                 RevokePermissionRequest {
                     role,
                     object,
                     action,
                 },
-            )?)
+            ).await?)
             .await?;
         Ok(())
     }
@@ -211,14 +213,14 @@ impl AuthClient {
         object: String,
         action: String,
     ) -> Result<bool> {
-        let request = authenticated_request(
-            Some(token),
+        let request = crate::passkeys::authorize(
+            self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::RevokePermission,
             RevokePermissionRequest {
                 role,
                 object,
                 action,
             },
-        )?;
+        ).await?;
         match self.client.revoke_permission(request).await {
             Ok(_) => Ok(true),
             Err(status) if status.code() == tonic::Code::NotFound => Ok(false),
@@ -293,10 +295,10 @@ impl AuthClient {
         role: String,
     ) -> Result<()> {
         self.client
-            .assign_user_role(authenticated_request(
-                Some(token),
+            .assign_user_role(crate::passkeys::authorize(
+                self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::AssignRole,
                 AssignUserRoleRequest { username, role },
-            )?)
+            ).await?)
             .await?;
         Ok(())
     }
@@ -330,14 +332,14 @@ impl AuthClient {
         validate_password_change(&new_password, &new_password_confirmation)?;
         Ok(self
             .client
-            .reset_user_password(authenticated_request(
-                Some(token),
+            .reset_user_password(crate::passkeys::authorize(
+                self.channel.clone(), token, common::proto::komp_ac::passkeys::Purpose::ResetPassword,
                 ResetUserPasswordRequest {
                     username,
                     new_password,
                     new_password_confirmation,
                 },
-            )?)
+            ).await?)
             .await
             .context("Failed to reset user password")?
             .into_inner())
