@@ -72,6 +72,8 @@ pub struct FinishResponse {
     pub timezone: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub phone_country: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "7")]
+    pub second_factor: ::core::option::Option<super::auth::SecondFactorChallenge>,
 }
 /// Empty user_id means the caller. Other accounts require existing user-administration permission and rank.
 #[derive(serde::Serialize, serde::Deserialize)]

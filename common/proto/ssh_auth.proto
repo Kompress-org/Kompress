@@ -1,6 +1,7 @@
 syntax = "proto3";
 package komp_ac.ssh_auth;
 import "connection_management.proto";
+import "two_factor.proto";
 
 service SshAuth {
   rpc BeginLogin(BeginLoginRequest) returns (Challenge);
@@ -37,6 +38,7 @@ message FinishResponse {
   string role = 4;
   string timezone = 5;
   string phone_country = 6;
+  komp_ac.auth.SecondFactorChallenge second_factor = 7;
 }
 // Empty user_id means the caller. Other accounts require existing user-administration permission and rank.
 message ListKeysRequest { string user_id = 1; }

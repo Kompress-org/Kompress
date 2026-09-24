@@ -101,7 +101,7 @@ pub(crate) async fn login(
     if let Ok(expected) = std::env::var("WEB_ERP_SERVER_ID") {
         if identity != expected { return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "ERP server identity changed; credentials were not sent"); }
     }
-    let login = match client
+    let mut login = match client
         .login(Request::new(LoginRequest {
             identifier: input.identifier,
             password: input.password,
@@ -119,6 +119,33 @@ pub(crate) async fn login(
         }
     };
 
+    if let Some(challenge) = login.second_factor.take() {
+        use crate::auth::{two_factor_auth_client::TwoFactorAuthClient, CompleteSecondFactorRequest, CancelSecondFactorRequest, SecondFactorProof, second_factor_proof::Value};
+        let mut factor = TwoFactorAuthClient::new(state.channel.clone());
+        let proof = match (input.authenticator_code.trim().is_empty(), input.recovery_code.trim().is_empty()) {
+            (false, true) => Value::AuthenticatorCode(input.authenticator_code.trim().into()),
+            (true, false) => Value::RecoveryCode(input.recovery_code.trim().into()),
+            _ => {
+                let _ = factor.cancel_login(Request::new(CancelSecondFactorRequest { token: challenge.token })).await;
+                return error(Locale::from_headers(&headers), StatusCode::UNAUTHORIZED, "Enter an authenticator code or a recovery code to sign in");
+            }
+        };
+        let verified = match factor.complete_login(Request::new(CompleteSecondFactorRequest { token: challenge.token.clone(), proof: Some(SecondFactorProof { value: Some(proof) }) })).await {
+            Ok(response) => response.into_inner(),
+            Err(status) => {
+                let _ = factor.cancel_login(Request::new(CancelSecondFactorRequest { token: challenge.token })).await;
+                return error(Locale::from_headers(&headers), StatusCode::UNAUTHORIZED, status.message());
+            }
+        };
+        login.session = verified.session;
+        if let Some(session) = &login.session {
+            let mut request = Request::new(crate::auth::GetAuthorizationRequest {});
+            if let Ok(value) = format!("Bearer {}", session.access_token).parse() {
+                request.metadata_mut().insert("authorization", value);
+                login.authorization = client.get_authorization(request).await.ok().map(|r| r.into_inner());
+            }
+        }
+    }
     let Some(credentials) = login.session.clone() else {
         return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "Server did not issue a session");
     };

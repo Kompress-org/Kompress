@@ -18,7 +18,7 @@ pub struct SessionView {
     pub server_id: String,
     pub session_id: String,
 }
-struct Access { token: String, expires: i64, active: bool }
+struct Access { token: String, expires: i64, active: bool, idle_deadline: i64, session_deadline: i64 }
 // Dropping an in-flight renewal has an unknown server outcome. Even cancellation
 // must stop this process from retrying the previous refresh credential.
 struct RenewalAttempt<'a> { access: &'a RwLock<Access>, failure: &'a Mutex<Option<String>>, committed: bool }
@@ -42,7 +42,7 @@ pub fn resolve_access(token: &str) -> Result<String> {
         Some(access) => {
             let access = access.upgrade().context("Session ended; sign in again")?;
             let access = access.read().unwrap();
-            ensure!(access.active && access.expires > now(), "Session expired or revoked; sign in again");
+            ensure!(access.active && access.expires > now() && access.idle_deadline > now() && access.session_deadline > now(), "Session expired or revoked; sign in again");
             Ok(access.token.clone())
         }
     }
@@ -55,6 +55,38 @@ pub struct VerifiedConnection {
     pub server: Uuid,
     store: Store,
     lease: Arc<ConnectionLease>,
+    identifier: String,
+}
+pub enum LoginAttempt {
+    Complete(Arc<ManagedSession>),
+    SecondFactor(PendingLogin),
+}
+pub struct PendingLogin {
+    connection: Option<VerifiedConnection>,
+    challenge: common::proto::komp_ac::auth::SecondFactorChallenge,
+    remember: bool,
+    generation: Uuid,
+}
+impl PendingLogin {
+    pub fn challenge(&self) -> &common::proto::komp_ac::auth::SecondFactorChallenge { &self.challenge }
+    pub async fn complete(&mut self, proof: common::proto::komp_ac::auth::SecondFactorProof) -> Result<Arc<ManagedSession>> {
+        use common::proto::komp_ac::auth::{CompleteSecondFactorRequest, two_factor_auth_client::TwoFactorAuthClient};
+        let connection = self.connection.as_ref().context("Verification has already completed")?;
+        let response = TwoFactorAuthClient::new(connection.channel.clone()).complete_login(timed(CompleteSecondFactorRequest {
+            token: self.challenge.token.clone(), proof: Some(proof),
+        })).await?.into_inner();
+        self.connection.take().context("Verification has already completed")?.finish_login(common::proto::komp_ac::auth::LoginResponse {
+            session: response.session, user_id: response.user_id, username: response.username, role: response.role,
+            timezone: response.timezone, phone_country: response.phone_country, ..Default::default()
+        }, self.remember, self.generation).await
+    }
+    pub async fn cancel(&self) -> Result<()> {
+        use common::proto::komp_ac::auth::{CancelSecondFactorRequest, two_factor_auth_client::TwoFactorAuthClient};
+        if let Some(connection) = &self.connection {
+            TwoFactorAuthClient::new(connection.channel.clone()).cancel_login(timed(CancelSecondFactorRequest { token: self.challenge.token.clone() })).await?;
+        }
+        Ok(())
+    }
 }
 impl VerifiedConnection {
     pub async fn open(store: Store, id: Uuid) -> Result<Self> {
@@ -73,33 +105,51 @@ impl VerifiedConnection {
             current.last_connected_at = Some(now());
             Ok(())
         })?;
-        Ok(Self { connection, channel, server, store, lease })
+        Ok(Self { connection, channel, server, store, lease, identifier: String::new() })
     }
-    pub async fn login(self, username: String, password: String, kind: ClientKind, label: String, version: String, remember: bool) -> Result<Arc<ManagedSession>> {
+    pub async fn login(mut self, username: String, password: String, kind: ClientKind, label: String, version: String, remember: bool) -> Result<LoginAttempt> {
         // Explicit sign-in replaces any previous remembered account, including
         // when the replacement is session-only or the new login fails.
+        self.identifier = username.clone();
+        let trusted_device_token = if remember { super::trusted_device::load(self.connection.id, self.server, username.clone()).await? } else { String::new() };
         let generation = self.store.invalidate_saved_session(self.connection.id, self.server)?;
         let response = AuthServiceClient::new(self.channel.clone()).login(timed(LoginRequest {
             identifier: username, password, client: Some(ClientInfo {
-                installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
+                installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember, trusted_device_token,
             }),
         })).await?.into_inner();
-        self.finish_login(response, remember, generation).await
+        self.accept_login(response, remember, generation).await
     }
-    pub async fn ssh_login(self, username: String, fingerprint: String, agent: crate::ssh_auth::AgentOptions,
-        kind: ClientKind, label: String, version: String, remember: bool) -> Result<Arc<ManagedSession>> {
+    pub async fn ssh_login(mut self, username: String, fingerprint: String, agent: crate::ssh_auth::AgentOptions,
+        kind: ClientKind, label: String, version: String, remember: bool) -> Result<LoginAttempt> {
+        self.identifier = username.clone();
+        let trusted_device_token = if remember { super::trusted_device::load(self.connection.id, self.server, username.clone()).await? } else { String::new() };
         let generation = self.store.invalidate_saved_session(self.connection.id, self.server)?;
         let response = crate::ssh_auth::login(self.channel.clone(), self.server, username, ClientInfo {
-            installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
+            installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember, trusted_device_token,
         }, &agent, &fingerprint).await?;
-        self.finish_login(common::proto::komp_ac::auth::LoginResponse {
+        self.accept_login(common::proto::komp_ac::auth::LoginResponse {
             session: response.session, user_id: response.user_id, username: response.username, role: response.role,
-            timezone: response.timezone, phone_country: response.phone_country, ..Default::default()
+            timezone: response.timezone, phone_country: response.phone_country, second_factor: response.second_factor, ..Default::default()
         }, remember, generation).await
     }
+    async fn accept_login(self, response: common::proto::komp_ac::auth::LoginResponse, remember: bool, generation: Uuid) -> Result<LoginAttempt> {
+        if let Some(challenge) = response.second_factor {
+            ensure!(response.session.is_none() && response.access_token.is_empty() && !challenge.token.is_empty(), "Invalid second-factor challenge");
+            return Ok(LoginAttempt::SecondFactor(PendingLogin { connection: Some(self), challenge, remember, generation }));
+        }
+        Ok(LoginAttempt::Complete(self.finish_login(response, remember, generation).await?))
+    }
     async fn finish_login(self, response: common::proto::komp_ac::auth::LoginResponse, remember: bool, generation: Uuid) -> Result<Arc<ManagedSession>> {
-        let credentials = response.session.context("Server did not issue a device session")?;
+        let mut credentials = response.session.context("Server did not issue a device session")?;
         validate_live_credentials(&credentials, self.server)?;
+        if !credentials.trusted_device_token.is_empty() {
+            if let Err(error) = super::trusted_device::save(self.connection.id, self.server, self.identifier.clone(), credentials.trusted_device_token.clone(), credentials.trusted_device_expires_at_unix_seconds).await {
+                if let Ok(mut auth) = AuthClient::with_channel(self.channel.clone()).await { let _ = auth.logout(&credentials.access_token).await; }
+                return Err(error.context("Device could not be remembered; retry with Remember this device disabled"));
+            }
+            credentials.trusted_device_token.clear();
+        }
         let view = SessionView { user_id: response.user_id, username: response.username, role: response.role,
             timezone: response.timezone, phone_country: response.phone_country, server_id: credentials.server_id.clone(), session_id: credentials.session_id.clone() };
         let session = self.activate(credentials, view, remember)?;
@@ -132,7 +182,8 @@ impl VerifiedConnection {
     fn activate(self, credentials: SessionCredentials, view: SessionView, remember: bool) -> Result<Arc<ManagedSession>> {
         ensure!(credentials.server_id == self.server.to_string() && credentials.session_id == view.session_id && !credentials.refresh_token.is_empty(), "Invalid session response");
         let handle = format!("managed-session:{}", Uuid::new_v4());
-        let access = Arc::new(RwLock::new(Access { token: credentials.access_token.clone(), expires: credentials.access_expires_at_unix_seconds, active: true }));
+        let last_touch = credentials.idle_expires_at_unix_seconds - i64::from(credentials.idle_timeout_seconds);
+        let access = Arc::new(RwLock::new(Access { token: credentials.access_token.clone(), expires: credentials.access_expires_at_unix_seconds, active: true, idle_deadline: credentials.idle_expires_at_unix_seconds, session_deadline: credentials.session_expires_at_unix_seconds }));
         {
             let mut registry = ACCESS.get_or_init(Default::default).lock().unwrap();
             registry.retain(|_, value| value.strong_count() > 0);
@@ -140,7 +191,7 @@ impl VerifiedConnection {
         }
         Ok(Arc::new(ManagedSession { channel: self.channel, connection_id: self.connection.id, server: self.server, handle,
             view: Mutex::new(view), credentials: tokio::sync::Mutex::new(credentials), access, remember,
-            store: self.store, _lease: Mutex::new(Some(self.lease)), last_touch: Mutex::new(0), failure: Mutex::new(None) }))
+            store: self.store, _lease: Mutex::new(Some(self.lease)), last_touch: Mutex::new(last_touch), failure: Mutex::new(None) }))
     }
 }
 
@@ -161,8 +212,12 @@ pub struct ManagedSession {
 impl ManagedSession {
     pub fn view(&self) -> SessionView { self.view.lock().unwrap().clone() }
     pub fn failure(&self) -> Option<String> {
-        let active = self.access.read().unwrap().active;
-        self.failure.lock().unwrap().clone().or_else(|| (!active).then(|| "Session ended; sign in again".into()))
+        let active = {
+            let mut access = self.access.write().unwrap();
+            if access.idle_deadline <= now() || access.session_deadline <= now() { access.active = false; }
+            access.active
+        };
+        self.failure.lock().unwrap().clone().or_else(|| (!active).then(|| "Session locked or ended; sign in again to resume your work".into()))
     }
     pub fn disconnect(&self) { self.access.write().unwrap().active = false; }
     pub async fn close(&self) {
@@ -208,7 +263,7 @@ impl ManagedSession {
     }
     pub async fn renew(&self, force: bool) -> Result<()> {
         let mut current = self.credentials.lock().await;
-        ensure!(self.access.read().unwrap().active, "Session ended; sign in again");
+        ensure!(self.failure().is_none(), "Session locked or ended; sign in again");
         if !force && current.access_expires_at_unix_seconds > now() + 60 { return Ok(()); }
         let identity = AuthServiceClient::new(self.channel.clone()).get_server_identity(timed(GetServerIdentityRequest {})).await?;
         if identity.get_ref().instance_id != self.server.to_string() || identity.get_ref().connection_management_version != 1 {
@@ -256,7 +311,8 @@ impl ManagedSession {
             *self.failure.lock().unwrap() = Some("Secure credential storage failed; sign in again".into());
             return Err(error);
         }
-        { let mut access = self.access.write().unwrap(); access.token = next.access_token.clone(); access.expires = next.access_expires_at_unix_seconds; }
+        { let mut access = self.access.write().unwrap(); access.token = next.access_token.clone(); access.expires = next.access_expires_at_unix_seconds; access.idle_deadline = next.idle_expires_at_unix_seconds.min(access.idle_deadline); access.session_deadline = next.session_expires_at_unix_seconds; }
+        *self.last_touch.lock().unwrap() = next.idle_expires_at_unix_seconds - i64::from(next.idle_timeout_seconds);
         *current = next;
         attempt.committed = true;
         Ok(())
@@ -320,9 +376,22 @@ impl ManagedSession {
         local
     }
     pub async fn touch(&self) -> Result<()> {
-        { let mut last = self.last_touch.lock().unwrap(); if now() - *last < 60 { return Ok(()); } *last = now(); }
+        ensure!(self.failure().is_none(), "Session locked; sign in again");
+        if now() - *self.last_touch.lock().unwrap() < 30 { return Ok(()); }
         self.renew(false).await?;
-        ConnectionManagementClient::new(self.channel.clone()).touch_session(authenticated_request(Some(&self.handle), TouchSessionRequest {})?).await?;
+        let mut credentials = self.credentials.lock().await;
+        if now() - *self.last_touch.lock().unwrap() < 30 { return Ok(()); }
+        ensure!(self.failure().is_none(), "Session locked; sign in again");
+        let started = now();
+        let mut request = authenticated_request(Some(&self.handle), TouchSessionRequest {})?;
+        request.set_timeout(Duration::from_secs(15));
+        if let Err(error) = ConnectionManagementClient::new(self.channel.clone()).touch_session(request).await {
+            if error.code() == tonic::Code::Unauthenticated { self.disconnect(); }
+            return Err(error.into());
+        }
+        *self.last_touch.lock().unwrap() = started;
+        credentials.idle_expires_at_unix_seconds = started + i64::from(credentials.idle_timeout_seconds);
+        self.access.write().unwrap().idle_deadline = credentials.idle_expires_at_unix_seconds;
         Ok(())
     }
 }
@@ -332,6 +401,7 @@ fn validate_live_credentials(credentials: &SessionCredentials, server: Uuid) -> 
     ensure!(Uuid::parse_str(&credentials.session_id).is_ok_and(|id| !id.is_nil()), "Invalid session identity");
     ensure!(!credentials.access_token.is_empty() && credentials.access_token.len() <= 8192, "Invalid access credential");
     ensure!(credentials.refresh_token.len() == 64 && credentials.refresh_token.bytes().all(|b| b.is_ascii_hexdigit()), "Invalid refresh credential");
+    ensure!((60..=86400).contains(&credentials.idle_timeout_seconds) && credentials.idle_expires_at_unix_seconds > now(), "Invalid session idle expiry");
     ensure!(credentials.access_expires_at_unix_seconds > now()
         && credentials.access_expires_at_unix_seconds <= credentials.session_expires_at_unix_seconds,
         "Invalid session expiry; check the device clock and sign in again");
@@ -358,7 +428,7 @@ mod tests {
     #[test]
     fn disconnected_handles_cannot_be_reused() {
         let key = format!("test:{}", Uuid::new_v4());
-        let access = Arc::new(RwLock::new(Access { token: "first".into(), expires: now() + 60, active: true }));
+        let access = Arc::new(RwLock::new(Access { token: "first".into(), expires: now() + 60, active: true, idle_deadline: now() + 3600, session_deadline: now() + 3600 }));
         ACCESS.get_or_init(Default::default).lock().unwrap().insert(key.clone(), Arc::downgrade(&access));
         assert_eq!(resolve_access(&key).unwrap(), "first");
         access.write().unwrap().token = "renewed".into();
@@ -370,7 +440,7 @@ mod tests {
     }
     #[test]
     fn interrupted_renewal_disables_the_session_but_completed_renewal_does_not() {
-        let access = RwLock::new(Access { token: "token".into(), expires: now() + 60, active: true });
+        let access = RwLock::new(Access { token: "token".into(), expires: now() + 60, active: true, idle_deadline: now() + 3600, session_deadline: now() + 3600 });
         let failure = Mutex::new(None);
         {
             let _cancelled = RenewalAttempt { access: &access, failure: &failure, committed: false };
@@ -390,7 +460,7 @@ mod tests {
         let server = Uuid::new_v4();
         let mut credentials = SessionCredentials { session_id: Uuid::new_v4().to_string(), server_id: server.to_string(),
             access_token: "token".into(), refresh_token: "a".repeat(64), access_expires_at_unix_seconds: now() + 60,
-            session_expires_at_unix_seconds: now() + 3600 };
+            session_expires_at_unix_seconds: now() + 3600, idle_timeout_seconds: 1800, idle_expires_at_unix_seconds: now() + 1800, ..Default::default() };
         assert!(validate_live_credentials(&credentials, server).is_ok());
         credentials.access_expires_at_unix_seconds = credentials.session_expires_at_unix_seconds + 1;
         assert!(validate_live_credentials(&credentials, server).is_err());
@@ -399,6 +469,19 @@ mod tests {
         credentials.access_expires_at_unix_seconds = now() + 60;
         credentials.refresh_token.clear();
         assert!(validate_live_credentials(&credentials, server).is_err());
+    }
+
+    #[test]
+    fn idle_and_absolute_expiry_block_an_unexpired_access_token() {
+        let key = format!("managed-session:{}", Uuid::new_v4());
+        let access = Arc::new(RwLock::new(Access { token: "valid".into(), expires: now() + 3600,
+            active: true, idle_deadline: now() - 1, session_deadline: now() + 3600 }));
+        ACCESS.get_or_init(Default::default).lock().unwrap().insert(key.clone(), Arc::downgrade(&access));
+        assert!(resolve_access(&key).is_err());
+        access.write().unwrap().idle_deadline = now() + 1800;
+        assert_eq!(resolve_access(&key).unwrap(), "valid");
+        access.write().unwrap().session_deadline = now() - 1;
+        assert!(resolve_access(&key).is_err());
     }
 
 }

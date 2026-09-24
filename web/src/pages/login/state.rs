@@ -3,6 +3,10 @@ pub(crate) struct LoginInput {
     pub identifier: String,
     #[serde(default)]
     pub password: String,
+    #[serde(default)]
+    pub authenticator_code: String,
+    #[serde(default)]
+    pub recovery_code: String,
 }
 
 #[derive(serde::Deserialize)]

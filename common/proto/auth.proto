@@ -4,6 +4,7 @@ package komp_ac.auth;
 
 import "connection_management.proto";
 import public "ssh_auth.proto";
+import public "two_factor.proto";
 
 service AuthService {
   // Identifies the logical database before the client selects a saved token.
@@ -94,6 +95,7 @@ message LoginResponse {
   string timezone = 8;
   string phone_country = 9;
   komp_ac.connection_management.SessionCredentials session = 10;
+  SecondFactorChallenge second_factor = 11;
 }
 
 message SetTimezoneRequest {

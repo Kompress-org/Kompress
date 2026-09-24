@@ -21,6 +21,7 @@ message ClientInfo {
   ClientKind kind = 3;
   string version = 4;
   bool remember = 5;
+  string trusted_device_token = 6;
 }
 message SessionCredentials {
   string session_id = 1;
@@ -29,6 +30,10 @@ message SessionCredentials {
   string refresh_token = 4;
   int64 access_expires_at_unix_seconds = 5;
   int64 session_expires_at_unix_seconds = 6;
+  uint32 idle_timeout_seconds = 7;
+  string trusted_device_token = 8;
+  int64 trusted_device_expires_at_unix_seconds = 9;
+  int64 idle_expires_at_unix_seconds = 10;
 }
 message RefreshSessionRequest {
   string session_id = 1;

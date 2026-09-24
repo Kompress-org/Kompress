@@ -1,0 +1,81 @@
+syntax = "proto3";
+package komp_ac.auth;
+import "connection_management.proto";
+
+service TwoFactorAuth {
+  rpc GetStatus(TwoFactorStatusRequest) returns (TwoFactorStatus);
+  rpc BeginSetup(BeginTotpSetupRequest) returns (TotpSetup);
+  rpc ConfirmSetup(ConfirmTotpSetupRequest) returns (RecoveryCodes);
+  rpc CancelSetup(TwoFactorEmpty) returns (TwoFactorEmpty);
+  rpc Disable(ManageTwoFactorRequest) returns (TwoFactorStatus);
+  rpc RegenerateRecoveryCodes(ManageTwoFactorRequest) returns (RecoveryCodes);
+  rpc CompleteLogin(CompleteSecondFactorRequest) returns (VerifiedLogin);
+  rpc CancelLogin(CancelSecondFactorRequest) returns (TwoFactorEmpty);
+  rpc GetSecuritySettings(TwoFactorEmpty) returns (SecuritySettings);
+  rpc SetSecuritySettings(SetSecuritySettingsRequest) returns (SecuritySettings);
+  rpc ForgetTrustedDevices(TwoFactorEmpty) returns (TwoFactorEmpty);
+  rpc VerifySensitiveAction(VerifySensitiveActionRequest) returns (TwoFactorEmpty);
+}
+
+message TwoFactorEmpty {}
+message TwoFactorStatusRequest {}
+message TwoFactorStatus {
+  bool enabled = 1;
+  uint32 recovery_codes_remaining = 2;
+  bool setup_available = 3;
+  bool can_replace_codes_from_recovery_session = 4;
+}
+message SecondFactorProof {
+  oneof value {
+    string authenticator_code = 1;
+    string recovery_code = 2;
+  }
+}
+message BeginTotpSetupRequest { string current_password = 1; }
+message TotpSetup {
+  string secret = 1;
+  string otpauth_uri = 2;
+  string qr_svg = 3;
+  uint32 expires_in_seconds = 4;
+}
+message ConfirmTotpSetupRequest { string authenticator_code = 1; }
+message ManageTwoFactorRequest {
+  string current_password = 1;
+  SecondFactorProof proof = 2;
+  bool use_recovery_session = 3;
+}
+message RecoveryCodes { repeated string codes = 1; }
+message SecondFactorChallenge {
+  string token = 1;
+  uint32 expires_in_seconds = 2;
+}
+message CompleteSecondFactorRequest {
+  string token = 1;
+  SecondFactorProof proof = 2;
+}
+message CancelSecondFactorRequest { string token = 1; }
+message VerifiedLogin {
+  komp_ac.connection_management.SessionCredentials session = 1;
+  string user_id = 2;
+  string username = 3;
+  string role = 4;
+  string timezone = 5;
+  string phone_country = 6;
+}
+message SecuritySettings {
+  uint32 idle_timeout_seconds = 1;
+  uint32 session_duration_seconds = 2;
+  uint32 remember_device_seconds = 3;
+  uint32 max_idle_timeout_seconds = 4;
+  uint32 max_session_duration_seconds = 5;
+  uint32 max_remember_device_seconds = 6;
+  uint32 trusted_devices = 7;
+}
+message SetSecuritySettingsRequest {
+  uint32 idle_timeout_seconds = 1;
+  uint32 session_duration_seconds = 2;
+  uint32 remember_device_seconds = 3;
+  string current_password = 4;
+  SecondFactorProof proof = 5;
+}
+message VerifySensitiveActionRequest { SecondFactorProof proof = 1; }

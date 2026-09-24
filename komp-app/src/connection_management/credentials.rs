@@ -27,13 +27,15 @@ struct VaultRecord {
     session: Uuid,
     refresh: String,
     expires: i64,
+    idle: u32,
+    idle_expires: i64,
     view: SessionView,
 }
 impl VaultRecord {
     fn encode(generation: Uuid, server: Uuid, saved: &RememberedSession) -> Result<Vec<u8>> {
         let record = Self { version: 1, generation, server,
             session: Uuid::parse_str(&saved.credentials.session_id).map_err(|_| anyhow!("Invalid session identity"))?,
-            refresh: saved.credentials.refresh_token.clone(), expires: saved.credentials.session_expires_at_unix_seconds,
+            refresh: saved.credentials.refresh_token.clone(), expires: saved.credentials.session_expires_at_unix_seconds, idle: saved.credentials.idle_timeout_seconds, idle_expires: saved.credentials.idle_expires_at_unix_seconds,
             view: saved.view.clone() };
         ensure!(saved.credentials.server_id == server.to_string(), "Saved session belongs to another server");
         record.validate(server, generation)?;
@@ -47,7 +49,7 @@ impl VaultRecord {
         record.validate(server, generation)?;
         Ok(RememberedSession { credentials: SessionCredentials {
             session_id: record.session.to_string(), server_id: server.to_string(), refresh_token: record.refresh,
-            session_expires_at_unix_seconds: record.expires, access_token: String::new(), access_expires_at_unix_seconds: 0,
+            session_expires_at_unix_seconds: record.expires, access_token: String::new(), access_expires_at_unix_seconds: 0, idle_timeout_seconds: record.idle, idle_expires_at_unix_seconds: record.idle_expires, ..Default::default()
         }, view: record.view })
     }
     fn validate(&self, server: Uuid, generation: Uuid) -> Result<()> {
@@ -57,12 +59,16 @@ impl VaultRecord {
         ensure!(!self.session.is_nil() && self.view.session_id == self.session.to_string(), "Saved session identity is invalid");
         ensure!(Uuid::parse_str(&self.view.user_id).is_ok_and(|id| !id.is_nil()), "Saved account identity is invalid");
         ensure!(self.refresh.len() == 64 && self.refresh.bytes().all(|b| b.is_ascii_hexdigit()), "Saved session credential is invalid");
+        ensure!((60..=86400).contains(&self.idle) && self.idle_expires > now(), "Saved session locked after inactivity; sign in again");
         ensure!(self.expires > now(), "Saved session expired; sign in again");
         Ok(())
     }
 }
 
 fn entry(connection: Uuid, server: Uuid) -> Result<keyring::Entry> {
+    vault_entry("komp-ac.connection-management", &format!("{connection}:{server}"))
+}
+pub(super) fn vault_entry(service: &str, account: &str) -> Result<keyring::Entry> {
     #[cfg(target_os = "windows")]
     let builder = keyring::windows::default_credential_builder();
     #[cfg(target_os = "macos")]
@@ -71,13 +77,13 @@ fn entry(connection: Uuid, server: Uuid) -> Result<keyring::Entry> {
     let builder = keyring::secret_service::default_credential_builder();
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "freebsd", target_os = "openbsd"))]
     {
-        let credential = builder.build(None, "komp-ac.connection-management", &format!("{connection}:{server}"))
+        let credential = builder.build(None, service, account)
             .map_err(|_| anyhow!("Secure credential storage is unavailable; use session-only sign-in"))?;
         Ok(keyring::Entry::new_with_credential(credential))
     }
     #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "freebsd", target_os = "openbsd")))]
     {
-        let _ = (connection, server);
+        let _ = (service, account);
         anyhow::bail!("Persistent sign-in is unavailable on this platform")
     }
 }
@@ -124,7 +130,7 @@ mod tests {
     fn fixture() -> (Uuid, Uuid, RememberedSession) {
         let (server, session, generation) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
         (server, generation, RememberedSession {
-            credentials: SessionCredentials { server_id: server.to_string(), session_id: session.to_string(), access_token: "must-not-be-persisted".into(), refresh_token: "a".repeat(64), session_expires_at_unix_seconds: now() + 3600, access_expires_at_unix_seconds: now() + 60 },
+            credentials: SessionCredentials { server_id: server.to_string(), session_id: session.to_string(), access_token: "must-not-be-persisted".into(), refresh_token: "a".repeat(64), session_expires_at_unix_seconds: now() + 3600, access_expires_at_unix_seconds: now() + 60, idle_timeout_seconds: 1800, idle_expires_at_unix_seconds: now() + 1800, ..Default::default() },
             view: SessionView { user_id: Uuid::new_v4().to_string(), username: "Accountant".into(), role: "user".into(), timezone: "Europe/Bratislava".into(), phone_country: "SK".into(), server_id: server.to_string(), session_id: session.to_string() },
         })
     }
@@ -190,6 +196,18 @@ mod tests {
         assert!(restored.credentials.access_token.is_empty());
         forget(&store, connection, server).unwrap();
         assert!(load(&store, connection, server).unwrap().is_none());
+    }
+
+    #[test]
+    fn restoring_cannot_restart_the_idle_timeout_or_persist_device_tokens() {
+        let (server, generation, mut saved) = fixture();
+        saved.credentials.trusted_device_token = "device-secret-must-be-separate".into();
+        let bytes = VaultRecord::encode(generation, server, &saved).unwrap();
+        assert!(!String::from_utf8_lossy(&bytes).contains("device-secret-must-be-separate"));
+        let restored = VaultRecord::decode(&bytes, server, generation).unwrap();
+        assert_eq!(restored.credentials.idle_expires_at_unix_seconds, saved.credentials.idle_expires_at_unix_seconds);
+        saved.credentials.idle_expires_at_unix_seconds = now() - 1;
+        assert!(VaultRecord::encode(generation, server, &saved).is_err());
     }
 
 }

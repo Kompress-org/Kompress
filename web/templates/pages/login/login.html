@@ -10,6 +10,8 @@
     <h1>{{ nav.tr("login-title") }}</h1>
     <label>{{ nav.tr("login-username-or-email") }}<input name="identifier" autocomplete="username"></label>
     <label>{{ nav.tr("login-password") }} <span>{{ nav.tr("login-optional") }}</span><input name="password" type="password" autocomplete="current-password"></label>
+    <label>Authenticator code (if enabled)<input name="authenticator_code" autocomplete="one-time-code" inputmode="numeric" maxlength="6"></label>
+    <label>Recovery code (alternative)<input name="recovery_code" autocomplete="off" maxlength="64"></label>
     <button type="submit">{{ nav.tr("login-button-login") }}</button>
     <p class="login-alt">{{ nav.tr("login-no-account") }} <a href="/register">{{ nav.tr("register-title") }}</a></p>
     <div id="login-status" aria-live="polite"></div>
