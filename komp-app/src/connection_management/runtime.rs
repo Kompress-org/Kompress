@@ -50,6 +50,31 @@ pub fn resolve_access(token: &str) -> Result<String> {
 }
 pub fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 }
 
+pub fn discovery_endpoints(endpoint: &str) -> Vec<String> {
+    if endpoint == crate::transport::DEFAULT_GRPC_ENDPOINT || endpoint.is_empty() {
+        vec![crate::transport::DEFAULT_GRPC_ENDPOINT.into(), "http://127.0.0.1:50051".into()]
+    } else { vec![endpoint.into()] }
+}
+
+pub async fn probe(connection: &Connection) -> Result<Uuid> {
+    let (_, server) = tokio::time::timeout(std::time::Duration::from_secs(10), VerifiedConnection::probe(connection))
+        .await.context("Server check timed out; check the address and network, then retry")??;
+    Ok(server)
+}
+
+pub fn local_fallback(connection: &Connection) -> Option<Connection> {
+    if connection.managed { return None; }
+    let endpoint = match connection.endpoint.as_str() {
+        crate::transport::DEFAULT_GRPC_ENDPOINT => "http://127.0.0.1:50051",
+        "http://127.0.0.1:50051" => crate::transport::DEFAULT_GRPC_ENDPOINT,
+        _ => return None,
+    };
+    let mut alternate = connection.clone();
+    alternate.endpoint = endpoint.into();
+    Some(alternate)
+}
+
+
 pub struct VerifiedConnection {
     pub connection: Connection,
     pub channel: Channel,
@@ -89,14 +114,58 @@ impl PendingLogin {
     }
 }
 impl VerifiedConnection {
-    pub async fn open(store: Store, id: Uuid) -> Result<Self> {
-        let lease = Arc::new(store.lease(id)?);
+    pub async fn discover(store: Store, endpoint: &str) -> Result<Self> {
+        let mut failures = Vec::new();
+        for endpoint in discovery_endpoints(endpoint) {
+            let name = if endpoint == crate::transport::DEFAULT_GRPC_ENDPOINT || endpoint == "http://127.0.0.1:50051" { "Local server" } else { "Configured server" };
+            let mut connection = Connection::new(name.into(), &endpoint)?;
+            match probe(&connection).await {
+                Ok(server) => {
+                    connection.server_id = Some(server);
+                    let id = connection.id;
+                    store.update(|registry| {
+                        ensure!(registry.connections.is_empty(), "Saved servers changed during discovery; choose a saved server");
+                        registry.connections.push(connection);
+                        Ok(())
+                    })?;
+                    return Self::open_detected(store, id).await;
+                }
+                Err(error) => failures.push(format!("{endpoint}: {error:#}")),
+            }
+        }
+        anyhow::bail!("No server found at the configured address. Start the server and retry, or add its address.\n{}", failures.join("\n"))
+    }
+    pub async fn open_detected(store: Store, id: Uuid) -> Result<VerifiedConnection> {
+        let first = tokio::time::timeout(std::time::Duration::from_secs(15), VerifiedConnection::open(store.clone(), id))
+            .await.context("Connection timed out; check the server and retry").and_then(|result| result);
+        let failure = match first { Ok(verified) => return Ok(verified), Err(error) => error };
         let connection = store.load()?.get(id)?.clone();
+        let Some(alternate) = local_fallback(&connection) else { return Err(failure); };
+        let lease = store.lease(id)?;
+        let server = probe(&alternate).await.map_err(|error| failure.context(format!("The other local address also failed: {error:#}")))?;
+        store.update(|r| {
+            let current = r.connections.iter_mut().find(|c| c.id == id).context("Connection removed")?;
+            ensure!(!current.managed && current.endpoint == connection.endpoint, "Connection address changed during detection");
+            current.verify_identity(server)?;
+            current.endpoint = alternate.endpoint.clone(); current.server_id = Some(server); Ok(())
+        })?;
+        drop(lease);
+        tokio::time::timeout(std::time::Duration::from_secs(15), VerifiedConnection::open(store, id))
+            .await.context("Connection timed out; check the server and retry")?
+    }
+
+    pub async fn probe(connection: &Connection) -> Result<(Channel, Uuid)> {
         let channel = connect_with_retry(&connection.endpoint).await?;
         let info = AuthServiceClient::new(channel.clone()).get_server_identity(timed(GetServerIdentityRequest {})).await?.into_inner();
         ensure!(info.connection_management_version == 2, "Server does not support this client's connection management protocol");
         let server = Uuid::parse_str(&info.instance_id).context("Server returned an invalid identity")?;
         connection.verify_identity(server)?;
+        Ok((channel, server))
+    }
+    pub async fn open(store: Store, id: Uuid) -> Result<Self> {
+        let lease = Arc::new(store.lease(id)?);
+        let connection = store.load()?.get(id)?.clone();
+        let (channel, server) = Self::probe(&connection).await?;
         store.update(|registry| {
             let current = registry.connections.iter_mut().find(|c| c.id == id).context("Connection removed")?;
             ensure!(current.endpoint == connection.endpoint, "Connection changed while connecting");

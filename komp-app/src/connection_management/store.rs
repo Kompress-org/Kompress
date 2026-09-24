@@ -113,7 +113,7 @@ impl Store {
             let document: ConnectionExport = serde_json::from_slice(&bytes)?;
             ensure!(document.version == 1, "Unsupported managed connections version");
             for entry in document.connections {
-                let mut connection = Connection::new(entry.name, &entry.endpoint, entry.environment)?;
+                let mut connection = Connection::new(entry.name, &entry.endpoint)?;
                 connection.server_id = Some(entry.server_id.context("Managed connections require a server identity")?);
                 connection.id = Uuid::new_v5(&Uuid::NAMESPACE_URL, format!("komp-managed:{}:{}", connection.endpoint, connection.server_id.unwrap()).as_bytes());
                 connection.managed = true;
@@ -166,7 +166,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::super::model::{Connection, Environment};
+    use super::super::model::{Connection};
     struct Fixture(PathBuf);
     impl Drop for Fixture { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
     fn fixture() -> (Fixture, Store) {
@@ -176,7 +176,7 @@ mod tests {
     #[test]
     fn invalid_updates_leave_original_settings_and_default_intact() {
         let (_fixture, store) = fixture();
-        let connection = Connection::new("Local".into(), "http://localhost:50051", Environment::Unspecified).unwrap();
+        let connection = Connection::new("Local".into(), "http://localhost:50051").unwrap();
         let id = connection.id;
         store.update(|r| { r.default_connection = Some(id); r.connections.push(connection); Ok(()) }).unwrap();
         assert!(store.update(|r| { r.default_connection = Some(Uuid::new_v4()); Ok(()) }).is_err());

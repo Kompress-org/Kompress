@@ -4,10 +4,6 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
 #[serde(rename_all = "snake_case")]
-pub enum Environment { Production, Test, #[default] Unspecified }
-
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default)]
-#[serde(rename_all = "snake_case")]
 pub enum Startup { #[default] DefaultConnection, Ask }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -20,7 +16,6 @@ pub struct Connection {
     pub id: Uuid,
     pub name: String,
     pub endpoint: String,
-    pub environment: Environment,
     pub server_id: Option<Uuid>,
     pub last_connected_at: Option<i64>,
     pub remembered_username: Option<String>,
@@ -28,8 +23,8 @@ pub struct Connection {
 }
 
 impl Connection {
-    pub fn new(name: String, endpoint: &str, environment: Environment) -> Result<Self> {
-        let result = Self { id: Uuid::new_v4(), name, endpoint: normalize_endpoint(endpoint)?, environment,
+    pub fn new(name: String, endpoint: &str) -> Result<Self> {
+        let result = Self { id: Uuid::new_v4(), name, endpoint: normalize_endpoint(endpoint)?,
             server_id: None, last_connected_at: None, remembered_username: None, managed: false };
         result.validate()?;
         Ok(result)
@@ -91,7 +86,10 @@ impl Registry {
     }
     pub fn select_startup(&self) -> Result<Option<&Connection>> {
         if self.startup == Startup::Ask { return Ok(None); }
-        match self.default_connection { Some(id) => self.get(id).map(Some), None => Ok(None) }
+        if let Some(id) = self.default_connection { return self.get(id).map(Some); }
+        let recent = self.connections.iter().filter(|c| c.last_connected_at.is_some())
+            .max_by_key(|c| c.last_connected_at);
+        Ok(recent.or_else(|| (self.connections.len() == 1).then(|| &self.connections[0])))
     }
 }
 
@@ -106,20 +104,19 @@ pub struct ConnectionExport {
 pub struct PortableConnection {
     pub name: String,
     pub endpoint: String,
-    pub environment: Environment,
     pub server_id: Option<Uuid>,
 }
 impl ConnectionExport {
     pub fn from_registry(registry: &Registry) -> Self {
         Self { version: 1, connections: registry.connections.iter().map(|c| PortableConnection {
-            name: c.name.clone(), endpoint: c.endpoint.clone(), environment: c.environment, server_id: c.server_id,
+            name: c.name.clone(), endpoint: c.endpoint.clone(), server_id: c.server_id,
         }).collect() }
     }
     pub fn import(self, registry: &mut Registry) -> Result<()> {
         ensure!(self.version == 1, "Unsupported connection export version");
         let mut next = registry.clone();
         for item in self.connections {
-            let mut connection = Connection::new(item.name, &item.endpoint, item.environment)?;
+            let mut connection = Connection::new(item.name, &item.endpoint)?;
             connection.server_id = item.server_id;
             if next.connections.iter().any(|c| c.endpoint == connection.endpoint) { bail!("An imported server address is already saved"); }
             next.connections.push(connection);
@@ -134,6 +131,41 @@ impl ConnectionExport {
 mod tests {
     use super::*;
     #[test]
+    fn connection_documents_have_no_environment_field() {
+        let connection = Connection::new("Office".into(), "https://office").unwrap();
+        let mut saved = serde_json::to_value(&connection).unwrap();
+        assert!(saved.get("environment").is_none());
+        saved["environment"] = serde_json::json!("production");
+        assert!(serde_json::from_value::<Connection>(saved).is_err());
+        let mut registry = Registry::default();
+        registry.connections.push(connection);
+        let mut exported = serde_json::to_value(ConnectionExport::from_registry(&registry)).unwrap();
+        assert!(exported["connections"][0].get("environment").is_none());
+        exported["connections"][0]["environment"] = serde_json::json!("test");
+        assert!(serde_json::from_value::<ConnectionExport>(exported).is_err());
+    }
+    #[test]
+    fn startup_uses_default_then_recent_then_only_saved_server() {
+        let mut registry = Registry::default();
+        assert!(registry.select_startup().unwrap().is_none());
+        let first = Connection::new("Office".into(), "https://office").unwrap();
+        let first_id = first.id;
+        registry.connections.push(first);
+        assert_eq!(registry.select_startup().unwrap().unwrap().id, first_id);
+        let mut second = Connection::new("Test".into(), "https://test").unwrap();
+        let second_id = second.id;
+        registry.connections.push(second.clone());
+        assert!(registry.select_startup().unwrap().is_none());
+        second.last_connected_at = Some(20);
+        registry.connections[0].last_connected_at = Some(10);
+        registry.connections[1] = second;
+        assert_eq!(registry.select_startup().unwrap().unwrap().id, second_id);
+        registry.default_connection = Some(first_id);
+        assert_eq!(registry.select_startup().unwrap().unwrap().id, first_id);
+        registry.startup = Startup::Ask;
+        assert!(registry.select_startup().unwrap().is_none());
+    }
+    #[test]
     fn connection_origins_reject_secrets_and_normalize_ipv6() {
         assert_eq!(normalize_endpoint(" HTTP://[::1]:50051/ ").unwrap(), "http://[::1]:50051");
         for value in ["file:///etc/passwd", "https://user:password@office", "https://office/?token=secret", "https://office/path", "http://office:0"] {
@@ -142,7 +174,7 @@ mod tests {
     }
     #[test]
     fn changing_address_does_not_change_the_trusted_identity() {
-        let mut connection = Connection::new("Office".into(), "https://office", Environment::Production).unwrap();
+        let mut connection = Connection::new("Office".into(), "https://office").unwrap();
         let server = Uuid::new_v4();
         connection.server_id = Some(server);
         connection.endpoint = "https://new-office".into();
@@ -152,7 +184,7 @@ mod tests {
     #[test]
     fn imports_are_atomic_and_exports_contain_no_credentials() {
         let mut registry = Registry::default();
-        let mut connection = Connection::new("Office".into(), "https://office", Environment::Production).unwrap();
+        let mut connection = Connection::new("Office".into(), "https://office").unwrap();
         connection.remembered_username = Some("private-user".into());
         registry.connections.push(connection);
         let text = serde_json::to_string(&ConnectionExport::from_registry(&registry)).unwrap();
