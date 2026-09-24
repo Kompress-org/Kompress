@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock, RwLock, Weak}, time::{Duration, SystemTime, UNIX_EPOCH}};
+use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock, RwLock, Weak, atomic::{AtomicBool, Ordering}}, time::{Duration, SystemTime, UNIX_EPOCH}};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use tonic::{Request, transport::Channel};
@@ -17,8 +17,9 @@ pub struct SessionView {
     pub phone_country: String,
     pub server_id: String,
     pub session_id: String,
+    pub requires_totp_setup: bool,
 }
-struct Access { token: String, expires: i64, active: bool, idle_deadline: i64, session_deadline: i64 }
+struct Access { token: String, expires: i64, active: bool, idle_deadline: Option<i64>, session_deadline: i64 }
 // Dropping an in-flight renewal has an unknown server outcome. Even cancellation
 // must stop this process from retrying the previous refresh credential.
 struct RenewalAttempt<'a> { access: &'a RwLock<Access>, failure: &'a Mutex<Option<String>>, committed: bool }
@@ -42,7 +43,7 @@ pub fn resolve_access(token: &str) -> Result<String> {
         Some(access) => {
             let access = access.upgrade().context("Session ended; sign in again")?;
             let access = access.read().unwrap();
-            ensure!(access.active && access.expires > now() && access.idle_deadline > now() && access.session_deadline > now(), "Session expired or revoked; sign in again");
+            ensure!(access.active && access.expires > now() && access.idle_deadline.is_none_or(|deadline| deadline > now()) && access.session_deadline > now(), "Session expired or revoked; sign in again");
             Ok(access.token.clone())
         }
     }
@@ -55,7 +56,6 @@ pub struct VerifiedConnection {
     pub server: Uuid,
     store: Store,
     lease: Arc<ConnectionLease>,
-    identifier: String,
 }
 pub enum LoginAttempt {
     Complete(Arc<ManagedSession>),
@@ -94,7 +94,7 @@ impl VerifiedConnection {
         let connection = store.load()?.get(id)?.clone();
         let channel = connect_with_retry(&connection.endpoint).await?;
         let info = AuthServiceClient::new(channel.clone()).get_server_identity(timed(GetServerIdentityRequest {})).await?.into_inner();
-        ensure!(info.connection_management_version == 1, "Server does not support this client's connection management protocol");
+        ensure!(info.connection_management_version == 2, "Server does not support this client's connection management protocol");
         let server = Uuid::parse_str(&info.instance_id).context("Server returned an invalid identity")?;
         connection.verify_identity(server)?;
         store.update(|registry| {
@@ -105,28 +105,24 @@ impl VerifiedConnection {
             current.last_connected_at = Some(now());
             Ok(())
         })?;
-        Ok(Self { connection, channel, server, store, lease, identifier: String::new() })
+        Ok(Self { connection, channel, server, store, lease })
     }
-    pub async fn login(mut self, username: String, password: String, kind: ClientKind, label: String, version: String, remember: bool) -> Result<LoginAttempt> {
+    pub async fn login(self, username: String, password: String, kind: ClientKind, label: String, version: String, remember: bool) -> Result<LoginAttempt> {
         // Explicit sign-in replaces any previous remembered account, including
         // when the replacement is session-only or the new login fails.
-        self.identifier = username.clone();
-        let trusted_device_token = if remember { super::trusted_device::load(self.connection.id, self.server, username.clone()).await? } else { String::new() };
         let generation = self.store.invalidate_saved_session(self.connection.id, self.server)?;
         let response = AuthServiceClient::new(self.channel.clone()).login(timed(LoginRequest {
             identifier: username, password, client: Some(ClientInfo {
-                installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember, trusted_device_token,
+                installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
             }),
         })).await?.into_inner();
         self.accept_login(response, remember, generation).await
     }
-    pub async fn ssh_login(mut self, username: String, fingerprint: String, agent: crate::ssh_auth::AgentOptions,
+    pub async fn ssh_login(self, username: String, fingerprint: String, agent: crate::ssh_auth::AgentOptions,
         kind: ClientKind, label: String, version: String, remember: bool) -> Result<LoginAttempt> {
-        self.identifier = username.clone();
-        let trusted_device_token = if remember { super::trusted_device::load(self.connection.id, self.server, username.clone()).await? } else { String::new() };
         let generation = self.store.invalidate_saved_session(self.connection.id, self.server)?;
         let response = crate::ssh_auth::login(self.channel.clone(), self.server, username, ClientInfo {
-            installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember, trusted_device_token,
+            installation_id: self.store.installation_id()?.to_string(), device_label: label, kind: kind as i32, version, remember,
         }, &agent, &fingerprint).await?;
         self.accept_login(common::proto::komp_ac::auth::LoginResponse {
             session: response.session, user_id: response.user_id, username: response.username, role: response.role,
@@ -141,21 +137,15 @@ impl VerifiedConnection {
         Ok(LoginAttempt::Complete(self.finish_login(response, remember, generation).await?))
     }
     async fn finish_login(self, response: common::proto::komp_ac::auth::LoginResponse, remember: bool, generation: Uuid) -> Result<Arc<ManagedSession>> {
-        let mut credentials = response.session.context("Server did not issue a device session")?;
+        let credentials = response.session.context("Server did not issue a device session")?;
         validate_live_credentials(&credentials, self.server)?;
-        if !credentials.trusted_device_token.is_empty() {
-            if let Err(error) = super::trusted_device::save(self.connection.id, self.server, self.identifier.clone(), credentials.trusted_device_token.clone(), credentials.trusted_device_expires_at_unix_seconds).await {
-                if let Ok(mut auth) = AuthClient::with_channel(self.channel.clone()).await { let _ = auth.logout(&credentials.access_token).await; }
-                return Err(error.context("Device could not be remembered; retry with Remember this device disabled"));
-            }
-            credentials.trusted_device_token.clear();
-        }
         let view = SessionView { user_id: response.user_id, username: response.username, role: response.role,
-            timezone: response.timezone, phone_country: response.phone_country, server_id: credentials.server_id.clone(), session_id: credentials.session_id.clone() };
+            timezone: response.timezone, phone_country: response.phone_country, server_id: credentials.server_id.clone(), session_id: credentials.session_id.clone(), requires_totp_setup: credentials.requires_totp_setup };
+        let remember = remember && credentials.persistent;
         let session = self.activate(credentials, view, remember)?;
         if let Err(error) = session.persist(generation).await {
             let _ = session.logout().await;
-            return Err(error.context("Sign-in could not be remembered; retry with Remember me disabled"));
+            return Err(error.context("Sign-in could not be remembered; retry with Keep signed in disabled"));
         }
         ManagedSession::start(&session);
         Ok(session)
@@ -172,7 +162,7 @@ impl VerifiedConnection {
         let Some(saved) = saved else { return Ok(None); };
         ensure!(saved.view.server_id == server.to_string() && saved.credentials.server_id == server.to_string(), "Saved session belongs to another server");
         let session = self.activate(saved.credentials, saved.view, true)?;
-        session.renew(true).await?;
+        session.renew_inner(true, true).await?;
         let mut auth = AuthClient::with_channel(session.channel.clone()).await?;
         let authorization = auth.get_authorization(&session.handle).await?;
         session.view.lock().unwrap().role = authorization.role;
@@ -182,7 +172,7 @@ impl VerifiedConnection {
     fn activate(self, credentials: SessionCredentials, view: SessionView, remember: bool) -> Result<Arc<ManagedSession>> {
         ensure!(credentials.server_id == self.server.to_string() && credentials.session_id == view.session_id && !credentials.refresh_token.is_empty(), "Invalid session response");
         let handle = format!("managed-session:{}", Uuid::new_v4());
-        let last_touch = credentials.idle_expires_at_unix_seconds - i64::from(credentials.idle_timeout_seconds);
+        let last_touch = credentials.idle_expires_at_unix_seconds.zip(credentials.idle_timeout_seconds).map_or(now() - 30, |(deadline, seconds)| deadline - i64::from(seconds));
         let access = Arc::new(RwLock::new(Access { token: credentials.access_token.clone(), expires: credentials.access_expires_at_unix_seconds, active: true, idle_deadline: credentials.idle_expires_at_unix_seconds, session_deadline: credentials.session_expires_at_unix_seconds }));
         {
             let mut registry = ACCESS.get_or_init(Default::default).lock().unwrap();
@@ -190,7 +180,7 @@ impl VerifiedConnection {
             registry.insert(handle.clone(), Arc::downgrade(&access));
         }
         Ok(Arc::new(ManagedSession { channel: self.channel, connection_id: self.connection.id, server: self.server, handle,
-            view: Mutex::new(view), credentials: tokio::sync::Mutex::new(credentials), access, remember,
+            view: Mutex::new(view), credentials: tokio::sync::Mutex::new(credentials), access, remember: AtomicBool::new(remember),
             store: self.store, _lease: Mutex::new(Some(self.lease)), last_touch: Mutex::new(last_touch), failure: Mutex::new(None) }))
     }
 }
@@ -203,7 +193,7 @@ pub struct ManagedSession {
     view: Mutex<SessionView>,
     credentials: tokio::sync::Mutex<SessionCredentials>,
     access: Arc<RwLock<Access>>,
-    remember: bool,
+    remember: AtomicBool,
     store: Store,
     _lease: Mutex<Option<Arc<ConnectionLease>>>,
     last_touch: Mutex<i64>,
@@ -211,10 +201,11 @@ pub struct ManagedSession {
 }
 impl ManagedSession {
     pub fn view(&self) -> SessionView { self.view.lock().unwrap().clone() }
+    pub(crate) fn enrollment_complete(&self) { self.view.lock().unwrap().requires_totp_setup = false; }
     pub fn failure(&self) -> Option<String> {
         let active = {
             let mut access = self.access.write().unwrap();
-            if access.idle_deadline <= now() || access.session_deadline <= now() { access.active = false; }
+            if access.idle_deadline.is_some_and(|deadline| deadline <= now()) || access.session_deadline <= now() { access.active = false; }
             access.active
         };
         self.failure.lock().unwrap().clone().or_else(|| (!active).then(|| "Session locked or ended; sign in again to resume your work".into()))
@@ -230,7 +221,12 @@ impl ManagedSession {
         self.persist_credentials(credentials, generation).await
     }
     async fn persist_credentials(&self, credentials: SessionCredentials, generation: Uuid) -> Result<()> {
-        if !self.remember { return Ok(()); }
+        if !self.remember.load(Ordering::Relaxed) { return Ok(()); }
+        if !credentials.persistent {
+            self.forget_locked().await?;
+            self.remember.store(false, Ordering::Relaxed);
+            return Ok(());
+        }
         let saved = RememberedSession { credentials, view: self.view() };
         let (id, server) = (self.connection_id, self.server);
         let store = self.store.clone();
@@ -251,7 +247,7 @@ impl ManagedSession {
     }
     async fn forget_locked(&self) -> Result<()> {
         self.store.invalidate_saved_session(self.connection_id, self.server)?;
-        if !self.remember { return Ok(()); }
+        if !self.remember.load(Ordering::Relaxed) { return Ok(()); }
         let (id, server) = (self.connection_id, self.server);
         let store = self.store.clone();
         let lease = self._lease.lock().unwrap().clone().context("Connection is closed")?;
@@ -262,17 +258,20 @@ impl ManagedSession {
         Ok(())
     }
     pub async fn renew(&self, force: bool) -> Result<()> {
+        self.renew_inner(force, false).await
+    }
+    async fn renew_inner(&self, force: bool, restoring: bool) -> Result<()> {
         let mut current = self.credentials.lock().await;
-        ensure!(self.failure().is_none(), "Session locked or ended; sign in again");
+        ensure!(if restoring { self.access.read().unwrap().active } else { self.failure().is_none() }, "Session locked or ended; sign in again");
         if !force && current.access_expires_at_unix_seconds > now() + 60 { return Ok(()); }
         let identity = AuthServiceClient::new(self.channel.clone()).get_server_identity(timed(GetServerIdentityRequest {})).await?;
-        if identity.get_ref().instance_id != self.server.to_string() || identity.get_ref().connection_management_version != 1 {
+        if identity.get_ref().instance_id != self.server.to_string() || identity.get_ref().connection_management_version != 2 {
             self.disconnect();
             self.store.invalidate_saved_session(self.connection_id, self.server)?;
             *self.failure.lock().unwrap() = Some("Server identity or session protocol changed; sign in was stopped".into());
             anyhow::bail!("Server identity or session protocol changed; credentials were not sent");
         }
-        let generation = if self.remember {
+        let generation = if self.remember.load(Ordering::Relaxed) {
             match self.store.invalidate_saved_session(self.connection_id, self.server) {
                 Ok(generation) => generation,
                 Err(error) => {
@@ -297,7 +296,6 @@ impl ManagedSession {
             }
         };
         if next.session_id != current.session_id
-            || next.session_expires_at_unix_seconds > current.session_expires_at_unix_seconds
             || next.refresh_token == current.refresh_token
             || validate_live_credentials(&next, self.server).is_err() {
             self.disconnect();
@@ -305,14 +303,15 @@ impl ManagedSession {
             *self.failure.lock().unwrap() = Some("Server returned an invalid session identity; sign in again".into());
             anyhow::bail!("Invalid renewed session identity");
         }
+        self.view.lock().unwrap().requires_totp_setup = next.requires_totp_setup;
         if let Err(error) = self.persist_credentials(next.clone(), generation).await {
             self.disconnect();
             let _ = self.forget_locked().await;
             *self.failure.lock().unwrap() = Some("Secure credential storage failed; sign in again".into());
             return Err(error);
         }
-        { let mut access = self.access.write().unwrap(); access.token = next.access_token.clone(); access.expires = next.access_expires_at_unix_seconds; access.idle_deadline = next.idle_expires_at_unix_seconds.min(access.idle_deadline); access.session_deadline = next.session_expires_at_unix_seconds; }
-        *self.last_touch.lock().unwrap() = next.idle_expires_at_unix_seconds - i64::from(next.idle_timeout_seconds);
+        { let mut access = self.access.write().unwrap(); access.token = next.access_token.clone(); access.expires = next.access_expires_at_unix_seconds; access.idle_deadline = next.idle_expires_at_unix_seconds; access.session_deadline = next.session_expires_at_unix_seconds; }
+        *self.last_touch.lock().unwrap() = next.idle_expires_at_unix_seconds.zip(next.idle_timeout_seconds).map_or(now() - 30, |(deadline, seconds)| deadline - i64::from(seconds));
         *current = next;
         attempt.committed = true;
         Ok(())
@@ -390,7 +389,7 @@ impl ManagedSession {
             return Err(error.into());
         }
         *self.last_touch.lock().unwrap() = started;
-        credentials.idle_expires_at_unix_seconds = started + i64::from(credentials.idle_timeout_seconds);
+        credentials.idle_expires_at_unix_seconds = credentials.idle_timeout_seconds.map(|seconds| started + i64::from(seconds));
         self.access.write().unwrap().idle_deadline = credentials.idle_expires_at_unix_seconds;
         Ok(())
     }
@@ -401,7 +400,11 @@ fn validate_live_credentials(credentials: &SessionCredentials, server: Uuid) -> 
     ensure!(Uuid::parse_str(&credentials.session_id).is_ok_and(|id| !id.is_nil()), "Invalid session identity");
     ensure!(!credentials.access_token.is_empty() && credentials.access_token.len() <= 8192, "Invalid access credential");
     ensure!(credentials.refresh_token.len() == 64 && credentials.refresh_token.bytes().all(|b| b.is_ascii_hexdigit()), "Invalid refresh credential");
-    ensure!((60..=86400).contains(&credentials.idle_timeout_seconds) && credentials.idle_expires_at_unix_seconds > now(), "Invalid session idle expiry");
+    ensure!(match (credentials.idle_timeout_seconds, credentials.idle_expires_at_unix_seconds) {
+        (None, None) => true,
+        (Some(seconds), Some(deadline)) => seconds > 0 && deadline > now(),
+        _ => false,
+    }, "Invalid session idle expiry");
     ensure!(credentials.access_expires_at_unix_seconds > now()
         && credentials.access_expires_at_unix_seconds <= credentials.session_expires_at_unix_seconds,
         "Invalid session expiry; check the device clock and sign in again");
@@ -428,7 +431,7 @@ mod tests {
     #[test]
     fn disconnected_handles_cannot_be_reused() {
         let key = format!("test:{}", Uuid::new_v4());
-        let access = Arc::new(RwLock::new(Access { token: "first".into(), expires: now() + 60, active: true, idle_deadline: now() + 3600, session_deadline: now() + 3600 }));
+        let access = Arc::new(RwLock::new(Access { token: "first".into(), expires: now() + 60, active: true, idle_deadline: Some(now() + 3600), session_deadline: now() + 3600 }));
         ACCESS.get_or_init(Default::default).lock().unwrap().insert(key.clone(), Arc::downgrade(&access));
         assert_eq!(resolve_access(&key).unwrap(), "first");
         access.write().unwrap().token = "renewed".into();
@@ -440,7 +443,7 @@ mod tests {
     }
     #[test]
     fn interrupted_renewal_disables_the_session_but_completed_renewal_does_not() {
-        let access = RwLock::new(Access { token: "token".into(), expires: now() + 60, active: true, idle_deadline: now() + 3600, session_deadline: now() + 3600 });
+        let access = RwLock::new(Access { token: "token".into(), expires: now() + 60, active: true, idle_deadline: Some(now() + 3600), session_deadline: now() + 3600 });
         let failure = Mutex::new(None);
         {
             let _cancelled = RenewalAttempt { access: &access, failure: &failure, committed: false };
@@ -460,7 +463,7 @@ mod tests {
         let server = Uuid::new_v4();
         let mut credentials = SessionCredentials { session_id: Uuid::new_v4().to_string(), server_id: server.to_string(),
             access_token: "token".into(), refresh_token: "a".repeat(64), access_expires_at_unix_seconds: now() + 60,
-            session_expires_at_unix_seconds: now() + 3600, idle_timeout_seconds: 1800, idle_expires_at_unix_seconds: now() + 1800, ..Default::default() };
+            session_expires_at_unix_seconds: now() + 3600, idle_timeout_seconds: Some(1800), idle_expires_at_unix_seconds: Some(now() + 1800), ..Default::default() };
         assert!(validate_live_credentials(&credentials, server).is_ok());
         credentials.access_expires_at_unix_seconds = credentials.session_expires_at_unix_seconds + 1;
         assert!(validate_live_credentials(&credentials, server).is_err());
@@ -475,10 +478,10 @@ mod tests {
     fn idle_and_absolute_expiry_block_an_unexpired_access_token() {
         let key = format!("managed-session:{}", Uuid::new_v4());
         let access = Arc::new(RwLock::new(Access { token: "valid".into(), expires: now() + 3600,
-            active: true, idle_deadline: now() - 1, session_deadline: now() + 3600 }));
+            active: true, idle_deadline: Some(now() - 1), session_deadline: now() + 3600 }));
         ACCESS.get_or_init(Default::default).lock().unwrap().insert(key.clone(), Arc::downgrade(&access));
         assert!(resolve_access(&key).is_err());
-        access.write().unwrap().idle_deadline = now() + 1800;
+        access.write().unwrap().idle_deadline = Some(now() + 1800);
         assert_eq!(resolve_access(&key).unwrap(), "valid");
         access.write().unwrap().session_deadline = now() - 1;
         assert!(resolve_access(&key).is_err());

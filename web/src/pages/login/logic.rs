@@ -95,7 +95,7 @@ pub(crate) async fn login(
 
     let mut client = state.auth;
     let identity = match client.get_server_identity(Request::new(crate::auth::GetServerIdentityRequest {})).await {
-        Ok(response) if response.get_ref().connection_management_version == 1 => response.into_inner().instance_id,
+        Ok(response) if response.get_ref().connection_management_version == 2 => response.into_inner().instance_id,
         _ => return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "ERP server identity or session protocol is unavailable"),
     };
     if let Ok(expected) = std::env::var("WEB_ERP_SERVER_ID") {
@@ -151,6 +151,14 @@ pub(crate) async fn login(
     };
     if credentials.server_id != identity {
         return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "ERP server identity changed during sign-in");
+    }
+    if credentials.requires_totp_setup {
+        let mut request = Request::new(crate::auth::LogoutRequest {});
+        if let Ok(value) = format!("Bearer {}", credentials.access_token).parse() {
+            request.metadata_mut().insert("authorization", value);
+            let _ = client.logout(request).await;
+        }
+        return error(Locale::from_headers(&headers), StatusCode::FORBIDDEN, "Complete required authenticator setup in the desktop or terminal client, then sign in here");
     }
     let (key, lifetime) = match crate::connection_management::create(credentials) {
         Ok(saved) => saved,

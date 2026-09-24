@@ -96,6 +96,7 @@ message LoginResponse {
   string phone_country = 9;
   komp_ac.connection_management.SessionCredentials session = 10;
   SecondFactorChallenge second_factor = 11;
+  bool requires_totp_setup = 12;
 }
 
 message SetTimezoneRequest {

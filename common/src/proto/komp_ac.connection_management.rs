@@ -12,8 +12,6 @@ pub struct ClientInfo {
     pub version: ::prost::alloc::string::String,
     #[prost(bool, tag = "5")]
     pub remember: bool,
-    #[prost(string, tag = "6")]
-    pub trusted_device_token: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -30,14 +28,14 @@ pub struct SessionCredentials {
     pub access_expires_at_unix_seconds: i64,
     #[prost(int64, tag = "6")]
     pub session_expires_at_unix_seconds: i64,
-    #[prost(uint32, tag = "7")]
-    pub idle_timeout_seconds: u32,
-    #[prost(string, tag = "8")]
-    pub trusted_device_token: ::prost::alloc::string::String,
-    #[prost(int64, tag = "9")]
-    pub trusted_device_expires_at_unix_seconds: i64,
-    #[prost(int64, tag = "10")]
-    pub idle_expires_at_unix_seconds: i64,
+    #[prost(uint32, optional, tag = "7")]
+    pub idle_timeout_seconds: ::core::option::Option<u32>,
+    #[prost(int64, optional, tag = "10")]
+    pub idle_expires_at_unix_seconds: ::core::option::Option<i64>,
+    #[prost(bool, tag = "11")]
+    pub persistent: bool,
+    #[prost(bool, tag = "12")]
+    pub requires_totp_setup: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -48,7 +48,7 @@ pub(crate) async fn middleware(State(state): State<AppState>, request: Request, 
     if credentials.access_expires_at_unix_seconds <= now() + 60 {
         let mut auth = state.auth.clone();
         let identity = auth.get_server_identity(tonic::Request::new(crate::auth::GetServerIdentityRequest {})).await;
-        if !identity.is_ok_and(|info| info.get_ref().instance_id == credentials.server_id && info.get_ref().connection_management_version == 1) {
+        if !identity.is_ok_and(|info| info.get_ref().instance_id == credentials.server_id && info.get_ref().connection_management_version == 2) {
             sessions().lock().unwrap().remove(&key); return expired();
         }
         let refreshed = ConnectionManagementClient::new(state.channel.clone()).refresh_session(tonic::Request::new(RefreshSessionRequest {

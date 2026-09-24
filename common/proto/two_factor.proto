@@ -13,7 +13,7 @@ service TwoFactorAuth {
   rpc CancelLogin(CancelSecondFactorRequest) returns (TwoFactorEmpty);
   rpc GetSecuritySettings(TwoFactorEmpty) returns (SecuritySettings);
   rpc SetSecuritySettings(SetSecuritySettingsRequest) returns (SecuritySettings);
-  rpc ForgetTrustedDevices(TwoFactorEmpty) returns (TwoFactorEmpty);
+  rpc RevokeOtherSessions(TwoFactorEmpty) returns (TwoFactorEmpty);
   rpc VerifySensitiveAction(VerifySensitiveActionRequest) returns (TwoFactorEmpty);
 }
 
@@ -62,20 +62,21 @@ message VerifiedLogin {
   string timezone = 5;
   string phone_country = 6;
 }
+enum TotpRequirement {
+  TOTP_REQUIREMENT_OPTIONAL = 0;
+  TOTP_REQUIREMENT_REQUIRED = 1;
+}
 message SecuritySettings {
-  uint32 idle_timeout_seconds = 1;
-  uint32 session_duration_seconds = 2;
-  uint32 remember_device_seconds = 3;
-  uint32 max_idle_timeout_seconds = 4;
-  uint32 max_session_duration_seconds = 5;
-  uint32 max_remember_device_seconds = 6;
-  uint32 trusted_devices = 7;
+  bool allow_persistent_sign_in = 1;
+  optional uint32 idle_timeout_seconds = 2;
+  optional uint32 reauthenticate_after_seconds = 3;
+  uint32 refresh_unused_seconds = 4;
+  TotpRequirement totp_requirement = 5;
+  bool can_edit = 6;
 }
 message SetSecuritySettingsRequest {
-  uint32 idle_timeout_seconds = 1;
-  uint32 session_duration_seconds = 2;
-  uint32 remember_device_seconds = 3;
-  string current_password = 4;
-  SecondFactorProof proof = 5;
+  SecuritySettings policy = 1;
+  string current_password = 2;
+  SecondFactorProof proof = 3;
 }
 message VerifySensitiveActionRequest { SecondFactorProof proof = 1; }

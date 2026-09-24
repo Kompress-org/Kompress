@@ -43,7 +43,7 @@ pub async fn begin(session: &ManagedSession, password: String) -> Result<TotpSet
 }
 pub async fn confirm(session: &ManagedSession, code: String) -> Result<RecoveryCodes> {
     session.renew(false).await?;
-    Ok(TwoFactorAuthClient::new(session.channel.clone())
+    let codes = TwoFactorAuthClient::new(session.channel.clone())
         .confirm_setup(authenticated_request(
             Some(&session.handle),
             ConfirmTotpSetupRequest {
@@ -51,7 +51,9 @@ pub async fn confirm(session: &ManagedSession, code: String) -> Result<RecoveryC
             },
         )?)
         .await?
-        .into_inner())
+        .into_inner();
+    session.enrollment_complete();
+    Ok(codes)
 }
 pub async fn disable(
     session: &ManagedSession,
@@ -89,6 +91,11 @@ pub async fn regenerate(
         .await?
         .into_inner())
 }
+pub async fn public_settings(channel: tonic::transport::Channel) -> Result<SecuritySettings> {
+    let mut request = tonic::Request::new(TwoFactorEmpty {});
+    request.set_timeout(std::time::Duration::from_secs(15));
+    Ok(TwoFactorAuthClient::new(channel).get_security_settings(request).await?.into_inner())
+}
 pub async fn settings(session: &ManagedSession) -> Result<SecuritySettings> {
     session.renew(false).await?;
     Ok(TwoFactorAuthClient::new(session.channel.clone()).get_security_settings(authenticated_request(Some(&session.handle), TwoFactorEmpty {})?).await?.into_inner())
@@ -99,9 +106,9 @@ pub async fn save_settings(session: &ManagedSession, request: SetSecuritySetting
     session.renew(true).await?;
     Ok(settings)
 }
-pub async fn forget_devices(session: &ManagedSession) -> Result<()> {
+pub async fn revoke_other_sessions(session: &ManagedSession) -> Result<()> {
     session.renew(false).await?;
-    TwoFactorAuthClient::new(session.channel.clone()).forget_trusted_devices(authenticated_request(Some(&session.handle), TwoFactorEmpty {})?).await?;
+    TwoFactorAuthClient::new(session.channel.clone()).revoke_other_sessions(authenticated_request(Some(&session.handle), TwoFactorEmpty {})?).await?;
     Ok(())
 }
 pub async fn verify_action(session: &ManagedSession, proof: SecondFactorProof) -> Result<()> {

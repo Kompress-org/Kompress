@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use jiff::Timestamp;
 use std::time::Duration;
 use tonic::metadata::{Ascii, MetadataValue};
@@ -12,9 +12,22 @@ pub fn normalize_endpoint(endpoint_url: &str) -> Result<String> {
     crate::connection_management::model::normalize_endpoint(endpoint_url)
 }
 
+fn require_secure_transport(endpoint: &str) -> Result<()> {
+    let url = url::Url::parse(endpoint)?;
+    let loopback = match url.host() {
+        Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+        Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+        Some(url::Host::Domain(host)) => host == "localhost",
+        None => false,
+    };
+    ensure!(url.scheme() == "https" || loopback, "Remote sign-in requires an HTTPS server address; HTTP is allowed only on loopback");
+    Ok(())
+}
+
 pub async fn connect_channel(endpoint_url: &str) -> Result<Channel> {
     let endpoint_url = normalize_endpoint(endpoint_url)?;
-    let endpoint = Endpoint::from_shared(endpoint_url)
+    require_secure_transport(&endpoint_url)?;
+    let endpoint = Endpoint::new(endpoint_url)
         .context("Endpoint is not a valid URI")?
         .connect_timeout(Duration::from_secs(5))
         .tcp_keepalive(Some(Duration::from_secs(30)))
@@ -92,6 +105,17 @@ pub fn retryable_write_status(code: tonic::Code) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn credentials_require_tls_outside_loopback() {
+        for endpoint in ["https://erp.example:50051", "http://127.0.0.1:50051", "http://[::1]:50051"] {
+            assert!(require_secure_transport(endpoint).is_ok());
+        }
+        for endpoint in ["http://erp.example:50051", "http://192.168.1.20:50051", "http://localhost.example:50051"] {
+            assert!(require_secure_transport(endpoint).is_err());
+        }
+    }
+
 
     #[test]
     fn authenticated_requests_have_bearer_metadata() {

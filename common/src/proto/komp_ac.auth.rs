@@ -117,33 +117,27 @@ pub struct VerifiedLogin {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SecuritySettings {
-    #[prost(uint32, tag = "1")]
-    pub idle_timeout_seconds: u32,
-    #[prost(uint32, tag = "2")]
-    pub session_duration_seconds: u32,
-    #[prost(uint32, tag = "3")]
-    pub remember_device_seconds: u32,
+    #[prost(bool, tag = "1")]
+    pub allow_persistent_sign_in: bool,
+    #[prost(uint32, optional, tag = "2")]
+    pub idle_timeout_seconds: ::core::option::Option<u32>,
+    #[prost(uint32, optional, tag = "3")]
+    pub reauthenticate_after_seconds: ::core::option::Option<u32>,
     #[prost(uint32, tag = "4")]
-    pub max_idle_timeout_seconds: u32,
-    #[prost(uint32, tag = "5")]
-    pub max_session_duration_seconds: u32,
-    #[prost(uint32, tag = "6")]
-    pub max_remember_device_seconds: u32,
-    #[prost(uint32, tag = "7")]
-    pub trusted_devices: u32,
+    pub refresh_unused_seconds: u32,
+    #[prost(enumeration = "TotpRequirement", tag = "5")]
+    pub totp_requirement: i32,
+    #[prost(bool, tag = "6")]
+    pub can_edit: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetSecuritySettingsRequest {
-    #[prost(uint32, tag = "1")]
-    pub idle_timeout_seconds: u32,
-    #[prost(uint32, tag = "2")]
-    pub session_duration_seconds: u32,
-    #[prost(uint32, tag = "3")]
-    pub remember_device_seconds: u32,
-    #[prost(string, tag = "4")]
+    #[prost(message, optional, tag = "1")]
+    pub policy: ::core::option::Option<SecuritySettings>,
+    #[prost(string, tag = "2")]
     pub current_password: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "5")]
+    #[prost(message, optional, tag = "3")]
     pub proof: ::core::option::Option<SecondFactorProof>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -151,6 +145,33 @@ pub struct SetSecuritySettingsRequest {
 pub struct VerifySensitiveActionRequest {
     #[prost(message, optional, tag = "1")]
     pub proof: ::core::option::Option<SecondFactorProof>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TotpRequirement {
+    Optional = 0,
+    Required = 1,
+}
+impl TotpRequirement {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Optional => "TOTP_REQUIREMENT_OPTIONAL",
+            Self::Required => "TOTP_REQUIREMENT_REQUIRED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TOTP_REQUIREMENT_OPTIONAL" => Some(Self::Optional),
+            "TOTP_REQUIREMENT_REQUIRED" => Some(Self::Required),
+            _ => None,
+        }
+    }
 }
 /// Generated client implementations.
 pub mod two_factor_auth_client {
@@ -474,7 +495,7 @@ pub mod two_factor_auth_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn forget_trusted_devices(
+        pub async fn revoke_other_sessions(
             &mut self,
             request: impl tonic::IntoRequest<super::TwoFactorEmpty>,
         ) -> std::result::Result<tonic::Response<super::TwoFactorEmpty>, tonic::Status> {
@@ -488,12 +509,12 @@ pub mod two_factor_auth_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.auth.TwoFactorAuth/ForgetTrustedDevices",
+                "/komp_ac.auth.TwoFactorAuth/RevokeOtherSessions",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("komp_ac.auth.TwoFactorAuth", "ForgetTrustedDevices"),
+                    GrpcMethod::new("komp_ac.auth.TwoFactorAuth", "RevokeOtherSessions"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -584,7 +605,7 @@ pub mod two_factor_auth_server {
             tonic::Response<super::SecuritySettings>,
             tonic::Status,
         >;
-        async fn forget_trusted_devices(
+        async fn revoke_other_sessions(
             &self,
             request: tonic::Request<super::TwoFactorEmpty>,
         ) -> std::result::Result<tonic::Response<super::TwoFactorEmpty>, tonic::Status>;
@@ -1125,13 +1146,13 @@ pub mod two_factor_auth_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.auth.TwoFactorAuth/ForgetTrustedDevices" => {
+                "/komp_ac.auth.TwoFactorAuth/RevokeOtherSessions" => {
                     #[allow(non_camel_case_types)]
-                    struct ForgetTrustedDevicesSvc<T: TwoFactorAuth>(pub Arc<T>);
+                    struct RevokeOtherSessionsSvc<T: TwoFactorAuth>(pub Arc<T>);
                     impl<
                         T: TwoFactorAuth,
                     > tonic::server::UnaryService<super::TwoFactorEmpty>
-                    for ForgetTrustedDevicesSvc<T> {
+                    for RevokeOtherSessionsSvc<T> {
                         type Response = super::TwoFactorEmpty;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -1143,10 +1164,7 @@ pub mod two_factor_auth_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TwoFactorAuth>::forget_trusted_devices(
-                                        &inner,
-                                        request,
-                                    )
+                                <T as TwoFactorAuth>::revoke_other_sessions(&inner, request)
                                     .await
                             };
                             Box::pin(fut)
@@ -1158,7 +1176,7 @@ pub mod two_factor_auth_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = ForgetTrustedDevicesSvc(inner);
+                        let method = RevokeOtherSessionsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -1365,6 +1383,8 @@ pub struct LoginResponse {
     >,
     #[prost(message, optional, tag = "11")]
     pub second_factor: ::core::option::Option<SecondFactorChallenge>,
+    #[prost(bool, tag = "12")]
+    pub requires_totp_setup: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
