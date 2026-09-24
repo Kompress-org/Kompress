@@ -124,4 +124,5 @@ message BackupInfoResponse {
   bool database_user_can_connect = 19;
   bool database_user_can_create_database = 20;
   string database_default_tablespace = 21;
+  bool pgbackrest_enabled = 22;
 }

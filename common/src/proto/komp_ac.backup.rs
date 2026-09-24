@@ -141,6 +141,8 @@ pub struct BackupInfoResponse {
     pub database_user_can_create_database: bool,
     #[prost(string, tag = "21")]
     pub database_default_tablespace: ::prost::alloc::string::String,
+    #[prost(bool, tag = "22")]
+    pub pgbackrest_enabled: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
