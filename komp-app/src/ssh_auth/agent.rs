@@ -12,21 +12,24 @@ type Client = AgentClient<Box<dyn AgentStream + Send + Unpin>>;
 pub struct AgentOptions { pub socket: Option<String> }
 #[derive(Clone, Deserialize, Serialize)]
 pub struct AgentKey { pub fingerprint: String, pub public_key: String }
+#[derive(Clone, Deserialize, Serialize)]
+pub struct AgentKeys { pub socket: String, pub keys: Vec<AgentKey> }
 
-async fn connect(options: &AgentOptions) -> Result<Client> {
+async fn connect(options: &AgentOptions) -> Result<(Client, String)> {
     let socket = options.socket.as_deref().filter(|s| !s.is_empty());
     #[cfg(unix)]
     let connection = async {
-        match socket {
-            Some(path) => Ok::<Client, anyhow::Error>(AgentClient::connect_uds(path).await?.dynamic()),
-            None => Ok::<Client, anyhow::Error>(AgentClient::connect_env().await?.dynamic()),
-        }
+        let path = match socket {
+            Some(path) => path.to_owned(),
+            None => std::env::var("SSH_AUTH_SOCK").context("SSH_AUTH_SOCK is unavailable; start your SSH agent or enter its socket path")?,
+        };
+        Ok::<_, anyhow::Error>((AgentClient::connect_uds(&path).await?.dynamic(), path))
     };
     #[cfg(windows)]
     let connection = async {
         let path = socket.unwrap_or(r"\\.\pipe\openssh-ssh-agent");
         ensure!(path.starts_with(r"\\.\pipe\"), "Use a local Windows SSH-agent named pipe");
-        Ok::<Client, anyhow::Error>(AgentClient::connect_named_pipe(path).await?.dynamic())
+        Ok::<_, anyhow::Error>((AgentClient::connect_named_pipe(path).await?.dynamic(), path.to_owned()))
     };
     #[cfg(not(any(unix, windows)))]
     let connection = async { anyhow::bail!("SSH-agent authentication is unavailable on this platform") };
@@ -34,8 +37,8 @@ async fn connect(options: &AgentOptions) -> Result<Client> {
         .context("Cannot connect to SSH agent. Start/unlock your agent and check its socket or named pipe")
 }
 
-pub async fn keys(options: &AgentOptions) -> Result<Vec<AgentKey>> {
-    let mut agent = connect(options).await?;
+pub async fn keys(options: &AgentOptions) -> Result<AgentKeys> {
+    let (mut agent, socket) = connect(options).await?;
     let identities = timeout(Duration::from_secs(10), agent.request_identities()).await
         .context("SSH agent did not return its keys")??;
     ensure!(identities.len() <= 100, "SSH agent returned too many keys");
@@ -49,16 +52,16 @@ pub async fn keys(options: &AgentOptions) -> Result<Vec<AgentKey>> {
             keys.push(AgentKey { fingerprint, public_key: key.to_openssh()? });
         }
     }
-    Ok(keys)
+    Ok(AgentKeys { socket, keys })
 }
 
 pub async fn selected(options: &AgentOptions, fingerprint: &str) -> Result<AgentKey> {
-    keys(options).await?.into_iter().find(|k| k.fingerprint == fingerprint)
+    keys(options).await?.keys.into_iter().find(|k| k.fingerprint == fingerprint)
         .context("Selected key is not available in the SSH agent; unlock it and reload keys")
 }
 
 pub(crate) async fn sign(options: &AgentOptions, key: &AgentKey, challenge: &common::proto::komp_ac::ssh_auth::Challenge) -> Result<String> {
-    let mut agent = connect(options).await?;
+    let (mut agent, _) = connect(options).await?;
     sign_with_agent(&mut agent, key, challenge).await
 }
 

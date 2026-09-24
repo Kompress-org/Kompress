@@ -1,6 +1,6 @@
 //! Optional ERP sign-in through an external SSH agent. Private keys never enter ERP.
 pub mod agent;
-pub use agent::{AgentOptions, AgentKey};
+pub use agent::{AgentOptions, AgentKey, AgentKeys};
 use anyhow::{Context, Result, ensure};
 use common::{proto::komp_ac::{ssh_auth::{*, ssh_auth_client::SshAuthClient}, connection_management::ClientInfo}, ssh_auth};
 use tonic::{Request, transport::Channel};
