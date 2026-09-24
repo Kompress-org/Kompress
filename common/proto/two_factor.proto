@@ -35,7 +35,7 @@ message BeginTotpSetupRequest { string current_password = 1; }
 message TotpSetup {
   string secret = 1;
   string otpauth_uri = 2;
-  string qr_svg = 3;
+  string qr_png_base64 = 3;
   uint32 expires_in_seconds = 4;
 }
 message ConfirmTotpSetupRequest { string authenticator_code = 1; }

@@ -48,7 +48,7 @@ pub struct TotpSetup {
     #[prost(string, tag = "2")]
     pub otpauth_uri: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
-    pub qr_svg: ::prost::alloc::string::String,
+    pub qr_png_base64: ::prost::alloc::string::String,
     #[prost(uint32, tag = "4")]
     pub expires_in_seconds: u32,
 }
