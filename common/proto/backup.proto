@@ -8,6 +8,8 @@ service BackupService {
   rpc StartCheck(komp_ac.common.Empty) returns (BackupOperationResponse);
   rpc StartDump(komp_ac.common.Empty) returns (BackupOperationResponse);
   rpc GetBackupInfo(komp_ac.common.Empty) returns (BackupInfoResponse);
+  rpc DisablePgBackRest(komp_ac.common.Empty) returns (PgBackRestSettings);
+  rpc StartPgBackRestSetup(PgBackRestSettings) returns (BackupOperationResponse);
   rpc GetOperationStatus(GetOperationStatusRequest) returns (BackupOperationResponse);
   rpc ListDatabases(komp_ac.common.Empty) returns (ListDatabasesResponse);
   rpc CreateDatabase(CreateDatabaseRequest) returns (DatabaseInfo);
@@ -72,6 +74,7 @@ enum OperationKind {
   OPERATION_KIND_BACKUP = 1;
   OPERATION_KIND_CHECK = 2;
   OPERATION_KIND_DUMP = 3;
+  OPERATION_KIND_SETUP = 4;
 }
 
 enum OperationStatus {
@@ -125,4 +128,12 @@ message BackupInfoResponse {
   bool database_user_can_create_database = 20;
   string database_default_tablespace = 21;
   bool pgbackrest_enabled = 22;
+  PgBackRestSettings pgbackrest_settings = 23;
+}
+
+message PgBackRestSettings {
+  bool enabled = 1;
+  string repository_path = 2;
+  string stanza = 3;
+  uint32 retention_full = 4;
 }

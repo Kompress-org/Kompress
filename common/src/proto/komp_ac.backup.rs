@@ -143,6 +143,19 @@ pub struct BackupInfoResponse {
     pub database_default_tablespace: ::prost::alloc::string::String,
     #[prost(bool, tag = "22")]
     pub pgbackrest_enabled: bool,
+    #[prost(message, optional, tag = "23")]
+    pub pgbackrest_settings: ::core::option::Option<PgBackRestSettings>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PgBackRestSettings {
+    #[prost(bool, tag = "1")]
+    pub enabled: bool,
+    #[prost(string, tag = "2")]
+    pub repository_path: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub stanza: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "4")]
+    pub retention_full: u32,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -183,6 +196,7 @@ pub enum OperationKind {
     Backup = 1,
     Check = 2,
     Dump = 3,
+    Setup = 4,
 }
 impl OperationKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -195,6 +209,7 @@ impl OperationKind {
             Self::Backup => "OPERATION_KIND_BACKUP",
             Self::Check => "OPERATION_KIND_CHECK",
             Self::Dump => "OPERATION_KIND_DUMP",
+            Self::Setup => "OPERATION_KIND_SETUP",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -204,6 +219,7 @@ impl OperationKind {
             "OPERATION_KIND_BACKUP" => Some(Self::Backup),
             "OPERATION_KIND_CHECK" => Some(Self::Check),
             "OPERATION_KIND_DUMP" => Some(Self::Dump),
+            "OPERATION_KIND_SETUP" => Some(Self::Setup),
             _ => None,
         }
     }
@@ -429,6 +445,61 @@ pub mod backup_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn disable_pg_back_rest(
+            &mut self,
+            request: impl tonic::IntoRequest<super::super::common::Empty>,
+        ) -> std::result::Result<
+            tonic::Response<super::PgBackRestSettings>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.backup.BackupService/DisablePgBackRest",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.backup.BackupService", "DisablePgBackRest"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn start_pg_back_rest_setup(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PgBackRestSettings>,
+        ) -> std::result::Result<
+            tonic::Response<super::BackupOperationResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.backup.BackupService/StartPgBackRestSetup",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.backup.BackupService",
+                        "StartPgBackRestSetup",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn get_operation_status(
             &mut self,
             request: impl tonic::IntoRequest<super::GetOperationStatusRequest>,
@@ -620,6 +691,20 @@ pub mod backup_service_server {
             request: tonic::Request<super::super::common::Empty>,
         ) -> std::result::Result<
             tonic::Response<super::BackupInfoResponse>,
+            tonic::Status,
+        >;
+        async fn disable_pg_back_rest(
+            &self,
+            request: tonic::Request<super::super::common::Empty>,
+        ) -> std::result::Result<
+            tonic::Response<super::PgBackRestSettings>,
+            tonic::Status,
+        >;
+        async fn start_pg_back_rest_setup(
+            &self,
+            request: tonic::Request<super::PgBackRestSettings>,
+        ) -> std::result::Result<
+            tonic::Response<super::BackupOperationResponse>,
             tonic::Status,
         >;
         async fn get_operation_status(
@@ -897,6 +982,101 @@ pub mod backup_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetBackupInfoSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.backup.BackupService/DisablePgBackRest" => {
+                    #[allow(non_camel_case_types)]
+                    struct DisablePgBackRestSvc<T: BackupService>(pub Arc<T>);
+                    impl<
+                        T: BackupService,
+                    > tonic::server::UnaryService<super::super::common::Empty>
+                    for DisablePgBackRestSvc<T> {
+                        type Response = super::PgBackRestSettings;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::super::common::Empty>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as BackupService>::disable_pg_back_rest(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DisablePgBackRestSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.backup.BackupService/StartPgBackRestSetup" => {
+                    #[allow(non_camel_case_types)]
+                    struct StartPgBackRestSetupSvc<T: BackupService>(pub Arc<T>);
+                    impl<
+                        T: BackupService,
+                    > tonic::server::UnaryService<super::PgBackRestSettings>
+                    for StartPgBackRestSetupSvc<T> {
+                        type Response = super::BackupOperationResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PgBackRestSettings>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as BackupService>::start_pg_back_rest_setup(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = StartPgBackRestSetupSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
