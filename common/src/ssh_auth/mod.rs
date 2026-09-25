@@ -32,7 +32,7 @@ pub fn message(challenge: &Challenge) -> Result<Vec<u8>, &'static str> {
     }
     if challenge.nonce.len() != 32 || challenge.fingerprint.len() != 50 || !challenge.fingerprint.starts_with("SHA256:")
         || !(1..=LIFETIME_SECONDS).contains(&challenge.expires_in_seconds)
-        || !matches!(Purpose::try_from(challenge.purpose), Ok(Purpose::Login | Purpose::Register)) {
+        || !matches!(Purpose::try_from(challenge.purpose), Ok(Purpose::Login | Purpose::Register | Purpose::Verify)) {
         return Err("Invalid SSH challenge");
     }
     Ok(challenge.encode_to_vec())

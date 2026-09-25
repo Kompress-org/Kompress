@@ -35,7 +35,7 @@ pub struct SessionCredentials {
     #[prost(bool, tag = "11")]
     pub persistent: bool,
     #[prost(bool, tag = "12")]
-    pub requires_totp_setup: bool,
+    pub requires_security_setup: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -50,7 +50,7 @@ impl VaultRecord {
         record.validate(server, generation)?;
         Ok(RememberedSession { credentials: SessionCredentials {
             session_id: record.session.to_string(), server_id: server.to_string(), refresh_token: record.refresh,
-            session_expires_at_unix_seconds: record.expires, access_token: String::new(), access_expires_at_unix_seconds: 0, idle_timeout_seconds: record.idle, idle_expires_at_unix_seconds: record.idle_expires, persistent: true, requires_totp_setup: record.view.requires_totp_setup
+            session_expires_at_unix_seconds: record.expires, access_token: String::new(), access_expires_at_unix_seconds: 0, idle_timeout_seconds: record.idle, idle_expires_at_unix_seconds: record.idle_expires, persistent: true, requires_security_setup: record.view.requires_security_setup
         }, view: record.view })
     }
     fn validate(&self, server: Uuid, generation: Uuid) -> Result<()> {
@@ -137,7 +137,7 @@ mod tests {
         let (server, session, generation) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
         (server, generation, RememberedSession {
             credentials: SessionCredentials { server_id: server.to_string(), session_id: session.to_string(), persistent: true, access_token: "must-not-be-persisted".into(), refresh_token: "a".repeat(64), session_expires_at_unix_seconds: now() + 3600, access_expires_at_unix_seconds: now() + 60, idle_timeout_seconds: Some(1800), idle_expires_at_unix_seconds: Some(now() + 1800), ..Default::default() },
-            view: SessionView { user_id: Uuid::new_v4().to_string(), username: "Accountant".into(), role: "user".into(), timezone: "Europe/Bratislava".into(), phone_country: "SK".into(), server_id: server.to_string(), session_id: session.to_string(), requires_totp_setup: false },
+            view: SessionView { user_id: Uuid::new_v4().to_string(), username: "Accountant".into(), role: "user".into(), timezone: "Europe/Bratislava".into(), phone_country: "SK".into(), server_id: server.to_string(), session_id: session.to_string(), requires_security_setup: false },
         })
     }
     #[test]

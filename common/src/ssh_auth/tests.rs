@@ -80,7 +80,7 @@ fn ecdsa_curves_verify_real_signatures_and_reject_wrong_keys_and_tampering() {
         let public = public_key(&signer.public_key().to_openssh().unwrap()).unwrap();
         assert_eq!(public.algorithm(), algorithm);
         let mut challenge = challenge(&signer);
-        for purpose in [Purpose::Register, Purpose::Login] {
+        for purpose in [Purpose::Register, Purpose::Login, Purpose::Verify] {
             challenge.purpose = purpose as i32;
             let bytes = message(&challenge).unwrap();
             let signature = signer.sign(NAMESPACE, HashAlg::Sha512, &bytes).unwrap().to_pem(LineEnding::LF).unwrap();

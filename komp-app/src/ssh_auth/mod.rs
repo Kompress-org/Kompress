@@ -46,8 +46,20 @@ pub(crate) async fn login(channel: Channel, server: Uuid, identifier: String, cl
     options: &AgentOptions, fingerprint: &str) -> Result<FinishResponse> {
     let key = agent::selected(options, fingerprint).await?;
     let mut rpc = SshAuthClient::new(channel);
-    let challenge = rpc.begin_login(request(None, BeginLoginRequest { identifier, fingerprint: key.fingerprint.clone(), client: Some(client) })?).await?.into_inner();
+    let challenge = rpc.begin_login(request(None, BeginLoginRequest { identifier, fingerprint: key.fingerprint.clone(), client: Some(client), purpose: Purpose::Login as i32 })?).await?.into_inner();
     complete(&mut rpc, None, options, &key, challenge, server, Purpose::Login, None).await
+}
+
+pub async fn verify(session: &ManagedSession, options: &AgentOptions, fingerprint: &str) -> Result<()> {
+    session.renew(false).await?;
+    let key = agent::selected(options, fingerprint).await?;
+    let mut rpc = SshAuthClient::new(session.channel.clone());
+    let challenge = rpc.begin_login(request(Some(&session.handle), BeginLoginRequest {
+        identifier: String::new(), fingerprint: key.fingerprint.clone(), client: None, purpose: Purpose::Verify as i32,
+    })?).await?.into_inner();
+    complete(&mut rpc, Some(&session.handle), options, &key, challenge, session.server, Purpose::Verify, Some(&session.view().user_id)).await?;
+    session.renew(true).await?;
+    Ok(())
 }
 
 pub async fn register(session: &ManagedSession, options: &AgentOptions, fingerprint: &str, label: String, current_password: String) -> Result<()> {

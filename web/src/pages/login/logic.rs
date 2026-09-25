@@ -152,13 +152,13 @@ pub(crate) async fn login(
     if credentials.server_id != identity {
         return error(Locale::from_headers(&headers), StatusCode::BAD_GATEWAY, "ERP server identity changed during sign-in");
     }
-    if credentials.requires_totp_setup {
+    if credentials.requires_security_setup {
         let mut request = Request::new(crate::auth::LogoutRequest {});
         if let Ok(value) = format!("Bearer {}", credentials.access_token).parse() {
             request.metadata_mut().insert("authorization", value);
             let _ = client.logout(request).await;
         }
-        return error(Locale::from_headers(&headers), StatusCode::FORBIDDEN, "Complete required authenticator setup in the desktop or terminal client, then sign in here");
+        return error(Locale::from_headers(&headers), StatusCode::FORBIDDEN, "Complete your security requirements in the desktop or terminal client. This web client cannot verify SSH combinations.");
     }
     let (key, lifetime) = match crate::connection_management::create(credentials) {
         Ok(saved) => saved,

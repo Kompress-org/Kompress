@@ -11,6 +11,8 @@ pub struct BeginLoginRequest {
     pub fingerprint: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "3")]
     pub client: ::core::option::Option<super::connection_management::ClientInfo>,
+    #[prost(enumeration = "Purpose", tag = "4")]
+    pub purpose: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -125,6 +127,7 @@ pub enum Purpose {
     Unspecified = 0,
     Login = 1,
     Register = 2,
+    Verify = 3,
 }
 impl Purpose {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -136,6 +139,7 @@ impl Purpose {
             Self::Unspecified => "PURPOSE_UNSPECIFIED",
             Self::Login => "PURPOSE_LOGIN",
             Self::Register => "PURPOSE_REGISTER",
+            Self::Verify => "PURPOSE_VERIFY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -144,6 +148,7 @@ impl Purpose {
             "PURPOSE_UNSPECIFIED" => Some(Self::Unspecified),
             "PURPOSE_LOGIN" => Some(Self::Login),
             "PURPOSE_REGISTER" => Some(Self::Register),
+            "PURPOSE_VERIFY" => Some(Self::Verify),
             _ => None,
         }
     }

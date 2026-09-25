@@ -62,21 +62,45 @@ message VerifiedLogin {
   string timezone = 5;
   string phone_country = 6;
 }
-enum TotpRequirement {
-  TOTP_REQUIREMENT_OPTIONAL = 0;
-  TOTP_REQUIREMENT_REQUIRED = 1;
+enum AuthenticationMethod {
+  AUTHENTICATION_METHOD_UNSPECIFIED = 0;
+  AUTHENTICATION_METHOD_PASSWORD = 1;
+  AUTHENTICATION_METHOD_SSH = 2;
+  AUTHENTICATION_METHOD_TOTP = 3;
+}
+// Every method in a group is required; any one group grants access.
+message AuthenticationGroup { repeated AuthenticationMethod methods = 1; }
+message AuthenticationPolicy { repeated AuthenticationGroup groups = 1; }
+enum SecurityPolicyScope { SECURITY_POLICY_SCOPE_USER = 0; SECURITY_POLICY_SCOPE_SERVER = 1; }
+message SessionLimits {
+  bool allow_persistent_sign_in = 1;
+  optional uint32 idle_timeout_seconds = 2;
+  optional uint32 reauthenticate_after_seconds = 3;
+  uint32 refresh_unused_seconds = 4;
 }
 message SecuritySettings {
   bool allow_persistent_sign_in = 1;
   optional uint32 idle_timeout_seconds = 2;
   optional uint32 reauthenticate_after_seconds = 3;
   uint32 refresh_unused_seconds = 4;
-  TotpRequirement totp_requirement = 5;
+  reserved 5;
   bool can_edit = 6;
+  AuthenticationPolicy login_policy = 7;
+  AuthenticationPolicy sensitive_policy = 8;
+  AuthenticationPolicy minimum_login_policy = 9;
+  AuthenticationPolicy minimum_sensitive_policy = 10;
+  AuthenticationPolicy effective_login_policy = 11;
+  AuthenticationPolicy effective_sensitive_policy = 12;
+  repeated AuthenticationMethod available_methods = 13;
+  repeated AuthenticationMethod verified_methods = 14;
+  bool login_satisfied = 15;
+  bool sensitive_satisfied = 16;
+  SessionLimits server_limits = 17;
 }
 message SetSecuritySettingsRequest {
   SecuritySettings policy = 1;
   string current_password = 2;
   SecondFactorProof proof = 3;
+  SecurityPolicyScope scope = 4;
 }
-message VerifySensitiveActionRequest { SecondFactorProof proof = 1; }
+message VerifySensitiveActionRequest { SecondFactorProof proof = 1; string current_password = 2; }

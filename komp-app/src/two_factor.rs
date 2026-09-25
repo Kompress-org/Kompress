@@ -52,13 +52,13 @@ pub async fn confirm(session: &ManagedSession, code: String) -> Result<RecoveryC
         )?)
         .await?
         .into_inner();
-    session.enrollment_complete();
+    session.renew(true).await?;
     Ok(codes)
 }
 pub async fn disable(
     session: &ManagedSession,
     password: String,
-    proof: SecondFactorProof,
+    proof: Option<SecondFactorProof>,
 ) -> Result<TwoFactorStatus> {
     session.renew(false).await?;
     Ok(TwoFactorAuthClient::new(session.channel.clone())
@@ -66,7 +66,7 @@ pub async fn disable(
             Some(&session.handle),
             ManageTwoFactorRequest {
                 current_password: password,
-                proof: Some(proof),
+                proof,
                 use_recovery_session: false,
             },
         )?)
@@ -76,7 +76,7 @@ pub async fn disable(
 pub async fn regenerate(
     session: &ManagedSession,
     password: String,
-    proof: SecondFactorProof,
+    proof: Option<SecondFactorProof>,
 ) -> Result<RecoveryCodes> {
     session.renew(false).await?;
     Ok(TwoFactorAuthClient::new(session.channel.clone())
@@ -84,7 +84,7 @@ pub async fn regenerate(
             Some(&session.handle),
             ManageTwoFactorRequest {
                 current_password: password,
-                proof: Some(proof),
+                proof,
                 use_recovery_session: false,
             },
         )?)
@@ -111,9 +111,10 @@ pub async fn revoke_other_sessions(session: &ManagedSession) -> Result<()> {
     TwoFactorAuthClient::new(session.channel.clone()).revoke_other_sessions(authenticated_request(Some(&session.handle), TwoFactorEmpty {})?).await?;
     Ok(())
 }
-pub async fn verify_action(session: &ManagedSession, proof: SecondFactorProof) -> Result<()> {
+pub async fn verify_action(session: &ManagedSession, password: String, proof: Option<SecondFactorProof>) -> Result<()> {
     session.renew(false).await?;
-    TwoFactorAuthClient::new(session.channel.clone()).verify_sensitive_action(authenticated_request(Some(&session.handle), VerifySensitiveActionRequest { proof: Some(proof) })?).await?;
+    TwoFactorAuthClient::new(session.channel.clone()).verify_sensitive_action(authenticated_request(Some(&session.handle), VerifySensitiveActionRequest { proof, current_password: password })?).await?;
+    session.renew(true).await?;
     Ok(())
 }
 

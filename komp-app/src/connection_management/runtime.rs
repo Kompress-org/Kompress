@@ -17,7 +17,7 @@ pub struct SessionView {
     pub phone_country: String,
     pub server_id: String,
     pub session_id: String,
-    pub requires_totp_setup: bool,
+    pub requires_security_setup: bool,
 }
 struct Access { token: String, expires: i64, active: bool, idle_deadline: Option<i64>, session_deadline: i64 }
 // Dropping an in-flight renewal has an unknown server outcome. Even cancellation
@@ -209,7 +209,7 @@ impl VerifiedConnection {
         let credentials = response.session.context("Server did not issue a device session")?;
         validate_live_credentials(&credentials, self.server)?;
         let view = SessionView { user_id: response.user_id, username: response.username, role: response.role,
-            timezone: response.timezone, phone_country: response.phone_country, server_id: credentials.server_id.clone(), session_id: credentials.session_id.clone(), requires_totp_setup: credentials.requires_totp_setup };
+            timezone: response.timezone, phone_country: response.phone_country, server_id: credentials.server_id.clone(), session_id: credentials.session_id.clone(), requires_security_setup: credentials.requires_security_setup };
         let remember = remember && credentials.persistent;
         let session = self.activate(credentials, view, remember)?;
         if let Err(error) = session.persist(generation).await {
@@ -270,7 +270,6 @@ pub struct ManagedSession {
 }
 impl ManagedSession {
     pub fn view(&self) -> SessionView { self.view.lock().unwrap().clone() }
-    pub(crate) fn enrollment_complete(&self) { self.view.lock().unwrap().requires_totp_setup = false; }
     pub fn failure(&self) -> Option<String> {
         let active = {
             let mut access = self.access.write().unwrap();
@@ -372,7 +371,7 @@ impl ManagedSession {
             *self.failure.lock().unwrap() = Some("Server returned an invalid session identity; sign in again".into());
             anyhow::bail!("Invalid renewed session identity");
         }
-        self.view.lock().unwrap().requires_totp_setup = next.requires_totp_setup;
+        self.view.lock().unwrap().requires_security_setup = next.requires_security_setup;
         if let Err(error) = self.persist_credentials(next.clone(), generation).await {
             self.disconnect();
             let _ = self.forget_locked().await;

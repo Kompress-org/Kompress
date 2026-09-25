@@ -23,6 +23,15 @@ fn client_refuses_other_servers_keys_accounts_and_purposes() {
     let mut changed = challenge.clone(); changed.fingerprint = "SHA256:".to_owned() + &"z".repeat(43);
     assert!(validate(&changed, server, &key, Purpose::Login, None).is_err());
 }
+#[test]
+fn verification_challenges_are_bound_to_the_selected_account_and_purpose() {
+    let (_, key, mut challenge) = fixture();
+    let server = Uuid::parse_str(&challenge.server_id).unwrap();
+    challenge.purpose = Purpose::Verify as i32;
+    validate(&challenge, server, &key, Purpose::Verify, Some(&challenge.user_id)).unwrap();
+    assert!(validate(&challenge, server, &key, Purpose::Login, None).is_err());
+    assert!(validate(&challenge, server, &key, Purpose::Verify, Some(&Uuid::new_v4().to_string())).is_err());
+}
 fn string(bytes: &[u8]) -> Vec<u8> { [(bytes.len() as u32).to_be_bytes().as_slice(), bytes].concat() }
 fn read_string(input: &mut &[u8]) -> Vec<u8> {
     let len = u32::from_be_bytes(input[..4].try_into().unwrap()) as usize;

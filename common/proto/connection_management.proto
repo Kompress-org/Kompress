@@ -32,7 +32,7 @@ message SessionCredentials {
   optional uint32 idle_timeout_seconds = 7;
   optional int64 idle_expires_at_unix_seconds = 10;
   bool persistent = 11;
-  bool requires_totp_setup = 12;
+  bool requires_security_setup = 12;
 }
 message RefreshSessionRequest {
   string session_id = 1;

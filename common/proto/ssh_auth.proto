@@ -12,11 +12,12 @@ service SshAuth {
   rpc Remove(RemoveKeyRequest) returns (RemoveKeyResponse);
 }
 message Empty {}
-enum Purpose { PURPOSE_UNSPECIFIED = 0; PURPOSE_LOGIN = 1; PURPOSE_REGISTER = 2; }
+enum Purpose { PURPOSE_UNSPECIFIED = 0; PURPOSE_LOGIN = 1; PURPOSE_REGISTER = 2; PURPOSE_VERIFY = 3; }
 message BeginLoginRequest {
   string identifier = 1;
   string fingerprint = 2;
   komp_ac.connection_management.ClientInfo client = 3;
+  Purpose purpose = 4;
 }
 message BeginRegistrationRequest { string public_key = 1; string label = 2; string current_password = 3; }
 // All fields form the signed SSHSIG message; the client checks server, key and purpose before signing.

@@ -114,8 +114,33 @@ pub struct VerifiedLogin {
     #[prost(string, tag = "6")]
     pub phone_country: ::prost::alloc::string::String,
 }
+/// Every method in a group is required; any one group grants access.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AuthenticationGroup {
+    #[prost(enumeration = "AuthenticationMethod", repeated, tag = "1")]
+    pub methods: ::prost::alloc::vec::Vec<i32>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AuthenticationPolicy {
+    #[prost(message, repeated, tag = "1")]
+    pub groups: ::prost::alloc::vec::Vec<AuthenticationGroup>,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SessionLimits {
+    #[prost(bool, tag = "1")]
+    pub allow_persistent_sign_in: bool,
+    #[prost(uint32, optional, tag = "2")]
+    pub idle_timeout_seconds: ::core::option::Option<u32>,
+    #[prost(uint32, optional, tag = "3")]
+    pub reauthenticate_after_seconds: ::core::option::Option<u32>,
+    #[prost(uint32, tag = "4")]
+    pub refresh_unused_seconds: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SecuritySettings {
     #[prost(bool, tag = "1")]
     pub allow_persistent_sign_in: bool,
@@ -125,13 +150,33 @@ pub struct SecuritySettings {
     pub reauthenticate_after_seconds: ::core::option::Option<u32>,
     #[prost(uint32, tag = "4")]
     pub refresh_unused_seconds: u32,
-    #[prost(enumeration = "TotpRequirement", tag = "5")]
-    pub totp_requirement: i32,
     #[prost(bool, tag = "6")]
     pub can_edit: bool,
+    #[prost(message, optional, tag = "7")]
+    pub login_policy: ::core::option::Option<AuthenticationPolicy>,
+    #[prost(message, optional, tag = "8")]
+    pub sensitive_policy: ::core::option::Option<AuthenticationPolicy>,
+    #[prost(message, optional, tag = "9")]
+    pub minimum_login_policy: ::core::option::Option<AuthenticationPolicy>,
+    #[prost(message, optional, tag = "10")]
+    pub minimum_sensitive_policy: ::core::option::Option<AuthenticationPolicy>,
+    #[prost(message, optional, tag = "11")]
+    pub effective_login_policy: ::core::option::Option<AuthenticationPolicy>,
+    #[prost(message, optional, tag = "12")]
+    pub effective_sensitive_policy: ::core::option::Option<AuthenticationPolicy>,
+    #[prost(enumeration = "AuthenticationMethod", repeated, tag = "13")]
+    pub available_methods: ::prost::alloc::vec::Vec<i32>,
+    #[prost(enumeration = "AuthenticationMethod", repeated, tag = "14")]
+    pub verified_methods: ::prost::alloc::vec::Vec<i32>,
+    #[prost(bool, tag = "15")]
+    pub login_satisfied: bool,
+    #[prost(bool, tag = "16")]
+    pub sensitive_satisfied: bool,
+    #[prost(message, optional, tag = "17")]
+    pub server_limits: ::core::option::Option<SessionLimits>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SetSecuritySettingsRequest {
     #[prost(message, optional, tag = "1")]
     pub policy: ::core::option::Option<SecuritySettings>,
@@ -139,36 +184,73 @@ pub struct SetSecuritySettingsRequest {
     pub current_password: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "3")]
     pub proof: ::core::option::Option<SecondFactorProof>,
+    #[prost(enumeration = "SecurityPolicyScope", tag = "4")]
+    pub scope: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VerifySensitiveActionRequest {
     #[prost(message, optional, tag = "1")]
     pub proof: ::core::option::Option<SecondFactorProof>,
+    #[prost(string, tag = "2")]
+    pub current_password: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum TotpRequirement {
-    Optional = 0,
-    Required = 1,
+pub enum AuthenticationMethod {
+    Unspecified = 0,
+    Password = 1,
+    Ssh = 2,
+    Totp = 3,
 }
-impl TotpRequirement {
+impl AuthenticationMethod {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Optional => "TOTP_REQUIREMENT_OPTIONAL",
-            Self::Required => "TOTP_REQUIREMENT_REQUIRED",
+            Self::Unspecified => "AUTHENTICATION_METHOD_UNSPECIFIED",
+            Self::Password => "AUTHENTICATION_METHOD_PASSWORD",
+            Self::Ssh => "AUTHENTICATION_METHOD_SSH",
+            Self::Totp => "AUTHENTICATION_METHOD_TOTP",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "TOTP_REQUIREMENT_OPTIONAL" => Some(Self::Optional),
-            "TOTP_REQUIREMENT_REQUIRED" => Some(Self::Required),
+            "AUTHENTICATION_METHOD_UNSPECIFIED" => Some(Self::Unspecified),
+            "AUTHENTICATION_METHOD_PASSWORD" => Some(Self::Password),
+            "AUTHENTICATION_METHOD_SSH" => Some(Self::Ssh),
+            "AUTHENTICATION_METHOD_TOTP" => Some(Self::Totp),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum SecurityPolicyScope {
+    User = 0,
+    Server = 1,
+}
+impl SecurityPolicyScope {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::User => "SECURITY_POLICY_SCOPE_USER",
+            Self::Server => "SECURITY_POLICY_SCOPE_SERVER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SECURITY_POLICY_SCOPE_USER" => Some(Self::User),
+            "SECURITY_POLICY_SCOPE_SERVER" => Some(Self::Server),
             _ => None,
         }
     }
@@ -1384,7 +1466,7 @@ pub struct LoginResponse {
     #[prost(message, optional, tag = "11")]
     pub second_factor: ::core::option::Option<SecondFactorChallenge>,
     #[prost(bool, tag = "12")]
-    pub requires_totp_setup: bool,
+    pub requires_security_setup: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
