@@ -10,6 +10,15 @@ pub enum Startup { #[default] DefaultConnection, Ask }
 #[serde(rename_all = "snake_case")]
 pub enum ConnectionState { Unverified, Disconnected, Connecting, SignInRequired, Connected, Unreachable, SessionRevoked, IdentityChanged, Incompatible }
 
+#[derive(Debug)]
+pub struct ServerIdentityChanged { pub expected: Uuid, pub actual: Uuid, pub endpoint: String }
+impl std::fmt::Display for ServerIdentityChanged {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Server identity changed; saved credentials were not sent")
+    }
+}
+impl std::error::Error for ServerIdentityChanged {}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Connection {
@@ -38,7 +47,9 @@ impl Connection {
     }
     pub fn verify_identity(&self, actual: Uuid) -> Result<()> {
         ensure!(!actual.is_nil(), "Invalid server identity");
-        ensure!(self.server_id.is_none_or(|expected| expected == actual), "Server identity changed; saved credentials were not sent");
+        if let Some(expected) = self.server_id.filter(|expected| *expected != actual) {
+            return Err(ServerIdentityChanged { expected, actual, endpoint: self.endpoint.clone() }.into());
+        }
         Ok(())
     }
 }

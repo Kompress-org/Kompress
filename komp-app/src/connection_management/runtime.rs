@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use tonic::{Request, transport::Channel};
 use uuid::Uuid;
 use common::proto::komp_ac::{auth::{LoginRequest, GetServerIdentityRequest, auth_service_client::AuthServiceClient}, connection_management::{*, connection_management_client::ConnectionManagementClient}};
-use super::{Connection, Store, credentials::{self, RememberedSession}, store::ConnectionLease};
+use super::{Connection, Store, credentials::{self, RememberedSession}, model::ServerIdentityChanged, store::ConnectionLease};
 use crate::{auth::AuthClient, transport::{authenticated_request, connect_channel}};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -139,10 +139,14 @@ impl VerifiedConnection {
         let first = tokio::time::timeout(std::time::Duration::from_secs(15), VerifiedConnection::open(store.clone(), id))
             .await.context("Connection timed out; check the server and retry").and_then(|result| result);
         let failure = match first { Ok(verified) => return Ok(verified), Err(error) => error };
+        if failure.downcast_ref::<ServerIdentityChanged>().is_some() { return Err(failure); }
         let connection = store.load()?.get(id)?.clone();
         let Some(alternate) = local_fallback(&connection) else { return Err(failure); };
         let lease = store.lease(id)?;
-        let server = probe(&alternate).await.map_err(|error| failure.context(format!("The other local address also failed: {error:#}")))?;
+        let server = probe(&alternate).await.map_err(|error| {
+            if error.downcast_ref::<ServerIdentityChanged>().is_some() { error }
+            else { failure.context(format!("The other local address also failed: {error:#}")) }
+        })?;
         store.update(|r| {
             let current = r.connections.iter_mut().find(|c| c.id == id).context("Connection removed")?;
             ensure!(!current.managed && current.endpoint == connection.endpoint, "Connection address changed during detection");
