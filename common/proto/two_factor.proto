@@ -83,19 +83,18 @@ message SecuritySettings {
   optional uint32 idle_timeout_seconds = 2;
   optional uint32 reauthenticate_after_seconds = 3;
   uint32 refresh_unused_seconds = 4;
-  reserved 5;
-  bool can_edit = 6;
-  AuthenticationPolicy login_policy = 7;
-  AuthenticationPolicy sensitive_policy = 8;
-  AuthenticationPolicy minimum_login_policy = 9;
-  AuthenticationPolicy minimum_sensitive_policy = 10;
-  AuthenticationPolicy effective_login_policy = 11;
-  AuthenticationPolicy effective_sensitive_policy = 12;
-  repeated AuthenticationMethod available_methods = 13;
-  repeated AuthenticationMethod verified_methods = 14;
-  bool login_satisfied = 15;
-  bool sensitive_satisfied = 16;
-  SessionLimits server_limits = 17;
+  bool can_edit = 5;
+  AuthenticationPolicy login_policy = 6;
+  AuthenticationPolicy sensitive_policy = 7;
+  AuthenticationPolicy minimum_login_policy = 8;
+  AuthenticationPolicy minimum_sensitive_policy = 9;
+  AuthenticationPolicy effective_login_policy = 10;
+  AuthenticationPolicy effective_sensitive_policy = 11;
+  repeated AuthenticationMethod available_methods = 12;
+  repeated AuthenticationMethod verified_methods = 13;
+  bool login_satisfied = 14;
+  bool sensitive_satisfied = 15;
+  SessionLimits server_limits = 16;
 }
 message SetSecuritySettingsRequest {
   SecuritySettings policy = 1;

@@ -150,29 +150,29 @@ pub struct SecuritySettings {
     pub reauthenticate_after_seconds: ::core::option::Option<u32>,
     #[prost(uint32, tag = "4")]
     pub refresh_unused_seconds: u32,
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag = "5")]
     pub can_edit: bool,
-    #[prost(message, optional, tag = "7")]
+    #[prost(message, optional, tag = "6")]
     pub login_policy: ::core::option::Option<AuthenticationPolicy>,
-    #[prost(message, optional, tag = "8")]
+    #[prost(message, optional, tag = "7")]
     pub sensitive_policy: ::core::option::Option<AuthenticationPolicy>,
-    #[prost(message, optional, tag = "9")]
+    #[prost(message, optional, tag = "8")]
     pub minimum_login_policy: ::core::option::Option<AuthenticationPolicy>,
-    #[prost(message, optional, tag = "10")]
+    #[prost(message, optional, tag = "9")]
     pub minimum_sensitive_policy: ::core::option::Option<AuthenticationPolicy>,
-    #[prost(message, optional, tag = "11")]
+    #[prost(message, optional, tag = "10")]
     pub effective_login_policy: ::core::option::Option<AuthenticationPolicy>,
-    #[prost(message, optional, tag = "12")]
+    #[prost(message, optional, tag = "11")]
     pub effective_sensitive_policy: ::core::option::Option<AuthenticationPolicy>,
-    #[prost(enumeration = "AuthenticationMethod", repeated, tag = "13")]
+    #[prost(enumeration = "AuthenticationMethod", repeated, tag = "12")]
     pub available_methods: ::prost::alloc::vec::Vec<i32>,
-    #[prost(enumeration = "AuthenticationMethod", repeated, tag = "14")]
+    #[prost(enumeration = "AuthenticationMethod", repeated, tag = "13")]
     pub verified_methods: ::prost::alloc::vec::Vec<i32>,
-    #[prost(bool, tag = "15")]
+    #[prost(bool, tag = "14")]
     pub login_satisfied: bool,
-    #[prost(bool, tag = "16")]
+    #[prost(bool, tag = "15")]
     pub sensitive_satisfied: bool,
-    #[prost(message, optional, tag = "17")]
+    #[prost(message, optional, tag = "16")]
     pub server_limits: ::core::option::Option<SessionLimits>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
