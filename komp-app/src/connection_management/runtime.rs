@@ -56,6 +56,39 @@ pub fn discovery_endpoints(endpoint: &str) -> Vec<String> {
     } else { vec![endpoint.into()] }
 }
 
+pub async fn detect_local(store: &Store) -> Result<Connection> {
+    let mut failures = Vec::new();
+    for endpoint in discovery_endpoints(crate::transport::DEFAULT_GRPC_ENDPOINT) {
+        let mut connection = Connection::new("Local server".into(), &endpoint)?;
+        match probe(&connection).await {
+            Ok(server) => {
+                connection.server_id = Some(server);
+                return store.update(|registry| save_detected_local(registry, connection));
+            }
+            Err(error) => failures.push(format!("{endpoint}: {error:#}")),
+        }
+    }
+    anyhow::bail!("No local server found. Start your local server and try again.\n{}", failures.join("\n"))
+}
+
+fn save_detected_local(registry: &mut super::Registry, connection: Connection) -> Result<Connection> {
+    let server = connection.server_id.context("Detected server has no identity")?;
+    let endpoints = discovery_endpoints(crate::transport::DEFAULT_GRPC_ENDPOINT);
+    let mut existing = None;
+    for saved in &registry.connections {
+        if endpoints.contains(&saved.endpoint) || saved.endpoint == "http://localhost:50051" {
+            saved.verify_identity(server)?;
+            if existing.is_none() { existing = Some(saved.clone()); }
+        }
+    }
+    if let Some(saved) = existing.or_else(|| registry.connections.iter()
+        .find(|saved| saved.server_id == Some(server)).cloned()) {
+        return Ok(saved);
+    }
+    registry.connections.push(connection.clone());
+    Ok(connection)
+}
+
 pub async fn probe(connection: &Connection) -> Result<Uuid> {
     let (_, server) = tokio::time::timeout(std::time::Duration::from_secs(10), VerifiedConnection::probe(connection))
         .await.context("Server check timed out; check the address and network, then retry")??;
@@ -74,6 +107,42 @@ pub fn local_fallback(connection: &Connection) -> Option<Connection> {
     Some(alternate)
 }
 
+
+pub async fn trust_server_identity(store: &Store, id: Uuid, expected: Uuid, actual: Uuid, endpoint: String) -> Result<()> {
+    let connection = store.load()?.get(id)?.clone();
+    if connection.managed || connection.server_id != Some(expected) || expected == actual || actual.is_nil() {
+        anyhow::bail!("Saved server identity changed; retry the connection check");
+    }
+    if endpoint != connection.endpoint && !local_fallback(&connection).is_some_and(|alternate| alternate.endpoint == endpoint) {
+        anyhow::bail!("Server address changed; retry the connection check");
+    }
+    let lease = Arc::new(store.lease(id)?);
+    let mut untrusted = connection.clone();
+    untrusted.server_id = None;
+    untrusted.endpoint = endpoint.clone();
+    let observed = probe(&untrusted).await?;
+    if observed != actual { anyhow::bail!("Server identity changed again; retry the connection check"); }
+    let credential_store = store.clone();
+    let worker_lease = lease.clone();
+    tokio::task::spawn_blocking(move || {
+        let _lease = worker_lease;
+        if credential_store.restorable_session_generation(id, expected)?.is_some() {
+            credentials::forget(&credential_store, id, expected)
+        } else {
+            credential_store.invalidate_saved_session(id, expected).map(|_| ())
+        }
+    }).await.context("Credential cleanup worker failed")??;
+    store.update(|registry| {
+        let current = registry.connections.iter_mut().find(|item| item.id == id).context("Connection removed")?;
+        ensure!(!current.managed && current.endpoint == connection.endpoint && current.server_id == Some(expected), "Saved server changed during verification");
+        current.endpoint = endpoint;
+        current.server_id = Some(actual);
+        current.remembered_username = None;
+        current.last_connected_at = None;
+        Ok(())
+    })?;
+    Ok(())
+}
 
 pub struct VerifiedConnection {
     pub connection: Connection,
@@ -500,6 +569,53 @@ async fn connect_with_retry(endpoint: &str) -> Result<Channel> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn local_detection_adds_alongside_saved_servers_without_changing_startup() {
+        let office = Connection::new("Office".into(), "https://office.example").unwrap();
+        let mut registry = super::super::Registry { default_connection: Some(office.id),
+            startup: super::super::Startup::Ask, connections: vec![office.clone()], ..Default::default() };
+        let mut detected = Connection::new("Local server".into(), crate::transport::DEFAULT_GRPC_ENDPOINT).unwrap();
+        detected.server_id = Some(Uuid::new_v4());
+        assert_eq!(save_detected_local(&mut registry, detected.clone()).unwrap().id, detected.id);
+        assert_eq!(registry.connections.len(), 2);
+        assert_eq!(registry.default_connection, Some(office.id));
+        assert_eq!(registry.startup, super::super::Startup::Ask);
+        detected.id = Uuid::new_v4();
+        detected.endpoint = "http://127.0.0.1:50051".into();
+        assert_eq!(save_detected_local(&mut registry, detected).unwrap().id, registry.connections[1].id);
+        assert_eq!(registry.connections.len(), 2);
+    }
+    #[test]
+    fn local_detection_preserves_existing_managed_and_unverified_entries() {
+        for managed in [false, true] {
+            let mut saved = Connection::new("My local server".into(), "http://localhost:50051").unwrap();
+            saved.managed = managed;
+            saved.last_connected_at = Some(123);
+            let mut registry = super::super::Registry { connections: vec![saved.clone()], ..Default::default() };
+            let mut detected = Connection::new("Local server".into(), crate::transport::DEFAULT_GRPC_ENDPOINT).unwrap();
+            detected.server_id = Some(Uuid::new_v4());
+            let result = save_detected_local(&mut registry, detected).unwrap();
+            assert_eq!(result.id, saved.id);
+            assert_eq!(result.name, saved.name);
+            assert_eq!(result.endpoint, saved.endpoint);
+            assert_eq!(result.managed, managed);
+            assert_eq!(result.last_connected_at, Some(123));
+            assert_eq!(registry.connections[0].server_id, None);
+            assert_eq!(registry.connections.len(), 1);
+        }
+    }
+    #[test]
+    fn local_detection_rejects_changed_identity_without_adding_a_duplicate() {
+        let mut saved = Connection::new("Local".into(), "http://127.0.0.1:50051").unwrap();
+        saved.server_id = Some(Uuid::new_v4());
+        let mut registry = super::super::Registry { connections: vec![saved.clone()], ..Default::default() };
+        let mut detected = Connection::new("Local server".into(), crate::transport::DEFAULT_GRPC_ENDPOINT).unwrap();
+        detected.server_id = Some(Uuid::new_v4());
+        let error = save_detected_local(&mut registry, detected).unwrap_err();
+        assert!(error.downcast_ref::<ServerIdentityChanged>().is_some());
+        assert_eq!(registry.connections.len(), 1);
+        assert_eq!(registry.connections[0].server_id, saved.server_id);
+    }
     #[test]
     fn disconnected_handles_cannot_be_reused() {
         let key = format!("test:{}", Uuid::new_v4());
