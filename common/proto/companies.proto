@@ -10,6 +10,8 @@ enum CompanySource {
   COMPANY_SOURCE_UNSPECIFIED = 0;
   COMPANY_SOURCE_SLOVAK_RPO = 1;
   COMPANY_SOURCE_MANUAL = 2;
+  COMPANY_SOURCE_CZECH_ARES = 3;
+  COMPANY_SOURCE_GLEIF = 4;
 }
 
 enum RegistryLookup {
@@ -18,9 +20,15 @@ enum RegistryLookup {
   REGISTRY_LOOKUP_FALLBACK = 2;
 }
 
+enum CompanyDirectory {
+  COMPANY_DIRECTORY_UNSPECIFIED = 0;
+  COMPANY_DIRECTORY_SK_CZ = 1;
+  COMPANY_DIRECTORY_INTERNATIONAL = 2;
+}
+
 message CompanyKey {
   CompanySource source = 1;
-  int64 id = 2;
+  string id = 2;
 }
 
 message CompanyDetails {
@@ -39,6 +47,7 @@ message SearchCompaniesRequest {
   string profile_name = 1;
   string query = 2;
   RegistryLookup registry_lookup = 3;
+  CompanyDirectory directory = 4;
 }
 
 message SearchCompaniesResponse {
@@ -51,6 +60,7 @@ message SelectCompanyRequest {
   CompanyKey key = 2;
   // Compared with server-owned data; never used as authoritative input.
   CompanyDetails preview = 3;
+  CompanyDirectory directory = 4;
 }
 
 message SelectCompanyResponse {

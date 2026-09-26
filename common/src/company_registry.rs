@@ -1,5 +1,5 @@
 use crate::proto::komp_ac::companies::{
-    CompanyDetails, CompanyKey, CompanySource, CompanySuggestion,
+    CompanyDetails, CompanyDirectory, CompanyKey, CompanySource, CompanySuggestion, SearchCompaniesResponse,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -8,7 +8,70 @@ pub const SELECTIONS_TABLE: &str = "company_selections";
 pub const MANUAL_TABLE: &str = "manual_companies";
 pub const REGISTRY_TABLE: &str = "registry_companies";
 pub const MODULE: &str = "companies";
-pub const ATTRIBUTION: &str = "Slovak RPO · rpo.statistics.sk · CC BY 4.0";
+mod international;
+
+impl CompanyDirectory {
+    pub fn parse(value: i32) -> Result<Self, String> {
+        Self::try_from(value).ok().filter(|directory| *directory != Self::Unspecified)
+            .ok_or_else(|| "Choose a company directory".into())
+    }
+
+    pub fn from_selections_table(table: &str) -> Option<Self> {
+        match table {
+            "company_selections" => Some(Self::International),
+            "sk_cz_company_selections" => Some(Self::SkCz),
+            _ => None,
+        }
+    }
+
+    pub fn module(self) -> &'static str {
+        match self {
+            Self::SkCz => "companies_sk_cz",
+            Self::International => MODULE,
+            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
+        }
+    }
+
+    pub fn selections_table(self) -> &'static str {
+        match self {
+            Self::SkCz => "sk_cz_company_selections",
+            Self::International => SELECTIONS_TABLE,
+            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
+        }
+    }
+
+    pub fn manual_table(self) -> &'static str {
+        match self {
+            Self::SkCz => "sk_cz_manual_companies",
+            Self::International => MANUAL_TABLE,
+            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
+        }
+    }
+
+    pub fn registry_table(self) -> &'static str {
+        match self {
+            Self::SkCz => "sk_cz_registry_companies",
+            Self::International => REGISTRY_TABLE,
+            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
+        }
+    }
+
+    pub fn allows(self, source: CompanySource) -> bool {
+        matches!((self, source),
+            (Self::SkCz, CompanySource::SlovakRpo | CompanySource::CzechAres | CompanySource::Manual)
+            | (Self::International, CompanySource::Gleif | CompanySource::Manual))
+    }
+}
+
+pub fn attribution(source: CompanySource) -> &'static str {
+    match source {
+        CompanySource::SlovakRpo => "Slovak RPO · rpo.minv.sk · CC BY 4.0",
+        CompanySource::CzechAres => "Czech ARES · ares.gov.cz",
+        CompanySource::Gleif => "GLEIF · gleif.org · CC0",
+        CompanySource::Manual => "Manual",
+        CompanySource::Unspecified => "",
+    }
+}
 const BASE: &str = "https://api.statistics.sk/rpo/v1";
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 
@@ -17,7 +80,7 @@ pub struct RegistryClient(reqwest::Client);
 
 #[derive(Debug, Clone)]
 pub struct RegistryRecord {
-    pub id: i64,
+    pub key: CompanyKey,
     pub details: CompanyDetails,
     pub payload: Value,
 }
@@ -25,10 +88,7 @@ pub struct RegistryRecord {
 impl RegistryRecord {
     pub fn suggestion(&self) -> CompanySuggestion {
         CompanySuggestion {
-            key: Some(CompanyKey {
-                source: CompanySource::SlovakRpo.into(),
-                id: self.id,
-            }),
+            key: Some(self.key.clone()),
             details: Some(self.details.clone()),
         }
     }
@@ -45,7 +105,23 @@ impl RegistryClient {
             .map_err(|error| error.to_string())
     }
 
-    pub async fn search(&self, query: &str) -> Result<Vec<CompanySuggestion>, String> {
+    pub async fn search(&self, directory: CompanyDirectory, query: &str) -> Result<SearchCompaniesResponse, String> {
+        let query = validate_query(query)?;
+        if query.chars().count() < 2 {
+            return Ok(SearchCompaniesResponse::default());
+        }
+        let results = match directory {
+            CompanyDirectory::SkCz => {
+                let (rpo, ares) = tokio::join!(self.search_rpo(query), self.search_ares(query));
+                vec![rpo, ares]
+            }
+            CompanyDirectory::International => vec![self.search_gleif(query).await],
+            CompanyDirectory::Unspecified => return Err("Choose a company directory".into()),
+        };
+        Ok(combine_provider_results(results))
+    }
+
+    async fn search_rpo(&self, query: &str) -> Result<Vec<CompanySuggestion>, String> {
         let query = validate_query(query)?;
         if query.chars().count() < 2 {
             return Ok(Vec::new());
@@ -71,17 +147,58 @@ impl RegistryClient {
             .collect()
     }
 
-    pub async fn detail(&self, id: i64) -> Result<RegistryRecord, String> {
-        if id <= 0 {
-            return Err("Invalid registry company ID".into());
-        }
-        let payload = json(self.0.get(format!("{BASE}/entity/{id}"))).await?;
-        let record = parse_record(payload)?;
-        if record.id != id {
+    pub async fn detail(&self, key: &CompanyKey) -> Result<RegistryRecord, String> {
+        let source = validate_key(key)?;
+        let record = match source {
+            CompanySource::SlovakRpo => {
+                parse_record(json(self.0.get(format!("{BASE}/entity/{}", key.id))).await?)?
+            }
+            CompanySource::CzechAres => self.detail_ares(&key.id).await?,
+            CompanySource::Gleif => self.detail_gleif(&key.id).await?,
+            CompanySource::Manual | CompanySource::Unspecified => return Err("Not a registry company".into()),
+        };
+        if record.key != *key {
             return Err("Registry returned a different company ID".into());
         }
         Ok(record)
     }
+}
+
+fn combine_provider_results(results: impl IntoIterator<Item = Result<Vec<CompanySuggestion>, String>>) -> SearchCompaniesResponse {
+    let mut response = SearchCompaniesResponse::default();
+    for result in results {
+        match result {
+            Ok(rows) => response.suggestions.extend(rows),
+            Err(_) => response.registry_unavailable = true,
+        }
+    }
+    response.suggestions = merge_suggestions(Vec::new(), response.suggestions);
+    response
+}
+
+pub fn validate_key(key: &CompanyKey) -> Result<CompanySource, String> {
+    let source = CompanySource::try_from(key.source).map_err(|_| "Unknown company source")?;
+    let valid = match source {
+        CompanySource::SlovakRpo | CompanySource::Manual => key.id.parse::<i64>()
+            .is_ok_and(|id| id > 0 && id.to_string() == key.id),
+        CompanySource::CzechAres => key.id.len() == 8 && key.id.bytes().all(|c| c.is_ascii_digit()),
+        CompanySource::Gleif => key.id.len() == 20 && key.id.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()),
+        CompanySource::Unspecified => false,
+    };
+    if !valid { return Err("Invalid company source identifier".into()); }
+    Ok(source)
+}
+
+pub fn merge_suggestions(mut saved: Vec<CompanySuggestion>, incoming: Vec<CompanySuggestion>) -> Vec<CompanySuggestion> {
+    for suggestion in incoming {
+        if let Some(existing) = saved.iter_mut().find(|row| row.key == suggestion.key) {
+            *existing = suggestion;
+        } else {
+            saved.push(suggestion);
+        }
+    }
+    saved.sort_by_key(|row| row.details.as_ref().map(|details| (details.name.to_lowercase(), details.country_code.clone())));
+    saved
 }
 
 pub fn validate_query(query: &str) -> Result<&str, String> {
@@ -186,7 +303,7 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, String> {
         }
     }
     Ok(RegistryRecord {
-        id,
+        key: CompanyKey { source: CompanySource::SlovakRpo.into(), id: id.to_string() },
         details: CompanyDetails {
             name,
             registration_number,
@@ -210,6 +327,60 @@ mod tests {
         assert_eq!(record.details.name, "Current");
         assert_eq!(record.details.registration_number, "00123456");
         assert_eq!(record.payload, payload);
+    }
+
+    #[test]
+    fn provider_failure_keeps_other_results_and_requests_server_fallback() {
+        let row = CompanySuggestion {
+            key: Some(CompanyKey { source: CompanySource::CzechAres.into(), id: "00123456".into() }),
+            details: Some(CompanyDetails { name: "Available Czech company".into(), ..Default::default() }),
+        };
+        let response = combine_provider_results([Err("RPO timeout".into()), Ok(vec![row.clone()])]);
+        assert!(response.registry_unavailable);
+        assert_eq!(response.suggestions, vec![row]);
+        let empty = combine_provider_results([Ok(Vec::new()), Ok(Vec::new())]);
+        assert!(!empty.registry_unavailable);
+    }
+
+    #[test]
+    fn directories_have_disjoint_provider_sets_and_storage() {
+        assert!(CompanyDirectory::SkCz.allows(CompanySource::SlovakRpo));
+        assert!(CompanyDirectory::SkCz.allows(CompanySource::CzechAres));
+        assert!(!CompanyDirectory::SkCz.allows(CompanySource::Gleif));
+        assert!(CompanyDirectory::International.allows(CompanySource::Gleif));
+        assert!(!CompanyDirectory::International.allows(CompanySource::SlovakRpo));
+        assert!(!CompanyDirectory::International.allows(CompanySource::CzechAres));
+        assert_ne!(CompanyDirectory::SkCz.registry_table(), CompanyDirectory::International.registry_table());
+        assert_ne!(CompanyDirectory::SkCz.manual_table(), CompanyDirectory::International.manual_table());
+        assert!(CompanyDirectory::parse(0).is_err());
+        assert!(CompanyDirectory::parse(100).is_err());
+    }
+
+    #[test]
+    fn provider_identifiers_are_validated_without_numeric_coercion() {
+        for (source, id, valid) in [
+            (CompanySource::CzechAres, "00123456", true),
+            (CompanySource::CzechAres, "123456", false),
+            (CompanySource::SlovakRpo, "42", true),
+            (CompanySource::Manual, "-1", false),
+            (CompanySource::Gleif, "54930084UKLVMY22DS16", true),
+            (CompanySource::Gleif, "../entity", false),
+        ] {
+            assert_eq!(validate_key(&CompanyKey { source: source.into(), id: id.into() }).is_ok(), valid);
+        }
+    }
+
+    #[test]
+    fn merging_preserves_distinct_registries_and_replaces_only_same_provider_identity() {
+        let row = |source: CompanySource, name: &str| CompanySuggestion {
+            key: Some(CompanyKey { source: source.into(), id: "12345678".into() }),
+            details: Some(CompanyDetails { name: name.into(), ..Default::default() }),
+        };
+        let result = merge_suggestions(vec![row(CompanySource::SlovakRpo, "Old")],
+            vec![row(CompanySource::SlovakRpo, "New"), row(CompanySource::CzechAres, "Czech")]);
+        assert_eq!(result.len(), 2);
+        assert!(result.iter().any(|row| row.details.as_ref().unwrap().name == "New"));
+        assert!(!result.iter().any(|row| row.details.as_ref().unwrap().name == "Old"));
     }
 
     #[test]

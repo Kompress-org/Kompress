@@ -1558,6 +1558,7 @@ dependencies = [
  "serde_json",
  "ssh-key 0.6.7",
  "tantivy",
+ "tokio",
  "tonic",
  "tonic-build",
  "tonic-prost",
