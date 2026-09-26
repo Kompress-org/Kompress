@@ -14,6 +14,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.ssh_auth", serde)
         .type_attribute(".komp_ac.connection_management", serde)
         .type_attribute(".komp_ac.common", serde)
+        .type_attribute(".komp_ac.companies", serde)
         .type_attribute(".komp_ac.document_data", serde)
         .type_attribute(
             ".komp_ac.document_data.DocumentTemplateVersion",
@@ -75,6 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &[
                 "proto/accounting.proto",
                 "proto/common.proto",
+                "proto/companies.proto",
                 "proto/document_data.proto",
                 "proto/ecb.proto",
                 "proto/exchange_rates.proto",
@@ -99,6 +101,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for proto in [
         "proto/accounting.proto",
         "proto/common.proto",
+        "proto/companies.proto",
         "proto/document_data.proto",
         "proto/ecb.proto",
         "proto/exchange_rates.proto",

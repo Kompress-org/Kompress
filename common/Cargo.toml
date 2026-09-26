@@ -26,6 +26,7 @@ tonic-prost = "0.14.6"
 unicode-normalization.workspace = true
 unicode-properties.workspace = true
 icu_casemap.workspace = true
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 
 [build-dependencies]
 tonic-build = { version = "0.14.6" }

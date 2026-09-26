@@ -108,6 +108,24 @@ pub struct GrpcClient {
 }
 
 impl GrpcClient {
+    pub async fn search_companies(&mut self, input: common::proto::komp_ac::companies::SearchCompaniesRequest)
+        -> Result<common::proto::komp_ac::companies::SearchCompaniesResponse>
+    {
+        let mut request = self.authenticated_request(input)?;
+        request.set_timeout(std::time::Duration::from_secs(8));
+        Ok(common::proto::komp_ac::companies::companies_client::CompaniesClient::new(self.channel.clone())
+            .search_companies(request).await?.into_inner())
+    }
+
+    pub async fn select_company(&mut self, input: common::proto::komp_ac::companies::SelectCompanyRequest)
+        -> Result<common::proto::komp_ac::companies::SelectCompanyResponse>
+    {
+        let mut request = self.authenticated_request(input)?;
+        request.set_timeout(std::time::Duration::from_secs(8));
+        Ok(common::proto::komp_ac::companies::companies_client::CompaniesClient::new(self.channel.clone())
+            .select_company(request).await?.into_inner())
+    }
+
     pub async fn new() -> Result<Self> {
         let endpoint = std::env::var("GRPC_ENDPOINT")
             .unwrap_or_else(|_| DEFAULT_GRPC_ENDPOINT.to_string());

@@ -1,0 +1,62 @@
+syntax = "proto3";
+package komp_ac.companies;
+
+service Companies {
+  rpc SearchCompanies(SearchCompaniesRequest) returns (SearchCompaniesResponse);
+  rpc SelectCompany(SelectCompanyRequest) returns (SelectCompanyResponse);
+}
+
+enum CompanySource {
+  COMPANY_SOURCE_UNSPECIFIED = 0;
+  COMPANY_SOURCE_SLOVAK_RPO = 1;
+  COMPANY_SOURCE_MANUAL = 2;
+}
+
+enum RegistryLookup {
+  REGISTRY_LOOKUP_UNSPECIFIED = 0;
+  REGISTRY_LOOKUP_SAVED_ONLY = 1;
+  REGISTRY_LOOKUP_FALLBACK = 2;
+}
+
+message CompanyKey {
+  CompanySource source = 1;
+  int64 id = 2;
+}
+
+message CompanyDetails {
+  string name = 1;
+  string registration_number = 2;
+  string country_code = 3;
+  string address = 4;
+}
+
+message CompanySuggestion {
+  CompanyKey key = 1;
+  CompanyDetails details = 2;
+}
+
+message SearchCompaniesRequest {
+  string profile_name = 1;
+  string query = 2;
+  RegistryLookup registry_lookup = 3;
+}
+
+message SearchCompaniesResponse {
+  repeated CompanySuggestion suggestions = 1;
+  bool registry_unavailable = 2;
+}
+
+message SelectCompanyRequest {
+  string profile_name = 1;
+  CompanyKey key = 2;
+  // Compared with server-owned data; never used as authoritative input.
+  CompanyDetails preview = 3;
+}
+
+message SelectCompanyResponse {
+  // Immutable selection row, usable by ordinary links and linked projections.
+  int64 id = 1;
+  CompanyDetails details = 2;
+  // A changed preview must be accepted again before selecting the reference.
+  bool preview_changed = 3;
+}

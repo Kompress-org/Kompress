@@ -4,6 +4,7 @@
 pub mod search;
 pub mod alias;
 pub mod catalog_storage;
+pub mod company_registry;
 pub mod decimal;
 pub mod grpc_error;
 pub mod money;
@@ -17,6 +18,9 @@ pub mod ssh_auth;
 
 pub mod proto {
     pub mod komp_ac {
+        pub mod companies {
+            include!("proto/komp_ac.companies.rs");
+        }
         pub mod accounting {
             include!("proto/komp_ac.accounting.rs");
         }
