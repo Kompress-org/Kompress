@@ -1,0 +1,129 @@
+syntax = "proto3";
+package komp_ac.bank_reconciliation;
+
+service BankReconciliation {
+  rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
+  rpc SaveBinding(SaveBindingRequest) returns (Binding);
+  rpc PreviewImport(PreviewImportRequest) returns (ImportPreview);
+  rpc CommitImport(CommitImportRequest) returns (ImportResult);
+  rpc GetStatement(StatementRequest) returns (StatementDetail);
+  rpc GetSourceFile(SourceFileRequest) returns (SourceFile);
+  rpc SuggestMatches(SuggestMatchesRequest) returns (MatchSuggestions);
+  rpc ConfirmMatch(ConfirmMatchRequest) returns (Match);
+  rpc UndoMatch(UndoMatchRequest) returns (Match);
+  rpc Reconcile(ReconcileRequest) returns (Reconciliation);
+  rpc ReviewAccount(ReviewAccountRequest) returns (AccountReview);
+  rpc ResolveTransaction(ResolveTransactionRequest) returns (TransactionResolution);
+}
+
+enum SourceKind { SOURCE_KIND_UNSPECIFIED = 0; SOURCE_KIND_PAYMENT = 1; SOURCE_KIND_INVOICE = 2; SOURCE_KIND_LEDGER = 3; }
+enum Flow { FLOW_UNSPECIFIED = 0; FLOW_SIGNED = 1; FLOW_INCOMING = 2; FLOW_OUTGOING = 3; FLOW_DEBIT_CREDIT = 4; }
+enum MatchState { MATCH_STATE_UNSPECIFIED = 0; MATCH_STATE_CONFIRMED = 1; MATCH_STATE_REVERSED = 2; }
+enum EntryState { ENTRY_STATE_UNSPECIFIED = 0; ENTRY_STATE_UNMATCHED = 1; ENTRY_STATE_PARTIAL = 2; ENTRY_STATE_MATCHED = 3; ENTRY_STATE_CONFLICT = 4; }
+enum IssueKind {
+  ISSUE_KIND_UNSPECIFIED = 0; ISSUE_KIND_DUPLICATE_FILE = 1; ISSUE_KIND_DUPLICATE_STATEMENT = 2;
+  ISSUE_KIND_OVERLAP = 3; ISSUE_KIND_POSSIBLE_DUPLICATE = 4; ISSUE_KIND_REFERENCE_CONFLICT = 5;
+  ISSUE_KIND_BALANCE_DIFFERENCE = 6; ISSUE_KIND_STATEMENT_GAP = 7; ISSUE_KIND_MISSING_LEDGER = 8;
+  ISSUE_KIND_MISSING_BANK = 9; ISSUE_KIND_AMOUNT_DIFFERENCE = 10; ISSUE_KIND_STALE_MATCH = 11;
+  ISSUE_KIND_FEE = 12; ISSUE_KIND_INCOMPLETE_COVERAGE = 13;
+}
+enum Bank { BANK_UNSPECIFIED = 0; BANK_VUB = 1; BANK_SLSP = 2; BANK_TATRA = 3; BANK_CSOB = 4; BANK_UNICREDIT = 5; BANK_FIO = 6; BANK_PRIMA = 7; BANK_OTHER = 8; }
+enum ImportFormat { IMPORT_FORMAT_UNSPECIFIED = 0; IMPORT_FORMAT_CAMT053 = 1; }
+enum SupportState { SUPPORT_STATE_UNSPECIFIED = 0; SUPPORT_STATE_UNVERIFIED = 1; SUPPORT_STATE_CONFIRMED = 2; }
+enum DuplicateChoice { DUPLICATE_CHOICE_UNSPECIFIED = 0; DUPLICATE_CHOICE_SEPARATE = 1; DUPLICATE_CHOICE_EXISTING = 2; }
+enum ReviewMode { REVIEW_MODE_UNSPECIFIED = 0; REVIEW_MODE_INSPECT = 1; REVIEW_MODE_RESOLVE_CERTAIN = 2; }
+enum ReviewState { REVIEW_STATE_UNSPECIFIED = 0; REVIEW_STATE_COMPLETE = 1; REVIEW_STATE_ATTENTION = 2; REVIEW_STATE_SETUP = 3; }
+enum MatchPurpose { MATCH_PURPOSE_UNSPECIFIED = 0; MATCH_PURPOSE_ALLOCATION = 1; MATCH_PURPOSE_LINKED_INVOICE = 2; MATCH_PURPOSE_NO_INVOICE = 3; }
+enum MatchEvidence { MATCH_EVIDENCE_UNSPECIFIED = 0; MATCH_EVIDENCE_REFERENCE = 1; MATCH_EVIDENCE_AMOUNT = 2; MATCH_EVIDENCE_COUNTERPARTY = 3; MATCH_EVIDENCE_DATE = 4; MATCH_EVIDENCE_RECORD_LINK = 5; }
+
+message SourceBinding {
+  SourceKind kind = 1;
+  string table_id = 2;
+  string amount_column_id = 3;
+  string date_column_id = 4;
+  string reference_column_id = 5;
+  string counterparty_column_id = 6;
+  string account_column_id = 7;
+  string currency_column_id = 8;
+  Flow flow = 9;
+  string credit_column_id = 10;
+}
+message Binding {
+  string id = 1; string revision = 2; string name = 3;
+  string account_table_id = 4; string account_row_id = 5;
+  string iban_column_id = 6; string currency_column_id = 7;
+  repeated SourceBinding sources = 8;
+  string ledger_start_date = 9; string ledger_opening_balance = 10;
+  string iban = 11; string currency = 12; Bank bank = 13;
+  string account_link_column_id = 14;
+}
+message Column { string id = 1; string name = 2; string field_type = 3; string currency = 4; string linked_table_id = 5; }
+message Table { string id = 1; string name = 2; repeated Column columns = 3; }
+message BankSupport { Bank bank = 1; ImportFormat format = 2; SupportState state = 3; string description = 4; }
+message WorkspaceRequest { string profile_name = 1; }
+message Workspace { repeated Binding bindings = 1; repeated Table tables = 2; repeated Statement statements = 3; repeated BankSupport support = 4; }
+message SaveBindingRequest { string profile_name = 1; Binding binding = 2; }
+message PreviewImportRequest { string profile_name = 1; string binding_id = 2; string filename = 3; bytes contents = 4; ImportFormat format = 5; }
+message Issue { IssueKind kind = 1; string message = 2; string entry_id = 3; string record_id = 4; bool blocking = 5; string duplicate_statement_reference = 6; uint32 duplicate_entry_index = 7; }
+message Statement {
+  string id = 1; string binding_id = 2; string bank_reference = 3; string iban = 4; string currency = 5;
+  string from_date = 6; string to_date = 7; string opening_balance = 8; string closing_balance = 9;
+  string imported_at = 10; string import_id = 11; string filename = 12; string parser_version = 13;
+}
+message Entry {
+  string id = 1; string bank_reference = 2; string booking_date = 3; string value_date = 4;
+  string amount = 5; string currency = 6; string reference = 7; string counterparty = 8;
+  string counterparty_iban = 9; string description = 10; bool reversal = 11;
+  EntryState payment_state = 12; EntryState invoice_state = 13; EntryState ledger_state = 14;
+  string bank_transaction_code = 15;
+}
+message PreviewStatement { Statement statement = 1; repeated Entry entries = 2; repeated Issue issues = 3; }
+message ImportPreview { string token = 1; string file_sha256 = 2; repeated PreviewStatement statements = 3; repeated Issue issues = 4; bool can_commit = 5; string binding_id = 6; string existing_import_id = 7; }
+message DuplicateDecision { string statement_reference = 1; uint32 entry_index = 2; DuplicateChoice choice = 3; string existing_entry_id = 4; string reason = 5; string existing_statement_reference = 6; uint32 existing_entry_index = 7; }
+message CommitImportRequest { string profile_name = 1; string token = 2; repeated DuplicateDecision duplicate_decisions = 3; }
+message ImportResult { string import_id = 1; repeated string statement_ids = 2; }
+message StatementRequest { string profile_name = 1; string statement_id = 2; }
+message StatementDetail { Statement statement = 1; repeated Entry entries = 2; repeated Match matches = 3; repeated AuditEvent history = 4; }
+message SourceFileRequest { string profile_name = 1; string import_id = 2; }
+message SourceFile { string filename = 1; bytes contents = 2; string sha256 = 3; }
+message RecordReference { SourceKind kind = 1; string table_id = 2; string row_id = 3; string version = 4; }
+message Allocation { RecordReference record = 1; string amount = 2; }
+message Match {
+  string id = 1; string entry_id = 2; SourceKind kind = 3; repeated Allocation allocations = 4;
+  MatchState state = 5; string created_at = 6; string created_by = 7; string reason = 8;
+  string mapping_fingerprint = 9;
+  MatchPurpose purpose = 10;
+}
+message Candidate { RecordReference record = 1; string amount = 2; string remaining_amount = 3; string reference = 4; string counterparty = 5; string date = 6; repeated string evidence = 7; repeated MatchEvidence evidence_codes = 8; }
+message SuggestMatchesRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; string query = 4; }
+message MatchSuggestions { repeated Candidate candidates = 1; bool ambiguous = 2; }
+message ConfirmMatchRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; repeated Allocation allocations = 4; string reason = 5; string operation_id = 6; MatchPurpose purpose = 7; }
+message UndoMatchRequest { string profile_name = 1; string match_id = 2; string reason = 3; }
+message AuditEvent { string id = 1; string created_at = 2; string actor = 3; string action = 4; string reason = 5; string match_id = 6; }
+message ReconcileRequest { string profile_name = 1; string binding_id = 2; string through_date = 3; }
+message Reconciliation {
+  string id = 1; string binding_id = 2; string through_date = 3; string reconciled_through = 4;
+  string statement_opening_balance = 5; string statement_closing_balance = 6;
+  string ledger_opening_balance = 7; string ledger_closing_balance = 8;
+  repeated Issue issues = 9; string created_at = 10; string source_fingerprint = 11;
+}
+
+message ReviewAccountRequest { string profile_name = 1; string binding_id = 2; ReviewMode mode = 3; }
+message ReviewGroup {
+  SourceKind kind = 1; EntryState state = 2; string remaining_amount = 3;
+  repeated Candidate candidates = 4; repeated Allocation proposed_allocations = 5;
+  MatchPurpose proposed_purpose = 6; bool certain = 7;
+}
+message ReviewItem { Entry entry = 1; repeated ReviewGroup groups = 2; repeated Match matches = 3; }
+message AccountReview {
+  string binding_id = 1; string through_date = 2; ReviewState state = 3;
+  repeated ReviewItem items = 4; repeated Issue issues = 5; Reconciliation reconciliation = 6;
+  uint32 automatically_resolved = 7; uint32 resolved_count = 8; uint32 total_count = 9;
+  string calculated_at = 10;
+}
+message ResolutionGroup { SourceKind kind = 1; repeated Allocation allocations = 2; MatchPurpose purpose = 3; }
+message ResolveTransactionRequest {
+  string profile_name = 1; string entry_id = 2; repeated ResolutionGroup groups = 3;
+  string reason = 4; string operation_id = 5;
+}
+message TransactionResolution { repeated Match matches = 1; }

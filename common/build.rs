@@ -7,6 +7,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // These packages cross the native-client boundary. Keeping the derives
         // here makes the root common crate usable by TUI and Tauri alike.
         .type_attribute(".komp_ac.accounting", serde)
+        .type_attribute(".komp_ac.bank_reconciliation", serde)
         .type_attribute(".komp_ac.analytics", serde)
         .field_attribute(".komp_ac.analytics.ReportDashboardFilter.primary", "#[serde(default)]")
         .field_attribute(".komp_ac.analytics.ReportDashboardDefinition.queries", "#[serde(default)]")
@@ -100,6 +101,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .compile_protos(
             &[
                 "proto/accounting.proto",
+                "proto/bank_reconciliation.proto",
                 "proto/common.proto",
                 "proto/companies.proto",
                 "proto/pricing.proto",
@@ -126,6 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=build.rs");
     for proto in [
         "proto/accounting.proto",
+        "proto/bank_reconciliation.proto",
         "proto/common.proto",
         "proto/companies.proto",
         "proto/pricing.proto",
