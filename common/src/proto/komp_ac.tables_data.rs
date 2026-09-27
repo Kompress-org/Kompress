@@ -182,6 +182,11 @@ pub struct PutTableDataRequest {
     /// Required. Revision returned when this row was loaded or last saved.
     #[prost(int64, tag = "5")]
     pub expected_revision: i64,
+    /// Omit on first save. Confirm the returned consequences by resubmitting the same edit.
+    #[prost(message, optional, tag = "6")]
+    pub inventory_review: ::core::option::Option<
+        super::inventory_valuation::DocumentChangeReview,
+    >,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutAccountingTableDataRequest {
@@ -209,7 +214,7 @@ pub struct PutTableDataConfirmedRequest {
 }
 /// Update response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutTableDataResponse {
     /// True if the update succeeded (or no-op on empty data).
     #[prost(bool, tag = "1")]
@@ -226,6 +231,11 @@ pub struct PutTableDataResponse {
     /// Journal updated by automatic accounting, when applicable.
     #[prost(int64, optional, tag = "5")]
     pub journal_id: ::core::option::Option<i64>,
+    /// Present when confirmation is needed: success is false and nothing was saved.
+    #[prost(message, optional, tag = "6")]
+    pub inventory_preview: ::core::option::Option<
+        super::inventory_valuation::OperationPreview,
+    >,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableUpdateImpactRequest {

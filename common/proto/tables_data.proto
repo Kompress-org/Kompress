@@ -3,6 +3,7 @@ syntax = "proto3";
 package komp_ac.tables_data;
 
 import "common.proto";
+import "inventory_valuation.proto";
 import "google/protobuf/struct.proto";
 
 // Read and write row data for user-defined tables inside profiles (schemas).
@@ -272,6 +273,8 @@ message PutTableDataRequest {
   // Required. Revision returned when this row was loaded or last saved.
   int64 expected_revision = 5;
 
+  // Omit on first save. Confirm the returned consequences by resubmitting the same edit.
+  komp_ac.inventory_valuation.DocumentChangeReview inventory_review = 6;
 }
 
 message PutAccountingTableDataRequest {
@@ -302,6 +305,9 @@ message PutTableDataResponse {
 
   // Journal updated by automatic accounting, when applicable.
   optional int64 journal_id = 5;
+
+  // Present when confirmation is needed: success is false and nothing was saved.
+  komp_ac.inventory_valuation.OperationPreview inventory_preview = 6;
 }
 
 message TableUpdateImpactRequest {

@@ -265,3 +265,9 @@ message DocumentBinding {
   string estimate_date_column_id = 27; string accounting_date_column_id = 28;
 }
 message SaveBindingRequest { string profile_name = 1; DocumentBinding binding = 2; string request_key = 3; }
+
+// Confirmation of consequences returned by an ordinary record PUT.
+message DocumentChangeReview {
+  string fingerprint = 1;
+  AccountingOptions accounting = 2;
+}

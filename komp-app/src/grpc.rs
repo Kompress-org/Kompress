@@ -1048,6 +1048,7 @@ impl GrpcClient {
         expected_revision: i64,
     ) -> Result<PutTableDataResponse> {
         let grpc_request = PutTableDataRequest {
+            inventory_review: None,
             profile_name,
             table_name,
             id,
@@ -1075,6 +1076,7 @@ impl GrpcClient {
         let request = self.authenticated_request(
             common::proto::komp_ac::tables_data::PutTableDataConfirmedRequest {
                 update: Some(PutTableDataRequest {
+                    inventory_review: None,
                     profile_name,
                     table_name,
                     id,

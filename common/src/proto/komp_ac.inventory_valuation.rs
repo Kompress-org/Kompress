@@ -643,6 +643,15 @@ pub struct SaveBindingRequest {
     #[prost(string, tag = "3")]
     pub request_key: ::prost::alloc::string::String,
 }
+/// Confirmation of consequences returned by an ordinary record PUT.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DocumentChangeReview {
+    #[prost(string, tag = "1")]
+    pub fingerprint: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub accounting: ::core::option::Option<AccountingOptions>,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
