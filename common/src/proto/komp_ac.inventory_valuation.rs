@@ -23,6 +23,54 @@ pub struct TableReference {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StockLocation {
+    #[prost(enumeration = "LocationKind", tag = "1")]
+    pub kind: i32,
+    #[prost(message, optional, tag = "2")]
+    pub record: ::core::option::Option<RecordReference>,
+    #[prost(string, tag = "3")]
+    pub dispatch_event_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StockTarget {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub location: ::core::option::Option<StockLocation>,
+    #[prost(string, tag = "3")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(enumeration = "OpeningMode", tag = "4")]
+    pub opening_mode: i32,
+    #[prost(string, tag = "5")]
+    pub adopted_quantity: ::prost::alloc::string::String,
+    #[prost(enumeration = "StockQuantityType", tag = "6")]
+    pub quantity_type: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AdoptLocationRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub request_key: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub pool_id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub location: ::core::option::Option<RecordReference>,
+    #[prost(enumeration = "OpeningMode", tag = "5")]
+    pub opening_mode: i32,
+    #[prost(string, tag = "6")]
+    pub ledger_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub existing_quantity: ::prost::alloc::string::String,
+    #[prost(enumeration = "StockQuantityType", tag = "8")]
+    pub quantity_type: i32,
+    #[prost(string, tag = "9")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EffectiveTime {
     #[prost(enumeration = "TimeKind", tag = "1")]
     pub kind: i32,
@@ -98,7 +146,7 @@ pub struct OperationSummary {
     pub reason: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Pool {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -122,6 +170,8 @@ pub struct Pool {
     pub adopted_quantity: ::prost::alloc::string::String,
     #[prost(enumeration = "StockQuantityType", tag = "11")]
     pub quantity_type: i32,
+    #[prost(message, repeated, tag = "12")]
+    pub locations: ::prost::alloc::vec::Vec<StockTarget>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -169,6 +219,8 @@ pub struct Entry {
     pub external_identity: ::prost::alloc::string::String,
     #[prost(string, tag = "10")]
     pub accounting_date: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "11")]
+    pub location: ::core::option::Option<StockLocation>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -263,6 +315,8 @@ pub struct MovementImpact {
     pub carrying_delta: ::prost::alloc::string::String,
     #[prost(bool, tag = "5")]
     pub allocations_changed: bool,
+    #[prost(message, optional, tag = "6")]
+    pub evidence: ::core::option::Option<MovementEvidence>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -348,8 +402,8 @@ pub struct PositionRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PhysicalQuantity {
-    #[prost(string, tag = "1")]
-    pub location: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "1")]
+    pub location: ::core::option::Option<StockLocation>,
     #[prost(string, tag = "2")]
     pub quantity: ::prost::alloc::string::String,
 }
@@ -384,6 +438,30 @@ pub struct CostAllocation {
     pub amounts: ::core::option::Option<Amounts>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SourceRecord {
+    #[prost(message, optional, tag = "1")]
+    pub table: ::core::option::Option<TableReference>,
+    #[prost(string, tag = "2")]
+    pub row_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub accepted_revision: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MovementEvidence {
+    #[prost(message, optional, tag = "1")]
+    pub line: ::core::option::Option<SourceRecord>,
+    #[prost(message, optional, tag = "2")]
+    pub header: ::core::option::Option<SourceRecord>,
+    #[prost(string, tag = "3")]
+    pub operation_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub external_reference: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Movement {
     #[prost(string, tag = "1")]
@@ -402,6 +480,10 @@ pub struct Movement {
     pub accepted_cost_revision_id: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "8")]
     pub physical: ::prost::alloc::vec::Vec<PhysicalQuantity>,
+    #[prost(message, optional, tag = "9")]
+    pub evidence: ::core::option::Option<MovementEvidence>,
+    #[prost(string, tag = "10")]
+    pub cost_revision_reason: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -512,6 +594,39 @@ pub struct SaveBindingRequest {
     pub binding: ::core::option::Option<DocumentBinding>,
     #[prost(string, tag = "3")]
     pub request_key: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LocationKind {
+    Unspecified = 0,
+    Unlocated = 1,
+    Site = 2,
+    InTransit = 3,
+}
+impl LocationKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "LOCATION_KIND_UNSPECIFIED",
+            Self::Unlocated => "LOCATION_KIND_UNLOCATED",
+            Self::Site => "LOCATION_KIND_SITE",
+            Self::InTransit => "LOCATION_KIND_IN_TRANSIT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "LOCATION_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "LOCATION_KIND_UNLOCATED" => Some(Self::Unlocated),
+            "LOCATION_KIND_SITE" => Some(Self::Site),
+            "LOCATION_KIND_IN_TRANSIT" => Some(Self::InTransit),
+            _ => None,
+        }
+    }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -1397,6 +1512,32 @@ pub mod inventory_valuation_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn adopt_location(
+            &mut self,
+            request: impl tonic::IntoRequest<super::AdoptLocationRequest>,
+        ) -> std::result::Result<tonic::Response<super::Pool>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.inventory_valuation.InventoryValuation/AdoptLocation",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.inventory_valuation.InventoryValuation",
+                        "AdoptLocation",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -1453,6 +1594,10 @@ pub mod inventory_valuation_server {
             &self,
             request: tonic::Request<super::SaveBindingRequest>,
         ) -> std::result::Result<tonic::Response<super::DocumentBinding>, tonic::Status>;
+        async fn adopt_location(
+            &self,
+            request: tonic::Request<super::AdoptLocationRequest>,
+        ) -> std::result::Result<tonic::Response<super::Pool>, tonic::Status>;
     }
     #[derive(Debug)]
     pub struct InventoryValuationServer<T> {
@@ -1886,6 +2031,52 @@ pub mod inventory_valuation_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SaveBindingSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.inventory_valuation.InventoryValuation/AdoptLocation" => {
+                    #[allow(non_camel_case_types)]
+                    struct AdoptLocationSvc<T: InventoryValuation>(pub Arc<T>);
+                    impl<
+                        T: InventoryValuation,
+                    > tonic::server::UnaryService<super::AdoptLocationRequest>
+                    for AdoptLocationSvc<T> {
+                        type Response = super::Pool;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::AdoptLocationRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as InventoryValuation>::adopt_location(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = AdoptLocationSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

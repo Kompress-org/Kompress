@@ -10,12 +10,25 @@ service InventoryValuation {
   rpc CancelOperation(CancelRequest) returns (Empty);
   rpc GetPosition(PositionRequest) returns (Position);
   rpc SaveBinding(SaveBindingRequest) returns (DocumentBinding);
+  rpc AdoptLocation(AdoptLocationRequest) returns (Pool);
 }
 
 message Empty {}
 // Identifiers, quantities and money cross desktop boundaries as exact strings.
 message RecordReference { string table_id = 1; string row_id = 2; }
 message TableReference { string id = 1; string profile_name = 2; string name = 3; }
+enum LocationKind { LOCATION_KIND_UNSPECIFIED = 0; LOCATION_KIND_UNLOCATED = 1; LOCATION_KIND_SITE = 2; LOCATION_KIND_IN_TRANSIT = 3; }
+message StockLocation { LocationKind kind = 1; RecordReference record = 2; string dispatch_event_id = 3; }
+message StockTarget {
+  string id = 1; StockLocation location = 2; string table_name = 3;
+  OpeningMode opening_mode = 4; string adopted_quantity = 5; StockQuantityType quantity_type = 6;
+}
+message AdoptLocationRequest {
+  string profile_name = 1; string request_key = 2; string pool_id = 3;
+  RecordReference location = 4; OpeningMode opening_mode = 5;
+  string ledger_name = 6; string existing_quantity = 7; StockQuantityType quantity_type = 8;
+  string reason = 9;
+}
 enum TimeKind { TIME_KIND_UNSPECIFIED = 0; TIME_KIND_DATE = 1; TIME_KIND_INSTANT = 2; }
 message EffectiveTime { TimeKind kind = 1; string value = 2; }
 enum Finality { FINALITY_UNSPECIFIED = 0; FINALITY_PROVISIONAL = 1; FINALITY_FINAL = 2; }
@@ -54,6 +67,7 @@ message Pool {
   OpeningMode opening_mode = 9;
   string adopted_quantity = 10;
   StockQuantityType quantity_type = 11;
+  repeated StockTarget locations = 12;
 }
 message CreatePoolRequest {
   string profile_name = 1;
@@ -78,6 +92,7 @@ message Entry {
   OpeningMode opening_mode = 8;
   string external_identity = 9;
   string accounting_date = 10;
+  StockLocation location = 11;
 }
 message CostCorrection {
   string receipt_event_id = 1;
@@ -106,6 +121,7 @@ message MovementImpact {
   Amounts after = 3;
   string carrying_delta = 4;
   bool allocations_changed = 5;
+  MovementEvidence evidence = 6;
 }
 message PoolImpact {
   string pool_id = 1;
@@ -142,7 +158,7 @@ message PositionRequest {
   string calculation_id = 3;
   EffectiveTime cutoff = 4;
 }
-message PhysicalQuantity { string location = 1; string quantity = 2; }
+message PhysicalQuantity { StockLocation location = 1; string quantity = 2; }
 message Layer {
   string incoming_event_id = 1;
   uint32 portion = 2;
@@ -164,6 +180,18 @@ enum MovementKind {
   MOVEMENT_KIND_SUPPLIER_RETURN = 6; MOVEMENT_KIND_TRANSFER = 7; MOVEMENT_KIND_DISPATCH = 8;
   MOVEMENT_KIND_ARRIVAL = 9; MOVEMENT_KIND_STOCK_COUNT = 10; MOVEMENT_KIND_VALUE_ADJUSTMENT = 11;
 }
+message SourceRecord {
+  TableReference table = 1;
+  string row_id = 2;
+  string accepted_revision = 3;
+}
+message MovementEvidence {
+  SourceRecord line = 1;
+  SourceRecord header = 2;
+  string operation_id = 3;
+  string reason = 4;
+  string external_reference = 5;
+}
 message Movement {
   string event_id = 1;
   MovementKind kind = 2;
@@ -173,6 +201,8 @@ message Movement {
   repeated CostAllocation allocations = 6;
   string accepted_cost_revision_id = 7;
   repeated PhysicalQuantity physical = 8;
+  MovementEvidence evidence = 9;
+  string cost_revision_reason = 10;
 }
 message Position {
   Pool pool = 1;
