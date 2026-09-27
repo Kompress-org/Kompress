@@ -8,6 +8,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // here makes the root common crate usable by TUI and Tauri alike.
         .type_attribute(".komp_ac.accounting", serde)
         .type_attribute(".komp_ac.bank_reconciliation", serde)
+        .type_attribute(".komp_ac.inventory_valuation", serde)
         .type_attribute(".komp_ac.analytics", serde)
         .field_attribute(".komp_ac.analytics.ReportDashboardFilter.primary", "#[serde(default)]")
         .field_attribute(".komp_ac.analytics.ReportDashboardDefinition.queries", "#[serde(default)]")
@@ -102,6 +103,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &[
                 "proto/accounting.proto",
                 "proto/bank_reconciliation.proto",
+                "proto/inventory_valuation.proto",
                 "proto/common.proto",
                 "proto/companies.proto",
                 "proto/pricing.proto",
@@ -129,6 +131,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for proto in [
         "proto/accounting.proto",
         "proto/bank_reconciliation.proto",
+        "proto/inventory_valuation.proto",
         "proto/common.proto",
         "proto/companies.proto",
         "proto/pricing.proto",

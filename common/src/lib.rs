@@ -18,6 +18,9 @@ pub mod ssh_auth;
 
 pub mod proto {
     pub mod komp_ac {
+        pub mod inventory_valuation {
+            include!("proto/komp_ac.inventory_valuation.rs");
+        }
         pub mod bank_reconciliation {
             include!("proto/komp_ac.bank_reconciliation.rs");
         }
