@@ -15,6 +15,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.connection_management", serde)
         .type_attribute(".komp_ac.common", serde)
         .type_attribute(".komp_ac.companies", serde)
+        .type_attribute(".komp_ac.pricing.MoneyAmount", serde)
+        .type_attribute(".komp_ac.pricing.TableReference", serde)
+        .type_attribute(".komp_ac.pricing.RecordReference", serde)
+        .type_attribute(".komp_ac.pricing.PricingFieldRole", serde)
+        .type_attribute(".komp_ac.pricing.PricingField", serde)
+        .type_attribute(".komp_ac.pricing.ManualPricePolicy", serde)
+        .type_attribute(".komp_ac.pricing.MissingPricePolicy", serde)
+        .type_attribute(".komp_ac.pricing.PricingBinding", serde)
+        .type_attribute(".komp_ac.pricing.PricingSource", serde)
+        .type_attribute(".komp_ac.pricing.GetPricingSetupRequest", serde)
+        .type_attribute(".komp_ac.pricing.PricingSetup", serde)
+        .type_attribute(".komp_ac.pricing.CreatePricingTablesRequest", serde)
+        .type_attribute(".komp_ac.pricing.CreatePricingTablesResponse", serde)
+        .type_attribute(".komp_ac.pricing.BindingConversion", serde)
+        .type_attribute(".komp_ac.pricing.PricingOutcome", serde)
+        .type_attribute(".komp_ac.pricing.RuleExplanation", serde)
+        .type_attribute(".komp_ac.pricing.ConversionExplanation", serde)
+        .type_attribute(".komp_ac.pricing.PricePreview", serde)
+        .type_attribute(".komp_ac.pricing.PreviewPricingResponse", serde)
+        .type_attribute(".komp_ac.pricing.PricingChoiceKind", serde)
+        .type_attribute(".komp_ac.pricing.PricingChoice", serde)
+        .type_attribute(".komp_ac.pricing.PriceOrigin", serde)
+        .type_attribute(".komp_ac.pricing.GetPricingHistoryRequest", serde)
+        .type_attribute(".komp_ac.pricing.PricingDecision", serde)
+        .type_attribute(".komp_ac.pricing.PricingHistory", serde)
         .type_attribute(".komp_ac.document_data", serde)
         .type_attribute(
             ".komp_ac.document_data.DocumentTemplateVersion",
@@ -77,6 +102,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/accounting.proto",
                 "proto/common.proto",
                 "proto/companies.proto",
+                "proto/pricing.proto",
                 "proto/document_data.proto",
                 "proto/ecb.proto",
                 "proto/exchange_rates.proto",
@@ -102,6 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/accounting.proto",
         "proto/common.proto",
         "proto/companies.proto",
+        "proto/pricing.proto",
         "proto/document_data.proto",
         "proto/ecb.proto",
         "proto/exchange_rates.proto",

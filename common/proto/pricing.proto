@@ -1,0 +1,234 @@
+syntax = "proto3";
+package komp_ac.pricing;
+
+import "common.proto";
+import "table_definition.proto";
+import "tables_data.proto";
+import "google/protobuf/struct.proto";
+
+service Pricing {
+  rpc GetPricingSetup(GetPricingSetupRequest) returns (PricingSetup);
+  rpc CreatePricingTables(CreatePricingTablesRequest) returns (CreatePricingTablesResponse);
+  rpc PreviewPricing(PreviewPricingRequest) returns (PreviewPricingResponse);
+  rpc PostPricedRecord(PostPricedRecordRequest) returns (komp_ac.tables_data.PostTableDataResponse);
+  rpc PutPricedRecord(PutPricedRecordRequest) returns (komp_ac.tables_data.PutTableDataResponse);
+  rpc GetPricingHistory(GetPricingHistoryRequest) returns (PricingHistory);
+}
+
+message MoneyAmount {
+  string amount = 1;
+  string currency = 2;
+}
+
+message TableReference {
+  int64 id = 1;
+  string profile_name = 2;
+  string table_name = 3;
+}
+
+message RecordReference {
+  TableReference table = 1;
+  int64 row_id = 2;
+}
+
+enum PricingFieldRole {
+  PRICING_FIELD_ROLE_UNSPECIFIED = 0;
+  PRICING_FIELD_ROLE_ITEM = 1;
+  PRICING_FIELD_ROLE_CUSTOMER = 2;
+  PRICING_FIELD_ROLE_QUANTITY = 3;
+  PRICING_FIELD_ROLE_DATE = 4;
+  PRICING_FIELD_ROLE_PRICE = 5;
+}
+
+message PricingField {
+  PricingFieldRole role = 1;
+  int64 column_id = 2;
+  string column_name = 3;
+  optional int64 via_column_id = 4;
+  optional string via_column_name = 5;
+}
+
+enum ManualPricePolicy {
+  MANUAL_PRICE_POLICY_UNSPECIFIED = 0;
+  MANUAL_PRICE_POLICY_ALLOWED = 1;
+  MANUAL_PRICE_POLICY_FORBIDDEN = 2;
+}
+
+enum MissingPricePolicy {
+  MISSING_PRICE_POLICY_UNSPECIFIED = 0;
+  MISSING_PRICE_POLICY_ALLOW_MANUAL = 1;
+  MISSING_PRICE_POLICY_REQUIRE_MATCH = 2;
+}
+
+message PricingBinding {
+  int64 id = 1;
+  int64 revision = 2;
+  string name = 3;
+  repeated PricingField fields = 4;
+  string currency = 5;
+  ManualPricePolicy manual_price = 6;
+  MissingPricePolicy missing_price = 7;
+  bool require_manual_reason = 8;
+  komp_ac.table_definition.MoneyRounding rounding = 9;
+}
+
+message PricingSource {
+  int64 id = 1;
+  string name = 2;
+  TableReference entries = 3;
+  string list_column_name = 4;
+  TableReference assignments = 5;
+}
+
+message GetPricingSetupRequest {
+  string profile_name = 1;
+  optional string sale_table_name = 2;
+}
+
+message PricingSetup {
+  bool enabled = 1;
+  repeated TableReference configuration_tables = 2;
+  repeated PricingSource sources = 3;
+  repeated PricingBinding bindings = 4;
+}
+
+message CreatePricingTablesRequest {
+  string profile_name = 1;
+  string entry_table_name = 2;
+  int64 item_table_id = 3;
+  optional int64 customer_table_id = 4;
+  string currency = 5;
+  optional string assignment_table_name = 6;
+}
+
+message CreatePricingTablesResponse {
+  repeated TableReference tables = 1;
+  // Suggested values for a normal pricing_sources row; the caller chooses its name.
+  map<string, string> source_values = 2;
+}
+
+message PreviewPricingRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  optional int64 record_id = 3;
+  optional int64 expected_revision = 4;
+  // Ordinary public column aliases and standard record/link value contracts.
+  map<string, google.protobuf.Value> data = 5;
+  repeated BindingConversion conversions = 6;
+}
+
+message BindingConversion {
+  int64 binding_id = 1;
+  komp_ac.common.CurrencyConversionOptions options = 2;
+}
+
+enum PricingOutcome {
+  PRICING_OUTCOME_UNSPECIFIED = 0;
+  PRICING_OUTCOME_SUGGESTED = 1;
+  PRICING_OUTCOME_NO_MATCH = 2;
+  PRICING_OUTCOME_INCOMPLETE = 3;
+}
+
+message RuleExplanation {
+  bool customer_specific = 1;
+  string minimum_quantity = 2;
+  string list_name = 3;
+  int64 list_revision = 4;
+  MoneyAmount original_price = 5;
+  // References are omitted when the caller cannot read the source table.
+  RecordReference entry = 6;
+  RecordReference list = 7;
+}
+
+message ConversionExplanation {
+  string provider = 1;
+  string source = 2;
+  string method = 3;
+  optional string rate_date = 4;
+  optional string target_units = 5;
+  optional string source_units = 6;
+  string reason = 7;
+}
+
+message PricePreview {
+  int64 binding_id = 1;
+  PricingOutcome outcome = 2;
+  MoneyAmount suggested_price = 3;
+  string fingerprint = 4;
+  repeated int64 missing_column_ids = 5;
+  RuleExplanation rule = 6;
+  ConversionExplanation conversion = 7;
+}
+
+message PreviewPricingResponse {
+  repeated PricePreview prices = 1;
+}
+
+enum PricingChoiceKind {
+  PRICING_CHOICE_KIND_UNSPECIFIED = 0;
+  PRICING_CHOICE_KIND_SUGGESTION = 1;
+  PRICING_CHOICE_KIND_MANUAL = 2;
+  PRICING_CHOICE_KIND_KEEP = 3;
+}
+
+message PricingChoice {
+  int64 binding_id = 1;
+  PricingChoiceKind kind = 2;
+  string fingerprint = 3;
+  string reason = 4;
+  komp_ac.common.CurrencyConversionOptions conversion_options = 5;
+}
+
+message PostPricedRecordRequest {
+  komp_ac.tables_data.PostTableDataRequest row = 1;
+  repeated PricingChoice choices = 2;
+  komp_ac.common.CurrencyConversionOptions accounting_conversion_options = 3;
+}
+
+message PutPricedRecordRequest {
+  komp_ac.tables_data.PutTableDataRequest row = 1;
+  repeated PricingChoice choices = 2;
+  komp_ac.common.CurrencyConversionOptions accounting_conversion_options = 3;
+  bool confirmed = 4;
+  repeated string expected_affected_profiles = 5;
+}
+
+enum PriceOrigin {
+  PRICE_ORIGIN_UNSPECIFIED = 0;
+  PRICE_ORIGIN_RULE = 1;
+  PRICE_ORIGIN_MANUAL = 2;
+  PRICE_ORIGIN_RETAINED = 3;
+}
+
+message GetPricingHistoryRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 record_id = 3;
+  optional int64 before_decision_id = 4;
+  int32 limit = 5;
+  // Zero includes all saved revisions; a positive value bounds history for an archived record.
+  int64 through_revision = 6;
+}
+
+message PricingDecision {
+  int64 id = 1;
+  int64 binding_id = 2;
+  int64 price_column_id = 3;
+  int64 sale_revision = 4;
+  PriceOrigin origin = 5;
+  MoneyAmount accepted_price = 6;
+  MoneyAmount suggested_price = 7;
+  string reason = 8;
+  string pricing_date = 9;
+  string quantity = 10;
+  RuleExplanation rule = 11;
+  ConversionExplanation conversion = 12;
+  string created_at = 13;
+  string selected_by = 14;
+  optional int64 previous_decision_id = 15;
+}
+
+message PricingHistory {
+  repeated PricingDecision decisions = 1;
+  bool has_more = 2;
+}

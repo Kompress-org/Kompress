@@ -18,6 +18,9 @@ pub mod ssh_auth;
 
 pub mod proto {
     pub mod komp_ac {
+        pub mod pricing {
+            include!("proto/komp_ac.pricing.rs");
+        }
         pub mod companies {
             include!("proto/komp_ac.companies.rs");
         }
