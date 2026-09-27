@@ -2,11 +2,13 @@ syntax = "proto3";
 package komp_ac.pricing;
 
 import "common.proto";
+import "inventory_valuation.proto";
 import "table_definition.proto";
 import "tables_data.proto";
 import "google/protobuf/struct.proto";
 
 service Pricing {
+  rpc PutReviewedRecord(PutReviewedRecordRequest) returns (PutReviewedRecordResponse);
   rpc GetPricingSetup(GetPricingSetupRequest) returns (PricingSetup);
   rpc CreatePricingTables(CreatePricingTablesRequest) returns (CreatePricingTablesResponse);
   rpc PreviewPricing(PreviewPricingRequest) returns (PreviewPricingResponse);
@@ -231,4 +233,19 @@ message PricingDecision {
 message PricingHistory {
   repeated PricingDecision decisions = 1;
   bool has_more = 2;
+}
+
+// Saves ordinary edits immediately; posted stock changes require the returned review fingerprint.
+message PutReviewedRecordRequest {
+  komp_ac.tables_data.PutTableDataRequest row = 1;
+  repeated PricingChoice choices = 2;
+  komp_ac.common.CurrencyConversionOptions accounting_conversion_options = 3;
+  bool confirmed = 4;
+  repeated string expected_affected_profiles = 5;
+  string inventory_fingerprint = 6;
+  komp_ac.inventory_valuation.AccountingOptions inventory_accounting = 7;
+}
+message PutReviewedRecordResponse {
+  komp_ac.tables_data.PutTableDataResponse saved = 1;
+  komp_ac.inventory_valuation.OperationPreview inventory_preview = 2;
 }

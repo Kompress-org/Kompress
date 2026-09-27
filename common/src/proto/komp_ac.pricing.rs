@@ -314,6 +314,40 @@ pub struct PricingHistory {
     #[prost(bool, tag = "2")]
     pub has_more: bool,
 }
+/// Saves ordinary edits immediately; posted stock changes require the returned review fingerprint.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PutReviewedRecordRequest {
+    #[prost(message, optional, tag = "1")]
+    pub row: ::core::option::Option<super::tables_data::PutTableDataRequest>,
+    #[prost(message, repeated, tag = "2")]
+    pub choices: ::prost::alloc::vec::Vec<PricingChoice>,
+    #[prost(message, optional, tag = "3")]
+    pub accounting_conversion_options: ::core::option::Option<
+        super::common::CurrencyConversionOptions,
+    >,
+    #[prost(bool, tag = "4")]
+    pub confirmed: bool,
+    #[prost(string, repeated, tag = "5")]
+    pub expected_affected_profiles: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
+    #[prost(string, tag = "6")]
+    pub inventory_fingerprint: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "7")]
+    pub inventory_accounting: ::core::option::Option<
+        super::inventory_valuation::AccountingOptions,
+    >,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PutReviewedRecordResponse {
+    #[prost(message, optional, tag = "1")]
+    pub saved: ::core::option::Option<super::tables_data::PutTableDataResponse>,
+    #[prost(message, optional, tag = "2")]
+    pub inventory_preview: ::core::option::Option<
+        super::inventory_valuation::OperationPreview,
+    >,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -603,6 +637,30 @@ pub mod pricing_client {
             self.inner = self.inner.max_encoding_message_size(limit);
             self
         }
+        pub async fn put_reviewed_record(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PutReviewedRecordRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::PutReviewedRecordResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.pricing.Pricing/PutReviewedRecord",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.pricing.Pricing", "PutReviewedRecord"));
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn get_pricing_setup(
             &mut self,
             request: impl tonic::IntoRequest<super::GetPricingSetupRequest>,
@@ -758,6 +816,13 @@ pub mod pricing_server {
     /// Generated trait containing gRPC methods that should be implemented for use with PricingServer.
     #[async_trait]
     pub trait Pricing: std::marker::Send + std::marker::Sync + 'static {
+        async fn put_reviewed_record(
+            &self,
+            request: tonic::Request<super::PutReviewedRecordRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::PutReviewedRecordResponse>,
+            tonic::Status,
+        >;
         async fn get_pricing_setup(
             &self,
             request: tonic::Request<super::GetPricingSetupRequest>,
@@ -871,6 +936,51 @@ pub mod pricing_server {
         }
         fn call(&mut self, req: http::Request<B>) -> Self::Future {
             match req.uri().path() {
+                "/komp_ac.pricing.Pricing/PutReviewedRecord" => {
+                    #[allow(non_camel_case_types)]
+                    struct PutReviewedRecordSvc<T: Pricing>(pub Arc<T>);
+                    impl<
+                        T: Pricing,
+                    > tonic::server::UnaryService<super::PutReviewedRecordRequest>
+                    for PutReviewedRecordSvc<T> {
+                        type Response = super::PutReviewedRecordResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PutReviewedRecordRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Pricing>::put_reviewed_record(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PutReviewedRecordSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
                 "/komp_ac.pricing.Pricing/GetPricingSetup" => {
                     #[allow(non_camel_case_types)]
                     struct GetPricingSetupSvc<T: Pricing>(pub Arc<T>);

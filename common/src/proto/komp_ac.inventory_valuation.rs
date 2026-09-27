@@ -377,6 +377,8 @@ pub struct PoolImpact {
     pub physical_before: ::prost::alloc::vec::Vec<PhysicalQuantity>,
     #[prost(message, repeated, tag = "10")]
     pub physical_after: ::prost::alloc::vec::Vec<PhysicalQuantity>,
+    #[prost(message, optional, tag = "11")]
+    pub pool: ::core::option::Option<Pool>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

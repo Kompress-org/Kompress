@@ -148,6 +148,7 @@ message PoolImpact {
   repeated MovementRevision corrections = 8;
   repeated PhysicalQuantity physical_before = 9;
   repeated PhysicalQuantity physical_after = 10;
+  Pool pool = 11;
 }
 enum AccountingState { ACCOUNTING_STATE_UNSPECIFIED = 0; ACCOUNTING_STATE_PENDING = 1; ACCOUNTING_STATE_POSTED = 2; ACCOUNTING_STATE_NO_MONETARY_EFFECT = 3; }
 message AccountingEffect {
