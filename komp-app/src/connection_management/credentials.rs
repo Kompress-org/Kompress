@@ -41,7 +41,7 @@ impl VaultRecord {
         ensure!(saved.credentials.server_id == server.to_string(), "Saved session belongs to another server");
         record.validate(server, generation)?;
         let bytes = serde_json::to_vec(&record)?;
-        ensure!(bytes.len() <= MAX_RECORD_BYTES, "Session metadata exceeds the secure storage limit; use session-only sign-in");
+        ensure!(bytes.len() <= MAX_RECORD_BYTES, "Session metadata exceeds the secure storage limit");
         Ok(bytes)
     }
     fn decode(bytes: &[u8], server: Uuid, generation: Uuid) -> Result<RememberedSession> {
@@ -73,6 +73,18 @@ impl VaultRecord {
 fn entry(connection: Uuid, server: Uuid) -> Result<keyring::Entry> {
     vault_entry("komp-ac.connection-management", &format!("{connection}:{server}"))
 }
+fn storage_error(message: &str) -> anyhow::Error {
+    let help = if cfg!(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")) {
+        "Enable a Secret Service keyring service, such as GNOME Keyring. Open Seahorse (Passwords and Keys) or a similar keyring manager, create a password keyring if needed, set it as default, and unlock it."
+    } else if cfg!(target_os = "macos") {
+        "Open Keychain Access, unlock your login keychain, and allow the client access when prompted."
+    } else if cfg!(target_os = "windows") {
+        "Check that Windows Credential Manager is available for your Windows user account. If access is restricted by your organization, contact your administrator."
+    } else {
+        "Secure credential storage is not supported on this operating system."
+    };
+    anyhow!("{message}. Keep signed in is set to yes, but secure credential storage is unavailable or cannot be accessed on this system. {help}")
+}
 pub(super) fn vault_entry(service: &str, account: &str) -> Result<keyring::Entry> {
     #[cfg(target_os = "windows")]
     let builder = keyring::windows::default_credential_builder();
@@ -83,13 +95,13 @@ pub(super) fn vault_entry(service: &str, account: &str) -> Result<keyring::Entry
     #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "freebsd", target_os = "openbsd"))]
     {
         let credential = builder.build(None, service, account)
-            .map_err(|_| anyhow!("Secure credential storage is unavailable; use session-only sign-in"))?;
+            .map_err(|_| storage_error("Secure credential storage is unavailable"))?;
         Ok(keyring::Entry::new_with_credential(credential))
     }
     #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "freebsd", target_os = "openbsd")))]
     {
         let _ = (service, account);
-        anyhow::bail!("Persistent sign-in is unavailable on this platform")
+        Err(storage_error("Persistent sign-in is unavailable on this platform"))
     }
 }
 
@@ -98,9 +110,9 @@ pub fn save(store: &Store, connection: Uuid, server: Uuid, generation: Uuid, ses
     ensure!(store.saved_session_generation(connection, server)? == Some(generation), "Session changed while saving credentials");
     let bytes = VaultRecord::encode(generation, server, session)?;
     let entry = entry(connection, server)?;
-    entry.set_secret(&bytes).map_err(|_| anyhow!("Could not save the session in the operating system credential store"))?;
-    let stored = entry.get_secret().map_err(|_| anyhow!("Could not verify the saved session in secure storage"))?;
-    ensure!(bytes == stored, "Secure storage did not preserve the saved session");
+    entry.set_secret(&bytes).map_err(|_| storage_error("Could not save your sign-in in the operating system credential store"))?;
+    let stored = entry.get_secret().map_err(|_| storage_error("Could not verify your saved sign-in in the operating system credential store"))?;
+    if bytes != stored { return Err(storage_error("The operating system credential store did not preserve your sign-in")); }
     store.commit_saved_session(connection, server, generation)?;
     Ok(())
 }
@@ -114,7 +126,7 @@ pub fn load(store: &Store, connection: Uuid, server: Uuid) -> Result<Option<Reme
             Ok(Some(saved))
         }
         Err(keyring::Error::NoEntry) => Ok(None),
-        Err(_) => Err(anyhow!("Secure credential storage is locked, ambiguous, or unavailable")),
+        Err(_) => Err(storage_error("Could not read your saved sign-in; secure credential storage is locked, ambiguous, or unavailable")),
     }
 }
 pub fn forget(store: &Store, connection: Uuid, server: Uuid) -> Result<()> {

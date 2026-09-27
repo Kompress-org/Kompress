@@ -287,7 +287,7 @@ impl VerifiedConnection {
         let session = self.activate(credentials, view, remember)?;
         if let Err(error) = session.persist(generation).await {
             let _ = session.logout().await;
-            return Err(error.context("Sign-in could not be remembered; retry with Keep signed in disabled"));
+            return Err(anyhow::anyhow!("Sign-in could not be remembered. {error:#}"));
         }
         ManagedSession::start(&session);
         Ok(session)
