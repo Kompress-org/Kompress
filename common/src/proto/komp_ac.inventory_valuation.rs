@@ -82,6 +82,10 @@ pub struct Workspace {
     pub configured: bool,
     #[prost(message, repeated, tag = "9")]
     pub operations: ::prost::alloc::vec::Vec<OperationSummary>,
+    #[prost(message, repeated, tag = "10")]
+    pub document_tables: ::prost::alloc::vec::Vec<DocumentTable>,
+    #[prost(message, repeated, tag = "11")]
+    pub bindings: ::prost::alloc::vec::Vec<DocumentBinding>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -414,6 +418,100 @@ pub struct Position {
     pub layers: ::prost::alloc::vec::Vec<Layer>,
     #[prost(message, repeated, tag = "6")]
     pub movements: ::prost::alloc::vec::Vec<Movement>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DocumentField {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(enumeration = "FieldKind", tag = "3")]
+    pub kind: i32,
+    #[prost(string, tag = "4")]
+    pub linked_table_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub currency: ::prost::alloc::string::String,
+    #[prost(bool, tag = "6")]
+    pub boolean_ledger: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DocumentTable {
+    #[prost(message, optional, tag = "1")]
+    pub table: ::core::option::Option<TableReference>,
+    #[prost(message, repeated, tag = "2")]
+    pub fields: ::prost::alloc::vec::Vec<DocumentField>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DocumentBinding {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub revision: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub source_table_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub header_table_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub header_link_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub item_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub quantity_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub date_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub location_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub destination_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
+    pub amount_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "13")]
+    pub original_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub posting_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "15")]
+    pub ownership_column_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "DocumentEffect", tag = "16")]
+    pub effect: i32,
+    #[prost(enumeration = "DocumentTrigger", tag = "17")]
+    pub trigger: i32,
+    #[prost(enumeration = "CostBasis", tag = "18")]
+    pub cost_basis: i32,
+    #[prost(enumeration = "StockOwnership", tag = "19")]
+    pub ownership: i32,
+    #[prost(string, tag = "20")]
+    pub base_unit: ::prost::alloc::string::String,
+    #[prost(string, tag = "21")]
+    pub input_unit: ::prost::alloc::string::String,
+    #[prost(string, tag = "22")]
+    pub unit_numerator: ::prost::alloc::string::String,
+    #[prost(string, tag = "23")]
+    pub unit_denominator: ::prost::alloc::string::String,
+    #[prost(bool, tag = "24")]
+    pub enabled: bool,
+    #[prost(string, tag = "25")]
+    pub provisional_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "26")]
+    pub estimate_reason_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "27")]
+    pub estimate_date_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "28")]
+    pub accounting_date_column_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveBindingRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub binding: ::core::option::Option<DocumentBinding>,
+    #[prost(string, tag = "3")]
+    pub request_key: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -787,6 +885,207 @@ impl MovementKind {
         }
     }
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum FieldKind {
+    Unspecified = 0,
+    Text = 1,
+    Integer = 2,
+    Decimal = 3,
+    Money = 4,
+    Date = 5,
+    Instant = 6,
+    Boolean = 7,
+    Link = 8,
+}
+impl FieldKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "FIELD_KIND_UNSPECIFIED",
+            Self::Text => "FIELD_KIND_TEXT",
+            Self::Integer => "FIELD_KIND_INTEGER",
+            Self::Decimal => "FIELD_KIND_DECIMAL",
+            Self::Money => "FIELD_KIND_MONEY",
+            Self::Date => "FIELD_KIND_DATE",
+            Self::Instant => "FIELD_KIND_INSTANT",
+            Self::Boolean => "FIELD_KIND_BOOLEAN",
+            Self::Link => "FIELD_KIND_LINK",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "FIELD_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "FIELD_KIND_TEXT" => Some(Self::Text),
+            "FIELD_KIND_INTEGER" => Some(Self::Integer),
+            "FIELD_KIND_DECIMAL" => Some(Self::Decimal),
+            "FIELD_KIND_MONEY" => Some(Self::Money),
+            "FIELD_KIND_DATE" => Some(Self::Date),
+            "FIELD_KIND_INSTANT" => Some(Self::Instant),
+            "FIELD_KIND_BOOLEAN" => Some(Self::Boolean),
+            "FIELD_KIND_LINK" => Some(Self::Link),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DocumentEffect {
+    Unspecified = 0,
+    Receipt = 1,
+    Delivery = 2,
+    Scrap = 3,
+    CustomerReturn = 4,
+    SupplierReturn = 5,
+    Transfer = 6,
+    Dispatch = 7,
+    Arrival = 8,
+    StockCount = 9,
+    AcquisitionInvoice = 10,
+    SalesInvoice = 11,
+    SalesCredit = 12,
+    NoInventoryEffect = 13,
+}
+impl DocumentEffect {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DOCUMENT_EFFECT_UNSPECIFIED",
+            Self::Receipt => "DOCUMENT_EFFECT_RECEIPT",
+            Self::Delivery => "DOCUMENT_EFFECT_DELIVERY",
+            Self::Scrap => "DOCUMENT_EFFECT_SCRAP",
+            Self::CustomerReturn => "DOCUMENT_EFFECT_CUSTOMER_RETURN",
+            Self::SupplierReturn => "DOCUMENT_EFFECT_SUPPLIER_RETURN",
+            Self::Transfer => "DOCUMENT_EFFECT_TRANSFER",
+            Self::Dispatch => "DOCUMENT_EFFECT_DISPATCH",
+            Self::Arrival => "DOCUMENT_EFFECT_ARRIVAL",
+            Self::StockCount => "DOCUMENT_EFFECT_STOCK_COUNT",
+            Self::AcquisitionInvoice => "DOCUMENT_EFFECT_ACQUISITION_INVOICE",
+            Self::SalesInvoice => "DOCUMENT_EFFECT_SALES_INVOICE",
+            Self::SalesCredit => "DOCUMENT_EFFECT_SALES_CREDIT",
+            Self::NoInventoryEffect => "DOCUMENT_EFFECT_NO_INVENTORY_EFFECT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DOCUMENT_EFFECT_UNSPECIFIED" => Some(Self::Unspecified),
+            "DOCUMENT_EFFECT_RECEIPT" => Some(Self::Receipt),
+            "DOCUMENT_EFFECT_DELIVERY" => Some(Self::Delivery),
+            "DOCUMENT_EFFECT_SCRAP" => Some(Self::Scrap),
+            "DOCUMENT_EFFECT_CUSTOMER_RETURN" => Some(Self::CustomerReturn),
+            "DOCUMENT_EFFECT_SUPPLIER_RETURN" => Some(Self::SupplierReturn),
+            "DOCUMENT_EFFECT_TRANSFER" => Some(Self::Transfer),
+            "DOCUMENT_EFFECT_DISPATCH" => Some(Self::Dispatch),
+            "DOCUMENT_EFFECT_ARRIVAL" => Some(Self::Arrival),
+            "DOCUMENT_EFFECT_STOCK_COUNT" => Some(Self::StockCount),
+            "DOCUMENT_EFFECT_ACQUISITION_INVOICE" => Some(Self::AcquisitionInvoice),
+            "DOCUMENT_EFFECT_SALES_INVOICE" => Some(Self::SalesInvoice),
+            "DOCUMENT_EFFECT_SALES_CREDIT" => Some(Self::SalesCredit),
+            "DOCUMENT_EFFECT_NO_INVENTORY_EFFECT" => Some(Self::NoInventoryEffect),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DocumentTrigger {
+    Unspecified = 0,
+    PostingFlag = 1,
+    Explicit = 2,
+}
+impl DocumentTrigger {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DOCUMENT_TRIGGER_UNSPECIFIED",
+            Self::PostingFlag => "DOCUMENT_TRIGGER_POSTING_FLAG",
+            Self::Explicit => "DOCUMENT_TRIGGER_EXPLICIT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DOCUMENT_TRIGGER_UNSPECIFIED" => Some(Self::Unspecified),
+            "DOCUMENT_TRIGGER_POSTING_FLAG" => Some(Self::PostingFlag),
+            "DOCUMENT_TRIGGER_EXPLICIT" => Some(Self::Explicit),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CostBasis {
+    Unspecified = 0,
+    LineTotal = 1,
+    UnitCost = 2,
+}
+impl CostBasis {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COST_BASIS_UNSPECIFIED",
+            Self::LineTotal => "COST_BASIS_LINE_TOTAL",
+            Self::UnitCost => "COST_BASIS_UNIT_COST",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COST_BASIS_UNSPECIFIED" => Some(Self::Unspecified),
+            "COST_BASIS_LINE_TOTAL" => Some(Self::LineTotal),
+            "COST_BASIS_UNIT_COST" => Some(Self::UnitCost),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum StockOwnership {
+    Unspecified = 0,
+    Profile = 1,
+    Flag = 2,
+}
+impl StockOwnership {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "STOCK_OWNERSHIP_UNSPECIFIED",
+            Self::Profile => "STOCK_OWNERSHIP_PROFILE",
+            Self::Flag => "STOCK_OWNERSHIP_FLAG",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "STOCK_OWNERSHIP_UNSPECIFIED" => Some(Self::Unspecified),
+            "STOCK_OWNERSHIP_PROFILE" => Some(Self::Profile),
+            "STOCK_OWNERSHIP_FLAG" => Some(Self::Flag),
+            _ => None,
+        }
+    }
+}
 /// Generated client implementations.
 pub mod inventory_valuation_client {
     #![allow(
@@ -1069,6 +1368,35 @@ pub mod inventory_valuation_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn save_binding(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveBindingRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::DocumentBinding>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.inventory_valuation.InventoryValuation/SaveBinding",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.inventory_valuation.InventoryValuation",
+                        "SaveBinding",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -1121,6 +1449,10 @@ pub mod inventory_valuation_server {
             &self,
             request: tonic::Request<super::PositionRequest>,
         ) -> std::result::Result<tonic::Response<super::Position>, tonic::Status>;
+        async fn save_binding(
+            &self,
+            request: tonic::Request<super::SaveBindingRequest>,
+        ) -> std::result::Result<tonic::Response<super::DocumentBinding>, tonic::Status>;
     }
     #[derive(Debug)]
     pub struct InventoryValuationServer<T> {
@@ -1508,6 +1840,52 @@ pub mod inventory_valuation_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetPositionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.inventory_valuation.InventoryValuation/SaveBinding" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveBindingSvc<T: InventoryValuation>(pub Arc<T>);
+                    impl<
+                        T: InventoryValuation,
+                    > tonic::server::UnaryService<super::SaveBindingRequest>
+                    for SaveBindingSvc<T> {
+                        type Response = super::DocumentBinding;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveBindingRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as InventoryValuation>::save_binding(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveBindingSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

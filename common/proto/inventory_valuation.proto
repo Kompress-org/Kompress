@@ -9,6 +9,7 @@ service InventoryValuation {
   rpc ApplyOperation(ApplyRequest) returns (AppliedOperation);
   rpc CancelOperation(CancelRequest) returns (Empty);
   rpc GetPosition(PositionRequest) returns (Position);
+  rpc SaveBinding(SaveBindingRequest) returns (DocumentBinding);
 }
 
 message Empty {}
@@ -37,6 +38,8 @@ message Workspace {
   bool sales_enabled = 7;
   bool configured = 8;
   repeated OperationSummary operations = 9;
+  repeated DocumentTable document_tables = 10;
+  repeated DocumentBinding bindings = 11;
 }
 message OperationSummary { string operation_id = 1; OperationState state = 2; string reason = 3; }
 message Pool {
@@ -179,3 +182,36 @@ message Position {
   repeated Layer layers = 5;
   repeated Movement movements = 6;
 }
+
+enum FieldKind {
+  FIELD_KIND_UNSPECIFIED = 0; FIELD_KIND_TEXT = 1; FIELD_KIND_INTEGER = 2;
+  FIELD_KIND_DECIMAL = 3; FIELD_KIND_MONEY = 4; FIELD_KIND_DATE = 5;
+  FIELD_KIND_INSTANT = 6; FIELD_KIND_BOOLEAN = 7; FIELD_KIND_LINK = 8;
+}
+message DocumentField {
+  string id = 1; string name = 2; FieldKind kind = 3; string linked_table_id = 4;
+  string currency = 5; bool boolean_ledger = 6;
+}
+message DocumentTable { TableReference table = 1; repeated DocumentField fields = 2; }
+enum DocumentEffect {
+  DOCUMENT_EFFECT_UNSPECIFIED = 0; DOCUMENT_EFFECT_RECEIPT = 1; DOCUMENT_EFFECT_DELIVERY = 2;
+  DOCUMENT_EFFECT_SCRAP = 3; DOCUMENT_EFFECT_CUSTOMER_RETURN = 4; DOCUMENT_EFFECT_SUPPLIER_RETURN = 5;
+  DOCUMENT_EFFECT_TRANSFER = 6; DOCUMENT_EFFECT_DISPATCH = 7; DOCUMENT_EFFECT_ARRIVAL = 8;
+  DOCUMENT_EFFECT_STOCK_COUNT = 9; DOCUMENT_EFFECT_ACQUISITION_INVOICE = 10;
+  DOCUMENT_EFFECT_SALES_INVOICE = 11; DOCUMENT_EFFECT_SALES_CREDIT = 12; DOCUMENT_EFFECT_NO_INVENTORY_EFFECT = 13;
+}
+enum DocumentTrigger { DOCUMENT_TRIGGER_UNSPECIFIED = 0; DOCUMENT_TRIGGER_POSTING_FLAG = 1; DOCUMENT_TRIGGER_EXPLICIT = 2; }
+enum CostBasis { COST_BASIS_UNSPECIFIED = 0; COST_BASIS_LINE_TOTAL = 1; COST_BASIS_UNIT_COST = 2; }
+enum StockOwnership { STOCK_OWNERSHIP_UNSPECIFIED = 0; STOCK_OWNERSHIP_PROFILE = 1; STOCK_OWNERSHIP_FLAG = 2; }
+message DocumentBinding {
+  string id = 1; string revision = 2; string name = 3;
+  string source_table_id = 4; string header_table_id = 5; string header_link_column_id = 6;
+  string item_column_id = 7; string quantity_column_id = 8; string date_column_id = 9;
+  string location_column_id = 10; string destination_column_id = 11; string amount_column_id = 12;
+  string original_column_id = 13; string posting_column_id = 14; string ownership_column_id = 15;
+  DocumentEffect effect = 16; DocumentTrigger trigger = 17; CostBasis cost_basis = 18; StockOwnership ownership = 19;
+  string base_unit = 20; string input_unit = 21; string unit_numerator = 22; string unit_denominator = 23;
+  bool enabled = 24; string provisional_column_id = 25; string estimate_reason_column_id = 26;
+  string estimate_date_column_id = 27; string accounting_date_column_id = 28;
+}
+message SaveBindingRequest { string profile_name = 1; DocumentBinding binding = 2; string request_key = 3; }
