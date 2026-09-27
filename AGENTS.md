@@ -13,6 +13,15 @@
 - Use typed protobuf contracts too; update affected clients, bindings, and descriptors together. Breaking changes are acceptable; add compatibility only when explicitly requested.
 - Keep strings for free text, names, storage, language syntax, and display. Diagnostic labels must never control business logic.
 
+## Temporal values
+
+- Use `jiff` exclusively for Rust application dates, times, timestamps, time zones, and calendar calculations. Do not use `chrono` or the `time` crate.
+- Use `jiff_sqlx` types or `ToSqlx` for temporal database reads and parameter bindings. Do not format temporal columns as SQL text or bind temporal strings for PostgreSQL to parse; keep values typed across the database boundary.
+- Parse and serialize temporal strings at API, file, and JSON boundaries using Jiff’s standard representations. Do not preserve legacy temporal output formats with custom `strftime` patterns, hand-built strings, or manual calendar/epoch conversions. Custom input formats are only appropriate when explicitly selected by the user or required by an external contract; localized display belongs in the shared UI temporal helpers.
+- For PostgreSQL intervals, use Jiff `Span`/`SignedDuration` for application logic and `PgInterval` only for native interval transport at the database boundary: `jiff_sqlx::Span` supports decoding but not encoding.
+- Database clock functions such as `CURRENT_TIMESTAMP` and SQL operations on typed temporal columns are appropriate. `std::time`/`tokio::time` remain appropriate for monotonic timing and execution timeouts; convert filesystem timestamps to Jiff at the boundary.
+- JavaScript/TypeScript UI code follows its shared temporal helpers and canonical API contracts; this Rust rule does not require using a Rust library in browser code.
+
 ## Disk constraints
 
 This workspace is heavily disk constrained. Do not run any command that may create a new or substantially different artifact graph unless the user explicitly authorizes the disk cost.

@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock, RwLock, Weak, atomic::{AtomicBool, Ordering}}, time::{Duration, SystemTime, UNIX_EPOCH}};
+use std::{collections::HashMap, sync::{Arc, Mutex, OnceLock, RwLock, Weak, atomic::{AtomicBool, Ordering}}, time::Duration};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use tonic::{Request, transport::Channel};
@@ -48,7 +48,7 @@ pub fn resolve_access(token: &str) -> Result<String> {
         }
     }
 }
-pub fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs() as i64 }
+pub fn now() -> i64 { jiff::Timestamp::now().as_second() }
 
 pub fn discovery_endpoints(endpoint: &str) -> Vec<String> {
     if endpoint == crate::transport::DEFAULT_GRPC_ENDPOINT || endpoint.is_empty() {
