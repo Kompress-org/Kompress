@@ -34,9 +34,9 @@ message EffectiveTime { TimeKind kind = 1; string value = 2; }
 enum Finality { FINALITY_UNSPECIFIED = 0; FINALITY_PROVISIONAL = 1; FINALITY_FINAL = 2; }
 enum OpeningMode { OPENING_MODE_UNSPECIFIED = 0; OPENING_MODE_CREATE_QUANTITY = 1; OPENING_MODE_ATTACH_EXISTING = 2; }
 enum StockQuantityType { STOCK_QUANTITY_TYPE_UNSPECIFIED = 0; STOCK_QUANTITY_TYPE_INTEGER = 1; STOCK_QUANTITY_TYPE_DECIMAL = 2; }
-enum OperationKind { OPERATION_KIND_UNSPECIFIED = 0; OPERATION_KIND_MOVEMENTS = 1; OPERATION_KIND_OPENING = 2; OPERATION_KIND_ACCEPT_COSTS = 3; }
+enum OperationKind { OPERATION_KIND_UNSPECIFIED = 0; OPERATION_KIND_MOVEMENTS = 1; OPERATION_KIND_OPENING = 2; OPERATION_KIND_ACCEPT_COSTS = 3; OPERATION_KIND_CORRECT_MOVEMENTS = 4; }
 enum OperationState { OPERATION_STATE_UNSPECIFIED = 0; OPERATION_STATE_READY = 1; OPERATION_STATE_APPLIED = 2; OPERATION_STATE_CANCELLED = 3; }
-enum EntryKind { ENTRY_KIND_UNSPECIFIED = 0; ENTRY_KIND_RECEIPT = 1; ENTRY_KIND_OPENING = 2; ENTRY_KIND_DELIVERY = 3; ENTRY_KIND_SCRAP = 4; }
+enum EntryKind { ENTRY_KIND_UNSPECIFIED = 0; ENTRY_KIND_RECEIPT = 1; ENTRY_KIND_OPENING = 2; ENTRY_KIND_DELIVERY = 3; ENTRY_KIND_SCRAP = 4; ENTRY_KIND_CUSTOMER_RETURN = 5; ENTRY_KIND_SUPPLIER_RETURN = 6; ENTRY_KIND_TRANSFER = 7; ENTRY_KIND_DISPATCH = 8; ENTRY_KIND_ARRIVAL = 9; ENTRY_KIND_STOCK_COUNT = 10; }
 enum OpeningAccounting { OPENING_ACCOUNTING_UNSPECIFIED = 0; OPENING_ACCOUNTING_POST = 1; OPENING_ACCOUNTING_RECONCILE_EXISTING = 2; }
 message AccountingOptions { string adjustment_date = 1; string adjustment_reason = 2; OpeningAccounting opening = 3; }
 message CostPortion { string quantity = 1; string amount = 2; string currency = 3; Finality finality = 4; string estimate_reason = 5; string estimated_on = 6; }
@@ -93,6 +93,9 @@ message Entry {
   string external_identity = 9;
   string accounting_date = 10;
   StockLocation location = 11;
+  string original_event_id = 12;
+  StockLocation destination = 13;
+  string replaces_event_id = 14;
 }
 message CostCorrection {
   string receipt_event_id = 1;
@@ -102,7 +105,18 @@ message CostCorrection {
   CorrectionMode mode = 5;
 }
 enum CorrectionMode { CORRECTION_MODE_UNSPECIFIED = 0; CORRECTION_MODE_RESTATE_HISTORY = 1; CORRECTION_MODE_CORRECT_OPENING = 2; }
-message PoolChange { string pool_id = 1; repeated Entry entries = 2; repeated CostCorrection costs = 3; }
+enum MovementCorrectionAction { MOVEMENT_CORRECTION_ACTION_UNSPECIFIED = 0; MOVEMENT_CORRECTION_ACTION_REPLACE = 1; MOVEMENT_CORRECTION_ACTION_VOID = 2; }
+message MovementCorrection {
+  string event_id = 1;
+  string expected_calculation_id = 2;
+  MovementCorrectionAction action = 3;
+  Entry replacement = 4;
+}
+message MovementRevision {
+  string event_id = 1; string operation_id = 2; string calculation_id = 3;
+  string reason = 4; Entry before = 5; Entry after = 6;
+}
+message PoolChange { string pool_id = 1; repeated Entry entries = 2; repeated CostCorrection costs = 3; repeated MovementCorrection corrections = 4; }
 message PreviewRequest {
   string profile_name = 1;
   string request_key = 2;
@@ -131,6 +145,9 @@ message PoolImpact {
   repeated MovementImpact movements = 5;
   repeated Movement events = 6;
   repeated AccountingEffect accounting = 7;
+  repeated MovementRevision corrections = 8;
+  repeated PhysicalQuantity physical_before = 9;
+  repeated PhysicalQuantity physical_after = 10;
 }
 enum AccountingState { ACCOUNTING_STATE_UNSPECIFIED = 0; ACCOUNTING_STATE_PENDING = 1; ACCOUNTING_STATE_POSTED = 2; ACCOUNTING_STATE_NO_MONETARY_EFFECT = 3; }
 message AccountingEffect {
@@ -203,6 +220,7 @@ message Movement {
   repeated PhysicalQuantity physical = 8;
   MovementEvidence evidence = 9;
   string cost_revision_reason = 10;
+  Entry entry = 11;
 }
 message Position {
   Pool pool = 1;
@@ -211,6 +229,7 @@ message Position {
   repeated PhysicalQuantity physical = 4;
   repeated Layer layers = 5;
   repeated Movement movements = 6;
+  repeated MovementRevision corrections = 7;
 }
 
 enum FieldKind {

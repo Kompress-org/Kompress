@@ -221,6 +221,12 @@ pub struct Entry {
     pub accounting_date: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "11")]
     pub location: ::core::option::Option<StockLocation>,
+    #[prost(string, tag = "12")]
+    pub original_event_id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "13")]
+    pub destination: ::core::option::Option<StockLocation>,
+    #[prost(string, tag = "14")]
+    pub replaces_event_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -238,6 +244,34 @@ pub struct CostCorrection {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MovementCorrection {
+    #[prost(string, tag = "1")]
+    pub event_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub expected_calculation_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "MovementCorrectionAction", tag = "3")]
+    pub action: i32,
+    #[prost(message, optional, tag = "4")]
+    pub replacement: ::core::option::Option<Entry>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MovementRevision {
+    #[prost(string, tag = "1")]
+    pub event_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub operation_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub calculation_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub before: ::core::option::Option<Entry>,
+    #[prost(message, optional, tag = "6")]
+    pub after: ::core::option::Option<Entry>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PoolChange {
     #[prost(string, tag = "1")]
     pub pool_id: ::prost::alloc::string::String,
@@ -245,6 +279,8 @@ pub struct PoolChange {
     pub entries: ::prost::alloc::vec::Vec<Entry>,
     #[prost(message, repeated, tag = "3")]
     pub costs: ::prost::alloc::vec::Vec<CostCorrection>,
+    #[prost(message, repeated, tag = "4")]
+    pub corrections: ::prost::alloc::vec::Vec<MovementCorrection>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -335,6 +371,12 @@ pub struct PoolImpact {
     pub events: ::prost::alloc::vec::Vec<Movement>,
     #[prost(message, repeated, tag = "7")]
     pub accounting: ::prost::alloc::vec::Vec<AccountingEffect>,
+    #[prost(message, repeated, tag = "8")]
+    pub corrections: ::prost::alloc::vec::Vec<MovementRevision>,
+    #[prost(message, repeated, tag = "9")]
+    pub physical_before: ::prost::alloc::vec::Vec<PhysicalQuantity>,
+    #[prost(message, repeated, tag = "10")]
+    pub physical_after: ::prost::alloc::vec::Vec<PhysicalQuantity>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -484,6 +526,8 @@ pub struct Movement {
     pub evidence: ::core::option::Option<MovementEvidence>,
     #[prost(string, tag = "10")]
     pub cost_revision_reason: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "11")]
+    pub entry: ::core::option::Option<Entry>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -500,6 +544,8 @@ pub struct Position {
     pub layers: ::prost::alloc::vec::Vec<Layer>,
     #[prost(message, repeated, tag = "6")]
     pub movements: ::prost::alloc::vec::Vec<Movement>,
+    #[prost(message, repeated, tag = "7")]
+    pub corrections: ::prost::alloc::vec::Vec<MovementRevision>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -756,6 +802,7 @@ pub enum OperationKind {
     Movements = 1,
     Opening = 2,
     AcceptCosts = 3,
+    CorrectMovements = 4,
 }
 impl OperationKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -768,6 +815,7 @@ impl OperationKind {
             Self::Movements => "OPERATION_KIND_MOVEMENTS",
             Self::Opening => "OPERATION_KIND_OPENING",
             Self::AcceptCosts => "OPERATION_KIND_ACCEPT_COSTS",
+            Self::CorrectMovements => "OPERATION_KIND_CORRECT_MOVEMENTS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -777,6 +825,7 @@ impl OperationKind {
             "OPERATION_KIND_MOVEMENTS" => Some(Self::Movements),
             "OPERATION_KIND_OPENING" => Some(Self::Opening),
             "OPERATION_KIND_ACCEPT_COSTS" => Some(Self::AcceptCosts),
+            "OPERATION_KIND_CORRECT_MOVEMENTS" => Some(Self::CorrectMovements),
             _ => None,
         }
     }
@@ -823,6 +872,12 @@ pub enum EntryKind {
     Opening = 2,
     Delivery = 3,
     Scrap = 4,
+    CustomerReturn = 5,
+    SupplierReturn = 6,
+    Transfer = 7,
+    Dispatch = 8,
+    Arrival = 9,
+    StockCount = 10,
 }
 impl EntryKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -836,6 +891,12 @@ impl EntryKind {
             Self::Opening => "ENTRY_KIND_OPENING",
             Self::Delivery => "ENTRY_KIND_DELIVERY",
             Self::Scrap => "ENTRY_KIND_SCRAP",
+            Self::CustomerReturn => "ENTRY_KIND_CUSTOMER_RETURN",
+            Self::SupplierReturn => "ENTRY_KIND_SUPPLIER_RETURN",
+            Self::Transfer => "ENTRY_KIND_TRANSFER",
+            Self::Dispatch => "ENTRY_KIND_DISPATCH",
+            Self::Arrival => "ENTRY_KIND_ARRIVAL",
+            Self::StockCount => "ENTRY_KIND_STOCK_COUNT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -846,6 +907,12 @@ impl EntryKind {
             "ENTRY_KIND_OPENING" => Some(Self::Opening),
             "ENTRY_KIND_DELIVERY" => Some(Self::Delivery),
             "ENTRY_KIND_SCRAP" => Some(Self::Scrap),
+            "ENTRY_KIND_CUSTOMER_RETURN" => Some(Self::CustomerReturn),
+            "ENTRY_KIND_SUPPLIER_RETURN" => Some(Self::SupplierReturn),
+            "ENTRY_KIND_TRANSFER" => Some(Self::Transfer),
+            "ENTRY_KIND_DISPATCH" => Some(Self::Dispatch),
+            "ENTRY_KIND_ARRIVAL" => Some(Self::Arrival),
+            "ENTRY_KIND_STOCK_COUNT" => Some(Self::StockCount),
             _ => None,
         }
     }
@@ -906,6 +973,36 @@ impl CorrectionMode {
             "CORRECTION_MODE_UNSPECIFIED" => Some(Self::Unspecified),
             "CORRECTION_MODE_RESTATE_HISTORY" => Some(Self::RestateHistory),
             "CORRECTION_MODE_CORRECT_OPENING" => Some(Self::CorrectOpening),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum MovementCorrectionAction {
+    Unspecified = 0,
+    Replace = 1,
+    Void = 2,
+}
+impl MovementCorrectionAction {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "MOVEMENT_CORRECTION_ACTION_UNSPECIFIED",
+            Self::Replace => "MOVEMENT_CORRECTION_ACTION_REPLACE",
+            Self::Void => "MOVEMENT_CORRECTION_ACTION_VOID",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "MOVEMENT_CORRECTION_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "MOVEMENT_CORRECTION_ACTION_REPLACE" => Some(Self::Replace),
+            "MOVEMENT_CORRECTION_ACTION_VOID" => Some(Self::Void),
             _ => None,
         }
     }
