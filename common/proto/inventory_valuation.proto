@@ -45,7 +45,10 @@ message AccountingOptions { string adjustment_date = 1; string adjustment_reason
 message CostPortion { string quantity = 1; string amount = 2; string currency = 3; Finality finality = 4; string estimate_reason = 5; string estimated_on = 6; }
 message WorkspaceRequest { string profile_name = 1; }
 enum RefreshState { REFRESH_STATE_UNSPECIFIED = 0; REFRESH_STATE_CURRENT = 1; REFRESH_STATE_STALE = 2; REFRESH_STATE_INCOMPLETE = 3; }
-message RefreshWarning { string problem = 1; string correction = 2; repeated RecordReference records = 3; }
+enum WarningTargetRole { WARNING_TARGET_ROLE_UNSPECIFIED = 0; WARNING_TARGET_ROLE_FAILED_DOCUMENT = 1; WARNING_TARGET_ROLE_QUANTITY_RECORD = 2; WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE = 3; }
+enum WarningTargetAvailability { WARNING_TARGET_AVAILABILITY_UNSPECIFIED = 0; WARNING_TARGET_AVAILABILITY_AVAILABLE = 1; WARNING_TARGET_AVAILABILITY_DELETED = 2; WARNING_TARGET_AVAILABILITY_UNAVAILABLE = 3; WARNING_TARGET_AVAILABILITY_INACCESSIBLE = 4; WARNING_TARGET_AVAILABILITY_NO_RECORD = 5; }
+message WarningTarget { WarningTargetRole role = 1; WarningTargetAvailability availability = 2; SourceRecord record = 3; }
+message RefreshWarning { string problem = 1; string correction = 2; repeated WarningTarget records = 3; }
 message Workspace {
   repeated TableReference configuration_tables = 1;
   repeated TableReference item_tables = 2;

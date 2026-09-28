@@ -2352,5 +2352,42 @@ pub struct RefreshWarning {
     #[prost(string, tag = "2")]
     pub correction: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
-    pub records: ::prost::alloc::vec::Vec<RecordReference>,
+    pub records: ::prost::alloc::vec::Vec<WarningTarget>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WarningTargetRole { Unspecified = 0, FailedDocument = 1, QuantityRecord = 2, SupportingEvidence = 3 }
+impl WarningTargetRole {
+    pub fn as_str_name(&self) -> &'static str {
+        match self { Self::Unspecified => "WARNING_TARGET_ROLE_UNSPECIFIED", Self::FailedDocument => "WARNING_TARGET_ROLE_FAILED_DOCUMENT", Self::QuantityRecord => "WARNING_TARGET_ROLE_QUANTITY_RECORD", Self::SupportingEvidence => "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE" }
+    }
+    pub fn from_str_name(value: &str) -> Option<Self> {
+        match value { "WARNING_TARGET_ROLE_UNSPECIFIED" => Some(Self::Unspecified), "WARNING_TARGET_ROLE_FAILED_DOCUMENT" => Some(Self::FailedDocument), "WARNING_TARGET_ROLE_QUANTITY_RECORD" => Some(Self::QuantityRecord), "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE" => Some(Self::SupportingEvidence), _ => None }
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WarningTargetAvailability { Unspecified = 0, Available = 1, Deleted = 2, Unavailable = 3, Inaccessible = 4, NoRecord = 5 }
+impl WarningTargetAvailability {
+    pub fn as_str_name(&self) -> &'static str {
+        match self { Self::Unspecified => "WARNING_TARGET_AVAILABILITY_UNSPECIFIED", Self::Available => "WARNING_TARGET_AVAILABILITY_AVAILABLE", Self::Deleted => "WARNING_TARGET_AVAILABILITY_DELETED", Self::Unavailable => "WARNING_TARGET_AVAILABILITY_UNAVAILABLE", Self::Inaccessible => "WARNING_TARGET_AVAILABILITY_INACCESSIBLE", Self::NoRecord => "WARNING_TARGET_AVAILABILITY_NO_RECORD" }
+    }
+    pub fn from_str_name(value: &str) -> Option<Self> {
+        match value { "WARNING_TARGET_AVAILABILITY_UNSPECIFIED" => Some(Self::Unspecified), "WARNING_TARGET_AVAILABILITY_AVAILABLE" => Some(Self::Available), "WARNING_TARGET_AVAILABILITY_DELETED" => Some(Self::Deleted), "WARNING_TARGET_AVAILABILITY_UNAVAILABLE" => Some(Self::Unavailable), "WARNING_TARGET_AVAILABILITY_INACCESSIBLE" => Some(Self::Inaccessible), "WARNING_TARGET_AVAILABILITY_NO_RECORD" => Some(Self::NoRecord), _ => None }
+    }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WarningTarget {
+    #[prost(enumeration = "WarningTargetRole", tag = "1")]
+    pub role: i32,
+    #[prost(enumeration = "WarningTargetAvailability", tag = "2")]
+    pub availability: i32,
+    #[prost(message, optional, tag = "3")]
+    pub record: ::core::option::Option<SourceRecord>,
 }
