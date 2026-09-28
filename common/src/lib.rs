@@ -21,6 +21,9 @@ pub mod proto {
         pub mod inventory_valuation {
             include!("proto/komp_ac.inventory_valuation.rs");
         }
+        pub mod sales {
+            include!("proto/komp_ac.sales.rs");
+        }
         pub mod bank_reconciliation {
             include!("proto/komp_ac.bank_reconciliation.rs");
         }

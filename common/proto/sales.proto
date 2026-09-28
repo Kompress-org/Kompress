@@ -1,0 +1,59 @@
+syntax = "proto3";
+package komp_ac.sales;
+
+service Sales {
+  rpc GetAvailability(WorkspaceRequest) returns (Availability);
+  rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
+  rpc SaveSettings(SaveSettingsRequest) returns (Settings);
+  rpc SaveQuote(SaveQuoteRequest) returns (Sale);
+  rpc Act(ActionRequest) returns (Sale);
+  rpc GetSale(GetSaleRequest) returns (Sale);
+  rpc GetChoices(ChoicesRequest) returns (Choices);
+  rpc PreviewPrice(PriceRequest) returns (PriceSuggestion);
+  rpc PreviewDocument(GetSaleRequest) returns (DocumentPreview);
+}
+
+enum SaleKind { SALE_KIND_UNSPECIFIED = 0; SALE_KIND_QUOTE = 1; SALE_KIND_ORDER = 2; }
+enum SaleState { SALE_STATE_UNSPECIFIED = 0; SALE_STATE_DRAFT = 1; SALE_STATE_SENT = 2; SALE_STATE_ACCEPTED = 3; SALE_STATE_CONFIRMED = 4; SALE_STATE_CANCELLED = 5; }
+enum SalesAction { SALES_ACTION_UNSPECIFIED = 0; SALES_ACTION_MARK_SENT = 1; SALES_ACTION_REVISE = 2; SALES_ACTION_ACCEPT = 3; SALES_ACTION_CANCEL = 4; SALES_ACTION_DELIVER = 5; SALES_ACTION_INVOICE = 6; SALES_ACTION_RETURN = 7; SALES_ACTION_CREDIT = 8; }
+enum FieldRole { FIELD_ROLE_UNSPECIFIED = 0; FIELD_ROLE_CUSTOMER = 1; FIELD_ROLE_ITEM = 2; FIELD_ROLE_QUANTITY = 3; FIELD_ROLE_UNIT_PRICE = 4; FIELD_ROLE_DATE = 5; FIELD_ROLE_REFERENCE = 6; FIELD_ROLE_DESCRIPTION = 7; FIELD_ROLE_CURRENCY = 8; FIELD_ROLE_POSTED = 9; FIELD_ROLE_OUTSTANDING = 10; FIELD_ROLE_ORIGINAL_RECORD = 11; }
+enum IntegrationKind { INTEGRATION_KIND_UNSPECIFIED = 0; INTEGRATION_KIND_DELIVERY = 1; INTEGRATION_KIND_INVOICE = 2; INTEGRATION_KIND_RETURN = 3; INTEGRATION_KIND_CREDIT = 4; INTEGRATION_KIND_PRICING = 5; }
+enum ProgressState { PROGRESS_STATE_UNSPECIFIED = 0; PROGRESS_STATE_CURRENT = 1; PROGRESS_STATE_UNAVAILABLE = 2; }
+message Availability { bool enabled = 1; bool readable = 2; }
+message RecordRef { string table_id = 1; string row_id = 2; }
+message Party { RecordRef record = 1; string name = 2; string address = 3; }
+message Line { string id = 1; RecordRef item = 2; string description = 3; string unit = 4; string quantity = 5; string unit_price = 6; string total = 7; }
+message Progress { string line_id = 1; string delivered = 2; string invoiced = 3; ProgressState state = 4; }
+message RelatedRecord { IntegrationKind kind = 1; string line_id = 2; RecordRef record = 3; string table_name = 4; string quantity = 5; ProgressState state = 6; string outstanding = 7; }
+message Activity { string at = 1; string actor = 2; string description = 3; }
+message Sale {
+  string id = 1; string revision = 2; SaleKind kind = 3; SaleState state = 4; string number = 5;
+  Party customer = 6; string date = 7; string valid_until = 8; string promised_date = 9;
+  string currency = 10; string terms = 11; repeated Line lines = 12; string total = 13;
+  string quote_id = 14; string order_id = 15; repeated Progress progress = 16;
+  repeated RelatedRecord related = 17; repeated Activity activity = 18; bool expired = 19;
+}
+message FieldMapping { FieldRole role = 1; string column_id = 2; }
+message DefaultValue { string column_id = 1; string value = 2; }
+message Binding {
+  IntegrationKind kind = 1; string table_id = 2; repeated FieldMapping fields = 3;
+  repeated DefaultValue defaults = 4; string required_module = 5;
+  string header_table_id = 6; string header_link_column_id = 7;
+  repeated FieldMapping header_fields = 8; repeated DefaultValue header_defaults = 9;
+}
+message Settings { string revision = 1; string customer_table_id = 2; string item_table_id = 3; string currency = 4; repeated Binding bindings = 5; }
+message Column { string id = 1; string name = 2; string field_type = 3; string linked_table_id = 4; string currency = 5; }
+message Table { string id = 1; string name = 2; repeated Column columns = 3; }
+message WorkspaceRequest { string profile_name = 1; string after_id = 2; uint32 limit = 3; }
+message Workspace { repeated Sale sales = 1; Settings settings = 2; repeated Table tables = 3; repeated string enabled_modules = 4; string next_after_id = 5; string today = 6; }
+message SaveSettingsRequest { string profile_name = 1; Settings settings = 2; }
+message SaveQuoteRequest { string profile_name = 1; string operation_id = 2; Sale quote = 3; }
+message Quantity { string line_id = 1; string quantity = 2; RecordRef original = 3; }
+message ActionRequest { string profile_name = 1; string operation_id = 2; string sale_id = 3; string expected_revision = 4; SalesAction action = 5; string reason = 6; string date = 7; repeated Quantity quantities = 8; }
+message GetSaleRequest { string profile_name = 1; string sale_id = 2; string revision = 3; }
+message ChoicesRequest { string profile_name = 1; string table_id = 2; string search = 3; }
+message Choice { RecordRef record = 1; string label = 2; }
+message Choices { repeated Choice choices = 1; }
+message PriceRequest { string profile_name = 1; Sale quote = 2; string line_id = 3; }
+message PriceSuggestion { string amount = 1; string currency = 2; bool found = 3; }
+message DocumentPreview { string text = 1; }
