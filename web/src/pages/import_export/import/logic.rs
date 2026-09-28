@@ -445,6 +445,7 @@ async fn run_import(job: Running) {
             &job.headers,
             CommitTableDataImportRequest {
                 import_id: import_id.clone(),
+                inventory_review: None,
             },
         ) else {
             abort_import(&job, &import_id).await;
@@ -472,6 +473,13 @@ async fn run_import(job: Running) {
     match committed {
         Ok(response) => {
             let response = response.into_inner();
+            if !response.success {
+                abort_import(&job, &import_id).await;
+                return jobs.finish(&job.id, 0, Outcome::Refused {
+                    status: StatusCode::CONFLICT,
+                    message: "This import changes inventory and requires review in the desktop application. No rows were saved.".into(),
+                });
+            }
             let inserted = usize::try_from(response.inserted_rows).unwrap_or(staged);
             jobs.finish(&job.id, inserted, Outcome::Succeeded);
         }

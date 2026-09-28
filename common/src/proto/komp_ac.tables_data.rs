@@ -48,6 +48,10 @@ pub struct PostTableDataRequest {
         ::prost::alloc::string::String,
         ::prost_types::Value,
     >,
+    #[prost(message, optional, tag = "4")]
+    pub inventory_review: ::core::option::Option<
+        super::inventory_valuation::DocumentChangeReview,
+    >,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PostAccountingTableDataRequest {
@@ -60,7 +64,7 @@ pub struct PostAccountingTableDataRequest {
 }
 /// Insert response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PostTableDataResponse {
     /// True if the insert succeeded.
     #[prost(bool, tag = "1")]
@@ -77,6 +81,10 @@ pub struct PostTableDataResponse {
     /// Journal created or updated by automatic accounting, when applicable.
     #[prost(int64, optional, tag = "5")]
     pub journal_id: ::core::option::Option<i64>,
+    #[prost(message, optional, tag = "6")]
+    pub inventory_preview: ::core::option::Option<
+        super::inventory_valuation::OperationPreview,
+    >,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BeginTableDataImportRequest {
@@ -127,13 +135,21 @@ pub struct StageTableDataImportResponse {
 pub struct CommitTableDataImportRequest {
     #[prost(string, tag = "1")]
     pub import_id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub inventory_review: ::core::option::Option<
+        super::inventory_valuation::DocumentChangeReview,
+    >,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CommitTableDataImportResponse {
     #[prost(bool, tag = "1")]
     pub success: bool,
     #[prost(int64, tag = "2")]
     pub inserted_rows: i64,
+    #[prost(message, optional, tag = "3")]
+    pub inventory_preview: ::core::option::Option<
+        super::inventory_valuation::OperationPreview,
+    >,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AbortTableDataImportRequest {
@@ -294,14 +310,22 @@ pub struct DeleteTableDataRequest {
     /// Required. Revision returned when this row was loaded or last saved.
     #[prost(int64, tag = "4")]
     pub expected_revision: i64,
+    #[prost(message, optional, tag = "5")]
+    pub inventory_review: ::core::option::Option<
+        super::inventory_valuation::DocumentChangeReview,
+    >,
 }
 /// Soft-delete response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DeleteTableDataResponse {
     /// True when the row was successfully marked deleted.
     #[prost(bool, tag = "1")]
     pub success: bool,
+    #[prost(message, optional, tag = "2")]
+    pub inventory_preview: ::core::option::Option<
+        super::inventory_valuation::OperationPreview,
+    >,
 }
 /// Fetch a single non-deleted row by id.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

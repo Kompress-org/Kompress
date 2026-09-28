@@ -162,6 +162,7 @@ message PostTableDataRequest {
 // - Some application-specific validations may apply (e.g., max length for
 //   certain fields like "telefon")
 map<string, google.protobuf.Value> data = 3;
+komp_ac.inventory_valuation.DocumentChangeReview inventory_review = 4;
 }
 
 message PostAccountingTableDataRequest {
@@ -185,7 +186,7 @@ message PostTableDataResponse {
 
   // Journal created or updated by automatic accounting, when applicable.
   optional int64 journal_id = 5;
-
+  komp_ac.inventory_valuation.OperationPreview inventory_preview = 6;
 }
 
 message BeginTableDataImportRequest {
@@ -226,11 +227,13 @@ message StageTableDataImportResponse {
 
 message CommitTableDataImportRequest {
   string import_id = 1;
+  komp_ac.inventory_valuation.DocumentChangeReview inventory_review = 2;
 }
 
 message CommitTableDataImportResponse {
   bool success = 1;
   int64 inserted_rows = 2;
+  komp_ac.inventory_valuation.OperationPreview inventory_preview = 3;
 }
 
 message AbortTableDataImportRequest {
@@ -349,12 +352,14 @@ message DeleteTableDataRequest {
 
   // Required. Revision returned when this row was loaded or last saved.
   int64 expected_revision = 4;
+  komp_ac.inventory_valuation.DocumentChangeReview inventory_review = 5;
 }
 
 // Soft-delete response.
 message DeleteTableDataResponse {
   // True when the row was successfully marked deleted.
   bool success = 1;
+  komp_ac.inventory_valuation.OperationPreview inventory_preview = 2;
 }
 
 // Fetch a single non-deleted row by id.

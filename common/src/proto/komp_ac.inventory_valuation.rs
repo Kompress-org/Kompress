@@ -13,6 +13,14 @@ pub struct RecordReference {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct QuantityColumnTarget {
+    #[prost(message, optional, tag = "1")]
+    pub record: ::core::option::Option<RecordReference>,
+    #[prost(string, tag = "2")]
+    pub column_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableReference {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -68,6 +76,8 @@ pub struct AdoptLocationRequest {
     pub quantity_type: i32,
     #[prost(string, tag = "9")]
     pub reason: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "10")]
+    pub column_target: ::core::option::Option<QuantityColumnTarget>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -194,6 +204,8 @@ pub struct CreatePoolRequest {
     pub reason: ::prost::alloc::string::String,
     #[prost(enumeration = "StockQuantityType", tag = "9")]
     pub quantity_type: i32,
+    #[prost(message, optional, tag = "10")]
+    pub column_target: ::core::option::Option<QuantityColumnTarget>,
 }
 /// Entry amounts use the pool's base unit and valuation currency.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -397,6 +409,8 @@ pub struct AccountingEffect {
     pub business_date: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
     pub posting_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub posting_delta: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -564,6 +578,8 @@ pub struct DocumentField {
     pub currency: ::prost::alloc::string::String,
     #[prost(bool, tag = "6")]
     pub boolean_ledger: bool,
+    #[prost(bool, tag = "7")]
+    pub quantity_ledger: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1225,7 +1241,8 @@ impl DocumentEffect {
 pub enum DocumentTrigger {
     Unspecified = 0,
     PostingFlag = 1,
-    Explicit = 2,
+    RowWrite = 2,
+    QuantityContribution = 3,
 }
 impl DocumentTrigger {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1236,7 +1253,8 @@ impl DocumentTrigger {
         match self {
             Self::Unspecified => "DOCUMENT_TRIGGER_UNSPECIFIED",
             Self::PostingFlag => "DOCUMENT_TRIGGER_POSTING_FLAG",
-            Self::Explicit => "DOCUMENT_TRIGGER_EXPLICIT",
+            Self::RowWrite => "DOCUMENT_TRIGGER_ROW_WRITE",
+            Self::QuantityContribution => "DOCUMENT_TRIGGER_QUANTITY_CONTRIBUTION",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1244,7 +1262,8 @@ impl DocumentTrigger {
         match value {
             "DOCUMENT_TRIGGER_UNSPECIFIED" => Some(Self::Unspecified),
             "DOCUMENT_TRIGGER_POSTING_FLAG" => Some(Self::PostingFlag),
-            "DOCUMENT_TRIGGER_EXPLICIT" => Some(Self::Explicit),
+            "DOCUMENT_TRIGGER_ROW_WRITE" => Some(Self::RowWrite),
+            "DOCUMENT_TRIGGER_QUANTITY_CONTRIBUTION" => Some(Self::QuantityContribution),
             _ => None,
         }
     }
