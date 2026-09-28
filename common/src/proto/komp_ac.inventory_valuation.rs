@@ -2358,13 +2358,13 @@ pub struct RefreshWarning {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum WarningTargetRole { Unspecified = 0, FailedDocument = 1, QuantityRecord = 2, SupportingEvidence = 3 }
+pub enum WarningTargetRole { Unspecified = 0, FailedDocument = 1, QuantityRecord = 2, SupportingEvidence = 3, Configuration = 4 }
 impl WarningTargetRole {
     pub fn as_str_name(&self) -> &'static str {
-        match self { Self::Unspecified => "WARNING_TARGET_ROLE_UNSPECIFIED", Self::FailedDocument => "WARNING_TARGET_ROLE_FAILED_DOCUMENT", Self::QuantityRecord => "WARNING_TARGET_ROLE_QUANTITY_RECORD", Self::SupportingEvidence => "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE" }
+        match self { Self::Unspecified => "WARNING_TARGET_ROLE_UNSPECIFIED", Self::FailedDocument => "WARNING_TARGET_ROLE_FAILED_DOCUMENT", Self::QuantityRecord => "WARNING_TARGET_ROLE_QUANTITY_RECORD", Self::SupportingEvidence => "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE", Self::Configuration => "WARNING_TARGET_ROLE_CONFIGURATION" }
     }
     pub fn from_str_name(value: &str) -> Option<Self> {
-        match value { "WARNING_TARGET_ROLE_UNSPECIFIED" => Some(Self::Unspecified), "WARNING_TARGET_ROLE_FAILED_DOCUMENT" => Some(Self::FailedDocument), "WARNING_TARGET_ROLE_QUANTITY_RECORD" => Some(Self::QuantityRecord), "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE" => Some(Self::SupportingEvidence), _ => None }
+        match value { "WARNING_TARGET_ROLE_UNSPECIFIED" => Some(Self::Unspecified), "WARNING_TARGET_ROLE_FAILED_DOCUMENT" => Some(Self::FailedDocument), "WARNING_TARGET_ROLE_QUANTITY_RECORD" => Some(Self::QuantityRecord), "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE" => Some(Self::SupportingEvidence), "WARNING_TARGET_ROLE_CONFIGURATION" => Some(Self::Configuration), _ => None }
     }
 }
 
