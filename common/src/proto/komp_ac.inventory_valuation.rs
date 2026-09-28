@@ -66,8 +66,6 @@ pub struct AdoptLocationRequest {
     pub pool_id: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "4")]
     pub location: ::core::option::Option<RecordReference>,
-    #[prost(enumeration = "OpeningMode", tag = "5")]
-    pub opening_mode: i32,
     #[prost(string, tag = "6")]
     pub ledger_name: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
@@ -200,8 +198,6 @@ pub struct CreatePoolRequest {
     pub unit: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub ledger_name: ::prost::alloc::string::String,
-    #[prost(enumeration = "OpeningMode", tag = "6")]
-    pub opening_mode: i32,
     #[prost(string, tag = "7")]
     pub existing_quantity: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
@@ -1187,6 +1183,7 @@ pub enum DocumentEffect {
     SalesInvoice = 11,
     SalesCredit = 12,
     NoInventoryEffect = 13,
+    Opening = 14,
 }
 impl DocumentEffect {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1209,6 +1206,7 @@ impl DocumentEffect {
             Self::SalesInvoice => "DOCUMENT_EFFECT_SALES_INVOICE",
             Self::SalesCredit => "DOCUMENT_EFFECT_SALES_CREDIT",
             Self::NoInventoryEffect => "DOCUMENT_EFFECT_NO_INVENTORY_EFFECT",
+            Self::Opening => "DOCUMENT_EFFECT_OPENING",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1228,6 +1226,7 @@ impl DocumentEffect {
             "DOCUMENT_EFFECT_SALES_INVOICE" => Some(Self::SalesInvoice),
             "DOCUMENT_EFFECT_SALES_CREDIT" => Some(Self::SalesCredit),
             "DOCUMENT_EFFECT_NO_INVENTORY_EFFECT" => Some(Self::NoInventoryEffect),
+            "DOCUMENT_EFFECT_OPENING" => Some(Self::Opening),
             _ => None,
         }
     }

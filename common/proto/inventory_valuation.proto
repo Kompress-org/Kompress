@@ -27,7 +27,7 @@ message StockTarget {
 }
 message AdoptLocationRequest {
   string profile_name = 1; string request_key = 2; string pool_id = 3;
-  RecordReference location = 4; OpeningMode opening_mode = 5;
+  RecordReference location = 4;
   string ledger_name = 6; string existing_quantity = 7; StockQuantityType quantity_type = 8;
   string reason = 9;
   QuantityColumnTarget column_target = 10;
@@ -82,7 +82,6 @@ message CreatePoolRequest {
   RecordReference item = 3;
   string unit = 4;
   string ledger_name = 5;
-  OpeningMode opening_mode = 6;
   string existing_quantity = 7;
   string reason = 8;
   StockQuantityType quantity_type = 9;
@@ -259,6 +258,7 @@ enum DocumentEffect {
   DOCUMENT_EFFECT_TRANSFER = 6; DOCUMENT_EFFECT_DISPATCH = 7; DOCUMENT_EFFECT_ARRIVAL = 8;
   DOCUMENT_EFFECT_STOCK_COUNT = 9; DOCUMENT_EFFECT_ACQUISITION_INVOICE = 10;
   DOCUMENT_EFFECT_SALES_INVOICE = 11; DOCUMENT_EFFECT_SALES_CREDIT = 12; DOCUMENT_EFFECT_NO_INVENTORY_EFFECT = 13;
+  DOCUMENT_EFFECT_OPENING = 14;
 }
 enum DocumentTrigger { DOCUMENT_TRIGGER_UNSPECIFIED = 0; DOCUMENT_TRIGGER_POSTING_FLAG = 1; DOCUMENT_TRIGGER_ROW_WRITE = 2; DOCUMENT_TRIGGER_QUANTITY_CONTRIBUTION = 3; }
 enum CostBasis { COST_BASIS_UNSPECIFIED = 0; COST_BASIS_LINE_TOTAL = 1; COST_BASIS_UNIT_COST = 2; }
