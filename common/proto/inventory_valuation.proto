@@ -3,6 +3,7 @@ package komp_ac.inventory_valuation;
 
 service InventoryValuation {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
+  rpc RefreshInventory(WorkspaceRequest) returns (Workspace);
   rpc CreatePool(CreatePoolRequest) returns (Pool);
   rpc PreviewOperation(PreviewRequest) returns (OperationPreview);
   rpc GetOperation(OperationRequest) returns (OperationPreview);
@@ -43,6 +44,8 @@ enum OpeningAccounting { OPENING_ACCOUNTING_UNSPECIFIED = 0; OPENING_ACCOUNTING_
 message AccountingOptions { string adjustment_date = 1; string adjustment_reason = 2; OpeningAccounting opening = 3; }
 message CostPortion { string quantity = 1; string amount = 2; string currency = 3; Finality finality = 4; string estimate_reason = 5; string estimated_on = 6; }
 message WorkspaceRequest { string profile_name = 1; }
+enum RefreshState { REFRESH_STATE_UNSPECIFIED = 0; REFRESH_STATE_CURRENT = 1; REFRESH_STATE_STALE = 2; REFRESH_STATE_INCOMPLETE = 3; }
+message RefreshWarning { string problem = 1; string correction = 2; repeated RecordReference records = 3; }
 message Workspace {
   repeated TableReference configuration_tables = 1;
   repeated TableReference item_tables = 2;
@@ -55,6 +58,8 @@ message Workspace {
   repeated OperationSummary operations = 9;
   repeated DocumentTable document_tables = 10;
   repeated DocumentBinding bindings = 11;
+  RefreshState refresh_state = 12;
+  repeated RefreshWarning warnings = 13;
 }
 message OperationSummary { string operation_id = 1; OperationState state = 2; string reason = 3; }
 message Pool {
@@ -235,6 +240,7 @@ message Position {
   repeated Layer layers = 5;
   repeated Movement movements = 6;
   repeated MovementRevision corrections = 7;
+  RefreshState refresh_state = 8;
 }
 
 enum FieldKind {
@@ -269,9 +275,3 @@ message DocumentBinding {
   string estimate_date_column_id = 27; string accounting_date_column_id = 28;
 }
 message SaveBindingRequest { string profile_name = 1; DocumentBinding binding = 2; string request_key = 3; }
-
-// Confirmation of consequences returned by an ordinary record PUT.
-message DocumentChangeReview {
-  string fingerprint = 1;
-  AccountingOptions accounting = 2;
-}

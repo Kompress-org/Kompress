@@ -445,7 +445,6 @@ async fn run_import(job: Running) {
             &job.headers,
             CommitTableDataImportRequest {
                 import_id: import_id.clone(),
-                inventory_review: None,
             },
         ) else {
             abort_import(&job, &import_id).await;

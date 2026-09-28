@@ -945,7 +945,6 @@ impl GrpcClient {
             table_name,
             record_id,
             expected_revision,
-            inventory_review: None,
         };
         let request = self.authenticated_request(grpc_request)?;
         let response = self
@@ -967,7 +966,6 @@ impl GrpcClient {
             profile_name,
             table_name,
             data,
-            inventory_review: None,
         };
         let mut request = self.authenticated_request(grpc_request)?;
         operation.add_metadata(&mut request)?;
@@ -1009,17 +1007,9 @@ impl GrpcClient {
         &mut self,
         import_id: String,
     ) -> Result<CommitTableDataImportResponse> {
-        self.commit_table_data_import_reviewed(import_id, None).await
-    }
-
-    pub async fn commit_table_data_import_reviewed(
-        &mut self, import_id: String,
-        inventory_review: Option<common::proto::komp_ac::inventory_valuation::DocumentChangeReview>,
-    ) -> Result<CommitTableDataImportResponse> {
         for attempt in 0..2 {
             let request = self.authenticated_request(CommitTableDataImportRequest {
                 import_id: import_id.clone(),
-                inventory_review: inventory_review.clone(),
             })?;
             match self
                 .tables_data_client
@@ -1058,7 +1048,6 @@ impl GrpcClient {
         expected_revision: i64,
     ) -> Result<PutTableDataResponse> {
         let grpc_request = PutTableDataRequest {
-            inventory_review: None,
             profile_name,
             table_name,
             id,
@@ -1086,7 +1075,6 @@ impl GrpcClient {
         let request = self.authenticated_request(
             common::proto::komp_ac::tables_data::PutTableDataConfirmedRequest {
                 update: Some(PutTableDataRequest {
-                    inventory_review: None,
                     profile_name,
                     table_name,
                     id,

@@ -144,6 +144,10 @@ pub struct Workspace {
     pub document_tables: ::prost::alloc::vec::Vec<DocumentTable>,
     #[prost(message, repeated, tag = "11")]
     pub bindings: ::prost::alloc::vec::Vec<DocumentBinding>,
+    #[prost(enumeration = "RefreshState", tag = "12")]
+    pub refresh_state: i32,
+    #[prost(message, repeated, tag = "13")]
+    pub warnings: ::prost::alloc::vec::Vec<RefreshWarning>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -562,6 +566,8 @@ pub struct Position {
     pub movements: ::prost::alloc::vec::Vec<Movement>,
     #[prost(message, repeated, tag = "7")]
     pub corrections: ::prost::alloc::vec::Vec<MovementRevision>,
+    #[prost(enumeration = "RefreshState", tag = "8")]
+    pub refresh_state: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -658,15 +664,6 @@ pub struct SaveBindingRequest {
     pub binding: ::core::option::Option<DocumentBinding>,
     #[prost(string, tag = "3")]
     pub request_key: ::prost::alloc::string::String,
-}
-/// Confirmation of consequences returned by an ordinary record PUT.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DocumentChangeReview {
-    #[prost(string, tag = "1")]
-    pub fingerprint: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
-    pub accounting: ::core::option::Option<AccountingOptions>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -1445,6 +1442,32 @@ pub mod inventory_valuation_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn refresh_inventory(
+            &mut self,
+            request: impl tonic::IntoRequest<super::WorkspaceRequest>,
+        ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.inventory_valuation.InventoryValuation/RefreshInventory",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.inventory_valuation.InventoryValuation",
+                        "RefreshInventory",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn create_pool(
             &mut self,
             request: impl tonic::IntoRequest<super::CreatePoolRequest>,
@@ -1684,6 +1707,10 @@ pub mod inventory_valuation_server {
             &self,
             request: tonic::Request<super::WorkspaceRequest>,
         ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status>;
+        async fn refresh_inventory(
+            &self,
+            request: tonic::Request<super::WorkspaceRequest>,
+        ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status>;
         async fn create_pool(
             &self,
             request: tonic::Request<super::CreatePoolRequest>,
@@ -1833,6 +1860,52 @@ pub mod inventory_valuation_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetWorkspaceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.inventory_valuation.InventoryValuation/RefreshInventory" => {
+                    #[allow(non_camel_case_types)]
+                    struct RefreshInventorySvc<T: InventoryValuation>(pub Arc<T>);
+                    impl<
+                        T: InventoryValuation,
+                    > tonic::server::UnaryService<super::WorkspaceRequest>
+                    for RefreshInventorySvc<T> {
+                        type Response = super::Workspace;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::WorkspaceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as InventoryValuation>::refresh_inventory(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RefreshInventorySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -2258,4 +2331,27 @@ pub mod inventory_valuation_server {
     impl<T> tonic::server::NamedService for InventoryValuationServer<T> {
         const NAME: &'static str = SERVICE_NAME;
     }
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RefreshState { Unspecified = 0, Current = 1, Stale = 2, Incomplete = 3 }
+impl RefreshState {
+    pub fn as_str_name(&self) -> &'static str {
+        match self { Self::Unspecified => "REFRESH_STATE_UNSPECIFIED", Self::Current => "REFRESH_STATE_CURRENT", Self::Stale => "REFRESH_STATE_STALE", Self::Incomplete => "REFRESH_STATE_INCOMPLETE" }
+    }
+    pub fn from_str_name(value: &str) -> Option<Self> {
+        match value { "REFRESH_STATE_UNSPECIFIED" => Some(Self::Unspecified), "REFRESH_STATE_CURRENT" => Some(Self::Current), "REFRESH_STATE_STALE" => Some(Self::Stale), "REFRESH_STATE_INCOMPLETE" => Some(Self::Incomplete), _ => None }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RefreshWarning {
+    #[prost(string, tag = "1")]
+    pub problem: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub correction: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub records: ::prost::alloc::vec::Vec<RecordReference>,
 }
