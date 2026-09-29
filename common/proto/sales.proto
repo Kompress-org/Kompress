@@ -16,8 +16,10 @@ message Binding {
   DocumentKind kind = 3;
   repeated string line_link_column_ids = 4;
   string revision = 5;
+  string customer_column_id = 6;
+  string total_column_id = 7;
 }
-message Column { string id = 1; string name = 2; string field_type = 3; string linked_table_id = 4; }
+message Column { string id = 1; string name = 2; string field_type = 3; string linked_table_id = 4; bool required = 5; bool calculated = 6; string currency = 7; }
 message Table { string id = 1; string name = 2; repeated Column columns = 3; }
 message Setup { bool enabled = 1; repeated Binding bindings = 2; repeated Table tables = 3; }
 message SaveBindingRequest { string profile_name = 1; Binding binding = 2; }

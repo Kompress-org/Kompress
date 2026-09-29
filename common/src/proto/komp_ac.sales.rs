@@ -18,6 +18,10 @@ pub struct Binding {
     pub line_link_column_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, tag = "5")]
     pub revision: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub customer_column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub total_column_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -30,6 +34,12 @@ pub struct Column {
     pub field_type: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub linked_table_id: ::prost::alloc::string::String,
+    #[prost(bool, tag = "5")]
+    pub required: bool,
+    #[prost(bool, tag = "6")]
+    pub calculated: bool,
+    #[prost(string, tag = "7")]
+    pub currency: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
