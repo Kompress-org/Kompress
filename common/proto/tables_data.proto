@@ -182,8 +182,8 @@ message PostTableDataResponse {
   // Revision committed for the inserted row.
   int64 row_revision = 4;
 
-  // Journal created or updated by automatic accounting, when applicable.
-  optional int64 journal_id = 5;
+  repeated komp_ac.common.ModuleRecordReference module_records = 6;
+  reserved 5;
 }
 
 message BeginTableDataImportRequest {
@@ -202,9 +202,9 @@ message StageTableDataImportRequest {
   int64 expected_table_revision = 4;
 }
 
-enum ImportAccountMatch {
-  IMPORT_ACCOUNT_MATCH_PATH = 0;
-  IMPORT_ACCOUNT_MATCH_ID = 1;
+enum ImportReferenceMatch {
+  IMPORT_REFERENCE_MATCH_KEY = 0;
+  IMPORT_REFERENCE_MATCH_ID = 1;
 }
 
 message TableDataImportRow {
@@ -214,7 +214,7 @@ message TableDataImportRow {
   // row display value, including text made only of digits. Unlisted columns
   // retain the normal table-write link semantics.
   repeated string link_display_columns = 2;
-  ImportAccountMatch account_match = 3;
+  ImportReferenceMatch reference_match = 3;
 }
 
 message StageTableDataImportResponse {
@@ -298,8 +298,8 @@ message PutTableDataResponse {
   // Revision committed for the updated row.
   int64 row_revision = 4;
 
-  // Journal updated by automatic accounting, when applicable.
-  optional int64 journal_id = 5;
+  repeated komp_ac.common.ModuleRecordReference module_records = 6;
+  reserved 5;
 }
 
 message TableUpdateImpactRequest {
@@ -430,9 +430,8 @@ message GetTableDataResponse {
   // The generation returned by this response. Zero is never returned.
   int64 row_version = 5;
 
-  // Active journal containing this row's automatic accounting line, when the
-  // table is ACCOUNTING-enabled and the row has been posted.
-  optional int64 journal_id = 6;
+  repeated komp_ac.common.ModuleRecordReference module_records = 7;
+  reserved 6;
 
   // Present when the row was loaded through a form-navigation RPC. The row and
   // its numbering bounds come from the same server operation.

@@ -136,7 +136,7 @@ message ImportFieldDescriptor {
   string generated_from = 11;
   optional ImportLinkDescriptor link = 12;
   repeated ImportValueKind accepted_value_kinds = 13;
-  bool account_reference = 14;
+  bool module_reference = 14;
 }
 
 message GetTableImportDescriptorResponse {

@@ -32,125 +32,6 @@ const HARD_RESULT_LIMIT: usize = 200;
 const DEFAULT_LIST_LIMIT: usize = 5;
 const SEARCH_SCORE_RELATIVE_FLOOR: f32 = 0.25;
 const SEARCH_SCORE_GROUP_WIDTH: f32 = 0.25;
-const LEDGER_ACCOUNTS_TABLE_NAME: &str = "ledger_accounts";
-
-pub struct AccountPathProjection {
-    paths: HashMap<i64, String>,
-    account_column: Option<String>,
-    accounts_table: bool,
-}
-
-impl AccountPathProjection {
-    pub async fn load(
-        pool: &PgPool,
-        profile_name: &str,
-        table_name: &str,
-        physical_to_display: &HashMap<String, String>,
-    ) -> Result<Self, Status> {
-        let declared_column = sqlx::query_scalar::<_, String>(
-            r#"SELECT column_definition.physical_name
-               FROM table_definition_columns column_definition
-               WHERE column_definition.table_definition_id = (
-                   SELECT definition.id FROM table_definitions definition
-                   JOIN schemas profile ON profile.id = definition.schema_id
-                   WHERE definition.canonical_table_name = $2 AND definition.deleted = FALSE
-                     AND (profile.name = $1 OR definition.is_global = TRUE)
-                   ORDER BY definition.is_global ASC LIMIT 1
-               ) AND LOWER(column_definition.field_type) = 'account'
-               LIMIT 1"#,
-        )
-        .bind(profile_name)
-        .bind(common::alias::canonical_table_name(table_name))
-        .fetch_optional(pool)
-        .await
-        .map_err(|error| Status::internal(format!("Account column lookup failed: {error}")))?;
-        let account_column = match declared_column {
-            Some(column) => Some(physical_to_display.get(&column).cloned().ok_or_else(|| {
-                Status::internal(format!("Account column '{column}' has no public alias"))
-            })?),
-            None => physical_to_display.get(common::system_column::ACCOUNT_REFERENCE_COLUMN).cloned(),
-        };
-        let accounts_table = table_name == LEDGER_ACCOUNTS_TABLE_NAME;
-        if account_column.is_none() && !accounts_table {
-            return Ok(Self {
-                paths: HashMap::new(),
-                account_column,
-                accounts_table,
-            });
-        }
-
-        let (schema_id, storage_schema, storage_relation) = sqlx::query_as::<_, (i64, String, String)>(
-            r#"SELECT profile.id, binding.storage->>'schema', binding.storage->>'relation'
-               FROM schemas profile
-               JOIN table_definitions definition ON definition.schema_id = profile.id
-               JOIN table_storage_bindings binding ON binding.table_definition_id = definition.id
-               WHERE profile.name = $1 AND definition.table_name = $2
-                 AND definition.table_kind = 'system' AND definition.deleted = FALSE"#,
-        )
-        .bind(profile_name)
-        .bind(LEDGER_ACCOUNTS_TABLE_NAME)
-        .fetch_optional(pool)
-        .await
-        .map_err(|error| Status::internal(format!("Account storage lookup failed: {error}")))?
-        .ok_or_else(|| Status::failed_precondition("Account tracking is not enabled for profile"))?;
-        let qualified_accounts = qualify_profile_table(&storage_schema, &storage_relation);
-        let paths = sqlx::query_as::<_, (i64, String)>(AssertSqlSafe(format!(
-            "SELECT id, full_path
-             FROM {qualified_accounts}
-             WHERE schema_id = $1 AND deleted = FALSE"
-        )))
-        .bind(schema_id)
-        .fetch_all(pool)
-        .await
-        .map_err(|error| Status::internal(format!("Account path lookup failed: {error}")))?
-        .into_iter()
-        .collect();
-        Ok(Self {
-            paths,
-            account_column,
-            accounts_table,
-        })
-    }
-
-    pub fn apply(&self, row_id: i64, value: &mut serde_json::Value) -> Result<(), Status> {
-        let Some(object) = value.as_object_mut() else {
-            return Ok(());
-        };
-        if let Some(column) = &self.account_column {
-            if let Some(stored) = object.get(column).filter(|value| !value.is_null()) {
-                let account_id = match stored {
-                    serde_json::Value::Number(value) => value.as_i64(),
-                    serde_json::Value::String(value) => value.parse().ok(),
-                    _ => None,
-                }
-                .ok_or_else(|| Status::internal("Stored account reference is invalid"))?;
-                let path = self.paths.get(&account_id).ok_or_else(|| {
-                    Status::internal(format!("Account {account_id} was not found"))
-                })?;
-                object.insert(column.clone(), serde_json::Value::String(path.clone()));
-            }
-        }
-        if self.accounts_table {
-            let path = self.paths.get(&row_id).ok_or_else(|| {
-                Status::internal(format!("Account {row_id} was not found"))
-            })?;
-            object.insert(
-                common::system_column::ACCOUNT_API_COLUMN.to_string(),
-                serde_json::Value::String(path.clone()),
-            );
-        }
-        Ok(())
-    }
-
-    pub fn row_display_columns(&self, columns: &[String]) -> Vec<String> {
-        if self.accounts_table {
-            vec![common::system_column::ACCOUNT_API_COLUMN.to_string()]
-        } else {
-            columns.to_vec()
-        }
-    }
-}
-
 pub struct SearcherService {
     pub pool: PgPool,
     profiles: Mutex<HashMap<String, Arc<ProfileIndex>>>,
@@ -1381,16 +1262,7 @@ async fn fetch_ordered_rows(
 ) -> Result<Vec<Hit>, Status> {
     let physical_to_display = table_physical_to_display_map(pool, profile_name, table_name).await?;
     let internal_columns = table_internal_column_names(pool, profile_name, table_name).await?;
-    let account_projection = AccountPathProjection::load(
-        pool,
-        profile_name,
-        table_name,
-        &physical_to_display,
-    )
-    .await?;
-    let display_columns = account_projection.row_display_columns(
-        &table_row_display_columns(pool, profile_name, table_name).await?,
-    );
+    let display_columns = table_row_display_columns(pool, profile_name, table_name).await?;
     let (resolved_order, direction) = match order {
         Some(order) => (
             resolve_order_column(pool, profile_name, table_name, &order.column).await?,
@@ -1438,7 +1310,7 @@ async fn fetch_ordered_rows(
                 &physical_to_display,
                 &internal_columns,
             )?;
-            account_projection.apply(id, &mut json_data)?;
+
             let row_display_values = row_display_values(&json_data, &display_columns);
             Ok(Hit {
                 id,
@@ -1679,16 +1551,7 @@ async fn run_search(
             table_physical_to_display_map(pool, profile_name, &table_name).await?;
         let internal_columns =
             table_internal_column_names(pool, profile_name, &table_name).await?;
-        let account_projection = AccountPathProjection::load(
-            pool,
-            profile_name,
-            &table_name,
-            &physical_to_display,
-        )
-        .await?;
-        let display_columns = account_projection.row_display_columns(
-            &table_row_display_columns(pool, profile_name, &table_name).await?,
-        );
+        let display_columns = table_row_display_columns(pool, profile_name, &table_name).await?;
         let qualified_table = qualified_visible_table(pool, profile_name, &table_name).await?;
         let pg_ids = candidate_rows.iter().map(|item| item.0).collect::<Vec<_>>();
         let revisions_by_id = candidate_rows.into_iter().collect::<HashMap<_, _>>();
@@ -1717,7 +1580,7 @@ async fn run_search(
                 &physical_to_display,
                 &internal_columns,
             )?;
-            account_projection.apply(id, &mut json_data)?;
+
             let display_values = row_display_values(&json_data, &display_columns);
             content_map.insert(search_row_key(&table_name, id), (
                 json_data.to_string(),
@@ -1745,16 +1608,7 @@ async fn run_search(
             table_physical_to_display_map(pool, profile_name, &table_name).await?;
         let internal_columns =
             table_internal_column_names(pool, profile_name, &table_name).await?;
-        let account_projection = AccountPathProjection::load(
-            pool,
-            profile_name,
-            &table_name,
-            &physical_to_display,
-        )
-        .await?;
-        let display_columns = account_projection.row_display_columns(
-            &table_row_display_columns(pool, profile_name, &table_name).await?,
-        );
+        let display_columns = table_row_display_columns(pool, profile_name, &table_name).await?;
         let table_definition_ids = archives.iter().map(|item| item.0).collect::<Vec<_>>();
         let row_ids = archives.iter().map(|item| item.1).collect::<Vec<_>>();
         let versions = archives.iter().map(|item| item.2).collect::<Vec<_>>();
@@ -1807,7 +1661,7 @@ async fn run_search(
                 &physical_to_display,
                 &internal_columns,
             )?;
-            account_projection.apply(row_id, &mut json_data)?;
+
             let display_values = row_display_values(&json_data, &display_columns);
             content_map.insert(row_key, (
                 json_data.to_string(),
@@ -1851,16 +1705,7 @@ async fn fetch_ordered_candidate_rows(
 ) -> Result<Vec<Hit>, Status> {
     let physical_to_display = table_physical_to_display_map(pool, profile_name, table_name).await?;
     let internal_columns = table_internal_column_names(pool, profile_name, table_name).await?;
-    let account_projection = AccountPathProjection::load(
-        pool,
-        profile_name,
-        table_name,
-        &physical_to_display,
-    )
-    .await?;
-    let display_columns = account_projection.row_display_columns(
-        &table_row_display_columns(pool, profile_name, table_name).await?,
-    );
+    let display_columns = table_row_display_columns(pool, profile_name, table_name).await?;
     let resolved_order =
         resolve_order_column(pool, profile_name, table_name, &order.column).await?;
     let qualified_table = qualified_visible_table(pool, profile_name, table_name).await?;
@@ -1936,7 +1781,7 @@ async fn fetch_ordered_candidate_rows(
                 &physical_to_display,
                 &internal_columns,
             )?;
-            account_projection.apply(id, &mut json_data)?;
+
             let display_values = row_display_values(&json_data, &display_columns);
             Ok(Hit {
                 id,
@@ -2003,35 +1848,6 @@ mod tests {
         .unwrap();
 
         assert_eq!(mapped, serde_json::json!({"customer": "Acme", "id": 4}));
-    }
-
-    #[test]
-    fn account_projection_replaces_internal_ids_with_public_paths() {
-        let projection = AccountPathProjection {
-            paths: HashMap::from([(3, "600/10".to_string())]),
-            account_column: Some("account".to_string()),
-            accounts_table: false,
-        };
-        let mut value = serde_json::json!({"account": 3, "name": "posting"});
-
-        projection.apply(9, &mut value).unwrap();
-
-        assert_eq!(value, serde_json::json!({"account": "600/10", "name": "posting"}));
-    }
-
-    #[test]
-    fn accounts_search_exposes_and_displays_the_complete_path() {
-        let projection = AccountPathProjection {
-            paths: HashMap::from([(3, "600/10".to_string())]),
-            account_column: None,
-            accounts_table: true,
-        };
-        let mut value = serde_json::json!({"segment": "10", "parent_account_id": 2});
-
-        projection.apply(3, &mut value).unwrap();
-
-        assert_eq!(value["account"], "600/10");
-        assert_eq!(projection.row_display_columns(&["segment".to_string()]), ["account"]);
     }
 
     #[test]

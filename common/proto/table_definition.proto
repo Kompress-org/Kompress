@@ -143,6 +143,17 @@ message SetModuleConfigurationRequest {
   repeated ModuleDataAccessUpdate data_access_updates = 4;
 }
 
+enum ModuleRole {
+  MODULE_ROLE_UNSPECIFIED = 0;
+  MODULE_ROLE_ACCOUNTING_ENGINE = 1;
+}
+
+message ModuleDescriptor {
+  string id = 1;
+  repeated ModuleRole exclusive_roles = 2;
+  repeated string field_types = 3;
+}
+
 message ModuleConfiguration {
   ModuleScope scope = 1;
   repeated string available_modules = 2;
@@ -150,6 +161,7 @@ message ModuleConfiguration {
   repeated string effective_modules = 5;
   string accounting_currency = 6;
   repeated ModuleDataAccessRequest data_access_requests = 7;
+  repeated ModuleDescriptor modules = 8;
 }
 
 message ModuleDataExportId {

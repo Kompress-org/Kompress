@@ -113,8 +113,8 @@ pub struct TableDataImportRow {
     /// retain the normal table-write link semantics.
     #[prost(string, repeated, tag = "2")]
     pub link_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(enumeration = "ImportAccountMatch", tag = "3")]
-    pub account_match: i32,
+    #[prost(enumeration = "ImportReferenceMatch", tag = "3")]
+    pub reference_match: i32,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct StageTableDataImportResponse {
@@ -498,26 +498,26 @@ pub struct GetTableDataByPositionRequest {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum ImportAccountMatch {
+pub enum ImportReferenceMatch {
     Path = 0,
     Id = 1,
 }
-impl ImportAccountMatch {
+impl ImportReferenceMatch {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Path => "IMPORT_ACCOUNT_MATCH_PATH",
-            Self::Id => "IMPORT_ACCOUNT_MATCH_ID",
+            Self::Path => "IMPORT_REFERENCE_MATCH_KEY",
+            Self::Id => "IMPORT_REFERENCE_MATCH_ID",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "IMPORT_ACCOUNT_MATCH_PATH" => Some(Self::Path),
-            "IMPORT_ACCOUNT_MATCH_ID" => Some(Self::Id),
+            "IMPORT_REFERENCE_MATCH_KEY" => Some(Self::Path),
+            "IMPORT_REFERENCE_MATCH_ID" => Some(Self::Id),
             _ => None,
         }
     }
