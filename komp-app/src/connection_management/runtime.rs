@@ -563,7 +563,7 @@ async fn connect_with_retry(endpoint: &str) -> Result<Channel> {
         if attempt > 0 { tokio::time::sleep(Duration::from_secs(attempt)).await; }
         match connect_channel(endpoint).await { Ok(channel) => return Ok(channel), Err(error) => last = Some(error) }
     }
-    Err(last.unwrap_or_else(|| anyhow::anyhow!("Connection failed"))).context("Server is unreachable. Check the address and network or NetBird connection, then retry.")
+    Err(last.unwrap_or_else(|| anyhow::anyhow!("Connection failed"))).context("Server is unreachable. Check the address and network connection, then retry.")
 }
 
 #[cfg(test)]
