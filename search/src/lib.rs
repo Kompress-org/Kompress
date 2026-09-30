@@ -47,9 +47,29 @@ impl AccountPathProjection {
         table_name: &str,
         physical_to_display: &HashMap<String, String>,
     ) -> Result<Self, Status> {
-        let account_column = physical_to_display
-            .get(common::system_column::ACCOUNT_REFERENCE_COLUMN)
-            .cloned();
+        let declared_column = sqlx::query_scalar::<_, String>(
+            r#"SELECT column_definition.physical_name
+               FROM table_definition_columns column_definition
+               WHERE column_definition.table_definition_id = (
+                   SELECT definition.id FROM table_definitions definition
+                   JOIN schemas profile ON profile.id = definition.schema_id
+                   WHERE definition.canonical_table_name = $2 AND definition.deleted = FALSE
+                     AND (profile.name = $1 OR definition.is_global = TRUE)
+                   ORDER BY definition.is_global ASC LIMIT 1
+               ) AND LOWER(column_definition.field_type) = 'account'
+               LIMIT 1"#,
+        )
+        .bind(profile_name)
+        .bind(common::alias::canonical_table_name(table_name))
+        .fetch_optional(pool)
+        .await
+        .map_err(|error| Status::internal(format!("Account column lookup failed: {error}")))?;
+        let account_column = match declared_column {
+            Some(column) => Some(physical_to_display.get(&column).cloned().ok_or_else(|| {
+                Status::internal(format!("Account column '{column}' has no public alias"))
+            })?),
+            None => physical_to_display.get(common::system_column::ACCOUNT_REFERENCE_COLUMN).cloned(),
+        };
         let accounts_table = table_name == LEDGER_ACCOUNTS_TABLE_NAME;
         if account_column.is_none() && !accounts_table {
             return Ok(Self {

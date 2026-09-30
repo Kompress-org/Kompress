@@ -60,7 +60,7 @@ pub struct PostAccountingTableDataRequest {
 }
 /// Insert response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PostTableDataResponse {
     /// True if the insert succeeded.
     #[prost(bool, tag = "1")]
@@ -128,7 +128,7 @@ pub struct CommitTableDataImportRequest {
     #[prost(string, tag = "1")]
     pub import_id: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CommitTableDataImportResponse {
     #[prost(bool, tag = "1")]
     pub success: bool,
@@ -182,7 +182,6 @@ pub struct PutTableDataRequest {
     /// Required. Revision returned when this row was loaded or last saved.
     #[prost(int64, tag = "5")]
     pub expected_revision: i64,
-    /// Omit on first save. Confirm the returned consequences by resubmitting the same edit.
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutAccountingTableDataRequest {
@@ -210,7 +209,7 @@ pub struct PutTableDataConfirmedRequest {
 }
 /// Update response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PutTableDataResponse {
     /// True if the update succeeded (or no-op on empty data).
     #[prost(bool, tag = "1")]
@@ -227,7 +226,6 @@ pub struct PutTableDataResponse {
     /// Journal updated by automatic accounting, when applicable.
     #[prost(int64, optional, tag = "5")]
     pub journal_id: ::core::option::Option<i64>,
-    /// Present when confirmation is needed: success is false and nothing was saved.
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableUpdateImpactRequest {
@@ -289,7 +287,7 @@ pub struct DeleteTableDataRequest {
 }
 /// Soft-delete response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeleteTableDataResponse {
     /// True when the row was successfully marked deleted.
     #[prost(bool, tag = "1")]

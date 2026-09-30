@@ -118,6 +118,26 @@ pub struct WorkspaceRequest {
     pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WarningTarget {
+    #[prost(enumeration = "WarningTargetRole", tag = "1")]
+    pub role: i32,
+    #[prost(enumeration = "WarningTargetAvailability", tag = "2")]
+    pub availability: i32,
+    #[prost(message, optional, tag = "3")]
+    pub record: ::core::option::Option<SourceRecord>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RefreshWarning {
+    #[prost(string, tag = "1")]
+    pub problem: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub correction: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub records: ::prost::alloc::vec::Vec<WarningTarget>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Workspace {
     #[prost(message, repeated, tag = "1")]
@@ -963,6 +983,114 @@ impl OpeningAccounting {
             "OPENING_ACCOUNTING_UNSPECIFIED" => Some(Self::Unspecified),
             "OPENING_ACCOUNTING_POST" => Some(Self::Post),
             "OPENING_ACCOUNTING_RECONCILE_EXISTING" => Some(Self::ReconcileExisting),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RefreshState {
+    Unspecified = 0,
+    Current = 1,
+    Stale = 2,
+    Incomplete = 3,
+}
+impl RefreshState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "REFRESH_STATE_UNSPECIFIED",
+            Self::Current => "REFRESH_STATE_CURRENT",
+            Self::Stale => "REFRESH_STATE_STALE",
+            Self::Incomplete => "REFRESH_STATE_INCOMPLETE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "REFRESH_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "REFRESH_STATE_CURRENT" => Some(Self::Current),
+            "REFRESH_STATE_STALE" => Some(Self::Stale),
+            "REFRESH_STATE_INCOMPLETE" => Some(Self::Incomplete),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WarningTargetRole {
+    Unspecified = 0,
+    FailedDocument = 1,
+    QuantityRecord = 2,
+    SupportingEvidence = 3,
+    Configuration = 4,
+}
+impl WarningTargetRole {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "WARNING_TARGET_ROLE_UNSPECIFIED",
+            Self::FailedDocument => "WARNING_TARGET_ROLE_FAILED_DOCUMENT",
+            Self::QuantityRecord => "WARNING_TARGET_ROLE_QUANTITY_RECORD",
+            Self::SupportingEvidence => "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE",
+            Self::Configuration => "WARNING_TARGET_ROLE_CONFIGURATION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WARNING_TARGET_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
+            "WARNING_TARGET_ROLE_FAILED_DOCUMENT" => Some(Self::FailedDocument),
+            "WARNING_TARGET_ROLE_QUANTITY_RECORD" => Some(Self::QuantityRecord),
+            "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE" => Some(Self::SupportingEvidence),
+            "WARNING_TARGET_ROLE_CONFIGURATION" => Some(Self::Configuration),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WarningTargetAvailability {
+    Unspecified = 0,
+    Available = 1,
+    Deleted = 2,
+    Unavailable = 3,
+    Inaccessible = 4,
+    NoRecord = 5,
+}
+impl WarningTargetAvailability {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "WARNING_TARGET_AVAILABILITY_UNSPECIFIED",
+            Self::Available => "WARNING_TARGET_AVAILABILITY_AVAILABLE",
+            Self::Deleted => "WARNING_TARGET_AVAILABILITY_DELETED",
+            Self::Unavailable => "WARNING_TARGET_AVAILABILITY_UNAVAILABLE",
+            Self::Inaccessible => "WARNING_TARGET_AVAILABILITY_INACCESSIBLE",
+            Self::NoRecord => "WARNING_TARGET_AVAILABILITY_NO_RECORD",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WARNING_TARGET_AVAILABILITY_UNSPECIFIED" => Some(Self::Unspecified),
+            "WARNING_TARGET_AVAILABILITY_AVAILABLE" => Some(Self::Available),
+            "WARNING_TARGET_AVAILABILITY_DELETED" => Some(Self::Deleted),
+            "WARNING_TARGET_AVAILABILITY_UNAVAILABLE" => Some(Self::Unavailable),
+            "WARNING_TARGET_AVAILABILITY_INACCESSIBLE" => Some(Self::Inaccessible),
+            "WARNING_TARGET_AVAILABILITY_NO_RECORD" => Some(Self::NoRecord),
             _ => None,
         }
     }
@@ -1892,7 +2020,10 @@ pub mod inventory_valuation_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as InventoryValuation>::refresh_inventory(&inner, request)
+                                <T as InventoryValuation>::refresh_inventory(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -2330,64 +2461,4 @@ pub mod inventory_valuation_server {
     impl<T> tonic::server::NamedService for InventoryValuationServer<T> {
         const NAME: &'static str = SERVICE_NAME;
     }
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum RefreshState { Unspecified = 0, Current = 1, Stale = 2, Incomplete = 3 }
-impl RefreshState {
-    pub fn as_str_name(&self) -> &'static str {
-        match self { Self::Unspecified => "REFRESH_STATE_UNSPECIFIED", Self::Current => "REFRESH_STATE_CURRENT", Self::Stale => "REFRESH_STATE_STALE", Self::Incomplete => "REFRESH_STATE_INCOMPLETE" }
-    }
-    pub fn from_str_name(value: &str) -> Option<Self> {
-        match value { "REFRESH_STATE_UNSPECIFIED" => Some(Self::Unspecified), "REFRESH_STATE_CURRENT" => Some(Self::Current), "REFRESH_STATE_STALE" => Some(Self::Stale), "REFRESH_STATE_INCOMPLETE" => Some(Self::Incomplete), _ => None }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RefreshWarning {
-    #[prost(string, tag = "1")]
-    pub problem: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub correction: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "3")]
-    pub records: ::prost::alloc::vec::Vec<WarningTarget>,
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum WarningTargetRole { Unspecified = 0, FailedDocument = 1, QuantityRecord = 2, SupportingEvidence = 3, Configuration = 4 }
-impl WarningTargetRole {
-    pub fn as_str_name(&self) -> &'static str {
-        match self { Self::Unspecified => "WARNING_TARGET_ROLE_UNSPECIFIED", Self::FailedDocument => "WARNING_TARGET_ROLE_FAILED_DOCUMENT", Self::QuantityRecord => "WARNING_TARGET_ROLE_QUANTITY_RECORD", Self::SupportingEvidence => "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE", Self::Configuration => "WARNING_TARGET_ROLE_CONFIGURATION" }
-    }
-    pub fn from_str_name(value: &str) -> Option<Self> {
-        match value { "WARNING_TARGET_ROLE_UNSPECIFIED" => Some(Self::Unspecified), "WARNING_TARGET_ROLE_FAILED_DOCUMENT" => Some(Self::FailedDocument), "WARNING_TARGET_ROLE_QUANTITY_RECORD" => Some(Self::QuantityRecord), "WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE" => Some(Self::SupportingEvidence), "WARNING_TARGET_ROLE_CONFIGURATION" => Some(Self::Configuration), _ => None }
-    }
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum WarningTargetAvailability { Unspecified = 0, Available = 1, Deleted = 2, Unavailable = 3, Inaccessible = 4, NoRecord = 5 }
-impl WarningTargetAvailability {
-    pub fn as_str_name(&self) -> &'static str {
-        match self { Self::Unspecified => "WARNING_TARGET_AVAILABILITY_UNSPECIFIED", Self::Available => "WARNING_TARGET_AVAILABILITY_AVAILABLE", Self::Deleted => "WARNING_TARGET_AVAILABILITY_DELETED", Self::Unavailable => "WARNING_TARGET_AVAILABILITY_UNAVAILABLE", Self::Inaccessible => "WARNING_TARGET_AVAILABILITY_INACCESSIBLE", Self::NoRecord => "WARNING_TARGET_AVAILABILITY_NO_RECORD" }
-    }
-    pub fn from_str_name(value: &str) -> Option<Self> {
-        match value { "WARNING_TARGET_AVAILABILITY_UNSPECIFIED" => Some(Self::Unspecified), "WARNING_TARGET_AVAILABILITY_AVAILABLE" => Some(Self::Available), "WARNING_TARGET_AVAILABILITY_DELETED" => Some(Self::Deleted), "WARNING_TARGET_AVAILABILITY_UNAVAILABLE" => Some(Self::Unavailable), "WARNING_TARGET_AVAILABILITY_INACCESSIBLE" => Some(Self::Inaccessible), "WARNING_TARGET_AVAILABILITY_NO_RECORD" => Some(Self::NoRecord), _ => None }
-    }
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct WarningTarget {
-    #[prost(enumeration = "WarningTargetRole", tag = "1")]
-    pub role: i32,
-    #[prost(enumeration = "WarningTargetAvailability", tag = "2")]
-    pub availability: i32,
-    #[prost(message, optional, tag = "3")]
-    pub record: ::core::option::Option<SourceRecord>,
 }
