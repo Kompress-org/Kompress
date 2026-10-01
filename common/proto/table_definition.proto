@@ -341,8 +341,7 @@ message InvoiceTemplateFieldBinding {
   string field_path = 1;
   string collection_path = 2;
   string column_name = 3;
-  reserved 4;
-  ModuleColumnRole module_role = 7;
+  ModuleColumnRole module_role = 4;
 
   // Optional source reached through column_name when that column is a LINK.
   // Both names are empty for a value stored directly on the invoice table.

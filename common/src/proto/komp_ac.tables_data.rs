@@ -74,7 +74,7 @@ pub struct PostTableDataResponse {
     /// Revision committed for the inserted row.
     #[prost(int64, tag = "4")]
     pub row_revision: i64,
-    #[prost(message, repeated, tag = "6")]
+    #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -222,7 +222,7 @@ pub struct PutTableDataResponse {
     /// Revision committed for the updated row.
     #[prost(int64, tag = "4")]
     pub row_revision: i64,
-    #[prost(message, repeated, tag = "6")]
+    #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -394,7 +394,7 @@ pub struct GetTableDataResponse {
     /// The generation returned by this response. Zero is never returned.
     #[prost(int64, tag = "5")]
     pub row_version: i64,
-    #[prost(message, repeated, tag = "8")]
+    #[prost(message, repeated, tag = "6")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
     /// Present when the row was loaded through a form-navigation RPC. The row and
     /// its numbering bounds come from the same server operation.

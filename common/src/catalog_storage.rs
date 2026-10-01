@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 pub enum ColumnType {
     BigInt,
     Integer,
+    SmallInt,
     Numeric,
     Date,
     TextArray,
@@ -20,6 +21,7 @@ impl ColumnType {
         match kind {
             "int8" => Some(Self::BigInt),
             "int4" => Some(Self::Integer),
+            "int2" => Some(Self::SmallInt),
             "numeric" => Some(Self::Numeric),
             "date" => Some(Self::Date),
             "_text" => Some(Self::TextArray),
@@ -39,7 +41,7 @@ impl ColumnType {
     pub fn field_type(self) -> &'static str {
         match self {
             Self::BigInt => "BIGINT",
-            Self::Integer => "INT",
+            Self::Integer | Self::SmallInt => "INT",
             Self::Numeric => "NUMERIC",
             Self::Date => "DATE",
             Self::TextArray => "TEXT",
@@ -55,6 +57,7 @@ impl ColumnType {
         match self {
             Self::BigInt => "int8",
             Self::Integer => "int4",
+            Self::SmallInt => "int2",
             Self::Numeric => "numeric",
             Self::Date => "date",
             Self::TextArray => "_text",
@@ -171,6 +174,8 @@ impl StorageSpec {
             let name = quote(&column.physical_name);
             if column.column_type.text_representation() {
                 format!("{name}::TEXT AS {name}")
+            } else if column.column_type == ColumnType::SmallInt {
+                format!("{name}::INTEGER AS {name}")
             } else {
                 name
             }

@@ -182,8 +182,7 @@ message PostTableDataResponse {
   // Revision committed for the inserted row.
   int64 row_revision = 4;
 
-  repeated komp_ac.common.ModuleRecordReference module_records = 6;
-  reserved 5;
+  repeated komp_ac.common.ModuleRecordReference module_records = 5;
 }
 
 message BeginTableDataImportRequest {
@@ -298,8 +297,7 @@ message PutTableDataResponse {
   // Revision committed for the updated row.
   int64 row_revision = 4;
 
-  repeated komp_ac.common.ModuleRecordReference module_records = 6;
-  reserved 5;
+  repeated komp_ac.common.ModuleRecordReference module_records = 5;
 }
 
 message TableUpdateImpactRequest {
@@ -430,8 +428,7 @@ message GetTableDataResponse {
   // The generation returned by this response. Zero is never returned.
   int64 row_version = 5;
 
-  repeated komp_ac.common.ModuleRecordReference module_records = 8;
-  reserved 6;
+  repeated komp_ac.common.ModuleRecordReference module_records = 6;
 
   // Present when the row was loaded through a form-navigation RPC. The row and
   // its numbering bounds come from the same server operation.

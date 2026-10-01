@@ -306,7 +306,7 @@ pub struct InvoiceTemplateFieldBinding {
     pub collection_path: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub column_name: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "7")]
+    #[prost(message, optional, tag = "4")]
     pub module_role: ::core::option::Option<ModuleColumnRole>,
     /// Optional source reached through column_name when that column is a LINK.
     /// Both names are empty for a value stored directly on the invoice table.
