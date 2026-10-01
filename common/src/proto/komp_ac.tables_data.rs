@@ -60,7 +60,7 @@ pub struct PostAccountingTableDataRequest {
 }
 /// Insert response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PostTableDataResponse {
     /// True if the insert succeeded.
     #[prost(bool, tag = "1")]
@@ -74,9 +74,8 @@ pub struct PostTableDataResponse {
     /// Revision committed for the inserted row.
     #[prost(int64, tag = "4")]
     pub row_revision: i64,
-    /// Journal created or updated by automatic accounting, when applicable.
-    #[prost(int64, optional, tag = "5")]
-    pub journal_id: ::core::option::Option<i64>,
+    #[prost(message, repeated, tag = "6")]
+    pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BeginTableDataImportRequest {
@@ -209,7 +208,7 @@ pub struct PutTableDataConfirmedRequest {
 }
 /// Update response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutTableDataResponse {
     /// True if the update succeeded (or no-op on empty data).
     #[prost(bool, tag = "1")]
@@ -223,9 +222,8 @@ pub struct PutTableDataResponse {
     /// Revision committed for the updated row.
     #[prost(int64, tag = "4")]
     pub row_revision: i64,
-    /// Journal updated by automatic accounting, when applicable.
-    #[prost(int64, optional, tag = "5")]
-    pub journal_id: ::core::option::Option<i64>,
+    #[prost(message, repeated, tag = "6")]
+    pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableUpdateImpactRequest {
@@ -396,10 +394,8 @@ pub struct GetTableDataResponse {
     /// The generation returned by this response. Zero is never returned.
     #[prost(int64, tag = "5")]
     pub row_version: i64,
-    /// Active journal containing this row's automatic accounting line, when the
-    /// table is ACCOUNTING-enabled and the row has been posted.
-    #[prost(int64, optional, tag = "6")]
-    pub journal_id: ::core::option::Option<i64>,
+    #[prost(message, repeated, tag = "8")]
+    pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
     /// Present when the row was loaded through a form-navigation RPC. The row and
     /// its numbering bounds come from the same server operation.
     #[prost(message, optional, tag = "7")]
@@ -499,7 +495,7 @@ pub struct GetTableDataByPositionRequest {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum ImportReferenceMatch {
-    Path = 0,
+    Key = 0,
     Id = 1,
 }
 impl ImportReferenceMatch {
@@ -509,14 +505,14 @@ impl ImportReferenceMatch {
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Path => "IMPORT_REFERENCE_MATCH_KEY",
+            Self::Key => "IMPORT_REFERENCE_MATCH_KEY",
             Self::Id => "IMPORT_REFERENCE_MATCH_ID",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "IMPORT_REFERENCE_MATCH_KEY" => Some(Self::Path),
+            "IMPORT_REFERENCE_MATCH_KEY" => Some(Self::Key),
             "IMPORT_REFERENCE_MATCH_ID" => Some(Self::Id),
             _ => None,
         }

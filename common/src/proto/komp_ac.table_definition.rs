@@ -54,6 +54,34 @@ pub struct SetModuleConfigurationRequest {
     pub data_access_updates: ::prost::alloc::vec::Vec<ModuleDataAccessUpdate>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModuleFieldType {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "2")]
+    pub required_modules: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModuleDescriptor {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(enumeration = "ModuleRole", repeated, tag = "2")]
+    pub exclusive_roles: ::prost::alloc::vec::Vec<i32>,
+    #[prost(message, repeated, tag = "3")]
+    pub field_types: ::prost::alloc::vec::Vec<ModuleFieldType>,
+    #[prost(message, repeated, tag = "4")]
+    pub column_roles: ::prost::alloc::vec::Vec<ModuleColumnRoleDescriptor>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModuleColumnRoleDescriptor {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub field_type: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ModuleConfiguration {
     #[prost(message, optional, tag = "1")]
@@ -68,6 +96,8 @@ pub struct ModuleConfiguration {
     pub accounting_currency: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "7")]
     pub data_access_requests: ::prost::alloc::vec::Vec<ModuleDataAccessRequest>,
+    #[prost(message, repeated, tag = "8")]
+    pub modules: ::prost::alloc::vec::Vec<ModuleDescriptor>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -256,8 +286,16 @@ pub struct InvoiceTemplateTableDefinition {
     #[prost(message, optional, tag = "2")]
     pub definition: ::core::option::Option<PostTableDefinitionRequest>,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModuleColumnRole {
+    #[prost(string, tag = "1")]
+    pub module_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+}
 /// Maps one path from komp_ac_fields to one table column. A regular binding
-/// names a declared column. An accounting binding names a semantic generated
+/// names a declared column. A module binding names a semantic generated
 /// role, so aliases and the order of Typst fields cannot change its meaning.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -268,8 +306,8 @@ pub struct InvoiceTemplateFieldBinding {
     pub collection_path: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub column_name: ::prost::alloc::string::String,
-    #[prost(enumeration = "InvoiceTemplateAccountingRole", tag = "4")]
-    pub accounting_role: i32,
+    #[prost(message, optional, tag = "7")]
+    pub module_role: ::core::option::Option<ModuleColumnRole>,
     /// Optional source reached through column_name when that column is a LINK.
     /// Both names are empty for a value stored directly on the invoice table.
     #[prost(string, tag = "5")]
@@ -1199,6 +1237,33 @@ pub mod list_column_types_response {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
+pub enum ModuleRole {
+    Unspecified = 0,
+    AccountingEngine = 1,
+}
+impl ModuleRole {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "MODULE_ROLE_UNSPECIFIED",
+            Self::AccountingEngine => "MODULE_ROLE_ACCOUNTING_ENGINE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "MODULE_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
+            "MODULE_ROLE_ACCOUNTING_ENGINE" => Some(Self::AccountingEngine),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
 pub enum ModuleDataAccessDecision {
     Unspecified = 0,
     Allow = 1,
@@ -1222,59 +1287,6 @@ impl ModuleDataAccessDecision {
             "MODULE_DATA_ACCESS_DECISION_UNSPECIFIED" => Some(Self::Unspecified),
             "MODULE_DATA_ACCESS_DECISION_ALLOW" => Some(Self::Allow),
             "MODULE_DATA_ACCESS_DECISION_REVOKE" => Some(Self::Revoke),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum InvoiceTemplateAccountingRole {
-    Unspecified = 0,
-    InvoiceTemplateAccountingName = 1,
-    InvoiceTemplateAccountingTaxPointDate = 2,
-    InvoiceTemplateAccountingAccount = 3,
-    InvoiceTemplateAccountingDebit = 4,
-    InvoiceTemplateAccountingCredit = 5,
-}
-impl InvoiceTemplateAccountingRole {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "INVOICE_TEMPLATE_ACCOUNTING_ROLE_UNSPECIFIED",
-            Self::InvoiceTemplateAccountingName => "INVOICE_TEMPLATE_ACCOUNTING_NAME",
-            Self::InvoiceTemplateAccountingTaxPointDate => {
-                "INVOICE_TEMPLATE_ACCOUNTING_TAX_POINT_DATE"
-            }
-            Self::InvoiceTemplateAccountingAccount => {
-                "INVOICE_TEMPLATE_ACCOUNTING_ACCOUNT"
-            }
-            Self::InvoiceTemplateAccountingDebit => "INVOICE_TEMPLATE_ACCOUNTING_DEBIT",
-            Self::InvoiceTemplateAccountingCredit => "INVOICE_TEMPLATE_ACCOUNTING_CREDIT",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "INVOICE_TEMPLATE_ACCOUNTING_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
-            "INVOICE_TEMPLATE_ACCOUNTING_NAME" => {
-                Some(Self::InvoiceTemplateAccountingName)
-            }
-            "INVOICE_TEMPLATE_ACCOUNTING_TAX_POINT_DATE" => {
-                Some(Self::InvoiceTemplateAccountingTaxPointDate)
-            }
-            "INVOICE_TEMPLATE_ACCOUNTING_ACCOUNT" => {
-                Some(Self::InvoiceTemplateAccountingAccount)
-            }
-            "INVOICE_TEMPLATE_ACCOUNTING_DEBIT" => {
-                Some(Self::InvoiceTemplateAccountingDebit)
-            }
-            "INVOICE_TEMPLATE_ACCOUNTING_CREDIT" => {
-                Some(Self::InvoiceTemplateAccountingCredit)
-            }
             _ => None,
         }
     }

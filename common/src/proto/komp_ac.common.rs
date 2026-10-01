@@ -23,3 +23,13 @@ pub struct CurrencyConversionOptions {
     #[prost(string, tag = "2")]
     pub options_json: ::prost::alloc::string::String,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModuleRecordReference {
+    #[prost(string, tag = "1")]
+    pub module_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub record_id: i64,
+}

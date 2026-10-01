@@ -430,7 +430,7 @@ message GetTableDataResponse {
   // The generation returned by this response. Zero is never returned.
   int64 row_version = 5;
 
-  repeated komp_ac.common.ModuleRecordReference module_records = 7;
+  repeated komp_ac.common.ModuleRecordReference module_records = 8;
   reserved 6;
 
   // Present when the row was loaded through a form-navigation RPC. The row and
