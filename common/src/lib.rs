@@ -27,6 +27,9 @@ pub mod proto {
         pub mod bank_reconciliation {
             include!("proto/komp_ac.bank_reconciliation.rs");
         }
+        pub mod single_entry_accounting {
+            include!("proto/komp_ac.single_entry_accounting.rs");
+        }
         pub mod pricing {
             include!("proto/komp_ac.pricing.rs");
         }

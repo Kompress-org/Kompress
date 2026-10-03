@@ -1,0 +1,270 @@
+syntax = "proto3";
+package komp_ac.single_entry_accounting;
+
+service SingleEntryAccounting {
+  rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
+  rpc OpenPeriod(OpenPeriodRequest) returns (Period);
+  rpc SaveCashAccount(SaveCashAccountRequest) returns (CashAccount);
+  rpc PostEntry(PostEntryRequest) returns (JournalEntry);
+  rpc ReverseEntry(ReverseEntryRequest) returns (JournalEntry);
+  rpc SaveObligation(SaveObligationRequest) returns (Obligation);
+  rpc SettleObligation(SettleObligationRequest) returns (JournalEntry);
+  rpc RevalueObligation(RevalueObligationRequest) returns (Obligation);
+  rpc SaveRegisterItem(SaveRegisterItemRequest) returns (RegisterItem);
+  rpc PostRegisterMovement(PostRegisterMovementRequest) returns (RegisterMovement);
+  rpc GetStatements(StatementsRequest) returns (Statements);
+  rpc ClosePeriod(ClosePeriodRequest) returns (Statements);
+}
+
+enum PeriodState {
+  PERIOD_STATE_UNSPECIFIED = 0;
+  PERIOD_STATE_OPEN = 1;
+  PERIOD_STATE_CLOSED = 2;
+}
+enum CashAccountKind {
+  CASH_ACCOUNT_KIND_UNSPECIFIED = 0;
+  CASH_ACCOUNT_KIND_CASH = 1;
+  CASH_ACCOUNT_KIND_BANK = 2;
+}
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_RECEIPT = 1;
+  ENTRY_KIND_PAYMENT = 2;
+  ENTRY_KIND_TRANSFER_OUT = 3;
+  ENTRY_KIND_TRANSFER_IN = 4;
+  ENTRY_KIND_CLOSING_ADJUSTMENT = 5;
+  ENTRY_KIND_OPENING_BALANCE = 6;
+  ENTRY_KIND_REVERSAL = 7;
+  ENTRY_KIND_CURRENCY_REVALUATION = 8;
+}
+enum TaxCategory {
+  TAX_CATEGORY_UNSPECIFIED = 0;
+  TAX_CATEGORY_GOODS_SALES = 1;
+  TAX_CATEGORY_PRODUCTS_AND_SERVICES = 2;
+  TAX_CATEGORY_OTHER_TAXABLE_INCOME = 3;
+  TAX_CATEGORY_STOCK_PURCHASES = 4;
+  TAX_CATEGORY_SERVICES = 5;
+  TAX_CATEGORY_WAGES = 6;
+  TAX_CATEGORY_INSURANCE_AND_CONTRIBUTIONS = 7;
+  TAX_CATEGORY_SOCIAL_FUND = 8;
+  TAX_CATEGORY_OTHER_DEDUCTIBLE_EXPENSE = 9;
+  TAX_CATEGORY_NON_TAXABLE_INCOME = 10;
+  TAX_CATEGORY_NON_DEDUCTIBLE_EXPENSE = 11;
+}
+enum ObligationKind {
+  OBLIGATION_KIND_UNSPECIFIED = 0;
+  OBLIGATION_KIND_RECEIVABLE = 1;
+  OBLIGATION_KIND_PAYABLE = 2;
+}
+enum ObligationClass {
+  OBLIGATION_CLASS_UNSPECIFIED = 0;
+  OBLIGATION_CLASS_TRADE = 1;
+  OBLIGATION_CLASS_LOAN = 2;
+  OBLIGATION_CLASS_ADVANCE = 3;
+  OBLIGATION_CLASS_EMPLOYMENT = 4;
+  OBLIGATION_CLASS_TAX = 5;
+  OBLIGATION_CLASS_OTHER = 6;
+}
+enum RegisterKind {
+  REGISTER_KIND_UNSPECIFIED = 0;
+  REGISTER_KIND_TANGIBLE_ASSET = 1;
+  REGISTER_KIND_INTANGIBLE_ASSET = 2;
+  REGISTER_KIND_FINANCIAL_ASSET = 3;
+  REGISTER_KIND_INVENTORY_OTHER = 4;
+  REGISTER_KIND_CASH_EQUIVALENT = 5;
+  REGISTER_KIND_SOCIAL_FUND = 6;
+  REGISTER_KIND_VAT_RECEIVABLE = 7;
+  REGISTER_KIND_VAT_PAYABLE = 8;
+  REGISTER_KIND_INVENTORY_MATERIALS = 9;
+  REGISTER_KIND_INVENTORY_GOODS = 10;
+  REGISTER_KIND_SHORT_TERM_FINANCIAL_ASSET = 11;
+  REGISTER_KIND_ACTIVE_VALUATION_ADJUSTMENT = 12;
+  REGISTER_KIND_PASSIVE_VALUATION_ADJUSTMENT = 13;
+  REGISTER_KIND_PROVISION = 14;
+}
+enum RegisterMovementKind {
+  REGISTER_MOVEMENT_KIND_UNSPECIFIED = 0;
+  REGISTER_MOVEMENT_KIND_ACQUISITION = 1;
+  REGISTER_MOVEMENT_KIND_DISPOSAL = 2;
+  REGISTER_MOVEMENT_KIND_DEPRECIATION = 3;
+  REGISTER_MOVEMENT_KIND_ADJUSTMENT = 4;
+  REGISTER_MOVEMENT_KIND_OPENING_BALANCE = 5;
+}
+
+message Period {
+  string id = 1;
+  string starts_on = 2;
+  string ends_on = 3;
+  PeriodState state = 4;
+  string closed_at = 5;
+}
+message CashAccount {
+  string id = 1;
+  string name = 2;
+  CashAccountKind kind = 3;
+  string currency = 4;
+  string iban = 5;
+  string balance = 6;
+  string balance_eur = 7;
+}
+message Allocation {
+  TaxCategory category = 1;
+  string amount_eur = 2;
+}
+message SourceRecord {
+  string table_id = 1;
+  string record_id = 2;
+  string revision = 3;
+}
+message JournalEntry {
+  string id = 1;
+  string period_id = 2;
+  string booked_on = 3;
+  string document_number = 4;
+  string description = 5;
+  EntryKind kind = 6;
+  string cash_account_id = 7;
+  string amount = 8;
+  string amount_eur = 9;
+  string exchange_rate = 10;
+  string exchange_rate_evidence = 11;
+  repeated Allocation allocations = 12;
+  string transfer_reference = 13;
+  string reverses_entry_id = 14;
+  string obligation_id = 15;
+  SourceRecord source = 16;
+  string created_at = 17;
+}
+message Obligation {
+  string id = 1;
+  string revision = 2;
+  ObligationKind kind = 3;
+  string document_number = 4;
+  string counterparty = 5;
+  string issued_on = 6;
+  string due_on = 7;
+  string description = 8;
+  string currency = 9;
+  string amount = 10;
+  string amount_eur = 11;
+  string outstanding = 12;
+  string outstanding_eur = 13;
+  repeated Allocation allocations = 14;
+  SourceRecord source = 15;
+  string exchange_rate = 16;
+  string exchange_rate_evidence = 17;
+  ObligationClass classification = 18;
+}
+message RegisterItem {
+  string id = 1;
+  RegisterKind kind = 2;
+  string name = 3;
+  string reference = 4;
+  string description = 5;
+  string quantity_unit = 6;
+  string quantity = 7;
+  string value_eur = 8;
+}
+message RegisterMovement {
+  string id = 1;
+  string item_id = 2;
+  string period_id = 3;
+  string effective_on = 4;
+  RegisterMovementKind kind = 5;
+  string quantity_change = 6;
+  string value_change_eur = 7;
+  string document_number = 8;
+  string reason = 9;
+  string journal_entry_id = 10;
+  SourceRecord source = 11;
+}
+enum StatementItem {
+  STATEMENT_ITEM_UNSPECIFIED = 0;
+  STATEMENT_ITEM_GOODS_SALES = 1;
+  STATEMENT_ITEM_PRODUCTS_AND_SERVICES = 2;
+  STATEMENT_ITEM_OTHER_INCOME = 3;
+  STATEMENT_ITEM_TOTAL_INCOME = 4;
+  STATEMENT_ITEM_STOCK_PURCHASES = 5;
+  STATEMENT_ITEM_SERVICES = 6;
+  STATEMENT_ITEM_WAGES = 7;
+  STATEMENT_ITEM_INSURANCE_AND_CONTRIBUTIONS = 8;
+  STATEMENT_ITEM_SOCIAL_FUND_EXPENSE = 9;
+  STATEMENT_ITEM_OTHER_EXPENSE = 10;
+  STATEMENT_ITEM_TOTAL_EXPENSE = 11;
+  STATEMENT_ITEM_INCOME_LESS_EXPENSE = 12;
+  STATEMENT_ITEM_INTANGIBLE_ASSETS = 13;
+  STATEMENT_ITEM_TANGIBLE_ASSETS = 14;
+  STATEMENT_ITEM_FINANCIAL_ASSETS = 15;
+  STATEMENT_ITEM_INVENTORY = 16;
+  STATEMENT_ITEM_RECEIVABLES = 17;
+  STATEMENT_ITEM_CASH = 18;
+  STATEMENT_ITEM_BANK_BALANCES = 19;
+  STATEMENT_ITEM_CASH_EQUIVALENTS = 20;
+  STATEMENT_ITEM_TRANSFERS_IN_TRANSIT = 21;
+  STATEMENT_ITEM_TOTAL_ASSETS = 22;
+  STATEMENT_ITEM_PAYABLES = 23;
+  STATEMENT_ITEM_SOCIAL_FUND_LIABILITY = 24;
+  STATEMENT_ITEM_TOTAL_LIABILITIES = 25;
+  STATEMENT_ITEM_ASSETS_LESS_LIABILITIES = 26;
+  STATEMENT_ITEM_INVENTORY_MATERIALS = 27;
+  STATEMENT_ITEM_INVENTORY_GOODS = 28;
+  STATEMENT_ITEM_INVENTORY_OTHER = 29;
+  STATEMENT_ITEM_SHORT_TERM_FINANCIAL_ASSETS = 30;
+  STATEMENT_ITEM_OTHER_SHORT_TERM_FINANCIAL_ASSETS = 31;
+  STATEMENT_ITEM_ACTIVE_VALUATION_ADJUSTMENT = 32;
+  STATEMENT_ITEM_PASSIVE_VALUATION_ADJUSTMENT = 33;
+  STATEMENT_ITEM_PROVISIONS = 34;
+  STATEMENT_ITEM_LOANS = 35;
+}
+message StatementLine {
+  StatementItem item = 1;
+  string amount_eur = 2;
+  string previous_amount_eur = 3;
+  int32 form_row = 4;
+}
+message Statements {
+  Period period = 1;
+  repeated StatementLine income_and_expenses = 2;
+  repeated StatementLine assets_and_liabilities = 3;
+  repeated Allocation tax_categories = 4;
+  string cash_balance_eur = 5;
+  string bank_balance_eur = 6;
+  string transfers_in_transit_eur = 7;
+  string generated_at = 8;
+  bool final = 9;
+  string fingerprint = 10;
+}
+message WorkspaceRequest { string profile_name = 1; string period_id = 2; }
+message Workspace {
+  repeated Period periods = 1;
+  repeated CashAccount cash_accounts = 2;
+  repeated JournalEntry entries = 3;
+  repeated Obligation obligations = 4;
+  repeated RegisterItem register_items = 5;
+  repeated RegisterMovement register_movements = 6;
+}
+message OpenPeriodRequest { string profile_name = 1; string starts_on = 2; string ends_on = 3; }
+message SaveCashAccountRequest { string profile_name = 1; CashAccount account = 2; }
+message PostEntryRequest { string profile_name = 1; string request_key = 2; JournalEntry entry = 3; }
+message ReverseEntryRequest {
+  string profile_name = 1; string request_key = 2; string entry_id = 3; string booked_on = 4;
+  string document_number = 5; string reason = 6;
+}
+message SaveObligationRequest { string profile_name = 1; Obligation obligation = 2; }
+message SettleObligationRequest {
+  string profile_name = 1; string request_key = 2; string obligation_id = 3;
+  string expected_revision = 4; JournalEntry entry = 5;
+  string obligation_amount = 6;
+}
+message RevalueObligationRequest {
+  string profile_name = 1; string request_key = 2; string obligation_id = 3;
+  string expected_revision = 4; string period_id = 5;
+  string exchange_rate = 6; string exchange_rate_evidence = 7; string document_number = 8;
+}
+message SaveRegisterItemRequest { string profile_name = 1; RegisterItem item = 2; }
+message PostRegisterMovementRequest {
+  string profile_name = 1; string request_key = 2; RegisterMovement movement = 3;
+  Allocation tax_adjustment = 4;
+}
+message StatementsRequest { string profile_name = 1; string period_id = 2; }
+message ClosePeriodRequest { string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; }

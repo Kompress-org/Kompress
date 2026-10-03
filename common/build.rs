@@ -9,6 +9,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.sales", serde)
         .type_attribute(".komp_ac.accounting", serde)
         .type_attribute(".komp_ac.bank_reconciliation", serde)
+        .type_attribute(".komp_ac.single_entry_accounting", serde)
         .type_attribute(".komp_ac.inventory_valuation", serde)
         .type_attribute(".komp_ac.analytics", serde)
         .field_attribute(".komp_ac.analytics.ReportDashboardFilter.primary", "#[serde(default)]")
@@ -105,6 +106,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "proto/sales.proto",
                 "proto/accounting.proto",
                 "proto/bank_reconciliation.proto",
+                "proto/single_entry_accounting.proto",
                 "proto/inventory_valuation.proto",
                 "proto/common.proto",
                 "proto/companies.proto",
@@ -134,6 +136,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/sales.proto",
         "proto/accounting.proto",
         "proto/bank_reconciliation.proto",
+        "proto/single_entry_accounting.proto",
         "proto/inventory_valuation.proto",
         "proto/common.proto",
         "proto/companies.proto",
