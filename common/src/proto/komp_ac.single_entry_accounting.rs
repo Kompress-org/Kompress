@@ -126,6 +126,10 @@ pub struct Obligation {
     pub exchange_rate_evidence: ::prost::alloc::string::String,
     #[prost(enumeration = "ObligationClass", tag = "18")]
     pub classification: i32,
+    #[prost(enumeration = "StatementItem", tag = "19")]
+    pub statement_item: i32,
+    #[prost(string, tag = "20")]
+    pub opening_period_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -360,6 +364,134 @@ pub struct ClosePeriodRequest {
     pub expected_fingerprint: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReopenPeriodRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub period_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub expected_fingerprint: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WorkflowValue {
+    #[prost(string, tag = "1")]
+    pub column_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub constant: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WorkflowMapping {
+    #[prost(enumeration = "WorkflowField", tag = "1")]
+    pub field: i32,
+    #[prost(message, optional, tag = "2")]
+    pub value: ::core::option::Option<WorkflowValue>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WorkflowAllocation {
+    #[prost(enumeration = "TaxCategory", tag = "1")]
+    pub category: i32,
+    #[prost(message, optional, tag = "2")]
+    pub value: ::core::option::Option<WorkflowValue>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct TableWorkflow {
+    #[prost(string, tag = "1")]
+    pub table_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub revision: ::prost::alloc::string::String,
+    #[prost(bool, tag = "3")]
+    pub enabled: bool,
+    #[prost(enumeration = "WorkflowOperation", tag = "4")]
+    pub operation: i32,
+    #[prost(string, tag = "5")]
+    pub posting_column_id: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "6")]
+    pub fields: ::prost::alloc::vec::Vec<WorkflowMapping>,
+    #[prost(message, repeated, tag = "7")]
+    pub allocations: ::prost::alloc::vec::Vec<WorkflowAllocation>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TableWorkflowRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SaveTableWorkflowRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub workflow: ::core::option::Option<TableWorkflow>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AccountingCommand {
+    #[prost(oneof = "accounting_command::Operation", tags = "1, 2, 3, 4, 5")]
+    pub operation: ::core::option::Option<accounting_command::Operation>,
+}
+/// Nested message and enum types in `AccountingCommand`.
+pub mod accounting_command {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Operation {
+        #[prost(message, tag = "1")]
+        PostEntry(super::PostEntryRequest),
+        #[prost(message, tag = "2")]
+        SaveObligation(super::SaveObligationRequest),
+        #[prost(message, tag = "3")]
+        SettleObligation(super::SettleObligationRequest),
+        #[prost(message, tag = "4")]
+        PostRegisterMovement(super::PostRegisterMovementRequest),
+        #[prost(message, tag = "5")]
+        ReverseEntry(super::ReverseEntryRequest),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AccountingResult {
+    #[prost(oneof = "accounting_result::Result", tags = "1, 2, 3")]
+    pub result: ::core::option::Option<accounting_result::Result>,
+}
+/// Nested message and enum types in `AccountingResult`.
+pub mod accounting_result {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Result {
+        #[prost(message, tag = "1")]
+        Entry(super::JournalEntry),
+        #[prost(message, tag = "2")]
+        Obligation(super::Obligation),
+        #[prost(message, tag = "3")]
+        RegisterMovement(super::RegisterMovement),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ExecuteBatchRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub request_key: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub commands: ::prost::alloc::vec::Vec<AccountingCommand>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ExecuteBatchResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub results: ::prost::alloc::vec::Vec<AccountingResult>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum PeriodState {
@@ -432,6 +564,7 @@ pub enum EntryKind {
     OpeningBalance = 6,
     Reversal = 7,
     CurrencyRevaluation = 8,
+    NoncashSettlement = 9,
 }
 impl EntryKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -449,6 +582,7 @@ impl EntryKind {
             Self::OpeningBalance => "ENTRY_KIND_OPENING_BALANCE",
             Self::Reversal => "ENTRY_KIND_REVERSAL",
             Self::CurrencyRevaluation => "ENTRY_KIND_CURRENCY_REVALUATION",
+            Self::NoncashSettlement => "ENTRY_KIND_NONCASH_SETTLEMENT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -463,6 +597,7 @@ impl EntryKind {
             "ENTRY_KIND_OPENING_BALANCE" => Some(Self::OpeningBalance),
             "ENTRY_KIND_REVERSAL" => Some(Self::Reversal),
             "ENTRY_KIND_CURRENCY_REVALUATION" => Some(Self::CurrencyRevaluation),
+            "ENTRY_KIND_NONCASH_SETTLEMENT" => Some(Self::NoncashSettlement),
             _ => None,
         }
     }
@@ -858,6 +993,140 @@ impl StatementItem {
             }
             "STATEMENT_ITEM_PROVISIONS" => Some(Self::Provisions),
             "STATEMENT_ITEM_LOANS" => Some(Self::Loans),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WorkflowOperation {
+    Unspecified = 0,
+    PostEntry = 1,
+    SaveObligation = 2,
+    SettleObligation = 3,
+    PostRegisterMovement = 4,
+    ReverseEntry = 5,
+}
+impl WorkflowOperation {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "WORKFLOW_OPERATION_UNSPECIFIED",
+            Self::PostEntry => "WORKFLOW_OPERATION_POST_ENTRY",
+            Self::SaveObligation => "WORKFLOW_OPERATION_SAVE_OBLIGATION",
+            Self::SettleObligation => "WORKFLOW_OPERATION_SETTLE_OBLIGATION",
+            Self::PostRegisterMovement => "WORKFLOW_OPERATION_POST_REGISTER_MOVEMENT",
+            Self::ReverseEntry => "WORKFLOW_OPERATION_REVERSE_ENTRY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WORKFLOW_OPERATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "WORKFLOW_OPERATION_POST_ENTRY" => Some(Self::PostEntry),
+            "WORKFLOW_OPERATION_SAVE_OBLIGATION" => Some(Self::SaveObligation),
+            "WORKFLOW_OPERATION_SETTLE_OBLIGATION" => Some(Self::SettleObligation),
+            "WORKFLOW_OPERATION_POST_REGISTER_MOVEMENT" => {
+                Some(Self::PostRegisterMovement)
+            }
+            "WORKFLOW_OPERATION_REVERSE_ENTRY" => Some(Self::ReverseEntry),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WorkflowField {
+    Unspecified = 0,
+    Period = 1,
+    Date = 2,
+    Document = 3,
+    Description = 4,
+    Kind = 5,
+    CashAccount = 6,
+    Amount = 7,
+    AmountEur = 8,
+    ExchangeRate = 9,
+    RateEvidence = 10,
+    TransferReference = 11,
+    Obligation = 12,
+    Revision = 13,
+    SettledAmount = 14,
+    Counterparty = 15,
+    DueDate = 16,
+    Currency = 17,
+    Classification = 18,
+    StatementItem = 19,
+    OpeningPeriod = 20,
+    RegisterItem = 21,
+    Quantity = 22,
+    OriginalEntry = 23,
+}
+impl WorkflowField {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "WORKFLOW_FIELD_UNSPECIFIED",
+            Self::Period => "WORKFLOW_FIELD_PERIOD",
+            Self::Date => "WORKFLOW_FIELD_DATE",
+            Self::Document => "WORKFLOW_FIELD_DOCUMENT",
+            Self::Description => "WORKFLOW_FIELD_DESCRIPTION",
+            Self::Kind => "WORKFLOW_FIELD_KIND",
+            Self::CashAccount => "WORKFLOW_FIELD_CASH_ACCOUNT",
+            Self::Amount => "WORKFLOW_FIELD_AMOUNT",
+            Self::AmountEur => "WORKFLOW_FIELD_AMOUNT_EUR",
+            Self::ExchangeRate => "WORKFLOW_FIELD_EXCHANGE_RATE",
+            Self::RateEvidence => "WORKFLOW_FIELD_RATE_EVIDENCE",
+            Self::TransferReference => "WORKFLOW_FIELD_TRANSFER_REFERENCE",
+            Self::Obligation => "WORKFLOW_FIELD_OBLIGATION",
+            Self::Revision => "WORKFLOW_FIELD_REVISION",
+            Self::SettledAmount => "WORKFLOW_FIELD_SETTLED_AMOUNT",
+            Self::Counterparty => "WORKFLOW_FIELD_COUNTERPARTY",
+            Self::DueDate => "WORKFLOW_FIELD_DUE_DATE",
+            Self::Currency => "WORKFLOW_FIELD_CURRENCY",
+            Self::Classification => "WORKFLOW_FIELD_CLASSIFICATION",
+            Self::StatementItem => "WORKFLOW_FIELD_STATEMENT_ITEM",
+            Self::OpeningPeriod => "WORKFLOW_FIELD_OPENING_PERIOD",
+            Self::RegisterItem => "WORKFLOW_FIELD_REGISTER_ITEM",
+            Self::Quantity => "WORKFLOW_FIELD_QUANTITY",
+            Self::OriginalEntry => "WORKFLOW_FIELD_ORIGINAL_ENTRY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WORKFLOW_FIELD_UNSPECIFIED" => Some(Self::Unspecified),
+            "WORKFLOW_FIELD_PERIOD" => Some(Self::Period),
+            "WORKFLOW_FIELD_DATE" => Some(Self::Date),
+            "WORKFLOW_FIELD_DOCUMENT" => Some(Self::Document),
+            "WORKFLOW_FIELD_DESCRIPTION" => Some(Self::Description),
+            "WORKFLOW_FIELD_KIND" => Some(Self::Kind),
+            "WORKFLOW_FIELD_CASH_ACCOUNT" => Some(Self::CashAccount),
+            "WORKFLOW_FIELD_AMOUNT" => Some(Self::Amount),
+            "WORKFLOW_FIELD_AMOUNT_EUR" => Some(Self::AmountEur),
+            "WORKFLOW_FIELD_EXCHANGE_RATE" => Some(Self::ExchangeRate),
+            "WORKFLOW_FIELD_RATE_EVIDENCE" => Some(Self::RateEvidence),
+            "WORKFLOW_FIELD_TRANSFER_REFERENCE" => Some(Self::TransferReference),
+            "WORKFLOW_FIELD_OBLIGATION" => Some(Self::Obligation),
+            "WORKFLOW_FIELD_REVISION" => Some(Self::Revision),
+            "WORKFLOW_FIELD_SETTLED_AMOUNT" => Some(Self::SettledAmount),
+            "WORKFLOW_FIELD_COUNTERPARTY" => Some(Self::Counterparty),
+            "WORKFLOW_FIELD_DUE_DATE" => Some(Self::DueDate),
+            "WORKFLOW_FIELD_CURRENCY" => Some(Self::Currency),
+            "WORKFLOW_FIELD_CLASSIFICATION" => Some(Self::Classification),
+            "WORKFLOW_FIELD_STATEMENT_ITEM" => Some(Self::StatementItem),
+            "WORKFLOW_FIELD_OPENING_PERIOD" => Some(Self::OpeningPeriod),
+            "WORKFLOW_FIELD_REGISTER_ITEM" => Some(Self::RegisterItem),
+            "WORKFLOW_FIELD_QUANTITY" => Some(Self::Quantity),
+            "WORKFLOW_FIELD_ORIGINAL_ENTRY" => Some(Self::OriginalEntry),
             _ => None,
         }
     }
@@ -1268,6 +1537,113 @@ pub mod single_entry_accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn reopen_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReopenPeriodRequest>,
+        ) -> std::result::Result<tonic::Response<super::Period>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/ReopenPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "ReopenPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_table_workflow(
+            &mut self,
+            request: impl tonic::IntoRequest<super::TableWorkflowRequest>,
+        ) -> std::result::Result<tonic::Response<super::TableWorkflow>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/GetTableWorkflow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "GetTableWorkflow",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_table_workflow(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveTableWorkflowRequest>,
+        ) -> std::result::Result<tonic::Response<super::TableWorkflow>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveTableWorkflow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "SaveTableWorkflow",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn execute_batch(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ExecuteBatchRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ExecuteBatchResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/ExecuteBatch",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "ExecuteBatch",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -1334,6 +1710,25 @@ pub mod single_entry_accounting_server {
             &self,
             request: tonic::Request<super::ClosePeriodRequest>,
         ) -> std::result::Result<tonic::Response<super::Statements>, tonic::Status>;
+        async fn reopen_period(
+            &self,
+            request: tonic::Request<super::ReopenPeriodRequest>,
+        ) -> std::result::Result<tonic::Response<super::Period>, tonic::Status>;
+        async fn get_table_workflow(
+            &self,
+            request: tonic::Request<super::TableWorkflowRequest>,
+        ) -> std::result::Result<tonic::Response<super::TableWorkflow>, tonic::Status>;
+        async fn save_table_workflow(
+            &self,
+            request: tonic::Request<super::SaveTableWorkflowRequest>,
+        ) -> std::result::Result<tonic::Response<super::TableWorkflow>, tonic::Status>;
+        async fn execute_batch(
+            &self,
+            request: tonic::Request<super::ExecuteBatchRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ExecuteBatchResponse>,
+            tonic::Status,
+        >;
     }
     #[derive(Debug)]
     pub struct SingleEntryAccountingServer<T> {
@@ -1970,6 +2365,196 @@ pub mod single_entry_accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ClosePeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/ReopenPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReopenPeriodSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::ReopenPeriodRequest>
+                    for ReopenPeriodSvc<T> {
+                        type Response = super::Period;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReopenPeriodRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::reopen_period(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReopenPeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/GetTableWorkflow" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetTableWorkflowSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::TableWorkflowRequest>
+                    for GetTableWorkflowSvc<T> {
+                        type Response = super::TableWorkflow;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::TableWorkflowRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::get_table_workflow(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetTableWorkflowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveTableWorkflow" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveTableWorkflowSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::SaveTableWorkflowRequest>
+                    for SaveTableWorkflowSvc<T> {
+                        type Response = super::TableWorkflow;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveTableWorkflowRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::save_table_workflow(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveTableWorkflowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/ExecuteBatch" => {
+                    #[allow(non_camel_case_types)]
+                    struct ExecuteBatchSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::ExecuteBatchRequest>
+                    for ExecuteBatchSvc<T> {
+                        type Response = super::ExecuteBatchResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ExecuteBatchRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::execute_batch(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ExecuteBatchSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

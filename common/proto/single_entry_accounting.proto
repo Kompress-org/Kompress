@@ -14,6 +14,10 @@ service SingleEntryAccounting {
   rpc PostRegisterMovement(PostRegisterMovementRequest) returns (RegisterMovement);
   rpc GetStatements(StatementsRequest) returns (Statements);
   rpc ClosePeriod(ClosePeriodRequest) returns (Statements);
+  rpc ReopenPeriod(ReopenPeriodRequest) returns (Period);
+  rpc GetTableWorkflow(TableWorkflowRequest) returns (TableWorkflow);
+  rpc SaveTableWorkflow(SaveTableWorkflowRequest) returns (TableWorkflow);
+  rpc ExecuteBatch(ExecuteBatchRequest) returns (ExecuteBatchResponse);
 }
 
 enum PeriodState {
@@ -36,6 +40,7 @@ enum EntryKind {
   ENTRY_KIND_OPENING_BALANCE = 6;
   ENTRY_KIND_REVERSAL = 7;
   ENTRY_KIND_CURRENCY_REVALUATION = 8;
+  ENTRY_KIND_NONCASH_SETTLEMENT = 9;
 }
 enum TaxCategory {
   TAX_CATEGORY_UNSPECIFIED = 0;
@@ -154,6 +159,8 @@ message Obligation {
   string exchange_rate = 16;
   string exchange_rate_evidence = 17;
   ObligationClass classification = 18;
+  StatementItem statement_item = 19;
+  string opening_period_id = 20;
 }
 message RegisterItem {
   string id = 1;
@@ -268,3 +275,74 @@ message PostRegisterMovementRequest {
 }
 message StatementsRequest { string profile_name = 1; string period_id = 2; }
 message ClosePeriodRequest { string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; }
+
+message ReopenPeriodRequest {
+  string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; string reason = 4;
+}
+
+enum WorkflowOperation {
+  WORKFLOW_OPERATION_UNSPECIFIED = 0;
+  WORKFLOW_OPERATION_POST_ENTRY = 1;
+  WORKFLOW_OPERATION_SAVE_OBLIGATION = 2;
+  WORKFLOW_OPERATION_SETTLE_OBLIGATION = 3;
+  WORKFLOW_OPERATION_POST_REGISTER_MOVEMENT = 4;
+  WORKFLOW_OPERATION_REVERSE_ENTRY = 5;
+}
+enum WorkflowField {
+  WORKFLOW_FIELD_UNSPECIFIED = 0;
+  WORKFLOW_FIELD_PERIOD = 1;
+  WORKFLOW_FIELD_DATE = 2;
+  WORKFLOW_FIELD_DOCUMENT = 3;
+  WORKFLOW_FIELD_DESCRIPTION = 4;
+  WORKFLOW_FIELD_KIND = 5;
+  WORKFLOW_FIELD_CASH_ACCOUNT = 6;
+  WORKFLOW_FIELD_AMOUNT = 7;
+  WORKFLOW_FIELD_AMOUNT_EUR = 8;
+  WORKFLOW_FIELD_EXCHANGE_RATE = 9;
+  WORKFLOW_FIELD_RATE_EVIDENCE = 10;
+  WORKFLOW_FIELD_TRANSFER_REFERENCE = 11;
+  WORKFLOW_FIELD_OBLIGATION = 12;
+  WORKFLOW_FIELD_REVISION = 13;
+  WORKFLOW_FIELD_SETTLED_AMOUNT = 14;
+  WORKFLOW_FIELD_COUNTERPARTY = 15;
+  WORKFLOW_FIELD_DUE_DATE = 16;
+  WORKFLOW_FIELD_CURRENCY = 17;
+  WORKFLOW_FIELD_CLASSIFICATION = 18;
+  WORKFLOW_FIELD_STATEMENT_ITEM = 19;
+  WORKFLOW_FIELD_OPENING_PERIOD = 20;
+  WORKFLOW_FIELD_REGISTER_ITEM = 21;
+  WORKFLOW_FIELD_QUANTITY = 22;
+  WORKFLOW_FIELD_ORIGINAL_ENTRY = 23;
+}
+message WorkflowValue { string column_id = 1; string constant = 2; }
+message WorkflowMapping { WorkflowField field = 1; WorkflowValue value = 2; }
+message WorkflowAllocation { TaxCategory category = 1; WorkflowValue value = 2; }
+message TableWorkflow {
+  string table_id = 1;
+  string revision = 2;
+  bool enabled = 3;
+  WorkflowOperation operation = 4;
+  string posting_column_id = 5;
+  repeated WorkflowMapping fields = 6;
+  repeated WorkflowAllocation allocations = 7;
+}
+message TableWorkflowRequest { string profile_name = 1; string table_id = 2; }
+message SaveTableWorkflowRequest { string profile_name = 1; TableWorkflow workflow = 2; }
+message AccountingCommand {
+  oneof operation {
+    PostEntryRequest post_entry = 1;
+    SaveObligationRequest save_obligation = 2;
+    SettleObligationRequest settle_obligation = 3;
+    PostRegisterMovementRequest post_register_movement = 4;
+    ReverseEntryRequest reverse_entry = 5;
+  }
+}
+message AccountingResult {
+  oneof result {
+    JournalEntry entry = 1;
+    Obligation obligation = 2;
+    RegisterMovement register_movement = 3;
+  }
+}
+message ExecuteBatchRequest { string profile_name = 1; string request_key = 2; repeated AccountingCommand commands = 3; }
+message ExecuteBatchResponse { repeated AccountingResult results = 1; }
