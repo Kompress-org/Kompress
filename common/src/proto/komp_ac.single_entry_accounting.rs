@@ -30,6 +30,8 @@ pub struct CashAccount {
     pub balance: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
     pub balance_eur: ::prost::alloc::string::String,
+    #[prost(enumeration = "StatementItem", tag = "8")]
+    pub statement_item: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -236,6 +238,52 @@ pub struct Workspace {
     pub register_items: ::prost::alloc::vec::Vec<RegisterItem>,
     #[prost(message, repeated, tag = "6")]
     pub register_movements: ::prost::alloc::vec::Vec<RegisterMovement>,
+    #[prost(message, optional, tag = "7")]
+    pub settings: ::core::option::Option<Settings>,
+    #[prost(message, optional, tag = "8")]
+    pub comparatives: ::core::option::Option<Comparatives>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Settings {
+    #[prost(string, tag = "1")]
+    pub revision: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub allow_reopening: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveSettingsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub settings: ::core::option::Option<Settings>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Comparatives {
+    #[prost(string, tag = "1")]
+    pub period_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub revision: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub previous_starts_on: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub previous_ends_on: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub source_reference: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "6")]
+    pub balances: ::prost::alloc::vec::Vec<StatementLine>,
+    #[prost(bool, tag = "7")]
+    pub omitted: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SaveComparativesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub comparatives: ::core::option::Option<Comparatives>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -565,6 +613,8 @@ pub enum EntryKind {
     Reversal = 7,
     CurrencyRevaluation = 8,
     NoncashSettlement = 9,
+    OpeningTransfer = 10,
+    TransferAdjustment = 11,
 }
 impl EntryKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -583,6 +633,8 @@ impl EntryKind {
             Self::Reversal => "ENTRY_KIND_REVERSAL",
             Self::CurrencyRevaluation => "ENTRY_KIND_CURRENCY_REVALUATION",
             Self::NoncashSettlement => "ENTRY_KIND_NONCASH_SETTLEMENT",
+            Self::OpeningTransfer => "ENTRY_KIND_OPENING_TRANSFER",
+            Self::TransferAdjustment => "ENTRY_KIND_TRANSFER_ADJUSTMENT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -598,6 +650,8 @@ impl EntryKind {
             "ENTRY_KIND_REVERSAL" => Some(Self::Reversal),
             "ENTRY_KIND_CURRENCY_REVALUATION" => Some(Self::CurrencyRevaluation),
             "ENTRY_KIND_NONCASH_SETTLEMENT" => Some(Self::NoncashSettlement),
+            "ENTRY_KIND_OPENING_TRANSFER" => Some(Self::OpeningTransfer),
+            "ENTRY_KIND_TRANSFER_ADJUSTMENT" => Some(Self::TransferAdjustment),
             _ => None,
         }
     }
@@ -1248,6 +1302,58 @@ pub mod single_entry_accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn save_settings(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveSettingsRequest>,
+        ) -> std::result::Result<tonic::Response<super::Settings>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveSettings",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "SaveSettings",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_comparatives(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveComparativesRequest>,
+        ) -> std::result::Result<tonic::Response<super::Comparatives>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveComparatives",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "SaveComparatives",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn open_period(
             &mut self,
             request: impl tonic::IntoRequest<super::OpenPeriodRequest>,
@@ -1663,6 +1769,14 @@ pub mod single_entry_accounting_server {
             &self,
             request: tonic::Request<super::WorkspaceRequest>,
         ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status>;
+        async fn save_settings(
+            &self,
+            request: tonic::Request<super::SaveSettingsRequest>,
+        ) -> std::result::Result<tonic::Response<super::Settings>, tonic::Status>;
+        async fn save_comparatives(
+            &self,
+            request: tonic::Request<super::SaveComparativesRequest>,
+        ) -> std::result::Result<tonic::Response<super::Comparatives>, tonic::Status>;
         async fn open_period(
             &self,
             request: tonic::Request<super::OpenPeriodRequest>,
@@ -1838,6 +1952,101 @@ pub mod single_entry_accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetWorkspaceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveSettings" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveSettingsSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::SaveSettingsRequest>
+                    for SaveSettingsSvc<T> {
+                        type Response = super::Settings;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveSettingsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::save_settings(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveSettingsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveComparatives" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveComparativesSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::SaveComparativesRequest>
+                    for SaveComparativesSvc<T> {
+                        type Response = super::Comparatives;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveComparativesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::save_comparatives(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveComparativesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

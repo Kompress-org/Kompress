@@ -3,6 +3,8 @@ package komp_ac.single_entry_accounting;
 
 service SingleEntryAccounting {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
+  rpc SaveSettings(SaveSettingsRequest) returns (Settings);
+  rpc SaveComparatives(SaveComparativesRequest) returns (Comparatives);
   rpc OpenPeriod(OpenPeriodRequest) returns (Period);
   rpc SaveCashAccount(SaveCashAccountRequest) returns (CashAccount);
   rpc PostEntry(PostEntryRequest) returns (JournalEntry);
@@ -41,6 +43,8 @@ enum EntryKind {
   ENTRY_KIND_REVERSAL = 7;
   ENTRY_KIND_CURRENCY_REVALUATION = 8;
   ENTRY_KIND_NONCASH_SETTLEMENT = 9;
+  ENTRY_KIND_OPENING_TRANSFER = 10;
+  ENTRY_KIND_TRANSFER_ADJUSTMENT = 11;
 }
 enum TaxCategory {
   TAX_CATEGORY_UNSPECIFIED = 0;
@@ -111,6 +115,7 @@ message CashAccount {
   string iban = 5;
   string balance = 6;
   string balance_eur = 7;
+  StatementItem statement_item = 8;
 }
 message Allocation {
   TaxCategory category = 1;
@@ -249,7 +254,21 @@ message Workspace {
   repeated Obligation obligations = 4;
   repeated RegisterItem register_items = 5;
   repeated RegisterMovement register_movements = 6;
+  Settings settings = 7;
+  Comparatives comparatives = 8;
 }
+message Settings { string revision = 1; bool allow_reopening = 2; }
+message SaveSettingsRequest { string profile_name = 1; Settings settings = 2; }
+message Comparatives {
+  string period_id = 1;
+  string revision = 2;
+  string previous_starts_on = 3;
+  string previous_ends_on = 4;
+  string source_reference = 5;
+  repeated StatementLine balances = 6;
+  bool omitted = 7;
+}
+message SaveComparativesRequest { string profile_name = 1; Comparatives comparatives = 2; }
 message OpenPeriodRequest { string profile_name = 1; string starts_on = 2; string ends_on = 3; }
 message SaveCashAccountRequest { string profile_name = 1; CashAccount account = 2; }
 message PostEntryRequest { string profile_name = 1; string request_key = 2; JournalEntry entry = 3; }
