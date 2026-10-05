@@ -144,6 +144,62 @@ pub struct Workspace {
     pub conflicts: ::prost::alloc::vec::Vec<Conflict>,
     #[prost(message, repeated, tag = "11")]
     pub records: ::prost::alloc::vec::Vec<LinkedRecord>,
+    /// ERP changes waiting to be sent, and why the last attempt failed.
+    #[prost(int32, tag = "12")]
+    pub pending: i32,
+    #[prost(string, tag = "13")]
+    pub last_error: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub next_retry_at: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "15")]
+    pub rejections: ::prost::alloc::vec::Vec<Rejection>,
+}
+/// An ERP record the shop refused; it is sent again after the next edit.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Rejection {
+    #[prost(string, tag = "1")]
+    pub resource: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub row_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub explanation: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RefreshTableRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RefreshTableResult {
+    #[prost(bool, tag = "1")]
+    pub bound: bool,
+    #[prost(int32, tag = "2")]
+    pub received: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SyncStatus {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(enumeration = "SyncState", tag = "2")]
+    pub state: i32,
+    #[prost(int32, tag = "3")]
+    pub pending: i32,
+    #[prost(int32, tag = "4")]
+    pub sent: i32,
+    #[prost(int32, tag = "5")]
+    pub attention: i32,
+    #[prost(string, tag = "6")]
+    pub next_retry_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub message: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -294,6 +350,46 @@ impl Conversion {
             "CONVERSION_DIRECT" => Some(Self::Direct),
             "CONVERSION_EUR_CENTS" => Some(Self::EurCents),
             "CONVERSION_RECORD_LINK" => Some(Self::RecordLink),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum SyncState {
+    Unspecified = 0,
+    /// everything queued has reached the shop
+    Sent = 1,
+    /// the shop is unreachable; next_retry_at says when
+    Retrying = 2,
+    /// retries are used up; the next save or Synchronize tries again
+    Waiting = 3,
+    /// a conflict or rejection needs review
+    Attention = 4,
+}
+impl SyncState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "SYNC_STATE_UNSPECIFIED",
+            Self::Sent => "SYNC_STATE_SENT",
+            Self::Retrying => "SYNC_STATE_RETRYING",
+            Self::Waiting => "SYNC_STATE_WAITING",
+            Self::Attention => "SYNC_STATE_ATTENTION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SYNC_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "SYNC_STATE_SENT" => Some(Self::Sent),
+            "SYNC_STATE_RETRYING" => Some(Self::Retrying),
+            "SYNC_STATE_WAITING" => Some(Self::Waiting),
+            "SYNC_STATE_ATTENTION" => Some(Self::Attention),
             _ => None,
         }
     }
@@ -542,6 +638,8 @@ pub mod eshop_client {
                 .insert(GrpcMethod::new("komp_ac.eshop.Eshop", "CreateTables"));
             self.inner.unary(req, path, codec).await
         }
+        /// Receive shop changes, then send queued ERP changes in the background.
+        /// has_more asks the caller to repeat for the rest of the shop's changes.
         pub async fn synchronize(
             &mut self,
             request: impl tonic::IntoRequest<super::WorkspaceRequest>,
@@ -563,6 +661,33 @@ pub mod eshop_client {
                 .insert(GrpcMethod::new("komp_ac.eshop.Eshop", "Synchronize"));
             self.inner.unary(req, path, codec).await
         }
+        /// Receive shop changes before a table bound to the shop is shown for editing.
+        /// A table that is not bound returns at once.
+        pub async fn refresh_table(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RefreshTableRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RefreshTableResult>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.eshop.Eshop/RefreshTable",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.eshop.Eshop", "RefreshTable"));
+            self.inner.unary(req, path, codec).await
+        }
+        /// Queue every unsent record of a resource (e.g. ERP rows created before binding).
         pub async fn publish(
             &mut self,
             request: impl tonic::IntoRequest<super::PublishRequest>,
@@ -650,6 +775,31 @@ pub mod eshop_client {
                 .insert(GrpcMethod::new("komp_ac.eshop.Eshop", "OrderAction"));
             self.inner.unary(req, path, codec).await
         }
+        /// Background sending results for one profile, as they happen.
+        pub async fn watch_sync(
+            &mut self,
+            request: impl tonic::IntoRequest<super::WorkspaceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<tonic::codec::Streaming<super::SyncStatus>>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.eshop.Eshop/WatchSync",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.eshop.Eshop", "WatchSync"));
+            self.inner.server_streaming(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -681,10 +831,22 @@ pub mod eshop_server {
             &self,
             request: tonic::Request<super::WorkspaceRequest>,
         ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status>;
+        /// Receive shop changes, then send queued ERP changes in the background.
+        /// has_more asks the caller to repeat for the rest of the shop's changes.
         async fn synchronize(
             &self,
             request: tonic::Request<super::WorkspaceRequest>,
         ) -> std::result::Result<tonic::Response<super::SyncResult>, tonic::Status>;
+        /// Receive shop changes before a table bound to the shop is shown for editing.
+        /// A table that is not bound returns at once.
+        async fn refresh_table(
+            &self,
+            request: tonic::Request<super::RefreshTableRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RefreshTableResult>,
+            tonic::Status,
+        >;
+        /// Queue every unsent record of a resource (e.g. ERP rows created before binding).
         async fn publish(
             &self,
             request: tonic::Request<super::PublishRequest>,
@@ -704,6 +866,17 @@ pub mod eshop_server {
             &self,
             request: tonic::Request<super::OrderActionRequest>,
         ) -> std::result::Result<tonic::Response<super::SyncResult>, tonic::Status>;
+        /// Server streaming response type for the WatchSync method.
+        type WatchSyncStream: tonic::codegen::tokio_stream::Stream<
+                Item = std::result::Result<super::SyncStatus, tonic::Status>,
+            >
+            + std::marker::Send
+            + 'static;
+        /// Background sending results for one profile, as they happen.
+        async fn watch_sync(
+            &self,
+            request: tonic::Request<super::WorkspaceRequest>,
+        ) -> std::result::Result<tonic::Response<Self::WatchSyncStream>, tonic::Status>;
     }
     #[derive(Debug)]
     pub struct EshopServer<T> {
@@ -996,6 +1169,51 @@ pub mod eshop_server {
                     };
                     Box::pin(fut)
                 }
+                "/komp_ac.eshop.Eshop/RefreshTable" => {
+                    #[allow(non_camel_case_types)]
+                    struct RefreshTableSvc<T: Eshop>(pub Arc<T>);
+                    impl<
+                        T: Eshop,
+                    > tonic::server::UnaryService<super::RefreshTableRequest>
+                    for RefreshTableSvc<T> {
+                        type Response = super::RefreshTableResult;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RefreshTableRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Eshop>::refresh_table(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RefreshTableSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
                 "/komp_ac.eshop.Eshop/Publish" => {
                     #[allow(non_camel_case_types)]
                     struct PublishSvc<T: Eshop>(pub Arc<T>);
@@ -1164,6 +1382,52 @@ pub mod eshop_server {
                                 max_encoding_message_size,
                             );
                         let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.eshop.Eshop/WatchSync" => {
+                    #[allow(non_camel_case_types)]
+                    struct WatchSyncSvc<T: Eshop>(pub Arc<T>);
+                    impl<
+                        T: Eshop,
+                    > tonic::server::ServerStreamingService<super::WorkspaceRequest>
+                    for WatchSyncSvc<T> {
+                        type Response = super::SyncStatus;
+                        type ResponseStream = T::WatchSyncStream;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::ResponseStream>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::WorkspaceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Eshop>::watch_sync(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = WatchSyncSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.server_streaming(method, req).await;
                         Ok(res)
                     };
                     Box::pin(fut)

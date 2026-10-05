@@ -87,54 +87,69 @@ relationship resources are imported separately; no matching by product name or S
 is assumed. Bind related resources before receiving fields that use record links.
 Unbound resources remain queued until bound.
 
-Use **Receive changes** for shop orders, stock changes and operational status.
-Reception also runs once per minute while the Eshop page is open. Edit products,
-variants, prices, visibility and checkout options in the normal ERP record grid,
-then use the resource's **Publish changes** button. Publish referenced categories
-and products before their children. Publication receives outstanding shop changes
-first. Opening the page or receiving changes does not publish ERP drafts.
+**How changes move.** Saving a row bound to the shop marks it for sending in
+the same transaction; the save never waits for the shop. A background sender on
+the server is notified when the save commits and sends the row, guarded by the
+shop record's version. Imports, scripts and the record form are all covered,
+because the mark is made where every row write passes.
+
+- **Sent:** the shop's new version becomes the common ground for later edits.
+- **The shop changed the record meanwhile** (409): the shop's state is merged
+  into the ERP row. Edits of different fields combine and are sent again;
+  the same field changed on both sides waits in **Changes to review**
+  (**Keep ERP values** sends the ERP's, **Accept shop values** takes the shop's).
+- **The shop refused it:** the row is listed with the shop's reason and is sent
+  again after its next edit.
+- **The shop is unreachable:** the row stays marked. The sender retries after
+  1, 5 and 30 minutes, then waits for the next save or **Synchronize**.
+
+Each outcome is shown as a notice in the desktop app, updated in place. Nothing
+else runs on a timer.
+
+**Receiving.** **Synchronize** receives the shop's changes (orders, website
+edits, stock movements) and wakes the sender. Opening a bound table in the record
+view receives first, so editing starts from current data. A shop record komp_ac
+already has at that version is skipped, including the echo of its own writes.
+**Send unsent records** queues every row of a resource the shop has never had
+(rows that existed before binding, or that were refused). Publish categories and
+products before their children; the sender orders a batch parents-first.
+
+**Stock** travels as quantity-ledger movements, never as a value. Bind the
+variant `stock` field with the **Quantity ledger (movements)** conversion to an
+empty whole-number quantity-ledger column. Shop movements (sales, admin
+corrections, imports) are posted to that column; entries posted to it in komp_ac
+(e.g. a goods receipt script) are sent to the shop as `+n`/`-n` movements. Each
+movement is exchanged once: komp_ac recognises its own movements when they come
+back. Starter tables set this up.
 
 The page includes image upload and order payment, shipment, delivery and cancellation
-actions. Copy the uploaded filename into the bound image field, then publish its
+actions. Copy the uploaded filename into the bound image field and save its
 record. Carrier dispatch uses the shop's existing shipment worker and configuration.
 Payment method availability, currencies and bank details are editable; payment and
 carrier credentials remain shop deployment settings. Orders and customer accounts
-are received from the shop; passwords and login/recovery secrets are never exchanged.
-
-The shop admin remains editable. Its changes take effect immediately in the shop,
-including while komp_ac is stopped, and are received into the bound ERP records
-on the next synchronization. This is a second editing interface for the same
-managed data. ERP validation still applies and competing edits require review.
+are received from the shop and are read-only here; passwords and login/recovery
+secrets are never exchanged.
 
 Incoming writes use the existing ERP row validation, scripts, aliases, revisions
-and idempotency. Bind writable fields when receiving into existing tables; computed
-or ledger-owned fields remain subject to their existing rules. A rejected import
-stays visible for correction. This module does not create a second inventory ledger
-or automatically post accounting documents from orders.
-
-Interrupted publications keep their original request ID and payload for retry.
-Independent field edits merge; competing edits require **Use ERP** or **Use shop**.
-Concurrent changes to absolute stock quantities require review, including equal
-quantities: snapshots cannot distinguish two sales from two inventory counts.
-Keeping ERP values leaves them pending publication. A shop deletion never deletes
-an ERP business record: accept the removal to retain it locally, or keep ERP and
-publish to recreate the listing. Prefer the product's published flag for withdrawal.
+and idempotency. A shop value replacing a row that other records link to is
+confirmed automatically, as the record form would ask. A shop deletion never
+deletes an ERP business record: it waits for review. Deleting an ERP row deletes
+the shop record where the shop allows it. Prefer the product's published flag for
+withdrawal.
 
 Disable the module to pause exchanges while preserving its data and bindings.
 Re-enable it to resume. A profile cannot be redirected to a different shop database;
 reconciliation is required for such a migration. No automated journal pruning is
 included; retain shop and ERP exchange tables with their respective database backups.
 
-Focused verification (not run to completion during implementation):
+Tests:
 
 ```sh
-cargo test --offline -p server --features custom_eshop --lib modules::eshop
-cargo test --offline -p server --features custom_eshop --lib capabilities::storage_contract_tests::eshop
+cargo test -p server --features custom_eshop --lib modules::eshop
+cargo test -p server --features custom_eshop --lib capabilities::storage_contract_tests::eshop
 ```
 
-Use the configured development database and existing build feature set. Also
-exercise the desktop connection, starter tables, renamed field bindings, image
-upload and publication against the shop; stop komp_ac, place an order, restart,
-receive it, and retry an interrupted publication. Shop request tests are documented
-in the eshop repository. Verify that ordinary users cannot change connection
-settings or publish tables without the corresponding ERP permissions.
+`modules::eshop::e2e_tests` runs the whole exchange against a running shop
+(receive, send, merge after 409, review of competing edits, ledger stock both
+ways, the background sender, retries while the shop is down). It is ignored by
+default; its module documentation shows how to start the shop and run it.

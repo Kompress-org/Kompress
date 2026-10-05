@@ -6,11 +6,19 @@ service Eshop {
   rpc ConfigureConnection(ConnectRequest) returns (Workspace);
   rpc SaveBinding(SaveBindingRequest) returns (Workspace);
   rpc CreateTables(WorkspaceRequest) returns (Workspace);
+  // Receive shop changes, then send queued ERP changes in the background.
+  // has_more asks the caller to repeat for the rest of the shop's changes.
   rpc Synchronize(WorkspaceRequest) returns (SyncResult);
+  // Receive shop changes before a table bound to the shop is shown for editing.
+  // A table that is not bound returns at once.
+  rpc RefreshTable(RefreshTableRequest) returns (RefreshTableResult);
+  // Queue every unsent record of a resource (e.g. ERP rows created before binding).
   rpc Publish(PublishRequest) returns (SyncResult);
   rpc Resolve(ResolveRequest) returns (SyncResult);
   rpc UploadImage(UploadImageRequest) returns (UploadImageResponse);
   rpc OrderAction(OrderActionRequest) returns (SyncResult);
+  // Background sending results for one profile, as they happen.
+  rpc WatchSync(WorkspaceRequest) returns (stream SyncStatus);
 }
 message WorkspaceRequest { string profile_name = 1; }
 message ConnectRequest {
@@ -40,6 +48,24 @@ message Workspace {
   string cursor = 5; string revision = 6; repeated Resource resources = 7;
   repeated Binding bindings = 8; repeated Table tables = 9; repeated Conflict conflicts = 10;
   repeated LinkedRecord records = 11;
+  // ERP changes waiting to be sent, and why the last attempt failed.
+  int32 pending = 12; string last_error = 13; string next_retry_at = 14;
+  repeated Rejection rejections = 15;
+}
+// An ERP record the shop refused; it is sent again after the next edit.
+message Rejection { string resource = 1; string table_id = 2; string row_id = 3; string explanation = 4; }
+message RefreshTableRequest { string profile_name = 1; string table_name = 2; }
+message RefreshTableResult { bool bound = 1; int32 received = 2; }
+enum SyncState {
+  SYNC_STATE_UNSPECIFIED = 0;
+  SYNC_STATE_SENT = 1;      // everything queued has reached the shop
+  SYNC_STATE_RETRYING = 2;  // the shop is unreachable; next_retry_at says when
+  SYNC_STATE_WAITING = 3;   // retries are used up; the next save or Synchronize tries again
+  SYNC_STATE_ATTENTION = 4; // a conflict or rejection needs review
+}
+message SyncStatus {
+  string profile_name = 1; SyncState state = 2; int32 pending = 3; int32 sent = 4;
+  int32 attention = 5; string next_retry_at = 6; string message = 7;
 }
 message PublishRequest { string profile_name = 1; string resource = 2; repeated string row_ids = 3; }
 enum Resolution { RESOLUTION_UNSPECIFIED = 0; RESOLUTION_USE_ERP = 1; RESOLUTION_USE_SHOP = 2; }
