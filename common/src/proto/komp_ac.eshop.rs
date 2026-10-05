@@ -102,7 +102,7 @@ pub struct Table {
     pub columns: ::prost::alloc::vec::Vec<Column>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Conflict {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -118,6 +118,33 @@ pub struct Conflict {
     pub explanation: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
     pub shop_revision: ::prost::alloc::string::String,
+    /// The fields both sides changed; empty when the whole record needs a decision.
+    #[prost(message, repeated, tag = "8")]
+    pub fields: ::prost::alloc::vec::Vec<ConflictField>,
+}
+/// Values as the shop exchanges them (money in cents); `*_empty` marks no value.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConflictField {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub erp: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub shop: ::prost::alloc::string::String,
+    #[prost(bool, tag = "4")]
+    pub erp_empty: bool,
+    #[prost(bool, tag = "5")]
+    pub shop_empty: bool,
+}
+/// Per-field decision: USE_ERP keeps the ERP value, USE_SHOP takes the shop's.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FieldChoice {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(enumeration = "Resolution", tag = "2")]
+    pub resolution: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -211,8 +238,9 @@ pub struct PublishRequest {
     #[prost(string, repeated, tag = "3")]
     pub row_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
+/// With `fields`, each listed field is decided on its own and `resolution` is unused.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ResolveRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -222,6 +250,8 @@ pub struct ResolveRequest {
     pub resolution: i32,
     #[prost(string, tag = "4")]
     pub expected_shop_revision: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "5")]
+    pub fields: ::prost::alloc::vec::Vec<FieldChoice>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

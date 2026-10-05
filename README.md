@@ -95,9 +95,11 @@ because the mark is made where every row write passes.
 
 - **Sent:** the shop's new version becomes the common ground for later edits.
 - **The shop changed the record meanwhile** (409): the shop's state is merged
-  into the ERP row. Edits of different fields combine and are sent again;
-  the same field changed on both sides waits in **Changes to review**
-  (**Keep ERP values** sends the ERP's, **Accept shop values** takes the shop's).
+  into the ERP row. Edits of different fields combine and are sent again. A
+  field changed on both sides waits in **Changes to review**, which shows the
+  ERP and shop values side by side to choose per field (or **Keep ERP values** /
+  **Accept shop values** for the whole record); the shop's other changes are
+  applied at once.
 - **The shop refused it:** the row is listed with the shop's reason and is sent
   again after its next edit.
 - **The shop is unreachable:** the row stays marked. The sender retries after
@@ -140,8 +142,11 @@ secrets are never exchanged.
 
 Incoming writes use the existing ERP row validation, scripts, aliases, revisions
 and idempotency. A shop value replacing a row that other records link to is
-confirmed automatically, as the record form would ask. A shop deletion never
-deletes an ERP business record: it waits for review. Deleting an ERP row deletes
+confirmed automatically, as the record form would ask. A shop deletion of a
+business record (product, category, …) never deletes the ERP record: it waits for
+review. Relationship records the shop marks as links (tags on products, discount
+memberships and assignments, negotiated prices, product images) are removed in
+the ERP too, unless the ERP row was edited since the last exchange. Deleting an ERP row deletes
 the shop record where the shop allows it. Prefer the product's published flag for
 withdrawal.
 
