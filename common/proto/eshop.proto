@@ -1,0 +1,53 @@
+syntax = "proto3";
+package komp_ac.eshop;
+
+service Eshop {
+  rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
+  rpc ConfigureConnection(ConnectRequest) returns (Workspace);
+  rpc SaveBinding(SaveBindingRequest) returns (Workspace);
+  rpc CreateTables(WorkspaceRequest) returns (Workspace);
+  rpc Synchronize(WorkspaceRequest) returns (SyncResult);
+  rpc Publish(PublishRequest) returns (SyncResult);
+  rpc Resolve(ResolveRequest) returns (SyncResult);
+  rpc UploadImage(UploadImageRequest) returns (UploadImageResponse);
+  rpc OrderAction(OrderActionRequest) returns (SyncResult);
+}
+message WorkspaceRequest { string profile_name = 1; }
+message ConnectRequest {
+  string profile_name = 1;
+  string endpoint = 2;
+  string token = 3;
+  string expected_revision = 4;
+}
+enum FieldKind { FIELD_KIND_UNSPECIFIED = 0; FIELD_KIND_TEXT = 1; FIELD_KIND_INTEGER = 2; FIELD_KIND_BOOLEAN = 3; FIELD_KIND_TIMESTAMP = 4; }
+message Field {
+  string name = 1; FieldKind kind = 2; bool nullable = 3; bool required_on_create = 4;
+  bool writable = 5; string reference = 6;
+}
+message Resource { string name = 1; repeated Field fields = 2; repeated string keys = 3; bool create = 4; bool delete = 5; }
+enum Conversion { CONVERSION_UNSPECIFIED = 0; CONVERSION_DIRECT = 1; CONVERSION_EUR_CENTS = 2; CONVERSION_RECORD_LINK = 3; }
+message FieldBinding { string field = 1; string column_id = 2; Conversion conversion = 3; }
+message Binding { string resource = 1; string table_id = 2; repeated FieldBinding fields = 3; string revision = 4; }
+message SaveBindingRequest { string profile_name = 1; Binding binding = 2; }
+message Column { string id = 1; string name = 2; string field_type = 3; string currency = 4; string linked_table_id = 5; }
+message Table { string id = 1; string name = 2; repeated Column columns = 3; }
+message Conflict {
+  string id = 1; string resource = 2; string shop_key = 3; string table_id = 4; string row_id = 5;
+  string explanation = 6; string shop_revision = 7;
+}
+message Workspace {
+  bool enabled = 1; string endpoint = 2; bool credential_configured = 3; string instance_id = 4;
+  string cursor = 5; string revision = 6; repeated Resource resources = 7;
+  repeated Binding bindings = 8; repeated Table tables = 9; repeated Conflict conflicts = 10;
+  repeated LinkedRecord records = 11;
+}
+message PublishRequest { string profile_name = 1; string resource = 2; repeated string row_ids = 3; }
+enum Resolution { RESOLUTION_UNSPECIFIED = 0; RESOLUTION_USE_ERP = 1; RESOLUTION_USE_SHOP = 2; }
+message ResolveRequest { string profile_name = 1; string conflict_id = 2; Resolution resolution = 3; string expected_shop_revision = 4; }
+message SyncResult { int32 received = 1; int32 published = 2; bool has_more = 3; Workspace workspace = 4; }
+message UploadImageRequest { string profile_name = 1; bytes data = 2; }
+message UploadImageResponse { string filename = 1; string url = 2; }
+enum OrderOperation { ORDER_OPERATION_UNSPECIFIED = 0; ORDER_OPERATION_MARK_PAID = 1; ORDER_OPERATION_MARK_SHIPPED = 2; ORDER_OPERATION_MARK_DELIVERED = 3; ORDER_OPERATION_CANCEL = 4; ORDER_OPERATION_DISPATCH = 5; }
+message OrderActionRequest { string profile_name = 1; string shop_key = 2; string expected_revision = 3; string request_id = 4; OrderOperation operation = 5; }
+
+message LinkedRecord { string resource = 1; string shop_key = 2; string table_id = 3; string row_id = 4; string shop_revision = 5; string label = 6; string status = 7; string shipment_state = 8; }

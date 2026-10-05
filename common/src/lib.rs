@@ -18,6 +18,10 @@ pub mod ssh_auth;
 
 pub mod proto {
     pub mod komp_ac {
+        #[cfg(feature = "custom_eshop")]
+        pub mod eshop {
+            include!("proto/komp_ac.eshop.rs");
+        }
         pub mod inventory_valuation {
             include!("proto/komp_ac.inventory_valuation.rs");
         }

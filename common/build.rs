@@ -1,5 +1,35 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let serde = "#[derive(serde::Serialize, serde::Deserialize)]";
+    let custom_eshop = std::env::var_os("CARGO_FEATURE_CUSTOM_ESHOP").is_some();
+    let mut protos = vec![
+        "proto/sales.proto",
+        "proto/accounting.proto",
+        "proto/bank_reconciliation.proto",
+        "proto/single_entry_accounting.proto",
+        "proto/inventory_valuation.proto",
+        "proto/common.proto",
+        "proto/companies.proto",
+        "proto/pricing.proto",
+        "proto/document_data.proto",
+        "proto/ecb.proto",
+        "proto/exchange_rates.proto",
+        "proto/analytics.proto",
+        "proto/auth.proto",
+        "proto/ssh_auth.proto",
+        "proto/two_factor.proto",
+        "proto/connection_management.proto",
+        "proto/backup.proto",
+        "proto/search.proto",
+        "proto/search2.proto",
+        "proto/table_definition.proto",
+        "proto/table_script.proto",
+        "proto/table_structure.proto",
+        "proto/table_validation.proto",
+        "proto/tables_data.proto",
+    ];
+    if custom_eshop {
+        protos.insert(0, "proto/eshop.proto");
+    }
     tonic_prost_build::configure()
         .build_server(true)
         .file_descriptor_set_path("src/proto/descriptor.bin")
@@ -7,6 +37,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // These packages cross the native-client boundary. Keeping the derives
         // here makes the root common crate usable by TUI and Tauri alike.
         .type_attribute(".komp_ac.sales", serde)
+        .type_attribute(".komp_ac.eshop", serde)
         .type_attribute(".komp_ac.accounting", serde)
         .type_attribute(".komp_ac.bank_reconciliation", serde)
         .type_attribute(".komp_ac.single_entry_accounting", serde)
@@ -102,62 +133,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[serde(rename_all = \"SCREAMING_SNAKE_CASE\")]",
         )
         .compile_protos(
-            &[
-                "proto/sales.proto",
-                "proto/accounting.proto",
-                "proto/bank_reconciliation.proto",
-                "proto/single_entry_accounting.proto",
-                "proto/inventory_valuation.proto",
-                "proto/common.proto",
-                "proto/companies.proto",
-                "proto/pricing.proto",
-                "proto/document_data.proto",
-                "proto/ecb.proto",
-                "proto/exchange_rates.proto",
-                "proto/analytics.proto",
-                "proto/auth.proto",
-                "proto/ssh_auth.proto",
-                "proto/two_factor.proto",
-                "proto/connection_management.proto",
-                "proto/backup.proto",
-                "proto/search.proto",
-                "proto/search2.proto",
-                "proto/table_definition.proto",
-                "proto/table_script.proto",
-                "proto/table_structure.proto",
-                "proto/table_validation.proto",
-                "proto/tables_data.proto",
-            ],
+            &protos,
             &["proto"],
         )?;
 
     println!("cargo:rerun-if-changed=build.rs");
-    for proto in [
-        "proto/sales.proto",
-        "proto/accounting.proto",
-        "proto/bank_reconciliation.proto",
-        "proto/single_entry_accounting.proto",
-        "proto/inventory_valuation.proto",
-        "proto/common.proto",
-        "proto/companies.proto",
-        "proto/pricing.proto",
-        "proto/document_data.proto",
-        "proto/ecb.proto",
-        "proto/exchange_rates.proto",
-        "proto/analytics.proto",
-        "proto/auth.proto",
-        "proto/ssh_auth.proto",
-        "proto/two_factor.proto",
-        "proto/connection_management.proto",
-        "proto/backup.proto",
-        "proto/search.proto",
-        "proto/search2.proto",
-        "proto/table_definition.proto",
-        "proto/table_script.proto",
-        "proto/table_structure.proto",
-        "proto/table_validation.proto",
-        "proto/tables_data.proto",
-    ] {
+    for proto in &protos {
         println!("cargo:rerun-if-changed={proto}");
     }
 

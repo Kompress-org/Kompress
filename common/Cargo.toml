@@ -6,6 +6,7 @@ license.workspace = true
 
 [features]
 default = []
+custom_eshop = []
 tantivy = ["dep:tantivy"]
 
 [dependencies]
