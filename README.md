@@ -114,13 +114,21 @@ already has at that version is skipped, including the echo of its own writes.
 (rows that existed before binding, or that were refused). Publish categories and
 products before their children; the sender orders a batch parents-first.
 
-**Stock** travels as quantity-ledger movements, never as a value. Bind the
-variant `stock` field with the **Quantity ledger (movements)** conversion to an
-empty whole-number quantity-ledger column. Shop movements (sales, admin
-corrections, imports) are posted to that column; entries posted to it in komp_ac
-(e.g. a goods receipt script) are sent to the shop as `+n`/`-n` movements. Each
-movement is exchanged once: komp_ac recognises its own movements when they come
-back. Starter tables set this up.
+**Stock** travels as movements, never as a value. Shop movements (sales, admin
+corrections, imports) are an ordinary resource: bind `stock_movements` to an ERP
+table of movements, and they arrive as rows of it. Rows added to that table in
+komp_ac (e.g. a goods receipt) are sent to the shop as new movements; a movement
+is never changed afterwards, so correct one with another row. The ERP's stock is
+a quantity-ledger column on the variants table, fed by a script on the movements
+table, as with any other ledger in komp_ac. Bind the variant `stock` field to a
+plain column to see the shop's balance beside it. Starter tables set all of this
+up: `shop_stock_movements`, its script, and the `stock` ledger on
+`shop_product_variants`.
+
+The exchange writes rows on the server, where no one computes script columns
+for it as the desktop app does. Its writes therefore let the server store what a
+table's scripts compute for any value it leaves out; values it does send are
+still checked (`ComputedValues::Server` in `tables_data`).
 
 The page includes image upload and order payment, shipment, delivery and cancellation
 actions. Copy the uploaded filename into the bound image field and save its
@@ -150,6 +158,11 @@ cargo test -p server --features custom_eshop --lib capabilities::storage_contrac
 ```
 
 `modules::eshop::e2e_tests` runs the whole exchange against a running shop
-(receive, send, merge after 409, review of competing edits, ledger stock both
-ways, the background sender, retries while the shop is down). It is ignored by
-default; its module documentation shows how to start the shop and run it.
+(receive, send, merge after 409, review of competing edits, stock movements both
+ways, the starter tables, the background sender, retries while the shop is
+down). It is ignored by default; its module documentation shows how to start the
+shop and run it.
+
+The shop's feed returns a change once every older write transaction on its
+Postgres server has finished. Long write transactions in other databases on the
+same server delay reception (nothing is lost; it arrives on a later receive).
