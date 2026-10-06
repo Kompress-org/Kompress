@@ -37,6 +37,9 @@ pub mod proto {
         pub mod pricing {
             include!("proto/komp_ac.pricing.rs");
         }
+        pub mod posting_templates {
+            include!("proto/komp_ac.posting_templates.rs");
+        }
         pub mod companies {
             include!("proto/komp_ac.companies.rs");
         }

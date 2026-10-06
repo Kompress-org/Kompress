@@ -145,8 +145,9 @@ and idempotency. A shop value replacing a row that other records link to is
 confirmed automatically, as the record form would ask. A shop deletion of a
 business record (product, category, …) never deletes the ERP record: it waits for
 review. Relationship records the shop marks as links (tags on products, discount
-memberships and assignments, negotiated prices, product images) are removed in
-the ERP too, unless the ERP row was edited since the last exchange. Deleting an ERP row deletes
+memberships and assignments, collision choices, product images) are removed in
+the ERP too, unless the ERP row was edited since the last exchange. Negotiated
+prices are agreements, not links: their deletion waits for review. Deleting an ERP row deletes
 the shop record where the shop allows it. Prefer the product's published flag for
 withdrawal.
 

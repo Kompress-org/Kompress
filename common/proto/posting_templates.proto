@@ -1,0 +1,96 @@
+syntax = "proto3";
+package komp_ac.posting_templates;
+
+// Posting templates (predkontácie) are configured through their module tables
+// with the generic table API. This service only reads one template as a typed
+// form and turns filled-in values into rows of the template's accounting table.
+service PostingTemplates {
+  rpc DescribePostingTemplate(DescribePostingTemplateRequest) returns (PostingTemplateDescription);
+  rpc PreviewPostingTemplate(ApplyPostingTemplateRequest) returns (PostingTemplatePreview);
+  // Requires the idempotency-key and operation-created-at request metadata.
+  rpc ApplyPostingTemplate(ApplyPostingTemplateRequest) returns (ApplyPostingTemplateResponse);
+}
+
+enum PostingTemplateInputKind {
+  POSTING_TEMPLATE_INPUT_KIND_UNSPECIFIED = 0;
+  // Decimal amount in the accounting table's currency.
+  POSTING_TEMPLATE_INPUT_KIND_MONEY = 1;
+  // Plain decimal, for example a VAT rate such as 0.20.
+  POSTING_TEMPLATE_INPUT_KIND_DECIMAL = 2;
+  POSTING_TEMPLATE_INPUT_KIND_TEXT = 3;
+  // ISO 8601 calendar date (YYYY-MM-DD).
+  POSTING_TEMPLATE_INPUT_KIND_DATE = 4;
+  // Account path in the accounting table's account format, for example 518 or 321/001.
+  POSTING_TEMPLATE_INPUT_KIND_ACCOUNT = 5;
+  // Row ID of the table linked by the input's target column.
+  POSTING_TEMPLATE_INPUT_KIND_RECORD = 6;
+}
+
+enum PostingSide {
+  POSTING_SIDE_UNSPECIFIED = 0;
+  POSTING_SIDE_DEBIT = 1;
+  POSTING_SIDE_CREDIT = 2;
+}
+
+message DescribePostingTemplateRequest {
+  string profile_name = 1;
+  int64 template_id = 2;
+}
+
+message PostingTemplateInput {
+  string key = 1;
+  string label = 2;
+  PostingTemplateInputKind kind = 3;
+  bool required = 4;
+  // Set when the value is also written to a column of every generated row.
+  optional int64 target_column_id = 5;
+  optional string target_column_name = 6;
+  // Set for RECORD inputs: the table whose row ID the input expects.
+  optional int64 linked_table_id = 7;
+}
+
+message PostingTemplateDescription {
+  int64 template_id = 1;
+  int64 template_version = 2;
+  string name = 3;
+  int64 table_id = 4;
+  string table_name = 5;
+  string currency = 6;
+  repeated PostingTemplateInput inputs = 7;
+}
+
+message ApplyPostingTemplateRequest {
+  string profile_name = 1;
+  int64 template_id = 2;
+  // Groups the generated rows into one journal.
+  string document = 3;
+  // Tax point date of every generated row, ISO 8601 (YYYY-MM-DD).
+  string date = 4;
+  // Input key to raw text. Empty text is the same as an omitted input.
+  map<string, string> inputs = 5;
+}
+
+message GeneratedPostingRow {
+  int64 template_line_id = 1;
+  string account = 2;
+  PostingSide side = 3;
+  string amount = 4;
+  // Additional column values by public column name.
+  map<string, string> values = 5;
+}
+
+message PostingTemplatePreview {
+  int64 template_id = 1;
+  int64 template_version = 2;
+  string table_name = 3;
+  string currency = 4;
+  repeated GeneratedPostingRow rows = 5;
+  string total_debit = 6;
+  string total_credit = 7;
+}
+
+message ApplyPostingTemplateResponse {
+  PostingTemplatePreview posting = 1;
+  // Inserted row IDs in the same order as posting.rows.
+  repeated int64 inserted_ids = 2;
+}
