@@ -10,18 +10,18 @@ use common::proto::komp_ac::analytics::analytics_service_client::AnalyticsServic
 use common::proto::komp_ac::ecb::ecb_service_client::EcbServiceClient;
 use common::proto::komp_ac::search2::search2_client::Search2Client;
 use common::proto::komp_ac::accounting::{
-    Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest,
-    CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest, EnsureAccountRequest,
+    Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest, CarryForwardLine,
+    CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest,
+    DeleteCarryForwardRuleRequest, DeleteCarryForwardRuleResponse, EnsureAccountRequest,
     GenerateAccountingTransferRequest, GenerateAccountingTransferResponse,
     GetAccountingStatusRequest, GetJournalRequest, GetProfileApprovalRequest,
     GetTrialBalanceRequest, GetTrialBalanceResponse, Journal,
     ListAccountingPeriodsRequest, ListAccountingPeriodsResponse,
-    ListOpeningBalanceAccountsRequest, ListOpeningBalanceAccountsResponse,
+    ListCarryForwardRequest, ListCarryForwardResponse,
     ListPeriodBalancesRequest, ListPeriodBalancesResponse, ListUnbalancedJournalsRequest,
-    ListUnbalancedJournalsResponse, MapOpeningBalanceAccountRequest,
-    OpeningBalanceAccountMapping, ProfileApproval, ReopenAccountingPeriodRequest,
-    SearchJournalsRequest, SearchJournalsResponse, UnmapOpeningBalanceAccountRequest,
-    UnmapOpeningBalanceAccountResponse, accounting_client::AccountingClient,
+    ListUnbalancedJournalsResponse, ProfileApproval, ReopenAccountingPeriodRequest,
+    SaveCarryForwardRuleRequest, SearchJournalsRequest, SearchJournalsResponse,
+    accounting_client::AccountingClient,
 };
 use common::proto::komp_ac::common::Empty;
 use common::proto::komp_ac::document_data::{
@@ -357,31 +357,31 @@ impl GrpcClient {
             .context("gRPC GenerateAccountingTransfer call failed")?.into_inner())
     }
 
-    pub async fn map_opening_balance_account(
+    pub async fn save_carry_forward_rule(
         &mut self,
-        request: MapOpeningBalanceAccountRequest,
-    ) -> Result<OpeningBalanceAccountMapping> {
+        request: SaveCarryForwardRuleRequest,
+    ) -> Result<CarryForwardLine> {
         let request = self.authenticated_request(request)?;
-        Ok(self.accounting_client.map_opening_balance_account(request).await
-            .context("gRPC MapOpeningBalanceAccount call failed")?.into_inner())
+        Ok(self.accounting_client.save_carry_forward_rule(request).await
+            .context("gRPC SaveCarryForwardRule call failed")?.into_inner())
     }
 
-    pub async fn unmap_opening_balance_account(
+    pub async fn delete_carry_forward_rule(
         &mut self,
-        request: UnmapOpeningBalanceAccountRequest,
-    ) -> Result<UnmapOpeningBalanceAccountResponse> {
+        request: DeleteCarryForwardRuleRequest,
+    ) -> Result<DeleteCarryForwardRuleResponse> {
         let request = self.authenticated_request(request)?;
-        Ok(self.accounting_client.unmap_opening_balance_account(request).await
-            .context("gRPC UnmapOpeningBalanceAccount call failed")?.into_inner())
+        Ok(self.accounting_client.delete_carry_forward_rule(request).await
+            .context("gRPC DeleteCarryForwardRule call failed")?.into_inner())
     }
 
-    pub async fn list_opening_balance_accounts(
+    pub async fn list_carry_forward(
         &mut self,
         target_period_id: i64,
-    ) -> Result<ListOpeningBalanceAccountsResponse> {
-        let request = self.authenticated_request(ListOpeningBalanceAccountsRequest { target_period_id })?;
-        Ok(self.accounting_client.list_opening_balance_accounts(request).await
-            .context("gRPC ListOpeningBalanceAccounts call failed")?.into_inner())
+    ) -> Result<ListCarryForwardResponse> {
+        let request = self.authenticated_request(ListCarryForwardRequest { target_period_id })?;
+        Ok(self.accounting_client.list_carry_forward(request).await
+            .context("gRPC ListCarryForward call failed")?.into_inner())
     }
 
     // Fetch validation rules for a table. Absence of a field in response = no validation.

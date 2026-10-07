@@ -84,14 +84,14 @@ service Accounting {
   rpc GenerateAccountingTransfer(GenerateAccountingTransferRequest)
       returns (GenerateAccountingTransferResponse);
 
-  // Administratively map one account in a predecessor profile to one account
-  // in the current profile. Existing activity on the target account is allowed.
-  rpc MapOpeningBalanceAccount(MapOpeningBalanceAccountRequest)
-      returns (OpeningBalanceAccountMapping);
-  rpc UnmapOpeningBalanceAccount(UnmapOpeningBalanceAccountRequest)
-      returns (UnmapOpeningBalanceAccountResponse);
-  rpc ListOpeningBalanceAccounts(ListOpeningBalanceAccountsRequest)
-      returns (ListOpeningBalanceAccountsResponse);
+  // A new financial year opens from rules of the form `value -> account`.
+  // An account without a rule opens at zero. Checks are reported, never enforced.
+  rpc SaveCarryForwardRule(SaveCarryForwardRuleRequest)
+      returns (CarryForwardLine);
+  rpc DeleteCarryForwardRule(DeleteCarryForwardRuleRequest)
+      returns (DeleteCarryForwardRuleResponse);
+  rpc ListCarryForward(ListCarryForwardRequest)
+      returns (ListCarryForwardResponse);
 }
 
 message EnsureAccountRequest {
@@ -521,24 +521,39 @@ message GenerateAccountingTransferResponse {
   int64 generated_row_count = 2;
 }
 
-message MapOpeningBalanceAccountRequest {
-  // Open period whose profile receives the opening balance. Its configured
-  // previous_period_id identifies the source profile and period.
-  int64 target_period_id = 1;
-  string source_account = 2;
-  string target_account = 3;
+enum CarryForwardValueKind {
+  CARRY_FORWARD_VALUE_KIND_UNSPECIFIED = 0;
+  // Closing balance of a predecessor account, including its subaccounts.
+  CARRY_FORWARD_VALUE_KIND_BALANCE = 1;
+  // Amount entered by the user.
+  CARRY_FORWARD_VALUE_KIND_MANUAL = 2;
 }
 
-message UnmapOpeningBalanceAccountRequest {
+message SaveCarryForwardRuleRequest {
+  // Open financial year that receives the value. Its configured
+  // previous_period_id identifies the predecessor profile and year.
   int64 target_period_id = 1;
-  string target_account = 2;
+  CarryForwardValueKind kind = 2;
+  // Predecessor account. BALANCE only.
+  string source_account = 3;
+  // Book amount in the profile currency, debit-positive. MANUAL only.
+  string manual_amount = 4;
+  // Foreign-currency quantity. MANUAL only, and required exactly when the
+  // target account is kept in a foreign currency.
+  string manual_quantity = 5;
+  string target_account = 6;
 }
 
-message UnmapOpeningBalanceAccountResponse {
+message DeleteCarryForwardRuleRequest {
+  int64 target_period_id = 1;
+  int64 rule_id = 2;
+}
+
+message DeleteCarryForwardRuleResponse {
   bool removed = 1;
 }
 
-message ListOpeningBalanceAccountsRequest {
+message ListCarryForwardRequest {
   int64 target_period_id = 1;
 }
 
@@ -550,64 +565,68 @@ enum OpeningBalanceStatus {
   OPENING_BALANCE_STATUS_FINAL = 2;
 }
 
-message OpeningBalanceAccountMapping {
-  int64 target_period_id = 1;
-  int64 source_period_id = 2;
-  string source_profile_name = 3;
+// One predecessor account that contributed to a BALANCE value.
+message CarryForwardInput {
+  string account = 1;
+  // Value posted directly to this account, excluding its subaccounts.
+  string balance = 2;
+  // Set only for an account kept in a foreign currency.
+  string denomination_currency = 3;
+  string quantity = 4;
+}
+
+// One rule and the value it carries. Amounts use the debit-positive convention.
+message CarryForwardLine {
+  int64 rule_id = 1;
+  int64 target_period_id = 2;
+  CarryForwardValueKind kind = 3;
   string source_account = 4;
-  string target_profile_name = 5;
-  string target_account = 6;
-  string currency = 7;
-  // Signed balances use the debit-positive convention.
-  string opening_balance = 8;
-  string period_debit = 9;
-  string period_credit = 10;
-  string current_balance = 11;
-  OpeningBalanceStatus status = 12;
+  string manual_amount = 5;
+  string manual_quantity = 6;
+  string target_account = 7;
+  string currency = 8;
+  string amount = 9;
+  // Set only when the target account is kept in a foreign currency.
+  string denomination_currency = 10;
+  string quantity = 11;
+  repeated CarryForwardInput inputs = 12;
   string created_at = 13;
   string created_by_user_id = 14;
-  string denomination_currency = 15;
-  string denomination_opening_quantity = 16;
-  string denomination_period_debit_quantity = 17;
-  string denomination_period_credit_quantity = 18;
-  string denomination_current_quantity = 19;
 }
 
-// A portion of a predecessor account's value that no mapping carries into the
-// target period. Closing the target period drops this value, so each entry must
-// either be covered by a broader mapping or deliberately closed out.
-message UnmappedSourceBalance {
-  int64 source_period_id = 1;
-  string source_profile_name = 2;
-  string source_account = 3;
+// Predecessor value that no rule carries into the new year.
+message LeftBehindBalance {
+  string source_account = 1;
+  string currency = 2;
+  // Value posted directly to this account, excluding its subaccounts.
+  string balance = 3;
+}
+
+message LeftBehindQuantity {
+  string source_account = 1;
+  string denomination_currency = 2;
+  string quantity = 3;
+}
+
+message ListCarryForwardResponse {
+  int64 target_period_id = 1;
+  // Zero while the year has no predecessor in another profile.
+  int64 source_period_id = 2;
+  string source_profile_name = 3;
   string currency = 4;
-  // Signed portion not covered by a mapping, using the debit-positive
-  // convention. This is never zero and may be less than the account's
-  // aggregate closing balance when descendants are mapped separately.
-  string unmapped_balance = 5;
-  OpeningBalanceStatus status = 6;
-}
+  OpeningBalanceStatus status = 5;
+  repeated CarryForwardLine lines = 6;
+  // Sum of every line amount. Not zero means the opening does not balance.
+  string opening_total = 7;
 
-message UnmappedSourceDenominationBalance {
-  int64 source_period_id = 1;
-  string source_profile_name = 2;
-  string source_account = 3;
-  string denomination_currency = 4;
-  // Exact foreign-currency quantity that no mapping carries forward.
-  string unmapped_quantity = 5;
-  OpeningBalanceStatus status = 6;
-}
-
-message ListOpeningBalanceAccountsResponse {
-  repeated OpeningBalanceAccountMapping mappings = 1;
-
-  // Empty while the target period still inherits every predecessor balance by
-  // account path. Populated once the period carries balances by explicit
-  // mapping only, which happens when the predecessor belongs to another
-  // profile or when the period has at least one mapping of its own.
-  repeated UnmappedSourceBalance unmapped_source_balances = 2;
-  repeated UnmappedSourceDenominationBalance
-      unmapped_source_denomination_balances = 3;
+  // Checks. None of them stops the year from opening.
+  repeated LeftBehindBalance left_behind_balances = 8;
+  repeated LeftBehindQuantity left_behind_quantities = 9;
+  // Predecessor accounts that feed more than one value.
+  repeated string accounts_used_twice = 10;
+  // Rule targets that no longer exist in this profile. The year cannot
+  // calculate its openings until these rules are changed.
+  repeated string missing_target_accounts = 11;
 }
 
 // Implemented by financial_reports_basic. Module approvals and user read
