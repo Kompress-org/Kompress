@@ -14,8 +14,7 @@
 use crate::schema::{ColumnCatalog, ColumnDraft, columns_from_rows};
 
 use super::draft::{
-    ACCOUNT_API_COLUMN, ACCOUNTING_FIELD_TYPE, ACCOUNTING_TRANSFER_FIELD_TYPE, GeneratedAlias,
-    TableDraft,
+    ACCOUNT_API_COLUMN, ACCOUNTING_FIELD_TYPE, GeneratedAlias, TableDraft,
 };
 
 /// The `profile_name` option meaning "create a new profile too".
@@ -257,10 +256,7 @@ impl AddTablePageState {
             });
 
             // Every generated column with persisted provenance may be named by
-            // the request. Transfer connectors are still resolved by fixed
-            // backend names and remain the exception.
-            let aliasable = column.data_type != ACCOUNTING_TRANSFER_FIELD_TYPE;
-
+            // the request.
             let generated_columns = columns.generated_columns_of(index);
             // Whether the backend already reports `account` as one of them, in
             // which case the foreign-key row below is a second view of a column
@@ -287,7 +283,7 @@ impl AddTablePageState {
                     indexable: false,
                     indexed: false,
                     tags,
-                    alias_source: aliasable.then(|| generated.name.clone()),
+                    alias_source: Some(generated.name.clone()),
                     alias: self.draft.alias_for(&generated.name).to_string(),
                 });
             }

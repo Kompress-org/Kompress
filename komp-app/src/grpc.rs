@@ -13,7 +13,6 @@ use common::proto::komp_ac::accounting::{
     Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest, CarryForwardLine,
     CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest,
     DeleteCarryForwardRuleRequest, DeleteCarryForwardRuleResponse, EnsureAccountRequest,
-    GenerateAccountingTransferRequest, GenerateAccountingTransferResponse,
     GetAccountingStatusRequest, GetJournalRequest, GetProfileApprovalRequest,
     GetTrialBalanceRequest, GetTrialBalanceResponse, Journal,
     ListAccountingPeriodsRequest, ListAccountingPeriodsResponse,
@@ -346,15 +345,6 @@ impl GrpcClient {
         let request = self.authenticated_request(GetTrialBalanceRequest { period_id })?;
         Ok(self.accounting_client.get_trial_balance(request).await
             .context("gRPC GetTrialBalance call failed")?.into_inner())
-    }
-
-    pub async fn generate_accounting_transfer(
-        &mut self,
-        request: GenerateAccountingTransferRequest,
-    ) -> Result<GenerateAccountingTransferResponse> {
-        let request = self.authenticated_request(request)?;
-        Ok(self.accounting_client.generate_accounting_transfer(request).await
-            .context("gRPC GenerateAccountingTransfer call failed")?.into_inner())
     }
 
     pub async fn save_carry_forward_rule(

@@ -602,152 +602,159 @@ pub struct GetTrialBalanceResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GenerateAccountingTransferRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub table_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
-    pub source_period_id: i64,
-    #[prost(int64, tag = "4")]
-    pub target_period_id: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GenerateAccountingTransferResponse {
-    #[prost(int64, tag = "1")]
-    pub table_definition_id: i64,
-    #[prost(int64, tag = "2")]
-    pub generated_row_count: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct MapOpeningBalanceAccountRequest {
-    /// Open period whose profile receives the opening balance. Its configured
-    /// previous_period_id identifies the source profile and period.
+pub struct SaveCarryForwardRuleRequest {
+    /// Open financial year that receives the value. Its configured
+    /// previous_period_id identifies the predecessor profile and year. A first
+    /// year without a predecessor takes MANUAL values only.
     #[prost(int64, tag = "1")]
     pub target_period_id: i64,
-    #[prost(string, tag = "2")]
-    pub source_account: ::prost::alloc::string::String,
+    #[prost(enumeration = "CarryForwardValueKind", tag = "2")]
+    pub kind: i32,
+    /// Predecessor account. BALANCE only.
     #[prost(string, tag = "3")]
+    pub source_account: ::prost::alloc::string::String,
+    /// Book amount in the profile currency, debit-positive. MANUAL only.
+    #[prost(string, tag = "4")]
+    pub manual_amount: ::prost::alloc::string::String,
+    /// Foreign-currency quantity. MANUAL only, and required exactly when the
+    /// target account is kept in a foreign currency.
+    #[prost(string, tag = "5")]
+    pub manual_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
     pub target_account: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct UnmapOpeningBalanceAccountRequest {
-    #[prost(int64, tag = "1")]
-    pub target_period_id: i64,
-    #[prost(string, tag = "2")]
-    pub target_account: ::prost::alloc::string::String,
+    /// Statement classes and predecessor accounts a RESULT value sums.
+    #[prost(enumeration = "ReportStatementClass", repeated, tag = "7")]
+    pub result_classes: ::prost::alloc::vec::Vec<i32>,
+    #[prost(string, repeated, tag = "8")]
+    pub result_accounts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct UnmapOpeningBalanceAccountResponse {
+pub struct DeleteCarryForwardRuleRequest {
+    #[prost(int64, tag = "1")]
+    pub target_period_id: i64,
+    #[prost(int64, tag = "2")]
+    pub rule_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeleteCarryForwardRuleResponse {
     #[prost(bool, tag = "1")]
     pub removed: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ListOpeningBalanceAccountsRequest {
+pub struct ListCarryForwardRequest {
     #[prost(int64, tag = "1")]
     pub target_period_id: i64,
 }
+/// One predecessor account that contributed to a BALANCE or RESULT value.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct OpeningBalanceAccountMapping {
+pub struct CarryForwardInput {
+    #[prost(string, tag = "1")]
+    pub account: ::prost::alloc::string::String,
+    /// Value posted directly to this account, excluding its subaccounts.
+    #[prost(string, tag = "2")]
+    pub balance: ::prost::alloc::string::String,
+    /// Set only for an account kept in a foreign currency.
+    #[prost(string, tag = "3")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub quantity: ::prost::alloc::string::String,
+}
+/// One rule and the value it carries. Amounts use the debit-positive convention.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CarryForwardLine {
+    #[prost(int64, tag = "1")]
+    pub rule_id: i64,
+    #[prost(int64, tag = "2")]
+    pub target_period_id: i64,
+    #[prost(enumeration = "CarryForwardValueKind", tag = "3")]
+    pub kind: i32,
+    #[prost(string, tag = "4")]
+    pub source_account: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub manual_amount: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub manual_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub target_account: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub amount: ::prost::alloc::string::String,
+    /// Set only when the target account is kept in a foreign currency.
+    #[prost(string, tag = "10")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub quantity: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "12")]
+    pub inputs: ::prost::alloc::vec::Vec<CarryForwardInput>,
+    #[prost(string, tag = "13")]
+    pub created_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub created_by_user_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportStatementClass", repeated, tag = "15")]
+    pub result_classes: ::prost::alloc::vec::Vec<i32>,
+    #[prost(string, repeated, tag = "16")]
+    pub result_accounts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Predecessor value that no rule carries into the new year.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeftBehindBalance {
+    #[prost(string, tag = "1")]
+    pub source_account: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub currency: ::prost::alloc::string::String,
+    /// Value posted directly to this account, excluding its subaccounts.
+    #[prost(string, tag = "3")]
+    pub balance: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeftBehindQuantity {
+    #[prost(string, tag = "1")]
+    pub source_account: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub quantity: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListCarryForwardResponse {
     #[prost(int64, tag = "1")]
     pub target_period_id: i64,
+    /// Zero while the year has no predecessor in another profile.
     #[prost(int64, tag = "2")]
     pub source_period_id: i64,
     #[prost(string, tag = "3")]
     pub source_profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
-    pub source_account: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub target_profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub target_account: ::prost::alloc::string::String,
+    pub currency: ::prost::alloc::string::String,
+    #[prost(enumeration = "OpeningBalanceStatus", tag = "5")]
+    pub status: i32,
+    #[prost(message, repeated, tag = "6")]
+    pub lines: ::prost::alloc::vec::Vec<CarryForwardLine>,
+    /// Sum of every line amount. Not zero means the opening does not balance.
     #[prost(string, tag = "7")]
-    pub currency: ::prost::alloc::string::String,
-    /// Signed balances use the debit-positive convention.
-    #[prost(string, tag = "8")]
-    pub opening_balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
-    pub period_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
-    pub period_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
-    pub current_balance: ::prost::alloc::string::String,
-    #[prost(enumeration = "OpeningBalanceStatus", tag = "12")]
-    pub status: i32,
-    #[prost(string, tag = "13")]
-    pub created_at: ::prost::alloc::string::String,
-    #[prost(string, tag = "14")]
-    pub created_by_user_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "15")]
-    pub denomination_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "16")]
-    pub denomination_opening_quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "17")]
-    pub denomination_period_debit_quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "18")]
-    pub denomination_period_credit_quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "19")]
-    pub denomination_current_quantity: ::prost::alloc::string::String,
-}
-/// A portion of a predecessor account's value that no mapping carries into the
-/// target period. Closing the target period drops this value, so each entry must
-/// either be covered by a broader mapping or deliberately closed out.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct UnmappedSourceBalance {
-    #[prost(int64, tag = "1")]
-    pub source_period_id: i64,
-    #[prost(string, tag = "2")]
-    pub source_profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub source_account: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub currency: ::prost::alloc::string::String,
-    /// Signed portion not covered by a mapping, using the debit-positive
-    /// convention. This is never zero and may be less than the account's
-    /// aggregate closing balance when descendants are mapped separately.
-    #[prost(string, tag = "5")]
-    pub unmapped_balance: ::prost::alloc::string::String,
-    #[prost(enumeration = "OpeningBalanceStatus", tag = "6")]
-    pub status: i32,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct UnmappedSourceDenominationBalance {
-    #[prost(int64, tag = "1")]
-    pub source_period_id: i64,
-    #[prost(string, tag = "2")]
-    pub source_profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub source_account: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub denomination_currency: ::prost::alloc::string::String,
-    /// Exact foreign-currency quantity that no mapping carries forward.
-    #[prost(string, tag = "5")]
-    pub unmapped_quantity: ::prost::alloc::string::String,
-    #[prost(enumeration = "OpeningBalanceStatus", tag = "6")]
-    pub status: i32,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ListOpeningBalanceAccountsResponse {
-    #[prost(message, repeated, tag = "1")]
-    pub mappings: ::prost::alloc::vec::Vec<OpeningBalanceAccountMapping>,
-    /// Empty while the target period still inherits every predecessor balance by
-    /// account path. Populated once the period carries balances by explicit
-    /// mapping only, which happens when the predecessor belongs to another
-    /// profile or when the period has at least one mapping of its own.
-    #[prost(message, repeated, tag = "2")]
-    pub unmapped_source_balances: ::prost::alloc::vec::Vec<UnmappedSourceBalance>,
-    #[prost(message, repeated, tag = "3")]
-    pub unmapped_source_denomination_balances: ::prost::alloc::vec::Vec<
-        UnmappedSourceDenominationBalance,
+    pub opening_total: ::prost::alloc::string::String,
+    /// Checks. None of them stops the year from opening.
+    #[prost(message, repeated, tag = "8")]
+    pub left_behind_balances: ::prost::alloc::vec::Vec<LeftBehindBalance>,
+    #[prost(message, repeated, tag = "9")]
+    pub left_behind_quantities: ::prost::alloc::vec::Vec<LeftBehindQuantity>,
+    /// Predecessor accounts that feed more than one value.
+    #[prost(string, repeated, tag = "10")]
+    pub accounts_used_twice: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Rule targets that no longer exist in this profile. The year cannot
+    /// calculate its openings until these rules are changed.
+    #[prost(string, repeated, tag = "11")]
+    pub missing_target_accounts: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
     >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1051,6 +1058,43 @@ impl AccountingPeriodType {
             "ACCOUNTING_PERIOD_TYPE_MONTH" => Some(Self::Month),
             "ACCOUNTING_PERIOD_TYPE_YEAR" => Some(Self::Year),
             "ACCOUNTING_PERIOD_TYPE_PARTIAL" => Some(Self::Partial),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CarryForwardValueKind {
+    Unspecified = 0,
+    /// Closing balance of a predecessor account, including its subaccounts.
+    Balance = 1,
+    /// Amount entered by the user.
+    Manual = 2,
+    /// Sum of predecessor accounts chosen by statement class or account, such as
+    /// the year's result from expenses and revenue.
+    Result = 3,
+}
+impl CarryForwardValueKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CARRY_FORWARD_VALUE_KIND_UNSPECIFIED",
+            Self::Balance => "CARRY_FORWARD_VALUE_KIND_BALANCE",
+            Self::Manual => "CARRY_FORWARD_VALUE_KIND_MANUAL",
+            Self::Result => "CARRY_FORWARD_VALUE_KIND_RESULT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CARRY_FORWARD_VALUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_FORWARD_VALUE_KIND_BALANCE" => Some(Self::Balance),
+            "CARRY_FORWARD_VALUE_KIND_MANUAL" => Some(Self::Manual),
+            "CARRY_FORWARD_VALUE_KIND_RESULT" => Some(Self::Result),
             _ => None,
         }
     }
@@ -2000,15 +2044,13 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Materialize one row per directly transferable source account in a table
-        /// containing an ACCOUNTING_TRANSFER definition. Source fields are frozen
-        /// accounting facts; target fields start as an unchanged same-path copy and
-        /// may then be changed by the table's Steel logic or by the user.
-        pub async fn generate_accounting_transfer(
+        /// A new financial year opens from rules of the form `value -> account`.
+        /// An account without a rule opens at zero. Checks are reported, never enforced.
+        pub async fn save_carry_forward_rule(
             &mut self,
-            request: impl tonic::IntoRequest<super::GenerateAccountingTransferRequest>,
+            request: impl tonic::IntoRequest<super::SaveCarryForwardRuleRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::GenerateAccountingTransferResponse>,
+            tonic::Response<super::CarryForwardLine>,
             tonic::Status,
         > {
             self.inner
@@ -2021,25 +2063,23 @@ pub mod accounting_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.accounting.Accounting/GenerateAccountingTransfer",
+                "/komp_ac.accounting.Accounting/SaveCarryForwardRule",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.accounting.Accounting",
-                        "GenerateAccountingTransfer",
+                        "SaveCarryForwardRule",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Administratively map one account in a predecessor profile to one account
-        /// in the current profile. Existing activity on the target account is allowed.
-        pub async fn map_opening_balance_account(
+        pub async fn delete_carry_forward_rule(
             &mut self,
-            request: impl tonic::IntoRequest<super::MapOpeningBalanceAccountRequest>,
+            request: impl tonic::IntoRequest<super::DeleteCarryForwardRuleRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::OpeningBalanceAccountMapping>,
+            tonic::Response<super::DeleteCarryForwardRuleResponse>,
             tonic::Status,
         > {
             self.inner
@@ -2052,23 +2092,23 @@ pub mod accounting_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.accounting.Accounting/MapOpeningBalanceAccount",
+                "/komp_ac.accounting.Accounting/DeleteCarryForwardRule",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.accounting.Accounting",
-                        "MapOpeningBalanceAccount",
+                        "DeleteCarryForwardRule",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn unmap_opening_balance_account(
+        pub async fn list_carry_forward(
             &mut self,
-            request: impl tonic::IntoRequest<super::UnmapOpeningBalanceAccountRequest>,
+            request: impl tonic::IntoRequest<super::ListCarryForwardRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::UnmapOpeningBalanceAccountResponse>,
+            tonic::Response<super::ListCarryForwardResponse>,
             tonic::Status,
         > {
             self.inner
@@ -2081,44 +2121,12 @@ pub mod accounting_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.accounting.Accounting/UnmapOpeningBalanceAccount",
+                "/komp_ac.accounting.Accounting/ListCarryForward",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new(
-                        "komp_ac.accounting.Accounting",
-                        "UnmapOpeningBalanceAccount",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        pub async fn list_opening_balance_accounts(
-            &mut self,
-            request: impl tonic::IntoRequest<super::ListOpeningBalanceAccountsRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ListOpeningBalanceAccountsResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.accounting.Accounting/ListOpeningBalanceAccounts",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.accounting.Accounting",
-                        "ListOpeningBalanceAccounts",
-                    ),
+                    GrpcMethod::new("komp_ac.accounting.Accounting", "ListCarryForward"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -2285,38 +2293,27 @@ pub mod accounting_server {
             tonic::Response<super::GetTrialBalanceResponse>,
             tonic::Status,
         >;
-        /// Materialize one row per directly transferable source account in a table
-        /// containing an ACCOUNTING_TRANSFER definition. Source fields are frozen
-        /// accounting facts; target fields start as an unchanged same-path copy and
-        /// may then be changed by the table's Steel logic or by the user.
-        async fn generate_accounting_transfer(
+        /// A new financial year opens from rules of the form `value -> account`.
+        /// An account without a rule opens at zero. Checks are reported, never enforced.
+        async fn save_carry_forward_rule(
             &self,
-            request: tonic::Request<super::GenerateAccountingTransferRequest>,
+            request: tonic::Request<super::SaveCarryForwardRuleRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::GenerateAccountingTransferResponse>,
+            tonic::Response<super::CarryForwardLine>,
             tonic::Status,
         >;
-        /// Administratively map one account in a predecessor profile to one account
-        /// in the current profile. Existing activity on the target account is allowed.
-        async fn map_opening_balance_account(
+        async fn delete_carry_forward_rule(
             &self,
-            request: tonic::Request<super::MapOpeningBalanceAccountRequest>,
+            request: tonic::Request<super::DeleteCarryForwardRuleRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::OpeningBalanceAccountMapping>,
+            tonic::Response<super::DeleteCarryForwardRuleResponse>,
             tonic::Status,
         >;
-        async fn unmap_opening_balance_account(
+        async fn list_carry_forward(
             &self,
-            request: tonic::Request<super::UnmapOpeningBalanceAccountRequest>,
+            request: tonic::Request<super::ListCarryForwardRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::UnmapOpeningBalanceAccountResponse>,
-            tonic::Status,
-        >;
-        async fn list_opening_balance_accounts(
-            &self,
-            request: tonic::Request<super::ListOpeningBalanceAccountsRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ListOpeningBalanceAccountsResponse>,
+            tonic::Response<super::ListCarryForwardResponse>,
             tonic::Status,
         >;
     }
@@ -3364,31 +3361,25 @@ pub mod accounting_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.accounting.Accounting/GenerateAccountingTransfer" => {
+                "/komp_ac.accounting.Accounting/SaveCarryForwardRule" => {
                     #[allow(non_camel_case_types)]
-                    struct GenerateAccountingTransferSvc<T: Accounting>(pub Arc<T>);
+                    struct SaveCarryForwardRuleSvc<T: Accounting>(pub Arc<T>);
                     impl<
                         T: Accounting,
-                    > tonic::server::UnaryService<
-                        super::GenerateAccountingTransferRequest,
-                    > for GenerateAccountingTransferSvc<T> {
-                        type Response = super::GenerateAccountingTransferResponse;
+                    > tonic::server::UnaryService<super::SaveCarryForwardRuleRequest>
+                    for SaveCarryForwardRuleSvc<T> {
+                        type Response = super::CarryForwardLine;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<
-                                super::GenerateAccountingTransferRequest,
-                            >,
+                            request: tonic::Request<super::SaveCarryForwardRuleRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Accounting>::generate_accounting_transfer(
-                                        &inner,
-                                        request,
-                                    )
+                                <T as Accounting>::save_carry_forward_rule(&inner, request)
                                     .await
                             };
                             Box::pin(fut)
@@ -3400,7 +3391,7 @@ pub mod accounting_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = GenerateAccountingTransferSvc(inner);
+                        let method = SaveCarryForwardRuleSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -3416,27 +3407,25 @@ pub mod accounting_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.accounting.Accounting/MapOpeningBalanceAccount" => {
+                "/komp_ac.accounting.Accounting/DeleteCarryForwardRule" => {
                     #[allow(non_camel_case_types)]
-                    struct MapOpeningBalanceAccountSvc<T: Accounting>(pub Arc<T>);
+                    struct DeleteCarryForwardRuleSvc<T: Accounting>(pub Arc<T>);
                     impl<
                         T: Accounting,
-                    > tonic::server::UnaryService<super::MapOpeningBalanceAccountRequest>
-                    for MapOpeningBalanceAccountSvc<T> {
-                        type Response = super::OpeningBalanceAccountMapping;
+                    > tonic::server::UnaryService<super::DeleteCarryForwardRuleRequest>
+                    for DeleteCarryForwardRuleSvc<T> {
+                        type Response = super::DeleteCarryForwardRuleResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<
-                                super::MapOpeningBalanceAccountRequest,
-                            >,
+                            request: tonic::Request<super::DeleteCarryForwardRuleRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Accounting>::map_opening_balance_account(
+                                <T as Accounting>::delete_carry_forward_rule(
                                         &inner,
                                         request,
                                     )
@@ -3451,7 +3440,7 @@ pub mod accounting_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = MapOpeningBalanceAccountSvc(inner);
+                        let method = DeleteCarryForwardRuleSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -3467,32 +3456,25 @@ pub mod accounting_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.accounting.Accounting/UnmapOpeningBalanceAccount" => {
+                "/komp_ac.accounting.Accounting/ListCarryForward" => {
                     #[allow(non_camel_case_types)]
-                    struct UnmapOpeningBalanceAccountSvc<T: Accounting>(pub Arc<T>);
+                    struct ListCarryForwardSvc<T: Accounting>(pub Arc<T>);
                     impl<
                         T: Accounting,
-                    > tonic::server::UnaryService<
-                        super::UnmapOpeningBalanceAccountRequest,
-                    > for UnmapOpeningBalanceAccountSvc<T> {
-                        type Response = super::UnmapOpeningBalanceAccountResponse;
+                    > tonic::server::UnaryService<super::ListCarryForwardRequest>
+                    for ListCarryForwardSvc<T> {
+                        type Response = super::ListCarryForwardResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<
-                                super::UnmapOpeningBalanceAccountRequest,
-                            >,
+                            request: tonic::Request<super::ListCarryForwardRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Accounting>::unmap_opening_balance_account(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
+                                <T as Accounting>::list_carry_forward(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -3503,59 +3485,7 @@ pub mod accounting_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = UnmapOpeningBalanceAccountSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.accounting.Accounting/ListOpeningBalanceAccounts" => {
-                    #[allow(non_camel_case_types)]
-                    struct ListOpeningBalanceAccountsSvc<T: Accounting>(pub Arc<T>);
-                    impl<
-                        T: Accounting,
-                    > tonic::server::UnaryService<
-                        super::ListOpeningBalanceAccountsRequest,
-                    > for ListOpeningBalanceAccountsSvc<T> {
-                        type Response = super::ListOpeningBalanceAccountsResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<
-                                super::ListOpeningBalanceAccountsRequest,
-                            >,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Accounting>::list_opening_balance_accounts(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = ListOpeningBalanceAccountsSvc(inner);
+                        let method = ListCarryForwardSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

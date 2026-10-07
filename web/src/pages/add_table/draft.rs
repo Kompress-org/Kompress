@@ -20,7 +20,7 @@ use crate::{
 /// The compound type that also brings a system column with it. Which columns
 /// it generates is the catalog's answer; the physical `account_id` is not one
 /// of them, and [`TableDraft::preview_rows`] is where that is explained.
-pub(crate) use crate::schema::{ACCOUNTING_FIELD_TYPE, ACCOUNTING_TRANSFER_FIELD_TYPE};
+pub(crate) use crate::schema::ACCOUNTING_FIELD_TYPE;
 
 /// The virtual field the ACCOUNTING foreign key is written as. It is a column
 /// like any other once created, so it can be aliased too.
@@ -266,14 +266,10 @@ impl TableDraft {
     /// they appear in the column list.
     ///
     /// Every generated column whose relationship is recorded independently of
-    /// its display name. ACCOUNTING_TRANSFER's connectors are the exception:
-    /// the backend still resolves those by their fixed names.
+    /// its display name.
     pub(crate) fn aliasable_generated_columns(&self) -> Vec<String> {
         let mut names = Vec::new();
         for (index, column) in self.columns.added.iter().enumerate() {
-            if column.data_type == ACCOUNTING_TRANSFER_FIELD_TYPE {
-                continue;
-            }
             let generated: Vec<String> = self
                 .columns
                 .generated_columns_of(index)
@@ -701,9 +697,6 @@ mod tests {
                 "bank_account_branch_identifier",
             ]
         );
-
-        let transfer = draft_with_column("accounting_transfer", "accounting_transfer");
-        assert!(transfer.aliasable_generated_columns().is_empty());
     }
 
     #[test]

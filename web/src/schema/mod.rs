@@ -36,19 +36,12 @@ pub(crate) const ACCOUNTING_FIELD_TYPE: &str = "accounting";
 /// The public text path for a row in the profile's account catalogue.
 pub(crate) const ACCOUNT_FIELD_TYPE: &str = "account";
 
-/// The compound type that moves a balance between two accounting periods.
-pub(crate) const ACCOUNTING_TRANSFER_FIELD_TYPE: &str = "accounting_transfer";
-
 /// The types that only make sense inside one profile.
 ///
 /// Both post to a profile's books, and a global table belongs to every profile
 /// at once — there is no one set of books for it to post to, so the server
 /// refuses the pair outright rather than picking a profile for them.
-const PROFILE_ONLY_TYPES: [&str; 3] = [
-    ACCOUNT_FIELD_TYPE,
-    ACCOUNTING_FIELD_TYPE,
-    ACCOUNTING_TRANSFER_FIELD_TYPE,
-];
+const PROFILE_ONLY_TYPES: [&str; 2] = [ACCOUNT_FIELD_TYPE, ACCOUNTING_FIELD_TYPE];
 
 /// The profile's chart of accounts. A row reaches it through an ACCOUNTING
 /// definition row, never through a link declared by hand.
@@ -60,7 +53,6 @@ const TYPE_DISPLAY_ORDER: &[&str] = &[
     "money",
     "account",
     "accounting",
-    "accounting_transfer",
     "int",
     "bigint",
     "numeric",
@@ -1576,13 +1568,6 @@ pub(crate) mod tests {
                 ..compound("accounting")
             },
             ColumnType {
-                generated_columns: vec![
-                    generated_column("source_period_id", "bigint", false),
-                    generated_column("target_period_id", "bigint", false),
-                ],
-                ..compound("accounting_transfer")
-            },
-            ColumnType {
                 sql_type: "TIMESTAMPTZ(0)".to_string(),
                 ..grouped("instant", "temporal")
             },
@@ -1672,7 +1657,6 @@ pub(crate) mod tests {
 
         assert!(offered.contains(&"numeric".to_string()));
         assert!(offered.contains(&"account".to_string()));
-        assert!(offered.contains(&"accounting_transfer".to_string()));
         // Families are one choice, resolved by a follow-up field.
         assert!(offered.contains(&"temporal".to_string()));
         assert!(offered.contains(&"gtin".to_string()));
@@ -1692,7 +1676,6 @@ pub(crate) mod tests {
         let appendable = ColumnDraft::for_append(catalog()).offered_types();
 
         assert!(!appendable.contains(&"accounting".to_string()));
-        assert!(!appendable.contains(&"accounting_transfer".to_string()));
         assert!(!appendable.contains(&"account".to_string()));
         assert!(appendable.contains(&"money".to_string()));
     }
@@ -1761,7 +1744,7 @@ pub(crate) mod tests {
 
     #[test]
     fn an_append_panel_refuses_a_creation_only_column() {
-        for field_type in ["account", "accounting", "accounting_transfer"] {
+        for field_type in ["account", "accounting"] {
             let mut draft = ColumnDraft::for_append(catalog());
             draft.type_input = field_type.to_string();
             assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
@@ -1841,7 +1824,7 @@ pub(crate) mod tests {
     /// type's name and there is nothing to index.
     #[test]
     fn a_compound_column_is_named_after_its_type_and_never_indexed() {
-        for field_type in ["account", "accounting", "accounting_transfer"] {
+        for field_type in ["account", "accounting"] {
             let mut draft = draft();
             draft.name_input = "whatever".to_string();
             draft.type_input = field_type.to_string();
@@ -1872,8 +1855,8 @@ pub(crate) mod tests {
         assert_eq!(draft.added[0].currency, "EUR");
     }
 
-    /// ACCOUNTING carries a currency and ACCOUNTING_TRANSFER does not, which
-    /// is the catalog's answer rather than this crate's.
+    /// ACCOUNTING carries a currency, which is the catalog's answer rather than
+    /// this crate's.
     #[test]
     fn currency_follows_the_catalog_rather_than_the_type_name() {
         let mut draft = draft();
@@ -1883,11 +1866,6 @@ pub(crate) mod tests {
 
         assert_eq!(draft.added[0].currency, "CZK");
         assert_eq!(draft.added[0].option_label(&crate::i18n::Locale::default()), "CZK, exact");
-
-        draft.type_input = "accounting_transfer".to_string();
-        draft.currency_input = "czk".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
-        assert_eq!(draft.added[1].currency, "");
     }
 
     /// `add_from_inputs` enforces this, but a draft rebuilt from a posted form
@@ -2166,11 +2144,10 @@ pub(crate) mod tests {
 
         let offered = draft.offered_types();
         assert!(!offered.contains(&"accounting".to_string()));
-        assert!(!offered.contains(&"accounting_transfer".to_string()));
         assert!(!offered.contains(&"account".to_string()));
         assert!(offered.contains(&"money".to_string()));
 
-        for field_type in ["account", "accounting", "accounting_transfer"] {
+        for field_type in ["account", "accounting"] {
             let mut draft = draft.clone();
             draft.type_input = field_type.to_string();
             let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();

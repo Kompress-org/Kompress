@@ -77,13 +77,6 @@ service Accounting {
   // side, while period turnover retains the journal's debit and credit columns.
   rpc GetTrialBalance(GetTrialBalanceRequest) returns (GetTrialBalanceResponse);
 
-  // Materialize one row per directly transferable source account in a table
-  // containing an ACCOUNTING_TRANSFER definition. Source fields are frozen
-  // accounting facts; target fields start as an unchanged same-path copy and
-  // may then be changed by the table's Steel logic or by the user.
-  rpc GenerateAccountingTransfer(GenerateAccountingTransferRequest)
-      returns (GenerateAccountingTransferResponse);
-
   // A new financial year opens from rules of the form `value -> account`.
   // An account without a rule opens at zero. Checks are reported, never enforced.
   rpc SaveCarryForwardRule(SaveCarryForwardRuleRequest)
@@ -509,29 +502,21 @@ message GetTrialBalanceResponse {
   TrialBalanceTotals totals = 4;
 }
 
-message GenerateAccountingTransferRequest {
-  string profile_name = 1;
-  string table_name = 2;
-  int64 source_period_id = 3;
-  int64 target_period_id = 4;
-}
-
-message GenerateAccountingTransferResponse {
-  int64 table_definition_id = 1;
-  int64 generated_row_count = 2;
-}
-
 enum CarryForwardValueKind {
   CARRY_FORWARD_VALUE_KIND_UNSPECIFIED = 0;
   // Closing balance of a predecessor account, including its subaccounts.
   CARRY_FORWARD_VALUE_KIND_BALANCE = 1;
   // Amount entered by the user.
   CARRY_FORWARD_VALUE_KIND_MANUAL = 2;
+  // Sum of predecessor accounts chosen by statement class or account, such as
+  // the year's result from expenses and revenue.
+  CARRY_FORWARD_VALUE_KIND_RESULT = 3;
 }
 
 message SaveCarryForwardRuleRequest {
   // Open financial year that receives the value. Its configured
-  // previous_period_id identifies the predecessor profile and year.
+  // previous_period_id identifies the predecessor profile and year. A first
+  // year without a predecessor takes MANUAL values only.
   int64 target_period_id = 1;
   CarryForwardValueKind kind = 2;
   // Predecessor account. BALANCE only.
@@ -542,6 +527,9 @@ message SaveCarryForwardRuleRequest {
   // target account is kept in a foreign currency.
   string manual_quantity = 5;
   string target_account = 6;
+  // Statement classes and predecessor accounts a RESULT value sums.
+  repeated ReportStatementClass result_classes = 7;
+  repeated string result_accounts = 8;
 }
 
 message DeleteCarryForwardRuleRequest {
@@ -565,7 +553,7 @@ enum OpeningBalanceStatus {
   OPENING_BALANCE_STATUS_FINAL = 2;
 }
 
-// One predecessor account that contributed to a BALANCE value.
+// One predecessor account that contributed to a BALANCE or RESULT value.
 message CarryForwardInput {
   string account = 1;
   // Value posted directly to this account, excluding its subaccounts.
@@ -592,6 +580,8 @@ message CarryForwardLine {
   repeated CarryForwardInput inputs = 12;
   string created_at = 13;
   string created_by_user_id = 14;
+  repeated ReportStatementClass result_classes = 15;
+  repeated string result_accounts = 16;
 }
 
 // Predecessor value that no rule carries into the new year.

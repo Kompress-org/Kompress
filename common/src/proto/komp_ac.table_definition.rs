@@ -222,9 +222,7 @@ pub struct PostTableDefinitionRequest {
 ///
 /// ACCOUNTING, PHONE and IBAN generated columns may be renamed: their
 /// relationships are recorded by physical column, so the rest of the system can
-/// find them without knowing their display names. ACCOUNTING_TRANSFER connectors
-/// are the exception and are refused here exactly as SetColumnPresentation refuses
-/// them.
+/// find them without knowing their display names.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GeneratedColumnAlias {
@@ -468,9 +466,6 @@ pub struct ColumnDefinition {
     /// account always selects a row from the profile's managed ledger_accounts table;
     /// name is limited to 10 characters and one stored row contributes
     /// one line to the profile journal)
-    /// ACCOUNTING_TRANSFER (creates automatic source-period/account/book/
-    /// denomination fields and writable target equivalents; one
-    /// table may contain only one accounting transfer definition)
     /// INT
     /// BIGINT
     /// DATE
