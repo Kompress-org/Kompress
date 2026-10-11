@@ -389,6 +389,9 @@ enum WorkflowField {
   WORKFLOW_FIELD_CURRENCY = 11;
   WORKFLOW_FIELD_CLASSIFICATION = 12;
   WORKFLOW_FIELD_STATEMENT_ITEM = 13;
+  // The issue date of a saved obligation when it differs from the posting
+  // date, as for an opening balance; without it the date is used.
+  WORKFLOW_FIELD_ISSUE_DATE = 14;
 }
 message WorkflowValue { string column_id = 1; string constant = 2; }
 message WorkflowMapping { WorkflowField field = 1; WorkflowValue value = 2; }
