@@ -601,48 +601,6 @@ pub struct GetTrialBalanceResponse {
     pub totals: ::core::option::Option<TrialBalanceTotals>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SaveCarryForwardRuleRequest {
-    /// Open financial year that receives the value. Its configured
-    /// previous_period_id identifies the predecessor profile and year. A first
-    /// year without a predecessor takes MANUAL values only.
-    #[prost(int64, tag = "1")]
-    pub target_period_id: i64,
-    #[prost(enumeration = "CarryForwardValueKind", tag = "2")]
-    pub kind: i32,
-    /// Predecessor account. BALANCE only.
-    #[prost(string, tag = "3")]
-    pub source_account: ::prost::alloc::string::String,
-    /// Book amount in the profile currency, debit-positive. MANUAL only.
-    #[prost(string, tag = "4")]
-    pub manual_amount: ::prost::alloc::string::String,
-    /// Foreign-currency quantity. MANUAL only, and required exactly when the
-    /// target account is kept in a foreign currency.
-    #[prost(string, tag = "5")]
-    pub manual_quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub target_account: ::prost::alloc::string::String,
-    /// Statement classes and predecessor accounts a RESULT value sums.
-    #[prost(enumeration = "ReportStatementClass", repeated, tag = "7")]
-    pub result_classes: ::prost::alloc::vec::Vec<i32>,
-    #[prost(string, repeated, tag = "8")]
-    pub result_accounts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DeleteCarryForwardRuleRequest {
-    #[prost(int64, tag = "1")]
-    pub target_period_id: i64,
-    #[prost(int64, tag = "2")]
-    pub rule_id: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DeleteCarryForwardRuleResponse {
-    #[prost(bool, tag = "1")]
-    pub removed: bool,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListCarryForwardRequest {
     #[prost(int64, tag = "1")]
@@ -663,43 +621,47 @@ pub struct CarryForwardInput {
     #[prost(string, tag = "4")]
     pub quantity: ::prost::alloc::string::String,
 }
-/// One rule and the value it carries. Amounts use the debit-positive convention.
+/// One destination and what it carries. Amounts use the debit-positive convention.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CarryForwardLine {
     #[prost(int64, tag = "1")]
-    pub rule_id: i64,
+    pub transfer_id: i64,
     #[prost(int64, tag = "2")]
-    pub target_period_id: i64,
-    #[prost(enumeration = "CarryForwardValueKind", tag = "3")]
+    pub value_id: i64,
+    #[prost(int64, tag = "3")]
+    pub destination_id: i64,
+    #[prost(enumeration = "CarryForwardValueKind", tag = "4")]
     pub kind: i32,
-    #[prost(string, tag = "4")]
-    pub source_account: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
-    pub manual_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub manual_quantity: ::prost::alloc::string::String,
+    pub source_account: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReportStatementClass", repeated, tag = "6")]
+    pub result_classes: ::prost::alloc::vec::Vec<i32>,
     #[prost(string, tag = "7")]
-    pub target_account: ::prost::alloc::string::String,
+    pub manual_amount: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
+    pub manual_quantity: ::prost::alloc::string::String,
+    #[prost(enumeration = "CarryForwardShare", tag = "9")]
+    pub share: i32,
+    #[prost(string, tag = "10")]
+    pub share_amount: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub target_account: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
     pub currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
+    #[prost(string, tag = "13")]
     pub amount: ::prost::alloc::string::String,
     /// Set only when the target account is kept in a foreign currency.
-    #[prost(string, tag = "10")]
-    pub denomination_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
-    pub quantity: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "12")]
-    pub inputs: ::prost::alloc::vec::Vec<CarryForwardInput>,
-    #[prost(string, tag = "13")]
-    pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "14")]
-    pub created_by_user_id: ::prost::alloc::string::String,
-    #[prost(enumeration = "ReportStatementClass", repeated, tag = "15")]
-    pub result_classes: ::prost::alloc::vec::Vec<i32>,
-    #[prost(string, repeated, tag = "16")]
-    pub result_accounts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    pub denomination_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "15")]
+    pub quantity: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "16")]
+    pub inputs: ::prost::alloc::vec::Vec<CarryForwardInput>,
+    /// When the predecessor's close stored this value; empty while it is
+    /// calculated live from a predecessor that has not closed yet.
+    #[prost(string, tag = "17")]
+    pub stored_at: ::prost::alloc::string::String,
 }
 /// Predecessor value that no rule carries into the new year.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -723,39 +685,59 @@ pub struct LeftBehindQuantity {
     #[prost(string, tag = "3")]
     pub quantity: ::prost::alloc::string::String,
 }
+/// One predecessor year a transfer reads, with the checks of that year.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CarryForwardSource {
+    #[prost(int64, tag = "1")]
+    pub transfer_id: i64,
+    /// Zero for a first year that opens from manual values only.
+    #[prost(int64, tag = "2")]
+    pub source_period_id: i64,
+    #[prost(string, tag = "3")]
+    pub source_profile_name: ::prost::alloc::string::String,
+    #[prost(enumeration = "OpeningBalanceStatus", tag = "4")]
+    pub status: i32,
+    /// Units of the predecessor's currency per one unit of this profile's;
+    /// empty when both use the same currency.
+    #[prost(string, tag = "5")]
+    pub conversion_rate: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "6")]
+    pub left_behind_balances: ::prost::alloc::vec::Vec<LeftBehindBalance>,
+    #[prost(message, repeated, tag = "7")]
+    pub left_behind_quantities: ::prost::alloc::vec::Vec<LeftBehindQuantity>,
+    /// Predecessor accounts that feed more than one value.
+    #[prost(string, repeated, tag = "8")]
+    pub accounts_used_twice: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// A value whose destinations do not take exactly all of it.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CarryForwardSplitIssue {
+    #[prost(int64, tag = "1")]
+    pub value_id: i64,
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
+    /// Value minus what its destinations take; negative when they take more.
+    #[prost(string, tag = "3")]
+    pub unassigned: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListCarryForwardResponse {
     #[prost(int64, tag = "1")]
     pub target_period_id: i64,
-    /// Zero while the year has no predecessor in another profile.
-    #[prost(int64, tag = "2")]
-    pub source_period_id: i64,
-    #[prost(string, tag = "3")]
-    pub source_profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag = "2")]
     pub currency: ::prost::alloc::string::String,
-    #[prost(enumeration = "OpeningBalanceStatus", tag = "5")]
-    pub status: i32,
-    #[prost(message, repeated, tag = "6")]
+    #[prost(message, repeated, tag = "3")]
+    pub sources: ::prost::alloc::vec::Vec<CarryForwardSource>,
+    #[prost(message, repeated, tag = "4")]
     pub lines: ::prost::alloc::vec::Vec<CarryForwardLine>,
     /// Sum of every line amount. Not zero means the opening does not balance.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag = "5")]
     pub opening_total: ::prost::alloc::string::String,
-    /// Checks. None of them stops the year from opening.
-    #[prost(message, repeated, tag = "8")]
-    pub left_behind_balances: ::prost::alloc::vec::Vec<LeftBehindBalance>,
-    #[prost(message, repeated, tag = "9")]
-    pub left_behind_quantities: ::prost::alloc::vec::Vec<LeftBehindQuantity>,
-    /// Predecessor accounts that feed more than one value.
-    #[prost(string, repeated, tag = "10")]
-    pub accounts_used_twice: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Rule targets that no longer exist in this profile. The year cannot
-    /// calculate its openings until these rules are changed.
-    #[prost(string, repeated, tag = "11")]
-    pub missing_target_accounts: ::prost::alloc::vec::Vec<
-        ::prost::alloc::string::String,
-    >,
+    #[prost(message, repeated, tag = "6")]
+    pub split_issues: ::prost::alloc::vec::Vec<CarryForwardSplitIssue>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1071,7 +1053,7 @@ pub enum CarryForwardValueKind {
     Balance = 1,
     /// Amount entered by the user.
     Manual = 2,
-    /// Sum of predecessor accounts chosen by statement class or account, such as
+    /// Sum of the predecessor accounts in the chosen statement classes, such as
     /// the year's result from expenses and revenue.
     Result = 3,
 }
@@ -1095,6 +1077,45 @@ impl CarryForwardValueKind {
             "CARRY_FORWARD_VALUE_KIND_BALANCE" => Some(Self::Balance),
             "CARRY_FORWARD_VALUE_KIND_MANUAL" => Some(Self::Manual),
             "CARRY_FORWARD_VALUE_KIND_RESULT" => Some(Self::Result),
+            _ => None,
+        }
+    }
+}
+/// How much of a value one destination takes.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CarryForwardShare {
+    Unspecified = 0,
+    Whole = 1,
+    /// A fixed part in this profile's currency, taken with the value's sign.
+    Fixed = 2,
+    Percent = 3,
+    /// What the value's other destinations leave, including rounding.
+    Rest = 4,
+}
+impl CarryForwardShare {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CARRY_FORWARD_SHARE_UNSPECIFIED",
+            Self::Whole => "CARRY_FORWARD_SHARE_WHOLE",
+            Self::Fixed => "CARRY_FORWARD_SHARE_FIXED",
+            Self::Percent => "CARRY_FORWARD_SHARE_PERCENT",
+            Self::Rest => "CARRY_FORWARD_SHARE_REST",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CARRY_FORWARD_SHARE_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_FORWARD_SHARE_WHOLE" => Some(Self::Whole),
+            "CARRY_FORWARD_SHARE_FIXED" => Some(Self::Fixed),
+            "CARRY_FORWARD_SHARE_PERCENT" => Some(Self::Percent),
+            "CARRY_FORWARD_SHARE_REST" => Some(Self::Rest),
             _ => None,
         }
     }
@@ -2044,66 +2065,11 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// A new financial year opens from rules of the form `value -> account`.
-        /// An account without a rule opens at zero. Checks are reported, never enforced.
-        pub async fn save_carry_forward_rule(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SaveCarryForwardRuleRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::CarryForwardLine>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.accounting.Accounting/SaveCarryForwardRule",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.accounting.Accounting",
-                        "SaveCarryForwardRule",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        pub async fn delete_carry_forward_rule(
-            &mut self,
-            request: impl tonic::IntoRequest<super::DeleteCarryForwardRuleRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::DeleteCarryForwardRuleResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.accounting.Accounting/DeleteCarryForwardRule",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.accounting.Accounting",
-                        "DeleteCarryForwardRule",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
+        /// A new financial year opens from the carry-forward tables
+        /// (accounting_carry_forward_transfers, \_values and \_destinations), which are
+        /// edited as ordinary records. An account without a destination opens at
+        /// zero. This report shows what each destination carries and the checks;
+        /// none of the checks stops the year from opening.
         pub async fn list_carry_forward(
             &mut self,
             request: impl tonic::IntoRequest<super::ListCarryForwardRequest>,
@@ -2293,22 +2259,11 @@ pub mod accounting_server {
             tonic::Response<super::GetTrialBalanceResponse>,
             tonic::Status,
         >;
-        /// A new financial year opens from rules of the form `value -> account`.
-        /// An account without a rule opens at zero. Checks are reported, never enforced.
-        async fn save_carry_forward_rule(
-            &self,
-            request: tonic::Request<super::SaveCarryForwardRuleRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::CarryForwardLine>,
-            tonic::Status,
-        >;
-        async fn delete_carry_forward_rule(
-            &self,
-            request: tonic::Request<super::DeleteCarryForwardRuleRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::DeleteCarryForwardRuleResponse>,
-            tonic::Status,
-        >;
+        /// A new financial year opens from the carry-forward tables
+        /// (accounting_carry_forward_transfers, \_values and \_destinations), which are
+        /// edited as ordinary records. An account without a destination opens at
+        /// zero. This report shows what each destination carries and the checks;
+        /// none of the checks stops the year from opening.
         async fn list_carry_forward(
             &self,
             request: tonic::Request<super::ListCarryForwardRequest>,
@@ -3346,101 +3301,6 @@ pub mod accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetTrialBalanceSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.accounting.Accounting/SaveCarryForwardRule" => {
-                    #[allow(non_camel_case_types)]
-                    struct SaveCarryForwardRuleSvc<T: Accounting>(pub Arc<T>);
-                    impl<
-                        T: Accounting,
-                    > tonic::server::UnaryService<super::SaveCarryForwardRuleRequest>
-                    for SaveCarryForwardRuleSvc<T> {
-                        type Response = super::CarryForwardLine;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SaveCarryForwardRuleRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Accounting>::save_carry_forward_rule(&inner, request)
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SaveCarryForwardRuleSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.accounting.Accounting/DeleteCarryForwardRule" => {
-                    #[allow(non_camel_case_types)]
-                    struct DeleteCarryForwardRuleSvc<T: Accounting>(pub Arc<T>);
-                    impl<
-                        T: Accounting,
-                    > tonic::server::UnaryService<super::DeleteCarryForwardRuleRequest>
-                    for DeleteCarryForwardRuleSvc<T> {
-                        type Response = super::DeleteCarryForwardRuleResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::DeleteCarryForwardRuleRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Accounting>::delete_carry_forward_rule(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = DeleteCarryForwardRuleSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

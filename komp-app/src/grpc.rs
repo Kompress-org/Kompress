@@ -10,16 +10,15 @@ use common::proto::komp_ac::analytics::analytics_service_client::AnalyticsServic
 use common::proto::komp_ac::ecb::ecb_service_client::EcbServiceClient;
 use common::proto::komp_ac::search2::search2_client::Search2Client;
 use common::proto::komp_ac::accounting::{
-    Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest, CarryForwardLine,
-    CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest,
-    DeleteCarryForwardRuleRequest, DeleteCarryForwardRuleResponse, EnsureAccountRequest,
+    Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest,
+    CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest, EnsureAccountRequest,
     GetAccountingStatusRequest, GetJournalRequest, GetProfileApprovalRequest,
     GetTrialBalanceRequest, GetTrialBalanceResponse, Journal,
     ListAccountingPeriodsRequest, ListAccountingPeriodsResponse,
     ListCarryForwardRequest, ListCarryForwardResponse,
     ListPeriodBalancesRequest, ListPeriodBalancesResponse, ListUnbalancedJournalsRequest,
     ListUnbalancedJournalsResponse, ProfileApproval, ReopenAccountingPeriodRequest,
-    SaveCarryForwardRuleRequest, SearchJournalsRequest, SearchJournalsResponse,
+    SearchJournalsRequest, SearchJournalsResponse,
     accounting_client::AccountingClient,
 };
 use common::proto::komp_ac::common::Empty;
@@ -345,24 +344,6 @@ impl GrpcClient {
         let request = self.authenticated_request(GetTrialBalanceRequest { period_id })?;
         Ok(self.accounting_client.get_trial_balance(request).await
             .context("gRPC GetTrialBalance call failed")?.into_inner())
-    }
-
-    pub async fn save_carry_forward_rule(
-        &mut self,
-        request: SaveCarryForwardRuleRequest,
-    ) -> Result<CarryForwardLine> {
-        let request = self.authenticated_request(request)?;
-        Ok(self.accounting_client.save_carry_forward_rule(request).await
-            .context("gRPC SaveCarryForwardRule call failed")?.into_inner())
-    }
-
-    pub async fn delete_carry_forward_rule(
-        &mut self,
-        request: DeleteCarryForwardRuleRequest,
-    ) -> Result<DeleteCarryForwardRuleResponse> {
-        let request = self.authenticated_request(request)?;
-        Ok(self.accounting_client.delete_carry_forward_rule(request).await
-            .context("gRPC DeleteCarryForwardRule call failed")?.into_inner())
     }
 
     pub async fn list_carry_forward(
