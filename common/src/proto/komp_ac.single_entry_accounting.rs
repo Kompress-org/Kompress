@@ -88,8 +88,6 @@ pub struct JournalEntry {
     pub source: ::core::option::Option<SourceRecord>,
     #[prost(string, tag = "17")]
     pub created_at: ::prost::alloc::string::String,
-    #[prost(enumeration = "ClosingCase", tag = "18")]
-    pub closing_case: i32,
     /// The book event (a settlement) whose closing operation this entry is.
     #[prost(string, tag = "19")]
     pub closes_entry_id: ::prost::alloc::string::String,
@@ -183,8 +181,6 @@ pub struct RegisterMovement {
     pub journal_entry_id: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "11")]
     pub source: ::core::option::Option<SourceRecord>,
-    #[prost(enumeration = "ClosingCase", tag = "12")]
-    pub closing_case: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -538,7 +534,7 @@ pub struct InventoryCount {
     pub created_at: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SaveInventoryCountRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -987,79 +983,6 @@ impl RegisterKind {
         }
     }
 }
-/// The legal case of a closing operation (uzávierková účtovná operácia) under
-/// decree MF/27076/2007-74. The server keeps the rules of each case.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ClosingCase {
-    Unspecified = 0,
-    Depreciation = 1,
-    FoundAssetDepreciation = 2,
-    FundedAssetDepreciation = 3,
-    AdjustmentWriteOff = 4,
-    ProvisionCreation = 5,
-    ProvisionUse = 6,
-    SocialFundCreation = 7,
-    SocialFundRelease = 8,
-    InventoryShortage = 9,
-    ReceivableWriteOff = 10,
-    TaxWriteOff = 11,
-    Offset = 12,
-    SubsidyUsed = 13,
-    ErrorCorrection = 14,
-    Other = 15,
-}
-impl ClosingCase {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "CLOSING_CASE_UNSPECIFIED",
-            Self::Depreciation => "CLOSING_CASE_DEPRECIATION",
-            Self::FoundAssetDepreciation => "CLOSING_CASE_FOUND_ASSET_DEPRECIATION",
-            Self::FundedAssetDepreciation => "CLOSING_CASE_FUNDED_ASSET_DEPRECIATION",
-            Self::AdjustmentWriteOff => "CLOSING_CASE_ADJUSTMENT_WRITE_OFF",
-            Self::ProvisionCreation => "CLOSING_CASE_PROVISION_CREATION",
-            Self::ProvisionUse => "CLOSING_CASE_PROVISION_USE",
-            Self::SocialFundCreation => "CLOSING_CASE_SOCIAL_FUND_CREATION",
-            Self::SocialFundRelease => "CLOSING_CASE_SOCIAL_FUND_RELEASE",
-            Self::InventoryShortage => "CLOSING_CASE_INVENTORY_SHORTAGE",
-            Self::ReceivableWriteOff => "CLOSING_CASE_RECEIVABLE_WRITE_OFF",
-            Self::TaxWriteOff => "CLOSING_CASE_TAX_WRITE_OFF",
-            Self::Offset => "CLOSING_CASE_OFFSET",
-            Self::SubsidyUsed => "CLOSING_CASE_SUBSIDY_USED",
-            Self::ErrorCorrection => "CLOSING_CASE_ERROR_CORRECTION",
-            Self::Other => "CLOSING_CASE_OTHER",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "CLOSING_CASE_UNSPECIFIED" => Some(Self::Unspecified),
-            "CLOSING_CASE_DEPRECIATION" => Some(Self::Depreciation),
-            "CLOSING_CASE_FOUND_ASSET_DEPRECIATION" => Some(Self::FoundAssetDepreciation),
-            "CLOSING_CASE_FUNDED_ASSET_DEPRECIATION" => {
-                Some(Self::FundedAssetDepreciation)
-            }
-            "CLOSING_CASE_ADJUSTMENT_WRITE_OFF" => Some(Self::AdjustmentWriteOff),
-            "CLOSING_CASE_PROVISION_CREATION" => Some(Self::ProvisionCreation),
-            "CLOSING_CASE_PROVISION_USE" => Some(Self::ProvisionUse),
-            "CLOSING_CASE_SOCIAL_FUND_CREATION" => Some(Self::SocialFundCreation),
-            "CLOSING_CASE_SOCIAL_FUND_RELEASE" => Some(Self::SocialFundRelease),
-            "CLOSING_CASE_INVENTORY_SHORTAGE" => Some(Self::InventoryShortage),
-            "CLOSING_CASE_RECEIVABLE_WRITE_OFF" => Some(Self::ReceivableWriteOff),
-            "CLOSING_CASE_TAX_WRITE_OFF" => Some(Self::TaxWriteOff),
-            "CLOSING_CASE_OFFSET" => Some(Self::Offset),
-            "CLOSING_CASE_SUBSIDY_USED" => Some(Self::SubsidyUsed),
-            "CLOSING_CASE_ERROR_CORRECTION" => Some(Self::ErrorCorrection),
-            "CLOSING_CASE_OTHER" => Some(Self::Other),
-            _ => None,
-        }
-    }
-}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1110,7 +1033,6 @@ pub enum ClosingCheckKind {
     InventoryAgrees = 4,
     TransitCleared = 5,
     OverdueReceivables = 6,
-    FundedDepreciationContinues = 7,
 }
 impl ClosingCheckKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1121,12 +1043,13 @@ impl ClosingCheckKind {
         match self {
             Self::Unspecified => "CLOSING_CHECK_KIND_UNSPECIFIED",
             Self::ForeignCashRevalued => "CLOSING_CHECK_KIND_FOREIGN_CASH_REVALUED",
-            Self::ForeignObligationsRevalued => "CLOSING_CHECK_KIND_FOREIGN_OBLIGATIONS_REVALUED",
+            Self::ForeignObligationsRevalued => {
+                "CLOSING_CHECK_KIND_FOREIGN_OBLIGATIONS_REVALUED"
+            }
             Self::InventoryCounted => "CLOSING_CHECK_KIND_INVENTORY_COUNTED",
             Self::InventoryAgrees => "CLOSING_CHECK_KIND_INVENTORY_AGREES",
             Self::TransitCleared => "CLOSING_CHECK_KIND_TRANSIT_CLEARED",
             Self::OverdueReceivables => "CLOSING_CHECK_KIND_OVERDUE_RECEIVABLES",
-            Self::FundedDepreciationContinues => "CLOSING_CHECK_KIND_FUNDED_DEPRECIATION_CONTINUES",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1141,9 +1064,6 @@ impl ClosingCheckKind {
             "CLOSING_CHECK_KIND_INVENTORY_AGREES" => Some(Self::InventoryAgrees),
             "CLOSING_CHECK_KIND_TRANSIT_CLEARED" => Some(Self::TransitCleared),
             "CLOSING_CHECK_KIND_OVERDUE_RECEIVABLES" => Some(Self::OverdueReceivables),
-            "CLOSING_CHECK_KIND_FUNDED_DEPRECIATION_CONTINUES" => {
-                Some(Self::FundedDepreciationContinues)
-            }
             _ => None,
         }
     }
@@ -1405,7 +1325,6 @@ pub enum WorkflowField {
     RegisterItem = 21,
     Quantity = 22,
     OriginalEntry = 23,
-    ClosingCase = 24,
 }
 impl WorkflowField {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1438,7 +1357,6 @@ impl WorkflowField {
             Self::RegisterItem => "WORKFLOW_FIELD_REGISTER_ITEM",
             Self::Quantity => "WORKFLOW_FIELD_QUANTITY",
             Self::OriginalEntry => "WORKFLOW_FIELD_ORIGINAL_ENTRY",
-            Self::ClosingCase => "WORKFLOW_FIELD_CLOSING_CASE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1468,7 +1386,6 @@ impl WorkflowField {
             "WORKFLOW_FIELD_REGISTER_ITEM" => Some(Self::RegisterItem),
             "WORKFLOW_FIELD_QUANTITY" => Some(Self::Quantity),
             "WORKFLOW_FIELD_ORIGINAL_ENTRY" => Some(Self::OriginalEntry),
-            "WORKFLOW_FIELD_CLOSING_CASE" => Some(Self::ClosingCase),
             _ => None,
         }
     }
@@ -2067,7 +1984,10 @@ pub mod single_entry_accounting_client {
         pub async fn get_closing_checklist(
             &mut self,
             request: impl tonic::IntoRequest<super::StatementsRequest>,
-        ) -> std::result::Result<tonic::Response<super::ClosingChecklist>, tonic::Status> {
+        ) -> std::result::Result<
+            tonic::Response<super::ClosingChecklist>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -2216,7 +2136,10 @@ pub mod single_entry_accounting_server {
         async fn get_closing_checklist(
             &self,
             request: tonic::Request<super::StatementsRequest>,
-        ) -> std::result::Result<tonic::Response<super::ClosingChecklist>, tonic::Status>;
+        ) -> std::result::Result<
+            tonic::Response<super::ClosingChecklist>,
+            tonic::Status,
+        >;
         async fn save_inventory_count(
             &self,
             request: tonic::Request<super::SaveInventoryCountRequest>,
@@ -3175,7 +3098,10 @@ pub mod single_entry_accounting_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as SingleEntryAccounting>::get_book_summary(&inner, request)
+                                <T as SingleEntryAccounting>::get_book_summary(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -3221,7 +3147,10 @@ pub mod single_entry_accounting_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as SingleEntryAccounting>::get_closing_checklist(&inner, request)
+                                <T as SingleEntryAccounting>::get_closing_checklist(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -3267,7 +3196,10 @@ pub mod single_entry_accounting_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as SingleEntryAccounting>::save_inventory_count(&inner, request)
+                                <T as SingleEntryAccounting>::save_inventory_count(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)

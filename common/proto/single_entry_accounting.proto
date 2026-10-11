@@ -94,26 +94,6 @@ enum RegisterKind {
   REGISTER_KIND_PASSIVE_VALUATION_ADJUSTMENT = 13;
   REGISTER_KIND_PROVISION = 14;
 }
-// The legal case of a closing operation (uzávierková účtovná operácia) under
-// decree MF/27076/2007-74. The server keeps the rules of each case.
-enum ClosingCase {
-  CLOSING_CASE_UNSPECIFIED = 0;
-  CLOSING_CASE_DEPRECIATION = 1;
-  CLOSING_CASE_FOUND_ASSET_DEPRECIATION = 2;
-  CLOSING_CASE_FUNDED_ASSET_DEPRECIATION = 3;
-  CLOSING_CASE_ADJUSTMENT_WRITE_OFF = 4;
-  CLOSING_CASE_PROVISION_CREATION = 5;
-  CLOSING_CASE_PROVISION_USE = 6;
-  CLOSING_CASE_SOCIAL_FUND_CREATION = 7;
-  CLOSING_CASE_SOCIAL_FUND_RELEASE = 8;
-  CLOSING_CASE_INVENTORY_SHORTAGE = 9;
-  CLOSING_CASE_RECEIVABLE_WRITE_OFF = 10;
-  CLOSING_CASE_TAX_WRITE_OFF = 11;
-  CLOSING_CASE_OFFSET = 12;
-  CLOSING_CASE_SUBSIDY_USED = 13;
-  CLOSING_CASE_ERROR_CORRECTION = 14;
-  CLOSING_CASE_OTHER = 15;
-}
 enum BookKind {
   BOOK_KIND_UNSPECIFIED = 0;
   BOOK_KIND_CASH_ACCOUNT = 1;
@@ -130,7 +110,6 @@ enum ClosingCheckKind {
   CLOSING_CHECK_KIND_INVENTORY_AGREES = 4;
   CLOSING_CHECK_KIND_TRANSIT_CLEARED = 5;
   CLOSING_CHECK_KIND_OVERDUE_RECEIVABLES = 6;
-  CLOSING_CHECK_KIND_FUNDED_DEPRECIATION_CONTINUES = 7;
 }
 enum RegisterMovementKind {
   REGISTER_MOVEMENT_KIND_UNSPECIFIED = 0;
@@ -185,7 +164,6 @@ message JournalEntry {
   string obligation_id = 15;
   SourceRecord source = 16;
   string created_at = 17;
-  ClosingCase closing_case = 18;
   // The book event (a settlement) whose closing operation this entry is.
   string closes_entry_id = 19;
 }
@@ -233,7 +211,6 @@ message RegisterMovement {
   string reason = 9;
   string journal_entry_id = 10;
   SourceRecord source = 11;
-  ClosingCase closing_case = 12;
 }
 enum StatementItem {
   STATEMENT_ITEM_UNSPECIFIED = 0;
@@ -432,7 +409,6 @@ enum WorkflowField {
   WORKFLOW_FIELD_REGISTER_ITEM = 21;
   WORKFLOW_FIELD_QUANTITY = 22;
   WORKFLOW_FIELD_ORIGINAL_ENTRY = 23;
-  WORKFLOW_FIELD_CLOSING_CASE = 24;
 }
 message WorkflowValue { string column_id = 1; string constant = 2; }
 message WorkflowMapping { WorkflowField field = 1; WorkflowValue value = 2; }
