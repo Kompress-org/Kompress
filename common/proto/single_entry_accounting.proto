@@ -7,6 +7,7 @@ service SingleEntryAccounting {
   rpc SaveComparatives(SaveComparativesRequest) returns (Comparatives);
   rpc OpenPeriod(OpenPeriodRequest) returns (Period);
   rpc SaveCashAccount(SaveCashAccountRequest) returns (CashAccount);
+  rpc SaveCategory(SaveCategoryRequest) returns (Category);
   rpc Post(PostRequest) returns (Posting);
   rpc Reverse(ReverseRequest) returns (Posting);
   rpc Revalue(RevalueRequest) returns (Posting);
@@ -34,8 +35,8 @@ enum CashAccountKind {
   CASH_ACCOUNT_KIND_BANK = 2;
 }
 // Engine operations, not business events. An ordinary posting changes cash,
-// bank and money in transit only by the income less expense of its tax
-// category lines. Opening balances, closing operations, closing-rate
+// bank and money in transit only by the income less expense of its category
+// lines. Opening balances, closing operations, closing-rate
 // valuations and reversals are the exceptions the engine controls.
 enum PostingKind {
   POSTING_KIND_UNSPECIFIED = 0;
@@ -51,21 +52,12 @@ enum LineTarget {
   LINE_TARGET_TRANSIT = 2;
   LINE_TARGET_OBLIGATION = 3;
   LINE_TARGET_REGISTER_ITEM = 4;
-  LINE_TARGET_TAX_CATEGORY = 5;
+  LINE_TARGET_CATEGORY = 5;
 }
-enum TaxCategory {
-  TAX_CATEGORY_UNSPECIFIED = 0;
-  TAX_CATEGORY_GOODS_SALES = 1;
-  TAX_CATEGORY_PRODUCTS_AND_SERVICES = 2;
-  TAX_CATEGORY_OTHER_TAXABLE_INCOME = 3;
-  TAX_CATEGORY_STOCK_PURCHASES = 4;
-  TAX_CATEGORY_SERVICES = 5;
-  TAX_CATEGORY_WAGES = 6;
-  TAX_CATEGORY_INSURANCE_AND_CONTRIBUTIONS = 7;
-  TAX_CATEGORY_SOCIAL_FUND = 8;
-  TAX_CATEGORY_OTHER_DEDUCTIBLE_EXPENSE = 9;
-  TAX_CATEGORY_NON_TAXABLE_INCOME = 10;
-  TAX_CATEGORY_NON_DEDUCTIBLE_EXPENSE = 11;
+enum CategoryKind {
+  CATEGORY_KIND_UNSPECIFIED = 0;
+  CATEGORY_KIND_INCOME = 1;
+  CATEGORY_KIND_EXPENSE = 2;
 }
 enum ObligationKind {
   OBLIGATION_KIND_UNSPECIFIED = 0;
@@ -133,22 +125,29 @@ message CashAccount {
   string balance_eur = 7;
   StatementItem statement_item = 8;
 }
-message Allocation {
-  TaxCategory category = 1;
-  string amount_eur = 2;
+// An income or expense category of the profile, the counterpart of a
+// double-entry revenue or expense account. A category without a statement
+// item is outside the tax base (non-taxable income, non-deductible expense).
+message Category {
+  string id = 1;
+  string name = 2;
+  CategoryKind kind = 3;
+  StatementItem statement_item = 4;
+  // Archived categories stay in history and are not offered for new postings.
+  bool archived = 5;
 }
 message SourceRecord {
   string table_id = 1;
   string record_id = 2;
   string revision = 3;
 }
-// A positive amount increases the book item or tax category.
+// A positive amount increases the book item or category.
 message PostingLine {
   LineTarget target = 1;
   // The cash account, obligation or register item.
   string item_id = 2;
   string transfer_reference = 3;
-  TaxCategory category = 4;
+  string category_id = 4;
   string amount_eur = 5;
   // In the item's currency; only for foreign cash accounts and obligations.
   string amount = 6;
@@ -242,11 +241,20 @@ message StatementLine {
   string previous_amount_eur = 3;
   int32 form_row = 4;
 }
+// The period's total of one category, with the category as it was when the
+// statement was produced.
+message CategoryTotal {
+  string category_id = 1;
+  string name = 2;
+  CategoryKind kind = 3;
+  StatementItem statement_item = 4;
+  string amount_eur = 5;
+}
 message Statements {
   Period period = 1;
   repeated StatementLine income_and_expenses = 2;
   repeated StatementLine assets_and_liabilities = 3;
-  repeated Allocation tax_categories = 4;
+  repeated CategoryTotal categories = 4;
   string cash_balance_eur = 5;
   string bank_balance_eur = 6;
   string transfers_in_transit_eur = 7;
@@ -264,6 +272,7 @@ message Workspace {
   Settings settings = 6;
   Comparatives comparatives = 7;
   repeated InventoryCount inventory_counts = 8;
+  repeated Category categories = 9;
 }
 message Settings { string revision = 1; bool allow_reopening = 2; }
 message SaveSettingsRequest { string profile_name = 1; Settings settings = 2; }
@@ -279,17 +288,21 @@ message Comparatives {
 message SaveComparativesRequest { string profile_name = 1; Comparatives comparatives = 2; }
 message OpenPeriodRequest { string profile_name = 1; string starts_on = 2; string ends_on = 3; }
 message SaveCashAccountRequest { string profile_name = 1; CashAccount account = 2; }
+message SaveCategoryRequest { string profile_name = 1; Category category = 2; }
 message PostRequest { string profile_name = 1; string request_key = 2; Posting posting = 3; }
 message ReverseRequest {
   string profile_name = 1; string request_key = 2; string posting_id = 3; string booked_on = 4;
   string document_number = 5; string reason = 6;
 }
-// Values a foreign cash account or obligation at the closing rate.
+// Values a foreign cash account or obligation at the closing rate. A cash
+// difference goes to the income category for a gain or the expense category
+// for a loss; an obligation changes its EUR value only.
 message RevalueRequest {
   string profile_name = 1; string request_key = 2; string period_id = 3;
   LineTarget target = 4; string item_id = 5;
   string exchange_rate = 6; string exchange_rate_evidence = 7;
   string document_number = 8; string description = 9;
+  string gain_category_id = 10; string loss_category_id = 11;
 }
 // A new obligation may be recorded together with its posting; obligation
 // lines without an item id refer to the new obligation.
@@ -384,7 +397,7 @@ message WorkflowMapping { WorkflowField field = 1; WorkflowValue value = 2; }
 message WorkflowLine {
   LineTarget target = 1;
   WorkflowValue item = 2;
-  TaxCategory category = 3;
+  string category_id = 3;
   WorkflowValue amount_eur = 4;
   WorkflowValue amount = 5;
   WorkflowValue quantity = 6;
