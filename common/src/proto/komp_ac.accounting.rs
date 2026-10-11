@@ -606,92 +606,66 @@ pub struct ListCarryForwardRequest {
     #[prost(int64, tag = "1")]
     pub target_period_id: i64,
 }
-/// One predecessor account that contributed to a BALANCE or RESULT value.
+/// Which part of which predecessor account one line carries to one account of
+/// the new year. Amounts use the debit-positive convention.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CarryForwardInput {
-    #[prost(string, tag = "1")]
-    pub account: ::prost::alloc::string::String,
-    /// Value posted directly to this account, excluding its subaccounts.
-    #[prost(string, tag = "2")]
-    pub balance: ::prost::alloc::string::String,
-    /// Set only for an account kept in a foreign currency.
-    #[prost(string, tag = "3")]
-    pub denomination_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub quantity: ::prost::alloc::string::String,
-}
-/// One destination and what it carries. Amounts use the debit-positive convention.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CarryForwardLine {
+pub struct CarryForwardAllocation {
     #[prost(int64, tag = "1")]
     pub transfer_id: i64,
     #[prost(int64, tag = "2")]
-    pub value_id: i64,
-    #[prost(int64, tag = "3")]
-    pub destination_id: i64,
-    #[prost(enumeration = "CarryForwardValueKind", tag = "4")]
-    pub kind: i32,
-    #[prost(string, tag = "5")]
+    pub line_id: i64,
+    #[prost(string, tag = "3")]
+    pub line_label: ::prost::alloc::string::String,
+    /// Empty for an amount typed on the line.
+    #[prost(string, tag = "4")]
     pub source_account: ::prost::alloc::string::String,
-    #[prost(enumeration = "ReportStatementClass", repeated, tag = "6")]
-    pub result_classes: ::prost::alloc::vec::Vec<i32>,
+    /// What the predecessor account holds directly, in the predecessor's currency.
+    #[prost(string, tag = "5")]
+    pub source_amount: ::prost::alloc::string::String,
+    /// Fraction of the source account this allocation takes.
+    #[prost(string, tag = "6")]
+    pub share: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
-    pub manual_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub manual_quantity: ::prost::alloc::string::String,
-    #[prost(enumeration = "CarryForwardShare", tag = "9")]
-    pub share: i32,
-    #[prost(string, tag = "10")]
-    pub share_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
     pub target_account: ::prost::alloc::string::String,
-    #[prost(string, tag = "12")]
-    pub currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "13")]
+    /// In this profile's currency.
+    #[prost(string, tag = "8")]
     pub amount: ::prost::alloc::string::String,
     /// Set only when the target account is kept in a foreign currency.
-    #[prost(string, tag = "14")]
+    #[prost(string, tag = "9")]
     pub denomination_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "15")]
+    #[prost(string, tag = "10")]
     pub quantity: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "16")]
-    pub inputs: ::prost::alloc::vec::Vec<CarryForwardInput>,
-    /// When the predecessor's close stored this value; empty while it is
-    /// calculated live from a predecessor that has not closed yet.
-    #[prost(string, tag = "17")]
-    pub stored_at: ::prost::alloc::string::String,
 }
-/// Predecessor value that no rule carries into the new year.
+/// One predecessor account and how much of it the lines take.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LeftBehindBalance {
+pub struct CarryForwardSourceAccount {
     #[prost(string, tag = "1")]
-    pub source_account: ::prost::alloc::string::String,
+    pub account: ::prost::alloc::string::String,
+    /// Value posted directly to this account, in the predecessor's currency.
     #[prost(string, tag = "2")]
-    pub currency: ::prost::alloc::string::String,
-    /// Value posted directly to this account, excluding its subaccounts.
-    #[prost(string, tag = "3")]
     pub balance: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LeftBehindQuantity {
-    #[prost(string, tag = "1")]
-    pub source_account: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub denomination_currency: ::prost::alloc::string::String,
+    /// The balance in this profile's currency.
     #[prost(string, tag = "3")]
+    pub converted: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub taken: ::prost::alloc::string::String,
+    /// Set only for an account kept in a foreign currency.
+    #[prost(string, tag = "5")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
     pub quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub taken_quantity: ::prost::alloc::string::String,
 }
-/// One predecessor year a transfer reads, with the checks of that year.
+/// One predecessor year a transfer reads.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CarryForwardSource {
     #[prost(int64, tag = "1")]
     pub transfer_id: i64,
-    /// Zero for a first year that opens from manual values only.
+    /// Zero for a first year that opens from typed amounts only.
     #[prost(int64, tag = "2")]
     pub source_period_id: i64,
     #[prost(string, tag = "3")]
@@ -702,25 +676,34 @@ pub struct CarryForwardSource {
     /// empty when both use the same currency.
     #[prost(string, tag = "5")]
     pub conversion_rate: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "6")]
-    pub left_behind_balances: ::prost::alloc::vec::Vec<LeftBehindBalance>,
+    /// When the predecessor's close stored the allocations; empty while they are
+    /// calculated live from a predecessor that has not closed yet.
+    #[prost(string, tag = "6")]
+    pub stored_at: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "7")]
-    pub left_behind_quantities: ::prost::alloc::vec::Vec<LeftBehindQuantity>,
-    /// Predecessor accounts that feed more than one value.
-    #[prost(string, repeated, tag = "8")]
-    pub accounts_used_twice: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    pub accounts: ::prost::alloc::vec::Vec<CarryForwardSourceAccount>,
 }
-/// A value whose destinations do not take exactly all of it.
+/// A check that failed. Issues never stop a year from opening.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CarryForwardSplitIssue {
-    #[prost(int64, tag = "1")]
-    pub value_id: i64,
-    #[prost(string, tag = "2")]
-    pub value: ::prost::alloc::string::String,
-    /// Value minus what its destinations take; negative when they take more.
-    #[prost(string, tag = "3")]
-    pub unassigned: ::prost::alloc::string::String,
+pub struct CarryForwardIssue {
+    #[prost(enumeration = "CarryForwardIssueKind", tag = "1")]
+    pub kind: i32,
+    #[prost(int64, tag = "2")]
+    pub transfer_id: i64,
+    #[prost(int64, repeated, tag = "3")]
+    pub line_ids: ::prost::alloc::vec::Vec<i64>,
+    #[prost(string, tag = "4")]
+    pub account: ::prost::alloc::string::String,
+    /// What is left behind, or taken in excess, in `currency`.
+    #[prost(string, tag = "5")]
+    pub amount: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub denomination_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub quantity: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -732,12 +715,12 @@ pub struct ListCarryForwardResponse {
     #[prost(message, repeated, tag = "3")]
     pub sources: ::prost::alloc::vec::Vec<CarryForwardSource>,
     #[prost(message, repeated, tag = "4")]
-    pub lines: ::prost::alloc::vec::Vec<CarryForwardLine>,
-    /// Sum of every line amount. Not zero means the opening does not balance.
+    pub allocations: ::prost::alloc::vec::Vec<CarryForwardAllocation>,
+    /// Sum of every allocation. Not zero means the opening does not balance.
     #[prost(string, tag = "5")]
     pub opening_total: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "6")]
-    pub split_issues: ::prost::alloc::vec::Vec<CarryForwardSplitIssue>,
+    pub issues: ::prost::alloc::vec::Vec<CarryForwardIssue>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1047,82 +1030,6 @@ impl AccountingPeriodType {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum CarryForwardValueKind {
-    Unspecified = 0,
-    /// Closing balance of a predecessor account, including its subaccounts.
-    Balance = 1,
-    /// Amount entered by the user.
-    Manual = 2,
-    /// Sum of the predecessor accounts in the chosen statement classes, such as
-    /// the year's result from expenses and revenue.
-    Result = 3,
-}
-impl CarryForwardValueKind {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "CARRY_FORWARD_VALUE_KIND_UNSPECIFIED",
-            Self::Balance => "CARRY_FORWARD_VALUE_KIND_BALANCE",
-            Self::Manual => "CARRY_FORWARD_VALUE_KIND_MANUAL",
-            Self::Result => "CARRY_FORWARD_VALUE_KIND_RESULT",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "CARRY_FORWARD_VALUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "CARRY_FORWARD_VALUE_KIND_BALANCE" => Some(Self::Balance),
-            "CARRY_FORWARD_VALUE_KIND_MANUAL" => Some(Self::Manual),
-            "CARRY_FORWARD_VALUE_KIND_RESULT" => Some(Self::Result),
-            _ => None,
-        }
-    }
-}
-/// How much of a value one destination takes.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum CarryForwardShare {
-    Unspecified = 0,
-    Whole = 1,
-    /// A fixed part in this profile's currency, taken with the value's sign.
-    Fixed = 2,
-    Percent = 3,
-    /// What the value's other destinations leave, including rounding.
-    Rest = 4,
-}
-impl CarryForwardShare {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "CARRY_FORWARD_SHARE_UNSPECIFIED",
-            Self::Whole => "CARRY_FORWARD_SHARE_WHOLE",
-            Self::Fixed => "CARRY_FORWARD_SHARE_FIXED",
-            Self::Percent => "CARRY_FORWARD_SHARE_PERCENT",
-            Self::Rest => "CARRY_FORWARD_SHARE_REST",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "CARRY_FORWARD_SHARE_UNSPECIFIED" => Some(Self::Unspecified),
-            "CARRY_FORWARD_SHARE_WHOLE" => Some(Self::Whole),
-            "CARRY_FORWARD_SHARE_FIXED" => Some(Self::Fixed),
-            "CARRY_FORWARD_SHARE_PERCENT" => Some(Self::Percent),
-            "CARRY_FORWARD_SHARE_REST" => Some(Self::Rest),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
 pub enum OpeningBalanceStatus {
     Unspecified = 0,
     /// The predecessor is still open, so its closed journal activity can change.
@@ -1148,6 +1055,60 @@ impl OpeningBalanceStatus {
             "OPENING_BALANCE_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
             "OPENING_BALANCE_STATUS_PROVISIONAL" => Some(Self::Provisional),
             "OPENING_BALANCE_STATUS_FINAL" => Some(Self::Final),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CarryForwardIssueKind {
+    Unspecified = 0,
+    /// Part of a predecessor account that no line takes.
+    LeftBehind = 1,
+    /// Lines take more of a predecessor account than it holds.
+    UsedTwice = 2,
+    /// Rest lines name an account equally precisely, so none takes it.
+    RestConflict = 3,
+    /// A line's target account does not exist in this profile.
+    MissingTarget = 4,
+    /// A foreign quantity lands on an account kept in another currency.
+    QuantityNotCarried = 5,
+    /// A fixed part of accounts that hold nothing.
+    FixedFromZero = 6,
+    /// A line without conditions, or whose conditions match no predecessor account.
+    MatchesNothing = 7,
+}
+impl CarryForwardIssueKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CARRY_FORWARD_ISSUE_KIND_UNSPECIFIED",
+            Self::LeftBehind => "CARRY_FORWARD_ISSUE_KIND_LEFT_BEHIND",
+            Self::UsedTwice => "CARRY_FORWARD_ISSUE_KIND_USED_TWICE",
+            Self::RestConflict => "CARRY_FORWARD_ISSUE_KIND_REST_CONFLICT",
+            Self::MissingTarget => "CARRY_FORWARD_ISSUE_KIND_MISSING_TARGET",
+            Self::QuantityNotCarried => "CARRY_FORWARD_ISSUE_KIND_QUANTITY_NOT_CARRIED",
+            Self::FixedFromZero => "CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO",
+            Self::MatchesNothing => "CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CARRY_FORWARD_ISSUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_FORWARD_ISSUE_KIND_LEFT_BEHIND" => Some(Self::LeftBehind),
+            "CARRY_FORWARD_ISSUE_KIND_USED_TWICE" => Some(Self::UsedTwice),
+            "CARRY_FORWARD_ISSUE_KIND_REST_CONFLICT" => Some(Self::RestConflict),
+            "CARRY_FORWARD_ISSUE_KIND_MISSING_TARGET" => Some(Self::MissingTarget),
+            "CARRY_FORWARD_ISSUE_KIND_QUANTITY_NOT_CARRIED" => {
+                Some(Self::QuantityNotCarried)
+            }
+            "CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO" => Some(Self::FixedFromZero),
+            "CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING" => Some(Self::MatchesNothing),
             _ => None,
         }
     }

@@ -501,28 +501,6 @@ message GetTrialBalanceResponse {
   TrialBalanceTotals totals = 4;
 }
 
-enum CarryForwardValueKind {
-  CARRY_FORWARD_VALUE_KIND_UNSPECIFIED = 0;
-  // Closing balance of a predecessor account, including its subaccounts.
-  CARRY_FORWARD_VALUE_KIND_BALANCE = 1;
-  // Amount entered by the user.
-  CARRY_FORWARD_VALUE_KIND_MANUAL = 2;
-  // Sum of the predecessor accounts in the chosen statement classes, such as
-  // the year's result from expenses and revenue.
-  CARRY_FORWARD_VALUE_KIND_RESULT = 3;
-}
-
-// How much of a value one destination takes.
-enum CarryForwardShare {
-  CARRY_FORWARD_SHARE_UNSPECIFIED = 0;
-  CARRY_FORWARD_SHARE_WHOLE = 1;
-  // A fixed part in this profile's currency, taken with the value's sign.
-  CARRY_FORWARD_SHARE_FIXED = 2;
-  CARRY_FORWARD_SHARE_PERCENT = 3;
-  // What the value's other destinations leave, including rounding.
-  CARRY_FORWARD_SHARE_REST = 4;
-}
-
 message ListCarryForwardRequest {
   int64 target_period_id = 1;
 }
@@ -535,86 +513,95 @@ enum OpeningBalanceStatus {
   OPENING_BALANCE_STATUS_FINAL = 2;
 }
 
-// One predecessor account that contributed to a BALANCE or RESULT value.
-message CarryForwardInput {
-  string account = 1;
-  // Value posted directly to this account, excluding its subaccounts.
-  string balance = 2;
-  // Set only for an account kept in a foreign currency.
-  string denomination_currency = 3;
-  string quantity = 4;
-}
-
-// One destination and what it carries. Amounts use the debit-positive convention.
-message CarryForwardLine {
+// Which part of which predecessor account one line carries to one account of
+// the new year. Amounts use the debit-positive convention.
+message CarryForwardAllocation {
   int64 transfer_id = 1;
-  int64 value_id = 2;
-  int64 destination_id = 3;
-  CarryForwardValueKind kind = 4;
-  string source_account = 5;
-  repeated ReportStatementClass result_classes = 6;
-  string manual_amount = 7;
-  string manual_quantity = 8;
-  CarryForwardShare share = 9;
-  string share_amount = 10;
-  string target_account = 11;
-  string currency = 12;
-  string amount = 13;
+  int64 line_id = 2;
+  string line_label = 3;
+  // Empty for an amount typed on the line.
+  string source_account = 4;
+  // What the predecessor account holds directly, in the predecessor's currency.
+  string source_amount = 5;
+  // Fraction of the source account this allocation takes.
+  string share = 6;
+  string target_account = 7;
+  // In this profile's currency.
+  string amount = 8;
   // Set only when the target account is kept in a foreign currency.
-  string denomination_currency = 14;
-  string quantity = 15;
-  repeated CarryForwardInput inputs = 16;
-  // When the predecessor's close stored this value; empty while it is
-  // calculated live from a predecessor that has not closed yet.
-  string stored_at = 17;
+  string denomination_currency = 9;
+  string quantity = 10;
 }
 
-// Predecessor value that no rule carries into the new year.
-message LeftBehindBalance {
-  string source_account = 1;
-  string currency = 2;
-  // Value posted directly to this account, excluding its subaccounts.
-  string balance = 3;
+// One predecessor account and how much of it the lines take.
+message CarryForwardSourceAccount {
+  string account = 1;
+  // Value posted directly to this account, in the predecessor's currency.
+  string balance = 2;
+  // The balance in this profile's currency.
+  string converted = 3;
+  string taken = 4;
+  // Set only for an account kept in a foreign currency.
+  string denomination_currency = 5;
+  string quantity = 6;
+  string taken_quantity = 7;
 }
 
-message LeftBehindQuantity {
-  string source_account = 1;
-  string denomination_currency = 2;
-  string quantity = 3;
-}
-
-// One predecessor year a transfer reads, with the checks of that year.
+// One predecessor year a transfer reads.
 message CarryForwardSource {
   int64 transfer_id = 1;
-  // Zero for a first year that opens from manual values only.
+  // Zero for a first year that opens from typed amounts only.
   int64 source_period_id = 2;
   string source_profile_name = 3;
   OpeningBalanceStatus status = 4;
   // Units of the predecessor's currency per one unit of this profile's;
   // empty when both use the same currency.
   string conversion_rate = 5;
-  repeated LeftBehindBalance left_behind_balances = 6;
-  repeated LeftBehindQuantity left_behind_quantities = 7;
-  // Predecessor accounts that feed more than one value.
-  repeated string accounts_used_twice = 8;
+  // When the predecessor's close stored the allocations; empty while they are
+  // calculated live from a predecessor that has not closed yet.
+  string stored_at = 6;
+  repeated CarryForwardSourceAccount accounts = 7;
 }
 
-// A value whose destinations do not take exactly all of it.
-message CarryForwardSplitIssue {
-  int64 value_id = 1;
-  string value = 2;
-  // Value minus what its destinations take; negative when they take more.
-  string unassigned = 3;
+enum CarryForwardIssueKind {
+  CARRY_FORWARD_ISSUE_KIND_UNSPECIFIED = 0;
+  // Part of a predecessor account that no line takes.
+  CARRY_FORWARD_ISSUE_KIND_LEFT_BEHIND = 1;
+  // Lines take more of a predecessor account than it holds.
+  CARRY_FORWARD_ISSUE_KIND_USED_TWICE = 2;
+  // Rest lines name an account equally precisely, so none takes it.
+  CARRY_FORWARD_ISSUE_KIND_REST_CONFLICT = 3;
+  // A line's target account does not exist in this profile.
+  CARRY_FORWARD_ISSUE_KIND_MISSING_TARGET = 4;
+  // A foreign quantity lands on an account kept in another currency.
+  CARRY_FORWARD_ISSUE_KIND_QUANTITY_NOT_CARRIED = 5;
+  // A fixed part of accounts that hold nothing.
+  CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO = 6;
+  // A line without conditions, or whose conditions match no predecessor account.
+  CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING = 7;
+}
+
+// A check that failed. Issues never stop a year from opening.
+message CarryForwardIssue {
+  CarryForwardIssueKind kind = 1;
+  int64 transfer_id = 2;
+  repeated int64 line_ids = 3;
+  string account = 4;
+  // What is left behind, or taken in excess, in `currency`.
+  string amount = 5;
+  string currency = 6;
+  string denomination_currency = 7;
+  string quantity = 8;
 }
 
 message ListCarryForwardResponse {
   int64 target_period_id = 1;
   string currency = 2;
   repeated CarryForwardSource sources = 3;
-  repeated CarryForwardLine lines = 4;
-  // Sum of every line amount. Not zero means the opening does not balance.
+  repeated CarryForwardAllocation allocations = 4;
+  // Sum of every allocation. Not zero means the opening does not balance.
   string opening_total = 5;
-  repeated CarryForwardSplitIssue split_issues = 6;
+  repeated CarryForwardIssue issues = 6;
 }
 
 // Implemented by financial_reports_basic. Module approvals and user read
