@@ -7,13 +7,12 @@ service SingleEntryAccounting {
   rpc SaveComparatives(SaveComparativesRequest) returns (Comparatives);
   rpc OpenPeriod(OpenPeriodRequest) returns (Period);
   rpc SaveCashAccount(SaveCashAccountRequest) returns (CashAccount);
-  rpc PostEntry(PostEntryRequest) returns (JournalEntry);
-  rpc ReverseEntry(ReverseEntryRequest) returns (JournalEntry);
+  rpc SaveCategory(SaveCategoryRequest) returns (Category);
+  rpc Post(PostRequest) returns (Posting);
+  rpc Reverse(ReverseRequest) returns (Posting);
+  rpc Revalue(RevalueRequest) returns (Posting);
   rpc SaveObligation(SaveObligationRequest) returns (Obligation);
-  rpc SettleObligation(SettleObligationRequest) returns (JournalEntry);
-  rpc RevalueObligation(RevalueObligationRequest) returns (Obligation);
   rpc SaveRegisterItem(SaveRegisterItemRequest) returns (RegisterItem);
-  rpc PostRegisterMovement(PostRegisterMovementRequest) returns (RegisterMovement);
   rpc GetStatements(StatementsRequest) returns (Statements);
   rpc ClosePeriod(ClosePeriodRequest) returns (Statements);
   rpc ReopenPeriod(ReopenPeriodRequest) returns (Period);
@@ -35,33 +34,30 @@ enum CashAccountKind {
   CASH_ACCOUNT_KIND_CASH = 1;
   CASH_ACCOUNT_KIND_BANK = 2;
 }
-enum EntryKind {
-  ENTRY_KIND_UNSPECIFIED = 0;
-  ENTRY_KIND_RECEIPT = 1;
-  ENTRY_KIND_PAYMENT = 2;
-  ENTRY_KIND_TRANSFER_OUT = 3;
-  ENTRY_KIND_TRANSFER_IN = 4;
-  ENTRY_KIND_CLOSING_ADJUSTMENT = 5;
-  ENTRY_KIND_OPENING_BALANCE = 6;
-  ENTRY_KIND_REVERSAL = 7;
-  ENTRY_KIND_CURRENCY_REVALUATION = 8;
-  ENTRY_KIND_NONCASH_SETTLEMENT = 9;
-  ENTRY_KIND_OPENING_TRANSFER = 10;
-  ENTRY_KIND_TRANSFER_ADJUSTMENT = 11;
+// Engine operations, not business events. An ordinary posting changes cash,
+// bank and money in transit only by the income less expense of its category
+// lines. Opening balances, closing operations, closing-rate
+// valuations and reversals are the exceptions the engine controls.
+enum PostingKind {
+  POSTING_KIND_UNSPECIFIED = 0;
+  POSTING_KIND_ORDINARY = 1;
+  POSTING_KIND_OPENING = 2;
+  POSTING_KIND_CLOSING = 3;
+  POSTING_KIND_REVALUATION = 4;
+  POSTING_KIND_REVERSAL = 5;
 }
-enum TaxCategory {
-  TAX_CATEGORY_UNSPECIFIED = 0;
-  TAX_CATEGORY_GOODS_SALES = 1;
-  TAX_CATEGORY_PRODUCTS_AND_SERVICES = 2;
-  TAX_CATEGORY_OTHER_TAXABLE_INCOME = 3;
-  TAX_CATEGORY_STOCK_PURCHASES = 4;
-  TAX_CATEGORY_SERVICES = 5;
-  TAX_CATEGORY_WAGES = 6;
-  TAX_CATEGORY_INSURANCE_AND_CONTRIBUTIONS = 7;
-  TAX_CATEGORY_SOCIAL_FUND = 8;
-  TAX_CATEGORY_OTHER_DEDUCTIBLE_EXPENSE = 9;
-  TAX_CATEGORY_NON_TAXABLE_INCOME = 10;
-  TAX_CATEGORY_NON_DEDUCTIBLE_EXPENSE = 11;
+enum LineTarget {
+  LINE_TARGET_UNSPECIFIED = 0;
+  LINE_TARGET_CASH_ACCOUNT = 1;
+  LINE_TARGET_TRANSIT = 2;
+  LINE_TARGET_OBLIGATION = 3;
+  LINE_TARGET_REGISTER_ITEM = 4;
+  LINE_TARGET_CATEGORY = 5;
+}
+enum CategoryKind {
+  CATEGORY_KIND_UNSPECIFIED = 0;
+  CATEGORY_KIND_INCOME = 1;
+  CATEGORY_KIND_EXPENSE = 2;
 }
 enum ObligationKind {
   OBLIGATION_KIND_UNSPECIFIED = 0;
@@ -111,14 +107,6 @@ enum ClosingCheckKind {
   CLOSING_CHECK_KIND_TRANSIT_CLEARED = 5;
   CLOSING_CHECK_KIND_OVERDUE_RECEIVABLES = 6;
 }
-enum RegisterMovementKind {
-  REGISTER_MOVEMENT_KIND_UNSPECIFIED = 0;
-  REGISTER_MOVEMENT_KIND_ACQUISITION = 1;
-  REGISTER_MOVEMENT_KIND_DISPOSAL = 2;
-  REGISTER_MOVEMENT_KIND_DEPRECIATION = 3;
-  REGISTER_MOVEMENT_KIND_ADJUSTMENT = 4;
-  REGISTER_MOVEMENT_KIND_OPENING_BALANCE = 5;
-}
 
 message Period {
   string id = 1;
@@ -137,35 +125,51 @@ message CashAccount {
   string balance_eur = 7;
   StatementItem statement_item = 8;
 }
-message Allocation {
-  TaxCategory category = 1;
-  string amount_eur = 2;
+// An income or expense category of the profile, the counterpart of a
+// double-entry revenue or expense account. A category without a statement
+// item is outside the tax base (non-taxable income, non-deductible expense).
+message Category {
+  string id = 1;
+  string name = 2;
+  CategoryKind kind = 3;
+  StatementItem statement_item = 4;
+  // Archived categories stay in history and are not offered for new postings.
+  bool archived = 5;
 }
 message SourceRecord {
   string table_id = 1;
   string record_id = 2;
   string revision = 3;
 }
-message JournalEntry {
+// A positive amount increases the book item or category.
+message PostingLine {
+  LineTarget target = 1;
+  // The cash account, obligation or register item.
+  string item_id = 2;
+  string transfer_reference = 3;
+  string category_id = 4;
+  string amount_eur = 5;
+  // In the item's currency; only for foreign cash accounts and obligations.
+  string amount = 6;
+  // Only for register items.
+  string quantity = 7;
+}
+message Posting {
   string id = 1;
   string period_id = 2;
   string booked_on = 3;
   string document_number = 4;
   string description = 5;
-  EntryKind kind = 6;
-  string cash_account_id = 7;
-  string amount = 8;
-  string amount_eur = 9;
-  string exchange_rate = 10;
-  string exchange_rate_evidence = 11;
-  repeated Allocation allocations = 12;
-  string transfer_reference = 13;
-  string reverses_entry_id = 14;
-  string obligation_id = 15;
-  SourceRecord source = 16;
-  string created_at = 17;
-  // The book event (a settlement) whose closing operation this entry is.
-  string closes_entry_id = 19;
+  PostingKind kind = 6;
+  repeated PostingLine lines = 7;
+  // The closing rate of a revaluation.
+  string exchange_rate = 8;
+  string exchange_rate_evidence = 9;
+  string reverses_posting_id = 10;
+  // The posting this closing operation completes.
+  string closes_posting_id = 11;
+  SourceRecord source = 12;
+  string created_at = 13;
 }
 message Obligation {
   string id = 1;
@@ -177,17 +181,11 @@ message Obligation {
   string due_on = 7;
   string description = 8;
   string currency = 9;
-  string amount = 10;
-  string amount_eur = 11;
-  string outstanding = 12;
-  string outstanding_eur = 13;
-  repeated Allocation allocations = 14;
-  SourceRecord source = 15;
-  string exchange_rate = 16;
-  string exchange_rate_evidence = 17;
-  ObligationClass classification = 18;
-  StatementItem statement_item = 19;
-  string opening_period_id = 20;
+  string outstanding = 10;
+  string outstanding_eur = 11;
+  SourceRecord source = 12;
+  ObligationClass classification = 13;
+  StatementItem statement_item = 14;
 }
 message RegisterItem {
   string id = 1;
@@ -198,19 +196,6 @@ message RegisterItem {
   string quantity_unit = 6;
   string quantity = 7;
   string value_eur = 8;
-}
-message RegisterMovement {
-  string id = 1;
-  string item_id = 2;
-  string period_id = 3;
-  string effective_on = 4;
-  RegisterMovementKind kind = 5;
-  string quantity_change = 6;
-  string value_change_eur = 7;
-  string document_number = 8;
-  string reason = 9;
-  string journal_entry_id = 10;
-  SourceRecord source = 11;
 }
 enum StatementItem {
   STATEMENT_ITEM_UNSPECIFIED = 0;
@@ -256,11 +241,20 @@ message StatementLine {
   string previous_amount_eur = 3;
   int32 form_row = 4;
 }
+// The period's total of one category, with the category as it was when the
+// statement was produced.
+message CategoryTotal {
+  string category_id = 1;
+  string name = 2;
+  CategoryKind kind = 3;
+  StatementItem statement_item = 4;
+  string amount_eur = 5;
+}
 message Statements {
   Period period = 1;
   repeated StatementLine income_and_expenses = 2;
   repeated StatementLine assets_and_liabilities = 3;
-  repeated Allocation tax_categories = 4;
+  repeated CategoryTotal categories = 4;
   string cash_balance_eur = 5;
   string bank_balance_eur = 6;
   string transfers_in_transit_eur = 7;
@@ -272,13 +266,13 @@ message WorkspaceRequest { string profile_name = 1; string period_id = 2; }
 message Workspace {
   repeated Period periods = 1;
   repeated CashAccount cash_accounts = 2;
-  repeated JournalEntry entries = 3;
+  repeated Posting postings = 3;
   repeated Obligation obligations = 4;
   repeated RegisterItem register_items = 5;
-  repeated RegisterMovement register_movements = 6;
-  Settings settings = 7;
-  Comparatives comparatives = 8;
-  repeated InventoryCount inventory_counts = 9;
+  Settings settings = 6;
+  Comparatives comparatives = 7;
+  repeated InventoryCount inventory_counts = 8;
+  repeated Category categories = 9;
 }
 message Settings { string revision = 1; bool allow_reopening = 2; }
 message SaveSettingsRequest { string profile_name = 1; Settings settings = 2; }
@@ -294,28 +288,26 @@ message Comparatives {
 message SaveComparativesRequest { string profile_name = 1; Comparatives comparatives = 2; }
 message OpenPeriodRequest { string profile_name = 1; string starts_on = 2; string ends_on = 3; }
 message SaveCashAccountRequest { string profile_name = 1; CashAccount account = 2; }
-message PostEntryRequest { string profile_name = 1; string request_key = 2; JournalEntry entry = 3; }
-message ReverseEntryRequest {
-  string profile_name = 1; string request_key = 2; string entry_id = 3; string booked_on = 4;
+message SaveCategoryRequest { string profile_name = 1; Category category = 2; }
+message PostRequest { string profile_name = 1; string request_key = 2; Posting posting = 3; }
+message ReverseRequest {
+  string profile_name = 1; string request_key = 2; string posting_id = 3; string booked_on = 4;
   string document_number = 5; string reason = 6;
 }
-message SaveObligationRequest { string profile_name = 1; Obligation obligation = 2; }
-message SettleObligationRequest {
-  string profile_name = 1; string request_key = 2; string obligation_id = 3;
-  string expected_revision = 4; JournalEntry entry = 5;
-  string obligation_amount = 6;
+// Values a foreign cash account or obligation at the closing rate. A cash
+// difference goes to the income category for a gain or the expense category
+// for a loss; an obligation changes its EUR value only.
+message RevalueRequest {
+  string profile_name = 1; string request_key = 2; string period_id = 3;
+  LineTarget target = 4; string item_id = 5;
+  string exchange_rate = 6; string exchange_rate_evidence = 7;
+  string document_number = 8; string description = 9;
+  string gain_category_id = 10; string loss_category_id = 11;
 }
-message RevalueObligationRequest {
-  string profile_name = 1; string request_key = 2; string obligation_id = 3;
-  string expected_revision = 4; string period_id = 5;
-  string exchange_rate = 6; string exchange_rate_evidence = 7; string document_number = 8;
-}
+// A new obligation may be recorded together with its posting; obligation
+// lines without an item id refer to the new obligation.
+message SaveObligationRequest { string profile_name = 1; Obligation obligation = 2; Posting posting = 3; }
 message SaveRegisterItemRequest { string profile_name = 1; RegisterItem item = 2; }
-message PostRegisterMovementRequest {
-  reserved 4;
-  string profile_name = 1; string request_key = 2; RegisterMovement movement = 3;
-  repeated Allocation closing_allocations = 5;
-}
 message StatementsRequest { string profile_name = 1; string period_id = 2; }
 message ClosePeriodRequest { string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; }
 
@@ -378,11 +370,9 @@ message SaveInventoryCountRequest { string profile_name = 1; string request_key 
 
 enum WorkflowOperation {
   WORKFLOW_OPERATION_UNSPECIFIED = 0;
-  WORKFLOW_OPERATION_POST_ENTRY = 1;
+  WORKFLOW_OPERATION_POST = 1;
   WORKFLOW_OPERATION_SAVE_OBLIGATION = 2;
-  WORKFLOW_OPERATION_SETTLE_OBLIGATION = 3;
-  WORKFLOW_OPERATION_POST_REGISTER_MOVEMENT = 4;
-  WORKFLOW_OPERATION_REVERSE_ENTRY = 5;
+  WORKFLOW_OPERATION_REVERSE = 3;
 }
 enum WorkflowField {
   WORKFLOW_FIELD_UNSPECIFIED = 0;
@@ -391,28 +381,31 @@ enum WorkflowField {
   WORKFLOW_FIELD_DOCUMENT = 3;
   WORKFLOW_FIELD_DESCRIPTION = 4;
   WORKFLOW_FIELD_KIND = 5;
-  WORKFLOW_FIELD_CASH_ACCOUNT = 6;
-  WORKFLOW_FIELD_AMOUNT = 7;
-  WORKFLOW_FIELD_AMOUNT_EUR = 8;
-  WORKFLOW_FIELD_EXCHANGE_RATE = 9;
-  WORKFLOW_FIELD_RATE_EVIDENCE = 10;
-  WORKFLOW_FIELD_TRANSFER_REFERENCE = 11;
-  WORKFLOW_FIELD_OBLIGATION = 12;
-  WORKFLOW_FIELD_REVISION = 13;
-  WORKFLOW_FIELD_SETTLED_AMOUNT = 14;
-  WORKFLOW_FIELD_COUNTERPARTY = 15;
-  WORKFLOW_FIELD_DUE_DATE = 16;
-  WORKFLOW_FIELD_CURRENCY = 17;
-  WORKFLOW_FIELD_CLASSIFICATION = 18;
-  WORKFLOW_FIELD_STATEMENT_ITEM = 19;
-  WORKFLOW_FIELD_OPENING_PERIOD = 20;
-  WORKFLOW_FIELD_REGISTER_ITEM = 21;
-  WORKFLOW_FIELD_QUANTITY = 22;
-  WORKFLOW_FIELD_ORIGINAL_ENTRY = 23;
+  WORKFLOW_FIELD_RATE_EVIDENCE = 6;
+  WORKFLOW_FIELD_ORIGINAL_POSTING = 7;
+  WORKFLOW_FIELD_OBLIGATION_KIND = 8;
+  WORKFLOW_FIELD_COUNTERPARTY = 9;
+  WORKFLOW_FIELD_DUE_DATE = 10;
+  WORKFLOW_FIELD_CURRENCY = 11;
+  WORKFLOW_FIELD_CLASSIFICATION = 12;
+  WORKFLOW_FIELD_STATEMENT_ITEM = 13;
+  // The issue date of a saved obligation when it differs from the posting
+  // date, as for an opening balance; without it the date is used.
+  WORKFLOW_FIELD_ISSUE_DATE = 14;
 }
 message WorkflowValue { string column_id = 1; string constant = 2; }
 message WorkflowMapping { WorkflowField field = 1; WorkflowValue value = 2; }
-message WorkflowAllocation { TaxCategory category = 1; WorkflowValue value = 2; }
+// One posting line bound to row values. A line whose amounts are empty or
+// zero is left out; `negate` posts the bound values with the opposite sign.
+message WorkflowLine {
+  LineTarget target = 1;
+  WorkflowValue item = 2;
+  string category_id = 3;
+  WorkflowValue amount_eur = 4;
+  WorkflowValue amount = 5;
+  WorkflowValue quantity = 6;
+  bool negate = 7;
+}
 message TableWorkflow {
   string table_id = 1;
   string revision = 2;
@@ -420,24 +413,21 @@ message TableWorkflow {
   WorkflowOperation operation = 4;
   string posting_column_id = 5;
   repeated WorkflowMapping fields = 6;
-  repeated WorkflowAllocation allocations = 7;
+  repeated WorkflowLine lines = 7;
 }
 message TableWorkflowRequest { string profile_name = 1; string table_id = 2; }
 message SaveTableWorkflowRequest { string profile_name = 1; TableWorkflow workflow = 2; }
 message AccountingCommand {
   oneof operation {
-    PostEntryRequest post_entry = 1;
+    PostRequest post = 1;
     SaveObligationRequest save_obligation = 2;
-    SettleObligationRequest settle_obligation = 3;
-    PostRegisterMovementRequest post_register_movement = 4;
-    ReverseEntryRequest reverse_entry = 5;
+    ReverseRequest reverse = 3;
   }
 }
 message AccountingResult {
   oneof result {
-    JournalEntry entry = 1;
+    Posting posting = 1;
     Obligation obligation = 2;
-    RegisterMovement register_movement = 3;
   }
 }
 message ExecuteBatchRequest { string profile_name = 1; string request_key = 2; repeated AccountingCommand commands = 3; }
