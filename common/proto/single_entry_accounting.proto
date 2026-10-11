@@ -20,6 +20,9 @@ service SingleEntryAccounting {
   rpc GetTableWorkflow(TableWorkflowRequest) returns (TableWorkflow);
   rpc SaveTableWorkflow(SaveTableWorkflowRequest) returns (TableWorkflow);
   rpc ExecuteBatch(ExecuteBatchRequest) returns (ExecuteBatchResponse);
+  rpc GetBookSummary(StatementsRequest) returns (BookSummary);
+  rpc GetClosingChecklist(StatementsRequest) returns (ClosingChecklist);
+  rpc SaveInventoryCount(SaveInventoryCountRequest) returns (InventoryCount);
 }
 
 enum PeriodState {
@@ -91,6 +94,44 @@ enum RegisterKind {
   REGISTER_KIND_PASSIVE_VALUATION_ADJUSTMENT = 13;
   REGISTER_KIND_PROVISION = 14;
 }
+// The legal case of a closing operation (uzávierková účtovná operácia) under
+// decree MF/27076/2007-74. The server keeps the rules of each case.
+enum ClosingCase {
+  CLOSING_CASE_UNSPECIFIED = 0;
+  CLOSING_CASE_DEPRECIATION = 1;
+  CLOSING_CASE_FOUND_ASSET_DEPRECIATION = 2;
+  CLOSING_CASE_FUNDED_ASSET_DEPRECIATION = 3;
+  CLOSING_CASE_ADJUSTMENT_WRITE_OFF = 4;
+  CLOSING_CASE_PROVISION_CREATION = 5;
+  CLOSING_CASE_PROVISION_USE = 6;
+  CLOSING_CASE_SOCIAL_FUND_CREATION = 7;
+  CLOSING_CASE_SOCIAL_FUND_RELEASE = 8;
+  CLOSING_CASE_INVENTORY_SHORTAGE = 9;
+  CLOSING_CASE_RECEIVABLE_WRITE_OFF = 10;
+  CLOSING_CASE_TAX_WRITE_OFF = 11;
+  CLOSING_CASE_OFFSET = 12;
+  CLOSING_CASE_SUBSIDY_USED = 13;
+  CLOSING_CASE_ERROR_CORRECTION = 14;
+  CLOSING_CASE_OTHER = 15;
+}
+enum BookKind {
+  BOOK_KIND_UNSPECIFIED = 0;
+  BOOK_KIND_CASH_ACCOUNT = 1;
+  BOOK_KIND_TRANSIT = 2;
+  BOOK_KIND_RECEIVABLE = 3;
+  BOOK_KIND_PAYABLE = 4;
+  BOOK_KIND_REGISTER = 5;
+}
+enum ClosingCheckKind {
+  CLOSING_CHECK_KIND_UNSPECIFIED = 0;
+  CLOSING_CHECK_KIND_FOREIGN_CASH_REVALUED = 1;
+  CLOSING_CHECK_KIND_FOREIGN_OBLIGATIONS_REVALUED = 2;
+  CLOSING_CHECK_KIND_INVENTORY_COUNTED = 3;
+  CLOSING_CHECK_KIND_INVENTORY_AGREES = 4;
+  CLOSING_CHECK_KIND_TRANSIT_CLEARED = 5;
+  CLOSING_CHECK_KIND_OVERDUE_RECEIVABLES = 6;
+  CLOSING_CHECK_KIND_FUNDED_DEPRECIATION_CONTINUES = 7;
+}
 enum RegisterMovementKind {
   REGISTER_MOVEMENT_KIND_UNSPECIFIED = 0;
   REGISTER_MOVEMENT_KIND_ACQUISITION = 1;
@@ -144,6 +185,9 @@ message JournalEntry {
   string obligation_id = 15;
   SourceRecord source = 16;
   string created_at = 17;
+  ClosingCase closing_case = 18;
+  // The book event (a settlement) whose closing operation this entry is.
+  string closes_entry_id = 19;
 }
 message Obligation {
   string id = 1;
@@ -189,6 +233,7 @@ message RegisterMovement {
   string reason = 9;
   string journal_entry_id = 10;
   SourceRecord source = 11;
+  ClosingCase closing_case = 12;
 }
 enum StatementItem {
   STATEMENT_ITEM_UNSPECIFIED = 0;
@@ -256,6 +301,7 @@ message Workspace {
   repeated RegisterMovement register_movements = 6;
   Settings settings = 7;
   Comparatives comparatives = 8;
+  repeated InventoryCount inventory_counts = 9;
 }
 message Settings { string revision = 1; bool allow_reopening = 2; }
 message SaveSettingsRequest { string profile_name = 1; Settings settings = 2; }
@@ -289,8 +335,9 @@ message RevalueObligationRequest {
 }
 message SaveRegisterItemRequest { string profile_name = 1; RegisterItem item = 2; }
 message PostRegisterMovementRequest {
+  reserved 4;
   string profile_name = 1; string request_key = 2; RegisterMovement movement = 3;
-  Allocation tax_adjustment = 4;
+  repeated Allocation closing_allocations = 5;
 }
 message StatementsRequest { string profile_name = 1; string period_id = 2; }
 message ClosePeriodRequest { string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; }
@@ -298,6 +345,59 @@ message ClosePeriodRequest { string profile_name = 1; string period_id = 2; stri
 message ReopenPeriodRequest {
   string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; string reason = 4;
 }
+
+// Opening state, increases, decreases and closing state of one book item in a
+// period. Amounts are in the item's currency; quantities only for registers.
+message BookLine {
+  BookKind book = 1;
+  string item_id = 2;
+  string label = 3;
+  string currency = 4;
+  string opening = 5;
+  string increases = 6;
+  string decreases = 7;
+  string closing = 8;
+  string opening_eur = 9;
+  string increases_eur = 10;
+  string decreases_eur = 11;
+  string closing_eur = 12;
+  string quantity_unit = 13;
+  string opening_quantity = 14;
+  string closing_quantity = 15;
+  RegisterKind register_kind = 16;
+  ObligationClass obligation_class = 17;
+  string counterparty = 18;
+  StatementItem statement_item = 19;
+}
+message BookSummary { Period period = 1; repeated BookLine lines = 2; }
+
+message ClosingCheck {
+  ClosingCheckKind kind = 1;
+  bool blocking = 2;
+  bool passed = 3;
+  // Display references of the items that fail the check.
+  repeated string items = 4;
+}
+message ClosingChecklist { repeated ClosingCheck checks = 1; }
+
+message InventoryCountLine {
+  string item_id = 1;
+  string book_quantity = 2;
+  string book_value_eur = 3;
+  string counted_quantity = 4;
+  string counted_value_eur = 5;
+}
+message InventoryCount {
+  string id = 1;
+  string period_id = 2;
+  string counted_on = 3;
+  string document_number = 4;
+  string responsible = 5;
+  string note = 6;
+  repeated InventoryCountLine lines = 7;
+  string created_at = 8;
+}
+message SaveInventoryCountRequest { string profile_name = 1; string request_key = 2; InventoryCount count = 3; }
 
 enum WorkflowOperation {
   WORKFLOW_OPERATION_UNSPECIFIED = 0;
@@ -332,6 +432,7 @@ enum WorkflowField {
   WORKFLOW_FIELD_REGISTER_ITEM = 21;
   WORKFLOW_FIELD_QUANTITY = 22;
   WORKFLOW_FIELD_ORIGINAL_ENTRY = 23;
+  WORKFLOW_FIELD_CLOSING_CASE = 24;
 }
 message WorkflowValue { string column_id = 1; string constant = 2; }
 message WorkflowMapping { WorkflowField field = 1; WorkflowValue value = 2; }

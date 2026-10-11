@@ -88,6 +88,11 @@ pub struct JournalEntry {
     pub source: ::core::option::Option<SourceRecord>,
     #[prost(string, tag = "17")]
     pub created_at: ::prost::alloc::string::String,
+    #[prost(enumeration = "ClosingCase", tag = "18")]
+    pub closing_case: i32,
+    /// The book event (a settlement) whose closing operation this entry is.
+    #[prost(string, tag = "19")]
+    pub closes_entry_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -178,6 +183,8 @@ pub struct RegisterMovement {
     pub journal_entry_id: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "11")]
     pub source: ::core::option::Option<SourceRecord>,
+    #[prost(enumeration = "ClosingCase", tag = "12")]
+    pub closing_case: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -242,6 +249,8 @@ pub struct Workspace {
     pub settings: ::core::option::Option<Settings>,
     #[prost(message, optional, tag = "8")]
     pub comparatives: ::core::option::Option<Comparatives>,
+    #[prost(message, repeated, tag = "9")]
+    pub inventory_counts: ::prost::alloc::vec::Vec<InventoryCount>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -382,7 +391,7 @@ pub struct SaveRegisterItemRequest {
     pub item: ::core::option::Option<RegisterItem>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PostRegisterMovementRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -390,8 +399,8 @@ pub struct PostRegisterMovementRequest {
     pub request_key: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "3")]
     pub movement: ::core::option::Option<RegisterMovement>,
-    #[prost(message, optional, tag = "4")]
-    pub tax_adjustment: ::core::option::Option<Allocation>,
+    #[prost(message, repeated, tag = "5")]
+    pub closing_allocations: ::prost::alloc::vec::Vec<Allocation>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -422,6 +431,121 @@ pub struct ReopenPeriodRequest {
     pub expected_fingerprint: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub reason: ::prost::alloc::string::String,
+}
+/// Opening state, increases, decreases and closing state of one book item in a
+/// period. Amounts are in the item's currency; quantities only for registers.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BookLine {
+    #[prost(enumeration = "BookKind", tag = "1")]
+    pub book: i32,
+    #[prost(string, tag = "2")]
+    pub item_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub opening: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub increases: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub decreases: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub closing: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub opening_eur: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub increases_eur: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub decreases_eur: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
+    pub closing_eur: ::prost::alloc::string::String,
+    #[prost(string, tag = "13")]
+    pub quantity_unit: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub opening_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "15")]
+    pub closing_quantity: ::prost::alloc::string::String,
+    #[prost(enumeration = "RegisterKind", tag = "16")]
+    pub register_kind: i32,
+    #[prost(enumeration = "ObligationClass", tag = "17")]
+    pub obligation_class: i32,
+    #[prost(string, tag = "18")]
+    pub counterparty: ::prost::alloc::string::String,
+    #[prost(enumeration = "StatementItem", tag = "19")]
+    pub statement_item: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BookSummary {
+    #[prost(message, optional, tag = "1")]
+    pub period: ::core::option::Option<Period>,
+    #[prost(message, repeated, tag = "2")]
+    pub lines: ::prost::alloc::vec::Vec<BookLine>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ClosingCheck {
+    #[prost(enumeration = "ClosingCheckKind", tag = "1")]
+    pub kind: i32,
+    #[prost(bool, tag = "2")]
+    pub blocking: bool,
+    #[prost(bool, tag = "3")]
+    pub passed: bool,
+    /// Display references of the items that fail the check.
+    #[prost(string, repeated, tag = "4")]
+    pub items: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ClosingChecklist {
+    #[prost(message, repeated, tag = "1")]
+    pub checks: ::prost::alloc::vec::Vec<ClosingCheck>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct InventoryCountLine {
+    #[prost(string, tag = "1")]
+    pub item_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub book_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub book_value_eur: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub counted_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub counted_value_eur: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct InventoryCount {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub period_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub counted_on: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub document_number: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub responsible: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub note: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "7")]
+    pub lines: ::prost::alloc::vec::Vec<InventoryCountLine>,
+    #[prost(string, tag = "8")]
+    pub created_at: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveInventoryCountRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub request_key: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub count: ::core::option::Option<InventoryCount>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -863,6 +987,167 @@ impl RegisterKind {
         }
     }
 }
+/// The legal case of a closing operation (uzávierková účtovná operácia) under
+/// decree MF/27076/2007-74. The server keeps the rules of each case.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ClosingCase {
+    Unspecified = 0,
+    Depreciation = 1,
+    FoundAssetDepreciation = 2,
+    FundedAssetDepreciation = 3,
+    AdjustmentWriteOff = 4,
+    ProvisionCreation = 5,
+    ProvisionUse = 6,
+    SocialFundCreation = 7,
+    SocialFundRelease = 8,
+    InventoryShortage = 9,
+    ReceivableWriteOff = 10,
+    TaxWriteOff = 11,
+    Offset = 12,
+    SubsidyUsed = 13,
+    ErrorCorrection = 14,
+    Other = 15,
+}
+impl ClosingCase {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CLOSING_CASE_UNSPECIFIED",
+            Self::Depreciation => "CLOSING_CASE_DEPRECIATION",
+            Self::FoundAssetDepreciation => "CLOSING_CASE_FOUND_ASSET_DEPRECIATION",
+            Self::FundedAssetDepreciation => "CLOSING_CASE_FUNDED_ASSET_DEPRECIATION",
+            Self::AdjustmentWriteOff => "CLOSING_CASE_ADJUSTMENT_WRITE_OFF",
+            Self::ProvisionCreation => "CLOSING_CASE_PROVISION_CREATION",
+            Self::ProvisionUse => "CLOSING_CASE_PROVISION_USE",
+            Self::SocialFundCreation => "CLOSING_CASE_SOCIAL_FUND_CREATION",
+            Self::SocialFundRelease => "CLOSING_CASE_SOCIAL_FUND_RELEASE",
+            Self::InventoryShortage => "CLOSING_CASE_INVENTORY_SHORTAGE",
+            Self::ReceivableWriteOff => "CLOSING_CASE_RECEIVABLE_WRITE_OFF",
+            Self::TaxWriteOff => "CLOSING_CASE_TAX_WRITE_OFF",
+            Self::Offset => "CLOSING_CASE_OFFSET",
+            Self::SubsidyUsed => "CLOSING_CASE_SUBSIDY_USED",
+            Self::ErrorCorrection => "CLOSING_CASE_ERROR_CORRECTION",
+            Self::Other => "CLOSING_CASE_OTHER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CLOSING_CASE_UNSPECIFIED" => Some(Self::Unspecified),
+            "CLOSING_CASE_DEPRECIATION" => Some(Self::Depreciation),
+            "CLOSING_CASE_FOUND_ASSET_DEPRECIATION" => Some(Self::FoundAssetDepreciation),
+            "CLOSING_CASE_FUNDED_ASSET_DEPRECIATION" => {
+                Some(Self::FundedAssetDepreciation)
+            }
+            "CLOSING_CASE_ADJUSTMENT_WRITE_OFF" => Some(Self::AdjustmentWriteOff),
+            "CLOSING_CASE_PROVISION_CREATION" => Some(Self::ProvisionCreation),
+            "CLOSING_CASE_PROVISION_USE" => Some(Self::ProvisionUse),
+            "CLOSING_CASE_SOCIAL_FUND_CREATION" => Some(Self::SocialFundCreation),
+            "CLOSING_CASE_SOCIAL_FUND_RELEASE" => Some(Self::SocialFundRelease),
+            "CLOSING_CASE_INVENTORY_SHORTAGE" => Some(Self::InventoryShortage),
+            "CLOSING_CASE_RECEIVABLE_WRITE_OFF" => Some(Self::ReceivableWriteOff),
+            "CLOSING_CASE_TAX_WRITE_OFF" => Some(Self::TaxWriteOff),
+            "CLOSING_CASE_OFFSET" => Some(Self::Offset),
+            "CLOSING_CASE_SUBSIDY_USED" => Some(Self::SubsidyUsed),
+            "CLOSING_CASE_ERROR_CORRECTION" => Some(Self::ErrorCorrection),
+            "CLOSING_CASE_OTHER" => Some(Self::Other),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum BookKind {
+    Unspecified = 0,
+    CashAccount = 1,
+    Transit = 2,
+    Receivable = 3,
+    Payable = 4,
+    Register = 5,
+}
+impl BookKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BOOK_KIND_UNSPECIFIED",
+            Self::CashAccount => "BOOK_KIND_CASH_ACCOUNT",
+            Self::Transit => "BOOK_KIND_TRANSIT",
+            Self::Receivable => "BOOK_KIND_RECEIVABLE",
+            Self::Payable => "BOOK_KIND_PAYABLE",
+            Self::Register => "BOOK_KIND_REGISTER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BOOK_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "BOOK_KIND_CASH_ACCOUNT" => Some(Self::CashAccount),
+            "BOOK_KIND_TRANSIT" => Some(Self::Transit),
+            "BOOK_KIND_RECEIVABLE" => Some(Self::Receivable),
+            "BOOK_KIND_PAYABLE" => Some(Self::Payable),
+            "BOOK_KIND_REGISTER" => Some(Self::Register),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ClosingCheckKind {
+    Unspecified = 0,
+    ForeignCashRevalued = 1,
+    ForeignObligationsRevalued = 2,
+    InventoryCounted = 3,
+    InventoryAgrees = 4,
+    TransitCleared = 5,
+    OverdueReceivables = 6,
+    FundedDepreciationContinues = 7,
+}
+impl ClosingCheckKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CLOSING_CHECK_KIND_UNSPECIFIED",
+            Self::ForeignCashRevalued => "CLOSING_CHECK_KIND_FOREIGN_CASH_REVALUED",
+            Self::ForeignObligationsRevalued => "CLOSING_CHECK_KIND_FOREIGN_OBLIGATIONS_REVALUED",
+            Self::InventoryCounted => "CLOSING_CHECK_KIND_INVENTORY_COUNTED",
+            Self::InventoryAgrees => "CLOSING_CHECK_KIND_INVENTORY_AGREES",
+            Self::TransitCleared => "CLOSING_CHECK_KIND_TRANSIT_CLEARED",
+            Self::OverdueReceivables => "CLOSING_CHECK_KIND_OVERDUE_RECEIVABLES",
+            Self::FundedDepreciationContinues => "CLOSING_CHECK_KIND_FUNDED_DEPRECIATION_CONTINUES",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CLOSING_CHECK_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CLOSING_CHECK_KIND_FOREIGN_CASH_REVALUED" => Some(Self::ForeignCashRevalued),
+            "CLOSING_CHECK_KIND_FOREIGN_OBLIGATIONS_REVALUED" => {
+                Some(Self::ForeignObligationsRevalued)
+            }
+            "CLOSING_CHECK_KIND_INVENTORY_COUNTED" => Some(Self::InventoryCounted),
+            "CLOSING_CHECK_KIND_INVENTORY_AGREES" => Some(Self::InventoryAgrees),
+            "CLOSING_CHECK_KIND_TRANSIT_CLEARED" => Some(Self::TransitCleared),
+            "CLOSING_CHECK_KIND_OVERDUE_RECEIVABLES" => Some(Self::OverdueReceivables),
+            "CLOSING_CHECK_KIND_FUNDED_DEPRECIATION_CONTINUES" => {
+                Some(Self::FundedDepreciationContinues)
+            }
+            _ => None,
+        }
+    }
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1120,6 +1405,7 @@ pub enum WorkflowField {
     RegisterItem = 21,
     Quantity = 22,
     OriginalEntry = 23,
+    ClosingCase = 24,
 }
 impl WorkflowField {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1152,6 +1438,7 @@ impl WorkflowField {
             Self::RegisterItem => "WORKFLOW_FIELD_REGISTER_ITEM",
             Self::Quantity => "WORKFLOW_FIELD_QUANTITY",
             Self::OriginalEntry => "WORKFLOW_FIELD_ORIGINAL_ENTRY",
+            Self::ClosingCase => "WORKFLOW_FIELD_CLOSING_CASE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1181,6 +1468,7 @@ impl WorkflowField {
             "WORKFLOW_FIELD_REGISTER_ITEM" => Some(Self::RegisterItem),
             "WORKFLOW_FIELD_QUANTITY" => Some(Self::Quantity),
             "WORKFLOW_FIELD_ORIGINAL_ENTRY" => Some(Self::OriginalEntry),
+            "WORKFLOW_FIELD_CLOSING_CASE" => Some(Self::ClosingCase),
             _ => None,
         }
     }
@@ -1750,6 +2038,84 @@ pub mod single_entry_accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_book_summary(
+            &mut self,
+            request: impl tonic::IntoRequest<super::StatementsRequest>,
+        ) -> std::result::Result<tonic::Response<super::BookSummary>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/GetBookSummary",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "GetBookSummary",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_closing_checklist(
+            &mut self,
+            request: impl tonic::IntoRequest<super::StatementsRequest>,
+        ) -> std::result::Result<tonic::Response<super::ClosingChecklist>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/GetClosingChecklist",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "GetClosingChecklist",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_inventory_count(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveInventoryCountRequest>,
+        ) -> std::result::Result<tonic::Response<super::InventoryCount>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveInventoryCount",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "SaveInventoryCount",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -1843,6 +2209,18 @@ pub mod single_entry_accounting_server {
             tonic::Response<super::ExecuteBatchResponse>,
             tonic::Status,
         >;
+        async fn get_book_summary(
+            &self,
+            request: tonic::Request<super::StatementsRequest>,
+        ) -> std::result::Result<tonic::Response<super::BookSummary>, tonic::Status>;
+        async fn get_closing_checklist(
+            &self,
+            request: tonic::Request<super::StatementsRequest>,
+        ) -> std::result::Result<tonic::Response<super::ClosingChecklist>, tonic::Status>;
+        async fn save_inventory_count(
+            &self,
+            request: tonic::Request<super::SaveInventoryCountRequest>,
+        ) -> std::result::Result<tonic::Response<super::InventoryCount>, tonic::Status>;
     }
     #[derive(Debug)]
     pub struct SingleEntryAccountingServer<T> {
@@ -2764,6 +3142,144 @@ pub mod single_entry_accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ExecuteBatchSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/GetBookSummary" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetBookSummarySvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::StatementsRequest>
+                    for GetBookSummarySvc<T> {
+                        type Response = super::BookSummary;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::StatementsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::get_book_summary(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetBookSummarySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/GetClosingChecklist" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetClosingChecklistSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::StatementsRequest>
+                    for GetClosingChecklistSvc<T> {
+                        type Response = super::ClosingChecklist;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::StatementsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::get_closing_checklist(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetClosingChecklistSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveInventoryCount" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveInventoryCountSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::SaveInventoryCountRequest>
+                    for SaveInventoryCountSvc<T> {
+                        type Response = super::InventoryCount;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveInventoryCountRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::save_inventory_count(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveInventoryCountSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
