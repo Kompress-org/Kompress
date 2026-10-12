@@ -29,7 +29,7 @@ pub struct CashAccount {
     #[prost(string, tag = "6")]
     pub balance: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
-    pub balance_eur: ::prost::alloc::string::String,
+    pub balance_accounting: ::prost::alloc::string::String,
     /// The asset line the account feeds, and the liability line of an overdraft.
     #[prost(string, tag = "9")]
     pub line_id: ::prost::alloc::string::String,
@@ -103,7 +103,7 @@ pub struct RevaluationRule {
     pub rate_policy: i32,
     #[prost(string, tag = "8")]
     pub rate_source: ::prost::alloc::string::String,
-    /// Where a cash exchange difference goes; obligations change their EUR value only.
+    /// Where a cash exchange difference goes; obligations change their accounting value only.
     #[prost(string, tag = "9")]
     pub gain_category_id: ::prost::alloc::string::String,
     #[prost(string, tag = "10")]
@@ -133,7 +133,7 @@ pub struct PostingLine {
     #[prost(string, tag = "4")]
     pub category_id: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
-    pub amount_eur: ::prost::alloc::string::String,
+    pub amount_accounting: ::prost::alloc::string::String,
     /// In the item's currency; only for foreign cash accounts and obligations.
     #[prost(string, tag = "6")]
     pub amount: ::prost::alloc::string::String,
@@ -197,7 +197,7 @@ pub struct Obligation {
     #[prost(string, tag = "10")]
     pub outstanding: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]
-    pub outstanding_eur: ::prost::alloc::string::String,
+    pub outstanding_accounting: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "12")]
     pub source: ::core::option::Option<SourceRecord>,
     #[prost(string, tag = "15")]
@@ -224,7 +224,7 @@ pub struct RegisterItem {
     #[prost(string, tag = "7")]
     pub quantity: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
-    pub value_eur: ::prost::alloc::string::String,
+    pub value_accounting: ::prost::alloc::string::String,
 }
 /// A line of the profile's statement form, the counterpart of a line of a
 /// double-entry report definition. A detail line collects the items assigned
@@ -273,9 +273,9 @@ pub struct StatementLine {
     #[prost(bool, tag = "7")]
     pub total: bool,
     #[prost(string, tag = "2")]
-    pub amount_eur: ::prost::alloc::string::String,
+    pub amount_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
-    pub previous_amount_eur: ::prost::alloc::string::String,
+    pub previous_amount_accounting: ::prost::alloc::string::String,
     #[prost(int32, tag = "4")]
     pub form_row: i32,
 }
@@ -293,7 +293,7 @@ pub struct CategoryTotal {
     #[prost(string, tag = "6")]
     pub line_id: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
-    pub amount_eur: ::prost::alloc::string::String,
+    pub amount_accounting: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -307,17 +307,20 @@ pub struct Statements {
     #[prost(message, repeated, tag = "4")]
     pub categories: ::prost::alloc::vec::Vec<CategoryTotal>,
     #[prost(string, tag = "5")]
-    pub cash_balance_eur: ::prost::alloc::string::String,
+    pub cash_balance_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
-    pub bank_balance_eur: ::prost::alloc::string::String,
+    pub bank_balance_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
-    pub transfers_in_transit_eur: ::prost::alloc::string::String,
+    pub transfers_in_transit_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
     pub generated_at: ::prost::alloc::string::String,
     #[prost(bool, tag = "9")]
     pub r#final: bool,
     #[prost(string, tag = "10")]
     pub fingerprint: ::prost::alloc::string::String,
+    /// The profile accounting currency of the statement amounts.
+    #[prost(string, tag = "11")]
+    pub accounting_currency: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -354,6 +357,9 @@ pub struct Workspace {
     pub revaluation_rules: ::prost::alloc::vec::Vec<RevaluationRule>,
     #[prost(message, repeated, tag = "12")]
     pub form_lines: ::prost::alloc::vec::Vec<FormLine>,
+    /// The profile accounting currency of every accounting value.
+    #[prost(string, tag = "13")]
+    pub accounting_currency: ::prost::alloc::string::String,
 }
 /// `transit_line_id` is the asset line of money in transit.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -454,8 +460,8 @@ pub struct ReverseRequest {
 }
 /// Values a foreign cash account or obligation at the closing rate under its
 /// revaluation rule. A cash difference goes to the rule's income category for
-/// a gain or expense category for a loss; an obligation changes its EUR value
-/// only. The rate and its evidence are entered only for manual valuation.
+/// a gain or expense category for a loss; an obligation changes its accounting
+/// value only. The rate and its evidence are entered only for manual valuation.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RevalueRequest {
@@ -574,13 +580,13 @@ pub struct BookLine {
     #[prost(string, tag = "8")]
     pub closing: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
-    pub opening_eur: ::prost::alloc::string::String,
+    pub opening_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "10")]
-    pub increases_eur: ::prost::alloc::string::String,
+    pub increases_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]
-    pub decreases_eur: ::prost::alloc::string::String,
+    pub decreases_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "12")]
-    pub closing_eur: ::prost::alloc::string::String,
+    pub closing_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "13")]
     pub quantity_unit: ::prost::alloc::string::String,
     #[prost(string, tag = "14")]
@@ -601,6 +607,8 @@ pub struct BookSummary {
     pub period: ::core::option::Option<Period>,
     #[prost(message, repeated, tag = "2")]
     pub lines: ::prost::alloc::vec::Vec<BookLine>,
+    #[prost(string, tag = "3")]
+    pub accounting_currency: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -629,11 +637,11 @@ pub struct InventoryCountLine {
     #[prost(string, tag = "2")]
     pub book_quantity: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
-    pub book_value_eur: ::prost::alloc::string::String,
+    pub book_value_accounting: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub counted_quantity: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
-    pub counted_value_eur: ::prost::alloc::string::String,
+    pub counted_value_accounting: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -693,7 +701,7 @@ pub struct WorkflowLine {
     #[prost(string, tag = "3")]
     pub category_id: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "4")]
-    pub amount_eur: ::core::option::Option<WorkflowValue>,
+    pub amount_accounting: ::core::option::Option<WorkflowValue>,
     #[prost(message, optional, tag = "5")]
     pub amount: ::core::option::Option<WorkflowValue>,
     #[prost(message, optional, tag = "6")]
