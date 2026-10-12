@@ -80,6 +80,31 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual(run.call_count, 1)
         self.assertEqual(run.call_args.args[0][:2], ["flatpak", "build-bundle"])
 
+    def test_finalization_retries_without_restoring_dependency_cache(self):
+        resume.save(self.continuation / "progress.json", {"next": 5})
+        (self.continuation / "initial-metadata").write_text("initial metadata")
+        app = self.continuation / "app"
+        (app / "metadata").write_text("finalized metadata")
+        (app / "export").mkdir()
+        (app / "export" / "previous.desktop").write_text("previous export")
+
+        def verify_finalization(arguments):
+            if "--finish-only" in arguments:
+                self.assertFalse((app / "export").exists())
+                self.assertEqual((app / "metadata").read_text(), "initial metadata")
+
+        with patch.object(resume, "run", side_effect=verify_finalization) as run:
+            self.continue_build()
+        self.assertEqual(run.call_count, 2)
+        finish = run.call_args_list[0].args[0]
+        self.assertIn("--finish-only", finish)
+        self.assertIn("--disable-cache", finish)
+        self.assertEqual(finish[-2], self.continuation / "app")
+        self.assertEqual(run.call_args_list[1].args[0][:2], ["flatpak", "build-bundle"])
+        preserved = list(self.continuation.glob("export-before-finish-*"))
+        self.assertEqual(len(preserved), 1)
+        self.assertEqual((preserved[0] / "previous.desktop").read_text(), "previous export")
+
     def test_source_edit_restarts_application_without_rebuilding_dependencies(self):
         with patch.object(resume, "run"):
             self.continue_build()

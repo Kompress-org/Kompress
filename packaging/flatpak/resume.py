@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import uuid
 
 
 def run(arguments):
@@ -121,13 +122,18 @@ def continue_locked(workspace, state_dir, output, continuation):
         "strip --strip-unneeded /app/bin/komp-ac-server /app/bin/client-gui2"),
         "Clean and strip installed application binaries"))
     actions.append(([
-        "flatpak-builder", "--user", "--finish-only", f"--state-dir={state_dir}",
+        "flatpak-builder", "--user", "--finish-only", "--disable-cache", f"--state-dir={state_dir}",
         f"--repo={repository}", app, dependencies_path,
     ], "Finish and export the application"))
     for index, (arguments, description) in enumerate(actions):
         if index < progress["next"]:
             continue
         print(f"[{index + 1}/{len(actions)}] {description}", flush=True)
+        if index == len(actions) - 1:
+            export = app / "export"
+            if export.exists():
+                export.rename(continuation / f"export-before-finish-{uuid.uuid4().hex}")
+            (app / "metadata").write_bytes(initial_metadata.read_bytes())
         run(arguments)
         if index == 0:
             initial_metadata.write_bytes((app / "metadata").read_bytes())
