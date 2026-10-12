@@ -137,7 +137,7 @@ message CashAccount {
   string currency = 4;
   string iban = 5;
   string balance = 6;
-  string balance_eur = 7;
+  string balance_accounting = 7;
   reserved 8;
   // The asset line the account feeds, and the liability line of an overdraft.
   string line_id = 9;
@@ -186,7 +186,7 @@ message RevaluationRule {
   // Rate selection; only for automatic valuation.
   RatePolicy rate_policy = 7;
   string rate_source = 8;
-  // Where a cash exchange difference goes; obligations change their EUR value only.
+  // Where a cash exchange difference goes; obligations change their accounting value only.
   string gain_category_id = 9;
   string loss_category_id = 10;
 }
@@ -202,7 +202,7 @@ message PostingLine {
   string item_id = 2;
   string transfer_reference = 3;
   string category_id = 4;
-  string amount_eur = 5;
+  string amount_accounting = 5;
   // In the item's currency; only for foreign cash accounts and obligations.
   string amount = 6;
   // Only for register items.
@@ -236,7 +236,7 @@ message Obligation {
   string description = 8;
   string currency = 9;
   string outstanding = 10;
-  string outstanding_eur = 11;
+  string outstanding_accounting = 11;
   SourceRecord source = 12;
   reserved 13;
   string class_id = 15;
@@ -253,7 +253,7 @@ message RegisterItem {
   string description = 5;
   string quantity_unit = 6;
   string quantity = 7;
-  string value_eur = 8;
+  string value_accounting = 8;
 }
 // A line of the profile's statement form, the counterpart of a line of a
 // double-entry report definition. A detail line collects the items assigned
@@ -283,8 +283,8 @@ message StatementLine {
   string line_id = 5;
   string label = 6;
   bool total = 7;
-  string amount_eur = 2;
-  string previous_amount_eur = 3;
+  string amount_accounting = 2;
+  string previous_amount_accounting = 3;
   int32 form_row = 4;
 }
 // The period's total of one category, with the category as it was when the
@@ -295,19 +295,21 @@ message CategoryTotal {
   CategoryKind kind = 3;
   reserved 4;
   string line_id = 6;
-  string amount_eur = 5;
+  string amount_accounting = 5;
 }
 message Statements {
   Period period = 1;
   repeated StatementLine income_and_expenses = 2;
   repeated StatementLine assets_and_liabilities = 3;
   repeated CategoryTotal categories = 4;
-  string cash_balance_eur = 5;
-  string bank_balance_eur = 6;
-  string transfers_in_transit_eur = 7;
+  string cash_balance_accounting = 5;
+  string bank_balance_accounting = 6;
+  string transfers_in_transit_accounting = 7;
   string generated_at = 8;
   bool final = 9;
   string fingerprint = 10;
+  // The profile accounting currency of the statement amounts.
+  string accounting_currency = 11;
 }
 message WorkspaceRequest { string profile_name = 1; string period_id = 2; }
 message Workspace {
@@ -323,6 +325,8 @@ message Workspace {
   repeated BookClass classes = 10;
   repeated RevaluationRule revaluation_rules = 11;
   repeated FormLine form_lines = 12;
+  // The profile accounting currency of every accounting value.
+  string accounting_currency = 13;
 }
 // `transit_line_id` is the asset line of money in transit.
 message Settings { string revision = 1; bool allow_reopening = 2; string transit_line_id = 3; }
@@ -347,8 +351,8 @@ message ReverseRequest {
 }
 // Values a foreign cash account or obligation at the closing rate under its
 // revaluation rule. A cash difference goes to the rule's income category for
-// a gain or expense category for a loss; an obligation changes its EUR value
-// only. The rate and its evidence are entered only for manual valuation.
+// a gain or expense category for a loss; an obligation changes its accounting
+// value only. The rate and its evidence are entered only for manual valuation.
 message RevalueRequest {
   string profile_name = 1; string request_key = 2; string period_id = 3;
   LineTarget target = 4; string item_id = 5;
@@ -381,10 +385,10 @@ message BookLine {
   string increases = 6;
   string decreases = 7;
   string closing = 8;
-  string opening_eur = 9;
-  string increases_eur = 10;
-  string decreases_eur = 11;
-  string closing_eur = 12;
+  string opening_accounting = 9;
+  string increases_accounting = 10;
+  string decreases_accounting = 11;
+  string closing_accounting = 12;
   string quantity_unit = 13;
   string opening_quantity = 14;
   string closing_quantity = 15;
@@ -393,7 +397,7 @@ message BookLine {
   string counterparty = 18;
   string line_id = 21;
 }
-message BookSummary { Period period = 1; repeated BookLine lines = 2; }
+message BookSummary { Period period = 1; repeated BookLine lines = 2; string accounting_currency = 3; }
 
 message ClosingCheck {
   ClosingCheckKind kind = 1;
@@ -407,9 +411,9 @@ message ClosingChecklist { repeated ClosingCheck checks = 1; }
 message InventoryCountLine {
   string item_id = 1;
   string book_quantity = 2;
-  string book_value_eur = 3;
+  string book_value_accounting = 3;
   string counted_quantity = 4;
-  string counted_value_eur = 5;
+  string counted_value_accounting = 5;
 }
 message InventoryCount {
   string id = 1;
@@ -458,7 +462,7 @@ message WorkflowLine {
   LineTarget target = 1;
   WorkflowValue item = 2;
   string category_id = 3;
-  WorkflowValue amount_eur = 4;
+  WorkflowValue amount_accounting = 4;
   WorkflowValue amount = 5;
   WorkflowValue quantity = 6;
   bool negate = 7;
