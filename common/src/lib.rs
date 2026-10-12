@@ -5,6 +5,7 @@ pub mod catalog_storage;
 pub mod company_registry;
 pub mod decimal;
 pub mod grpc_error;
+pub mod http_body;
 pub mod money;
 pub mod relationship;
 pub mod reporting;

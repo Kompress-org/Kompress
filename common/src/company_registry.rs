@@ -245,25 +245,18 @@ pub fn validate_query(query: &str) -> Result<&str, String> {
 }
 
 async fn json(request: reqwest::RequestBuilder) -> Result<Value, String> {
-    let mut response = request
+    let response = request
         .send()
         .await
         .map_err(|error| error.to_string())?
         .error_for_status()
         .map_err(|error| error.to_string())?;
-    if response
-        .content_length()
-        .is_some_and(|length| length > MAX_BYTES as u64)
-    {
-        return Err("Registry response is too large".into());
-    }
-    let mut bytes = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
-        if bytes.len() + chunk.len() > MAX_BYTES {
-            return Err("Registry response is too large".into());
-        }
-        bytes.extend_from_slice(&chunk);
-    }
+    let bytes = crate::http_body::read_capped(response, MAX_BYTES)
+        .await
+        .map_err(|error| match error {
+            crate::http_body::BodyError::TooLarge => "Registry response is too large".to_string(),
+            crate::http_body::BodyError::Transport(error) => error.to_string(),
+        })?;
     serde_json::from_slice(&bytes).map_err(|error| error.to_string())
 }
 
