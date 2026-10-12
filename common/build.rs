@@ -45,8 +45,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.inventory_valuation", serde)
         .type_attribute(".komp_ac.posting_templates", serde)
         .type_attribute(".komp_ac.analytics", serde)
-        .field_attribute(".komp_ac.analytics.ReportDashboardFilter.primary", "#[serde(default)]")
-        .field_attribute(".komp_ac.analytics.ReportDashboardDefinition.queries", "#[serde(default)]")
+        .field_attribute(
+            ".komp_ac.analytics.ReportDashboardFilter.primary",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.analytics.ReportDashboardDefinition.queries",
+            "#[serde(default)]",
+        )
         .type_attribute(".komp_ac.auth", serde)
         .type_attribute(".komp_ac.ssh_auth", serde)
         .type_attribute(".komp_ac.connection_management", serde)
@@ -134,10 +140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".komp_ac.table_validation.CharacterConstraintKind",
             "#[serde(rename_all = \"SCREAMING_SNAKE_CASE\")]",
         )
-        .compile_protos(
-            &protos,
-            &["proto"],
-        )?;
+        .compile_protos(&protos, &["proto"])?;
 
     println!("cargo:rerun-if-changed=build.rs");
     for proto in &protos {

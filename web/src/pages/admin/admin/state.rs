@@ -40,7 +40,10 @@ impl AdminPageState {
     /// The columns the user defined, in the order the backend reported them.
     /// The columns pane renders these first.
     pub(crate) fn user_columns(&self) -> Vec<&ColumnView> {
-        self.columns.iter().filter(|column| !column.system).collect()
+        self.columns
+            .iter()
+            .filter(|column| !column.system)
+            .collect()
     }
 
     /// The columns the server puts on every managed table. They are hidden
@@ -123,10 +126,7 @@ impl ColumnView {
             crate::tr!(*locale, "column-flag-required")
         });
         if self.quantity_ledger {
-            flags.push(crate::tr!(
-                *locale,
-                "column-flag-quantity-ledger"
-            ));
+            flags.push(crate::tr!(*locale, "column-flag-quantity-ledger"));
         }
         flags
     }

@@ -69,7 +69,9 @@ impl Destination {
             .iter()
             .filter(|column| {
                 !column.verification
-                    || assignments.iter().any(|assignment| assignment.column == column.name)
+                    || assignments
+                        .iter()
+                        .any(|assignment| assignment.column == column.name)
             })
             .map(|column| column.name.clone())
             .collect()
@@ -373,10 +375,9 @@ pub(crate) async fn import_progress(
 /// point is that every second's answer is the server's current answer, never
 /// a replay of an earlier one.
 fn no_store(mut response: Response) -> Response {
-    response.headers_mut().insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("no-store"),
-    );
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response
 }
 
@@ -696,12 +697,7 @@ fn import_row(
             } else {
                 prost_types::value::Kind::StringValue(raw.to_string())
             };
-            data.insert(
-                column.clone(),
-                prost_types::Value {
-                    kind: Some(kind),
-                },
-            );
+            data.insert(column.clone(), prost_types::Value { kind: Some(kind) });
             continue;
         }
         let data_type = destination.types.get(column).ok_or_else(|| {
@@ -714,7 +710,11 @@ fn import_row(
         let value = csv_value(locale, raw, data_type)?;
         data.insert(column.clone(), value);
     }
-    Ok(TableDataImportRow { data, reference_match: common::proto::komp_ac::tables_data::ImportReferenceMatch::Key as i32, link_display_columns: Vec::new() })
+    Ok(TableDataImportRow {
+        data,
+        reference_match: common::proto::komp_ac::tables_data::ImportReferenceMatch::Key as i32,
+        link_display_columns: Vec::new(),
+    })
 }
 
 async fn render_step(
@@ -867,7 +867,10 @@ mod tests {
         let row = import_row(
             Locale::default(),
             &destination,
-            &["projected_amount".to_string(), "ordinary_number".to_string()],
+            &[
+                "projected_amount".to_string(),
+                "ordinary_number".to_string(),
+            ],
             &["10.00".to_string(), "001".to_string()],
         )
         .unwrap();
@@ -880,6 +883,10 @@ mod tests {
             row.data["ordinary_number"].kind,
             Some(Kind::NumberValue(1.0))
         );
-        assert!(!destination.writable_types().contains_key("projected_amount"));
+        assert!(
+            !destination
+                .writable_types()
+                .contains_key("projected_amount")
+        );
     }
 }

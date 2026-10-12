@@ -1,5 +1,6 @@
 use crate::proto::komp_ac::companies::{
-    CompanyDetails, CompanyDirectory, CompanyKey, CompanySource, CompanySuggestion, SearchCompaniesResponse,
+    CompanyDetails, CompanyDirectory, CompanyKey, CompanySource, CompanySuggestion,
+    SearchCompaniesResponse,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -12,7 +13,9 @@ mod international;
 
 impl CompanyDirectory {
     pub fn parse(value: i32) -> Result<Self, String> {
-        Self::try_from(value).ok().filter(|directory| *directory != Self::Unspecified)
+        Self::try_from(value)
+            .ok()
+            .filter(|directory| *directory != Self::Unspecified)
             .ok_or_else(|| "Choose a company directory".into())
     }
 
@@ -57,9 +60,16 @@ impl CompanyDirectory {
     }
 
     pub fn allows(self, source: CompanySource) -> bool {
-        matches!((self, source),
-            (Self::SkCz, CompanySource::SlovakRpo | CompanySource::CzechAres | CompanySource::Manual)
-            | (Self::International, CompanySource::Gleif | CompanySource::Manual))
+        matches!(
+            (self, source),
+            (
+                Self::SkCz,
+                CompanySource::SlovakRpo | CompanySource::CzechAres | CompanySource::Manual
+            ) | (
+                Self::International,
+                CompanySource::Gleif | CompanySource::Manual
+            )
+        )
     }
 }
 
@@ -105,7 +115,11 @@ impl RegistryClient {
             .map_err(|error| error.to_string())
     }
 
-    pub async fn search(&self, directory: CompanyDirectory, query: &str) -> Result<SearchCompaniesResponse, String> {
+    pub async fn search(
+        &self,
+        directory: CompanyDirectory,
+        query: &str,
+    ) -> Result<SearchCompaniesResponse, String> {
         let query = validate_query(query)?;
         if query.chars().count() < 2 {
             return Ok(SearchCompaniesResponse::default());
@@ -155,7 +169,9 @@ impl RegistryClient {
             }
             CompanySource::CzechAres => self.detail_ares(&key.id).await?,
             CompanySource::Gleif => self.detail_gleif(&key.id).await?,
-            CompanySource::Manual | CompanySource::Unspecified => return Err("Not a registry company".into()),
+            CompanySource::Manual | CompanySource::Unspecified => {
+                return Err("Not a registry company".into());
+            }
         };
         if record.key != *key {
             return Err("Registry returned a different company ID".into());
@@ -164,7 +180,9 @@ impl RegistryClient {
     }
 }
 
-fn combine_provider_results(results: impl IntoIterator<Item = Result<Vec<CompanySuggestion>, String>>) -> SearchCompaniesResponse {
+fn combine_provider_results(
+    results: impl IntoIterator<Item = Result<Vec<CompanySuggestion>, String>>,
+) -> SearchCompaniesResponse {
     let mut response = SearchCompaniesResponse::default();
     for result in results {
         match result {
@@ -179,17 +197,30 @@ fn combine_provider_results(results: impl IntoIterator<Item = Result<Vec<Company
 pub fn validate_key(key: &CompanyKey) -> Result<CompanySource, String> {
     let source = CompanySource::try_from(key.source).map_err(|_| "Unknown company source")?;
     let valid = match source {
-        CompanySource::SlovakRpo | CompanySource::Manual => key.id.parse::<i64>()
+        CompanySource::SlovakRpo | CompanySource::Manual => key
+            .id
+            .parse::<i64>()
             .is_ok_and(|id| id > 0 && id.to_string() == key.id),
         CompanySource::CzechAres => key.id.len() == 8 && key.id.bytes().all(|c| c.is_ascii_digit()),
-        CompanySource::Gleif => key.id.len() == 20 && key.id.bytes().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()),
+        CompanySource::Gleif => {
+            key.id.len() == 20
+                && key
+                    .id
+                    .bytes()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        }
         CompanySource::Unspecified => false,
     };
-    if !valid { return Err("Invalid company source identifier".into()); }
+    if !valid {
+        return Err("Invalid company source identifier".into());
+    }
     Ok(source)
 }
 
-pub fn merge_suggestions(mut saved: Vec<CompanySuggestion>, incoming: Vec<CompanySuggestion>) -> Vec<CompanySuggestion> {
+pub fn merge_suggestions(
+    mut saved: Vec<CompanySuggestion>,
+    incoming: Vec<CompanySuggestion>,
+) -> Vec<CompanySuggestion> {
     for suggestion in incoming {
         if let Some(existing) = saved.iter_mut().find(|row| row.key == suggestion.key) {
             *existing = suggestion;
@@ -197,7 +228,11 @@ pub fn merge_suggestions(mut saved: Vec<CompanySuggestion>, incoming: Vec<Compan
             saved.push(suggestion);
         }
     }
-    saved.sort_by_key(|row| row.details.as_ref().map(|details| (details.name.to_lowercase(), details.country_code.clone())));
+    saved.sort_by_key(|row| {
+        row.details
+            .as_ref()
+            .map(|details| (details.name.to_lowercase(), details.country_code.clone()))
+    });
     saved
 }
 
@@ -303,7 +338,10 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, String> {
         }
     }
     Ok(RegistryRecord {
-        key: CompanyKey { source: CompanySource::SlovakRpo.into(), id: id.to_string() },
+        key: CompanyKey {
+            source: CompanySource::SlovakRpo.into(),
+            id: id.to_string(),
+        },
         details: CompanyDetails {
             name,
             registration_number,
@@ -332,8 +370,14 @@ mod tests {
     #[test]
     fn provider_failure_keeps_other_results_and_requests_server_fallback() {
         let row = CompanySuggestion {
-            key: Some(CompanyKey { source: CompanySource::CzechAres.into(), id: "00123456".into() }),
-            details: Some(CompanyDetails { name: "Available Czech company".into(), ..Default::default() }),
+            key: Some(CompanyKey {
+                source: CompanySource::CzechAres.into(),
+                id: "00123456".into(),
+            }),
+            details: Some(CompanyDetails {
+                name: "Available Czech company".into(),
+                ..Default::default()
+            }),
         };
         let response = combine_provider_results([Err("RPO timeout".into()), Ok(vec![row.clone()])]);
         assert!(response.registry_unavailable);
@@ -350,8 +394,14 @@ mod tests {
         assert!(CompanyDirectory::International.allows(CompanySource::Gleif));
         assert!(!CompanyDirectory::International.allows(CompanySource::SlovakRpo));
         assert!(!CompanyDirectory::International.allows(CompanySource::CzechAres));
-        assert_ne!(CompanyDirectory::SkCz.registry_table(), CompanyDirectory::International.registry_table());
-        assert_ne!(CompanyDirectory::SkCz.manual_table(), CompanyDirectory::International.manual_table());
+        assert_ne!(
+            CompanyDirectory::SkCz.registry_table(),
+            CompanyDirectory::International.registry_table()
+        );
+        assert_ne!(
+            CompanyDirectory::SkCz.manual_table(),
+            CompanyDirectory::International.manual_table()
+        );
         assert!(CompanyDirectory::parse(0).is_err());
         assert!(CompanyDirectory::parse(100).is_err());
     }
@@ -366,21 +416,47 @@ mod tests {
             (CompanySource::Gleif, "54930084UKLVMY22DS16", true),
             (CompanySource::Gleif, "../entity", false),
         ] {
-            assert_eq!(validate_key(&CompanyKey { source: source.into(), id: id.into() }).is_ok(), valid);
+            assert_eq!(
+                validate_key(&CompanyKey {
+                    source: source.into(),
+                    id: id.into()
+                })
+                .is_ok(),
+                valid
+            );
         }
     }
 
     #[test]
     fn merging_preserves_distinct_registries_and_replaces_only_same_provider_identity() {
         let row = |source: CompanySource, name: &str| CompanySuggestion {
-            key: Some(CompanyKey { source: source.into(), id: "12345678".into() }),
-            details: Some(CompanyDetails { name: name.into(), ..Default::default() }),
+            key: Some(CompanyKey {
+                source: source.into(),
+                id: "12345678".into(),
+            }),
+            details: Some(CompanyDetails {
+                name: name.into(),
+                ..Default::default()
+            }),
         };
-        let result = merge_suggestions(vec![row(CompanySource::SlovakRpo, "Old")],
-            vec![row(CompanySource::SlovakRpo, "New"), row(CompanySource::CzechAres, "Czech")]);
+        let result = merge_suggestions(
+            vec![row(CompanySource::SlovakRpo, "Old")],
+            vec![
+                row(CompanySource::SlovakRpo, "New"),
+                row(CompanySource::CzechAres, "Czech"),
+            ],
+        );
         assert_eq!(result.len(), 2);
-        assert!(result.iter().any(|row| row.details.as_ref().unwrap().name == "New"));
-        assert!(!result.iter().any(|row| row.details.as_ref().unwrap().name == "Old"));
+        assert!(
+            result
+                .iter()
+                .any(|row| row.details.as_ref().unwrap().name == "New")
+        );
+        assert!(
+            !result
+                .iter()
+                .any(|row| row.details.as_ref().unwrap().name == "Old")
+        );
     }
 
     #[test]

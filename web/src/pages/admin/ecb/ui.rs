@@ -143,8 +143,10 @@ mod tests {
     #[test]
     fn historical_failures_are_collapsed_as_technical_history() {
         let mut page = healthy_page();
-        page.batches.push(batch(8, crate::ecb::ImportBatchStatus::Failed));
-        page.batches.push(batch(7, crate::ecb::ImportBatchStatus::Failed));
+        page.batches
+            .push(batch(8, crate::ecb::ImportBatchStatus::Failed));
+        page.batches
+            .push(batch(7, crate::ecb::ImportBatchStatus::Failed));
 
         let html = render_page(&page);
 
@@ -196,7 +198,8 @@ mod tests {
     fn a_running_import_polls_until_it_finishes() {
         let mut page = healthy_page();
         page.import_running = true;
-        page.batches.insert(0, batch(10, crate::ecb::ImportBatchStatus::Running));
+        page.batches
+            .insert(0, batch(10, crate::ecb::ImportBatchStatus::Running));
 
         let html = render_page(&page);
         assert!(!html.contains("Template error"), "{html}");

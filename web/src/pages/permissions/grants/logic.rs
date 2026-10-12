@@ -8,12 +8,12 @@ use axum_extra::extract::Form;
 use crate::{
     AppState,
     auth::{GrantPermissionRequest, RevokePermissionRequest},
-    {i18n::Locale, tr},
     pages::permissions::common::{
         logic::{load_error, mutate},
         state::{parse_pairs, return_path},
     },
     services::authenticated_request,
+    {i18n::Locale, tr},
 };
 
 use super::{
@@ -62,7 +62,7 @@ pub(crate) async fn apply(
                     locale,
                     "perm-err-neither-grant-nor-revoke",
                     "value" => other.to_string(),
-                ))
+                ));
             }
         };
 

@@ -52,8 +52,7 @@ impl Locale {
                 // *has* one the parser cannot read is unacceptable, not
                 // most-preferred (RFC 9110 §12.4.2) — otherwise a junk qvalue
                 // outranks every honest preference in the header.
-                let quality = match parts
-                    .find_map(|parameter| parameter.trim().strip_prefix("q="))
+                let quality = match parts.find_map(|parameter| parameter.trim().strip_prefix("q="))
                 {
                     Some(value) => value
                         .parse::<f32>()
@@ -69,7 +68,11 @@ impl Locale {
             // Keep the first language when qualities are equal: header order
             // is the browser's preference order.
             .reduce(|best, candidate| {
-                if candidate.1 > best.1 { candidate } else { best }
+                if candidate.1 > best.1 {
+                    candidate
+                } else {
+                    best
+                }
             })
             .map(|(language, _)| language)
     }

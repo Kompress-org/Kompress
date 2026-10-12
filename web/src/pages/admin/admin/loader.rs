@@ -11,17 +11,15 @@ use crate::{
     services::{AuthenticationError, authenticated_request},
 };
 
-use super::state::{
-    AdminPageState, AdminSelection, ColumnView, LoadError, ProfileView, TableView,
-};
+use super::state::{AdminPageState, AdminSelection, ColumnView, LoadError, ProfileView, TableView};
 
 pub(crate) async fn load_admin_page(
     state: AppState,
     headers: &HeaderMap,
     selection: AdminSelection,
 ) -> Result<AdminPageState, LoadError> {
-    let authorization_request = authenticated_request(headers, GetAuthorizationRequest {})
-        .map_err(authentication_error)?;
+    let authorization_request =
+        authenticated_request(headers, GetAuthorizationRequest {}).map_err(authentication_error)?;
     let mut auth = state.auth;
     let authorization = auth
         .get_authorization(authorization_request)
@@ -53,9 +51,7 @@ pub(crate) async fn load_admin_page(
     let global_tables = table_scope::global_tables(
         &definitions
             .get_table_catalog(
-                authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: None,
-                })
+                authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
                     .map_err(authentication_error)?,
             )
             .await
@@ -84,14 +80,21 @@ pub(crate) async fn load_admin_page(
     let selected_tables = match selected_profile.as_deref() {
         Some(name) if name == shared_profile => Some(global_tables),
         Some(name) => {
-            if !profile_tree.profiles.iter().any(|profile| profile.name == name) {
+            if !profile_tree
+                .profiles
+                .iter()
+                .any(|profile| profile.name == name)
+            {
                 return Err(LoadError::InvalidSelection(crate::tr!(
                     crate::i18n::Locale::from_headers(headers),
                     "admin-err-unknown-profile",
                     "name" => name.to_string(),
                 )));
             }
-            Some(table_scope::profile_owned_tables(&profile_tree.profiles, name))
+            Some(table_scope::profile_owned_tables(
+                &profile_tree.profiles,
+                name,
+            ))
         }
         None => None,
     };
@@ -101,20 +104,23 @@ pub(crate) async fn load_admin_page(
         .map(|tables| {
             tables
                 .into_iter()
-                .map(|table| Ok(TableView {
-                    name: table.name,
-                    // One entry per link, named by the column carrying it, so a
-                    // table pointing at one target twice reads as two links.
-                    depends_on: table
-                        .depends_on
-                        .into_iter()
-                        .map(|dependency| {
-                            format!("{} ({})", dependency.table_name, dependency.column_name)
-                        })
-                        .collect(),
-                    row_display_columns: table.row_display_columns,
-                    table_kind: table_scope::table_kind(table.table_kind).map_err(LoadError::Backend)?,
-                }))
+                .map(|table| {
+                    Ok(TableView {
+                        name: table.name,
+                        // One entry per link, named by the column carrying it, so a
+                        // table pointing at one target twice reads as two links.
+                        depends_on: table
+                            .depends_on
+                            .into_iter()
+                            .map(|dependency| {
+                                format!("{} ({})", dependency.table_name, dependency.column_name)
+                            })
+                            .collect(),
+                        row_display_columns: table.row_display_columns,
+                        table_kind: table_scope::table_kind(table.table_kind)
+                            .map_err(LoadError::Backend)?,
+                    })
+                })
                 .collect::<Result<Vec<_>, LoadError>>()
         })
         .transpose()?
@@ -180,7 +186,10 @@ pub(crate) async fn load_admin_page(
         columns,
         can_manage_tables: crate::authz::can_manage(&authorization, crate::authz::STRUCT_TABLE),
         can_manage_scripts: crate::authz::can_manage(&authorization, crate::authz::STRUCT_SCRIPT),
-        can_manage_validations: crate::authz::can_manage(&authorization, crate::authz::STRUCT_VALIDATION),
+        can_manage_validations: crate::authz::can_manage(
+            &authorization,
+            crate::authz::STRUCT_VALIDATION,
+        ),
         can_import: crate::authz::can_transfer_anything(&authorization, crate::authz::IMPORT),
         can_export: crate::authz::can_transfer_anything(&authorization, crate::authz::EXPORT),
         can_exchange_rates: crate::authz::can_read_exchange_rates(&authorization),

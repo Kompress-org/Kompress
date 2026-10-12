@@ -30,8 +30,8 @@ use crate::{
 };
 
 use super::state::{
-    DetailColumn, LoadError, PageInputs, RenameEntry, ScriptView,
-    TableDefinitionPageState, TableDetailView, TableSummary,
+    DetailColumn, LoadError, PageInputs, RenameEntry, ScriptView, TableDefinitionPageState,
+    TableDetailView, TableSummary,
 };
 
 /// Reads the column-type vocabulary on its own.
@@ -124,9 +124,7 @@ pub(crate) async fn load_page(
     // had just listed.
     let catalog_tables = definitions
         .get_table_catalog(
-            authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: None,
-                })
+            authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
                 .map_err(|_| LoadError::Unauthenticated)?,
         )
         .await
@@ -158,8 +156,14 @@ pub(crate) async fn load_page(
             .map(|dependency| format!("{} ({})", dependency.table_name, dependency.column_name))
             .collect(),
     }) };
-    let tables = selected_tables.into_iter().map(summary).collect::<Result<Vec<_>, _>>()?;
-    let link_targets = link_targets.into_iter().map(summary).collect::<Result<Vec<_>, _>>()?;
+    let tables = selected_tables
+        .into_iter()
+        .map(summary)
+        .collect::<Result<Vec<_>, _>>()?;
+    let link_targets = link_targets
+        .into_iter()
+        .map(summary)
+        .collect::<Result<Vec<_>, _>>()?;
 
     // A table the scope does not hold is dropped rather than acted on. It is
     // said out loud, though: dropping it in silence is what left the panel
@@ -209,7 +213,9 @@ pub(crate) async fn load_page(
                         .map(|column| {
                             let behavior = table.column_behaviors.get(&column.name);
                             DetailColumn {
-                                column_id: behavior.map(|behavior| behavior.column_id).unwrap_or_default(),
+                                column_id: behavior
+                                    .map(|behavior| behavior.column_id)
+                                    .unwrap_or_default(),
                                 name: column.name.clone(),
                                 sql_type: catalog.sql_type(&column.field_type),
                                 field_type: column.field_type.clone(),

@@ -3,7 +3,10 @@ mod logic;
 mod state;
 mod ui;
 
-use axum::{Router, routing::{get, post}};
+use axum::{
+    Router,
+    routing::{get, post},
+};
 
 use crate::AppState;
 

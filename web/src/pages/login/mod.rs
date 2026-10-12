@@ -14,5 +14,8 @@ pub(crate) mod ui;
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
         .route("/login", get(logic::login_page).post(logic::login))
-        .route("/password", get(logic::password_page).post(logic::change_password))
+        .route(
+            "/password",
+            get(logic::password_page).post(logic::change_password),
+        )
 }

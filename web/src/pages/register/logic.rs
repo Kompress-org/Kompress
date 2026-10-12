@@ -6,14 +6,14 @@ use axum::{
 };
 use tonic::Request;
 
-use crate::{
-    AppState, auth::RegisterRequest, i18n::Locale, services::reject_cross_site, ui::Nav,
-};
+use crate::{AppState, auth::RegisterRequest, i18n::Locale, services::reject_cross_site, ui::Nav};
 
 use super::{state::RegisterInput, ui};
 
 pub(crate) async fn register_page(headers: HeaderMap) -> Html<String> {
-    Html(ui::render_page(Nav::without_authorization(&headers, "register")))
+    Html(ui::render_page(Nav::without_authorization(
+        &headers, "register",
+    )))
 }
 
 pub(crate) async fn register(

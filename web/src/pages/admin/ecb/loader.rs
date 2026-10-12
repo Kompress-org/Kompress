@@ -71,24 +71,33 @@ pub(crate) async fn load_ecb_page(
         batches: status
             .batches
             .into_iter()
-            .map(|batch| Ok(ImportBatchView {
-                batch_id: batch.batch_id,
-                status: match crate::ecb::ImportBatchStatus::try_from(batch.status) {
-                    Ok(status @ (crate::ecb::ImportBatchStatus::Running
-                        | crate::ecb::ImportBatchStatus::Succeeded
-                        | crate::ecb::ImportBatchStatus::Failed)) => status,
-                    _ => return Err(LoadError::Backend(format!("Invalid import batch status: {}", batch.status))),
-                },
-                requested_from: batch.requested_from,
-                requested_through: batch.requested_through,
-                endpoint: batch.endpoint,
-                started_at: batch.started_at,
-                completed_at: batch.completed_at,
-                verified_through_date: batch.verified_through_date,
-                observation_count: batch.observation_count,
-                inserted_observation_count: batch.inserted_observation_count,
-                error_message: batch.error_message,
-            }))
+            .map(|batch| {
+                Ok(ImportBatchView {
+                    batch_id: batch.batch_id,
+                    status: match crate::ecb::ImportBatchStatus::try_from(batch.status) {
+                        Ok(
+                            status @ (crate::ecb::ImportBatchStatus::Running
+                            | crate::ecb::ImportBatchStatus::Succeeded
+                            | crate::ecb::ImportBatchStatus::Failed),
+                        ) => status,
+                        _ => {
+                            return Err(LoadError::Backend(format!(
+                                "Invalid import batch status: {}",
+                                batch.status
+                            )));
+                        }
+                    },
+                    requested_from: batch.requested_from,
+                    requested_through: batch.requested_through,
+                    endpoint: batch.endpoint,
+                    started_at: batch.started_at,
+                    completed_at: batch.completed_at,
+                    verified_through_date: batch.verified_through_date,
+                    observation_count: batch.observation_count,
+                    inserted_observation_count: batch.inserted_observation_count,
+                    error_message: batch.error_message,
+                })
+            })
             .collect::<Result<Vec<_>, LoadError>>()?,
     })
 }

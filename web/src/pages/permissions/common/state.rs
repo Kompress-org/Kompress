@@ -104,9 +104,18 @@ mod tests {
     #[test]
     fn a_return_path_may_only_point_back_at_this_site() {
         let fallback = || "/permissions/grants".to_string();
-        assert_eq!(return_path("/admin/table-definition", fallback()), "/admin/table-definition");
-        assert_eq!(return_path("https://elsewhere.example", fallback()), "/permissions/grants");
-        assert_eq!(return_path("//elsewhere.example", fallback()), "/permissions/grants");
+        assert_eq!(
+            return_path("/admin/table-definition", fallback()),
+            "/admin/table-definition"
+        );
+        assert_eq!(
+            return_path("https://elsewhere.example", fallback()),
+            "/permissions/grants"
+        );
+        assert_eq!(
+            return_path("//elsewhere.example", fallback()),
+            "/permissions/grants"
+        );
         assert_eq!(return_path("", fallback()), "/permissions/grants");
     }
 }

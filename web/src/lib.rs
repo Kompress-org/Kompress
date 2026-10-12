@@ -24,7 +24,9 @@ mod grpc_error;
 #[allow(dead_code)]
 mod system_column;
 use common::proto::komp_ac::analytics;
-mod auth { pub use common::proto::komp_ac::auth::*; }
+mod auth {
+    pub use common::proto::komp_ac::auth::*;
+}
 
 mod definitions {
     #[allow(dead_code)]
@@ -174,7 +176,10 @@ fn router(state: AppState) -> Router {
         .merge(pages::add_logic::router())
         .merge(pages::add_validation::router())
         .merge(pages::import_export::router())
-        .layer(axum::middleware::from_fn_with_state(state.clone(), connection_management::middleware))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            connection_management::middleware,
+        ))
         .with_state(state)
 }
 
@@ -208,7 +213,7 @@ mod tests {
         let channel = Channel::from_static("http://[::1]:50051").connect_lazy();
         router(AppState {
             channel: channel.clone(),
-        analytics: AnalyticsServiceClient::new(channel.clone()),
+            analytics: AnalyticsServiceClient::new(channel.clone()),
             auth: AuthServiceClient::new(channel.clone()),
             definitions: TableDefinitionClient::new(channel.clone()),
             scripts: TableScriptClient::new(channel.clone()),

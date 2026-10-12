@@ -28,7 +28,8 @@ pub(crate) async fn load_profiles(
     state: AppState,
     headers: &HeaderMap,
 ) -> Result<Vec<ProfileOption>, LoadError> {
-    let request = authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?;
+    let request =
+        authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?;
     let mut definitions = state.definitions;
     let tree = definitions
         .get_profile_tree(request)
@@ -136,15 +137,19 @@ fn value_output(value: crate::analytics::AnalyticsValue) -> serde_json::Value {
         Some(analytics_value::Kind::Uint64Value(value)) => json!(value),
         Some(analytics_value::Kind::DoubleValue(value)) => json!(value),
         Some(analytics_value::Kind::StringValue(value)) => json!(value),
-        Some(analytics_value::Kind::BytesValue(value)) => serde_json::Value::String(
-            value.iter().map(|byte| format!("{byte:02x}")).collect(),
-        ),
+        Some(analytics_value::Kind::BytesValue(value)) => {
+            serde_json::Value::String(value.iter().map(|byte| format!("{byte:02x}")).collect())
+        }
     }
 }
 
 fn catalog_view(catalog: &GetAnalyticsCatalogResponse) -> Result<CatalogView, LoadError> {
     Ok(CatalogView {
-        tables: catalog.tables.iter().map(catalog_table_view).collect::<Result<_, _>>()?,
+        tables: catalog
+            .tables
+            .iter()
+            .map(catalog_table_view)
+            .collect::<Result<_, _>>()?,
         llm_context: build_llm_context(catalog)?,
     })
 }
@@ -152,7 +157,10 @@ fn catalog_view(catalog: &GetAnalyticsCatalogResponse) -> Result<CatalogView, Lo
 fn catalog_table_view(table: &AnalyticsTable) -> Result<CatalogTableView, LoadError> {
     Ok(CatalogTableView {
         name: table.name.clone(),
-        starter_query: format!("SELECT *\nFROM {}\nLIMIT 100;", quote_identifier(&table.name)),
+        starter_query: format!(
+            "SELECT *\nFROM {}\nLIMIT 100;",
+            quote_identifier(&table.name)
+        ),
         columns: table
             .columns
             .iter()
@@ -232,7 +240,11 @@ AVAILABLE ANALYTICS SCHEMA\n",
                     "  - {} references {} ({})\n",
                     quote_identifier(&link.source_column),
                     quote_identifier(&link.linked_table),
-                    if link.required { "required" } else { "optional" },
+                    if link.required {
+                        "required"
+                    } else {
+                        "optional"
+                    },
                 ));
             }
         }

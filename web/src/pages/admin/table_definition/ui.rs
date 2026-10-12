@@ -8,9 +8,9 @@
 use askama::Template;
 
 use crate::{
-    {i18n::Locale, tr},
     schema::CURRENCY_CODES,
     ui::{Alert, Nav, render},
+    {i18n::Locale, tr},
 };
 
 use super::state::TableDefinitionPageState;
@@ -241,13 +241,15 @@ mod tests {
     use super::*;
     use crate::{
         pages::admin::table_definition::state::{
-            CopyForm, DetailColumn, InvoiceTemplateForm, Selection, TableDetailView,
-            TableSummary,
+            CopyForm, DetailColumn, InvoiceTemplateForm, Selection, TableDetailView, TableSummary,
         },
         schema::ColumnDraft,
     };
 
-    fn table(name: &str, kind: crate::definitions::table_definition::ManagedTableKind) -> TableSummary {
+    fn table(
+        name: &str,
+        kind: crate::definitions::table_definition::ManagedTableKind,
+    ) -> TableSummary {
         TableSummary {
             name: name.to_string(),
             table_kind: kind,
@@ -268,8 +270,26 @@ mod tests {
                 profile: "billing".to_string(),
                 table: "invoice".to_string(),
             },
-            tables: vec![table("invoice", crate::definitions::table_definition::ManagedTableKind::Dynamic), table("ledger_accounts", crate::definitions::table_definition::ManagedTableKind::System)],
-            link_targets: vec![table("invoice", crate::definitions::table_definition::ManagedTableKind::Dynamic), table("ledger_accounts", crate::definitions::table_definition::ManagedTableKind::System)],
+            tables: vec![
+                table(
+                    "invoice",
+                    crate::definitions::table_definition::ManagedTableKind::Dynamic,
+                ),
+                table(
+                    "ledger_accounts",
+                    crate::definitions::table_definition::ManagedTableKind::System,
+                ),
+            ],
+            link_targets: vec![
+                table(
+                    "invoice",
+                    crate::definitions::table_definition::ManagedTableKind::Dynamic,
+                ),
+                table(
+                    "ledger_accounts",
+                    crate::definitions::table_definition::ManagedTableKind::System,
+                ),
+            ],
             detail: Some(TableDetailView {
                 id: 7,
                 row_version: 1,
@@ -373,7 +393,10 @@ mod tests {
         let html = render_delete_page(&state);
 
         assert!(!html.contains("Template error"), "{html}");
-        assert!(html.contains("Type <code>currencies</code> to confirm"), "{html}");
+        assert!(
+            html.contains("Type <code>currencies</code> to confirm"),
+            "{html}"
+        );
         assert!(!html.contains("No table chosen"));
         // The sentinel is never shown as if it were a profile's name.
         assert!(html.contains("Global — all profiles"));
@@ -392,7 +415,10 @@ mod tests {
 
         let html = render_delete_page(&state);
 
-        assert!(html.contains("`invoice` is not a table of billing."), "{html}");
+        assert!(
+            html.contains("`invoice` is not a table of billing."),
+            "{html}"
+        );
         assert!(html.contains("No table chosen"));
     }
 
@@ -431,8 +457,14 @@ mod tests {
             "{html}"
         );
         assert!(html.contains(r#"name="column_id" value="1""#), "{html}");
-        assert!(html.contains(r#"name="expected_row_version" value="1""#), "{html}");
-        assert!(html.contains(r#"name="alias" aria-label="New name: number""#), "{html}");
+        assert!(
+            html.contains(r#"name="expected_row_version" value="1""#),
+            "{html}"
+        );
+        assert!(
+            html.contains(r#"name="alias" aria-label="New name: number""#),
+            "{html}"
+        );
         assert!(!html.contains(r#"name="alias" value="number""#), "{html}");
         assert!(html.contains(r#"name="column_ids" value="1""#), "{html}");
         assert!(html.contains(r#"data-order-reset disabled"#), "{html}");
@@ -456,15 +488,30 @@ mod tests {
     fn adding_columns_and_presentation_are_separate_pages() {
         let add_html = render_add_columns_page(&page());
         assert!(add_html.contains(r#"id="column-form""#), "{add_html}");
-        assert!(add_html.contains(r#"name="expected_row_version" value="1""#), "{add_html}");
-        assert!(add_html.contains(r#"name="table_name_input" value="invoice""#), "{add_html}");
-        assert!(add_html.contains(r#"name="remove_column_ids" value="1""#), "{add_html}");
+        assert!(
+            add_html.contains(r#"name="expected_row_version" value="1""#),
+            "{add_html}"
+        );
+        assert!(
+            add_html.contains(r#"name="table_name_input" value="invoice""#),
+            "{add_html}"
+        );
+        assert!(
+            add_html.contains(r#"name="remove_column_ids" value="1""#),
+            "{add_html}"
+        );
         assert!(add_html.contains("Adjust table"), "{add_html}");
         assert!(!add_html.contains(r#"name="alias""#), "{add_html}");
 
         let presentation_html = render_presentation_page(&page());
-        assert!(presentation_html.contains(r#"name="alias""#), "{presentation_html}");
-        assert!(!presentation_html.contains(r#"id="column-form""#), "{presentation_html}");
+        assert!(
+            presentation_html.contains(r#"name="alias""#),
+            "{presentation_html}"
+        );
+        assert!(
+            !presentation_html.contains(r#"id="column-form""#),
+            "{presentation_html}"
+        );
     }
 
     /// The edit page reuses the create builder's own section/heading/count
@@ -499,7 +546,10 @@ mod tests {
         assert!(html.contains("Add a column"), "{html}");
         // One unified table: the existing column and the staged ones all
         // under the same "Columns" heading, with a count spanning both.
-        assert!(html.contains("Columns <span class=\"count\">3</span>"), "{html}");
+        assert!(
+            html.contains("Columns <span class=\"count\">3</span>"),
+            "{html}"
+        );
         assert!(html.contains(r#"class="generated-row""#), "{html}");
         assert!(html.contains(r#"<code>number</code>"#), "{html}");
         assert!(html.contains(r#"<code>total</code>"#), "{html}");
@@ -509,7 +559,10 @@ mod tests {
         assert!(html.contains(r#"class="danger""#), "{html}");
         assert!(html.contains("confirm("), "{html}");
         assert!(html.contains(r#""action": "move-column-up""#), "{html}");
-        assert!(html.contains(r#"href="/admin?profile=billing&#38;table=invoice">Cancel"#), "{html}");
+        assert!(
+            html.contains(r#"href="/admin?profile=billing&#38;table=invoice">Cancel"#),
+            "{html}"
+        );
     }
 
     #[test]
@@ -598,12 +651,21 @@ mod tests {
         state.columns.type_input = "link".to_string();
         // The link targets are their own list: a profile's table may point at
         // a shared one, which is not among the profile's own tables.
-        state.link_targets.push(table("customer", crate::definitions::table_definition::ManagedTableKind::Dynamic));
+        state.link_targets.push(table(
+            "customer",
+            crate::definitions::table_definition::ManagedTableKind::Dynamic,
+        ));
         state.link_targets.push(TableSummary {
             global: true,
-            ..table("currencies", crate::definitions::table_definition::ManagedTableKind::Dynamic)
+            ..table(
+                "currencies",
+                crate::definitions::table_definition::ManagedTableKind::Dynamic,
+            )
         });
-        state.link_targets.push(table("audit_log", crate::definitions::table_definition::ManagedTableKind::System));
+        state.link_targets.push(table(
+            "audit_log",
+            crate::definitions::table_definition::ManagedTableKind::System,
+        ));
 
         let html = render_column_panel(&state);
 
@@ -683,7 +745,10 @@ mod tests {
         state.columns.global = true;
         let html = render_column_panel(&state);
 
-        assert!(!html.contains(r#"name="column_quantity_ledger_input""#), "{html}");
+        assert!(
+            !html.contains(r#"name="column_quantity_ledger_input""#),
+            "{html}"
+        );
         assert!(html.contains("keeps no books of its own"));
     }
 
@@ -745,7 +810,10 @@ mod tests {
 
     #[test]
     fn a_load_failure_answers_with_the_dialog() {
-        let html = render_load_error(crate::i18n::Locale::default(), "The backend is unreachable.");
+        let html = render_load_error(
+            crate::i18n::Locale::default(),
+            "The backend is unreachable.",
+        );
 
         assert!(!html.contains("Template error"), "{html}");
         assert!(html.contains(r#"role="dialog""#));

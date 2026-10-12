@@ -27,11 +27,7 @@ pub(crate) fn permits(snapshot: &AuthorizationSnapshot, object: &str, action: &s
     permissions_permit(&snapshot.permissions, object, action)
 }
 
-pub(crate) fn permissions_permit(
-    permissions: &[Permission],
-    object: &str,
-    action: &str,
-) -> bool {
+pub(crate) fn permissions_permit(permissions: &[Permission], object: &str, action: &str) -> bool {
     permissions
         .iter()
         .any(|permission| permission.action == action && object_matches(&permission.object, object))

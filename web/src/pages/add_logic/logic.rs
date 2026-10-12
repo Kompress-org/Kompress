@@ -18,11 +18,11 @@ use super::{
     ui,
 };
 
-pub(crate) async fn new_logic_page(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-) -> Response {
-    render_loaded(&headers, load_page(state, &headers, CreateLogicForm::default(), None).await)
+pub(crate) async fn new_logic_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    render_loaded(
+        &headers,
+        load_page(state, &headers, CreateLogicForm::default(), None).await,
+    )
 }
 
 pub(crate) async fn create_logic(
@@ -66,7 +66,10 @@ fn reject(headers: &HeaderMap, message: String) -> Response {
         .into_response(Locale::from_headers(headers), ui::render_submission_error)
 }
 
-fn render_loaded(headers: &HeaderMap, result: Result<super::state::AddLogicPageState, LoadError>) -> Response {
+fn render_loaded(
+    headers: &HeaderMap,
+    result: Result<super::state::AddLogicPageState, LoadError>,
+) -> Response {
     let locale = Locale::from_headers(headers);
     match result {
         Ok(page) => Html(ui::render_page(&page)).into_response(),

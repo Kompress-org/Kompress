@@ -42,10 +42,7 @@ impl FormError {
         Self::from_status_with_message(status, status.message().to_string())
     }
 
-    pub(crate) fn from_status_with_message(
-        status: &tonic::Status,
-        message: String,
-    ) -> Self {
+    pub(crate) fn from_status_with_message(status: &tonic::Status, message: String) -> Self {
         match status.code() {
             tonic::Code::Unauthenticated => Self::Unauthenticated,
             tonic::Code::PermissionDenied => Self::Forbidden(message),
@@ -129,9 +126,10 @@ impl Nav {
         headers: &HeaderMap,
         active: &'static str,
     ) -> Self {
-        let Ok(request) =
-            crate::services::authenticated_request(headers, crate::auth::GetAuthorizationRequest {})
-        else {
+        let Ok(request) = crate::services::authenticated_request(
+            headers,
+            crate::auth::GetAuthorizationRequest {},
+        ) else {
             return Self::without_authorization(headers, active);
         };
         let mut auth = state.auth;
@@ -160,10 +158,8 @@ impl Nav {
         // panel: managing either roles or users is enough to open it.
         nav.can_permissions = crate::authz::can_manage(authorization, crate::authz::STRUCT_ROLE)
             || crate::authz::can_manage(authorization, crate::authz::STRUCT_USER);
-        nav.can_import =
-            crate::authz::can_transfer_anything(authorization, crate::authz::IMPORT);
-        nav.can_export =
-            crate::authz::can_transfer_anything(authorization, crate::authz::EXPORT);
+        nav.can_import = crate::authz::can_transfer_anything(authorization, crate::authz::IMPORT);
+        nav.can_export = crate::authz::can_transfer_anything(authorization, crate::authz::EXPORT);
         nav.can_exchange_rates = crate::authz::can_read_exchange_rates(authorization);
         nav
     }
@@ -231,14 +227,11 @@ impl Nav {
     /// selection (`{ $count -> [one] … *[other] … }`).
     pub(crate) fn tr_count(&self, key: &str, name: &str, count: &i64) -> String {
         use std::{borrow::Cow, collections::HashMap};
-        let mut map: HashMap<
-            Cow<'static, str>,
-            fluent_templates::fluent_bundle::FluentValue<'_>,
-        > = HashMap::new();
+        let mut map: HashMap<Cow<'static, str>, fluent_templates::fluent_bundle::FluentValue<'_>> =
+            HashMap::new();
         map.insert(Cow::Owned(name.to_string()), (*count).into());
         self.locale.lookup_args(key, &map)
     }
-
 }
 
 /// The escaping Askama's `escape` filter would have applied, for the values
@@ -368,8 +361,7 @@ mod tests {
         ));
         assert_eq!(rejected.status_code(), StatusCode::UNPROCESSABLE_ENTITY);
 
-        let unreachable =
-            FormError::from_status(&tonic::Status::unavailable("connection refused"));
+        let unreachable = FormError::from_status(&tonic::Status::unavailable("connection refused"));
         assert_eq!(unreachable.status_code(), StatusCode::BAD_GATEWAY);
 
         let forbidden =
@@ -399,7 +391,10 @@ mod tests {
         // body has to be a fragment: the locally-detected errors used to
         // answer with a re-rendered page, i.e. a whole document to be swapped
         // into a `<div>` inside the document already open.
-        let body = alert(crate::i18n::Locale::default(), "Pattern line 1 is malformed.");
+        let body = alert(
+            crate::i18n::Locale::default(),
+            "Pattern line 1 is malformed.",
+        );
         assert!(!body.contains("<html"), "{body}");
         assert!(!body.contains("<!doctype"), "{body}");
     }

@@ -103,7 +103,10 @@ mod tests {
             "\"name\",\"num\"\n\"Acme\",123\n",
             "\"name\" ,\"num\"\n",
         ] {
-            assert!(parse_csv(crate::i18n::Locale::default(), csv).is_err(), "{csv}");
+            assert!(
+                parse_csv(crate::i18n::Locale::default(), csv).is_err(),
+                "{csv}"
+            );
         }
     }
 

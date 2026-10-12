@@ -1,19 +1,35 @@
-use std::{fs::{File, OpenOptions}, io::{Read, Write, Seek, SeekFrom}, path::{Path, PathBuf}};
+use super::model::{Connection, ConnectionExport, Registry};
 use anyhow::{Context, Result, ensure};
 use fs2::FileExt;
+use std::{
+    fs::{File, OpenOptions},
+    io::{Read, Seek, SeekFrom, Write},
+    path::{Path, PathBuf},
+};
 use uuid::Uuid;
-use super::model::{Registry, Connection, ConnectionExport};
 
 #[derive(Clone)]
-pub struct Store { root: PathBuf }
-pub struct ConnectionLease { _file: File }
+pub struct Store {
+    root: PathBuf,
+}
+pub struct ConnectionLease {
+    _file: File,
+}
 impl Store {
-    pub fn new(root: impl Into<PathBuf>) -> Self { Self { root: root.into() } }
-    pub fn root(&self) -> &Path { &self.root }
+    pub fn new(root: impl Into<PathBuf>) -> Self {
+        Self { root: root.into() }
+    }
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
     fn initialize(&self) -> Result<()> {
         let mut builder = std::fs::DirBuilder::new();
         builder.recursive(true);
-        #[cfg(unix)] { use std::os::unix::fs::DirBuilderExt; builder.mode(0o700); }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
         builder.create(&self.root)?;
         Ok(())
     }
@@ -21,12 +37,17 @@ impl Store {
         self.initialize()?;
         let mut options = OpenOptions::new();
         options.read(true).write(true).create(true).truncate(false);
-        #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
         Ok(options.open(self.root.join(name))?)
     }
     pub fn lease(&self, id: Uuid) -> Result<ConnectionLease> {
         let file = self.open(&format!("{id}.lock"))?;
-        file.try_lock_exclusive().context("This connection is already open in another client process")?;
+        file.try_lock_exclusive()
+            .context("This connection is already open in another client process")?;
         Ok(ConnectionLease { _file: file })
     }
     // This fixed-size, non-secret generation is flushed before credentials are
@@ -40,43 +61,74 @@ impl Store {
         file.write_all(generation.as_bytes())?;
         file.set_len(17)?;
         file.sync_all()?;
-        #[cfg(unix)] File::open(&self.root)?.sync_all()?;
+        #[cfg(unix)]
+        File::open(&self.root)?.sync_all()?;
         Ok(generation)
     }
     pub fn saved_session_generation(&self, connection: Uuid, server: Uuid) -> Result<Option<Uuid>> {
-        Ok(self.read_session_state(connection, server)?.map(|(_, generation)| generation))
+        Ok(self
+            .read_session_state(connection, server)?
+            .map(|(_, generation)| generation))
     }
-    pub fn restorable_session_generation(&self, connection: Uuid, server: Uuid) -> Result<Option<Uuid>> {
-        Ok(self.read_session_state(connection, server)?.and_then(|(ready, generation)| ready.then_some(generation)))
+    pub fn restorable_session_generation(
+        &self,
+        connection: Uuid,
+        server: Uuid,
+    ) -> Result<Option<Uuid>> {
+        Ok(self
+            .read_session_state(connection, server)?
+            .and_then(|(ready, generation)| ready.then_some(generation)))
     }
-    pub fn commit_saved_session(&self, connection: Uuid, server: Uuid, generation: Uuid) -> Result<()> {
+    pub fn commit_saved_session(
+        &self,
+        connection: Uuid,
+        server: Uuid,
+        generation: Uuid,
+    ) -> Result<()> {
         let mut file = self.open(&format!("session-{connection}-{server}.generation"))?;
         file.lock_exclusive()?;
-        ensure!(file.metadata()?.len() == 17, "Saved session state is incomplete");
+        ensure!(
+            file.metadata()?.len() == 17,
+            "Saved session state is incomplete"
+        );
         let mut bytes = [0; 17];
         file.read_exact(&mut bytes)?;
-        ensure!(bytes[0] == 0 && &bytes[1..] == generation.as_bytes(), "Saved session changed before secure storage completed");
+        ensure!(
+            bytes[0] == 0 && &bytes[1..] == generation.as_bytes(),
+            "Saved session changed before secure storage completed"
+        );
         file.seek(SeekFrom::Start(0))?;
         file.write_all(&[1])?;
         file.sync_all()?;
         Ok(())
     }
     fn read_session_state(&self, connection: Uuid, server: Uuid) -> Result<Option<(bool, Uuid)>> {
-        let path = self.root.join(format!("session-{connection}-{server}.generation"));
+        let path = self
+            .root
+            .join(format!("session-{connection}-{server}.generation"));
         let mut file = match File::open(path) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error.into()),
         };
         FileExt::lock_shared(&file)?;
-        ensure!(file.metadata()?.len() == 17, "Saved session state is incomplete; sign in again");
+        ensure!(
+            file.metadata()?.len() == 17,
+            "Saved session state is incomplete; sign in again"
+        );
         let mut state = [0; 1];
         let mut bytes = [0; 16];
         file.read_exact(&mut state)?;
-        ensure!(state[0] <= 1, "Saved session state is invalid; sign in again");
+        ensure!(
+            state[0] <= 1,
+            "Saved session state is invalid; sign in again"
+        );
         file.read_exact(&mut bytes)?;
         let generation = Uuid::from_bytes(bytes);
-        ensure!(!generation.is_nil(), "Saved session state is invalid; sign in again");
+        ensure!(
+            !generation.is_nil(),
+            "Saved session state is invalid; sign in again"
+        );
         Ok(Some((state[0] == 1, generation)))
     }
     pub fn installation_id(&self) -> Result<Uuid> {
@@ -89,13 +141,19 @@ impl Store {
             file.write_all(id.to_string().as_bytes())?;
             file.sync_all()?;
             Ok(id)
-        } else { Ok(Uuid::parse_str(text.trim())?) }
+        } else {
+            Ok(Uuid::parse_str(text.trim())?)
+        }
     }
     fn read_local(&self) -> Result<Registry> {
         match std::fs::read(self.root.join("connections.json")) {
             Ok(bytes) => {
-                ensure!(bytes.len() <= 1024 * 1024, "Connection settings are too large");
-                let registry: Registry = serde_json::from_slice(&bytes).context("Invalid connection settings; the original file was preserved")?;
+                ensure!(
+                    bytes.len() <= 1024 * 1024,
+                    "Connection settings are too large"
+                );
+                let registry: Registry = serde_json::from_slice(&bytes)
+                    .context("Invalid connection settings; the original file was preserved")?;
                 registry.validate()?;
                 Ok(registry)
             }
@@ -108,20 +166,44 @@ impl Store {
         let previous = registry.connections.clone();
         registry.connections.retain(|c| !c.managed);
         if let Some(path) = std::env::var_os("KOMP_MANAGED_CONNECTIONS") {
-            let bytes = std::fs::read(path).context("Could not read administrator-managed connections")?;
-            ensure!(bytes.len() <= 1024 * 1024, "Managed connection settings are too large");
+            let bytes =
+                std::fs::read(path).context("Could not read administrator-managed connections")?;
+            ensure!(
+                bytes.len() <= 1024 * 1024,
+                "Managed connection settings are too large"
+            );
             let document: ConnectionExport = serde_json::from_slice(&bytes)?;
-            ensure!(document.version == 1, "Unsupported managed connections version");
+            ensure!(
+                document.version == 1,
+                "Unsupported managed connections version"
+            );
             for entry in document.connections {
                 let mut connection = Connection::new(entry.name, &entry.endpoint)?;
-                connection.server_id = Some(entry.server_id.context("Managed connections require a server identity")?);
-                connection.id = Uuid::new_v5(&Uuid::NAMESPACE_URL, format!("komp-managed:{}:{}", connection.endpoint, connection.server_id.unwrap()).as_bytes());
+                connection.server_id = Some(
+                    entry
+                        .server_id
+                        .context("Managed connections require a server identity")?,
+                );
+                connection.id = Uuid::new_v5(
+                    &Uuid::NAMESPACE_URL,
+                    format!(
+                        "komp-managed:{}:{}",
+                        connection.endpoint,
+                        connection.server_id.unwrap()
+                    )
+                    .as_bytes(),
+                );
                 connection.managed = true;
-                if let Some(old) = previous.iter().find(|c| c.id == connection.id) { connection.last_connected_at = old.last_connected_at; }
+                if let Some(old) = previous.iter().find(|c| c.id == connection.id) {
+                    connection.last_connected_at = old.last_connected_at;
+                }
                 registry.connections.push(connection);
             }
         }
-        if registry.default_connection.is_some_and(|id| !registry.connections.iter().any(|c| c.id == id)) {
+        if registry
+            .default_connection
+            .is_some_and(|id| !registry.connections.iter().any(|c| c.id == id))
+        {
             registry.default_connection = None;
         }
         registry.validate()?;
@@ -146,10 +228,13 @@ impl Store {
             file.sync_all()?;
             drop(file);
             std::fs::rename(&path, self.root.join("connections.json"))?;
-            #[cfg(unix)] File::open(&self.root)?.sync_all()?;
+            #[cfg(unix)]
+            File::open(&self.root)?.sync_all()?;
             Ok(())
         })();
-        if result_write.is_err() { let _ = std::fs::remove_file(&path); }
+        if result_write.is_err() {
+            let _ = std::fs::remove_file(&path);
+        }
         result_write?;
         Ok(result)
     }
@@ -159,16 +244,22 @@ impl Store {
         self.update(|registry| document.import(registry))
     }
     pub fn export(&self) -> Result<String> {
-        Ok(serde_json::to_string_pretty(&ConnectionExport::from_registry(&self.load()?))?)
+        Ok(serde_json::to_string_pretty(
+            &ConnectionExport::from_registry(&self.load()?),
+        )?)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::model::Connection;
     use super::*;
-    use super::super::model::{Connection};
     struct Fixture(PathBuf);
-    impl Drop for Fixture { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
     fn fixture() -> (Fixture, Store) {
         let path = std::env::temp_dir().join(format!("komp-connection-store-{}", Uuid::new_v4()));
         (Fixture(path.clone()), Store::new(path))
@@ -178,8 +269,21 @@ mod tests {
         let (_fixture, store) = fixture();
         let connection = Connection::new("Local".into(), "http://localhost:50051").unwrap();
         let id = connection.id;
-        store.update(|r| { r.default_connection = Some(id); r.connections.push(connection); Ok(()) }).unwrap();
-        assert!(store.update(|r| { r.default_connection = Some(Uuid::new_v4()); Ok(()) }).is_err());
+        store
+            .update(|r| {
+                r.default_connection = Some(id);
+                r.connections.push(connection);
+                Ok(())
+            })
+            .unwrap();
+        assert!(
+            store
+                .update(|r| {
+                    r.default_connection = Some(Uuid::new_v4());
+                    Ok(())
+                })
+                .is_err()
+        );
         assert_eq!(store.load().unwrap().default_connection, Some(id));
         store.update(|r| r.remove(id)).unwrap();
         assert_eq!(store.load().unwrap().default_connection, None);
@@ -207,17 +311,40 @@ mod tests {
     fn invalidation_survives_reopen_and_is_scoped_to_the_connection() {
         let (_fixture, store) = fixture();
         let (connection, server) = (Uuid::new_v4(), Uuid::new_v4());
-        assert_eq!(store.saved_session_generation(connection, server).unwrap(), None);
+        assert_eq!(
+            store.saved_session_generation(connection, server).unwrap(),
+            None
+        );
         let old = store.invalidate_saved_session(connection, server).unwrap();
         let next = store.invalidate_saved_session(connection, server).unwrap();
         assert_ne!(old, next);
         let reopened = Store::new(store.root());
-        assert_eq!(reopened.saved_session_generation(connection, server).unwrap(), Some(next));
-        assert_eq!(reopened.saved_session_generation(Uuid::new_v4(), server).unwrap(), None);
-        let file = store.root().join(format!("session-{connection}-{server}.generation"));
+        assert_eq!(
+            reopened
+                .saved_session_generation(connection, server)
+                .unwrap(),
+            Some(next)
+        );
+        assert_eq!(
+            reopened
+                .saved_session_generation(Uuid::new_v4(), server)
+                .unwrap(),
+            None
+        );
+        let file = store
+            .root()
+            .join(format!("session-{connection}-{server}.generation"));
         std::fs::write(file, b"partial").unwrap();
-        assert!(reopened.saved_session_generation(connection, server).is_err());
-        assert!(reopened.invalidate_saved_session(connection, server).is_ok());
+        assert!(
+            reopened
+                .saved_session_generation(connection, server)
+                .is_err()
+        );
+        assert!(
+            reopened
+                .invalidate_saved_session(connection, server)
+                .is_ok()
+        );
     }
     #[test]
     fn a_detached_vault_worker_keeps_ownership_until_it_finishes() {
@@ -228,7 +355,8 @@ mod tests {
         let (release, wait) = std::sync::mpsc::channel();
         let worker = std::thread::spawn(move || {
             let _lease = worker_lease;
-            wait.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
+            wait.recv_timeout(std::time::Duration::from_secs(5))
+                .unwrap();
         });
         drop(owner);
         assert!(store.lease(id).is_err());
@@ -242,14 +370,41 @@ mod tests {
         let (_fixture, store) = fixture();
         let (connection, server) = (Uuid::new_v4(), Uuid::new_v4());
         let first = store.invalidate_saved_session(connection, server).unwrap();
-        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), None);
-        store.commit_saved_session(connection, server, first).unwrap();
-        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), Some(first));
+        assert_eq!(
+            store
+                .restorable_session_generation(connection, server)
+                .unwrap(),
+            None
+        );
+        store
+            .commit_saved_session(connection, server, first)
+            .unwrap();
+        assert_eq!(
+            store
+                .restorable_session_generation(connection, server)
+                .unwrap(),
+            Some(first)
+        );
         let second = store.invalidate_saved_session(connection, server).unwrap();
-        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), None);
-        assert!(store.commit_saved_session(connection, server, first).is_err());
-        store.commit_saved_session(connection, server, second).unwrap();
-        assert_eq!(store.restorable_session_generation(connection, server).unwrap(), Some(second));
+        assert_eq!(
+            store
+                .restorable_session_generation(connection, server)
+                .unwrap(),
+            None
+        );
+        assert!(
+            store
+                .commit_saved_session(connection, server, first)
+                .is_err()
+        );
+        store
+            .commit_saved_session(connection, server, second)
+            .unwrap();
+        assert_eq!(
+            store
+                .restorable_session_generation(connection, server)
+                .unwrap(),
+            Some(second)
+        );
     }
-
 }

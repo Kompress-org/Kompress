@@ -11,12 +11,10 @@ use crate::{
     AppState,
     definitions::{
         table_structure::GetTableStructureRequest,
-        tables_data::{
-            GetTableDataByPositionRequest, GetTableDataCountRequest, RowNavigationMode,
-        },
+        tables_data::{GetTableDataByPositionRequest, GetTableDataCountRequest, RowNavigationMode},
     },
-    {i18n::Locale, tr},
     services::{authenticated_request, reject_cross_site},
+    {i18n::Locale, tr},
 };
 
 use super::{
@@ -67,13 +65,20 @@ pub(crate) async fn export_csv(
     } else {
         exportable_columns
     };
-    let Some(profile) = catalog.profiles.iter().find(|profile| profile.name == profile_name) else {
+    let Some(profile) = catalog
+        .profiles
+        .iter()
+        .find(|profile| profile.name == profile_name)
+    else {
         return reject(
             &headers,
             tr!(Locale::from_headers(&headers), "export-err-unknown-profile"),
         );
     };
-    if table_names.iter().any(|name| !profile.tables.contains(name)) {
+    if table_names
+        .iter()
+        .any(|name| !profile.tables.contains(name))
+    {
         return reject(
             &headers,
             tr!(
@@ -130,15 +135,25 @@ pub(crate) async fn export_csv(
                 &tr!(Locale::from_headers(&headers), "export-err-negative-count"),
             );
         };
-        tables.push(ExportTable { name: table_name.clone(), columns: columns_of(&structure), count });
+        tables.push(ExportTable {
+            name: table_name.clone(),
+            columns: columns_of(&structure),
+            count,
+        });
     }
 
     let mut csv = String::new();
     if tables.len() > 1 {
-        let table_headers = tables.iter().flat_map(|table| std::iter::repeat_n(table.name.clone(), table.columns.len())).collect::<Vec<_>>();
+        let table_headers = tables
+            .iter()
+            .flat_map(|table| std::iter::repeat_n(table.name.clone(), table.columns.len()))
+            .collect::<Vec<_>>();
         write_record(&mut csv, &table_headers);
     }
-    let headers_row = tables.iter().flat_map(|table| table.columns.clone()).collect::<Vec<_>>();
+    let headers_row = tables
+        .iter()
+        .flat_map(|table| table.columns.clone())
+        .collect::<Vec<_>>();
     write_record(&mut csv, &headers_row);
     let max_count = tables.iter().map(|table| table.count).max().unwrap_or(0);
     if max_count > i32::MAX as u64 {
@@ -162,23 +177,36 @@ pub(crate) async fn export_csv(
                 navigation_mode: RowNavigationMode::Position as i32,
             };
             let mut data = state.tables_data.clone();
-            let response = match data.get_table_data_by_position(match authenticated_request(&headers, request) {
-                Ok(request) => request,
-                Err(_) => return Redirect::to("/login").into_response(),
-            }).await {
+            let response = match data
+                .get_table_data_by_position(match authenticated_request(&headers, request) {
+                    Ok(request) => request,
+                    Err(_) => return Redirect::to("/login").into_response(),
+                })
+                .await
+            {
                 Ok(response) => response.into_inner(),
                 Err(error) => return grpc_error(&headers, &error),
             };
-            row.extend(table.columns.iter().map(|column| response.data.get(column).cloned().unwrap_or_default()));
+            row.extend(
+                table
+                    .columns
+                    .iter()
+                    .map(|column| response.data.get(column).cloned().unwrap_or_default()),
+            );
         }
         write_record(&mut csv, &row);
     }
 
     let filename = format!("{}_{}.csv", profile_name, table_names.join("_"));
     let mut response = csv.into_response();
-    response.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("text/csv; charset=utf-8"));
+    response.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("text/csv; charset=utf-8"),
+    );
     if let Ok(value) = HeaderValue::try_from(format!("attachment; filename=\"{filename}\"")) {
-        response.headers_mut().insert(header::CONTENT_DISPOSITION, value);
+        response
+            .headers_mut()
+            .insert(header::CONTENT_DISPOSITION, value);
     }
     response
 }

@@ -22,13 +22,13 @@ use axum_extra::extract::Form;
 use crate::{
     AppState,
     definitions::table_definition::{
-        AddTableColumnsRequest, CopyProfileRequest, CreateInvoiceTemplateTableRequest,
-        ColumnPresentation, DeleteTableRequest, PutTableDefinitionRequest,
+        AddTableColumnsRequest, ColumnPresentation, CopyProfileRequest,
+        CreateInvoiceTemplateTableRequest, DeleteTableRequest, PutTableDefinitionRequest,
         SetColumnFormVisibilityRequest, SetColumnPresentationRequest,
     },
-    {i18n::Locale, tr},
     schema::{ColumnForm, proto_columns, validate_column_alias, validate_table_name},
     services::{authenticated_request, reject_cross_site},
+    {i18n::Locale, tr},
 };
 
 use super::{
@@ -96,7 +96,13 @@ pub(crate) async fn add_columns_page(
     headers: HeaderMap,
     Query(selection): Query<Selection>,
 ) -> Response {
-    show(state, headers, PageInputs::for_selection(selection), Page::AddColumns).await
+    show(
+        state,
+        headers,
+        PageInputs::for_selection(selection),
+        Page::AddColumns,
+    )
+    .await
 }
 
 /// GET /admin/tables/presentation
@@ -105,7 +111,13 @@ pub(crate) async fn presentation_page(
     headers: HeaderMap,
     Query(selection): Query<Selection>,
 ) -> Response {
-    show(state, headers, PageInputs::for_selection(selection), Page::Presentation).await
+    show(
+        state,
+        headers,
+        PageInputs::for_selection(selection),
+        Page::Presentation,
+    )
+    .await
 }
 
 /// GET /admin/tables/delete
@@ -114,7 +126,13 @@ pub(crate) async fn delete_page(
     headers: HeaderMap,
     Query(selection): Query<Selection>,
 ) -> Response {
-    show(state, headers, PageInputs::for_selection(selection), Page::Delete).await
+    show(
+        state,
+        headers,
+        PageInputs::for_selection(selection),
+        Page::Delete,
+    )
+    .await
 }
 
 /// GET /admin/profiles/copy
@@ -141,7 +159,13 @@ pub(crate) async fn history_page(
     headers: HeaderMap,
     Query(selection): Query<Selection>,
 ) -> Response {
-    show(state, headers, PageInputs::for_selection(selection), Page::History).await
+    show(
+        state,
+        headers,
+        PageInputs::for_selection(selection),
+        Page::History,
+    )
+    .await
 }
 
 /// The profile-wide pages act on a profile, so a table in the query is
@@ -244,18 +268,8 @@ pub(crate) async fn add_columns(
     inputs.remove_column_ids = form.remove_column_ids.clone();
 
     if !inputs.selection.has_table() {
-        let message = tr!(
-            Locale::from_headers(&headers),
-            "td-err-select-table-first"
-        );
-        return refuse(
-            state,
-            headers,
-            inputs,
-            Page::AddColumns,
-            message,
-        )
-        .await;
+        let message = tr!(Locale::from_headers(&headers), "td-err-select-table-first");
+        return refuse(state, headers, inputs, Page::AddColumns, message).await;
     }
     let requested_table_name = if inputs.columns.table_name.is_empty() {
         inputs.selection.table.clone()
@@ -264,26 +278,14 @@ pub(crate) async fn add_columns(
     };
     let renaming = requested_table_name != inputs.selection.table;
     if renaming
-        && let Some(message) = validate_table_name(
-            Locale::from_headers(&headers),
-            &requested_table_name,
-        )
+        && let Some(message) =
+            validate_table_name(Locale::from_headers(&headers), &requested_table_name)
     {
         return refuse(state, headers, inputs, Page::AddColumns, message).await;
     }
     if inputs.columns.is_empty() && inputs.remove_column_ids.is_empty() && !renaming {
-        let message = tr!(
-            Locale::from_headers(&headers),
-            "td-err-describe-change"
-        );
-        return refuse(
-            state,
-            headers,
-            inputs,
-            Page::AddColumns,
-            message,
-        )
-        .await;
+        let message = tr!(Locale::from_headers(&headers), "td-err-describe-change");
+        return refuse(state, headers, inputs, Page::AddColumns, message).await;
     }
     // The same checks the server runs, applied to a draft that may have been
     // rebuilt from a posted form rather than through the panel.
@@ -308,7 +310,10 @@ pub(crate) async fn add_columns(
     // the append-only UI.
     if current.has_data {
         if !inputs.remove_column_ids.is_empty() {
-            let message = tr!(Locale::from_headers(&headers), "td-err-populated-append-only");
+            let message = tr!(
+                Locale::from_headers(&headers),
+                "td-err-populated-append-only"
+            );
             return refuse(state, headers, inputs, Page::AddColumns, message).await;
         }
         return append_columns(state, headers, inputs, catalog, definitions).await;
@@ -359,14 +364,24 @@ pub(crate) async fn add_columns(
         Ok(response) => {
             let message = response.into_inner().sql;
             let message = if message.is_empty() {
-                tr!(Locale::from_headers(&headers), "td-err-backend-no-adjustment")
+                tr!(
+                    Locale::from_headers(&headers),
+                    "td-err-backend-no-adjustment"
+                )
             } else {
                 message
             };
             refuse(state, headers, inputs, Page::AddColumns, message).await
         }
         Err(error) => {
-            refuse(state, headers, inputs, Page::AddColumns, error.message().to_string()).await
+            refuse(
+                state,
+                headers,
+                inputs,
+                Page::AddColumns,
+                error.message().to_string(),
+            )
+            .await
         }
     }
 }
@@ -378,7 +393,6 @@ async fn append_columns(
     catalog: crate::schema::ColumnCatalog,
     mut definitions: crate::definitions::table_definition::table_definition_client::TableDefinitionClient<tonic::transport::Channel>,
 ) -> Response {
-
     let request = AddTableColumnsRequest {
         profile_name: inputs.selection.profile.clone(),
         table_name: inputs.selection.table.clone(),
@@ -410,17 +424,21 @@ async fn append_columns(
         Ok(response) => {
             let message = response.into_inner().sql;
             let message = if message.is_empty() {
-                tr!(
-                    Locale::from_headers(&headers),
-                    "td-err-backend-no-columns"
-                )
+                tr!(Locale::from_headers(&headers), "td-err-backend-no-columns")
             } else {
                 message
             };
             refuse(state, headers, inputs, Page::AddColumns, message).await
         }
         Err(error) => {
-            refuse(state, headers, inputs, Page::AddColumns, error.message().to_string()).await
+            refuse(
+                state,
+                headers,
+                inputs,
+                Page::AddColumns,
+                error.message().to_string(),
+            )
+            .await
         }
     }
 }
@@ -455,7 +473,10 @@ pub(crate) async fn set_column_alias(
         Ok(columns) => columns,
         Err(response) => return response,
     };
-    if !columns.iter().any(|column| column.column_id == form.column_id) {
+    if !columns
+        .iter()
+        .any(|column| column.column_id == form.column_id)
+    {
         let message = tr!(Locale::from_headers(&headers), "td-err-unknown-column");
         return refuse(state, headers, inputs, Page::Presentation, message).await;
     }
@@ -590,7 +611,14 @@ pub(crate) async fn set_column_visibility(
             refuse(state, headers, inputs, Page::Presentation, message).await
         }
         Err(error) => {
-            refuse(state, headers, inputs, Page::Presentation, error.message().to_string()).await
+            refuse(
+                state,
+                headers,
+                inputs,
+                Page::Presentation,
+                error.message().to_string(),
+            )
+            .await
         }
     }
 }
@@ -685,18 +713,8 @@ pub(crate) async fn delete_table(
     // The typed name is the whole guard: the drop is CASCADE, and it takes the
     // profile with it when this was its last table.
     if form.confirm_table_name.trim() != form.table || form.table.is_empty() {
-        let message = tr!(
-            Locale::from_headers(&headers),
-            "td-err-type-name"
-        );
-        return refuse(
-            state,
-            headers,
-            inputs,
-            Page::Delete,
-            message,
-        )
-        .await;
+        let message = tr!(Locale::from_headers(&headers), "td-err-type-name");
+        return refuse(state, headers, inputs, Page::Delete, message).await;
     }
 
     let request = DeleteTableRequest {
@@ -733,17 +751,21 @@ pub(crate) async fn delete_table(
         Ok(response) => {
             let message = response.into_inner().message;
             let message = if message.is_empty() {
-                tr!(
-                    Locale::from_headers(&headers),
-                    "td-err-backend-no-delete"
-                )
+                tr!(Locale::from_headers(&headers), "td-err-backend-no-delete")
             } else {
                 message
             };
             refuse(state, headers, inputs, Page::Delete, message).await
         }
         Err(error) => {
-            refuse(state, headers, inputs, Page::Delete, error.message().to_string()).await
+            refuse(
+                state,
+                headers,
+                inputs,
+                Page::Delete,
+                error.message().to_string(),
+            )
+            .await
         }
     }
 }
@@ -765,18 +787,8 @@ pub(crate) async fn copy_profile(
     inputs.copy = form.clone();
 
     if form.target_profile_name.trim().is_empty() {
-        let message = tr!(
-            Locale::from_headers(&headers),
-            "td-err-name-profile"
-        );
-        return refuse(
-            state,
-            headers,
-            inputs,
-            Page::Copy,
-            message,
-        )
-        .await;
+        let message = tr!(Locale::from_headers(&headers), "td-err-name-profile");
+        return refuse(state, headers, inputs, Page::Copy, message).await;
     }
 
     let request = CopyProfileRequest {
@@ -819,16 +831,22 @@ pub(crate) async fn copy_profile(
         Ok(response) => {
             let message = response.into_inner().message;
             let message = if message.is_empty() {
-                tr!(
-                    Locale::from_headers(&headers),
-                    "td-err-backend-no-copy"
-                )
+                tr!(Locale::from_headers(&headers), "td-err-backend-no-copy")
             } else {
                 message
             };
             refuse(state, headers, inputs, Page::Copy, message).await
         }
-        Err(error) => refuse(state, headers, inputs, Page::Copy, error.message().to_string()).await,
+        Err(error) => {
+            refuse(
+                state,
+                headers,
+                inputs,
+                Page::Copy,
+                error.message().to_string(),
+            )
+            .await
+        }
     }
 }
 
@@ -849,18 +867,8 @@ pub(crate) async fn create_from_invoice_template(
     inputs.invoice = form.clone();
 
     if form.table_name.trim().is_empty() {
-        let message = tr!(
-            Locale::from_headers(&headers),
-            "td-err-template-required"
-        );
-        return refuse(
-            state,
-            headers,
-            inputs,
-            Page::Template,
-            message,
-        )
-        .await;
+        let message = tr!(Locale::from_headers(&headers), "td-err-template-required");
+        return refuse(state, headers, inputs, Page::Template, message).await;
     }
 
     let request = CreateInvoiceTemplateTableRequest {
@@ -897,21 +905,18 @@ pub(crate) async fn create_from_invoice_template(
             respond(state, headers, inputs, Page::Template, StatusCode::OK).await
         }
         Ok(_) => {
-            let message = tr!(
-                Locale::from_headers(&headers),
-                "td-err-backend-no-template"
-            );
+            let message = tr!(Locale::from_headers(&headers), "td-err-backend-no-template");
+            refuse(state, headers, inputs, Page::Template, message).await
+        }
+        Err(error) => {
             refuse(
                 state,
                 headers,
                 inputs,
                 Page::Template,
-                message,
+                error.message().to_string(),
             )
             .await
-        }
-        Err(error) => {
-            refuse(state, headers, inputs, Page::Template, error.message().to_string()).await
         }
     }
 }
@@ -942,7 +947,14 @@ async fn refuse(
     message: String,
 ) -> Response {
     inputs.error = Some(message);
-    respond(state, headers, inputs, page, StatusCode::UNPROCESSABLE_ENTITY).await
+    respond(
+        state,
+        headers,
+        inputs,
+        page,
+        StatusCode::UNPROCESSABLE_ENTITY,
+    )
+    .await
 }
 
 fn load_error_response(headers: &HeaderMap, error: LoadError) -> Response {
@@ -952,16 +964,16 @@ fn load_error_response(headers: &HeaderMap, error: LoadError) -> Response {
             StatusCode::FORBIDDEN,
             Html(ui::render_load_error(
                 Locale::from_headers(headers),
-                &tr!(
-                    Locale::from_headers(headers),
-                    "td-err-permission"
-                ),
+                &tr!(Locale::from_headers(headers), "td-err-permission"),
             )),
         )
             .into_response(),
         LoadError::Backend(message) => (
             StatusCode::BAD_GATEWAY,
-            Html(ui::render_load_error(Locale::from_headers(headers), &message)),
+            Html(ui::render_load_error(
+                Locale::from_headers(headers),
+                &message,
+            )),
         )
             .into_response(),
     }

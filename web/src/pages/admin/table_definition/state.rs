@@ -50,11 +50,7 @@ impl Selection {
 
     /// What the heading calls the scope, so the shared profile is not shown by
     /// its schema name.
-    pub(crate) fn scope_label(
-        &self,
-        locale: &crate::i18n::Locale,
-        shared_profile: &str,
-    ) -> String {
+    pub(crate) fn scope_label(&self, locale: &crate::i18n::Locale, shared_profile: &str) -> String {
         if self.is_shared_profile(shared_profile) {
             crate::tr!(*locale, "td-global-label")
         } else {
@@ -107,7 +103,10 @@ impl TableDetailView {
     /// requires to travel with it. PHONE/IBAN companions name their source;
     /// linked projections use `link.source`.
     pub(crate) fn expanded_removal_ids(&self, selected: &[i64]) -> Result<Vec<i64>, ()> {
-        let selected = selected.iter().copied().collect::<std::collections::HashSet<_>>();
+        let selected = selected
+            .iter()
+            .copied()
+            .collect::<std::collections::HashSet<_>>();
         if selected
             .iter()
             .any(|id| !self.columns.iter().any(|column| column.column_id == *id))
@@ -116,10 +115,17 @@ impl TableDetailView {
         }
 
         let mut roots = selected.clone();
-        for column in self.columns.iter().filter(|column| selected.contains(&column.column_id)) {
+        for column in self
+            .columns
+            .iter()
+            .filter(|column| selected.contains(&column.column_id))
+        {
             if let Some(root_name) = column.generated_from.split('.').next()
                 && !root_name.is_empty()
-                && let Some(root) = self.columns.iter().find(|candidate| candidate.name == root_name)
+                && let Some(root) = self
+                    .columns
+                    .iter()
+                    .find(|candidate| candidate.name == root_name)
             {
                 roots.insert(root.column_id);
             }
@@ -179,10 +185,7 @@ impl DetailColumn {
             flags.push(crate::tr!(*locale, "column-flag-half-up"));
         }
         if self.quantity_ledger {
-            flags.push(crate::tr!(
-                *locale,
-                "column-flag-quantity-ledger"
-            ));
+            flags.push(crate::tr!(*locale, "column-flag-quantity-ledger"));
         }
         if self.read_only {
             flags.push(crate::tr!(*locale, "column-flag-read-only"));
@@ -405,7 +408,9 @@ impl TableDefinitionPageState {
     /// How many columns the table already has, for the unified "Columns"
     /// count the append panel shows alongside the create builder's own.
     pub(crate) fn existing_column_count(&self) -> usize {
-        self.detail.as_ref().map_or(0, |detail| detail.columns.len())
+        self.detail
+            .as_ref()
+            .map_or(0, |detail| detail.columns.len())
     }
 
     pub(crate) fn column_is_selected_for_removal(&self, column_id: &i64) -> bool {
@@ -445,9 +450,7 @@ impl TableDefinitionPageState {
     pub(crate) fn user_link_target_tables(&self) -> Vec<&str> {
         self.link_targets
             .iter()
-            .filter(|table| {
-                self.eligible_link_target(table) && !table.global && !table.is_system()
-            })
+            .filter(|table| self.eligible_link_target(table) && !table.global && !table.is_system())
             .map(|table| table.name.as_str())
             .collect()
     }
@@ -455,9 +458,7 @@ impl TableDefinitionPageState {
     pub(crate) fn system_link_target_tables(&self) -> Vec<&str> {
         self.link_targets
             .iter()
-            .filter(|table| {
-                self.eligible_link_target(table) && !table.global && table.is_system()
-            })
+            .filter(|table| self.eligible_link_target(table) && !table.global && table.is_system())
             .map(|table| table.name.as_str())
             .collect()
     }

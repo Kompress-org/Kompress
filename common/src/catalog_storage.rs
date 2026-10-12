@@ -190,7 +190,9 @@ impl StorageSpec {
                 "1::BIGINT AS version".into(),
                 if storage.deletion == DeletionPolicy::ManagedSoftDelete {
                     "row_revision".into()
-                } else { "1::BIGINT AS row_revision".into() },
+                } else {
+                    "1::BIGINT AS row_revision".into()
+                },
             ]),
             HistoryPolicy::ManagedVersions => {
                 columns.extend(["version".into(), "row_revision".into()])

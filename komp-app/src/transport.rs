@@ -1,9 +1,9 @@
 use anyhow::{Context, Result, ensure};
 use jiff::Timestamp;
 use std::time::Duration;
+use tonic::Request;
 use tonic::metadata::{Ascii, MetadataValue};
 use tonic::transport::{Channel, Endpoint};
-use tonic::Request;
 use uuid::Uuid;
 
 pub const DEFAULT_GRPC_ENDPOINT: &str = "http://[::1]:50051";
@@ -20,7 +20,10 @@ fn require_secure_transport(endpoint: &str) -> Result<()> {
         Some(url::Host::Domain(host)) => host == "localhost",
         None => false,
     };
-    ensure!(url.scheme() == "https" || loopback, "Remote sign-in requires an HTTPS server address; HTTP is allowed only on loopback");
+    ensure!(
+        url.scheme() == "https" || loopback,
+        "Remote sign-in requires an HTTPS server address; HTTP is allowed only on loopback"
+    );
     Ok(())
 }
 
@@ -48,7 +51,12 @@ pub fn bearer(token: &str) -> Result<MetadataValue<Ascii>> {
 pub fn authenticated_request<T>(auth_token: Option<&str>, message: T) -> Result<Request<T>> {
     let token = auth_token.context("Authentication is required for this request")?;
     let mut request = Request::new(message);
-    request.metadata_mut().insert("authorization", bearer(&crate::connection_management::runtime::resolve_access(token)?)?);
+    request.metadata_mut().insert(
+        "authorization",
+        bearer(&crate::connection_management::runtime::resolve_access(
+            token,
+        )?)?,
+    );
     Ok(request)
 }
 
@@ -108,14 +116,21 @@ mod tests {
 
     #[test]
     fn credentials_require_tls_outside_loopback() {
-        for endpoint in ["https://erp.example:50051", "http://127.0.0.1:50051", "http://[::1]:50051"] {
+        for endpoint in [
+            "https://erp.example:50051",
+            "http://127.0.0.1:50051",
+            "http://[::1]:50051",
+        ] {
             assert!(require_secure_transport(endpoint).is_ok());
         }
-        for endpoint in ["http://erp.example:50051", "http://192.168.1.20:50051", "http://localhost.example:50051"] {
+        for endpoint in [
+            "http://erp.example:50051",
+            "http://192.168.1.20:50051",
+            "http://localhost.example:50051",
+        ] {
             assert!(require_secure_transport(endpoint).is_err());
         }
     }
-
 
     #[test]
     fn authenticated_requests_have_bearer_metadata() {

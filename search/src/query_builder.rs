@@ -1,14 +1,14 @@
+use common::proto::komp_ac::search::SearchVersionScope;
 use common::search::{
     SchemaFields, json_path_term, normalize_column_name, normalize_exact, tokenize_ngram,
     tokenize_word,
 };
-use common::proto::komp_ac::search::SearchVersionScope;
+use tantivy::Index;
 use tantivy::query::{
     BooleanQuery, BoostQuery, EmptyQuery, FuzzyTermQuery, Occur, PhraseQuery, Query, QueryParser,
     TermQuery,
 };
 use tantivy::schema::{IndexRecordOption, Term};
-use tantivy::Index;
 use tonic::Status;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -90,9 +90,7 @@ fn constraint_predicate(
     for target in &constraint.targets {
         let column_predicate = match constraint.mode {
             ConstraintMode::Exact => exact_predicate(fields, &target.column, &target.query)?,
-            ConstraintMode::Fuzzy => {
-                fuzzy_predicate_scoped(fields, &target.column, &target.query)?
-            }
+            ConstraintMode::Fuzzy => fuzzy_predicate_scoped(fields, &target.column, &target.query)?,
         };
 
         if let Some(table_name) = &target.table_name {
@@ -308,9 +306,9 @@ fn fuzzy_distance(word_len: usize) -> Option<u8> {
 mod tests {
     use super::*;
     use common::search::{archived_search_row_key, create_search_schema, register_tokenizers};
+    use tantivy::TantivyDocument;
     use tantivy::collector::Count;
     use tantivy::schema::OwnedValue;
-    use tantivy::TantivyDocument;
 
     struct TestDocument<'a> {
         row_key: String,
@@ -350,7 +348,9 @@ mod tests {
             document.add_object(fields.data_word, object.clone());
             document.add_object(fields.data_ngram, object.clone());
             document.add_object(fields.data_exact, object);
-            writer.add_document(document).expect("document should index");
+            writer
+                .add_document(document)
+                .expect("document should index");
         }
         writer.commit().expect("documents should commit");
         (index, fields)
@@ -421,7 +421,11 @@ mod tests {
     fn physical_constraint_survives_any_display_alias_rename() {
         let (index, fields) = index_versions();
         for public_alias in ["adresar", "customer", "renamed_again"] {
-            let resolved_physical_column = if !public_alias.is_empty() { "1" } else { unreachable!() };
+            let resolved_physical_column = if !public_alias.is_empty() {
+                "1"
+            } else {
+                unreachable!()
+            };
             let query = build_master_query(
                 &index,
                 &fields,

@@ -1,9 +1,5 @@
 // common/src/lib.rs
 
-#[cfg_attr(not(feature = "tantivy"), path = "search_core.rs")]
-pub mod search;
-#[cfg(feature = "tantivy")]
-mod search_core;
 pub mod alias;
 pub mod catalog_storage;
 pub mod company_registry;
@@ -13,6 +9,10 @@ pub mod money;
 pub mod relationship;
 pub mod reporting;
 pub mod script_operations;
+#[cfg_attr(not(feature = "tantivy"), path = "search_core.rs")]
+pub mod search;
+#[cfg(feature = "tantivy")]
+mod search_core;
 pub mod system_column;
 pub mod typst_contract;
 

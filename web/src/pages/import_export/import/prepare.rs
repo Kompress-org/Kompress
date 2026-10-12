@@ -43,7 +43,10 @@ impl Source {
 
     /// The name the file gives position `index`, empty when it gave none.
     pub(crate) fn name(&self, index: usize) -> &str {
-        self.header.get(index).map(String::as_str).unwrap_or_default()
+        self.header
+            .get(index)
+            .map(String::as_str)
+            .unwrap_or_default()
     }
 
     /// What the first data row holds at `index`. An example is the fastest way
@@ -489,17 +492,9 @@ mod tests {
     #[test]
     fn an_unmapped_system_column_keeps_its_server_default() {
         let source = example();
-        let assignments = read_mapping(
-            Locale::default(),
-            &[("a".to_string(), Some(2))],
-            &source,
-        )
-        .unwrap();
-        let prepared = prepare(
-            &assignments,
-            &source,
-            &strings(&["deleted", "a", "note"]),
-        );
+        let assignments =
+            read_mapping(Locale::default(), &[("a".to_string(), Some(2))], &source).unwrap();
+        let prepared = prepare(&assignments, &source, &strings(&["deleted", "a", "note"]));
 
         assert_eq!(prepared.columns, strings(&["a", "note"]));
         assert_eq!(prepared.empty, strings(&["note"]));

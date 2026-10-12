@@ -4,9 +4,9 @@
 //! a browser UI. Frontends own presentation and platform storage; this crate
 //! owns client behavior that must not drift between them.
 
+pub mod analytics;
 pub mod auth;
 pub mod connection_management;
-pub mod analytics;
 pub mod csv;
 pub mod grpc;
 pub mod import_export;

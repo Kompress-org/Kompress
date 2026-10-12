@@ -1,9 +1,7 @@
 use axum::http::HeaderMap;
 
 use crate::{
-    AppState,
-    auth::GetAuthorizationRequest,
-    definitions::common::Empty,
+    AppState, auth::GetAuthorizationRequest, definitions::common::Empty,
     services::authenticated_request,
 };
 
@@ -32,11 +30,17 @@ pub(crate) async fn load_page(
     }
     let mut definitions = state.definitions;
     let tree = definitions
-        .get_profile_tree(authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?)
+        .get_profile_tree(
+            authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?,
+        )
         .await
         .map_err(|error| LoadError::Backend(error.message().to_string()))?
         .into_inner();
-    let profiles = tree.profiles.iter().map(|profile| profile.name.clone()).collect();
+    let profiles = tree
+        .profiles
+        .iter()
+        .map(|profile| profile.name.clone())
+        .collect();
     let tables = tree
         .profiles
         .iter()

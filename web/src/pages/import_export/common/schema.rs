@@ -105,7 +105,7 @@ pub(crate) fn csv_value(locale: Locale, raw: &str, data_type: &str) -> Result<Va
                     locale,
                     "import-err-bad-boolean",
                     "value" => raw.to_string(),
-                ))
+                ));
             }
         }
     } else if matches!(

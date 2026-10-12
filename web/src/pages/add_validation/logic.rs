@@ -21,20 +21,40 @@ use super::{
 /// The message shown when the page load itself was refused.
 const PERMISSION_KEY: &str = "validation-err-permission";
 
-pub(crate) async fn new_field_validation_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    render_loaded(&headers, load_page(state, &headers, ValidationForm::default(), false, None).await)
+pub(crate) async fn new_field_validation_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    render_loaded(
+        &headers,
+        load_page(state, &headers, ValidationForm::default(), false, None).await,
+    )
 }
 
-pub(crate) async fn new_validation_rule_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    render_loaded(&headers, load_page(state, &headers, ValidationForm::default(), true, None).await)
+pub(crate) async fn new_validation_rule_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    render_loaded(
+        &headers,
+        load_page(state, &headers, ValidationForm::default(), true, None).await,
+    )
 }
 
-pub(crate) async fn new_validation_set_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    render_set_loaded(&headers, load_set_page(state, &headers, ValidationSetForm::default(), None).await)
+pub(crate) async fn new_validation_set_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    render_set_loaded(
+        &headers,
+        load_set_page(state, &headers, ValidationSetForm::default(), None).await,
+    )
 }
 
 pub(crate) async fn save_field_validation(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ValidationForm>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ValidationForm>,
 ) -> Response {
     if let Some(rejection) = reject_cross_site(&headers) {
         return rejection;
@@ -88,7 +108,9 @@ pub(crate) async fn save_field_validation(
 }
 
 pub(crate) async fn save_validation_rule(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ValidationForm>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ValidationForm>,
 ) -> Response {
     if let Some(rejection) = reject_cross_site(&headers) {
         return rejection;
@@ -119,7 +141,9 @@ pub(crate) async fn save_validation_rule(
 }
 
 pub(crate) async fn save_validation_set(
-    State(state): State<AppState>, headers: HeaderMap, Form(form): Form<ValidationSetForm>,
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<ValidationSetForm>,
 ) -> Response {
     if let Some(rejection) = reject_cross_site(&headers) {
         return rejection;

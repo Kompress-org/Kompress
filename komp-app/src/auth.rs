@@ -2,16 +2,15 @@ use anyhow::{Context, Result};
 use common::proto::komp_ac::auth::{
     AddRoleRequest, AssignUserRoleRequest, AuthResponse, AuthorizationSnapshot,
     ChangePasswordRequest, GetAuthorizationRequest, GetInternalErrorRequest,
-    GetServerIdentityRequest, GrantPermissionRequest,
-    GrantableObject, InternalError, ListGrantableObjectsRequest, ListInternalErrorsRequest,
-    ListInternalErrorsResponse, ListRolePermissionsRequest, ListRolesRequest,
-    ListUsersRequest, LoginRequest, LoginResponse, LogoutRequest, PasswordOperationResponse,
-    RegisterRequest, RemoveRoleRequest, ResetUserPasswordRequest, RevokePermissionRequest,
-    RevokeUserSessionsRequest, Role, RolePermissions, UserSummary,
-    auth_service_client::AuthServiceClient,
+    GetServerIdentityRequest, GrantPermissionRequest, GrantableObject, InternalError,
+    ListGrantableObjectsRequest, ListInternalErrorsRequest, ListInternalErrorsResponse,
+    ListRolePermissionsRequest, ListRolesRequest, ListUsersRequest, LoginRequest, LoginResponse,
+    LogoutRequest, PasswordOperationResponse, RegisterRequest, RemoveRoleRequest,
+    ResetUserPasswordRequest, RevokePermissionRequest, RevokeUserSessionsRequest, Role,
+    RolePermissions, UserSummary, auth_service_client::AuthServiceClient,
 };
-use tonic::transport::Channel;
 use tonic::Request;
+use tonic::transport::Channel;
 
 use crate::transport::{DEFAULT_GRPC_ENDPOINT, authenticated_request, connect_channel};
 
@@ -28,7 +27,10 @@ pub fn validate_password_change(password: &str, confirmation: &str) -> Result<()
     Ok(())
 }
 
-pub fn validate_optional_password(password: Option<&str>, confirmation: Option<&str>) -> Result<()> {
+pub fn validate_optional_password(
+    password: Option<&str>,
+    confirmation: Option<&str>,
+) -> Result<()> {
     let password = password.unwrap_or_default();
     let confirmation = confirmation.unwrap_or_default();
     if password.is_empty() && confirmation.is_empty() {
@@ -44,8 +46,8 @@ pub struct AuthClient {
 
 impl AuthClient {
     pub async fn new() -> Result<Self> {
-        let endpoint = std::env::var("GRPC_ENDPOINT")
-            .unwrap_or_else(|_| DEFAULT_GRPC_ENDPOINT.to_string());
+        let endpoint =
+            std::env::var("GRPC_ENDPOINT").unwrap_or_else(|_| DEFAULT_GRPC_ENDPOINT.to_string());
         Self::connect(&endpoint).await
     }
 
@@ -133,7 +135,10 @@ impl AuthClient {
     pub async fn get_authorization(&mut self, token: &str) -> Result<AuthorizationSnapshot> {
         Ok(self
             .client
-            .get_authorization(authenticated_request(Some(token), GetAuthorizationRequest {})?)
+            .get_authorization(authenticated_request(
+                Some(token),
+                GetAuthorizationRequest {},
+            )?)
             .await?
             .into_inner())
     }
@@ -159,7 +164,10 @@ impl AuthClient {
 
     pub async fn remove_role(&mut self, token: &str, name: String) -> Result<()> {
         self.client
-            .remove_role(authenticated_request(Some(token), RemoveRoleRequest { name })?)
+            .remove_role(authenticated_request(
+                Some(token),
+                RemoveRoleRequest { name },
+            )?)
             .await?;
         Ok(())
     }

@@ -1,5 +1,5 @@
-use crate::{i18n::Locale, tr};
 use crate::ui::{Alert, ErrorPage, Nav, render};
+use crate::{i18n::Locale, tr};
 
 pub(crate) fn render_error(locale: Locale, message: &str) -> String {
     render(&ErrorPage {

@@ -12,7 +12,10 @@ use crate::AppState;
 
 pub(crate) fn router() -> Router<AppState> {
     Router::new()
-        .route("/admin/validation/new", get(logic::new_field_validation_page))
+        .route(
+            "/admin/validation/new",
+            get(logic::new_field_validation_page),
+        )
         .route(
             "/admin/validation/rules/new",
             get(logic::new_validation_rule_page),

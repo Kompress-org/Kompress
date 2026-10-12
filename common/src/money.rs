@@ -7,8 +7,8 @@
 //! [`require_iso_currency_code`], so the client rejects exactly what the server
 //! would reject, and each side renders the shared error as its own error type.
 
-pub use rusty_money::iso;
 pub use crate::proto::komp_ac::table_definition::MoneyRounding;
+pub use rusty_money::iso;
 
 impl MoneyRounding {
     pub fn as_storage_str(self) -> &'static str {
@@ -26,7 +26,9 @@ impl std::str::FromStr for MoneyRounding {
         match value {
             "none" => Ok(Self::None),
             "half_up" => Ok(Self::HalfUp),
-            _ => Err(serde::de::Error::custom(format!("Invalid money rounding: {value}"))),
+            _ => Err(serde::de::Error::custom(format!(
+                "Invalid money rounding: {value}"
+            ))),
         }
     }
 }
@@ -43,12 +45,19 @@ pub mod rounding_serde {
     use super::MoneyRounding;
     use serde::{Deserialize, Deserializer, Serializer};
 
-    pub fn serialize<S: Serializer>(value: &MoneyRounding, serializer: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(
+        value: &MoneyRounding,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
         serializer.serialize_str(value.as_storage_str())
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<MoneyRounding, D::Error> {
-        String::deserialize(deserializer)?.parse().map_err(serde::de::Error::custom)
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<MoneyRounding, D::Error> {
+        String::deserialize(deserializer)?
+            .parse()
+            .map_err(serde::de::Error::custom)
     }
 }
 
@@ -91,21 +100,39 @@ mod tests {
             rounding: MoneyRounding,
         }
 
-        for (text, policy) in [("none", MoneyRounding::None), ("half_up", MoneyRounding::HalfUp)] {
+        for (text, policy) in [
+            ("none", MoneyRounding::None),
+            ("half_up", MoneyRounding::HalfUp),
+        ] {
             assert_eq!(text.parse::<MoneyRounding>().unwrap(), policy);
             assert_eq!(MoneyRounding::try_from(text.to_string()).unwrap(), policy);
             assert_eq!(policy.as_storage_str(), text);
             let stored = StoredPolicy { rounding: policy };
             let json = serde_json::json!({ "rounding": text });
             assert_eq!(serde_json::to_value(&stored).unwrap(), json);
-            assert_eq!(serde_json::from_value::<StoredPolicy>(json).unwrap(), stored);
+            assert_eq!(
+                serde_json::from_value::<StoredPolicy>(json).unwrap(),
+                stored
+            );
         }
-        for text in ["", "NONE", "HalfUp", "half-up", " half_up", "half_up ", "unknown"] {
+        for text in [
+            "", "NONE", "HalfUp", "half-up", " half_up", "half_up ", "unknown",
+        ] {
             assert!(text.parse::<MoneyRounding>().is_err());
-            assert!(serde_json::from_value::<StoredPolicy>(serde_json::json!({ "rounding": text })).is_err());
+            assert!(
+                serde_json::from_value::<StoredPolicy>(serde_json::json!({ "rounding": text }))
+                    .is_err()
+            );
         }
-        for value in [serde_json::Value::Null, serde_json::json!(0), serde_json::json!(1)] {
-            assert!(serde_json::from_value::<StoredPolicy>(serde_json::json!({ "rounding": value })).is_err());
+        for value in [
+            serde_json::Value::Null,
+            serde_json::json!(0),
+            serde_json::json!(1),
+        ] {
+            assert!(
+                serde_json::from_value::<StoredPolicy>(serde_json::json!({ "rounding": value }))
+                    .is_err()
+            );
         }
         assert!(MoneyRounding::try_from(-1).is_err());
         assert!(MoneyRounding::try_from(2).is_err());

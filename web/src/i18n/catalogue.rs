@@ -17,7 +17,11 @@
 //! 2. Every *other* message contains no markup at all, so moving a message to a
 //!    `|safe` site later cannot quietly bring markup along with it.
 
-use std::{collections::BTreeSet, fs, path::{Path, PathBuf}};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+};
 
 /// The tags a translator may use: inline emphasis, plus links to elsewhere in
 /// this app. Nothing that can carry script, load a remote resource, or open an
@@ -64,7 +68,10 @@ fn collect_html(directory: &Path, found: &mut Vec<PathBuf>) {
         let path = entry.expect("directory entry is readable").path();
         if path.is_dir() {
             collect_html(&path, found);
-        } else if path.extension().is_some_and(|extension| extension == "html") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "html")
+        {
             found.push(path);
         }
     }
@@ -192,10 +199,7 @@ fn messages_rendered_as_html_use_only_balanced_inline_tags() {
                     open.push(name);
                 }
             }
-            assert!(
-                open.is_empty(),
-                "{locale}/{key} leaves {open:?} unclosed"
-            );
+            assert!(open.is_empty(), "{locale}/{key} leaves {open:?} unclosed");
         }
     }
 }
@@ -265,8 +269,7 @@ fn every_key_rendered_as_html_exists_in_every_catalogue() {
     let safe_keys = keys_rendered_as_html();
 
     for locale in LOCALES {
-        let defined: BTreeSet<String> =
-            messages(locale).into_iter().map(|(key, _)| key).collect();
+        let defined: BTreeSet<String> = messages(locale).into_iter().map(|(key, _)| key).collect();
         for key in &safe_keys {
             assert!(
                 defined.contains(key),

@@ -1,9 +1,9 @@
 use askama::Template;
 
 use crate::{
-    {i18n::Locale, tr},
     schema::CURRENCY_CODES,
     ui::{Alert, Nav, render},
+    {i18n::Locale, tr},
 };
 
 use super::state::AddTablePageState;
@@ -194,7 +194,10 @@ mod tests {
 
         let html = render_builder(&page);
 
-        assert!(html.contains(r#"<span class="tag">renamed to md</span>"#), "{html}");
+        assert!(
+            html.contains(r#"<span class="tag">renamed to md</span>"#),
+            "{html}"
+        );
         assert!(html.contains(r#"name="generated_alias_names" value="md""#));
         // The names only reach the column list when something posts them, and
         // the section stays open so the applied names can be read back.
@@ -218,7 +221,10 @@ mod tests {
 
         let html = render_builder(&page);
 
-        assert!(html.contains(r#"<details class="rename-generated" >"#), "{html}");
+        assert!(
+            html.contains(r#"<details class="rename-generated" >"#),
+            "{html}"
+        );
     }
 
     #[test]
@@ -519,11 +525,13 @@ mod tests {
     /// A load failure has no draft to render, so the dialog is the response.
     #[test]
     fn a_load_failure_answers_with_the_dialog() {
-        let html = render_submission_error(crate::i18n::Locale::default(), "The backend is unreachable.");
+        let html = render_submission_error(
+            crate::i18n::Locale::default(),
+            "The backend is unreachable.",
+        );
 
         assert!(!html.contains("Template error"), "{html}");
         assert!(html.contains(r#"role="dialog""#));
         assert!(html.contains("The backend is unreachable."));
     }
-
 }

@@ -7,12 +7,12 @@ use axum::http::HeaderMap;
 use crate::{
     AppState,
     auth::{GrantableObject, ListGrantableObjectsRequest, ListRolePermissionsRequest, Permission},
-    {i18n::Locale, tr},
     pages::permissions::common::{
         loader,
         state::{LoadError, Tabs},
     },
     services::authenticated_request,
+    {i18n::Locale, tr},
 };
 
 use super::state::{ACTIONS, Cell, GrantsPage, ObjectGroup, ObjectRow, RoleOption, Selection};
@@ -155,7 +155,10 @@ fn group_objects(
                     let held = crate::authz::is_direct_permission(direct, &object.object, action);
                     Cell {
                         action: (*action).to_string(),
-                        allowed: object.allowed_actions.iter().any(|allowed| allowed == action),
+                        allowed: object
+                            .allowed_actions
+                            .iter()
+                            .any(|allowed| allowed == action),
                         direct: held,
                         inherited: !held
                             && crate::authz::permissions_permit(effective, &object.object, action),
@@ -197,10 +200,7 @@ fn describe(locale: Locale, object: &GrantableObject) -> (String, String) {
             tr!(locale, "grants-label-rates"),
             tr!(locale, "grants-note-rates"),
         ),
-        _ => (
-            object.table.clone(),
-            tr!(locale, "grants-note-table"),
-        ),
+        _ => (object.table.clone(), tr!(locale, "grants-note-table")),
     }
 }
 
@@ -208,7 +208,13 @@ fn describe(locale: Locale, object: &GrantableObject) -> (String, String) {
 mod tests {
     use super::*;
 
-    fn object(object: &str, profile: &str, table: &str, kind: &str, actions: &[&str]) -> GrantableObject {
+    fn object(
+        object: &str,
+        profile: &str,
+        table: &str,
+        kind: &str,
+        actions: &[&str],
+    ) -> GrantableObject {
         GrantableObject {
             object: object.to_string(),
             profile: profile.to_string(),
@@ -230,12 +236,23 @@ mod tests {
         let objects = [
             object("data:*", "", "", "global_data", &["read", "insert"]),
             object("data:acme/*", "acme", "", "profile", &["read", "insert"]),
-            object("data:acme/invoices", "acme", "invoices", "table", &["read", "insert"]),
+            object(
+                "data:acme/invoices",
+                "acme",
+                "invoices",
+                "table",
+                &["read", "insert"],
+            ),
         ];
         let direct = [permission("data:acme/*", "read")];
         let effective = [permission("data:acme/*", "read")];
 
-        let groups = group_objects(crate::i18n::Locale::default(), &objects, &direct, &effective);
+        let groups = group_objects(
+            crate::i18n::Locale::default(),
+            &objects,
+            &direct,
+            &effective,
+        );
         assert_eq!(groups.len(), 2);
         assert!(groups[0].global);
         assert_eq!(groups[1].title, "acme");

@@ -66,7 +66,9 @@ pub(crate) async fn load_catalog(
     };
     let mut definitions = state.definitions;
     let tree = definitions
-        .get_profile_tree(authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?)
+        .get_profile_tree(
+            authenticated_request(headers, Empty {}).map_err(|_| LoadError::Unauthenticated)?,
+        )
         .await
         .map_err(|error| LoadError::Backend(error.message().to_string()))?
         .into_inner();
@@ -82,9 +84,7 @@ pub(crate) async fn load_catalog(
     let global = table_scope::global_tables(
         &definitions
             .get_table_catalog(
-                authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: None,
-                })
+                authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
                     .map_err(|_| LoadError::Unauthenticated)?,
             )
             .await

@@ -217,24 +217,15 @@ pub async fn resolve_import_target_from_reader<R: BufRead>(
     let mut candidates = Vec::new();
     if selected_tables.is_empty() {
         for profile in profiles {
-            if let Some((tables, header)) = infer_multi_table_header(
-                client,
-                profile,
-                &first,
-                &mut second,
-                reader,
-            )
-            .await?
+            if let Some((tables, header)) =
+                infer_multi_table_header(client, profile, &first, &mut second, reader).await?
             {
                 candidates.push((profile.name.clone(), tables, header));
             }
             for table in &profile.tables {
-                let tables = load_import_tables_for_profile(
-                    &profile.name,
-                    client,
-                    &[table.name.clone()],
-                )
-                .await?;
+                let tables =
+                    load_import_tables_for_profile(&profile.name, client, &[table.name.clone()])
+                        .await?;
                 if first == column_header_row(&tables) {
                     candidates.push((
                         profile.name.clone(),
@@ -252,18 +243,9 @@ pub async fn resolve_import_target_from_reader<R: BufRead>(
             if !profile_has_tables(profile, selected_tables) {
                 continue;
             }
-            let tables = load_import_tables_for_profile(
-                &profile.name,
-                client,
-                selected_tables,
-            )
-            .await?;
-            if let Some(header) = match_selected_header(
-                &first,
-                &mut second,
-                &tables,
-                reader,
-            )? {
+            let tables =
+                load_import_tables_for_profile(&profile.name, client, selected_tables).await?;
+            if let Some(header) = match_selected_header(&first, &mut second, &tables, reader)? {
                 candidates.push((profile.name.clone(), tables, header));
             }
         }
@@ -425,7 +407,11 @@ pub fn row_to_table_data(
         };
         data.insert(target_column.clone(), value);
     }
-    Ok(TableDataImportRow { data, reference_match: common::proto::komp_ac::tables_data::ImportReferenceMatch::Key as i32, link_display_columns: Vec::new() })
+    Ok(TableDataImportRow {
+        data,
+        reference_match: common::proto::komp_ac::tables_data::ImportReferenceMatch::Key as i32,
+        link_display_columns: Vec::new(),
+    })
 }
 
 pub fn exportable_columns(schema: &TableStructureResponse) -> Vec<String> {

@@ -12,8 +12,8 @@
 //! So the global scope is the catalog's answer and nothing else, and a
 //! profile's own tables are the tree's. Neither is derived from the other.
 
-use crate::definitions::table_definition::profile_tree_response::{Profile, Table};
 use crate::definitions::table_definition::ManagedTableKind;
+use crate::definitions::table_definition::profile_tree_response::{Profile, Table};
 
 pub(crate) fn table_kind(value: i32) -> Result<ManagedTableKind, String> {
     match ManagedTableKind::try_from(value) {
@@ -29,7 +29,11 @@ pub(crate) fn global_tables(catalog: &[Table]) -> Vec<Table> {
     // The catalog for the global scope reports shared tables only, but the
     // filter is what makes that a property of this function rather than of the
     // call that happened to fill `catalog`.
-    catalog.iter().filter(|table| table.global).cloned().collect()
+    catalog
+        .iter()
+        .filter(|table| table.global)
+        .cloned()
+        .collect()
 }
 
 /// The tables a profile owns. Global tables are shared by every profile and

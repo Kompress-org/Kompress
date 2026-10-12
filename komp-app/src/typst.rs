@@ -1,5 +1,5 @@
-pub use common::typst_contract::{TypstContract, TypstContractError};
 use common::proto::komp_ac::document_data::DocumentTemplateVersion;
+pub use common::typst_contract::{TypstContract, TypstContractError};
 
 /// Parses the first meaningful declaration from stored Typst source for the
 /// admin mapping workflow. It must be the literal `komp_ac_fields` tuple;
@@ -25,15 +25,11 @@ mod tests {
 
     #[test]
     fn exposes_typst_fields_to_client_workflows() {
-        let contract = parse_contract(
-            r#"#let komp_ac_fields = ("invoice.number", "items[].quantity")"#,
-        )
-        .unwrap();
+        let contract =
+            parse_contract(r#"#let komp_ac_fields = ("invoice.number", "items[].quantity")"#)
+                .unwrap();
 
-        assert_eq!(
-            contract.field_paths,
-            ["invoice.number", "items[].quantity"]
-        );
+        assert_eq!(contract.field_paths, ["invoice.number", "items[].quantity"]);
 
         let version = DocumentTemplateVersion {
             id: 42,

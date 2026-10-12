@@ -94,39 +94,84 @@ pub async fn regenerate(
 pub async fn public_settings(channel: tonic::transport::Channel) -> Result<SecuritySettings> {
     let mut request = tonic::Request::new(TwoFactorEmpty {});
     request.set_timeout(std::time::Duration::from_secs(15));
-    Ok(TwoFactorAuthClient::new(channel).get_security_settings(request).await?.into_inner())
+    Ok(TwoFactorAuthClient::new(channel)
+        .get_security_settings(request)
+        .await?
+        .into_inner())
 }
 pub async fn settings(session: &ManagedSession) -> Result<SecuritySettings> {
     session.renew(false).await?;
-    Ok(TwoFactorAuthClient::new(session.channel.clone()).get_security_settings(authenticated_request(Some(&session.handle), TwoFactorEmpty {})?).await?.into_inner())
+    Ok(TwoFactorAuthClient::new(session.channel.clone())
+        .get_security_settings(authenticated_request(
+            Some(&session.handle),
+            TwoFactorEmpty {},
+        )?)
+        .await?
+        .into_inner())
 }
-pub async fn save_settings(session: &ManagedSession, request: SetSecuritySettingsRequest) -> Result<SecuritySettings> {
+pub async fn save_settings(
+    session: &ManagedSession,
+    request: SetSecuritySettingsRequest,
+) -> Result<SecuritySettings> {
     session.renew(false).await?;
-    let settings = TwoFactorAuthClient::new(session.channel.clone()).set_security_settings(authenticated_request(Some(&session.handle), request)?).await?.into_inner();
+    let settings = TwoFactorAuthClient::new(session.channel.clone())
+        .set_security_settings(authenticated_request(Some(&session.handle), request)?)
+        .await?
+        .into_inner();
     session.renew(true).await?;
     Ok(settings)
 }
 pub async fn revoke_other_sessions(session: &ManagedSession) -> Result<()> {
     session.renew(false).await?;
-    TwoFactorAuthClient::new(session.channel.clone()).revoke_other_sessions(authenticated_request(Some(&session.handle), TwoFactorEmpty {})?).await?;
+    TwoFactorAuthClient::new(session.channel.clone())
+        .revoke_other_sessions(authenticated_request(
+            Some(&session.handle),
+            TwoFactorEmpty {},
+        )?)
+        .await?;
     Ok(())
 }
-pub async fn verify_action(session: &ManagedSession, password: String, proof: Option<SecondFactorProof>) -> Result<()> {
+pub async fn verify_action(
+    session: &ManagedSession,
+    password: String,
+    proof: Option<SecondFactorProof>,
+) -> Result<()> {
     session.renew(false).await?;
-    TwoFactorAuthClient::new(session.channel.clone()).verify_sensitive_action(authenticated_request(Some(&session.handle), VerifySensitiveActionRequest { proof, current_password: password })?).await?;
+    TwoFactorAuthClient::new(session.channel.clone())
+        .verify_sensitive_action(authenticated_request(
+            Some(&session.handle),
+            VerifySensitiveActionRequest {
+                proof,
+                current_password: password,
+            },
+        )?)
+        .await?;
     session.renew(true).await?;
     Ok(())
 }
 
 pub async fn recover_codes(session: &ManagedSession, password: String) -> Result<RecoveryCodes> {
     session.renew(false).await?;
-    Ok(TwoFactorAuthClient::new(session.channel.clone()).regenerate_recovery_codes(authenticated_request(Some(&session.handle), ManageTwoFactorRequest {
-        current_password: password, proof: None, use_recovery_session: true,
-    })?).await?.into_inner())
+    Ok(TwoFactorAuthClient::new(session.channel.clone())
+        .regenerate_recovery_codes(authenticated_request(
+            Some(&session.handle),
+            ManageTwoFactorRequest {
+                current_password: password,
+                proof: None,
+                use_recovery_session: true,
+            },
+        )?)
+        .await?
+        .into_inner())
 }
 
 pub async fn cancel_setup(session: &ManagedSession) -> Result<()> {
     session.renew(false).await?;
-    TwoFactorAuthClient::new(session.channel.clone()).cancel_setup(authenticated_request(Some(&session.handle), TwoFactorEmpty {})?).await?;
+    TwoFactorAuthClient::new(session.channel.clone())
+        .cancel_setup(authenticated_request(
+            Some(&session.handle),
+            TwoFactorEmpty {},
+        )?)
+        .await?;
     Ok(())
 }

@@ -19,15 +19,13 @@ pub fn canonical_table_name(table_name: &str) -> String {
 /// Whether a display alias contains control, formatting, private-use, or
 /// unassigned characters that should never be persisted as visible naming.
 pub fn has_disallowed_alias_characters(alias: &str) -> bool {
-    alias
-        .chars()
-        .any(|character| {
-            character.general_category_group() == GeneralCategoryGroup::Other
-                && !is_zwj(character)
-                && !is_emoji_presentation_selector(character)
-                && !is_text_presentation_selector(character)
-                && !is_tag_character(character)
-        })
+    alias.chars().any(|character| {
+        character.general_category_group() == GeneralCategoryGroup::Other
+            && !is_zwj(character)
+            && !is_emoji_presentation_selector(character)
+            && !is_text_presentation_selector(character)
+            && !is_tag_character(character)
+    })
 }
 
 /// The hidden key used to compare and resolve public column aliases.

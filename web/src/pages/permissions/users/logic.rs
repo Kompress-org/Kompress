@@ -8,9 +8,9 @@ use axum_extra::extract::Form;
 use crate::{
     AppState,
     auth::{AssignUserRoleRequest, ResetUserPasswordRequest},
-    {i18n::Locale, tr},
     pages::permissions::common::logic::{load_error, mutate},
     services::authenticated_request,
+    {i18n::Locale, tr},
 };
 
 use super::{

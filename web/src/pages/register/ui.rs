@@ -2,8 +2,8 @@ use askama::Template;
 
 use crate::{
     auth::AuthResponse,
-    {i18n::Locale, tr},
     ui::{Alert, Nav, render},
+    {i18n::Locale, tr},
 };
 
 use super::suggestions;

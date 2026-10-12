@@ -1,6 +1,6 @@
+use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Default, Deserialize)]
 pub struct ReferenceContext {
@@ -22,7 +22,10 @@ pub struct SuggestionItem {
 
 impl SuggestionItem {
     fn new(display_text: String, value_to_store: String) -> Self {
-        Self { display_text, value_to_store }
+        Self {
+            display_text,
+            value_to_store,
+        }
     }
 }
 
@@ -34,7 +37,10 @@ pub struct SuggestionQuery {
 
 impl SuggestionQuery {
     fn with_replace_range(query: String, range: (usize, usize)) -> Self {
-        Self { query, replace_range: Some(range) }
+        Self {
+            query,
+            replace_range: Some(range),
+        }
     }
 }
 
@@ -484,7 +490,6 @@ impl ReferenceContext {
             None => Vec::new(),
         }
     }
-
 }
 
 #[cfg(test)]
@@ -499,18 +504,32 @@ mod tests {
             table_relationships: HashMap::from([("invoice".into(), vec!["department".into()])]),
             table_columns_by_table: HashMap::from([
                 ("invoice".into(), vec!["amount".into()]),
-                ("department".into(), vec!["bonus".into(), "name".into(), "active".into()]),
+                (
+                    "department".into(),
+                    vec!["bonus".into(), "name".into(), "active".into()],
+                ),
             ]),
-            table_column_types_by_table: HashMap::from([("department".into(), HashMap::from([
-                ("bonus".into(), "numeric".into()), ("name".into(), "text".into()), ("active".into(), "boolean".into()),
-            ]))]),
+            table_column_types_by_table: HashMap::from([(
+                "department".into(),
+                HashMap::from([
+                    ("bonus".into(), "numeric".into()),
+                    ("name".into(), "text".into()),
+                    ("active".into(), "boolean".into()),
+                ]),
+            )]),
             ..Default::default()
         }
     }
 
     fn values(context: &ReferenceContext, source: &str) -> Vec<String> {
-        let query = context.suggestion_query(source, source.chars().count()).unwrap();
-        context.suggestions(&query.query).into_iter().map(|item| item.value_to_store).collect()
+        let query = context
+            .suggestion_query(source, source.chars().count())
+            .unwrap();
+        context
+            .suggestions(&query.query)
+            .into_iter()
+            .map(|item| item.value_to_store)
+            .collect()
     }
 
     #[test]
@@ -520,7 +539,10 @@ mod tests {
         for expected in ["@amount", "@department.", "@add(", "@sub(", "@sum("] {
             assert!(root.iter().any(|value| value == expected));
         }
-        assert_eq!(values(&context, "@department.bo"), vec!["@department.bonus"]);
+        assert_eq!(
+            values(&context, "@department.bo"),
+            vec!["@department.bonus"]
+        );
         assert!(context.suggestion_query("(+ amount", 9).is_none());
     }
 
@@ -530,7 +552,10 @@ mod tests {
         assert_eq!(values(&context, "@sum("), vec!["department."]);
         assert_eq!(values(&context, "@sum(department."), vec!["bonus via "]);
         assert_eq!(values(&context, "@any(department."), vec!["active via "]);
-        assert_eq!(values(&context, "@sum(department.bonus via "), vec!["department)", "invoice)"]);
+        assert_eq!(
+            values(&context, "@sum(department.bonus via "),
+            vec!["department)", "invoice)"]
+        );
         assert_eq!(values(&context, "@count_rows("), vec!["department via "]);
     }
 
@@ -538,10 +563,14 @@ mod tests {
     fn replacement_ranges_use_characters_and_consume_existing_anchor_close() {
         let context = context();
         let source = "😀 @department.bo";
-        let query = context.suggestion_query(source, source.chars().count()).unwrap();
+        let query = context
+            .suggestion_query(source, source.chars().count())
+            .unwrap();
         assert_eq!(query.replace_range, Some((2, source.chars().count())));
         let source = "@sum(department.bonus via dep)";
-        let query = context.suggestion_query(source, source.chars().count() - 1).unwrap();
+        let query = context
+            .suggestion_query(source, source.chars().count() - 1)
+            .unwrap();
         assert_eq!(query.replace_range.unwrap().1, source.chars().count());
     }
 
@@ -549,7 +578,10 @@ mod tests {
     fn missing_column_metadata_requests_loading() {
         let context = context();
         assert!(values(&context, "@unknown.").is_empty());
-        assert_eq!(context.awaiting_column_autocomplete().as_deref(), Some("unknown"));
+        assert_eq!(
+            context.awaiting_column_autocomplete().as_deref(),
+            Some("unknown")
+        );
         values(&context, "@");
         assert!(context.awaiting_column_autocomplete().is_none());
     }

@@ -115,9 +115,7 @@ pub(crate) fn destination_columns(
 /// Stable column identities of read-only outputs whose recorded source begins
 /// with an actual LINK column's complete alias. Looking at punctuation alone
 /// is insufficient because aliases themselves may contain dots.
-pub(crate) fn projection_verification_column_ids(
-    fields: &[ImportFieldDescriptor],
-) -> HashSet<i64> {
+pub(crate) fn projection_verification_column_ids(fields: &[ImportFieldDescriptor]) -> HashSet<i64> {
     let link_prefixes = fields
         .iter()
         .filter(|field| field.link.is_some())

@@ -38,12 +38,9 @@ pub(crate) async fn load_page(
             kind: role.kind.clone(),
             parent: role.parent.clone(),
             built_in: role.built_in,
-            users: users.as_ref().map(|users| {
-                users
-                    .iter()
-                    .filter(|user| user.role == role.name)
-                    .count()
-            }),
+            users: users
+                .as_ref()
+                .map(|users| users.iter().filter(|user| user.role == role.name).count()),
             editable: editable.iter().any(|candidate| candidate.name == role.name),
         })
         .collect();

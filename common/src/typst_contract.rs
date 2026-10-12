@@ -190,7 +190,12 @@ impl<'a> HeaderParser<'a> {
 
     fn read_identifier(&mut self) -> &'a str {
         let start = self.offset;
-        while self.remaining().chars().next().is_some_and(is_identifier_character) {
+        while self
+            .remaining()
+            .chars()
+            .next()
+            .is_some_and(is_identifier_character)
+        {
             self.advance_character();
         }
         &self.input[start..self.offset]
@@ -405,9 +410,7 @@ impl<'a> ContractLexer<'a> {
             } else if character == '"' {
                 let literal = &self.input[start..self.offset];
                 return serde_json::from_str(literal).map_err(|error| {
-                    TypstContractError::new(format!(
-                        "Invalid string in '{CONTRACT_NAME}': {error}"
-                    ))
+                    TypstContractError::new(format!("Invalid string in '{CONTRACT_NAME}': {error}"))
                 });
             }
         }
@@ -509,7 +512,9 @@ mod tests {
         ] {
             let error = parse(source).unwrap_err();
             assert!(
-                error.to_string().contains("must be the first meaningful declaration"),
+                error
+                    .to_string()
+                    .contains("must be the first meaningful declaration"),
                 "unexpected error for {source}: {error}"
             );
         }

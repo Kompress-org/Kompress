@@ -2,7 +2,10 @@ use axum::http::HeaderMap;
 
 use crate::AppState;
 
-use super::{super::common::loader::{LoadError, load_catalog}, state::ExportPageState};
+use super::{
+    super::common::loader::{LoadError, load_catalog},
+    state::ExportPageState,
+};
 
 pub(crate) async fn load_page(
     state: AppState,

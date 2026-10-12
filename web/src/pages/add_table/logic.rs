@@ -13,8 +13,8 @@ use axum_extra::extract::Form;
 
 use crate::{
     AppState,
-    {i18n::Locale, tr},
     services::{authenticated_request, reject_cross_site},
+    {i18n::Locale, tr},
 };
 
 use super::{
@@ -86,11 +86,18 @@ pub(crate) async fn create_table(
 
     // The draft is validated here with exactly the checks the client runs
     // before it will save; the server re-validates authoritatively.
-    let request = match page.draft.clone().into_request(Locale::from_headers(&headers)) {
+    let request = match page
+        .draft
+        .clone()
+        .into_request(Locale::from_headers(&headers))
+    {
         Ok(request) => request,
         Err(message) => {
             page.error = Some(message);
-            return (StatusCode::UNPROCESSABLE_ENTITY, Html(ui::render_builder(&page)))
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Html(ui::render_builder(&page)),
+            )
                 .into_response();
         }
     };
@@ -137,11 +144,19 @@ pub(crate) async fn create_table(
             } else {
                 response.get_ref().sql.clone()
             });
-            (StatusCode::UNPROCESSABLE_ENTITY, Html(ui::render_builder(&page))).into_response()
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Html(ui::render_builder(&page)),
+            )
+                .into_response()
         }
         Err(error) => {
             page.error = Some(error.message().to_string());
-            (StatusCode::UNPROCESSABLE_ENTITY, Html(ui::render_builder(&page))).into_response()
+            (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Html(ui::render_builder(&page)),
+            )
+                .into_response()
         }
     }
 }
@@ -208,10 +223,7 @@ fn load_error_response(headers: &HeaderMap, error: LoadError) -> Response {
             StatusCode::FORBIDDEN,
             Html(ui::render_submission_error(
                 Locale::from_headers(headers),
-                &tr!(
-                    Locale::from_headers(headers),
-                    "builder-err-permission"
-                ),
+                &tr!(Locale::from_headers(headers), "builder-err-permission"),
             )),
         )
             .into_response(),

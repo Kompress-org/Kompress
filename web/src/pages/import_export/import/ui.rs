@@ -505,5 +505,4 @@ mod tests {
         assert!(!html.contains("$dispatch('notify'"), "{html}");
         assert!(html.contains("keydown.esc"), "{html}");
     }
-
 }

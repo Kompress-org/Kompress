@@ -1,14 +1,14 @@
 use std::path::{Path, PathBuf};
 
+use tantivy::Index;
 use tantivy::schema::{
-    Field, IndexRecordOption, JsonObjectOptions, Schema, Term, TextFieldIndexing, TextOptions,
-    FAST, INDEXED, STORED, STRING,
+    FAST, Field, INDEXED, IndexRecordOption, JsonObjectOptions, STORED, STRING, Schema, Term,
+    TextFieldIndexing, TextOptions,
 };
 use tantivy::tokenizer::{
     AsciiFoldingFilter, LowerCaser, NgramTokenizer, RawTokenizer, RemoveLongFilter,
     SimpleTokenizer, TextAnalyzer, TokenStream,
 };
-use tantivy::Index;
 
 pub use crate::search_core::*;
 

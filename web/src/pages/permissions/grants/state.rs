@@ -4,14 +4,7 @@ use crate::{
 };
 
 /// The columns of every grant matrix, in the order the server lists them.
-pub(crate) const ACTIONS: [&str; 6] = [
-    "read",
-    "insert",
-    "update",
-    "delete",
-    "export",
-    "import",
-];
+pub(crate) const ACTIONS: [&str; 6] = ["read", "insert", "update", "delete", "export", "import"];
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub(crate) struct Selection {
@@ -130,9 +123,7 @@ impl GrantsPage {
 impl ObjectGroup {
     /// Every action allowed on this group's wildcard objects.
     pub(crate) fn all_pairs(&self) -> Vec<String> {
-        self.wildcards()
-            .flat_map(|row| row.all_pairs())
-            .collect()
+        self.wildcards().flat_map(|row| row.all_pairs()).collect()
     }
 
     /// Read on this group's wildcard objects.
@@ -145,7 +136,10 @@ impl ObjectGroup {
     /// Everything held directly anywhere in this group, tables included, so
     /// clearing a profile really clears it.
     pub(crate) fn direct_pairs(&self) -> Vec<String> {
-        self.rows.iter().flat_map(|row| row.direct_pairs()).collect()
+        self.rows
+            .iter()
+            .flat_map(|row| row.direct_pairs())
+            .collect()
     }
 
     pub(crate) fn has_direct(&self) -> bool {

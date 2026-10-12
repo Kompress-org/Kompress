@@ -7,5 +7,7 @@ use axum::Router;
 use crate::AppState;
 
 pub(crate) fn router() -> Router<AppState> {
-    Router::new().merge(export::router()).merge(import::router())
+    Router::new()
+        .merge(export::router())
+        .merge(import::router())
 }

@@ -78,12 +78,16 @@ impl ValidationSetForm {
         if rules.is_empty() {
             return Err(tr!(locale, "validation-err-at-least-one-rule"));
         }
-        let rule_items = rules.into_iter().enumerate().map(|(position, rule_name)| ValidationSetRuleItem {
-            position: position as i32,
-            name: Some(rule_name.clone()),
-            description: None,
-            source: Some(validation_set_rule_item::Source::GlobalRuleName(rule_name)),
-        }).collect();
+        let rule_items = rules
+            .into_iter()
+            .enumerate()
+            .map(|(position, rule_name)| ValidationSetRuleItem {
+                position: position as i32,
+                name: Some(rule_name.clone()),
+                description: None,
+                source: Some(validation_set_rule_item::Source::GlobalRuleName(rule_name)),
+            })
+            .collect();
         Ok(UpsertValidationSetRequest {
             profile_name: String::new(),
             set: Some(ValidationSetDefinition {
@@ -109,7 +113,20 @@ impl ValidationForm {
             table_name,
             data_key: data_key.clone(),
             validation: Some(self.validation(locale, data_key)?),
-            update_mask: Some(prost_types::FieldMask { paths: ["limits", "pattern", "allowed_values", "external_validation_enabled", "mask", "required", "locked"].into_iter().map(String::from).collect() }),
+            update_mask: Some(prost_types::FieldMask {
+                paths: [
+                    "limits",
+                    "pattern",
+                    "allowed_values",
+                    "external_validation_enabled",
+                    "mask",
+                    "required",
+                    "locked",
+                ]
+                .into_iter()
+                .map(String::from)
+                .collect(),
+            }),
         })
     }
 
@@ -137,7 +154,11 @@ impl ValidationForm {
             profile_name: required(locale, &self.profile_name, "label-profile")?,
             table_name: required(locale, &self.table_name, "label-table")?,
             data_key: required(locale, &self.data_key, "label-column")?,
-            set_name: required(locale, &self.validation_set_name, "label-validation-set-name")?,
+            set_name: required(
+                locale,
+                &self.validation_set_name,
+                "label-validation-set-name",
+            )?,
         })
     }
 
@@ -219,7 +240,12 @@ fn parse_u32(locale: Locale, value: &str, label_key: &str) -> Result<Option<u32>
 }
 
 fn comma_separated(value: &str) -> Vec<String> {
-    value.split(',').map(str::trim).filter(|v| !v.is_empty()).map(str::to_string).collect()
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 fn nonempty(value: &str) -> Option<String> {
@@ -235,7 +261,9 @@ fn parse_pattern_rules(
     let mut rules = Vec::new();
     for (index, line) in value.lines().enumerate() {
         let line = line.trim();
-        if line.is_empty() { continue; }
+        if line.is_empty() {
+            continue;
+        }
         let Some((position, constraint)) = line.split_once('|') else {
             return Err(tr!(
                 locale,
@@ -248,7 +276,10 @@ fn parse_pattern_rules(
             constraint: Some(parse_constraint(locale, constraint.trim())?),
         });
     }
-    Ok((!rules.is_empty()).then_some(PatternRules { rules, description: nonempty(description) }))
+    Ok((!rules.is_empty()).then_some(PatternRules {
+        rules,
+        description: nonempty(description),
+    }))
 }
 
 fn parse_position(locale: Locale, value: &str) -> Result<PatternPosition, String> {
@@ -264,7 +295,11 @@ fn parse_position(locale: Locale, value: &str) -> Result<PatternPosition, String
             .split(',')
             .map(|position| parse_position_number(locale, position))
             .collect::<Result<Vec<_>, _>>()?;
-        return Ok(PatternPosition { kind: 4, positions, ..Default::default() });
+        return Ok(PatternPosition {
+            kind: 4,
+            positions,
+            ..Default::default()
+        });
     }
     if let Some((start, end)) = value.split_once('-') {
         let start = parse_position_number(locale, start)?;
@@ -272,7 +307,12 @@ fn parse_position(locale: Locale, value: &str) -> Result<PatternPosition, String
         if start > end {
             return Err(tr!(locale, "validation-err-range-start"));
         }
-        return Ok(PatternPosition { kind: 2, start, end, ..Default::default() });
+        return Ok(PatternPosition {
+            kind: 2,
+            start,
+            end,
+            ..Default::default()
+        });
     }
     Ok(PatternPosition {
         kind: 1,
@@ -294,16 +334,38 @@ fn parse_position_number(locale: Locale, value: &str) -> Result<u32, String> {
 fn parse_constraint(locale: Locale, value: &str) -> Result<CharacterConstraint, String> {
     let normalized = value.to_ascii_lowercase();
     match normalized.as_str() {
-        "alphabetic" => Ok(CharacterConstraint { kind: 1, ..Default::default() }),
-        "numeric" => Ok(CharacterConstraint { kind: 2, ..Default::default() }),
-        "alphanumeric" => Ok(CharacterConstraint { kind: 3, ..Default::default() }),
-        _ if normalized.starts_with("exact=") => Ok(CharacterConstraint { kind: 4, exact: Some(value[6..].to_string()), ..Default::default() }),
-        _ if normalized.starts_with("one-of=") => Ok(CharacterConstraint {
-            kind: 5,
-            one_of: value[7..].split(',').map(str::trim).filter(|item| !item.is_empty()).map(str::to_string).collect(),
+        "alphabetic" => Ok(CharacterConstraint {
+            kind: 1,
             ..Default::default()
         }),
-        _ if normalized.starts_with("regex=") => Ok(CharacterConstraint { kind: 6, regex: Some(value[6..].to_string()), ..Default::default() }),
+        "numeric" => Ok(CharacterConstraint {
+            kind: 2,
+            ..Default::default()
+        }),
+        "alphanumeric" => Ok(CharacterConstraint {
+            kind: 3,
+            ..Default::default()
+        }),
+        _ if normalized.starts_with("exact=") => Ok(CharacterConstraint {
+            kind: 4,
+            exact: Some(value[6..].to_string()),
+            ..Default::default()
+        }),
+        _ if normalized.starts_with("one-of=") => Ok(CharacterConstraint {
+            kind: 5,
+            one_of: value[7..]
+                .split(',')
+                .map(str::trim)
+                .filter(|item| !item.is_empty())
+                .map(str::to_string)
+                .collect(),
+            ..Default::default()
+        }),
+        _ if normalized.starts_with("regex=") => Ok(CharacterConstraint {
+            kind: 6,
+            regex: Some(value[6..].to_string()),
+            ..Default::default()
+        }),
         _ => Err(tr!(
             locale,
             "validation-err-bad-constraint",

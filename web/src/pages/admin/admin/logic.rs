@@ -35,7 +35,9 @@ pub(crate) async fn admin_workspace(
 }
 
 pub(crate) async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Some(rejection) = crate::services::reject_cross_site(&headers) { return rejection; }
+    if let Some(rejection) = crate::services::reject_cross_site(&headers) {
+        return rejection;
+    }
     crate::connection_management::logout(state, &headers).await
 }
 
@@ -46,10 +48,7 @@ fn error_response(headers: &HeaderMap, error: LoadError) -> Response {
         LoadError::Unauthenticated => Redirect::to("/login").into_response(),
         LoadError::Forbidden => (
             axum::http::StatusCode::FORBIDDEN,
-            Html(ui::render_error(
-                locale,
-                &tr!(locale, "admin-forbidden"),
-            )),
+            Html(ui::render_error(locale, &tr!(locale, "admin-forbidden"))),
         )
             .into_response(),
         LoadError::InvalidSelection(message) => (

@@ -497,7 +497,8 @@ impl ColumnDraft {
     }
 
     pub(crate) fn show_temporal_type(&self) -> bool {
-        self.pending_group().is_some_and(|group| group == "temporal")
+        self.pending_group()
+            .is_some_and(|group| group == "temporal")
     }
 
     pub(crate) fn show_gtin_type(&self) -> bool {
@@ -602,10 +603,7 @@ impl ColumnDraft {
         locale: crate::i18n::Locale,
     ) -> Result<String, String> {
         let Some(column_type) = self.canonical_type_input(locale)? else {
-            return Err(crate::tr!(
-                locale,
-                "schema-err-both-name-type"
-            ));
+            return Err(crate::tr!(locale, "schema-err-both-name-type"));
         };
 
         if !self.creating_table && self.catalog.is_creation_only(&column_type) {
@@ -626,14 +624,9 @@ impl ColumnDraft {
         };
 
         if column_name.is_empty() {
-            return Err(crate::tr!(
-                locale,
-                "schema-err-both-name-type"
-            ));
+            return Err(crate::tr!(locale, "schema-err-both-name-type"));
         }
-        if let Some(error) =
-            validate_identifier(locale, &column_name, "label-column-name", true)
-        {
+        if let Some(error) = validate_identifier(locale, &column_name, "label-column-name", true) {
             return Err(error);
         }
         if let Some(error) = self.catalog.validate_field_type(locale, &column_type) {
@@ -667,7 +660,10 @@ impl ColumnDraft {
             }
         }
 
-        let quantity_ledger = self.quantity_ledger_input.trim().eq_ignore_ascii_case("yes");
+        let quantity_ledger = self
+            .quantity_ledger_input
+            .trim()
+            .eq_ignore_ascii_case("yes");
         if quantity_ledger && !self.catalog.allows_quantity_ledger(&column_type) {
             return Err(crate::tr!(
                 locale,
@@ -906,9 +902,9 @@ impl ColumnDraft {
     /// already has one: the server builds an index for every foreign key and
     /// refuses a definition that asks for a second.
     pub(crate) fn is_indexable(&self, index: usize) -> bool {
-        self.added.get(index).is_some_and(|column| {
-            !self.catalog.is_compound(&column.data_type) && !column.is_link()
-        })
+        self.added
+            .get(index)
+            .is_some_and(|column| !self.catalog.is_compound(&column.data_type) && !column.is_link())
     }
 
     /// Whether a column can identify a row. A compound column leaves no column
@@ -976,9 +972,7 @@ impl ColumnDraft {
             if let Some(error) = self.profile_only_type_error(locale, &column.data_type) {
                 return Err(error);
             }
-            if let Some(error) =
-                self.link_target_error(locale, &column.name, &column.data_type)
-            {
+            if let Some(error) = self.link_target_error(locale, &column.name, &column.data_type) {
                 return Err(error);
             }
             if let Some(error) =
@@ -1117,9 +1111,7 @@ pub(crate) fn validate_identifier(
     // Only the system columns are reserved. The `_id` suffix is free: no
     // column name is derived from a table name any more, so it collides with
     // nothing.
-    if reject_table_reserved
-        && matches!(value, "id" | "deleted" | "created_at" | "row_revision")
-    {
+    if reject_table_reserved && matches!(value, "id" | "deleted" | "created_at" | "row_revision") {
         return Some(crate::tr!(
             locale,
             "error-identifier-reserved",
@@ -1134,10 +1126,7 @@ pub(crate) fn validate_identifier(
     None
 }
 
-pub(crate) fn validate_column_alias(
-    locale: crate::i18n::Locale,
-    value: &str,
-) -> Option<String> {
+pub(crate) fn validate_column_alias(locale: crate::i18n::Locale, value: &str) -> Option<String> {
     let label = crate::tr!(locale, "label-column-alias");
     if value.is_empty() {
         return Some(crate::tr!(locale, "error-identifier-empty", "label" => label));
@@ -1154,7 +1143,9 @@ pub(crate) fn validate_column_alias(
         ));
     }
     if common::alias::has_disallowed_alias_characters(value)
-        || value.chars().any(|character| matches!(character, '\u{2028}' | '\u{2029}'))
+        || value
+            .chars()
+            .any(|character| matches!(character, '\u{2028}' | '\u{2029}'))
         || common::alias::canonical_alias(value).is_empty()
     {
         return Some(crate::tr!(locale, "error-alias-charset", "label" => label));
@@ -1201,10 +1192,7 @@ pub(crate) const RESERVED_TABLE_NAMES: [&str; 5] = [
 ];
 
 /// The identifier rules, plus the two a table name alone is held to.
-pub(crate) fn validate_table_name(
-    locale: crate::i18n::Locale,
-    value: &str,
-) -> Option<String> {
+pub(crate) fn validate_table_name(locale: crate::i18n::Locale, value: &str) -> Option<String> {
     let label = crate::tr!(locale, "label-table-name");
     if value.is_empty() {
         return Some(crate::tr!(locale, "error-identifier-empty", "label" => label));
@@ -1212,9 +1200,10 @@ pub(crate) fn validate_table_name(
     if value != value.trim() {
         return Some(crate::tr!(locale, "error-identifier-whitespace", "label" => label));
     }
-    if !value.chars().all(|character| {
-        character.is_ascii_alphanumeric() || matches!(character, '_' | '-')
-    }) {
+    if !value
+        .chars()
+        .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
+    {
         return Some(crate::tr!(locale, "error-table-name-charset", "label" => label));
     }
     if !value
@@ -1588,16 +1577,8 @@ pub(crate) mod tests {
                 generated_columns: vec![
                     generated_column("iban_country", "iban_country", false),
                     generated_column("iban_bban", "iban_bban", false),
-                    generated_column(
-                        "iban_bank_identifier",
-                        "iban_bank_identifier",
-                        false,
-                    ),
-                    generated_column(
-                        "iban_branch_identifier",
-                        "iban_branch_identifier",
-                        false,
-                    ),
+                    generated_column("iban_bank_identifier", "iban_bank_identifier", false),
+                    generated_column("iban_branch_identifier", "iban_branch_identifier", false),
                 ],
                 ..declarable("iban")
             },
@@ -1625,11 +1606,7 @@ pub(crate) mod tests {
                     generated_column("phone_ext", "phone_extension", false),
                     generated_column("phone_type", "phone_type", false),
                     generated_column("phone_country", "phone_country", false),
-                    generated_column(
-                        "phone_calling_code",
-                        "phone_calling_code",
-                        false,
-                    ),
+                    generated_column("phone_calling_code", "phone_calling_code", false),
                 ],
                 ..declarable("phone")
             },
@@ -1687,11 +1664,18 @@ pub(crate) mod tests {
         draft.type_input = "temporal".to_string();
 
         // Incomplete while no subtype is chosen.
-        assert_eq!(draft.canonical_type_input(crate::i18n::Locale::default()).unwrap(), None);
+        assert_eq!(
+            draft
+                .canonical_type_input(crate::i18n::Locale::default())
+                .unwrap(),
+            None
+        );
         assert!(draft.show_temporal_type());
 
         draft.temporal_type_input = "raw_datetime".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert_eq!(draft.added[0].data_type, "raw_datetime");
         // Inputs are cleared for the next column.
         assert!(draft.temporal_type_input.is_empty());
@@ -1699,9 +1683,10 @@ pub(crate) mod tests {
         draft.name_input = "barcode".to_string();
         draft.type_input = "gtin".to_string();
         draft.gtin_type_input = "13".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert_eq!(draft.added[1].data_type, "gtin_13");
-
     }
 
     #[test]
@@ -1711,10 +1696,17 @@ pub(crate) mod tests {
         draft.type_input = "link".to_string();
 
         assert!(draft.show_link_target());
-        assert_eq!(draft.canonical_type_input(crate::i18n::Locale::default()).unwrap(), None);
+        assert_eq!(
+            draft
+                .canonical_type_input(crate::i18n::Locale::default())
+                .unwrap(),
+            None
+        );
 
         draft.link_table_input = "customer".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
 
         assert_eq!(draft.added[0].name, "billing_customer");
         assert_eq!(draft.added[0].data_type, "link(customer)");
@@ -1724,7 +1716,9 @@ pub(crate) mod tests {
     #[test]
     fn bare_link_type_is_rejected_without_a_target() {
         assert_eq!(
-            draft().catalog.validate_field_type(crate::i18n::Locale::default(), "link"),
+            draft()
+                .catalog
+                .validate_field_type(crate::i18n::Locale::default(), "link"),
             Some("`link` needs a referenced table.".to_string())
         );
     }
@@ -1737,7 +1731,9 @@ pub(crate) mod tests {
             let mut draft = draft();
             draft.name_input = "billing_span".to_string();
             draft.type_input = field_type.to_string();
-            draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .unwrap();
             assert_eq!(draft.added[0].data_type, field_type);
         }
     }
@@ -1747,7 +1743,11 @@ pub(crate) mod tests {
         for field_type in ["account", "accounting"] {
             let mut draft = ColumnDraft::for_append(catalog());
             draft.type_input = field_type.to_string();
-            assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+            assert!(
+                draft
+                    .add_from_inputs(crate::i18n::Locale::default())
+                    .is_err()
+            );
 
             // And again for a draft rebuilt from a posted form, which never
             // went through `add_from_inputs`.
@@ -1770,22 +1770,46 @@ pub(crate) mod tests {
         draft.type_input = "text".to_string();
 
         draft.name_input = "Total".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
         draft.name_input = " total".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
         draft.name_input = "created_at".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
 
         draft.name_input = "total".to_string();
         draft.type_input = "timestamptz".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
 
         draft.type_input = "text".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_ok());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_ok()
+        );
         // Duplicates are refused too.
         draft.name_input = "total".to_string();
         draft.type_input = "text".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
     }
 
     /// A column type the backend generates itself is not one a client may
@@ -1796,7 +1820,11 @@ pub(crate) mod tests {
         draft.name_input = "country_code".to_string();
         draft.type_input = "phone_calling_code".to_string();
 
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
         assert!(
             catalog()
                 .validate_field_type(crate::i18n::Locale::default(), "phone_calling_code")
@@ -1810,10 +1838,18 @@ pub(crate) mod tests {
         draft.name_input = "note".to_string();
         draft.type_input = "text".to_string();
         draft.quantity_ledger_input = "yes".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
 
         draft.type_input = "int".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_ok());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_ok()
+        );
         assert!(draft.added[0].quantity_ledger);
 
         // And the hint under the input names exactly that set.
@@ -1832,7 +1868,9 @@ pub(crate) mod tests {
             if field_type == "accounting" {
                 draft.currency_input = "EUR".to_string();
             }
-            draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .unwrap();
 
             assert_eq!(draft.added[0].name, field_type);
             assert!(!draft.added[0].indexed);
@@ -1848,10 +1886,16 @@ pub(crate) mod tests {
         draft.name_input = "total".to_string();
         draft.type_input = "money".to_string();
         draft.currency_input = "EU".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
 
         draft.currency_input = "eur".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert_eq!(draft.added[0].currency, "EUR");
     }
 
@@ -1862,10 +1906,15 @@ pub(crate) mod tests {
         let mut draft = draft();
         draft.type_input = "accounting".to_string();
         draft.currency_input = "czk".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
 
         assert_eq!(draft.added[0].currency, "CZK");
-        assert_eq!(draft.added[0].option_label(&crate::i18n::Locale::default()), "CZK, exact");
+        assert_eq!(
+            draft.added[0].option_label(&crate::i18n::Locale::default()),
+            "CZK, exact"
+        );
     }
 
     /// `add_from_inputs` enforces this, but a draft rebuilt from a posted form
@@ -1922,7 +1971,11 @@ pub(crate) mod tests {
 
         assert!(!draft.catalog.is_loaded());
         assert!(draft.offered_types().is_empty());
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err());
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err()
+        );
     }
 
     /// The catalog also explains the types `GetProfileDetails` reports back,
@@ -1990,7 +2043,9 @@ pub(crate) mod tests {
         for name in ["number", "issued_on", "total"] {
             draft.name_input = name.to_string();
             draft.type_input = "text".to_string();
-            draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .unwrap();
         }
         let names = |draft: &ColumnDraft| {
             draft
@@ -2006,13 +2061,24 @@ pub(crate) mod tests {
         );
         assert_eq!(names(&draft), ["number", "total", "issued_on"]);
 
-        draft.move_column(crate::i18n::Locale::default(), 0, 1).unwrap();
+        draft
+            .move_column(crate::i18n::Locale::default(), 0, 1)
+            .unwrap();
         assert_eq!(names(&draft), ["total", "number", "issued_on"]);
 
         // Off either end, and past the end of the list entirely.
-        assert_eq!(draft.move_column(crate::i18n::Locale::default(), 0, -1), None);
-        assert_eq!(draft.move_column(crate::i18n::Locale::default(), 2, 1), None);
-        assert_eq!(draft.move_column(crate::i18n::Locale::default(), 9, -1), None);
+        assert_eq!(
+            draft.move_column(crate::i18n::Locale::default(), 0, -1),
+            None
+        );
+        assert_eq!(
+            draft.move_column(crate::i18n::Locale::default(), 2, 1),
+            None
+        );
+        assert_eq!(
+            draft.move_column(crate::i18n::Locale::default(), 9, -1),
+            None
+        );
         assert_eq!(names(&draft), ["total", "number", "issued_on"]);
     }
 
@@ -2033,7 +2099,9 @@ pub(crate) mod tests {
             ["name", "tax_point_date", "debit", "credit", "account"]
         );
 
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert_eq!(draft.generated_columns_of(0).len(), 5);
         // DEBIT and CREDIT are the two kept in the declared currency.
         assert_eq!(
@@ -2049,7 +2117,9 @@ pub(crate) mod tests {
         draft.name_input = "number".to_string();
         draft.type_input = "text".to_string();
         assert!(!draft.pending_is_compound());
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert!(draft.generated_columns_of(1).is_empty());
     }
 
@@ -2058,7 +2128,9 @@ pub(crate) mod tests {
         let mut draft = draft();
         draft.name_input = "number".to_string();
         draft.type_input = "text".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         draft.toggle_indexed(0);
 
         assert_eq!(draft.selected_index_names(), vec!["number"]);
@@ -2080,7 +2152,9 @@ pub(crate) mod tests {
         assert!(!draft.show_indexing());
         assert!(draft.pending_is_auto_indexed());
 
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
 
         // Asking anyway leaves the column unindexed, so nothing names it.
         assert!(!draft.added[0].indexed);
@@ -2091,7 +2165,11 @@ pub(crate) mod tests {
 
         // And it is still reported as indexed, because it is.
         assert!(draft.added[0].is_indexed());
-        assert!(draft.added[0].option_label(&crate::i18n::Locale::default()).contains("indexed"));
+        assert!(
+            draft.added[0]
+                .option_label(&crate::i18n::Locale::default())
+                .contains("indexed")
+        );
 
         // A draft rebuilt from a post that says otherwise is refused rather
         // than sent on to be refused by the server.
@@ -2109,7 +2187,9 @@ pub(crate) mod tests {
         let mut draft = draft();
         draft.type_input = "accounting".to_string();
         draft.currency_input = "EUR".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert!(!draft.added[0].indexed);
 
         draft.added[0].indexed = true;
@@ -2127,7 +2207,9 @@ pub(crate) mod tests {
         assert!(draft.show_indexing());
         assert!(!draft.pending_is_auto_indexed());
         draft.indexing_input = "yes".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
 
         assert!(draft.is_indexable(0));
         assert_eq!(draft.selected_index_names(), vec!["number"]);
@@ -2150,7 +2232,9 @@ pub(crate) mod tests {
         for field_type in ["account", "accounting"] {
             let mut draft = draft.clone();
             draft.type_input = field_type.to_string();
-            let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
+            let error = draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .unwrap_err();
             assert!(error.contains("shared table"), "{error}");
         }
 
@@ -2177,7 +2261,9 @@ pub(crate) mod tests {
         draft.name_input = "quantity".to_string();
         draft.type_input = "int".to_string();
         draft.quantity_ledger_input = "yes".to_string();
-        let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
+        let error = draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap_err();
         assert!(error.contains("quantity ledger"), "{error}");
 
         draft.added.push(ColumnDefinition {
@@ -2208,12 +2294,16 @@ pub(crate) mod tests {
         draft.type_input = "link".to_string();
         draft.link_table_input = "INVOICE".to_string();
 
-        let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
+        let error = draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap_err();
         assert!(error.contains("cannot point at the table"), "{error}");
 
         // Added while the table had another name, then renamed to the target.
         draft.table_name = "order".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert!(draft.validate(crate::i18n::Locale::default()).is_ok());
         draft.table_name = "invoice".to_string();
         assert!(draft.validate(crate::i18n::Locale::default()).is_err());
@@ -2229,11 +2319,15 @@ pub(crate) mod tests {
         draft.type_input = "link".to_string();
         draft.link_table_input = LEDGER_ACCOUNTS_TABLE.to_string();
 
-        let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
+        let error = draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap_err();
         assert!(error.contains("built into ACCOUNTING"), "{error}");
 
         draft.link_table_input = "LEDGER_ACCOUNTS".to_string();
-        let error = draft.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
+        let error = draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap_err();
         assert!(error.contains("built into ACCOUNTING"), "{error}");
     }
 
@@ -2244,22 +2338,33 @@ pub(crate) mod tests {
         let mut draft = draft();
         draft.type_input = "accounting".to_string();
         draft.currency_input = "EUR".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         assert!(draft.claimed_names().contains(&"debit".to_string()));
 
         draft.name_input = "debit".to_string();
         draft.type_input = "text".to_string();
-        assert!(draft.add_from_inputs(crate::i18n::Locale::default()).is_err(), "ACCOUNTING generates it");
+        assert!(
+            draft
+                .add_from_inputs(crate::i18n::Locale::default())
+                .is_err(),
+            "ACCOUNTING generates it"
+        );
 
         // And the other way round: the declared column first, then the row
         // whose expansion would collide with it.
         let mut reversed = ColumnDraft::new(catalog());
         reversed.name_input = "credit".to_string();
         reversed.type_input = "text".to_string();
-        reversed.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        reversed
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
         reversed.type_input = "accounting".to_string();
         reversed.currency_input = "EUR".to_string();
-        let error = reversed.add_from_inputs(crate::i18n::Locale::default()).unwrap_err();
+        let error = reversed
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap_err();
         assert!(error.contains("credit"), "{error}");
 
         // A companion named after its own column follows that column's name,
@@ -2268,9 +2373,15 @@ pub(crate) mod tests {
         for name in ["home_phone", "work_phone"] {
             phones.name_input = name.to_string();
             phones.type_input = "phone".to_string();
-            phones.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+            phones
+                .add_from_inputs(crate::i18n::Locale::default())
+                .unwrap();
         }
-        assert!(phones.claimed_names().contains(&"work_phone_ext".to_string()));
+        assert!(
+            phones
+                .claimed_names()
+                .contains(&"work_phone_ext".to_string())
+        );
         assert!(phones.validate(crate::i18n::Locale::default()).is_ok());
     }
 
@@ -2282,10 +2393,16 @@ pub(crate) mod tests {
         draft.name_input = "number".to_string();
         draft.type_input = "text".to_string();
         draft.required_input = "yes".to_string();
-        draft.add_from_inputs(crate::i18n::Locale::default()).unwrap();
+        draft
+            .add_from_inputs(crate::i18n::Locale::default())
+            .unwrap();
 
         assert!(draft.added[0].required);
-        assert!(draft.added[0].option_label(&crate::i18n::Locale::default()).contains("required"));
+        assert!(
+            draft.added[0]
+                .option_label(&crate::i18n::Locale::default())
+                .contains("required")
+        );
         assert!(proto_columns(&draft.added)[0].required);
 
         // And the panel is cleared for the next column, which is not required
@@ -2300,13 +2417,32 @@ pub(crate) mod tests {
         assert_eq!(MAX_TABLE_NAME_LENGTH, 38);
 
         let longest = "t".repeat(MAX_TABLE_NAME_LENGTH);
-        assert_eq!(validate_table_name(crate::i18n::Locale::default(), &longest), None);
-        assert_eq!(validate_identifier(crate::i18n::Locale::default(), &longest, "Column name", true), None);
+        assert_eq!(
+            validate_table_name(crate::i18n::Locale::default(), &longest),
+            None
+        );
+        assert_eq!(
+            validate_identifier(
+                crate::i18n::Locale::default(),
+                &longest,
+                "Column name",
+                true
+            ),
+            None
+        );
 
         let too_long = "t".repeat(MAX_TABLE_NAME_LENGTH + 1);
         assert!(validate_table_name(crate::i18n::Locale::default(), &too_long).is_some());
         // Still a perfectly good column name, which is why the two differ.
-        assert_eq!(validate_identifier(crate::i18n::Locale::default(), &too_long, "Column name", true), None);
+        assert_eq!(
+            validate_identifier(
+                crate::i18n::Locale::default(),
+                &too_long,
+                "Column name",
+                true
+            ),
+            None
+        );
     }
 
     /// Every profile is given these tables when it is created, so a new table
@@ -2318,13 +2454,21 @@ pub(crate) mod tests {
                 .unwrap_or_else(|| panic!("`{name}` should be reserved"));
             assert!(error.contains(name), "{error}");
         }
-        assert_eq!(validate_table_name(crate::i18n::Locale::default(), "Custom_Exchange_Rates"),
-            validate_table_name(crate::i18n::Locale::default(), "custom_exchange_rates"));
-        assert_eq!(validate_table_name(crate::i18n::Locale::default(), "2026-Sales_Q4"), None);
+        assert_eq!(
+            validate_table_name(crate::i18n::Locale::default(), "Custom_Exchange_Rates"),
+            validate_table_name(crate::i18n::Locale::default(), "custom_exchange_rates")
+        );
+        assert_eq!(
+            validate_table_name(crate::i18n::Locale::default(), "2026-Sales_Q4"),
+            None
+        );
         for name in ["_sales", "sales_", "-sales", "sales-"] {
             assert!(validate_table_name(crate::i18n::Locale::default(), name).is_some());
         }
-        assert_eq!(validate_table_name(crate::i18n::Locale::default(), "invoice"), None);
+        assert_eq!(
+            validate_table_name(crate::i18n::Locale::default(), "invoice"),
+            None
+        );
     }
 }
 
@@ -2336,7 +2480,15 @@ mod link_alias_tests {
     /// derived from a table name any more.
     #[test]
     fn a_column_name_may_end_in_id() {
-        assert_eq!(validate_identifier(crate::i18n::Locale::default(), "external_id", "Column name", true), None);
+        assert_eq!(
+            validate_identifier(
+                crate::i18n::Locale::default(),
+                "external_id",
+                "Column name",
+                true
+            ),
+            None
+        );
     }
 
     /// The system columns stay reserved, since they share one namespace with
@@ -2345,7 +2497,8 @@ mod link_alias_tests {
     fn the_system_columns_stay_reserved() {
         for name in ["id", "deleted", "created_at", "row_revision"] {
             assert!(
-                validate_identifier(crate::i18n::Locale::default(), name, "Column name", true).is_some(),
+                validate_identifier(crate::i18n::Locale::default(), name, "Column name", true)
+                    .is_some(),
                 "`{name}` must stay reserved"
             );
         }

@@ -63,27 +63,20 @@ pub(crate) fn load_error(headers: &HeaderMap, error: LoadError) -> Response {
             StatusCode::FORBIDDEN,
             Html(ui::render_error(
                 Locale::from_headers(headers),
-                &tr!(
-                    Locale::from_headers(headers),
-                    "perm-forbidden"
-                ),
+                &tr!(Locale::from_headers(headers), "perm-forbidden"),
             )),
         )
             .into_response(),
-        LoadError::InvalidSelection(message) => {
-            (
-                StatusCode::BAD_REQUEST,
-                Html(ui::render_error(Locale::from_headers(headers), &message)),
-            )
-                .into_response()
-        }
-        LoadError::Backend(message) => {
-            (
-                StatusCode::BAD_GATEWAY,
-                Html(ui::render_error(Locale::from_headers(headers), &message)),
-            )
-                .into_response()
-        }
+        LoadError::InvalidSelection(message) => (
+            StatusCode::BAD_REQUEST,
+            Html(ui::render_error(Locale::from_headers(headers), &message)),
+        )
+            .into_response(),
+        LoadError::Backend(message) => (
+            StatusCode::BAD_GATEWAY,
+            Html(ui::render_error(Locale::from_headers(headers), &message)),
+        )
+            .into_response(),
     }
 }
 
@@ -97,14 +90,18 @@ mod tests {
     /// and nothing in the body.
     #[test]
     fn a_successful_form_redirects_by_header_and_returns_no_markup_to_swap() {
-        let response =
-            success_redirect(Locale::default(), "/permissions/users?updated=true");
+        let response = success_redirect(Locale::default(), "/permissions/users?updated=true");
 
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
             response.headers().get("hx-redirect").unwrap(),
             "/permissions/users?updated=true"
         );
-        assert!(response.headers().get(axum::http::header::LOCATION).is_none());
+        assert!(
+            response
+                .headers()
+                .get(axum::http::header::LOCATION)
+                .is_none()
+        );
     }
 }

@@ -1,7 +1,7 @@
 use askama::Template;
 
-use crate::{i18n::Locale, tr};
 use crate::ui::{ErrorPage, Nav, render};
+use crate::{i18n::Locale, tr};
 
 use super::state::AdminPageState;
 

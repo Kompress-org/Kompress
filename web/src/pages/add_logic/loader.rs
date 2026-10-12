@@ -1,9 +1,7 @@
 use axum::http::HeaderMap;
 
 use crate::{
-    AppState,
-    auth::GetAuthorizationRequest,
-    definitions::common::Empty,
+    AppState, auth::GetAuthorizationRequest, definitions::common::Empty,
     services::authenticated_request,
 };
 

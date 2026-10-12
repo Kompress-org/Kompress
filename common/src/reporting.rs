@@ -136,9 +136,16 @@ pub fn validate_parameter(parameter: &ReportParameter, allow_lookup: bool) -> Re
 /// Drafts may have unfinished SQL and bindings. Their envelope and domain values remain typed.
 pub fn validate_draft(definition: &ReportDefinition) -> Result<(), String> {
     if definition.schema_version != REPORT_SCHEMA_VERSION {
-        return Err(format!("Unsupported report schema version {}", definition.schema_version));
+        return Err(format!(
+            "Unsupported report schema version {}",
+            definition.schema_version
+        ));
     }
-    if serde_json::to_vec(definition).map_err(|error| error.to_string())?.len() > MAX_REPORT_BYTES {
+    if serde_json::to_vec(definition)
+        .map_err(|error| error.to_string())?
+        .len()
+        > MAX_REPORT_BYTES
+    {
         return Err("Report definition exceeds 1 MiB".into());
     }
     asset_kind(definition)?;
@@ -149,35 +156,73 @@ pub fn validate_draft(definition: &ReportDefinition) -> Result<(), String> {
         enum_value::<ReportDataType>(p.data_type, "parameter type")?;
         enum_value::<ReportFilterControl>(p.control, "filter control")?;
         enum_value::<ReportDefaultKind>(p.default_kind, "default kind")?;
-        for scalar in p.default_values.iter().chain(p.choices.iter().filter_map(|choice| choice.value.as_ref())) {
+        for scalar in p
+            .default_values
+            .iter()
+            .chain(p.choices.iter().filter_map(|choice| choice.value.as_ref()))
+        {
             let value = scalar.value.as_ref().ok_or("A scalar value is required")?;
-            if matches!(value, report_scalar::Value::NullValue(code) if *code != 0) { return Err("Invalid null value".into()); }
+            if matches!(value, report_scalar::Value::NullValue(code) if *code != 0) {
+                return Err("Invalid null value".into());
+            }
         }
-        for choice in &p.choices { choice.value.as_ref().ok_or("A choice value is required")?; }
+        for choice in &p.choices {
+            choice.value.as_ref().ok_or("A choice value is required")?;
+        }
         Ok(())
     };
     let dataset = |d: &ReportDatasetDefinition| -> Result<(), String> {
-        for p in &d.parameters { parameter(p)?; }
+        for p in &d.parameters {
+            parameter(p)?;
+        }
         for c in &d.columns {
             enum_value::<ReportDataType>(c.data_type, "column type")?;
             enum_value::<ReportNumberFormat>(c.number_format, "number format")?;
         }
         Ok(())
     };
-    match definition.content.as_ref().ok_or("A report definition is required")? {
+    match definition
+        .content
+        .as_ref()
+        .ok_or("A report definition is required")?
+    {
         report_definition::Content::Dataset(d) => dataset(d)?,
         report_definition::Content::Dashboard(d) => {
-            for q in &d.queries { dataset(q.definition.as_ref().ok_or("A query definition is required")?)?; }
-            for f in &d.filters { parameter(f.parameter.as_ref().ok_or("A filter parameter is required")?)?; }
+            for q in &d.queries {
+                dataset(
+                    q.definition
+                        .as_ref()
+                        .ok_or("A query definition is required")?,
+                )?;
+            }
+            for f in &d.filters {
+                parameter(
+                    f.parameter
+                        .as_ref()
+                        .ok_or("A filter parameter is required")?,
+                )?;
+            }
             for p in &d.panels {
                 enum_value::<ReportPanelKind>(p.kind, "chart kind")?;
                 enum_value::<ReportOrientation>(p.orientation, "orientation")?;
                 enum_value::<ReportSortOrder>(p.sort_order, "sort order")?;
                 enum_value::<ReportNullPolicy>(p.null_policy, "null policy")?;
-                for action in &p.actions { action.target.as_ref().ok_or("An action target is required")?; }
+                for action in &p.actions {
+                    action
+                        .target
+                        .as_ref()
+                        .ok_or("An action target is required")?;
+                }
             }
-            if let Some(period) = &d.period { period.selection.as_ref().ok_or("A period selection is required")?; }
-            if let Some(report_period::Selection::DateRange(range)) = d.period.as_ref().and_then(|p| p.selection.as_ref()) {
+            if let Some(period) = &d.period {
+                period
+                    .selection
+                    .as_ref()
+                    .ok_or("A period selection is required")?;
+            }
+            if let Some(report_period::Selection::DateRange(range)) =
+                d.period.as_ref().and_then(|p| p.selection.as_ref())
+            {
                 enum_value::<ReportPeriodBoundary>(range.end_boundary, "period end boundary")?;
             }
         }
@@ -282,28 +327,34 @@ fn validate_dataset(dataset: &ReportDatasetDefinition) -> Result<(), String> {
 
 fn validate_dashboard(dashboard: &ReportDashboardDefinition) -> Result<(), String> {
     let mut query_keys = HashSet::new();
-    if dashboard.queries.len() > 64 { return Err("A report allows at most 64 queries".into()); }
+    if dashboard.queries.len() > 64 {
+        return Err("A report allows at most 64 queries".into());
+    }
     for query in &dashboard.queries {
         nonempty(&query.key, "Query key", 64)?;
-        if !query_keys.insert(query.key.as_str()) { return Err(format!("Duplicate query key '{}'", query.key)); }
-        let dataset = query.definition.as_ref().ok_or_else(|| format!("SQL · {}: query definition is missing", query.key))?;
+        if !query_keys.insert(query.key.as_str()) {
+            return Err(format!("Duplicate query key '{}'", query.key));
+        }
+        let dataset = query
+            .definition
+            .as_ref()
+            .ok_or_else(|| format!("SQL · {}: query definition is missing", query.key))?;
         validate_dataset(dataset).map_err(|error| format!("SQL · {}: {error}", query.key))?;
     }
     let referenced = referenced_datasets(dashboard);
     let mut dataset_versions = HashSet::new();
     for reference in &dashboard.dataset_versions {
-        if query_keys.contains(reference.dataset_id.as_str()) || !referenced.contains(reference.dataset_id.as_str()) || !dataset_versions.insert(&reference.dataset_id) {
-            return Err("Dataset version references must be unique and used by the dashboard".into());
+        if query_keys.contains(reference.dataset_id.as_str())
+            || !referenced.contains(reference.dataset_id.as_str())
+            || !dataset_versions.insert(&reference.dataset_id)
+        {
+            return Err(
+                "Dataset version references must be unique and used by the dashboard".into(),
+            );
         }
     }
-    if dashboard.filters.len() > 32
-        || dashboard.panels.is_empty()
-        || dashboard.panels.len() > 32
-    {
-        return Err(
-            "Dashboards allow up to 32 filters and between 1 and 32 panels"
-                .into(),
-        );
+    if dashboard.filters.len() > 32 || dashboard.panels.is_empty() || dashboard.panels.len() > 32 {
+        return Err("Dashboards allow up to 32 filters and between 1 and 32 panels".into());
     }
     if dashboard.refresh_seconds != 0 && !(30..=86400).contains(&dashboard.refresh_seconds) {
         return Err("Refresh interval must be disabled or between 30 and 86400 seconds".into());
@@ -329,27 +380,41 @@ fn validate_dashboard(dashboard: &ReportDashboardDefinition) -> Result<(), Strin
     if let Some(period) = &dashboard.period {
         nonempty(&period.date_basis, "Period date basis", 160)?;
         let parameter = |key: &str, kind: ReportDataType| -> Result<(), String> {
-            let parameter = dashboard.filters.iter().filter_map(|filter| filter.parameter.as_ref())
-                .find(|parameter| parameter.key == key).ok_or("Period refers to an unknown filter")?;
-            let actual_kind: ReportDataType = enum_value(parameter.data_type, "period filter type")?;
+            let parameter = dashboard
+                .filters
+                .iter()
+                .filter_map(|filter| filter.parameter.as_ref())
+                .find(|parameter| parameter.key == key)
+                .ok_or("Period refers to an unknown filter")?;
+            let actual_kind: ReportDataType =
+                enum_value(parameter.data_type, "period filter type")?;
             if parameter.multiple || actual_kind != kind {
                 return Err("Period filters must have the declared single-value type".into());
             }
             if !parameter.choices.is_empty() || parameter.lookup.is_some() {
-                return Err("Period filters use the period selector instead of custom choices".into());
+                return Err(
+                    "Period filters use the period selector instead of custom choices".into(),
+                );
             }
             Ok(())
         };
-        match period.selection.as_ref().ok_or("A period selection is required")? {
+        match period
+            .selection
+            .as_ref()
+            .ok_or("A period selection is required")?
+        {
             report_period::Selection::DateRange(range) => {
                 parameter(&range.start_filter, ReportDataType::Date)?;
                 parameter(&range.end_filter, ReportDataType::Date)?;
                 if range.start_filter == range.end_filter {
                     return Err("A period needs distinct start and end filters".into());
                 }
-                let _: ReportPeriodBoundary = enum_value(range.end_boundary, "period end boundary")?;
+                let _: ReportPeriodBoundary =
+                    enum_value(range.end_boundary, "period end boundary")?;
             }
-            report_period::Selection::AccountingPeriodFilter(key) => parameter(key, ReportDataType::Integer)?,
+            report_period::Selection::AccountingPeriodFilter(key) => {
+                parameter(key, ReportDataType::Integer)?
+            }
             report_period::Selection::AsOfFilter(key) => parameter(key, ReportDataType::Date)?,
         }
     }
@@ -366,16 +431,25 @@ fn validate_dashboard(dashboard: &ReportDashboardDefinition) -> Result<(), Strin
         let sort: ReportSortOrder = enum_value(panel.sort_order, "sort order")?;
         let _: ReportNullPolicy = enum_value(panel.null_policy, "null policy")?;
         if !(1..=12).contains(&panel.width) || !(160..=1200).contains(&panel.height) {
-            return Err(format!("Charts · {} [{}]: Panel width must be 1–12 and height 160–1200", panel.title, panel.id));
+            return Err(format!(
+                "Charts · {} [{}]: Panel width must be 1–12 and height 160–1200",
+                panel.title, panel.id
+            ));
         }
         if sort != ReportSortOrder::Source && panel.sort_field.is_empty() {
-            return Err(format!("Charts · {} [{}]: A sorted panel needs a sort field", panel.title, panel.id));
+            return Err(format!(
+                "Charts · {} [{}]: A sorted panel needs a sort field",
+                panel.title, panel.id
+            ));
         }
         if panel.axis_min.is_some_and(|number| !number.is_finite())
             || panel.axis_max.is_some_and(|number| !number.is_finite())
             || matches!((panel.axis_min, panel.axis_max), (Some(min), Some(max)) if min >= max)
         {
-            return Err(format!("Charts · {} [{}]: Invalid chart axis bounds", panel.title, panel.id));
+            return Err(format!(
+                "Charts · {} [{}]: Invalid chart axis bounds",
+                panel.title, panel.id
+            ));
         }
         if panel.colors.len() > 32
             || panel.colors.iter().any(|color| {
@@ -384,10 +458,16 @@ fn validate_dashboard(dashboard: &ReportDashboardDefinition) -> Result<(), Strin
                     || !color[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
             })
         {
-            return Err(format!("Charts · {} [{}]: Chart colors must be hexadecimal CSS colors", panel.title, panel.id));
+            return Err(format!(
+                "Charts · {} [{}]: Chart colors must be hexadecimal CSS colors",
+                panel.title, panel.id
+            ));
         }
         if panel.actions.len() > 8 {
-            return Err(format!("Charts · {} [{}]: A panel can have at most eight actions", panel.title, panel.id));
+            return Err(format!(
+                "Charts · {} [{}]: A panel can have at most eight actions",
+                panel.title, panel.id
+            ));
         }
         for action in &panel.actions {
             nonempty(&action.label, "Action label", 160)?;
@@ -522,7 +602,10 @@ pub fn validate_dashboard_datasets(
         if panel.y_fields.iter().collect::<HashSet<_>>().len() != panel.y_fields.len()
             || panel.table_fields.iter().collect::<HashSet<_>>().len() != panel.table_fields.len()
         {
-            return Err(format!("Charts · {} [{}]: Panel field selections must be unique", panel.title, panel.id));
+            return Err(format!(
+                "Charts · {} [{}]: Panel field selections must be unique",
+                panel.title, panel.id
+            ));
         }
         let field = |key: &str| {
             columns
@@ -545,12 +628,18 @@ pub fn validate_dashboard_datasets(
         }
         if kind != ReportPanelKind::Table {
             if panel.y_fields.is_empty() || panel.y_fields.len() > 16 {
-                return Err(format!("Charts · {} [{}]: Charts need between 1 and 16 measures", panel.title, panel.id));
+                return Err(format!(
+                    "Charts · {} [{}]: Charts need between 1 and 16 measures",
+                    panel.title, panel.id
+                ));
             }
             for key in &panel.y_fields {
                 let kind: ReportDataType = enum_value(field(key)?.data_type, "measure type")?;
                 if !matches!(kind, ReportDataType::Integer | ReportDataType::Decimal) {
-                    return Err(format!("Charts · {} [{}]: Chart measures must be numeric", panel.title, panel.id));
+                    return Err(format!(
+                        "Charts · {} [{}]: Chart measures must be numeric",
+                        panel.title, panel.id
+                    ));
                 }
             }
             if !matches!(kind, ReportPanelKind::Kpi | ReportPanelKind::Gauge) {
@@ -568,7 +657,10 @@ pub fn validate_dashboard_datasets(
                     | ReportPanelKind::Kpi
             ) && panel.y_fields.len() != 1
             {
-                return Err(format!("Charts · {} [{}]: This panel kind requires exactly one measure", panel.title, panel.id));
+                return Err(format!(
+                    "Charts · {} [{}]: This panel kind requires exactly one measure",
+                    panel.title, panel.id
+                ));
             }
             if kind == ReportPanelKind::Heatmap {
                 field(&panel.series_field)?;
@@ -576,10 +668,17 @@ pub fn validate_dashboard_datasets(
             for key in [
                 (kind == ReportPanelKind::Scatter).then_some(panel.x_field.as_str()),
                 (!panel.size_field.is_empty()).then_some(panel.size_field.as_str()),
-            ].into_iter().flatten() {
-                let data_type: ReportDataType = enum_value(field(key)?.data_type, "numeric field type")?;
+            ]
+            .into_iter()
+            .flatten()
+            {
+                let data_type: ReportDataType =
+                    enum_value(field(key)?.data_type, "numeric field type")?;
                 if !matches!(data_type, ReportDataType::Integer | ReportDataType::Decimal) {
-                    return Err(format!("Charts · {} [{}]: Scatter coordinates and size fields must be numeric", panel.title, panel.id));
+                    return Err(format!(
+                        "Charts · {} [{}]: Scatter coordinates and size fields must be numeric",
+                        panel.title, panel.id
+                    ));
                 }
             }
         }
@@ -621,9 +720,16 @@ mod authoring_tests {
 
     fn query() -> ReportDatasetDefinition {
         ReportDatasetDefinition {
-            title: "Sales".into(), sql: "SELECT 1 AS total".into(), max_rows: 100,
-            columns: vec![ReportDatasetColumn { key: "total".into(), label: "Total".into(),
-                data_type: ReportDataType::Integer.into(), number_format: ReportNumberFormat::Number.into(), ..Default::default() }],
+            title: "Sales".into(),
+            sql: "SELECT 1 AS total".into(),
+            max_rows: 100,
+            columns: vec![ReportDatasetColumn {
+                key: "total".into(),
+                label: "Total".into(),
+                data_type: ReportDataType::Integer.into(),
+                number_format: ReportNumberFormat::Number.into(),
+                ..Default::default()
+            }],
             ..Default::default()
         }
     }
@@ -635,9 +741,13 @@ mod authoring_tests {
         json.as_object_mut().unwrap().remove("view_date");
         let mut dataset: ReportDatasetDefinition = serde_json::from_value(json).unwrap();
         assert_eq!(dataset, original);
-        dataset.view_date = Some(ReportViewDate { table_name: "Invoices".into(), column_name: "Issued".into() });
+        dataset.view_date = Some(ReportViewDate {
+            table_name: "Invoices".into(),
+            column_name: "Issued".into(),
+        });
         assert!(validate_dataset(&dataset).is_ok());
-        let copy: ReportDatasetDefinition = serde_json::from_slice(&serde_json::to_vec(&dataset).unwrap()).unwrap();
+        let copy: ReportDatasetDefinition =
+            serde_json::from_slice(&serde_json::to_vec(&dataset).unwrap()).unwrap();
         assert_eq!(copy, dataset);
         dataset.view_date.as_mut().unwrap().column_name.clear();
         assert!(validate_dataset(&dataset).is_err());
@@ -647,8 +757,10 @@ mod authoring_tests {
     fn unfinished_drafts_save_but_cannot_publish_and_unknown_types_are_rejected() {
         let mut dataset = query();
         dataset.sql.clear();
-        let definition = |dataset| ReportDefinition { schema_version: REPORT_SCHEMA_VERSION,
-            content: Some(report_definition::Content::Dataset(dataset)) };
+        let definition = |dataset| ReportDefinition {
+            schema_version: REPORT_SCHEMA_VERSION,
+            content: Some(report_definition::Content::Dataset(dataset)),
+        };
         assert!(validate_draft(&definition(dataset.clone())).is_ok());
         assert!(validate_definition(&definition(dataset.clone())).is_err());
         dataset.columns[0].data_type = 999;
@@ -658,19 +770,37 @@ mod authoring_tests {
     #[test]
     fn embedded_queries_require_unique_keys_and_cannot_have_external_version_pins() {
         let mut dashboard = ReportDashboardDefinition {
-            title: "Sales".into(), queries: vec![ReportQuery { key: "sales".into(), definition: Some(query()) }],
-            panels: vec![ReportPanel { id: "total".into(), title: "Sales".into(), dataset_id: "sales".into(),
-                kind: ReportPanelKind::Table.into(), orientation: ReportOrientation::Vertical.into(),
-                sort_order: ReportSortOrder::Source.into(), null_policy: ReportNullPolicy::Gap.into(), width: 6, height: 360,
-                ..Default::default() }], ..Default::default()
+            title: "Sales".into(),
+            queries: vec![ReportQuery {
+                key: "sales".into(),
+                definition: Some(query()),
+            }],
+            panels: vec![ReportPanel {
+                id: "total".into(),
+                title: "Sales".into(),
+                dataset_id: "sales".into(),
+                kind: ReportPanelKind::Table.into(),
+                orientation: ReportOrientation::Vertical.into(),
+                sort_order: ReportSortOrder::Source.into(),
+                null_policy: ReportNullPolicy::Gap.into(),
+                width: 6,
+                height: 360,
+                ..Default::default()
+            }],
+            ..Default::default()
         };
-        let definition = |dashboard| ReportDefinition { schema_version: REPORT_SCHEMA_VERSION,
-            content: Some(report_definition::Content::Dashboard(dashboard)) };
+        let definition = |dashboard| ReportDefinition {
+            schema_version: REPORT_SCHEMA_VERSION,
+            content: Some(report_definition::Content::Dashboard(dashboard)),
+        };
         assert!(validate_definition(&definition(dashboard.clone())).is_ok());
         dashboard.queries.push(dashboard.queries[0].clone());
         assert!(validate_definition(&definition(dashboard.clone())).is_err());
         dashboard.queries.pop();
-        dashboard.dataset_versions.push(ReportDatasetVersionRef { dataset_id: "sales".into(), version: 1 });
+        dashboard.dataset_versions.push(ReportDatasetVersionRef {
+            dataset_id: "sales".into(),
+            version: 1,
+        });
         assert!(validate_definition(&definition(dashboard)).is_err());
     }
 }

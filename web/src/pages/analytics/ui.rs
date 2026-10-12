@@ -1,8 +1,8 @@
 use askama::Template;
 use serde_json::{Value, json};
 
-use crate::{i18n::Locale, tr};
 use crate::ui::{Nav, render};
+use crate::{i18n::Locale, tr};
 
 use super::state::{CatalogView, ColumnOutput, ProfileOption, QueryOutput};
 

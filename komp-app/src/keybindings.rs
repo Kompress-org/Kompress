@@ -46,7 +46,9 @@ impl<'de> Deserialize<'de> for AppKeybindings {
         for (key, value) in raw {
             match (key.as_str(), value) {
                 (mode, value) if value.is_table() => {
-                    keybindings.modes.insert(mode.to_string(), mode_table(mode, value)?);
+                    keybindings
+                        .modes
+                        .insert(mode.to_string(), mode_table(mode, value)?);
                 }
                 (action, value) => {
                     keybindings
@@ -65,7 +67,11 @@ impl Serialize for AppKeybindings {
     where
         S: Serializer,
     {
-        let mode_count = self.modes.values().filter(|bindings| !bindings.is_empty()).count();
+        let mode_count = self
+            .modes
+            .values()
+            .filter(|bindings| !bindings.is_empty())
+            .count();
 
         let mut map = serializer.serialize_map(Some(self.global.len() + mode_count))?;
         for (action, keys) in &self.global {
@@ -109,9 +115,11 @@ fn key_list<E>(action: &str, value: Value) -> Result<Vec<String>, E>
 where
     E: DeError,
 {
-    value
-        .try_into()
-        .map_err(|error| E::custom(format!("invalid keybindings.{action} binding list: {error}")))
+    value.try_into().map_err(|error| {
+        E::custom(format!(
+            "invalid keybindings.{action} binding list: {error}"
+        ))
+    })
 }
 
 fn insert_section(
@@ -152,13 +160,13 @@ mod tests {
 
     #[test]
     fn preserves_frontend_specific_modes() {
-        let parsed = parse_config(
-            "[keybindings.tauri]\nreload_window = [\"ctrl+r\"]\n",
-        )
-        .unwrap();
+        let parsed = parse_config("[keybindings.tauri]\nreload_window = [\"ctrl+r\"]\n").unwrap();
 
         assert!(parsed.issues.is_empty());
         assert_eq!(parsed.document.sections[0].name, "tauri");
-        assert_eq!(parsed.document.sections[0].bindings[0].name, "reload_window");
+        assert_eq!(
+            parsed.document.sections[0].bindings[0].name,
+            "reload_window"
+        );
     }
 }

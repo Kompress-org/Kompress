@@ -1,7 +1,7 @@
 use crate::{
-    {i18n::Locale, tr},
     pages::permissions::common::state::Tabs,
     ui::Nav,
+    {i18n::Locale, tr},
 };
 
 #[derive(Clone, Debug, Default, serde::Deserialize)]

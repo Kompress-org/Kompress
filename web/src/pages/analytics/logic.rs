@@ -7,9 +7,9 @@ use axum::{
 
 use crate::{
     AppState,
-    {i18n::Locale, tr},
     services::reject_cross_site,
     ui::{Notice, render},
+    {i18n::Locale, tr},
 };
 
 use super::{
@@ -85,7 +85,10 @@ pub(crate) async fn run_query(
     if input.profile_name.trim().is_empty() || input.sql.trim().is_empty() {
         return notice(Notice::error(
             Locale::from_headers(&headers),
-            &tr!(Locale::from_headers(&headers), "analytics-err-input-required"),
+            &tr!(
+                Locale::from_headers(&headers),
+                "analytics-err-input-required"
+            ),
         ));
     }
     let result = loader::run_query(
@@ -97,10 +100,12 @@ pub(crate) async fn run_query(
     )
     .await;
     match result {
-        Ok(output) => match ui::render_result(Locale::from_headers(&headers), &output, &input.chart_type) {
-            Ok(html) => Html(html).into_response(),
-            Err(message) => notice(Notice::error(Locale::from_headers(&headers), &message)),
-        },
+        Ok(output) => {
+            match ui::render_result(Locale::from_headers(&headers), &output, &input.chart_type) {
+                Ok(html) => Html(html).into_response(),
+                Err(message) => notice(Notice::error(Locale::from_headers(&headers), &message)),
+            }
+        }
         Err(error) => load_error(&headers, error, "analytics-action-running-query"),
     }
 }

@@ -13,7 +13,10 @@
 
 use crate::{
     definitions::table_definition::{GeneratedColumnAlias, PostTableDefinitionRequest},
-    schema::{ColumnCatalog, ColumnDraft, proto_columns, validate_column_alias, validate_identifier, validate_table_name},
+    schema::{
+        ColumnCatalog, ColumnDraft, proto_columns, validate_column_alias, validate_identifier,
+        validate_table_name,
+    },
     {i18n::Locale, tr},
 };
 
@@ -395,13 +398,10 @@ impl TableDraft {
 
     pub(crate) fn table_name_conflicts(&self) -> bool {
         !self.table_name.is_empty()
-            && self
-                .existing_profile_tables
-                .iter()
-                .any(|name| {
-                    common::alias::canonical_table_name(name)
-                        == common::alias::canonical_table_name(&self.table_name)
-                })
+            && self.existing_profile_tables.iter().any(|name| {
+                common::alias::canonical_table_name(name)
+                    == common::alias::canonical_table_name(&self.table_name)
+            })
     }
 
     /// Position of `column` among the display columns, counting from 1.
@@ -560,10 +560,7 @@ impl TableDraft {
         self.columns.validate(locale)
     }
 
-    pub(crate) fn into_request(
-        self,
-        locale: Locale,
-    ) -> Result<PostTableDefinitionRequest, String> {
+    pub(crate) fn into_request(self, locale: Locale) -> Result<PostTableDefinitionRequest, String> {
         self.validate(locale)?;
 
         Ok(PostTableDefinitionRequest {

@@ -1,36 +1,33 @@
 use crate::search::SearchGrpc;
 mod reporting;
-use anyhow::{Context, Result, anyhow};
+pub use crate::transport::PostOperation;
 use crate::transport::{
     DEFAULT_GRPC_ENDPOINT, authenticated_request as request_with_auth_token, connect_channel,
     retryable_write_status,
 };
-pub use crate::transport::PostOperation;
-use common::proto::komp_ac::analytics::analytics_service_client::AnalyticsServiceClient;
-use common::proto::komp_ac::ecb::ecb_service_client::EcbServiceClient;
-use common::proto::komp_ac::search2::search2_client::Search2Client;
+use anyhow::{Context, Result, anyhow};
 use common::proto::komp_ac::accounting::{
     Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest,
     CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest, EnsureAccountRequest,
     GetAccountingStatusRequest, GetJournalRequest, GetProfileApprovalRequest,
-    GetTrialBalanceRequest, GetTrialBalanceResponse, Journal,
-    ListAccountingPeriodsRequest, ListAccountingPeriodsResponse,
-    ListCarryForwardRequest, ListCarryForwardResponse,
+    GetTrialBalanceRequest, GetTrialBalanceResponse, Journal, ListAccountingPeriodsRequest,
+    ListAccountingPeriodsResponse, ListCarryForwardRequest, ListCarryForwardResponse,
     ListPeriodBalancesRequest, ListPeriodBalancesResponse, ListUnbalancedJournalsRequest,
     ListUnbalancedJournalsResponse, ProfileApproval, ReopenAccountingPeriodRequest,
-    SearchJournalsRequest, SearchJournalsResponse,
-    accounting_client::AccountingClient,
+    SearchJournalsRequest, SearchJournalsResponse, accounting_client::AccountingClient,
 };
+use common::proto::komp_ac::analytics::analytics_service_client::AnalyticsServiceClient;
 use common::proto::komp_ac::common::Empty;
 use common::proto::komp_ac::document_data::{
-    GetDocumentRequest, GetDocumentResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
-    GetDocumentsRequest, GetDocumentsResponse, GetDocumentTemplateVersionRequest,
-    GetDocumentTemplateVersionResponse, ListEnabledDocumentTemplatesRequest,
-    ListDocumentTemplatesRequest, ListDocumentTemplatesResponse, RegisterDocumentTemplateRequest,
-    RegisterDocumentTemplateResponse, SaveDocumentRequest, SaveDocumentResponse,
-    UpdateDocumentRequest, UpdateDocumentResponse,
+    GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
+    GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
+    GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
+    ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
+    RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse, SaveDocumentRequest,
+    SaveDocumentResponse, UpdateDocumentRequest, UpdateDocumentResponse,
     document_data_service_client::DocumentDataServiceClient,
 };
+use common::proto::komp_ac::ecb::ecb_service_client::EcbServiceClient;
 use common::proto::komp_ac::exchange_rates::{
     AddProfileCurrencySourceRequest, GetProfileExchangeRateSettingsRequest,
     ProfileExchangeRateSettings, ProfileForeignCurrency,
@@ -39,15 +36,15 @@ use common::proto::komp_ac::exchange_rates::{
 use common::proto::komp_ac::search::{
     ColumnConstraint, MatchMode, SearchOrder, SearchRequest, SearchResponse,
 };
+use common::proto::komp_ac::search2::search2_client::Search2Client;
 use common::proto::komp_ac::table_definition::{
     ApplyInvoiceTemplateTableRequest, CreateCustomExchangeRatesTableRequest,
     CreateCustomExchangeRatesTableResponse, CreateInvoiceTemplateTableResponse,
     GetProfileDetailsRequest, GetProfileDetailsResponse, GetTableCatalogRequest,
     GetTableCatalogResponse, ListColumnTypesResponse, PostTableDefinitionRequest,
     ProfileTreeResponse, PutTableDefinitionRequest, PutTableDefinitionResponse,
-    SetColumnFormVisibilityRequest, SetColumnFormVisibilityResponse,
-    SetColumnOptionAliasesRequest, SetColumnOptionAliasesResponse,
-    SetColumnPresentationRequest, SetColumnPresentationResponse,
+    SetColumnFormVisibilityRequest, SetColumnFormVisibilityResponse, SetColumnOptionAliasesRequest,
+    SetColumnOptionAliasesResponse, SetColumnPresentationRequest, SetColumnPresentationResponse,
     TableDefinitionResponse, table_definition_client::TableDefinitionClient,
 };
 use common::proto::komp_ac::table_script::{
@@ -78,9 +75,8 @@ use common::proto::komp_ac::tables_data::{
     GetLastTableDataRequest, GetLastTableDataResponse, GetTableDataByPositionRequest,
     GetTableDataCountRequest, GetTableDataRequest, GetTableDataResponse, PostTableDataRequest,
     PostTableDataResponse, PutTableDataRequest, PutTableDataResponse, RowIdDirection,
-    RowNavigationMode,
-    StageTableDataImportRequest, StageTableDataImportResponse, TableUpdateImpactRequest,
-    TableUpdateImpactResponse, tables_data_client::TablesDataClient,
+    RowNavigationMode, StageTableDataImportRequest, StageTableDataImportResponse,
+    TableUpdateImpactRequest, TableUpdateImpactResponse, tables_data_client::TablesDataClient,
 };
 use prost_types::Value;
 use std::collections::HashMap;
@@ -106,27 +102,41 @@ pub struct GrpcClient {
 }
 
 impl GrpcClient {
-    pub async fn search_companies(&mut self, input: common::proto::komp_ac::companies::SearchCompaniesRequest)
-        -> Result<common::proto::komp_ac::companies::SearchCompaniesResponse>
-    {
+    pub async fn search_companies(
+        &mut self,
+        input: common::proto::komp_ac::companies::SearchCompaniesRequest,
+    ) -> Result<common::proto::komp_ac::companies::SearchCompaniesResponse> {
         let mut request = self.authenticated_request(input)?;
         request.set_timeout(std::time::Duration::from_secs(8));
-        Ok(common::proto::komp_ac::companies::companies_client::CompaniesClient::new(self.channel.clone())
-            .search_companies(request).await?.into_inner())
+        Ok(
+            common::proto::komp_ac::companies::companies_client::CompaniesClient::new(
+                self.channel.clone(),
+            )
+            .search_companies(request)
+            .await?
+            .into_inner(),
+        )
     }
 
-    pub async fn select_company(&mut self, input: common::proto::komp_ac::companies::SelectCompanyRequest)
-        -> Result<common::proto::komp_ac::companies::SelectCompanyResponse>
-    {
+    pub async fn select_company(
+        &mut self,
+        input: common::proto::komp_ac::companies::SelectCompanyRequest,
+    ) -> Result<common::proto::komp_ac::companies::SelectCompanyResponse> {
         let mut request = self.authenticated_request(input)?;
         request.set_timeout(std::time::Duration::from_secs(8));
-        Ok(common::proto::komp_ac::companies::companies_client::CompaniesClient::new(self.channel.clone())
-            .select_company(request).await?.into_inner())
+        Ok(
+            common::proto::komp_ac::companies::companies_client::CompaniesClient::new(
+                self.channel.clone(),
+            )
+            .select_company(request)
+            .await?
+            .into_inner(),
+        )
     }
 
     pub async fn new() -> Result<Self> {
-        let endpoint = std::env::var("GRPC_ENDPOINT")
-            .unwrap_or_else(|_| DEFAULT_GRPC_ENDPOINT.to_string());
+        let endpoint =
+            std::env::var("GRPC_ENDPOINT").unwrap_or_else(|_| DEFAULT_GRPC_ENDPOINT.to_string());
         Self::connect(&endpoint).await
     }
 
@@ -257,21 +267,51 @@ impl GrpcClient {
     }
 
     pub async fn get_accounting_period(&mut self, period_id: i64) -> Result<AccountingPeriod> {
-        let request = self.authenticated_request(common::proto::komp_ac::accounting::GetAccountingPeriodRequest { period_id })?;
-        Ok(self.accounting_client.get_accounting_period(request).await
-            .context("gRPC GetAccountingPeriod call failed")?.into_inner())
+        let request = self.authenticated_request(
+            common::proto::komp_ac::accounting::GetAccountingPeriodRequest { period_id },
+        )?;
+        Ok(self
+            .accounting_client
+            .get_accounting_period(request)
+            .await
+            .context("gRPC GetAccountingPeriod call failed")?
+            .into_inner())
     }
 
-    pub async fn close_journal(&mut self, profile_name: String, journal_id: i64) -> Result<Journal> {
-        let request = self.authenticated_request(common::proto::komp_ac::accounting::CloseJournalRequest { profile_name, journal_id })?;
-        Ok(self.accounting_client.close_journal(request).await
-            .context("gRPC CloseJournal call failed")?.into_inner())
+    pub async fn close_journal(
+        &mut self,
+        profile_name: String,
+        journal_id: i64,
+    ) -> Result<Journal> {
+        let request =
+            self.authenticated_request(common::proto::komp_ac::accounting::CloseJournalRequest {
+                profile_name,
+                journal_id,
+            })?;
+        Ok(self
+            .accounting_client
+            .close_journal(request)
+            .await
+            .context("gRPC CloseJournal call failed")?
+            .into_inner())
     }
 
-    pub async fn reopen_journal(&mut self, profile_name: String, journal_id: i64) -> Result<Journal> {
-        let request = self.authenticated_request(common::proto::komp_ac::accounting::ReopenJournalRequest { profile_name, journal_id })?;
-        Ok(self.accounting_client.reopen_journal(request).await
-            .context("gRPC ReopenJournal call failed")?.into_inner())
+    pub async fn reopen_journal(
+        &mut self,
+        profile_name: String,
+        journal_id: i64,
+    ) -> Result<Journal> {
+        let request =
+            self.authenticated_request(common::proto::komp_ac::accounting::ReopenJournalRequest {
+                profile_name,
+                journal_id,
+            })?;
+        Ok(self
+            .accounting_client
+            .reopen_journal(request)
+            .await
+            .context("gRPC ReopenJournal call failed")?
+            .into_inner())
     }
 
     pub async fn get_accounting_status(
@@ -279,8 +319,12 @@ impl GrpcClient {
         profile_name: String,
     ) -> Result<AccountingStatus> {
         let request = self.authenticated_request(GetAccountingStatusRequest { profile_name })?;
-        Ok(self.accounting_client.get_accounting_status(request).await
-            .context("gRPC GetAccountingStatus call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .get_accounting_status(request)
+            .await
+            .context("gRPC GetAccountingStatus call failed")?
+            .into_inner())
     }
 
     pub async fn list_unbalanced_journals(
@@ -288,8 +332,12 @@ impl GrpcClient {
         request: ListUnbalancedJournalsRequest,
     ) -> Result<ListUnbalancedJournalsResponse> {
         let request = self.authenticated_request(request)?;
-        Ok(self.accounting_client.list_unbalanced_journals(request).await
-            .context("gRPC ListUnbalancedJournals call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .list_unbalanced_journals(request)
+            .await
+            .context("gRPC ListUnbalancedJournals call failed")?
+            .into_inner())
     }
 
     pub async fn configure_accounting_period(
@@ -297,32 +345,59 @@ impl GrpcClient {
         request: ConfigureAccountingPeriodRequest,
     ) -> Result<AccountingPeriod> {
         let request = self.authenticated_request(request)?;
-        Ok(self.accounting_client.configure_accounting_period(request).await
-            .context("gRPC ConfigureAccountingPeriod call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .configure_accounting_period(request)
+            .await
+            .context("gRPC ConfigureAccountingPeriod call failed")?
+            .into_inner())
     }
 
-    pub async fn close_accounting_period(&mut self, period_id: i64, revaluation_preview: String) -> Result<AccountingPeriod> {
-        let request = self.authenticated_request(CloseAccountingPeriodRequest { period_id, revaluation_preview })?;
-        Ok(self.accounting_client.close_accounting_period(request).await
-            .context("gRPC CloseAccountingPeriod call failed")?.into_inner())
+    pub async fn close_accounting_period(
+        &mut self,
+        period_id: i64,
+        revaluation_preview: String,
+    ) -> Result<AccountingPeriod> {
+        let request = self.authenticated_request(CloseAccountingPeriodRequest {
+            period_id,
+            revaluation_preview,
+        })?;
+        Ok(self
+            .accounting_client
+            .close_accounting_period(request)
+            .await
+            .context("gRPC CloseAccountingPeriod call failed")?
+            .into_inner())
     }
 
     pub async fn reopen_accounting_period(&mut self, period_id: i64) -> Result<AccountingPeriod> {
         let request = self.authenticated_request(ReopenAccountingPeriodRequest { period_id })?;
-        Ok(self.accounting_client.reopen_accounting_period(request).await
-            .context("gRPC ReopenAccountingPeriod call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .reopen_accounting_period(request)
+            .await
+            .context("gRPC ReopenAccountingPeriod call failed")?
+            .into_inner())
     }
 
     pub async fn approve_profile(&mut self, profile_name: String) -> Result<ProfileApproval> {
         let request = self.authenticated_request(ApproveProfileRequest { profile_name })?;
-        Ok(self.accounting_client.approve_profile(request).await
-            .context("gRPC ApproveProfile call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .approve_profile(request)
+            .await
+            .context("gRPC ApproveProfile call failed")?
+            .into_inner())
     }
 
     pub async fn get_profile_approval(&mut self, profile_name: String) -> Result<ProfileApproval> {
         let request = self.authenticated_request(GetProfileApprovalRequest { profile_name })?;
-        Ok(self.accounting_client.get_profile_approval(request).await
-            .context("gRPC GetProfileApproval call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .get_profile_approval(request)
+            .await
+            .context("gRPC GetProfileApproval call failed")?
+            .into_inner())
     }
 
     pub async fn list_accounting_periods(
@@ -330,20 +405,39 @@ impl GrpcClient {
         profile_name: String,
     ) -> Result<ListAccountingPeriodsResponse> {
         let request = self.authenticated_request(ListAccountingPeriodsRequest { profile_name })?;
-        Ok(self.accounting_client.list_accounting_periods(request).await
-            .context("gRPC ListAccountingPeriods call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .list_accounting_periods(request)
+            .await
+            .context("gRPC ListAccountingPeriods call failed")?
+            .into_inner())
     }
 
-    pub async fn list_period_balances(&mut self, period_id: i64, preview_revaluation: bool) -> Result<ListPeriodBalancesResponse> {
-        let request = self.authenticated_request(ListPeriodBalancesRequest { period_id, preview_revaluation })?;
-        Ok(self.accounting_client.list_period_balances(request).await
-            .context("gRPC ListPeriodBalances call failed")?.into_inner())
+    pub async fn list_period_balances(
+        &mut self,
+        period_id: i64,
+        preview_revaluation: bool,
+    ) -> Result<ListPeriodBalancesResponse> {
+        let request = self.authenticated_request(ListPeriodBalancesRequest {
+            period_id,
+            preview_revaluation,
+        })?;
+        Ok(self
+            .accounting_client
+            .list_period_balances(request)
+            .await
+            .context("gRPC ListPeriodBalances call failed")?
+            .into_inner())
     }
 
     pub async fn get_trial_balance(&mut self, period_id: i64) -> Result<GetTrialBalanceResponse> {
         let request = self.authenticated_request(GetTrialBalanceRequest { period_id })?;
-        Ok(self.accounting_client.get_trial_balance(request).await
-            .context("gRPC GetTrialBalance call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .get_trial_balance(request)
+            .await
+            .context("gRPC GetTrialBalance call failed")?
+            .into_inner())
     }
 
     pub async fn list_carry_forward(
@@ -351,8 +445,12 @@ impl GrpcClient {
         target_period_id: i64,
     ) -> Result<ListCarryForwardResponse> {
         let request = self.authenticated_request(ListCarryForwardRequest { target_period_id })?;
-        Ok(self.accounting_client.list_carry_forward(request).await
-            .context("gRPC ListCarryForward call failed")?.into_inner())
+        Ok(self
+            .accounting_client
+            .list_carry_forward(request)
+            .await
+            .context("gRPC ListCarryForward call failed")?
+            .into_inner())
     }
 
     // Fetch validation rules for a table. Absence of a field in response = no validation.
@@ -386,7 +484,20 @@ impl GrpcClient {
             table_name,
             data_key,
             validation: Some(validation),
-            update_mask: Some(prost_types::FieldMask { paths: ["limits", "pattern", "allowed_values", "external_validation_enabled", "mask", "required", "locked"].into_iter().map(String::from).collect() }),
+            update_mask: Some(prost_types::FieldMask {
+                paths: [
+                    "limits",
+                    "pattern",
+                    "allowed_values",
+                    "external_validation_enabled",
+                    "mask",
+                    "required",
+                    "locked",
+                ]
+                .into_iter()
+                .map(String::from)
+                .collect(),
+            }),
         };
         let request = self.authenticated_request(req)?;
         let resp = self
@@ -1106,9 +1217,8 @@ impl GrpcClient {
         &mut self,
         profile_name: String,
     ) -> Result<ListDocumentTemplatesResponse> {
-        let request = self.authenticated_request(ListEnabledDocumentTemplatesRequest {
-            profile_name,
-        })?;
+        let request =
+            self.authenticated_request(ListEnabledDocumentTemplatesRequest { profile_name })?;
         let response = self
             .document_data_client
             .list_enabled_document_templates(request)
@@ -1123,7 +1233,11 @@ impl GrpcClient {
         search: String,
         limit: u32,
     ) -> Result<ListDocumentTemplatesResponse> {
-        let request = self.authenticated_request(ListDocumentTemplatesRequest { search, limit, format: format.into() })?;
+        let request = self.authenticated_request(ListDocumentTemplatesRequest {
+            search,
+            limit,
+            format: format.into(),
+        })?;
         let response = self
             .document_data_client
             .list_document_templates(request)
@@ -1215,7 +1329,10 @@ impl GrpcClient {
         request: common::proto::komp_ac::document_data::RenderTextDocumentRequest,
     ) -> Result<common::proto::komp_ac::document_data::RenderTextDocumentResponse> {
         let request = self.authenticated_request(request)?;
-        let response = self.document_data_client.render_text_document(request).await
+        let response = self
+            .document_data_client
+            .render_text_document(request)
+            .await
             .context("gRPC render_text_document call failed")?;
         Ok(response.into_inner())
     }
@@ -1225,7 +1342,10 @@ impl GrpcClient {
         request: common::proto::komp_ac::document_data::FinalizeDocumentRequest,
     ) -> Result<common::proto::komp_ac::document_data::FinalizeDocumentResponse> {
         let request = self.authenticated_request(request)?;
-        let response = self.document_data_client.finalize_document(request).await
+        let response = self
+            .document_data_client
+            .finalize_document(request)
+            .await
             .context("gRPC finalize_document call failed")?;
         Ok(response.into_inner())
     }
@@ -1235,7 +1355,10 @@ impl GrpcClient {
         request: common::proto::komp_ac::document_data::GetArchivedDocumentRequest,
     ) -> Result<common::proto::komp_ac::document_data::GetArchivedDocumentResponse> {
         let request = self.authenticated_request(request)?;
-        let response = self.document_data_client.get_archived_document(request).await
+        let response = self
+            .document_data_client
+            .get_archived_document(request)
+            .await
             .context("gRPC get_archived_document call failed")?;
         Ok(response.into_inner())
     }
@@ -1293,18 +1416,26 @@ impl GrpcClient {
         let mut counts = Vec::with_capacity(rows.len());
         for chunk in rows.chunks(64) {
             let result = async {
-                let request = self.authenticated_request(common::proto::komp_ac::search::BatchCountRequest {
-                    requests: chunk.iter().map(|(table, column, value)| SearchRequest {
-                        profile_name: profile_name.clone(),
-                        table_name: Some(table.clone()),
-                        must: vec![ColumnConstraint {
-                            column: column.clone(), query: value.clone(), mode: MatchMode::Exact as i32,
-                        }],
-                        ..Default::default()
-                    }).collect(),
-                })?;
+                let request = self.authenticated_request(
+                    common::proto::komp_ac::search::BatchCountRequest {
+                        requests: chunk
+                            .iter()
+                            .map(|(table, column, value)| SearchRequest {
+                                profile_name: profile_name.clone(),
+                                table_name: Some(table.clone()),
+                                must: vec![ColumnConstraint {
+                                    column: column.clone(),
+                                    query: value.clone(),
+                                    mode: MatchMode::Exact as i32,
+                                }],
+                                ..Default::default()
+                            })
+                            .collect(),
+                    },
+                )?;
                 self.search_client.batch_count(request).await
-            }.await;
+            }
+            .await;
             match result {
                 Ok(results) => counts.extend(results),
                 Err(error) => counts.extend((0..chunk.len()).map(|_| Err(error.to_string()))),
@@ -1365,13 +1496,8 @@ impl GrpcClient {
         record_id: i64,
         navigation_mode: RowNavigationMode,
     ) -> Result<GetTableDataResponse> {
-        self.get_table_data_with_navigation(
-            profile_name,
-            table_name,
-            record_id,
-            navigation_mode,
-        )
-        .await
+        self.get_table_data_with_navigation(profile_name, table_name, record_id, navigation_mode)
+            .await
     }
 
     pub async fn add_table_columns(
@@ -1444,8 +1570,12 @@ impl GrpcClient {
         request: common::proto::komp_ac::table_definition::ExportProfileBlueprintRequest,
     ) -> Result<common::proto::komp_ac::table_definition::ExportProfileBlueprintResponse> {
         let request = self.authenticated_request(request)?;
-        Ok(self.table_definition_client.export_profile_blueprint(request).await
-            .context("gRPC ExportProfileBlueprint call failed")?.into_inner())
+        Ok(self
+            .table_definition_client
+            .export_profile_blueprint(request)
+            .await
+            .context("gRPC ExportProfileBlueprint call failed")?
+            .into_inner())
     }
 
     pub async fn plan_profile_blueprint_import(
@@ -1453,8 +1583,12 @@ impl GrpcClient {
         request: common::proto::komp_ac::table_definition::PlanProfileBlueprintImportRequest,
     ) -> Result<common::proto::komp_ac::table_definition::PlanProfileBlueprintImportResponse> {
         let request = self.authenticated_request(request)?;
-        Ok(self.table_definition_client.plan_profile_blueprint_import(request).await
-            .context("gRPC PlanProfileBlueprintImport call failed")?.into_inner())
+        Ok(self
+            .table_definition_client
+            .plan_profile_blueprint_import(request)
+            .await
+            .context("gRPC PlanProfileBlueprintImport call failed")?
+            .into_inner())
     }
 
     pub async fn import_profile_blueprint(
@@ -1462,8 +1596,12 @@ impl GrpcClient {
         request: common::proto::komp_ac::table_definition::ImportProfileBlueprintRequest,
     ) -> Result<common::proto::komp_ac::table_definition::ImportProfileBlueprintResponse> {
         let request = self.authenticated_request(request)?;
-        Ok(self.table_definition_client.import_profile_blueprint(request).await
-            .context("gRPC ImportProfileBlueprint call failed")?.into_inner())
+        Ok(self
+            .table_definition_client
+            .import_profile_blueprint(request)
+            .await
+            .context("gRPC ImportProfileBlueprint call failed")?
+            .into_inner())
     }
 
     pub async fn get_alias_change_history(
@@ -1547,9 +1685,10 @@ impl GrpcClient {
         &mut self,
         batch_limit: i32,
     ) -> Result<common::proto::komp_ac::ecb::GetEcbPipelineStatusResponse> {
-        let request = self.authenticated_request(
-            common::proto::komp_ac::ecb::GetEcbPipelineStatusRequest { batch_limit },
-        )?;
+        let request =
+            self.authenticated_request(common::proto::komp_ac::ecb::GetEcbPipelineStatusRequest {
+                batch_limit,
+            })?;
         Ok(self
             .ecb_client
             .get_ecb_pipeline_status(request)
@@ -1578,7 +1717,8 @@ impl GrpcClient {
         profile_name: String,
         sql: String,
         max_rows: u32,
-    ) -> Result<tonic::codec::Streaming<common::proto::komp_ac::analytics::AnalyticsResultBatch>> {
+    ) -> Result<tonic::codec::Streaming<common::proto::komp_ac::analytics::AnalyticsResultBatch>>
+    {
         let request = self.authenticated_request(
             common::proto::komp_ac::analytics::ExecuteAnalyticsQueryRequest {
                 profile_name,

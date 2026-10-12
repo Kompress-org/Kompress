@@ -105,7 +105,8 @@ pub fn expand_script_reference_shorthand(script: &str, current_table: &str) -> S
             if closing < chars.len() && depth == 0 {
                 let argument = chars[argument_start..closing].iter().collect::<String>();
                 if matches!(first.as_str(), "add" | "sub") {
-                    if let Some((reference, amount)) = argument.trim().split_once(char::is_whitespace)
+                    if let Some((reference, amount)) =
+                        argument.trim().split_once(char::is_whitespace)
                     {
                         if let Some((table, column)) = reference.split_once('.') {
                             let valid_identifier = |value: &str| {
@@ -242,10 +243,7 @@ mod tests {
     #[test]
     fn expands_quantity_ledger_effect_shorthand() {
         assert_eq!(
-            expand_script_reference_shorthand(
-                "@add(product.stock @quantity)",
-                "delivery"
-            ),
+            expand_script_reference_shorthand("@add(product.stock @quantity)", "delivery"),
             r#"(quantity-add "product" "stock" (steel_get_column "delivery" "quantity"))"#
         );
         assert_eq!(
@@ -261,5 +259,4 @@ mod tests {
             r#""@sum(c.amount)""#
         );
     }
-
 }

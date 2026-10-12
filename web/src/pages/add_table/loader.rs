@@ -8,7 +8,10 @@ use crate::{
     services::authenticated_request,
 };
 
-use super::{draft::{RelationTableOption, TableDraft}, state::AddTablePageState};
+use super::{
+    draft::{RelationTableOption, TableDraft},
+    state::AddTablePageState,
+};
 
 /// Loads everything the builder needs around the draft: the column-type
 /// vocabulary, the profiles that can be picked, and — for whichever profile the
@@ -88,9 +91,7 @@ pub(crate) async fn load_page(
     let shared_profile = tree.shared_profile_name.clone();
     let catalog_tables = definitions
         .get_table_catalog(
-            authenticated_request(headers, GetTableCatalogRequest {
-                    profile_name: None,
-                })
+            authenticated_request(headers, GetTableCatalogRequest { profile_name: None })
                 .map_err(|_| LoadError::Unauthenticated)?,
         )
         .await
@@ -112,12 +113,14 @@ pub(crate) async fn load_page(
         // The profile's ledger accounts are not a link target of their own: an
         // ACCOUNTING column is how a row is posted to one.
         .filter(|table| table.name != crate::schema::LEDGER_ACCOUNTS_TABLE)
-        .map(|table| Ok(RelationTableOption {
-            name: table.name,
-            global: table.global,
-            system: table_scope::table_kind(table.table_kind).map_err(LoadError::Backend)?
-                == crate::definitions::table_definition::ManagedTableKind::System,
-        }))
+        .map(|table| {
+            Ok(RelationTableOption {
+                name: table.name,
+                global: table.global,
+                system: table_scope::table_kind(table.table_kind).map_err(LoadError::Backend)?
+                    == crate::definitions::table_definition::ManagedTableKind::System,
+            })
+        })
         .collect::<Result<Vec<_>, LoadError>>()?;
 
     // Every table the new one would sit beside holds its name — including the

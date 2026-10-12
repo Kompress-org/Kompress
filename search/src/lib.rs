@@ -12,14 +12,12 @@ use common::proto::komp_ac::search::{
     search_response::Hit,
 };
 use common::search::{
-    F_IS_ARCHIVED, F_PG_ID, F_ROW_REVISION, F_TABLE_DEFINITION_ID, F_TABLE_NAME,
-    F_VERSION_NUMBER, SchemaFields, canonical_exact_search_value, parse_archived_search_row_key,
-    register_tokenizers, search_index_path, search_row_key,
+    F_IS_ARCHIVED, F_PG_ID, F_ROW_REVISION, F_TABLE_DEFINITION_ID, F_TABLE_NAME, F_VERSION_NUMBER,
+    SchemaFields, canonical_exact_search_value, parse_archived_search_row_key, register_tokenizers,
+    search_index_path, search_row_key,
 };
 use common::system_column::{internal_column_names, is_internal_column, is_system_column};
-use query_builder::{
-    ConstraintMode, SearchConstraint, SearchConstraintTarget, build_master_query,
-};
+use query_builder::{ConstraintMode, SearchConstraint, SearchConstraintTarget, build_master_query};
 use sqlx::{AssertSqlSafe, PgPool, Row};
 use tantivy::collector::TopDocs;
 use tantivy::query::Query;
@@ -50,7 +48,8 @@ impl SearcherService {
         profile_name: &str,
         replace: impl FnOnce() -> anyhow::Result<()>,
     ) -> anyhow::Result<()> {
-        let mut profiles = self.profiles
+        let mut profiles = self
+            .profiles
             .lock()
             .map_err(|_| anyhow::anyhow!("Profile index cache lock poisoned"))?;
         profiles.remove(profile_name);
@@ -75,10 +74,12 @@ impl SearcherService {
             normalized.table_name = Some(
                 visible_table_name(&self.pool, &normalized.profile_name, &table_name)
                     .await?
-                    .ok_or_else(|| Status::not_found(format!(
-                        "Table '{}' was not found in profile '{}'",
-                        table_name, normalized.profile_name
-                    )))?,
+                    .ok_or_else(|| {
+                        Status::not_found(format!(
+                            "Table '{}' was not found in profile '{}'",
+                            table_name, normalized.profile_name
+                        ))
+                    })?,
             );
         }
 
@@ -177,13 +178,11 @@ impl SearcherService {
         if !profile_exists(&self.pool, &normalized.profile_name).await? {
             return Err(Status::not_found("Search table was not found"));
         }
-        normalized.table_name = visible_table_name(
-            &self.pool,
-            &normalized.profile_name,
-            &requested_table_name,
-        )
-        .await?;
-        let table_name = normalized.table_name.as_deref()
+        normalized.table_name =
+            visible_table_name(&self.pool, &normalized.profile_name, &requested_table_name).await?;
+        let table_name = normalized
+            .table_name
+            .as_deref()
             .ok_or_else(|| Status::not_found("Search table was not found"))?;
         let index_path = search_index_path(
             &common::search::search_index_root(),
@@ -256,7 +255,9 @@ async fn count_authoritative_matches(
         let segment = searcher.segment_reader(segment_ord);
         let fast_fields = segment.fast_fields();
         let pg_ids = fast_fields.u64(F_PG_ID).map_err(|error| {
-            Status::internal(format!("Search count fast field '{F_PG_ID}' failed: {error}"))
+            Status::internal(format!(
+                "Search count fast field '{F_PG_ID}' failed: {error}"
+            ))
         })?;
         let archived_flags = fast_fields.u64(F_IS_ARCHIVED).map_err(|error| {
             Status::internal(format!(
@@ -286,9 +287,7 @@ async fn count_authoritative_matches(
                 .first(doc_id)
                 .and_then(|value| i64::try_from(value).ok())
                 .ok_or_else(|| {
-                    Status::internal(format!(
-                        "Search count document has no valid '{field_name}'"
-                    ))
+                    Status::internal(format!("Search count document has no valid '{field_name}'"))
                 })
         };
         for doc_id in segment_documents {
@@ -309,14 +308,7 @@ async fn count_authoritative_matches(
     archives.sort_unstable();
     archives.dedup();
 
-    count_validated_candidates(
-        pool,
-        profile_name,
-        table_name,
-        &current_rows,
-        &archives,
-    )
-    .await
+    count_validated_candidates(pool, profile_name, table_name, &current_rows, &archives).await
 }
 
 fn top_documents_for_count(
@@ -361,7 +353,9 @@ async fn count_validated_candidates(
         .bind(&current_revisions)
         .fetch_one(pool)
         .await
-        .map_err(|error| Status::internal(format!("Current search count validation failed: {error}")))?
+        .map_err(|error| {
+            Status::internal(format!("Current search count validation failed: {error}"))
+        })?
     };
     let archive_count = if archives.is_empty() {
         0
@@ -390,7 +384,9 @@ async fn count_validated_candidates(
         .bind(profile_name)
         .fetch_one(pool)
         .await
-        .map_err(|error| Status::internal(format!("Archived search count validation failed: {error}")))?
+        .map_err(|error| {
+            Status::internal(format!("Archived search count validation failed: {error}"))
+        })?
     };
     u64::try_from(current_count.saturating_add(archive_count))
         .map_err(|_| Status::internal("Search count was negative"))
@@ -544,14 +540,12 @@ fn search_candidates_from_documents(
 
     let mut candidates = Vec::with_capacity(documents.len());
     for (score, address) in documents {
-        let fields = fields_by_segment.get(&address.segment_ord).ok_or_else(|| {
-            Status::internal("Search candidate segment fields were not loaded")
-        })?;
+        let fields = fields_by_segment
+            .get(&address.segment_ord)
+            .ok_or_else(|| Status::internal("Search candidate segment fields were not loaded"))?;
         let read_u64 = |column: &tantivy::columnar::Column<u64>, field_name: &str| {
             column.first(address.doc_id).ok_or_else(|| {
-                Status::internal(format!(
-                    "Search candidate document has no '{field_name}'"
-                ))
+                Status::internal(format!("Search candidate document has no '{field_name}'"))
             })
         };
         let row_id = i64::try_from(read_u64(&fields.pg_ids, F_PG_ID)?)
@@ -577,11 +571,9 @@ fn search_candidates_from_documents(
             ));
         }
         let row_key = if archived {
-            let definition_id = i64::try_from(read_u64(
-                &fields.definition_ids,
-                F_TABLE_DEFINITION_ID,
-            )?)
-            .map_err(|_| Status::internal("Search candidate table id is out of range"))?;
+            let definition_id =
+                i64::try_from(read_u64(&fields.definition_ids, F_TABLE_DEFINITION_ID)?)
+                    .map_err(|_| Status::internal("Search candidate table id is out of range"))?;
             let version = i64::try_from(read_u64(&fields.versions, F_VERSION_NUMBER)?)
                 .map_err(|_| Status::internal("Search candidate version is out of range"))?;
             common::search::archived_search_row_key(definition_id, row_id, version)
@@ -642,9 +634,9 @@ fn validate_identifier(value: &str, field_name: &str) -> Result<(), Status> {
 
 fn validate_table_name(value: &str) -> Result<(), Status> {
     if value.is_empty()
-        || !value.chars().all(|character| {
-            character.is_ascii_alphanumeric() || matches!(character, '_' | '-')
-        })
+        || !value
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '_' | '-'))
         || !value
             .chars()
             .next()
@@ -654,7 +646,9 @@ fn validate_table_name(value: &str) -> Result<(), Status> {
             .last()
             .is_some_and(|character| character.is_ascii_alphanumeric())
     {
-        return Err(Status::invalid_argument("table_name contains invalid characters"));
+        return Err(Status::invalid_argument(
+            "table_name contains invalid characters",
+        ));
     }
     Ok(())
 }
@@ -737,7 +731,9 @@ async fn qualified_visible_table(
     match storage {
         Some(storage) => {
             let storage = serde_json::from_value::<common::catalog_storage::StorageSpec>(storage)
-                .map_err(|error| Status::internal(format!("Invalid table storage binding: {error}")))?;
+                .map_err(|error| {
+                Status::internal(format!("Invalid table storage binding: {error}"))
+            })?;
             Ok(storage.read_sql(schema_id))
         }
         None => Ok(qualify_profile_table(&storage_schema, &stored_table_name)),
@@ -792,9 +788,8 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
                 return Err(Status::invalid_argument("order.column must not be empty"));
             }
             validate_search_column(column)?;
-            let direction = SearchOrderDirection::try_from(order.direction).map_err(|_| {
-                Status::invalid_argument("order.direction must be ASC or DESC")
-            })?;
+            let direction = SearchOrderDirection::try_from(order.direction)
+                .map_err(|_| Status::invalid_argument("order.direction must be ASC or DESC"))?;
             if direction == SearchOrderDirection::Unspecified {
                 return Err(Status::invalid_argument(
                     "order.direction must be ASC or DESC",
@@ -948,9 +943,9 @@ async fn resolve_constraint_targets(
             .bind(profile_name)
             .fetch_all(pool)
             .await
-            .map_err(|error| Status::internal(format!(
-                "System-column search table lookup failed: {error}"
-            )))?
+            .map_err(|error| {
+                Status::internal(format!("System-column search table lookup failed: {error}"))
+            })?
         };
         let query = if mode == ConstraintMode::Exact {
             normalize_constraint_value(query, field_type)?
@@ -1189,8 +1184,7 @@ async fn resolve_order_column(
         requested_column.to_string()
     };
     let requested_key = canonical_alias(&requested_column);
-    let physical_to_display =
-        table_physical_to_display_map(pool, profile_name, table_name).await?;
+    let physical_to_display = table_physical_to_display_map(pool, profile_name, table_name).await?;
     let physical_column = physical_to_display
         .iter()
         .find(|(_, display)| canonical_alias(display) == requested_key)
@@ -1200,7 +1194,7 @@ async fn resolve_order_column(
                 && !is_internal_column(&requested_key)
                 && requested_key != common::system_column::ACCOUNT_REFERENCE_COLUMN
                 && !physical_to_display.contains_key(&requested_key))
-                .then(|| requested_key.clone())
+            .then(|| requested_key.clone())
         })
         .ok_or_else(|| {
             Status::invalid_argument(format!(
@@ -1225,14 +1219,14 @@ fn order_clause(column: &ResolvedOrderColumn, direction: SearchOrderDirection) -
     }
 }
 
-fn ranked_order_clause(
-    column: &ResolvedOrderColumn,
-    direction: SearchOrderDirection,
-) -> String {
+fn ranked_order_clause(column: &ResolvedOrderColumn, direction: SearchOrderDirection) -> String {
     let direction = order_direction_sql(direction);
     match column {
         ResolvedOrderColumn::Position => {
-            format!("candidate.candidate_group DESC, positioned.picker_position {}", direction)
+            format!(
+                "candidate.candidate_group DESC, positioned.picker_position {}",
+                direction
+            )
         }
         ResolvedOrderColumn::Column(column) => {
             let quoted_column = format!("\"{}\"", column.replace('"', "\"\""));
@@ -1289,15 +1283,14 @@ async fn fetch_ordered_rows(
         .await
         .map_err(|e| Status::internal(format!("DB query for default results failed: {}", e)))?;
 
-    rows
-        .into_iter()
+    rows.into_iter()
         .map(|row| -> Result<Hit, Status> {
             let id: i64 = row
                 .try_get("id")
                 .map_err(|error| Status::internal(format!("Search id read failed: {}", error)))?;
-            let json_data: serde_json::Value = row.try_get("data").map_err(|error| {
-                Status::internal(format!("Search row read failed: {}", error))
-            })?;
+            let json_data: serde_json::Value = row
+                .try_get("data")
+                .map_err(|error| Status::internal(format!("Search row read failed: {}", error)))?;
             let position: i64 = row.try_get("picker_position").map_err(|error| {
                 Status::internal(format!("Search position read failed: {}", error))
             })?;
@@ -1305,11 +1298,8 @@ async fn fetch_ordered_rows(
                 .get("version")
                 .and_then(|value| value.as_i64())
                 .unwrap_or(0);
-            let mut json_data = remap_json_to_display_names(
-                json_data,
-                &physical_to_display,
-                &internal_columns,
-            )?;
+            let mut json_data =
+                remap_json_to_display_names(json_data, &physical_to_display, &internal_columns)?;
 
             let row_display_values = row_display_values(&json_data, &display_columns);
             Ok(Hit {
@@ -1369,7 +1359,9 @@ async fn validate_search_candidates(
             .fetch_all(pool)
             .await
             .map_err(|error| {
-                Status::internal(format!("Current search candidate validation failed: {error}"))
+                Status::internal(format!(
+                    "Current search candidate validation failed: {error}"
+                ))
             })?;
         for row in valid_rows {
             let row_id: i64 = row.try_get("id").map_err(|error| {
@@ -1409,7 +1401,9 @@ async fn validate_search_candidates(
         .fetch_all(pool)
         .await
         .map_err(|error| {
-            Status::internal(format!("Archived search candidate validation failed: {error}"))
+            Status::internal(format!(
+                "Archived search candidate validation failed: {error}"
+            ))
         })?;
         for row in rows {
             let definition_id: i64 = row.try_get("table_definition_id").map_err(|error| {
@@ -1476,7 +1470,10 @@ async fn run_search(
         }
 
         let collected_docs = top_docs.len();
-        let best_score = top_docs.first().map(|(score, _)| *score).unwrap_or_default();
+        let best_score = top_docs
+            .first()
+            .map(|(score, _)| *score)
+            .unwrap_or_default();
         let score_floor = if best_score > 0.0 {
             best_score * SEARCH_SCORE_RELATIVE_FLOOR
         } else {
@@ -1549,8 +1546,7 @@ async fn run_search(
         validate_identifier(&table_name, "table_name")?;
         let physical_to_display =
             table_physical_to_display_map(pool, profile_name, &table_name).await?;
-        let internal_columns =
-            table_internal_column_names(pool, profile_name, &table_name).await?;
+        let internal_columns = table_internal_column_names(pool, profile_name, &table_name).await?;
         let display_columns = table_row_display_columns(pool, profile_name, &table_name).await?;
         let qualified_table = qualified_visible_table(pool, profile_name, &table_name).await?;
         let pg_ids = candidate_rows.iter().map(|item| item.0).collect::<Vec<_>>();
@@ -1563,7 +1559,7 @@ async fn run_search(
             .bind(&pg_ids)
             .fetch_all(pool)
             .await
-        .map_err(|e| Status::internal(format!("Database query failed: {}", e)))?;
+            .map_err(|e| Status::internal(format!("Database query failed: {}", e)))?;
 
         for row in rows {
             let id: i64 = row.try_get("id").unwrap_or_default();
@@ -1574,21 +1570,24 @@ async fn run_search(
             if revisions_by_id.get(&id).copied() != row_revision {
                 continue;
             }
-            let version = json_data.get("version").and_then(|value| value.as_i64()).unwrap_or(0);
-            let mut json_data = remap_json_to_display_names(
-                json_data,
-                &physical_to_display,
-                &internal_columns,
-            )?;
+            let version = json_data
+                .get("version")
+                .and_then(|value| value.as_i64())
+                .unwrap_or(0);
+            let mut json_data =
+                remap_json_to_display_names(json_data, &physical_to_display, &internal_columns)?;
 
             let display_values = row_display_values(&json_data, &display_columns);
-            content_map.insert(search_row_key(&table_name, id), (
-                json_data.to_string(),
-                display_values,
-                display_columns.clone(),
-                version,
-                false,
-            ));
+            content_map.insert(
+                search_row_key(&table_name, id),
+                (
+                    json_data.to_string(),
+                    display_values,
+                    display_columns.clone(),
+                    version,
+                    false,
+                ),
+            );
         }
     }
 
@@ -1606,8 +1605,7 @@ async fn run_search(
     for (table_name, archives) in archives_by_table {
         let physical_to_display =
             table_physical_to_display_map(pool, profile_name, &table_name).await?;
-        let internal_columns =
-            table_internal_column_names(pool, profile_name, &table_name).await?;
+        let internal_columns = table_internal_column_names(pool, profile_name, &table_name).await?;
         let display_columns = table_row_display_columns(pool, profile_name, &table_name).await?;
         let table_definition_ids = archives.iter().map(|item| item.0).collect::<Vec<_>>();
         let row_ids = archives.iter().map(|item| item.1).collect::<Vec<_>>();
@@ -1635,9 +1633,7 @@ async fn run_search(
         .bind(profile_name)
         .fetch_all(pool)
         .await
-        .map_err(|error| Status::internal(format!(
-            "Archived search row lookup failed: {error}"
-        )))?;
+        .map_err(|error| Status::internal(format!("Archived search row lookup failed: {error}")))?;
         for row in rows {
             let table_definition_id: i64 = row.try_get("table_definition_id").map_err(|error| {
                 Status::internal(format!("Archived table id read failed: {error}"))
@@ -1651,34 +1647,36 @@ async fn run_search(
             let snapshot: serde_json::Value = row.try_get("snapshot").map_err(|error| {
                 Status::internal(format!("Archived snapshot read failed: {error}"))
             })?;
-            let row_key = common::search::archived_search_row_key(
-                table_definition_id,
-                row_id,
-                version,
-            );
-            let mut json_data = remap_json_to_display_names(
-                snapshot,
-                &physical_to_display,
-                &internal_columns,
-            )?;
+            let row_key =
+                common::search::archived_search_row_key(table_definition_id, row_id, version);
+            let mut json_data =
+                remap_json_to_display_names(snapshot, &physical_to_display, &internal_columns)?;
 
             let display_values = row_display_values(&json_data, &display_columns);
-            content_map.insert(row_key, (
-                json_data.to_string(),
-                display_values,
-                display_columns.clone(),
-                version,
-                true,
-            ));
+            content_map.insert(
+                row_key,
+                (
+                    json_data.to_string(),
+                    display_values,
+                    display_columns.clone(),
+                    version,
+                    true,
+                ),
+            );
         }
     }
 
     let hits = candidates
         .into_iter()
         .filter_map(|candidate| {
-            content_map
-                .get(&candidate.row_key)
-                .map(|(content_json, row_display_values, row_display_columns, version_number, archived)| Hit {
+            content_map.get(&candidate.row_key).map(
+                |(
+                    content_json,
+                    row_display_values,
+                    row_display_columns,
+                    version_number,
+                    archived,
+                )| Hit {
                     id: candidate.row_id,
                     score: candidate.score,
                     content_json: content_json.clone(),
@@ -1688,7 +1686,8 @@ async fn run_search(
                     position: None,
                     version_number: *version_number,
                     archived: *archived,
-                })
+                },
+            )
         })
         .collect::<Vec<_>>();
     Ok(hits)
@@ -1757,15 +1756,14 @@ async fn fetch_ordered_candidate_rows(
         .await
         .map_err(|e| Status::internal(format!("Ordered search query failed: {}", e)))?;
 
-    rows
-        .into_iter()
+    rows.into_iter()
         .map(|row| -> Result<Hit, Status> {
             let id: i64 = row
                 .try_get("id")
                 .map_err(|error| Status::internal(format!("Search id read failed: {}", error)))?;
-            let json_data: serde_json::Value = row.try_get("data").map_err(|error| {
-                Status::internal(format!("Search row read failed: {}", error))
-            })?;
+            let json_data: serde_json::Value = row
+                .try_get("data")
+                .map_err(|error| Status::internal(format!("Search row read failed: {}", error)))?;
             let position: i64 = row.try_get("picker_position").map_err(|error| {
                 Status::internal(format!("Search position read failed: {}", error))
             })?;
@@ -1776,11 +1774,8 @@ async fn fetch_ordered_candidate_rows(
                 .get("version")
                 .and_then(|value| value.as_i64())
                 .unwrap_or(0);
-            let mut json_data = remap_json_to_display_names(
-                json_data,
-                &physical_to_display,
-                &internal_columns,
-            )?;
+            let mut json_data =
+                remap_json_to_display_names(json_data, &physical_to_display, &internal_columns)?;
 
             let display_values = row_display_values(&json_data, &display_columns);
             Ok(Hit {
@@ -1807,19 +1802,22 @@ impl Searcher for SearcherService {
         self.run_rpc(request).await
     }
 
-
     async fn get_filtered_row(
         &self,
         _request: Request<SearchRequest>,
     ) -> Result<Response<common::proto::komp_ac::tables_data::GetTableDataResponse>, Status> {
-        Err(Status::unimplemented("Filtered row loading requires the authorized full-text search service"))
+        Err(Status::unimplemented(
+            "Filtered row loading requires the authorized full-text search service",
+        ))
     }
 
     async fn batch_count(
         &self,
         _request: Request<common::proto::komp_ac::search::BatchCountRequest>,
     ) -> Result<Response<common::proto::komp_ac::search::BatchCountResponse>, Status> {
-        Err(Status::unimplemented("Batch counts require the authorized full-text search service"))
+        Err(Status::unimplemented(
+            "Batch counts require the authorized full-text search service",
+        ))
     }
 
     async fn count(

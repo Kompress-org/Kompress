@@ -1,7 +1,7 @@
 use askama::Template;
 
-use crate::{i18n::Locale, tr};
 use crate::ui::{Alert, Nav, render};
+use crate::{i18n::Locale, tr};
 
 /// GET /login
 #[derive(Template)]
@@ -66,11 +66,7 @@ mod tests {
                 action: crate::authz::MANAGE.to_string(),
             }],
         };
-        let nav = Nav::from_authorization(
-            &axum::http::HeaderMap::new(),
-            "",
-            &authorization,
-        );
+        let nav = Nav::from_authorization(&axum::http::HeaderMap::new(), "", &authorization);
 
         let rendered = render_password_page(nav);
 
