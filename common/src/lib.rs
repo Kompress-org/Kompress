@@ -1,7 +1,9 @@
 // common/src/lib.rs
 
-#[cfg_attr(not(feature = "tantivy"), path = "search_light.rs")]
+#[cfg_attr(not(feature = "tantivy"), path = "search_core.rs")]
 pub mod search;
+#[cfg(feature = "tantivy")]
+mod search_core;
 pub mod alias;
 pub mod catalog_storage;
 pub mod company_registry;

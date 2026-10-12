@@ -1,4 +1,6 @@
-//! Search constants and dependency-free helpers available without Tantivy.
+//! Search constants and dependency-free helpers shared by the Tantivy and
+//! light builds. `search` re-exports everything here, so both builds expose
+//! one contract.
 
 pub const F_PG_ID: &str = "pg_id";
 pub const F_ROW_REVISION: &str = "row_revision";
@@ -13,12 +15,14 @@ pub const F_DATA_NGRAM: &str = "data_ngram";
 pub const F_DATA_EXACT: &str = "data_exact";
 pub const JOURNAL_TABLE_NAME: &str = "general_ledger";
 pub const ARCHIVED_ROW_KEY_PREFIX: &str = "__archive__:";
-pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v4";
+pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v5";
 
+/// Returns the unique index key for one table row inside a profile index.
 pub fn search_row_key(table_name: &str, row_id: i64) -> String {
-    format!("{table_name}:{row_id}")
+    format!("{}:{}", table_name, row_id)
 }
 
+/// Returns the unique index key for an immutable archived row version.
 pub fn archived_search_row_key(
     table_definition_id: i64,
     row_id: i64,
@@ -27,6 +31,7 @@ pub fn archived_search_row_key(
     format!("{ARCHIVED_ROW_KEY_PREFIX}{table_definition_id}:{row_id}:{version_number}")
 }
 
+/// Decodes an archived index key into (table definition, row, version).
 pub fn parse_archived_search_row_key(row_key: &str) -> Option<(i64, i64, i64)> {
     let encoded = row_key.strip_prefix(ARCHIVED_ROW_KEY_PREFIX)?;
     let mut parts = encoded.split(':');
@@ -39,6 +44,9 @@ pub fn parse_archived_search_row_key(row_key: &str) -> Option<(i64, i64, i64)> {
     Some((table_definition_id, row_id, version_number))
 }
 
+/// Canonicalizes an exact constraint with the same scalar spelling used by
+/// the indexer. Catalog field types are public type names, not PostgreSQL type
+/// names, so this deliberately matches the catalog vocabulary.
 pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<String, String> {
     let normalized_type = field_type.trim().to_ascii_lowercase();
     if matches!(normalized_type.as_str(), "numeric" | "money") {
@@ -57,6 +65,7 @@ pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<Str
     Ok(input.to_string())
 }
 
+/// Canonical spelling for a JSON number stored in a Tantivy text term.
 pub fn canonical_search_number(input: &str) -> String {
     input
         .parse::<rust_decimal::Decimal>()
@@ -64,6 +73,7 @@ pub fn canonical_search_number(input: &str) -> String {
         .unwrap_or_else(|_| input.to_string())
 }
 
+/// Normalizes a column name to the JSON-key form used at index time.
 pub fn normalize_column_name(column: &str) -> String {
     crate::alias::canonical_alias(column)
 }
