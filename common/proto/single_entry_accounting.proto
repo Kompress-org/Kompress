@@ -8,6 +8,9 @@ service SingleEntryAccounting {
   rpc OpenPeriod(OpenPeriodRequest) returns (Period);
   rpc SaveCashAccount(SaveCashAccountRequest) returns (CashAccount);
   rpc SaveCategory(SaveCategoryRequest) returns (Category);
+  rpc SaveBookClass(SaveBookClassRequest) returns (BookClass);
+  rpc SaveRevaluationRule(SaveRevaluationRuleRequest) returns (RevaluationRule);
+  rpc SaveFormLine(SaveFormLineRequest) returns (FormLine);
   rpc Post(PostRequest) returns (Posting);
   rpc Reverse(ReverseRequest) returns (Posting);
   rpc Revalue(RevalueRequest) returns (Posting);
@@ -64,31 +67,43 @@ enum ObligationKind {
   OBLIGATION_KIND_RECEIVABLE = 1;
   OBLIGATION_KIND_PAYABLE = 2;
 }
-enum ObligationClass {
-  OBLIGATION_CLASS_UNSPECIFIED = 0;
-  OBLIGATION_CLASS_TRADE = 1;
-  OBLIGATION_CLASS_LOAN = 2;
-  OBLIGATION_CLASS_ADVANCE = 3;
-  OBLIGATION_CLASS_EMPLOYMENT = 4;
-  OBLIGATION_CLASS_TAX = 5;
-  OBLIGATION_CLASS_OTHER = 6;
+// The book whose items a profile class groups.
+enum ClassBook {
+  CLASS_BOOK_UNSPECIFIED = 0;
+  CLASS_BOOK_REGISTER = 1;
+  CLASS_BOOK_RECEIVABLE = 2;
+  CLASS_BOOK_PAYABLE = 3;
 }
-enum RegisterKind {
-  REGISTER_KIND_UNSPECIFIED = 0;
-  REGISTER_KIND_TANGIBLE_ASSET = 1;
-  REGISTER_KIND_INTANGIBLE_ASSET = 2;
-  REGISTER_KIND_FINANCIAL_ASSET = 3;
-  REGISTER_KIND_INVENTORY_OTHER = 4;
-  REGISTER_KIND_CASH_EQUIVALENT = 5;
-  REGISTER_KIND_SOCIAL_FUND = 6;
-  REGISTER_KIND_VAT_RECEIVABLE = 7;
-  REGISTER_KIND_VAT_PAYABLE = 8;
-  REGISTER_KIND_INVENTORY_MATERIALS = 9;
-  REGISTER_KIND_INVENTORY_GOODS = 10;
-  REGISTER_KIND_SHORT_TERM_FINANCIAL_ASSET = 11;
-  REGISTER_KIND_ACTIVE_VALUATION_ADJUSTMENT = 12;
-  REGISTER_KIND_PASSIVE_VALUATION_ADJUSTMENT = 13;
-  REGISTER_KIND_PROVISION = 14;
+enum RevaluationMode {
+  REVALUATION_MODE_UNSPECIFIED = 0;
+  // A person enters the closing rate and its evidence.
+  REVALUATION_MODE_MANUAL = 1;
+  // The profile's exchange-rate provider supplies the closing rate.
+  REVALUATION_MODE_AUTOMATIC = 2;
+  // The items keep their recorded valuation, for a stated reason.
+  REVALUATION_MODE_NOT_APPLICABLE = 3;
+}
+enum RatePolicy {
+  RATE_POLICY_UNSPECIFIED = 0;
+  // A rate published by the configured source.
+  RATE_POLICY_PUBLISHED = 1;
+  // A rate saved in the provider's configuration or records.
+  RATE_POLICY_SAVED = 2;
+}
+enum Statement {
+  STATEMENT_UNSPECIFIED = 0;
+  STATEMENT_INCOME_AND_EXPENSES = 1;
+  STATEMENT_ASSETS_AND_LIABILITIES = 2;
+}
+// What a detail line of the statement form collects. Income and expense lines
+// belong to the income statement, asset and liability lines to the statement
+// of assets and liabilities.
+enum LineSection {
+  LINE_SECTION_UNSPECIFIED = 0;
+  LINE_SECTION_INCOME = 1;
+  LINE_SECTION_EXPENSE = 2;
+  LINE_SECTION_ASSET = 3;
+  LINE_SECTION_LIABILITY = 4;
 }
 enum BookKind {
   BOOK_KIND_UNSPECIFIED = 0;
@@ -123,18 +138,57 @@ message CashAccount {
   string iban = 5;
   string balance = 6;
   string balance_eur = 7;
-  StatementItem statement_item = 8;
+  reserved 8;
+  // The asset line the account feeds, and the liability line of an overdraft.
+  string line_id = 9;
+  string overdraft_line_id = 10;
 }
 // An income or expense category of the profile, the counterpart of a
 // double-entry revenue or expense account. A category without a statement
-// item is outside the tax base (non-taxable income, non-deductible expense).
+// line is outside the tax base (non-taxable income, non-deductible expense).
 message Category {
   string id = 1;
   string name = 2;
   CategoryKind kind = 3;
-  StatementItem statement_item = 4;
+  reserved 4;
+  string line_id = 7;
   // Archived categories stay in history and are not offered for new postings.
   bool archived = 5;
+  // Increases with every change; a save names the revision it was based on.
+  string revision = 6;
+}
+// A profile class of register items, receivables or payables, the
+// balance-side counterpart of a double-entry account. Its line is the
+// statement line its items feed.
+message BookClass {
+  string id = 1;
+  string name = 2;
+  ClassBook book = 3;
+  reserved 4;
+  string line_id = 7;
+  // Archived classes stay on their items and are not offered for new ones.
+  bool archived = 5;
+  // Increases with every change; a save names the revision it was based on.
+  string revision = 6;
+}
+// How a foreign cash account or the obligations of a class are valued at the
+// closing rate. It names exactly one account or class; an item without a rule
+// is valued manually.
+message RevaluationRule {
+  string id = 1;
+  // Increases with every change; a save names the revision it was based on.
+  string revision = 2;
+  string cash_account_id = 3;
+  string class_id = 4;
+  RevaluationMode mode = 5;
+  // Why the items keep their recorded valuation; only when not applicable.
+  string reason = 6;
+  // Rate selection; only for automatic valuation.
+  RatePolicy rate_policy = 7;
+  string rate_source = 8;
+  // Where a cash exchange difference goes; obligations change their EUR value only.
+  string gain_category_id = 9;
+  string loss_category_id = 10;
 }
 message SourceRecord {
   string table_id = 1;
@@ -184,12 +238,16 @@ message Obligation {
   string outstanding = 10;
   string outstanding_eur = 11;
   SourceRecord source = 12;
-  ObligationClass classification = 13;
-  StatementItem statement_item = 14;
+  reserved 13;
+  string class_id = 15;
+  reserved 14;
+  // The statement line when it differs from the class's; empty follows the class.
+  string line_id = 16;
 }
 message RegisterItem {
   string id = 1;
-  RegisterKind kind = 2;
+  reserved 2;
+  string class_id = 9;
   string name = 3;
   string reference = 4;
   string description = 5;
@@ -197,46 +255,34 @@ message RegisterItem {
   string quantity = 7;
   string value_eur = 8;
 }
-enum StatementItem {
-  STATEMENT_ITEM_UNSPECIFIED = 0;
-  STATEMENT_ITEM_GOODS_SALES = 1;
-  STATEMENT_ITEM_PRODUCTS_AND_SERVICES = 2;
-  STATEMENT_ITEM_OTHER_INCOME = 3;
-  STATEMENT_ITEM_TOTAL_INCOME = 4;
-  STATEMENT_ITEM_STOCK_PURCHASES = 5;
-  STATEMENT_ITEM_SERVICES = 6;
-  STATEMENT_ITEM_WAGES = 7;
-  STATEMENT_ITEM_INSURANCE_AND_CONTRIBUTIONS = 8;
-  STATEMENT_ITEM_SOCIAL_FUND_EXPENSE = 9;
-  STATEMENT_ITEM_OTHER_EXPENSE = 10;
-  STATEMENT_ITEM_TOTAL_EXPENSE = 11;
-  STATEMENT_ITEM_INCOME_LESS_EXPENSE = 12;
-  STATEMENT_ITEM_INTANGIBLE_ASSETS = 13;
-  STATEMENT_ITEM_TANGIBLE_ASSETS = 14;
-  STATEMENT_ITEM_FINANCIAL_ASSETS = 15;
-  STATEMENT_ITEM_INVENTORY = 16;
-  STATEMENT_ITEM_RECEIVABLES = 17;
-  STATEMENT_ITEM_CASH = 18;
-  STATEMENT_ITEM_BANK_BALANCES = 19;
-  STATEMENT_ITEM_CASH_EQUIVALENTS = 20;
-  STATEMENT_ITEM_TRANSFERS_IN_TRANSIT = 21;
-  STATEMENT_ITEM_TOTAL_ASSETS = 22;
-  STATEMENT_ITEM_PAYABLES = 23;
-  STATEMENT_ITEM_SOCIAL_FUND_LIABILITY = 24;
-  STATEMENT_ITEM_TOTAL_LIABILITIES = 25;
-  STATEMENT_ITEM_ASSETS_LESS_LIABILITIES = 26;
-  STATEMENT_ITEM_INVENTORY_MATERIALS = 27;
-  STATEMENT_ITEM_INVENTORY_GOODS = 28;
-  STATEMENT_ITEM_INVENTORY_OTHER = 29;
-  STATEMENT_ITEM_SHORT_TERM_FINANCIAL_ASSETS = 30;
-  STATEMENT_ITEM_OTHER_SHORT_TERM_FINANCIAL_ASSETS = 31;
-  STATEMENT_ITEM_ACTIVE_VALUATION_ADJUSTMENT = 32;
-  STATEMENT_ITEM_PASSIVE_VALUATION_ADJUSTMENT = 33;
-  STATEMENT_ITEM_PROVISIONS = 34;
-  STATEMENT_ITEM_LOANS = 35;
+// A line of the profile's statement form, the counterpart of a line of a
+// double-entry report definition. A detail line collects the items assigned
+// to it; a total adds or subtracts other lines of its statement.
+message FormLinePart {
+  string line_id = 1;
+  bool subtract = 2;
 }
+message FormLine {
+  string id = 1;
+  // Increases with every change; a save names the revision it was based on.
+  string revision = 2;
+  Statement statement = 3;
+  // The line's position on the form, unique among the statement's current lines.
+  int32 form_row = 4;
+  string label = 5;
+  // Only for detail lines.
+  LineSection section = 6;
+  // Only for totals.
+  repeated FormLinePart parts = 7;
+  // Archived lines are unused and left off the form.
+  bool archived = 8;
+}
+// A statement line with the label and position it had when produced.
 message StatementLine {
-  StatementItem item = 1;
+  reserved 1;
+  string line_id = 5;
+  string label = 6;
+  bool total = 7;
   string amount_eur = 2;
   string previous_amount_eur = 3;
   int32 form_row = 4;
@@ -247,7 +293,8 @@ message CategoryTotal {
   string category_id = 1;
   string name = 2;
   CategoryKind kind = 3;
-  StatementItem statement_item = 4;
+  reserved 4;
+  string line_id = 6;
   string amount_eur = 5;
 }
 message Statements {
@@ -273,8 +320,12 @@ message Workspace {
   Comparatives comparatives = 7;
   repeated InventoryCount inventory_counts = 8;
   repeated Category categories = 9;
+  repeated BookClass classes = 10;
+  repeated RevaluationRule revaluation_rules = 11;
+  repeated FormLine form_lines = 12;
 }
-message Settings { string revision = 1; bool allow_reopening = 2; }
+// `transit_line_id` is the asset line of money in transit.
+message Settings { string revision = 1; bool allow_reopening = 2; string transit_line_id = 3; }
 message SaveSettingsRequest { string profile_name = 1; Settings settings = 2; }
 message Comparatives {
   string period_id = 1;
@@ -294,19 +345,23 @@ message ReverseRequest {
   string profile_name = 1; string request_key = 2; string posting_id = 3; string booked_on = 4;
   string document_number = 5; string reason = 6;
 }
-// Values a foreign cash account or obligation at the closing rate. A cash
-// difference goes to the income category for a gain or the expense category
-// for a loss; an obligation changes its EUR value only.
+// Values a foreign cash account or obligation at the closing rate under its
+// revaluation rule. A cash difference goes to the rule's income category for
+// a gain or expense category for a loss; an obligation changes its EUR value
+// only. The rate and its evidence are entered only for manual valuation.
 message RevalueRequest {
   string profile_name = 1; string request_key = 2; string period_id = 3;
   LineTarget target = 4; string item_id = 5;
   string exchange_rate = 6; string exchange_rate_evidence = 7;
   string document_number = 8; string description = 9;
-  string gain_category_id = 10; string loss_category_id = 11;
+  reserved 10, 11;
 }
 // A new obligation may be recorded together with its posting; obligation
 // lines without an item id refer to the new obligation.
 message SaveObligationRequest { string profile_name = 1; Obligation obligation = 2; Posting posting = 3; }
+message SaveBookClassRequest { string profile_name = 1; BookClass book_class = 2; }
+message SaveRevaluationRuleRequest { string profile_name = 1; RevaluationRule rule = 2; }
+message SaveFormLineRequest { string profile_name = 1; FormLine line = 2; }
 message SaveRegisterItemRequest { string profile_name = 1; RegisterItem item = 2; }
 message StatementsRequest { string profile_name = 1; string period_id = 2; }
 message ClosePeriodRequest { string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; }
@@ -333,10 +388,10 @@ message BookLine {
   string quantity_unit = 13;
   string opening_quantity = 14;
   string closing_quantity = 15;
-  RegisterKind register_kind = 16;
-  ObligationClass obligation_class = 17;
+  reserved 16, 17, 19;
+  string class_id = 20;
   string counterparty = 18;
-  StatementItem statement_item = 19;
+  string line_id = 21;
 }
 message BookSummary { Period period = 1; repeated BookLine lines = 2; }
 
@@ -387,8 +442,10 @@ enum WorkflowField {
   WORKFLOW_FIELD_COUNTERPARTY = 9;
   WORKFLOW_FIELD_DUE_DATE = 10;
   WORKFLOW_FIELD_CURRENCY = 11;
+  // The id of the obligation's receivable or payable class.
   WORKFLOW_FIELD_CLASSIFICATION = 12;
-  WORKFLOW_FIELD_STATEMENT_ITEM = 13;
+  // A form line id, when it differs from the class's.
+  WORKFLOW_FIELD_STATEMENT_LINE = 13;
   // The issue date of a saved obligation when it differs from the posting
   // date, as for an opening balance; without it the date is used.
   WORKFLOW_FIELD_ISSUE_DATE = 14;

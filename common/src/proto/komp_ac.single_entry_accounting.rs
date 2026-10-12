@@ -30,16 +30,84 @@ pub struct CashAccount {
     pub balance: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
     pub balance_eur: ::prost::alloc::string::String,
-    #[prost(enumeration = "StatementItem", tag = "8")]
-    pub statement_item: i32,
+    /// The asset line the account feeds, and the liability line of an overdraft.
+    #[prost(string, tag = "9")]
+    pub line_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub overdraft_line_id: ::prost::alloc::string::String,
 }
+/// An income or expense category of the profile, the counterpart of a
+/// double-entry revenue or expense account. A category without a statement
+/// line is outside the tax base (non-taxable income, non-deductible expense).
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct Allocation {
-    #[prost(enumeration = "TaxCategory", tag = "1")]
-    pub category: i32,
+pub struct Category {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
-    pub amount_eur: ::prost::alloc::string::String,
+    pub name: ::prost::alloc::string::String,
+    #[prost(enumeration = "CategoryKind", tag = "3")]
+    pub kind: i32,
+    #[prost(string, tag = "7")]
+    pub line_id: ::prost::alloc::string::String,
+    /// Archived categories stay in history and are not offered for new postings.
+    #[prost(bool, tag = "5")]
+    pub archived: bool,
+    /// Increases with every change; a save names the revision it was based on.
+    #[prost(string, tag = "6")]
+    pub revision: ::prost::alloc::string::String,
+}
+/// A profile class of register items, receivables or payables, the
+/// balance-side counterpart of a double-entry account. Its line is the
+/// statement line its items feed.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BookClass {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(enumeration = "ClassBook", tag = "3")]
+    pub book: i32,
+    #[prost(string, tag = "7")]
+    pub line_id: ::prost::alloc::string::String,
+    /// Archived classes stay on their items and are not offered for new ones.
+    #[prost(bool, tag = "5")]
+    pub archived: bool,
+    /// Increases with every change; a save names the revision it was based on.
+    #[prost(string, tag = "6")]
+    pub revision: ::prost::alloc::string::String,
+}
+/// How a foreign cash account or the obligations of a class are valued at the
+/// closing rate. It names exactly one account or class; an item without a rule
+/// is valued manually.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RevaluationRule {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    /// Increases with every change; a save names the revision it was based on.
+    #[prost(string, tag = "2")]
+    pub revision: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub cash_account_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub class_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "RevaluationMode", tag = "5")]
+    pub mode: i32,
+    /// Why the items keep their recorded valuation; only when not applicable.
+    #[prost(string, tag = "6")]
+    pub reason: ::prost::alloc::string::String,
+    /// Rate selection; only for automatic valuation.
+    #[prost(enumeration = "RatePolicy", tag = "7")]
+    pub rate_policy: i32,
+    #[prost(string, tag = "8")]
+    pub rate_source: ::prost::alloc::string::String,
+    /// Where a cash exchange difference goes; obligations change their EUR value only.
+    #[prost(string, tag = "9")]
+    pub gain_category_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub loss_category_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -51,9 +119,31 @@ pub struct SourceRecord {
     #[prost(string, tag = "3")]
     pub revision: ::prost::alloc::string::String,
 }
+/// A positive amount increases the book item or category.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PostingLine {
+    #[prost(enumeration = "LineTarget", tag = "1")]
+    pub target: i32,
+    /// The cash account, obligation or register item.
+    #[prost(string, tag = "2")]
+    pub item_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub transfer_reference: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub category_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub amount_eur: ::prost::alloc::string::String,
+    /// In the item's currency; only for foreign cash accounts and obligations.
+    #[prost(string, tag = "6")]
+    pub amount: ::prost::alloc::string::String,
+    /// Only for register items.
+    #[prost(string, tag = "7")]
+    pub quantity: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct JournalEntry {
+pub struct Posting {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
@@ -64,36 +154,27 @@ pub struct JournalEntry {
     pub document_number: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub description: ::prost::alloc::string::String,
-    #[prost(enumeration = "EntryKind", tag = "6")]
+    #[prost(enumeration = "PostingKind", tag = "6")]
     pub kind: i32,
-    #[prost(string, tag = "7")]
-    pub cash_account_id: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "7")]
+    pub lines: ::prost::alloc::vec::Vec<PostingLine>,
+    /// The closing rate of a revaluation.
     #[prost(string, tag = "8")]
-    pub amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
-    pub amount_eur: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
     pub exchange_rate: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
+    #[prost(string, tag = "9")]
     pub exchange_rate_evidence: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "12")]
-    pub allocations: ::prost::alloc::vec::Vec<Allocation>,
-    #[prost(string, tag = "13")]
-    pub transfer_reference: ::prost::alloc::string::String,
-    #[prost(string, tag = "14")]
-    pub reverses_entry_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "15")]
-    pub obligation_id: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "16")]
+    #[prost(string, tag = "10")]
+    pub reverses_posting_id: ::prost::alloc::string::String,
+    /// The posting this closing operation completes.
+    #[prost(string, tag = "11")]
+    pub closes_posting_id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "12")]
     pub source: ::core::option::Option<SourceRecord>,
-    #[prost(string, tag = "17")]
+    #[prost(string, tag = "13")]
     pub created_at: ::prost::alloc::string::String,
-    /// The book event (a settlement) whose closing operation this entry is.
-    #[prost(string, tag = "19")]
-    pub closes_entry_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Obligation {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -114,35 +195,24 @@ pub struct Obligation {
     #[prost(string, tag = "9")]
     pub currency: ::prost::alloc::string::String,
     #[prost(string, tag = "10")]
-    pub amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
-    pub amount_eur: ::prost::alloc::string::String,
-    #[prost(string, tag = "12")]
     pub outstanding: ::prost::alloc::string::String,
-    #[prost(string, tag = "13")]
+    #[prost(string, tag = "11")]
     pub outstanding_eur: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "14")]
-    pub allocations: ::prost::alloc::vec::Vec<Allocation>,
-    #[prost(message, optional, tag = "15")]
+    #[prost(message, optional, tag = "12")]
     pub source: ::core::option::Option<SourceRecord>,
+    #[prost(string, tag = "15")]
+    pub class_id: ::prost::alloc::string::String,
+    /// The statement line when it differs from the class's; empty follows the class.
     #[prost(string, tag = "16")]
-    pub exchange_rate: ::prost::alloc::string::String,
-    #[prost(string, tag = "17")]
-    pub exchange_rate_evidence: ::prost::alloc::string::String,
-    #[prost(enumeration = "ObligationClass", tag = "18")]
-    pub classification: i32,
-    #[prost(enumeration = "StatementItem", tag = "19")]
-    pub statement_item: i32,
-    #[prost(string, tag = "20")]
-    pub opening_period_id: ::prost::alloc::string::String,
+    pub line_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RegisterItem {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(enumeration = "RegisterKind", tag = "2")]
-    pub kind: i32,
+    #[prost(string, tag = "9")]
+    pub class_id: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub name: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
@@ -156,43 +226,74 @@ pub struct RegisterItem {
     #[prost(string, tag = "8")]
     pub value_eur: ::prost::alloc::string::String,
 }
+/// A line of the profile's statement form, the counterpart of a line of a
+/// double-entry report definition. A detail line collects the items assigned
+/// to it; a total adds or subtracts other lines of its statement.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RegisterMovement {
+pub struct FormLinePart {
+    #[prost(string, tag = "1")]
+    pub line_id: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub subtract: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct FormLine {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
+    /// Increases with every change; a save names the revision it was based on.
     #[prost(string, tag = "2")]
-    pub item_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub period_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub effective_on: ::prost::alloc::string::String,
-    #[prost(enumeration = "RegisterMovementKind", tag = "5")]
-    pub kind: i32,
-    #[prost(string, tag = "6")]
-    pub quantity_change: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub value_change_eur: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub document_number: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
-    pub reason: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
-    pub journal_entry_id: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "11")]
-    pub source: ::core::option::Option<SourceRecord>,
+    pub revision: ::prost::alloc::string::String,
+    #[prost(enumeration = "Statement", tag = "3")]
+    pub statement: i32,
+    /// The line's position on the form, unique among the statement's current lines.
+    #[prost(int32, tag = "4")]
+    pub form_row: i32,
+    #[prost(string, tag = "5")]
+    pub label: ::prost::alloc::string::String,
+    /// Only for detail lines.
+    #[prost(enumeration = "LineSection", tag = "6")]
+    pub section: i32,
+    /// Only for totals.
+    #[prost(message, repeated, tag = "7")]
+    pub parts: ::prost::alloc::vec::Vec<FormLinePart>,
+    /// Archived lines are unused and left off the form.
+    #[prost(bool, tag = "8")]
+    pub archived: bool,
 }
+/// A statement line with the label and position it had when produced.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct StatementLine {
-    #[prost(enumeration = "StatementItem", tag = "1")]
-    pub item: i32,
+    #[prost(string, tag = "5")]
+    pub line_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(bool, tag = "7")]
+    pub total: bool,
     #[prost(string, tag = "2")]
     pub amount_eur: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub previous_amount_eur: ::prost::alloc::string::String,
     #[prost(int32, tag = "4")]
     pub form_row: i32,
+}
+/// The period's total of one category, with the category as it was when the
+/// statement was produced.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CategoryTotal {
+    #[prost(string, tag = "1")]
+    pub category_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(enumeration = "CategoryKind", tag = "3")]
+    pub kind: i32,
+    #[prost(string, tag = "6")]
+    pub line_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub amount_eur: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -204,7 +305,7 @@ pub struct Statements {
     #[prost(message, repeated, tag = "3")]
     pub assets_and_liabilities: ::prost::alloc::vec::Vec<StatementLine>,
     #[prost(message, repeated, tag = "4")]
-    pub tax_categories: ::prost::alloc::vec::Vec<Allocation>,
+    pub categories: ::prost::alloc::vec::Vec<CategoryTotal>,
     #[prost(string, tag = "5")]
     pub cash_balance_eur: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
@@ -234,20 +335,27 @@ pub struct Workspace {
     #[prost(message, repeated, tag = "2")]
     pub cash_accounts: ::prost::alloc::vec::Vec<CashAccount>,
     #[prost(message, repeated, tag = "3")]
-    pub entries: ::prost::alloc::vec::Vec<JournalEntry>,
+    pub postings: ::prost::alloc::vec::Vec<Posting>,
     #[prost(message, repeated, tag = "4")]
     pub obligations: ::prost::alloc::vec::Vec<Obligation>,
     #[prost(message, repeated, tag = "5")]
     pub register_items: ::prost::alloc::vec::Vec<RegisterItem>,
-    #[prost(message, repeated, tag = "6")]
-    pub register_movements: ::prost::alloc::vec::Vec<RegisterMovement>,
-    #[prost(message, optional, tag = "7")]
+    #[prost(message, optional, tag = "6")]
     pub settings: ::core::option::Option<Settings>,
-    #[prost(message, optional, tag = "8")]
+    #[prost(message, optional, tag = "7")]
     pub comparatives: ::core::option::Option<Comparatives>,
-    #[prost(message, repeated, tag = "9")]
+    #[prost(message, repeated, tag = "8")]
     pub inventory_counts: ::prost::alloc::vec::Vec<InventoryCount>,
+    #[prost(message, repeated, tag = "9")]
+    pub categories: ::prost::alloc::vec::Vec<Category>,
+    #[prost(message, repeated, tag = "10")]
+    pub classes: ::prost::alloc::vec::Vec<BookClass>,
+    #[prost(message, repeated, tag = "11")]
+    pub revaluation_rules: ::prost::alloc::vec::Vec<RevaluationRule>,
+    #[prost(message, repeated, tag = "12")]
+    pub form_lines: ::prost::alloc::vec::Vec<FormLine>,
 }
+/// `transit_line_id` is the asset line of money in transit.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Settings {
@@ -255,6 +363,8 @@ pub struct Settings {
     pub revision: ::prost::alloc::string::String,
     #[prost(bool, tag = "2")]
     pub allow_reopening: bool,
+    #[prost(string, tag = "3")]
+    pub transit_line_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -309,24 +419,32 @@ pub struct SaveCashAccountRequest {
     pub account: ::core::option::Option<CashAccount>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveCategoryRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub category: ::core::option::Option<Category>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PostEntryRequest {
+pub struct PostRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub request_key: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "3")]
-    pub entry: ::core::option::Option<JournalEntry>,
+    pub posting: ::core::option::Option<Posting>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ReverseEntryRequest {
+pub struct ReverseRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub request_key: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
-    pub entry_id: ::prost::alloc::string::String,
+    pub posting_id: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub booked_on: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
@@ -334,6 +452,34 @@ pub struct ReverseEntryRequest {
     #[prost(string, tag = "6")]
     pub reason: ::prost::alloc::string::String,
 }
+/// Values a foreign cash account or obligation at the closing rate under its
+/// revaluation rule. A cash difference goes to the rule's income category for
+/// a gain or expense category for a loss; an obligation changes its EUR value
+/// only. The rate and its evidence are entered only for manual valuation.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RevalueRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub request_key: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub period_id: ::prost::alloc::string::String,
+    #[prost(enumeration = "LineTarget", tag = "4")]
+    pub target: i32,
+    #[prost(string, tag = "5")]
+    pub item_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub exchange_rate: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub exchange_rate_evidence: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub document_number: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub description: ::prost::alloc::string::String,
+}
+/// A new obligation may be recorded together with its posting; obligation
+/// lines without an item id refer to the new obligation.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SaveObligationRequest {
@@ -341,42 +487,32 @@ pub struct SaveObligationRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub obligation: ::core::option::Option<Obligation>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct SettleObligationRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub request_key: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub obligation_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub expected_revision: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "5")]
-    pub entry: ::core::option::Option<JournalEntry>,
-    #[prost(string, tag = "6")]
-    pub obligation_amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub posting: ::core::option::Option<Posting>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RevalueObligationRequest {
+pub struct SaveBookClassRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub request_key: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub obligation_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub expected_revision: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub period_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub exchange_rate: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub exchange_rate_evidence: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub document_number: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub book_class: ::core::option::Option<BookClass>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveRevaluationRuleRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub rule: ::core::option::Option<RevaluationRule>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SaveFormLineRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub line: ::core::option::Option<FormLine>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -385,18 +521,6 @@ pub struct SaveRegisterItemRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub item: ::core::option::Option<RegisterItem>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PostRegisterMovementRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub request_key: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "3")]
-    pub movement: ::core::option::Option<RegisterMovement>,
-    #[prost(message, repeated, tag = "5")]
-    pub closing_allocations: ::prost::alloc::vec::Vec<Allocation>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -463,14 +587,12 @@ pub struct BookLine {
     pub opening_quantity: ::prost::alloc::string::String,
     #[prost(string, tag = "15")]
     pub closing_quantity: ::prost::alloc::string::String,
-    #[prost(enumeration = "RegisterKind", tag = "16")]
-    pub register_kind: i32,
-    #[prost(enumeration = "ObligationClass", tag = "17")]
-    pub obligation_class: i32,
+    #[prost(string, tag = "20")]
+    pub class_id: ::prost::alloc::string::String,
     #[prost(string, tag = "18")]
     pub counterparty: ::prost::alloc::string::String,
-    #[prost(enumeration = "StatementItem", tag = "19")]
-    pub statement_item: i32,
+    #[prost(string, tag = "21")]
+    pub line_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -559,13 +681,25 @@ pub struct WorkflowMapping {
     #[prost(message, optional, tag = "2")]
     pub value: ::core::option::Option<WorkflowValue>,
 }
+/// One posting line bound to row values. A line whose amounts are empty or
+/// zero is left out; `negate` posts the bound values with the opposite sign.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct WorkflowAllocation {
-    #[prost(enumeration = "TaxCategory", tag = "1")]
-    pub category: i32,
+pub struct WorkflowLine {
+    #[prost(enumeration = "LineTarget", tag = "1")]
+    pub target: i32,
     #[prost(message, optional, tag = "2")]
-    pub value: ::core::option::Option<WorkflowValue>,
+    pub item: ::core::option::Option<WorkflowValue>,
+    #[prost(string, tag = "3")]
+    pub category_id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub amount_eur: ::core::option::Option<WorkflowValue>,
+    #[prost(message, optional, tag = "5")]
+    pub amount: ::core::option::Option<WorkflowValue>,
+    #[prost(message, optional, tag = "6")]
+    pub quantity: ::core::option::Option<WorkflowValue>,
+    #[prost(bool, tag = "7")]
+    pub negate: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -583,7 +717,7 @@ pub struct TableWorkflow {
     #[prost(message, repeated, tag = "6")]
     pub fields: ::prost::alloc::vec::Vec<WorkflowMapping>,
     #[prost(message, repeated, tag = "7")]
-    pub allocations: ::prost::alloc::vec::Vec<WorkflowAllocation>,
+    pub lines: ::prost::alloc::vec::Vec<WorkflowLine>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -604,7 +738,7 @@ pub struct SaveTableWorkflowRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AccountingCommand {
-    #[prost(oneof = "accounting_command::Operation", tags = "1, 2, 3, 4, 5")]
+    #[prost(oneof = "accounting_command::Operation", tags = "1, 2, 3")]
     pub operation: ::core::option::Option<accounting_command::Operation>,
 }
 /// Nested message and enum types in `AccountingCommand`.
@@ -613,21 +747,17 @@ pub mod accounting_command {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Operation {
         #[prost(message, tag = "1")]
-        PostEntry(super::PostEntryRequest),
+        Post(super::PostRequest),
         #[prost(message, tag = "2")]
         SaveObligation(super::SaveObligationRequest),
         #[prost(message, tag = "3")]
-        SettleObligation(super::SettleObligationRequest),
-        #[prost(message, tag = "4")]
-        PostRegisterMovement(super::PostRegisterMovementRequest),
-        #[prost(message, tag = "5")]
-        ReverseEntry(super::ReverseEntryRequest),
+        Reverse(super::ReverseRequest),
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AccountingResult {
-    #[prost(oneof = "accounting_result::Result", tags = "1, 2, 3")]
+    #[prost(oneof = "accounting_result::Result", tags = "1, 2")]
     pub result: ::core::option::Option<accounting_result::Result>,
 }
 /// Nested message and enum types in `AccountingResult`.
@@ -636,11 +766,9 @@ pub mod accounting_result {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Result {
         #[prost(message, tag = "1")]
-        Entry(super::JournalEntry),
+        Posting(super::Posting),
         #[prost(message, tag = "2")]
         Obligation(super::Obligation),
-        #[prost(message, tag = "3")]
-        RegisterMovement(super::RegisterMovement),
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -719,59 +847,45 @@ impl CashAccountKind {
         }
     }
 }
+/// Engine operations, not business events. An ordinary posting changes cash,
+/// bank and money in transit only by the income less expense of its category
+/// lines. Opening balances, closing operations, closing-rate
+/// valuations and reversals are the exceptions the engine controls.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum EntryKind {
+pub enum PostingKind {
     Unspecified = 0,
-    Receipt = 1,
-    Payment = 2,
-    TransferOut = 3,
-    TransferIn = 4,
-    ClosingAdjustment = 5,
-    OpeningBalance = 6,
-    Reversal = 7,
-    CurrencyRevaluation = 8,
-    NoncashSettlement = 9,
-    OpeningTransfer = 10,
-    TransferAdjustment = 11,
+    Ordinary = 1,
+    Opening = 2,
+    Closing = 3,
+    Revaluation = 4,
+    Reversal = 5,
 }
-impl EntryKind {
+impl PostingKind {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "ENTRY_KIND_UNSPECIFIED",
-            Self::Receipt => "ENTRY_KIND_RECEIPT",
-            Self::Payment => "ENTRY_KIND_PAYMENT",
-            Self::TransferOut => "ENTRY_KIND_TRANSFER_OUT",
-            Self::TransferIn => "ENTRY_KIND_TRANSFER_IN",
-            Self::ClosingAdjustment => "ENTRY_KIND_CLOSING_ADJUSTMENT",
-            Self::OpeningBalance => "ENTRY_KIND_OPENING_BALANCE",
-            Self::Reversal => "ENTRY_KIND_REVERSAL",
-            Self::CurrencyRevaluation => "ENTRY_KIND_CURRENCY_REVALUATION",
-            Self::NoncashSettlement => "ENTRY_KIND_NONCASH_SETTLEMENT",
-            Self::OpeningTransfer => "ENTRY_KIND_OPENING_TRANSFER",
-            Self::TransferAdjustment => "ENTRY_KIND_TRANSFER_ADJUSTMENT",
+            Self::Unspecified => "POSTING_KIND_UNSPECIFIED",
+            Self::Ordinary => "POSTING_KIND_ORDINARY",
+            Self::Opening => "POSTING_KIND_OPENING",
+            Self::Closing => "POSTING_KIND_CLOSING",
+            Self::Revaluation => "POSTING_KIND_REVALUATION",
+            Self::Reversal => "POSTING_KIND_REVERSAL",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "ENTRY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "ENTRY_KIND_RECEIPT" => Some(Self::Receipt),
-            "ENTRY_KIND_PAYMENT" => Some(Self::Payment),
-            "ENTRY_KIND_TRANSFER_OUT" => Some(Self::TransferOut),
-            "ENTRY_KIND_TRANSFER_IN" => Some(Self::TransferIn),
-            "ENTRY_KIND_CLOSING_ADJUSTMENT" => Some(Self::ClosingAdjustment),
-            "ENTRY_KIND_OPENING_BALANCE" => Some(Self::OpeningBalance),
-            "ENTRY_KIND_REVERSAL" => Some(Self::Reversal),
-            "ENTRY_KIND_CURRENCY_REVALUATION" => Some(Self::CurrencyRevaluation),
-            "ENTRY_KIND_NONCASH_SETTLEMENT" => Some(Self::NoncashSettlement),
-            "ENTRY_KIND_OPENING_TRANSFER" => Some(Self::OpeningTransfer),
-            "ENTRY_KIND_TRANSFER_ADJUSTMENT" => Some(Self::TransferAdjustment),
+            "POSTING_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "POSTING_KIND_ORDINARY" => Some(Self::Ordinary),
+            "POSTING_KIND_OPENING" => Some(Self::Opening),
+            "POSTING_KIND_CLOSING" => Some(Self::Closing),
+            "POSTING_KIND_REVALUATION" => Some(Self::Revaluation),
+            "POSTING_KIND_REVERSAL" => Some(Self::Reversal),
             _ => None,
         }
     }
@@ -779,58 +893,68 @@ impl EntryKind {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum TaxCategory {
+pub enum LineTarget {
     Unspecified = 0,
-    GoodsSales = 1,
-    ProductsAndServices = 2,
-    OtherTaxableIncome = 3,
-    StockPurchases = 4,
-    Services = 5,
-    Wages = 6,
-    InsuranceAndContributions = 7,
-    SocialFund = 8,
-    OtherDeductibleExpense = 9,
-    NonTaxableIncome = 10,
-    NonDeductibleExpense = 11,
+    CashAccount = 1,
+    Transit = 2,
+    Obligation = 3,
+    RegisterItem = 4,
+    Category = 5,
 }
-impl TaxCategory {
+impl LineTarget {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "TAX_CATEGORY_UNSPECIFIED",
-            Self::GoodsSales => "TAX_CATEGORY_GOODS_SALES",
-            Self::ProductsAndServices => "TAX_CATEGORY_PRODUCTS_AND_SERVICES",
-            Self::OtherTaxableIncome => "TAX_CATEGORY_OTHER_TAXABLE_INCOME",
-            Self::StockPurchases => "TAX_CATEGORY_STOCK_PURCHASES",
-            Self::Services => "TAX_CATEGORY_SERVICES",
-            Self::Wages => "TAX_CATEGORY_WAGES",
-            Self::InsuranceAndContributions => "TAX_CATEGORY_INSURANCE_AND_CONTRIBUTIONS",
-            Self::SocialFund => "TAX_CATEGORY_SOCIAL_FUND",
-            Self::OtherDeductibleExpense => "TAX_CATEGORY_OTHER_DEDUCTIBLE_EXPENSE",
-            Self::NonTaxableIncome => "TAX_CATEGORY_NON_TAXABLE_INCOME",
-            Self::NonDeductibleExpense => "TAX_CATEGORY_NON_DEDUCTIBLE_EXPENSE",
+            Self::Unspecified => "LINE_TARGET_UNSPECIFIED",
+            Self::CashAccount => "LINE_TARGET_CASH_ACCOUNT",
+            Self::Transit => "LINE_TARGET_TRANSIT",
+            Self::Obligation => "LINE_TARGET_OBLIGATION",
+            Self::RegisterItem => "LINE_TARGET_REGISTER_ITEM",
+            Self::Category => "LINE_TARGET_CATEGORY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "TAX_CATEGORY_UNSPECIFIED" => Some(Self::Unspecified),
-            "TAX_CATEGORY_GOODS_SALES" => Some(Self::GoodsSales),
-            "TAX_CATEGORY_PRODUCTS_AND_SERVICES" => Some(Self::ProductsAndServices),
-            "TAX_CATEGORY_OTHER_TAXABLE_INCOME" => Some(Self::OtherTaxableIncome),
-            "TAX_CATEGORY_STOCK_PURCHASES" => Some(Self::StockPurchases),
-            "TAX_CATEGORY_SERVICES" => Some(Self::Services),
-            "TAX_CATEGORY_WAGES" => Some(Self::Wages),
-            "TAX_CATEGORY_INSURANCE_AND_CONTRIBUTIONS" => {
-                Some(Self::InsuranceAndContributions)
-            }
-            "TAX_CATEGORY_SOCIAL_FUND" => Some(Self::SocialFund),
-            "TAX_CATEGORY_OTHER_DEDUCTIBLE_EXPENSE" => Some(Self::OtherDeductibleExpense),
-            "TAX_CATEGORY_NON_TAXABLE_INCOME" => Some(Self::NonTaxableIncome),
-            "TAX_CATEGORY_NON_DEDUCTIBLE_EXPENSE" => Some(Self::NonDeductibleExpense),
+            "LINE_TARGET_UNSPECIFIED" => Some(Self::Unspecified),
+            "LINE_TARGET_CASH_ACCOUNT" => Some(Self::CashAccount),
+            "LINE_TARGET_TRANSIT" => Some(Self::Transit),
+            "LINE_TARGET_OBLIGATION" => Some(Self::Obligation),
+            "LINE_TARGET_REGISTER_ITEM" => Some(Self::RegisterItem),
+            "LINE_TARGET_CATEGORY" => Some(Self::Category),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CategoryKind {
+    Unspecified = 0,
+    Income = 1,
+    Expense = 2,
+}
+impl CategoryKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CATEGORY_KIND_UNSPECIFIED",
+            Self::Income => "CATEGORY_KIND_INCOME",
+            Self::Expense => "CATEGORY_KIND_EXPENSE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CATEGORY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CATEGORY_KIND_INCOME" => Some(Self::Income),
+            "CATEGORY_KIND_EXPENSE" => Some(Self::Expense),
             _ => None,
         }
     }
@@ -865,44 +989,36 @@ impl ObligationKind {
         }
     }
 }
+/// The book whose items a profile class groups.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum ObligationClass {
+pub enum ClassBook {
     Unspecified = 0,
-    Trade = 1,
-    Loan = 2,
-    Advance = 3,
-    Employment = 4,
-    Tax = 5,
-    Other = 6,
+    Register = 1,
+    Receivable = 2,
+    Payable = 3,
 }
-impl ObligationClass {
+impl ClassBook {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "OBLIGATION_CLASS_UNSPECIFIED",
-            Self::Trade => "OBLIGATION_CLASS_TRADE",
-            Self::Loan => "OBLIGATION_CLASS_LOAN",
-            Self::Advance => "OBLIGATION_CLASS_ADVANCE",
-            Self::Employment => "OBLIGATION_CLASS_EMPLOYMENT",
-            Self::Tax => "OBLIGATION_CLASS_TAX",
-            Self::Other => "OBLIGATION_CLASS_OTHER",
+            Self::Unspecified => "CLASS_BOOK_UNSPECIFIED",
+            Self::Register => "CLASS_BOOK_REGISTER",
+            Self::Receivable => "CLASS_BOOK_RECEIVABLE",
+            Self::Payable => "CLASS_BOOK_PAYABLE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "OBLIGATION_CLASS_UNSPECIFIED" => Some(Self::Unspecified),
-            "OBLIGATION_CLASS_TRADE" => Some(Self::Trade),
-            "OBLIGATION_CLASS_LOAN" => Some(Self::Loan),
-            "OBLIGATION_CLASS_ADVANCE" => Some(Self::Advance),
-            "OBLIGATION_CLASS_EMPLOYMENT" => Some(Self::Employment),
-            "OBLIGATION_CLASS_TAX" => Some(Self::Tax),
-            "OBLIGATION_CLASS_OTHER" => Some(Self::Other),
+            "CLASS_BOOK_UNSPECIFIED" => Some(Self::Unspecified),
+            "CLASS_BOOK_REGISTER" => Some(Self::Register),
+            "CLASS_BOOK_RECEIVABLE" => Some(Self::Receivable),
+            "CLASS_BOOK_PAYABLE" => Some(Self::Payable),
             _ => None,
         }
     }
@@ -910,75 +1026,136 @@ impl ObligationClass {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum RegisterKind {
+pub enum RevaluationMode {
     Unspecified = 0,
-    TangibleAsset = 1,
-    IntangibleAsset = 2,
-    FinancialAsset = 3,
-    InventoryOther = 4,
-    CashEquivalent = 5,
-    SocialFund = 6,
-    VatReceivable = 7,
-    VatPayable = 8,
-    InventoryMaterials = 9,
-    InventoryGoods = 10,
-    ShortTermFinancialAsset = 11,
-    ActiveValuationAdjustment = 12,
-    PassiveValuationAdjustment = 13,
-    Provision = 14,
+    /// A person enters the closing rate and its evidence.
+    Manual = 1,
+    /// The profile's exchange-rate provider supplies the closing rate.
+    Automatic = 2,
+    /// The items keep their recorded valuation, for a stated reason.
+    NotApplicable = 3,
 }
-impl RegisterKind {
+impl RevaluationMode {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "REGISTER_KIND_UNSPECIFIED",
-            Self::TangibleAsset => "REGISTER_KIND_TANGIBLE_ASSET",
-            Self::IntangibleAsset => "REGISTER_KIND_INTANGIBLE_ASSET",
-            Self::FinancialAsset => "REGISTER_KIND_FINANCIAL_ASSET",
-            Self::InventoryOther => "REGISTER_KIND_INVENTORY_OTHER",
-            Self::CashEquivalent => "REGISTER_KIND_CASH_EQUIVALENT",
-            Self::SocialFund => "REGISTER_KIND_SOCIAL_FUND",
-            Self::VatReceivable => "REGISTER_KIND_VAT_RECEIVABLE",
-            Self::VatPayable => "REGISTER_KIND_VAT_PAYABLE",
-            Self::InventoryMaterials => "REGISTER_KIND_INVENTORY_MATERIALS",
-            Self::InventoryGoods => "REGISTER_KIND_INVENTORY_GOODS",
-            Self::ShortTermFinancialAsset => "REGISTER_KIND_SHORT_TERM_FINANCIAL_ASSET",
-            Self::ActiveValuationAdjustment => {
-                "REGISTER_KIND_ACTIVE_VALUATION_ADJUSTMENT"
-            }
-            Self::PassiveValuationAdjustment => {
-                "REGISTER_KIND_PASSIVE_VALUATION_ADJUSTMENT"
-            }
-            Self::Provision => "REGISTER_KIND_PROVISION",
+            Self::Unspecified => "REVALUATION_MODE_UNSPECIFIED",
+            Self::Manual => "REVALUATION_MODE_MANUAL",
+            Self::Automatic => "REVALUATION_MODE_AUTOMATIC",
+            Self::NotApplicable => "REVALUATION_MODE_NOT_APPLICABLE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "REGISTER_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "REGISTER_KIND_TANGIBLE_ASSET" => Some(Self::TangibleAsset),
-            "REGISTER_KIND_INTANGIBLE_ASSET" => Some(Self::IntangibleAsset),
-            "REGISTER_KIND_FINANCIAL_ASSET" => Some(Self::FinancialAsset),
-            "REGISTER_KIND_INVENTORY_OTHER" => Some(Self::InventoryOther),
-            "REGISTER_KIND_CASH_EQUIVALENT" => Some(Self::CashEquivalent),
-            "REGISTER_KIND_SOCIAL_FUND" => Some(Self::SocialFund),
-            "REGISTER_KIND_VAT_RECEIVABLE" => Some(Self::VatReceivable),
-            "REGISTER_KIND_VAT_PAYABLE" => Some(Self::VatPayable),
-            "REGISTER_KIND_INVENTORY_MATERIALS" => Some(Self::InventoryMaterials),
-            "REGISTER_KIND_INVENTORY_GOODS" => Some(Self::InventoryGoods),
-            "REGISTER_KIND_SHORT_TERM_FINANCIAL_ASSET" => {
-                Some(Self::ShortTermFinancialAsset)
-            }
-            "REGISTER_KIND_ACTIVE_VALUATION_ADJUSTMENT" => {
-                Some(Self::ActiveValuationAdjustment)
-            }
-            "REGISTER_KIND_PASSIVE_VALUATION_ADJUSTMENT" => {
-                Some(Self::PassiveValuationAdjustment)
-            }
-            "REGISTER_KIND_PROVISION" => Some(Self::Provision),
+            "REVALUATION_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "REVALUATION_MODE_MANUAL" => Some(Self::Manual),
+            "REVALUATION_MODE_AUTOMATIC" => Some(Self::Automatic),
+            "REVALUATION_MODE_NOT_APPLICABLE" => Some(Self::NotApplicable),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RatePolicy {
+    Unspecified = 0,
+    /// A rate published by the configured source.
+    Published = 1,
+    /// A rate saved in the provider's configuration or records.
+    Saved = 2,
+}
+impl RatePolicy {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RATE_POLICY_UNSPECIFIED",
+            Self::Published => "RATE_POLICY_PUBLISHED",
+            Self::Saved => "RATE_POLICY_SAVED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RATE_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
+            "RATE_POLICY_PUBLISHED" => Some(Self::Published),
+            "RATE_POLICY_SAVED" => Some(Self::Saved),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum Statement {
+    Unspecified = 0,
+    IncomeAndExpenses = 1,
+    AssetsAndLiabilities = 2,
+}
+impl Statement {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "STATEMENT_UNSPECIFIED",
+            Self::IncomeAndExpenses => "STATEMENT_INCOME_AND_EXPENSES",
+            Self::AssetsAndLiabilities => "STATEMENT_ASSETS_AND_LIABILITIES",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "STATEMENT_UNSPECIFIED" => Some(Self::Unspecified),
+            "STATEMENT_INCOME_AND_EXPENSES" => Some(Self::IncomeAndExpenses),
+            "STATEMENT_ASSETS_AND_LIABILITIES" => Some(Self::AssetsAndLiabilities),
+            _ => None,
+        }
+    }
+}
+/// What a detail line of the statement form collects. Income and expense lines
+/// belong to the income statement, asset and liability lines to the statement
+/// of assets and liabilities.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LineSection {
+    Unspecified = 0,
+    Income = 1,
+    Expense = 2,
+    Asset = 3,
+    Liability = 4,
+}
+impl LineSection {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "LINE_SECTION_UNSPECIFIED",
+            Self::Income => "LINE_SECTION_INCOME",
+            Self::Expense => "LINE_SECTION_EXPENSE",
+            Self::Asset => "LINE_SECTION_ASSET",
+            Self::Liability => "LINE_SECTION_LIABILITY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "LINE_SECTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "LINE_SECTION_INCOME" => Some(Self::Income),
+            "LINE_SECTION_EXPENSE" => Some(Self::Expense),
+            "LINE_SECTION_ASSET" => Some(Self::Asset),
+            "LINE_SECTION_LIABILITY" => Some(Self::Liability),
             _ => None,
         }
     }
@@ -1071,201 +1248,11 @@ impl ClosingCheckKind {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum RegisterMovementKind {
-    Unspecified = 0,
-    Acquisition = 1,
-    Disposal = 2,
-    Depreciation = 3,
-    Adjustment = 4,
-    OpeningBalance = 5,
-}
-impl RegisterMovementKind {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "REGISTER_MOVEMENT_KIND_UNSPECIFIED",
-            Self::Acquisition => "REGISTER_MOVEMENT_KIND_ACQUISITION",
-            Self::Disposal => "REGISTER_MOVEMENT_KIND_DISPOSAL",
-            Self::Depreciation => "REGISTER_MOVEMENT_KIND_DEPRECIATION",
-            Self::Adjustment => "REGISTER_MOVEMENT_KIND_ADJUSTMENT",
-            Self::OpeningBalance => "REGISTER_MOVEMENT_KIND_OPENING_BALANCE",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "REGISTER_MOVEMENT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "REGISTER_MOVEMENT_KIND_ACQUISITION" => Some(Self::Acquisition),
-            "REGISTER_MOVEMENT_KIND_DISPOSAL" => Some(Self::Disposal),
-            "REGISTER_MOVEMENT_KIND_DEPRECIATION" => Some(Self::Depreciation),
-            "REGISTER_MOVEMENT_KIND_ADJUSTMENT" => Some(Self::Adjustment),
-            "REGISTER_MOVEMENT_KIND_OPENING_BALANCE" => Some(Self::OpeningBalance),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum StatementItem {
-    Unspecified = 0,
-    GoodsSales = 1,
-    ProductsAndServices = 2,
-    OtherIncome = 3,
-    TotalIncome = 4,
-    StockPurchases = 5,
-    Services = 6,
-    Wages = 7,
-    InsuranceAndContributions = 8,
-    SocialFundExpense = 9,
-    OtherExpense = 10,
-    TotalExpense = 11,
-    IncomeLessExpense = 12,
-    IntangibleAssets = 13,
-    TangibleAssets = 14,
-    FinancialAssets = 15,
-    Inventory = 16,
-    Receivables = 17,
-    Cash = 18,
-    BankBalances = 19,
-    CashEquivalents = 20,
-    TransfersInTransit = 21,
-    TotalAssets = 22,
-    Payables = 23,
-    SocialFundLiability = 24,
-    TotalLiabilities = 25,
-    AssetsLessLiabilities = 26,
-    InventoryMaterials = 27,
-    InventoryGoods = 28,
-    InventoryOther = 29,
-    ShortTermFinancialAssets = 30,
-    OtherShortTermFinancialAssets = 31,
-    ActiveValuationAdjustment = 32,
-    PassiveValuationAdjustment = 33,
-    Provisions = 34,
-    Loans = 35,
-}
-impl StatementItem {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "STATEMENT_ITEM_UNSPECIFIED",
-            Self::GoodsSales => "STATEMENT_ITEM_GOODS_SALES",
-            Self::ProductsAndServices => "STATEMENT_ITEM_PRODUCTS_AND_SERVICES",
-            Self::OtherIncome => "STATEMENT_ITEM_OTHER_INCOME",
-            Self::TotalIncome => "STATEMENT_ITEM_TOTAL_INCOME",
-            Self::StockPurchases => "STATEMENT_ITEM_STOCK_PURCHASES",
-            Self::Services => "STATEMENT_ITEM_SERVICES",
-            Self::Wages => "STATEMENT_ITEM_WAGES",
-            Self::InsuranceAndContributions => {
-                "STATEMENT_ITEM_INSURANCE_AND_CONTRIBUTIONS"
-            }
-            Self::SocialFundExpense => "STATEMENT_ITEM_SOCIAL_FUND_EXPENSE",
-            Self::OtherExpense => "STATEMENT_ITEM_OTHER_EXPENSE",
-            Self::TotalExpense => "STATEMENT_ITEM_TOTAL_EXPENSE",
-            Self::IncomeLessExpense => "STATEMENT_ITEM_INCOME_LESS_EXPENSE",
-            Self::IntangibleAssets => "STATEMENT_ITEM_INTANGIBLE_ASSETS",
-            Self::TangibleAssets => "STATEMENT_ITEM_TANGIBLE_ASSETS",
-            Self::FinancialAssets => "STATEMENT_ITEM_FINANCIAL_ASSETS",
-            Self::Inventory => "STATEMENT_ITEM_INVENTORY",
-            Self::Receivables => "STATEMENT_ITEM_RECEIVABLES",
-            Self::Cash => "STATEMENT_ITEM_CASH",
-            Self::BankBalances => "STATEMENT_ITEM_BANK_BALANCES",
-            Self::CashEquivalents => "STATEMENT_ITEM_CASH_EQUIVALENTS",
-            Self::TransfersInTransit => "STATEMENT_ITEM_TRANSFERS_IN_TRANSIT",
-            Self::TotalAssets => "STATEMENT_ITEM_TOTAL_ASSETS",
-            Self::Payables => "STATEMENT_ITEM_PAYABLES",
-            Self::SocialFundLiability => "STATEMENT_ITEM_SOCIAL_FUND_LIABILITY",
-            Self::TotalLiabilities => "STATEMENT_ITEM_TOTAL_LIABILITIES",
-            Self::AssetsLessLiabilities => "STATEMENT_ITEM_ASSETS_LESS_LIABILITIES",
-            Self::InventoryMaterials => "STATEMENT_ITEM_INVENTORY_MATERIALS",
-            Self::InventoryGoods => "STATEMENT_ITEM_INVENTORY_GOODS",
-            Self::InventoryOther => "STATEMENT_ITEM_INVENTORY_OTHER",
-            Self::ShortTermFinancialAssets => {
-                "STATEMENT_ITEM_SHORT_TERM_FINANCIAL_ASSETS"
-            }
-            Self::OtherShortTermFinancialAssets => {
-                "STATEMENT_ITEM_OTHER_SHORT_TERM_FINANCIAL_ASSETS"
-            }
-            Self::ActiveValuationAdjustment => {
-                "STATEMENT_ITEM_ACTIVE_VALUATION_ADJUSTMENT"
-            }
-            Self::PassiveValuationAdjustment => {
-                "STATEMENT_ITEM_PASSIVE_VALUATION_ADJUSTMENT"
-            }
-            Self::Provisions => "STATEMENT_ITEM_PROVISIONS",
-            Self::Loans => "STATEMENT_ITEM_LOANS",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "STATEMENT_ITEM_UNSPECIFIED" => Some(Self::Unspecified),
-            "STATEMENT_ITEM_GOODS_SALES" => Some(Self::GoodsSales),
-            "STATEMENT_ITEM_PRODUCTS_AND_SERVICES" => Some(Self::ProductsAndServices),
-            "STATEMENT_ITEM_OTHER_INCOME" => Some(Self::OtherIncome),
-            "STATEMENT_ITEM_TOTAL_INCOME" => Some(Self::TotalIncome),
-            "STATEMENT_ITEM_STOCK_PURCHASES" => Some(Self::StockPurchases),
-            "STATEMENT_ITEM_SERVICES" => Some(Self::Services),
-            "STATEMENT_ITEM_WAGES" => Some(Self::Wages),
-            "STATEMENT_ITEM_INSURANCE_AND_CONTRIBUTIONS" => {
-                Some(Self::InsuranceAndContributions)
-            }
-            "STATEMENT_ITEM_SOCIAL_FUND_EXPENSE" => Some(Self::SocialFundExpense),
-            "STATEMENT_ITEM_OTHER_EXPENSE" => Some(Self::OtherExpense),
-            "STATEMENT_ITEM_TOTAL_EXPENSE" => Some(Self::TotalExpense),
-            "STATEMENT_ITEM_INCOME_LESS_EXPENSE" => Some(Self::IncomeLessExpense),
-            "STATEMENT_ITEM_INTANGIBLE_ASSETS" => Some(Self::IntangibleAssets),
-            "STATEMENT_ITEM_TANGIBLE_ASSETS" => Some(Self::TangibleAssets),
-            "STATEMENT_ITEM_FINANCIAL_ASSETS" => Some(Self::FinancialAssets),
-            "STATEMENT_ITEM_INVENTORY" => Some(Self::Inventory),
-            "STATEMENT_ITEM_RECEIVABLES" => Some(Self::Receivables),
-            "STATEMENT_ITEM_CASH" => Some(Self::Cash),
-            "STATEMENT_ITEM_BANK_BALANCES" => Some(Self::BankBalances),
-            "STATEMENT_ITEM_CASH_EQUIVALENTS" => Some(Self::CashEquivalents),
-            "STATEMENT_ITEM_TRANSFERS_IN_TRANSIT" => Some(Self::TransfersInTransit),
-            "STATEMENT_ITEM_TOTAL_ASSETS" => Some(Self::TotalAssets),
-            "STATEMENT_ITEM_PAYABLES" => Some(Self::Payables),
-            "STATEMENT_ITEM_SOCIAL_FUND_LIABILITY" => Some(Self::SocialFundLiability),
-            "STATEMENT_ITEM_TOTAL_LIABILITIES" => Some(Self::TotalLiabilities),
-            "STATEMENT_ITEM_ASSETS_LESS_LIABILITIES" => Some(Self::AssetsLessLiabilities),
-            "STATEMENT_ITEM_INVENTORY_MATERIALS" => Some(Self::InventoryMaterials),
-            "STATEMENT_ITEM_INVENTORY_GOODS" => Some(Self::InventoryGoods),
-            "STATEMENT_ITEM_INVENTORY_OTHER" => Some(Self::InventoryOther),
-            "STATEMENT_ITEM_SHORT_TERM_FINANCIAL_ASSETS" => {
-                Some(Self::ShortTermFinancialAssets)
-            }
-            "STATEMENT_ITEM_OTHER_SHORT_TERM_FINANCIAL_ASSETS" => {
-                Some(Self::OtherShortTermFinancialAssets)
-            }
-            "STATEMENT_ITEM_ACTIVE_VALUATION_ADJUSTMENT" => {
-                Some(Self::ActiveValuationAdjustment)
-            }
-            "STATEMENT_ITEM_PASSIVE_VALUATION_ADJUSTMENT" => {
-                Some(Self::PassiveValuationAdjustment)
-            }
-            "STATEMENT_ITEM_PROVISIONS" => Some(Self::Provisions),
-            "STATEMENT_ITEM_LOANS" => Some(Self::Loans),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
 pub enum WorkflowOperation {
     Unspecified = 0,
-    PostEntry = 1,
+    Post = 1,
     SaveObligation = 2,
-    SettleObligation = 3,
-    PostRegisterMovement = 4,
-    ReverseEntry = 5,
+    Reverse = 3,
 }
 impl WorkflowOperation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1275,24 +1262,18 @@ impl WorkflowOperation {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "WORKFLOW_OPERATION_UNSPECIFIED",
-            Self::PostEntry => "WORKFLOW_OPERATION_POST_ENTRY",
+            Self::Post => "WORKFLOW_OPERATION_POST",
             Self::SaveObligation => "WORKFLOW_OPERATION_SAVE_OBLIGATION",
-            Self::SettleObligation => "WORKFLOW_OPERATION_SETTLE_OBLIGATION",
-            Self::PostRegisterMovement => "WORKFLOW_OPERATION_POST_REGISTER_MOVEMENT",
-            Self::ReverseEntry => "WORKFLOW_OPERATION_REVERSE_ENTRY",
+            Self::Reverse => "WORKFLOW_OPERATION_REVERSE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "WORKFLOW_OPERATION_UNSPECIFIED" => Some(Self::Unspecified),
-            "WORKFLOW_OPERATION_POST_ENTRY" => Some(Self::PostEntry),
+            "WORKFLOW_OPERATION_POST" => Some(Self::Post),
             "WORKFLOW_OPERATION_SAVE_OBLIGATION" => Some(Self::SaveObligation),
-            "WORKFLOW_OPERATION_SETTLE_OBLIGATION" => Some(Self::SettleObligation),
-            "WORKFLOW_OPERATION_POST_REGISTER_MOVEMENT" => {
-                Some(Self::PostRegisterMovement)
-            }
-            "WORKFLOW_OPERATION_REVERSE_ENTRY" => Some(Self::ReverseEntry),
+            "WORKFLOW_OPERATION_REVERSE" => Some(Self::Reverse),
             _ => None,
         }
     }
@@ -1307,24 +1288,19 @@ pub enum WorkflowField {
     Document = 3,
     Description = 4,
     Kind = 5,
-    CashAccount = 6,
-    Amount = 7,
-    AmountEur = 8,
-    ExchangeRate = 9,
-    RateEvidence = 10,
-    TransferReference = 11,
-    Obligation = 12,
-    Revision = 13,
-    SettledAmount = 14,
-    Counterparty = 15,
-    DueDate = 16,
-    Currency = 17,
-    Classification = 18,
-    StatementItem = 19,
-    OpeningPeriod = 20,
-    RegisterItem = 21,
-    Quantity = 22,
-    OriginalEntry = 23,
+    RateEvidence = 6,
+    OriginalPosting = 7,
+    ObligationKind = 8,
+    Counterparty = 9,
+    DueDate = 10,
+    Currency = 11,
+    /// The id of the obligation's receivable or payable class.
+    Classification = 12,
+    /// A form line id, when it differs from the class's.
+    StatementLine = 13,
+    /// The issue date of a saved obligation when it differs from the posting
+    /// date, as for an opening balance; without it the date is used.
+    IssueDate = 14,
 }
 impl WorkflowField {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1339,24 +1315,15 @@ impl WorkflowField {
             Self::Document => "WORKFLOW_FIELD_DOCUMENT",
             Self::Description => "WORKFLOW_FIELD_DESCRIPTION",
             Self::Kind => "WORKFLOW_FIELD_KIND",
-            Self::CashAccount => "WORKFLOW_FIELD_CASH_ACCOUNT",
-            Self::Amount => "WORKFLOW_FIELD_AMOUNT",
-            Self::AmountEur => "WORKFLOW_FIELD_AMOUNT_EUR",
-            Self::ExchangeRate => "WORKFLOW_FIELD_EXCHANGE_RATE",
             Self::RateEvidence => "WORKFLOW_FIELD_RATE_EVIDENCE",
-            Self::TransferReference => "WORKFLOW_FIELD_TRANSFER_REFERENCE",
-            Self::Obligation => "WORKFLOW_FIELD_OBLIGATION",
-            Self::Revision => "WORKFLOW_FIELD_REVISION",
-            Self::SettledAmount => "WORKFLOW_FIELD_SETTLED_AMOUNT",
+            Self::OriginalPosting => "WORKFLOW_FIELD_ORIGINAL_POSTING",
+            Self::ObligationKind => "WORKFLOW_FIELD_OBLIGATION_KIND",
             Self::Counterparty => "WORKFLOW_FIELD_COUNTERPARTY",
             Self::DueDate => "WORKFLOW_FIELD_DUE_DATE",
             Self::Currency => "WORKFLOW_FIELD_CURRENCY",
             Self::Classification => "WORKFLOW_FIELD_CLASSIFICATION",
-            Self::StatementItem => "WORKFLOW_FIELD_STATEMENT_ITEM",
-            Self::OpeningPeriod => "WORKFLOW_FIELD_OPENING_PERIOD",
-            Self::RegisterItem => "WORKFLOW_FIELD_REGISTER_ITEM",
-            Self::Quantity => "WORKFLOW_FIELD_QUANTITY",
-            Self::OriginalEntry => "WORKFLOW_FIELD_ORIGINAL_ENTRY",
+            Self::StatementLine => "WORKFLOW_FIELD_STATEMENT_LINE",
+            Self::IssueDate => "WORKFLOW_FIELD_ISSUE_DATE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1368,24 +1335,15 @@ impl WorkflowField {
             "WORKFLOW_FIELD_DOCUMENT" => Some(Self::Document),
             "WORKFLOW_FIELD_DESCRIPTION" => Some(Self::Description),
             "WORKFLOW_FIELD_KIND" => Some(Self::Kind),
-            "WORKFLOW_FIELD_CASH_ACCOUNT" => Some(Self::CashAccount),
-            "WORKFLOW_FIELD_AMOUNT" => Some(Self::Amount),
-            "WORKFLOW_FIELD_AMOUNT_EUR" => Some(Self::AmountEur),
-            "WORKFLOW_FIELD_EXCHANGE_RATE" => Some(Self::ExchangeRate),
             "WORKFLOW_FIELD_RATE_EVIDENCE" => Some(Self::RateEvidence),
-            "WORKFLOW_FIELD_TRANSFER_REFERENCE" => Some(Self::TransferReference),
-            "WORKFLOW_FIELD_OBLIGATION" => Some(Self::Obligation),
-            "WORKFLOW_FIELD_REVISION" => Some(Self::Revision),
-            "WORKFLOW_FIELD_SETTLED_AMOUNT" => Some(Self::SettledAmount),
+            "WORKFLOW_FIELD_ORIGINAL_POSTING" => Some(Self::OriginalPosting),
+            "WORKFLOW_FIELD_OBLIGATION_KIND" => Some(Self::ObligationKind),
             "WORKFLOW_FIELD_COUNTERPARTY" => Some(Self::Counterparty),
             "WORKFLOW_FIELD_DUE_DATE" => Some(Self::DueDate),
             "WORKFLOW_FIELD_CURRENCY" => Some(Self::Currency),
             "WORKFLOW_FIELD_CLASSIFICATION" => Some(Self::Classification),
-            "WORKFLOW_FIELD_STATEMENT_ITEM" => Some(Self::StatementItem),
-            "WORKFLOW_FIELD_OPENING_PERIOD" => Some(Self::OpeningPeriod),
-            "WORKFLOW_FIELD_REGISTER_ITEM" => Some(Self::RegisterItem),
-            "WORKFLOW_FIELD_QUANTITY" => Some(Self::Quantity),
-            "WORKFLOW_FIELD_ORIGINAL_ENTRY" => Some(Self::OriginalEntry),
+            "WORKFLOW_FIELD_STATEMENT_LINE" => Some(Self::StatementLine),
+            "WORKFLOW_FIELD_ISSUE_DATE" => Some(Self::IssueDate),
             _ => None,
         }
     }
@@ -1611,10 +1569,10 @@ pub mod single_entry_accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn post_entry(
+        pub async fn save_category(
             &mut self,
-            request: impl tonic::IntoRequest<super::PostEntryRequest>,
-        ) -> std::result::Result<tonic::Response<super::JournalEntry>, tonic::Status> {
+            request: impl tonic::IntoRequest<super::SaveCategoryRequest>,
+        ) -> std::result::Result<tonic::Response<super::Category>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -1625,22 +1583,22 @@ pub mod single_entry_accounting_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/PostEntry",
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveCategory",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.single_entry_accounting.SingleEntryAccounting",
-                        "PostEntry",
+                        "SaveCategory",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn reverse_entry(
+        pub async fn save_book_class(
             &mut self,
-            request: impl tonic::IntoRequest<super::ReverseEntryRequest>,
-        ) -> std::result::Result<tonic::Response<super::JournalEntry>, tonic::Status> {
+            request: impl tonic::IntoRequest<super::SaveBookClassRequest>,
+        ) -> std::result::Result<tonic::Response<super::BookClass>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -1651,14 +1609,147 @@ pub mod single_entry_accounting_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/ReverseEntry",
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveBookClass",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "komp_ac.single_entry_accounting.SingleEntryAccounting",
-                        "ReverseEntry",
+                        "SaveBookClass",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_revaluation_rule(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveRevaluationRuleRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RevaluationRule>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveRevaluationRule",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "SaveRevaluationRule",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_form_line(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveFormLineRequest>,
+        ) -> std::result::Result<tonic::Response<super::FormLine>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveFormLine",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "SaveFormLine",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn post(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PostRequest>,
+        ) -> std::result::Result<tonic::Response<super::Posting>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/Post",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "Post",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn reverse(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReverseRequest>,
+        ) -> std::result::Result<tonic::Response<super::Posting>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/Reverse",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "Reverse",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn revalue(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RevalueRequest>,
+        ) -> std::result::Result<tonic::Response<super::Posting>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/Revalue",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
+                        "Revalue",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -1689,58 +1780,6 @@ pub mod single_entry_accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn settle_obligation(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SettleObligationRequest>,
-        ) -> std::result::Result<tonic::Response<super::JournalEntry>, tonic::Status> {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SettleObligation",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
-                        "SettleObligation",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        pub async fn revalue_obligation(
-            &mut self,
-            request: impl tonic::IntoRequest<super::RevalueObligationRequest>,
-        ) -> std::result::Result<tonic::Response<super::Obligation>, tonic::Status> {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/RevalueObligation",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
-                        "RevalueObligation",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
         pub async fn save_register_item(
             &mut self,
             request: impl tonic::IntoRequest<super::SaveRegisterItemRequest>,
@@ -1763,35 +1802,6 @@ pub mod single_entry_accounting_client {
                     GrpcMethod::new(
                         "komp_ac.single_entry_accounting.SingleEntryAccounting",
                         "SaveRegisterItem",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        pub async fn post_register_movement(
-            &mut self,
-            request: impl tonic::IntoRequest<super::PostRegisterMovementRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RegisterMovement>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/PostRegisterMovement",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.single_entry_accounting.SingleEntryAccounting",
-                        "PostRegisterMovement",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2071,37 +2081,42 @@ pub mod single_entry_accounting_server {
             &self,
             request: tonic::Request<super::SaveCashAccountRequest>,
         ) -> std::result::Result<tonic::Response<super::CashAccount>, tonic::Status>;
-        async fn post_entry(
+        async fn save_category(
             &self,
-            request: tonic::Request<super::PostEntryRequest>,
-        ) -> std::result::Result<tonic::Response<super::JournalEntry>, tonic::Status>;
-        async fn reverse_entry(
+            request: tonic::Request<super::SaveCategoryRequest>,
+        ) -> std::result::Result<tonic::Response<super::Category>, tonic::Status>;
+        async fn save_book_class(
             &self,
-            request: tonic::Request<super::ReverseEntryRequest>,
-        ) -> std::result::Result<tonic::Response<super::JournalEntry>, tonic::Status>;
+            request: tonic::Request<super::SaveBookClassRequest>,
+        ) -> std::result::Result<tonic::Response<super::BookClass>, tonic::Status>;
+        async fn save_revaluation_rule(
+            &self,
+            request: tonic::Request<super::SaveRevaluationRuleRequest>,
+        ) -> std::result::Result<tonic::Response<super::RevaluationRule>, tonic::Status>;
+        async fn save_form_line(
+            &self,
+            request: tonic::Request<super::SaveFormLineRequest>,
+        ) -> std::result::Result<tonic::Response<super::FormLine>, tonic::Status>;
+        async fn post(
+            &self,
+            request: tonic::Request<super::PostRequest>,
+        ) -> std::result::Result<tonic::Response<super::Posting>, tonic::Status>;
+        async fn reverse(
+            &self,
+            request: tonic::Request<super::ReverseRequest>,
+        ) -> std::result::Result<tonic::Response<super::Posting>, tonic::Status>;
+        async fn revalue(
+            &self,
+            request: tonic::Request<super::RevalueRequest>,
+        ) -> std::result::Result<tonic::Response<super::Posting>, tonic::Status>;
         async fn save_obligation(
             &self,
             request: tonic::Request<super::SaveObligationRequest>,
-        ) -> std::result::Result<tonic::Response<super::Obligation>, tonic::Status>;
-        async fn settle_obligation(
-            &self,
-            request: tonic::Request<super::SettleObligationRequest>,
-        ) -> std::result::Result<tonic::Response<super::JournalEntry>, tonic::Status>;
-        async fn revalue_obligation(
-            &self,
-            request: tonic::Request<super::RevalueObligationRequest>,
         ) -> std::result::Result<tonic::Response<super::Obligation>, tonic::Status>;
         async fn save_register_item(
             &self,
             request: tonic::Request<super::SaveRegisterItemRequest>,
         ) -> std::result::Result<tonic::Response<super::RegisterItem>, tonic::Status>;
-        async fn post_register_movement(
-            &self,
-            request: tonic::Request<super::PostRegisterMovementRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RegisterMovement>,
-            tonic::Status,
-        >;
         async fn get_statements(
             &self,
             request: tonic::Request<super::StatementsRequest>,
@@ -2458,25 +2473,25 @@ pub mod single_entry_accounting_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/PostEntry" => {
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveCategory" => {
                     #[allow(non_camel_case_types)]
-                    struct PostEntrySvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    struct SaveCategorySvc<T: SingleEntryAccounting>(pub Arc<T>);
                     impl<
                         T: SingleEntryAccounting,
-                    > tonic::server::UnaryService<super::PostEntryRequest>
-                    for PostEntrySvc<T> {
-                        type Response = super::JournalEntry;
+                    > tonic::server::UnaryService<super::SaveCategoryRequest>
+                    for SaveCategorySvc<T> {
+                        type Response = super::Category;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::PostEntryRequest>,
+                            request: tonic::Request<super::SaveCategoryRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as SingleEntryAccounting>::post_entry(&inner, request)
+                                <T as SingleEntryAccounting>::save_category(&inner, request)
                                     .await
                             };
                             Box::pin(fut)
@@ -2488,7 +2503,7 @@ pub mod single_entry_accounting_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = PostEntrySvc(inner);
+                        let method = SaveCategorySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -2504,25 +2519,28 @@ pub mod single_entry_accounting_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/ReverseEntry" => {
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveBookClass" => {
                     #[allow(non_camel_case_types)]
-                    struct ReverseEntrySvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    struct SaveBookClassSvc<T: SingleEntryAccounting>(pub Arc<T>);
                     impl<
                         T: SingleEntryAccounting,
-                    > tonic::server::UnaryService<super::ReverseEntryRequest>
-                    for ReverseEntrySvc<T> {
-                        type Response = super::JournalEntry;
+                    > tonic::server::UnaryService<super::SaveBookClassRequest>
+                    for SaveBookClassSvc<T> {
+                        type Response = super::BookClass;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ReverseEntryRequest>,
+                            request: tonic::Request<super::SaveBookClassRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as SingleEntryAccounting>::reverse_entry(&inner, request)
+                                <T as SingleEntryAccounting>::save_book_class(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -2534,7 +2552,239 @@ pub mod single_entry_accounting_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = ReverseEntrySvc(inner);
+                        let method = SaveBookClassSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveRevaluationRule" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveRevaluationRuleSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::SaveRevaluationRuleRequest>
+                    for SaveRevaluationRuleSvc<T> {
+                        type Response = super::RevaluationRule;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveRevaluationRuleRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::save_revaluation_rule(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveRevaluationRuleSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveFormLine" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveFormLineSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::SaveFormLineRequest>
+                    for SaveFormLineSvc<T> {
+                        type Response = super::FormLine;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveFormLineRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::save_form_line(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveFormLineSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/Post" => {
+                    #[allow(non_camel_case_types)]
+                    struct PostSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::PostRequest> for PostSvc<T> {
+                        type Response = super::Posting;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PostRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::post(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PostSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/Reverse" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReverseSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::ReverseRequest>
+                    for ReverseSvc<T> {
+                        type Response = super::Posting;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReverseRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::reverse(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReverseSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.single_entry_accounting.SingleEntryAccounting/Revalue" => {
+                    #[allow(non_camel_case_types)]
+                    struct RevalueSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::RevalueRequest>
+                    for RevalueSvc<T> {
+                        type Response = super::Posting;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RevalueRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::revalue(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RevalueSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -2599,104 +2849,6 @@ pub mod single_entry_accounting_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/SettleObligation" => {
-                    #[allow(non_camel_case_types)]
-                    struct SettleObligationSvc<T: SingleEntryAccounting>(pub Arc<T>);
-                    impl<
-                        T: SingleEntryAccounting,
-                    > tonic::server::UnaryService<super::SettleObligationRequest>
-                    for SettleObligationSvc<T> {
-                        type Response = super::JournalEntry;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SettleObligationRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as SingleEntryAccounting>::settle_obligation(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SettleObligationSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/RevalueObligation" => {
-                    #[allow(non_camel_case_types)]
-                    struct RevalueObligationSvc<T: SingleEntryAccounting>(pub Arc<T>);
-                    impl<
-                        T: SingleEntryAccounting,
-                    > tonic::server::UnaryService<super::RevalueObligationRequest>
-                    for RevalueObligationSvc<T> {
-                        type Response = super::Obligation;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::RevalueObligationRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as SingleEntryAccounting>::revalue_obligation(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = RevalueObligationSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
                 "/komp_ac.single_entry_accounting.SingleEntryAccounting/SaveRegisterItem" => {
                     #[allow(non_camel_case_types)]
                     struct SaveRegisterItemSvc<T: SingleEntryAccounting>(pub Arc<T>);
@@ -2731,55 +2883,6 @@ pub mod single_entry_accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SaveRegisterItemSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.single_entry_accounting.SingleEntryAccounting/PostRegisterMovement" => {
-                    #[allow(non_camel_case_types)]
-                    struct PostRegisterMovementSvc<T: SingleEntryAccounting>(pub Arc<T>);
-                    impl<
-                        T: SingleEntryAccounting,
-                    > tonic::server::UnaryService<super::PostRegisterMovementRequest>
-                    for PostRegisterMovementSvc<T> {
-                        type Response = super::RegisterMovement;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::PostRegisterMovementRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as SingleEntryAccounting>::post_register_movement(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = PostRegisterMovementSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
