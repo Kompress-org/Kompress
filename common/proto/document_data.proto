@@ -9,7 +9,6 @@ service DocumentDataService {
   rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
   rpc RenderTextDocument(RenderTextDocumentRequest) returns (RenderTextDocumentResponse);
   rpc FinalizeDocument(FinalizeDocumentRequest) returns (FinalizeDocumentResponse);
-  rpc GetArchivedDocument(GetArchivedDocumentRequest) returns (GetArchivedDocumentResponse);
   rpc GetDocuments(GetDocumentsRequest) returns (GetDocumentsResponse);
   rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse);
   rpc GetDocumentVersion(GetDocumentVersionRequest) returns (GetDocumentVersionResponse);
@@ -119,7 +118,8 @@ message Document {
   string data_sha256 = 11;
   string profile_name = 12;
   DocumentState state = 13;
-  optional int64 archive_id = 14;
+  // RFC 3339; empty while the document is a draft.
+  string finalized_at = 14;
 }
 
 message GetDocumentsResponse {
@@ -192,36 +192,14 @@ message RenderTextDocumentResponse {
   string data_sha256 = 3;
 }
 
+// Freezes the document at this revision. Keeping its output is the legal
+// archive's job (LegalArchive.StoreDocument), on request only.
 message FinalizeDocumentRequest {
   string profile_name = 1;
   int64 document_id = 2;
   int32 expected_version_number = 3;
-  // Typst output is compiled by the caller with the pinned template and data.
-  // Plain-text output is rendered by the server; these fields must be empty.
-  bytes rendered_output = 4;
-  string renderer_version = 5;
 }
 
 message FinalizeDocumentResponse {
-  int64 archive_id = 1;
-  string output_sha256 = 2;
-}
-
-message GetArchivedDocumentRequest {
-  string profile_name = 1;
-  int64 archive_id = 2;
-}
-
-message ArchivedDocument {
-  int64 id = 1;
-  Document document = 2;
-  DocumentTemplateVersion template_version = 3;
-  DocumentFormat format = 4;
-  bytes output = 5;
-  string output_sha256 = 6;
-  string finalized_at = 7;
-}
-
-message GetArchivedDocumentResponse {
-  optional ArchivedDocument document = 1;
+  string finalized_at = 1;
 }

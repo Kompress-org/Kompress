@@ -148,8 +148,9 @@ pub struct Document {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(enumeration = "DocumentState", tag = "13")]
     pub state: i32,
-    #[prost(int64, optional, tag = "14")]
-    pub archive_id: ::core::option::Option<i64>,
+    /// RFC 3339; empty while the document is a draft.
+    #[prost(string, tag = "14")]
+    pub finalized_at: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -269,6 +270,8 @@ pub struct RenderTextDocumentResponse {
     #[prost(string, tag = "3")]
     pub data_sha256: ::prost::alloc::string::String,
 }
+/// Freezes the document at this revision. Keeping its output is the legal
+/// archive's job (LegalArchive.StoreDocument), on request only.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FinalizeDocumentRequest {
@@ -278,52 +281,12 @@ pub struct FinalizeDocumentRequest {
     pub document_id: i64,
     #[prost(int32, tag = "3")]
     pub expected_version_number: i32,
-    /// Typst output is compiled by the caller with the pinned template and data.
-    /// Plain-text output is rendered by the server; these fields must be empty.
-    #[prost(bytes = "vec", tag = "4")]
-    pub rendered_output: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "5")]
-    pub renderer_version: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FinalizeDocumentResponse {
-    #[prost(int64, tag = "1")]
-    pub archive_id: i64,
-    #[prost(string, tag = "2")]
-    pub output_sha256: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetArchivedDocumentRequest {
     #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub archive_id: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ArchivedDocument {
-    #[prost(int64, tag = "1")]
-    pub id: i64,
-    #[prost(message, optional, tag = "2")]
-    pub document: ::core::option::Option<Document>,
-    #[prost(message, optional, tag = "3")]
-    pub template_version: ::core::option::Option<DocumentTemplateVersion>,
-    #[prost(enumeration = "DocumentFormat", tag = "4")]
-    pub format: i32,
-    #[prost(bytes = "vec", tag = "5")]
-    pub output: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "6")]
-    pub output_sha256: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
     pub finalized_at: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct GetArchivedDocumentResponse {
-    #[prost(message, optional, tag = "1")]
-    pub document: ::core::option::Option<ArchivedDocument>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -709,35 +672,6 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn get_archived_document(
-            &mut self,
-            request: impl tonic::IntoRequest<super::GetArchivedDocumentRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::GetArchivedDocumentResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.document_data.DocumentDataService/GetArchivedDocument",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.document_data.DocumentDataService",
-                        "GetArchivedDocument",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
         pub async fn get_documents(
             &mut self,
             request: impl tonic::IntoRequest<super::GetDocumentsRequest>,
@@ -916,13 +850,6 @@ pub mod document_data_service_server {
             request: tonic::Request<super::FinalizeDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::FinalizeDocumentResponse>,
-            tonic::Status,
-        >;
-        async fn get_archived_document(
-            &self,
-            request: tonic::Request<super::GetArchivedDocumentRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::GetArchivedDocumentResponse>,
             tonic::Status,
         >;
         async fn get_documents(
@@ -1361,55 +1288,6 @@ pub mod document_data_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = FinalizeDocumentSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.document_data.DocumentDataService/GetArchivedDocument" => {
-                    #[allow(non_camel_case_types)]
-                    struct GetArchivedDocumentSvc<T: DocumentDataService>(pub Arc<T>);
-                    impl<
-                        T: DocumentDataService,
-                    > tonic::server::UnaryService<super::GetArchivedDocumentRequest>
-                    for GetArchivedDocumentSvc<T> {
-                        type Response = super::GetArchivedDocumentResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::GetArchivedDocumentRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as DocumentDataService>::get_archived_document(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = GetArchivedDocumentSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

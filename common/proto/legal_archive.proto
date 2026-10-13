@@ -1,0 +1,101 @@
+syntax = "proto3";
+package komp_ac.legal_archive;
+
+// Legal archive: immutable records a profile is obliged to keep (issued
+// documents, sent and received XML, scanned files). Nothing is archived
+// automatically; every record is stored on an explicit request. Records are
+// searchable through the ordinary search as the `legal_archive` table.
+service LegalArchive {
+  // Archives a file as given.
+  rpc StoreFile(StoreFileRequest) returns (Entry);
+  // Archives one revision of a document. Finalizes the document when it is
+  // still a draft. Plain text is rendered by the server; Typst output is the
+  // caller's PDF.
+  rpc StoreDocument(StoreDocumentRequest) returns (Entry);
+  // Archives a record as XML through an XML mapping.
+  rpc StoreXml(StoreXmlRequest) returns (Entry);
+  // One record with its content.
+  rpc GetEntry(GetEntryRequest) returns (Entry);
+  // Records without content, newest first.
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+}
+
+enum EntryKind {
+  ENTRY_KIND_UNSPECIFIED = 0;
+  ENTRY_KIND_FILE = 1;
+  ENTRY_KIND_DOCUMENT = 2;
+  ENTRY_KIND_XML = 3;
+}
+
+// The business record an entry belongs to, by public table name.
+message SourceRecord {
+  string table_name = 1;
+  int64 record_id = 2;
+}
+
+message Entry {
+  int64 id = 1;
+  string profile_name = 2;
+  EntryKind kind = 3;
+  string title = 4;
+  string media_type = 5;
+  // Empty in lists.
+  bytes content = 6;
+  string content_sha256 = 7;
+  int64 byte_size = 8;
+  // What search indexes: the text of the content where it has one.
+  string search_text = 9;
+  optional SourceRecord source = 10;
+  // Facts about the origin (document revision, template, delivery, ...).
+  string metadata_json = 11;
+  string archived_by = 12;
+  string archived_at = 13;
+}
+
+message StoreFileRequest {
+  string profile_name = 1;
+  string title = 2;
+  string media_type = 3;
+  bytes content = 4;
+  // Text to search by; text and XML content is indexed when this is empty.
+  string search_text = 5;
+  optional SourceRecord source = 6;
+  string metadata_json = 7;
+}
+
+message StoreDocumentRequest {
+  string profile_name = 1;
+  int64 document_id = 2;
+  int32 expected_version_number = 3;
+  // Typst: the PDF compiled with the pinned template and renderer version.
+  // Plain text: both empty.
+  bytes rendered_output = 4;
+  string renderer_version = 5;
+  string title = 6;
+}
+
+message StoreXmlRequest {
+  string profile_name = 1;
+  string mapping = 2;
+  int64 record_id = 3;
+  string title = 4;
+}
+
+message GetEntryRequest {
+  string profile_name = 1;
+  int64 id = 2;
+}
+
+message ListEntriesRequest {
+  string profile_name = 1;
+  // Only entries of this record when set.
+  optional SourceRecord source = 2;
+  // Unspecified lists every kind.
+  EntryKind kind = 3;
+  int32 limit = 4;
+  int64 before_id = 5;
+}
+
+message ListEntriesResponse {
+  repeated Entry entries = 1;
+}

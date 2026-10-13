@@ -49,6 +49,9 @@ pub mod proto {
         pub mod einvoicing {
             include!("proto/komp_ac.einvoicing.rs");
         }
+        pub mod legal_archive {
+            include!("proto/komp_ac.legal_archive.rs");
+        }
         pub mod companies {
             include!("proto/komp_ac.companies.rs");
         }

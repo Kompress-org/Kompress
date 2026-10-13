@@ -125,6 +125,8 @@ message SendDocumentRequest {
   int64 record_id = 3;
   // Send although the record was already sent on this channel.
   bool resend = 4;
+  // Keep the sent document in the legal archive when the endpoint accepts it.
+  bool archive = 5;
 }
 
 enum DeliveryStatus {
@@ -152,6 +154,8 @@ message Delivery {
 message SendDocumentResponse {
   CheckDocumentResponse check = 1;
   Delivery delivery = 2;
+  // The legal archive entry of the sent document, when one was requested.
+  optional int64 archive_id = 3;
 }
 
 message ListDeliveriesRequest {

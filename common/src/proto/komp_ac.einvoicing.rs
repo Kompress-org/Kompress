@@ -178,6 +178,9 @@ pub struct SendDocumentRequest {
     /// Send although the record was already sent on this channel.
     #[prost(bool, tag = "4")]
     pub resend: bool,
+    /// Keep the sent document in the legal archive when the endpoint accepts it.
+    #[prost(bool, tag = "5")]
+    pub archive: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -207,6 +210,9 @@ pub struct SendDocumentResponse {
     pub check: ::core::option::Option<CheckDocumentResponse>,
     #[prost(message, optional, tag = "2")]
     pub delivery: ::core::option::Option<Delivery>,
+    /// The legal archive entry of the sent document, when one was requested.
+    #[prost(int64, optional, tag = "3")]
+    pub archive_id: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
