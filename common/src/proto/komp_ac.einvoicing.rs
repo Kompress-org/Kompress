@@ -89,8 +89,7 @@ pub struct Channel {
     /// An XML mapping of the profile.
     #[prost(string, tag = "4")]
     pub mapping: ::prost::alloc::string::String,
-    /// HTTP endpoint documents are POSTed to. Empty: documents can be checked
-    /// but not sent.
+    /// Where the protocol sends. Empty: documents can be checked but not sent.
     #[prost(string, tag = "5")]
     pub endpoint: ::prost::alloc::string::String,
     /// Sent with every request, e.g. an Authorization header.
@@ -99,6 +98,23 @@ pub struct Channel {
         ::prost::alloc::string::String,
         ::prost::alloc::string::String,
     >,
+    #[prost(enumeration = "Protocol", tag = "7")]
+    pub protocol: i32,
+    /// Secrets the protocol signs in with. Like header values they are never
+    /// returned, and an empty value keeps the stored one.
+    #[prost(map = "string, string", tag = "8")]
+    pub credentials: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+    /// The profile's own Peppol participant id (`0245:2020123456`). Receiving
+    /// needs it; sent documents must come from it when it is set.
+    #[prost(string, tag = "9")]
+    pub participant_id: ::prost::alloc::string::String,
+    /// An XML mapping received documents are imported through. Empty: they are
+    /// only kept.
+    #[prost(string, tag = "10")]
+    pub inbound_mapping: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -202,6 +218,9 @@ pub struct Delivery {
     /// RFC 3339 timestamp.
     #[prost(string, tag = "8")]
     pub created_at: ::prost::alloc::string::String,
+    /// The id the endpoint gave the document, when it gives one.
+    #[prost(string, tag = "9")]
+    pub provider_document_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -252,6 +271,136 @@ pub struct ListPresetsResponse {
     pub presets: ::prost::alloc::vec::Vec<Preset>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TestChannelRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TestChannelResponse {
+    /// How long the token the endpoint gave lasts.
+    #[prost(int64, tag = "1")]
+    pub token_seconds: i64,
+    /// The participant's inbox was read; false without a participant id.
+    #[prost(bool, tag = "2")]
+    pub inbox_readable: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceiveDocumentsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    /// Keep each received document in the legal archive.
+    #[prost(bool, tag = "3")]
+    pub archive: bool,
+}
+/// A document received on a channel. It is kept as received.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedDocument {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    /// The endpoint's id of the document.
+    #[prost(string, tag = "3")]
+    pub provider_document_id: ::prost::alloc::string::String,
+    /// The sender's number of the document.
+    #[prost(string, tag = "4")]
+    pub document_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub document_type_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub process_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub sender_participant_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub receiver_participant_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub xml: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub xml_sha256: ::prost::alloc::string::String,
+    /// The record the inbound mapping imported.
+    #[prost(int64, optional, tag = "11")]
+    pub record_id: ::core::option::Option<i64>,
+    /// Why the import failed; the document is kept anyway.
+    #[prost(string, tag = "12")]
+    pub import_error: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "13")]
+    pub archive_id: ::core::option::Option<i64>,
+    /// RFC 3339 timestamp.
+    #[prost(string, tag = "14")]
+    pub received_at: ::prost::alloc::string::String,
+}
+/// A document the endpoint listed but could not hand over. It stays waiting
+/// there and is fetched again next time.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceiveFailure {
+    #[prost(string, tag = "1")]
+    pub provider_document_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub error: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReceiveDocumentsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub documents: ::prost::alloc::vec::Vec<ReceivedDocument>,
+    #[prost(message, repeated, tag = "2")]
+    pub failures: ::prost::alloc::vec::Vec<ReceiveFailure>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListReceivedDocumentsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListReceivedDocumentsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub documents: ::prost::alloc::vec::Vec<ReceivedDocument>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListProvidersRequest {}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Provider {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(enumeration = "Protocol", tag = "2")]
+    pub protocol: i32,
+    #[prost(string, tag = "3")]
+    pub endpoint: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub documentation_url: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub description: ::prost::alloc::string::String,
+    /// Credentials for a public test service; empty for real providers.
+    #[prost(map = "string, string", tag = "6")]
+    pub test_credentials: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+    #[prost(string, tag = "7")]
+    pub test_participant_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListProvidersResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub providers: ::prost::alloc::vec::Vec<Provider>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Severity {
@@ -277,6 +426,43 @@ impl Severity {
             "SEVERITY_UNSPECIFIED" => Some(Self::Unspecified),
             "SEVERITY_ERROR" => Some(Self::Error),
             "SEVERITY_WARNING" => Some(Self::Warning),
+            _ => None,
+        }
+    }
+}
+/// How a channel talks to its endpoint.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum Protocol {
+    Unspecified = 0,
+    /// The XML is POSTed to the endpoint as is, with the channel's headers.
+    /// Fits any service that takes a raw document; it cannot receive.
+    HttpPost = 1,
+    /// SAPI-SK 1.0, the Slovak standard interface between software and a Peppol
+    /// access point (<https://www.sapi-sk.sk>). The endpoint is the provider's
+    /// base URL (ending in /sapi); credentials client_id and client_secret.
+    /// Sends and receives.
+    SapiSk = 2,
+}
+impl Protocol {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PROTOCOL_UNSPECIFIED",
+            Self::HttpPost => "PROTOCOL_HTTP_POST",
+            Self::SapiSk => "PROTOCOL_SAPI_SK",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PROTOCOL_UNSPECIFIED" => Some(Self::Unspecified),
+            "PROTOCOL_HTTP_POST" => Some(Self::HttpPost),
+            "PROTOCOL_SAPI_SK" => Some(Self::SapiSk),
             _ => None,
         }
     }
@@ -335,7 +521,7 @@ pub mod einvoicing_client {
     ///  rules on places in it. Superadmins keep formats, because they are the same
     ///  for every profile.
     /// * a channel is how one profile sends one XML mapping's records in a format to
-    ///  an endpoint.
+    ///  an endpoint, and how it receives documents back.
     ///  Presets are profile blueprints that set up tables, a mapping, a format and a
     ///  channel in one import.
     #[derive(Debug, Clone)]
@@ -663,6 +849,115 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Signs in to the channel's endpoint without sending anything.
+        pub async fn test_channel(
+            &mut self,
+            request: impl tonic::IntoRequest<super::TestChannelRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::TestChannelResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.einvoicing.Einvoicing/TestChannel",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.einvoicing.Einvoicing", "TestChannel"));
+            self.inner.unary(req, path, codec).await
+        }
+        /// Fetches the documents waiting at the channel's endpoint, keeps them,
+        /// imports them through the channel's inbound mapping and acknowledges them.
+        pub async fn receive_documents(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReceiveDocumentsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceiveDocumentsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.einvoicing.Einvoicing/ReceiveDocuments",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.einvoicing.Einvoicing", "ReceiveDocuments"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_received_documents(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListReceivedDocumentsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReceivedDocumentsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.einvoicing.Einvoicing/ListReceivedDocuments",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.einvoicing.Einvoicing",
+                        "ListReceivedDocuments",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Access points known to speak a protocol, to fill a channel from.
+        pub async fn list_providers(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListProvidersRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListProvidersResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.einvoicing.Einvoicing/ListProviders",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.einvoicing.Einvoicing", "ListProviders"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Bundled profile blueprints for common setups.
         pub async fn list_presets(
             &mut self,
@@ -766,6 +1061,38 @@ pub mod einvoicing_server {
             tonic::Response<super::ListDeliveriesResponse>,
             tonic::Status,
         >;
+        /// Signs in to the channel's endpoint without sending anything.
+        async fn test_channel(
+            &self,
+            request: tonic::Request<super::TestChannelRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::TestChannelResponse>,
+            tonic::Status,
+        >;
+        /// Fetches the documents waiting at the channel's endpoint, keeps them,
+        /// imports them through the channel's inbound mapping and acknowledges them.
+        async fn receive_documents(
+            &self,
+            request: tonic::Request<super::ReceiveDocumentsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceiveDocumentsResponse>,
+            tonic::Status,
+        >;
+        async fn list_received_documents(
+            &self,
+            request: tonic::Request<super::ListReceivedDocumentsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReceivedDocumentsResponse>,
+            tonic::Status,
+        >;
+        /// Access points known to speak a protocol, to fill a channel from.
+        async fn list_providers(
+            &self,
+            request: tonic::Request<super::ListProvidersRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListProvidersResponse>,
+            tonic::Status,
+        >;
         /// Bundled profile blueprints for common setups.
         async fn list_presets(
             &self,
@@ -782,7 +1109,7 @@ pub mod einvoicing_server {
     ///  rules on places in it. Superadmins keep formats, because they are the same
     ///  for every profile.
     /// * a channel is how one profile sends one XML mapping's records in a format to
-    ///  an endpoint.
+    ///  an endpoint, and how it receives documents back.
     ///  Presets are profile blueprints that set up tables, a mapping, a format and a
     ///  channel in one import.
     #[derive(Debug)]
@@ -1296,6 +1623,187 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListDeliveriesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.einvoicing.Einvoicing/TestChannel" => {
+                    #[allow(non_camel_case_types)]
+                    struct TestChannelSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::TestChannelRequest>
+                    for TestChannelSvc<T> {
+                        type Response = super::TestChannelResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::TestChannelRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::test_channel(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = TestChannelSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.einvoicing.Einvoicing/ReceiveDocuments" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReceiveDocumentsSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ReceiveDocumentsRequest>
+                    for ReceiveDocumentsSvc<T> {
+                        type Response = super::ReceiveDocumentsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReceiveDocumentsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::receive_documents(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReceiveDocumentsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.einvoicing.Einvoicing/ListReceivedDocuments" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListReceivedDocumentsSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ListReceivedDocumentsRequest>
+                    for ListReceivedDocumentsSvc<T> {
+                        type Response = super::ListReceivedDocumentsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListReceivedDocumentsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::list_received_documents(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListReceivedDocumentsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.einvoicing.Einvoicing/ListProviders" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListProvidersSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ListProvidersRequest>
+                    for ListProvidersSvc<T> {
+                        type Response = super::ListProvidersResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListProvidersRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::list_providers(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListProvidersSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

@@ -7,7 +7,7 @@ package komp_ac.einvoicing;
 //   rules on places in it. Superadmins keep formats, because they are the same
 //   for every profile.
 // - a channel is how one profile sends one XML mapping's records in a format to
-//   an endpoint.
+//   an endpoint, and how it receives documents back.
 // Presets are profile blueprints that set up tables, a mapping, a format and a
 // channel in one import.
 service Einvoicing {
@@ -25,6 +25,15 @@ service Einvoicing {
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+
+  // Signs in to the channel's endpoint without sending anything.
+  rpc TestChannel(TestChannelRequest) returns (TestChannelResponse);
+  // Fetches the documents waiting at the channel's endpoint, keeps them,
+  // imports them through the channel's inbound mapping and acknowledges them.
+  rpc ReceiveDocuments(ReceiveDocumentsRequest) returns (ReceiveDocumentsResponse);
+  rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
+  // Access points known to speak a protocol, to fill a channel from.
+  rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
@@ -74,17 +83,39 @@ message ListFormatsResponse { repeated Format formats = 1; }
 message DeleteFormatRequest { string name = 1; }
 message DeleteFormatResponse {}
 
+// How a channel talks to its endpoint.
+enum Protocol {
+  PROTOCOL_UNSPECIFIED = 0;
+  // The XML is POSTed to the endpoint as is, with the channel's headers.
+  // Fits any service that takes a raw document; it cannot receive.
+  PROTOCOL_HTTP_POST = 1;
+  // SAPI-SK 1.0, the Slovak standard interface between software and a Peppol
+  // access point (https://www.sapi-sk.sk). The endpoint is the provider's
+  // base URL (ending in /sapi); credentials client_id and client_secret.
+  // Sends and receives.
+  PROTOCOL_SAPI_SK = 2;
+}
+
 message Channel {
   string profile_name = 1;
   string name = 2;
   string format = 3;
   // An XML mapping of the profile.
   string mapping = 4;
-  // HTTP endpoint documents are POSTed to. Empty: documents can be checked
-  // but not sent.
+  // Where the protocol sends. Empty: documents can be checked but not sent.
   string endpoint = 5;
   // Sent with every request, e.g. an Authorization header.
   map<string, string> headers = 6;
+  Protocol protocol = 7;
+  // Secrets the protocol signs in with. Like header values they are never
+  // returned, and an empty value keeps the stored one.
+  map<string, string> credentials = 8;
+  // The profile's own Peppol participant id (`0245:2020123456`). Receiving
+  // needs it; sent documents must come from it when it is set.
+  string participant_id = 9;
+  // An XML mapping received documents are imported through. Empty: they are
+  // only kept.
+  string inbound_mapping = 10;
 }
 
 message PutChannelRequest { Channel channel = 1; }
@@ -149,6 +180,8 @@ message Delivery {
   string document_sha256 = 7;
   // RFC 3339 timestamp.
   string created_at = 8;
+  // The id the endpoint gave the document, when it gives one.
+  string provider_document_id = 9;
 }
 
 message SendDocumentResponse {
@@ -177,3 +210,79 @@ message Preset {
 }
 
 message ListPresetsResponse { repeated Preset presets = 1; }
+
+message TestChannelRequest {
+  string profile_name = 1;
+  string channel = 2;
+}
+
+message TestChannelResponse {
+  // How long the token the endpoint gave lasts.
+  int64 token_seconds = 1;
+  // The participant's inbox was read; false without a participant id.
+  bool inbox_readable = 2;
+}
+
+message ReceiveDocumentsRequest {
+  string profile_name = 1;
+  string channel = 2;
+  // Keep each received document in the legal archive.
+  bool archive = 3;
+}
+
+// A document received on a channel. It is kept as received.
+message ReceivedDocument {
+  int64 id = 1;
+  string channel = 2;
+  // The endpoint's id of the document.
+  string provider_document_id = 3;
+  // The sender's number of the document.
+  string document_id = 4;
+  string document_type_id = 5;
+  string process_id = 6;
+  string sender_participant_id = 7;
+  string receiver_participant_id = 8;
+  string xml = 9;
+  string xml_sha256 = 10;
+  // The record the inbound mapping imported.
+  optional int64 record_id = 11;
+  // Why the import failed; the document is kept anyway.
+  string import_error = 12;
+  optional int64 archive_id = 13;
+  // RFC 3339 timestamp.
+  string received_at = 14;
+}
+
+// A document the endpoint listed but could not hand over. It stays waiting
+// there and is fetched again next time.
+message ReceiveFailure {
+  string provider_document_id = 1;
+  string error = 2;
+}
+
+message ReceiveDocumentsResponse {
+  repeated ReceivedDocument documents = 1;
+  repeated ReceiveFailure failures = 2;
+}
+
+message ListReceivedDocumentsRequest {
+  string profile_name = 1;
+  string channel = 2;
+}
+
+message ListReceivedDocumentsResponse { repeated ReceivedDocument documents = 1; }
+
+message ListProvidersRequest {}
+
+message Provider {
+  string name = 1;
+  Protocol protocol = 2;
+  string endpoint = 3;
+  string documentation_url = 4;
+  string description = 5;
+  // Credentials for a public test service; empty for real providers.
+  map<string, string> test_credentials = 6;
+  string test_participant_id = 7;
+}
+
+message ListProvidersResponse { repeated Provider providers = 1; }
