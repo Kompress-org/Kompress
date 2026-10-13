@@ -1,0 +1,130 @@
+syntax = "proto3";
+package komp_ac.xml;
+
+// Generic XML exchange for table data. A mapping ties table columns to places
+// in an XML document. One mapping serves both directions: export renders a
+// record (and its child rows) as XML, import turns an XML document into rows.
+service Xml {
+  // Creates or replaces a mapping. Columns and tables are named by their
+  // public names; the server stores them by identity, so renames keep working.
+  rpc PutXmlMapping(PutXmlMappingRequest) returns (XmlMapping);
+  rpc GetXmlMapping(GetXmlMappingRequest) returns (XmlMapping);
+  rpc ListXmlMappings(ListXmlMappingsRequest) returns (ListXmlMappingsResponse);
+  rpc DeleteXmlMapping(DeleteXmlMappingRequest) returns (DeleteXmlMappingResponse);
+  // Renders one record of the mapping's table.
+  rpc ExportXml(ExportXmlRequest) returns (ExportXmlResponse);
+  // Inserts the document's rows through the ordinary table-data path.
+  rpc ImportXml(ImportXmlRequest) returns (ImportXmlResponse);
+  // Creates tables shaped like the document, a mapping between them, and
+  // imports the document as the first record.
+  rpc CreateTablesFromXml(CreateTablesFromXmlRequest) returns (CreateTablesFromXmlResponse);
+}
+
+message XmlNamespace {
+  // Empty prefix is the default namespace.
+  string prefix = 1;
+  string uri = 2;
+}
+
+enum XmlDirection {
+  XML_DIRECTION_UNSPECIFIED = 0;
+  // Export and import. Linked and constant values are export only.
+  XML_DIRECTION_BOTH = 1;
+  XML_DIRECTION_EXPORT = 2;
+  XML_DIRECTION_IMPORT = 3;
+}
+
+// One place in the document. The path is absolute below the root element:
+// `cac:AccountingSupplierParty/cac:Party/cbc:EndpointID/@schemeID`. A segment
+// may select the n-th sibling of its name with `[n]`, starting at 1.
+//
+// Exactly one kind of source is set:
+// - `column`: a column of the scope table; `value` is its export default.
+//   With `via_column`, the column belongs to the table that link points at.
+// - `value` alone: a constant.
+// - `repeat_table`: the element repeats once per row of that table, and
+//   `column` names its link to the enclosing scope's table. Paths below it
+//   read from that table.
+message XmlMappingNode {
+  string path = 1;
+  string column = 2;
+  string via_column = 3;
+  string value = 4;
+  string repeat_table = 5;
+  XmlDirection direction = 6;
+}
+
+message XmlMapping {
+  string profile_name = 1;
+  string name = 2;
+  string table_name = 3;
+  // Qualified root element name, e.g. `Invoice` or `ubl:Invoice`.
+  string root_element = 4;
+  repeated XmlNamespace namespaces = 5;
+  repeated XmlMappingNode nodes = 6;
+}
+
+message PutXmlMappingRequest { XmlMapping mapping = 1; }
+
+message GetXmlMappingRequest {
+  string profile_name = 1;
+  string name = 2;
+}
+
+message ListXmlMappingsRequest { string profile_name = 1; }
+
+message XmlMappingSummary {
+  string name = 1;
+  string table_name = 2;
+  string root_element = 3;
+}
+
+message ListXmlMappingsResponse { repeated XmlMappingSummary mappings = 1; }
+
+message DeleteXmlMappingRequest {
+  string profile_name = 1;
+  string name = 2;
+}
+
+message DeleteXmlMappingResponse {}
+
+message ExportXmlRequest {
+  string profile_name = 1;
+  string mapping_name = 2;
+  int64 record_id = 3;
+}
+
+message ExportXmlResponse { string xml = 1; }
+
+message ImportXmlRequest {
+  string profile_name = 1;
+  string mapping_name = 2;
+  string xml = 3;
+}
+
+message ImportedXmlTable {
+  string table_name = 1;
+  repeated int64 inserted_ids = 2;
+}
+
+message ImportXmlResponse {
+  int64 record_id = 1;
+  repeated ImportedXmlTable tables = 2;
+}
+
+message CreateTablesFromXmlRequest {
+  string profile_name = 1;
+  // Name of the table for the root element; child tables are named after it.
+  string table_name = 2;
+  // Mapping name; the table name when empty.
+  string mapping_name = 3;
+  string xml = 4;
+  // Element paths that repeat even if the sample holds only one of them,
+  // e.g. `cac:InvoiceLine`.
+  repeated string repeat_paths = 5;
+}
+
+message CreateTablesFromXmlResponse {
+  XmlMapping mapping = 1;
+  ImportXmlResponse imported = 2;
+}

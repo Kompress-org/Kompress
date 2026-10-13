@@ -27,6 +27,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/table_structure.proto",
         "proto/table_validation.proto",
         "proto/tables_data.proto",
+        "proto/xml.proto",
+        "proto/einvoicing.proto",
     ];
     if custom_eshop {
         protos.insert(0, "proto/eshop.proto");
@@ -44,6 +46,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.single_entry_accounting", serde)
         .type_attribute(".komp_ac.inventory_valuation", serde)
         .type_attribute(".komp_ac.posting_templates", serde)
+        .type_attribute(".komp_ac.xml", serde)
+        .type_attribute(".komp_ac.einvoicing", serde)
         .type_attribute(".komp_ac.analytics", serde)
         .field_attribute(
             ".komp_ac.analytics.ReportDashboardFilter.primary",

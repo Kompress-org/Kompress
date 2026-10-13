@@ -43,6 +43,12 @@ pub mod proto {
         pub mod posting_templates {
             include!("proto/komp_ac.posting_templates.rs");
         }
+        pub mod xml {
+            include!("proto/komp_ac.xml.rs");
+        }
+        pub mod einvoicing {
+            include!("proto/komp_ac.einvoicing.rs");
+        }
         pub mod companies {
             include!("proto/komp_ac.companies.rs");
         }

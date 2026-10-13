@@ -1,0 +1,175 @@
+syntax = "proto3";
+package komp_ac.einvoicing;
+
+// Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
+// particular format:
+// - a format is what the law requires of a document: its root element and
+//   rules on places in it. Superadmins keep formats, because they are the same
+//   for every profile.
+// - a channel is how one profile sends one XML mapping's records in a format to
+//   an endpoint.
+// Presets are profile blueprints that set up tables, a mapping, a format and a
+// channel in one import.
+service Einvoicing {
+  rpc PutFormat(PutFormatRequest) returns (Format);
+  rpc GetFormat(GetFormatRequest) returns (Format);
+  rpc ListFormats(ListFormatsRequest) returns (ListFormatsResponse);
+  rpc DeleteFormat(DeleteFormatRequest) returns (DeleteFormatResponse);
+
+  rpc PutChannel(PutChannelRequest) returns (Channel);
+  rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
+  rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
+
+  // Renders a record and checks it against the channel's format.
+  rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
+  // Checks, then sends. Errors block sending; warnings do not.
+  rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
+  rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+
+  // Bundled profile blueprints for common setups.
+  rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
+}
+
+message Namespace {
+  string prefix = 1;
+  string uri = 2;
+}
+
+enum Severity {
+  SEVERITY_UNSPECIFIED = 0;
+  SEVERITY_ERROR = 1;
+  SEVERITY_WARNING = 2;
+}
+
+// A rule on one place in the document, written like an XML mapping path
+// (`cac:AccountingCustomerParty/cac:Party/cbc:EndpointID/@schemeID`).
+// `required`: every occurrence of the path's parent has it, non-empty.
+// `allowed_values`: every occurrence holds one of them.
+message Rule {
+  string path = 1;
+  bool required = 2;
+  repeated string allowed_values = 3;
+  Severity severity = 4;
+  // Shown to the user; the path is shown when empty.
+  string message = 5;
+}
+
+message Format {
+  string name = 1;
+  string description = 2;
+  // `prefix:Name`, resolved through `namespaces`.
+  string root_element = 3;
+  repeated Namespace namespaces = 4;
+  repeated Rule rules = 5;
+  // A date in the document the sending deadline counts from, and the days
+  // allowed. Empty path: no deadline.
+  string deadline_path = 6;
+  int32 deadline_days = 7;
+}
+
+message PutFormatRequest { Format format = 1; }
+message GetFormatRequest { string name = 1; }
+message ListFormatsRequest {}
+message ListFormatsResponse { repeated Format formats = 1; }
+message DeleteFormatRequest { string name = 1; }
+message DeleteFormatResponse {}
+
+message Channel {
+  string profile_name = 1;
+  string name = 2;
+  string format = 3;
+  // An XML mapping of the profile.
+  string mapping = 4;
+  // HTTP endpoint documents are POSTed to. Empty: documents can be checked
+  // but not sent.
+  string endpoint = 5;
+  // Sent with every request, e.g. an Authorization header.
+  map<string, string> headers = 6;
+}
+
+message PutChannelRequest { Channel channel = 1; }
+message ListChannelsRequest { string profile_name = 1; }
+message ListChannelsResponse { repeated Channel channels = 1; }
+message DeleteChannelRequest {
+  string profile_name = 1;
+  string name = 2;
+}
+message DeleteChannelResponse {}
+
+message Issue {
+  Severity severity = 1;
+  string path = 2;
+  string message = 3;
+}
+
+message CheckDocumentRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 record_id = 3;
+}
+
+message CheckDocumentResponse {
+  string xml = 1;
+  repeated Issue issues = 2;
+  // ISO date the document must be sent by; empty without a deadline.
+  string due_date = 3;
+  // False when an issue is an error.
+  bool can_send = 4;
+  // The record was already sent successfully on this channel.
+  bool already_sent = 5;
+}
+
+message SendDocumentRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 record_id = 3;
+  // Send although the record was already sent on this channel.
+  bool resend = 4;
+}
+
+enum DeliveryStatus {
+  DELIVERY_STATUS_UNSPECIFIED = 0;
+  // The endpoint accepted the document (2xx).
+  DELIVERY_STATUS_ACCEPTED = 1;
+  // The endpoint answered with an error status.
+  DELIVERY_STATUS_REJECTED = 2;
+  // The endpoint could not be reached.
+  DELIVERY_STATUS_FAILED = 3;
+}
+
+message Delivery {
+  int64 id = 1;
+  string channel = 2;
+  int64 record_id = 3;
+  DeliveryStatus status = 4;
+  int32 http_status = 5;
+  string response = 6;
+  string document_sha256 = 7;
+  // RFC 3339 timestamp.
+  string created_at = 8;
+}
+
+message SendDocumentResponse {
+  CheckDocumentResponse check = 1;
+  Delivery delivery = 2;
+}
+
+message ListDeliveriesRequest {
+  string profile_name = 1;
+  string channel = 2;
+  // 0 lists every record's deliveries.
+  int64 record_id = 3;
+}
+
+message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
+
+message ListPresetsRequest {}
+
+message Preset {
+  string name = 1;
+  string description = 2;
+  // A profile blueprint, ready for the blueprint import.
+  string blueprint_json = 3;
+}
+
+message ListPresetsResponse { repeated Preset presets = 1; }
