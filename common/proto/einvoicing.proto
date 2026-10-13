@@ -31,7 +31,10 @@ service Einvoicing {
   // Fetches the documents waiting at the channel's endpoint, keeps them,
   // imports them through the channel's inbound mapping and acknowledges them.
   rpc ReceiveDocuments(ReceiveDocumentsRequest) returns (ReceiveDocumentsResponse);
+  // Received documents newest first, a page at a time, without their XML.
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
+  // One received document with its XML.
+  rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
@@ -168,6 +171,9 @@ enum DeliveryStatus {
   DELIVERY_STATUS_REJECTED = 2;
   // The endpoint could not be reached.
   DELIVERY_STATUS_FAILED = 3;
+  // The endpoint answered with success but did not confirm it took the
+  // document. It may have; find out from the provider before resending.
+  DELIVERY_STATUS_UNCONFIRMED = 4;
 }
 
 message Delivery {
@@ -230,7 +236,8 @@ message ReceiveDocumentsRequest {
   bool archive = 3;
 }
 
-// A document received on a channel. It is kept as received.
+// A document received on a channel. It is kept as received; its XML comes
+// from GetReceivedDocument.
 message ReceivedDocument {
   int64 id = 1;
   string channel = 2;
@@ -242,8 +249,8 @@ message ReceivedDocument {
   string process_id = 6;
   string sender_participant_id = 7;
   string receiver_participant_id = 8;
-  string xml = 9;
-  string xml_sha256 = 10;
+  string xml_sha256 = 9;
+  int64 xml_bytes = 10;
   // The record the inbound mapping imported.
   optional int64 record_id = 11;
   // Why the import failed; the document is kept anyway.
@@ -251,10 +258,13 @@ message ReceivedDocument {
   optional int64 archive_id = 13;
   // RFC 3339 timestamp.
   string received_at = 14;
+  // Imported and archived as asked, so acknowledged. False: kept, and the
+  // next receive finishes it.
+  bool settled = 15;
 }
 
-// A document the endpoint listed but could not hand over. It stays waiting
-// there and is fetched again next time.
+// A document the endpoint listed but that could not be kept or finished.
+// It stays waiting there and is taken up again next time.
 message ReceiveFailure {
   string provider_document_id = 1;
   string error = 2;
@@ -268,9 +278,28 @@ message ReceiveDocumentsResponse {
 message ListReceivedDocumentsRequest {
   string profile_name = 1;
   string channel = 2;
+  // 0 picks the default; larger pages are cut to the maximum.
+  int32 page_size = 3;
+  // Lists documents older than this id; 0 starts at the newest.
+  int64 before_id = 4;
 }
 
-message ListReceivedDocumentsResponse { repeated ReceivedDocument documents = 1; }
+message ListReceivedDocumentsResponse {
+  repeated ReceivedDocument documents = 1;
+  // before_id of the next page; 0 when this was the last.
+  int64 next_before_id = 2;
+}
+
+message GetReceivedDocumentRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+}
+
+message GetReceivedDocumentResponse {
+  ReceivedDocument document = 1;
+  string xml = 2;
+}
 
 message ListProvidersRequest {}
 
