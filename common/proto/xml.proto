@@ -13,11 +13,20 @@ service Xml {
   rpc DeleteXmlMapping(DeleteXmlMappingRequest) returns (DeleteXmlMappingResponse);
   // Renders one record of the mapping's table.
   rpc ExportXml(ExportXmlRequest) returns (ExportXmlResponse);
-  // Inserts the document's rows through the ordinary table-data path.
+  // Keeps the document and inserts its rows through the ordinary table-data
+  // path. A document that does not fit the mapping exactly is still kept:
+  // what fits is imported and the import needs revision, or nothing is
+  // imported when the document cannot be read through the mapping at all.
   rpc ImportXml(ImportXmlRequest) returns (ImportXmlResponse);
   // Creates tables shaped like the document, a mapping between them, and
   // imports the document as the first record.
   rpc CreateTablesFromXml(CreateTablesFromXmlRequest) returns (CreateTablesFromXmlResponse);
+  // Kept documents imported into a table, newest first.
+  rpc ListXmlImports(ListXmlImportsRequest) returns (ListXmlImportsResponse);
+  // One kept document with its XML.
+  rpc GetXmlImport(GetXmlImportRequest) returns (GetXmlImportResponse);
+  // Marks an import that needed revision as revised.
+  rpc ReviseXmlImport(ReviseXmlImportRequest) returns (XmlImport);
 }
 
 message XmlNamespace {
@@ -107,9 +116,64 @@ message ImportedXmlTable {
   repeated int64 inserted_ids = 2;
 }
 
-message ImportXmlResponse {
+message ImportedXmlRecord {
   int64 record_id = 1;
   repeated ImportedXmlTable tables = 2;
+}
+
+enum XmlImportOutcome {
+  XML_IMPORT_OUTCOME_UNSPECIFIED = 0;
+  // Every value of the document has its place in the tables.
+  XML_IMPORT_OUTCOME_EXACT = 1;
+  // What fits is imported; the problems list what does not.
+  XML_IMPORT_OUTCOME_PARTIAL = 2;
+  // Nothing is imported; the error says why.
+  XML_IMPORT_OUTCOME_REJECTED = 3;
+}
+
+enum XmlImportProblemKind {
+  XML_IMPORT_PROBLEM_KIND_UNSPECIFIED = 0;
+  // No column takes the value.
+  XML_IMPORT_PROBLEM_KIND_UNMAPPED = 1;
+  // The mapping has a fixed value here and the document another one.
+  XML_IMPORT_PROBLEM_KIND_DIFFERS = 2;
+}
+
+message XmlImportProblem {
+  // Where the value is, as the document writes it, relative to the root:
+  // `cac:PaymentMeans[2]/cbc:PaymentID`.
+  string path = 1;
+  // The value, shortened when long.
+  string value = 2;
+  XmlImportProblemKind kind = 3;
+  // The fixed value the mapping expects, for DIFFERS.
+  string expected = 4;
+}
+
+// A document kept by an import.
+message XmlImport {
+  int64 id = 1;
+  string mapping_name = 2;
+  string table_name = 3;
+  XmlImportOutcome outcome = 4;
+  // The record the document filled; unset when it was rejected.
+  optional int64 record_id = 5;
+  // The first problems; problem_count counts them all.
+  repeated XmlImportProblem problems = 6;
+  uint32 problem_count = 7;
+  // Why a rejected document was not imported.
+  string error = 8;
+  // Not exact and not marked revised yet.
+  bool needs_revision = 9;
+  // RFC 3339.
+  string imported_at = 10;
+  string revised_at = 11;
+}
+
+message ImportXmlResponse {
+  XmlImport import = 1;
+  // The inserted rows; unset when the document was rejected.
+  ImportedXmlRecord record = 2;
 }
 
 message CreateTablesFromXmlRequest {
@@ -127,4 +191,37 @@ message CreateTablesFromXmlRequest {
 message CreateTablesFromXmlResponse {
   XmlMapping mapping = 1;
   ImportXmlResponse imported = 2;
+}
+
+message ListXmlImportsRequest {
+  string profile_name = 1;
+  // The mapping's table the documents were imported into.
+  string table_name = 2;
+  // Only imports that still need revision.
+  bool needs_revision = 3;
+  // 0 picks the default; larger pages are cut to the maximum.
+  int32 page_size = 4;
+  // Lists imports older than this id; 0 starts at the newest.
+  int64 before_id = 5;
+}
+
+message ListXmlImportsResponse {
+  repeated XmlImport imports = 1;
+  // before_id of the next page; 0 when this was the last.
+  int64 next_before_id = 2;
+}
+
+message GetXmlImportRequest {
+  string profile_name = 1;
+  int64 id = 2;
+}
+
+message GetXmlImportResponse {
+  XmlImport import = 1;
+  string xml = 2;
+}
+
+message ReviseXmlImportRequest {
+  string profile_name = 1;
+  int64 id = 2;
 }

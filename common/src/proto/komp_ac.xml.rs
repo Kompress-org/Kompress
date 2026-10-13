@@ -136,11 +136,68 @@ pub struct ImportedXmlTable {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ImportXmlResponse {
+pub struct ImportedXmlRecord {
     #[prost(int64, tag = "1")]
     pub record_id: i64,
     #[prost(message, repeated, tag = "2")]
     pub tables: ::prost::alloc::vec::Vec<ImportedXmlTable>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct XmlImportProblem {
+    /// Where the value is, as the document writes it, relative to the root:
+    /// `cac:PaymentMeans\[2\]/cbc:PaymentID`.
+    #[prost(string, tag = "1")]
+    pub path: ::prost::alloc::string::String,
+    /// The value, shortened when long.
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
+    #[prost(enumeration = "XmlImportProblemKind", tag = "3")]
+    pub kind: i32,
+    /// The fixed value the mapping expects, for DIFFERS.
+    #[prost(string, tag = "4")]
+    pub expected: ::prost::alloc::string::String,
+}
+/// A document kept by an import.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct XmlImport {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(string, tag = "2")]
+    pub mapping_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(enumeration = "XmlImportOutcome", tag = "4")]
+    pub outcome: i32,
+    /// The record the document filled; unset when it was rejected.
+    #[prost(int64, optional, tag = "5")]
+    pub record_id: ::core::option::Option<i64>,
+    /// The first problems; problem_count counts them all.
+    #[prost(message, repeated, tag = "6")]
+    pub problems: ::prost::alloc::vec::Vec<XmlImportProblem>,
+    #[prost(uint32, tag = "7")]
+    pub problem_count: u32,
+    /// Why a rejected document was not imported.
+    #[prost(string, tag = "8")]
+    pub error: ::prost::alloc::string::String,
+    /// Not exact and not marked revised yet.
+    #[prost(bool, tag = "9")]
+    pub needs_revision: bool,
+    /// RFC 3339.
+    #[prost(string, tag = "10")]
+    pub imported_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub revised_at: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ImportXmlResponse {
+    #[prost(message, optional, tag = "1")]
+    pub import: ::core::option::Option<XmlImport>,
+    /// The inserted rows; unset when the document was rejected.
+    #[prost(message, optional, tag = "2")]
+    pub record: ::core::option::Option<ImportedXmlRecord>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -167,6 +224,57 @@ pub struct CreateTablesFromXmlResponse {
     pub mapping: ::core::option::Option<XmlMapping>,
     #[prost(message, optional, tag = "2")]
     pub imported: ::core::option::Option<ImportXmlResponse>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListXmlImportsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    /// The mapping's table the documents were imported into.
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Only imports that still need revision.
+    #[prost(bool, tag = "3")]
+    pub needs_revision: bool,
+    /// 0 picks the default; larger pages are cut to the maximum.
+    #[prost(int32, tag = "4")]
+    pub page_size: i32,
+    /// Lists imports older than this id; 0 starts at the newest.
+    #[prost(int64, tag = "5")]
+    pub before_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListXmlImportsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub imports: ::prost::alloc::vec::Vec<XmlImport>,
+    /// before_id of the next page; 0 when this was the last.
+    #[prost(int64, tag = "2")]
+    pub next_before_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetXmlImportRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetXmlImportResponse {
+    #[prost(message, optional, tag = "1")]
+    pub import: ::core::option::Option<XmlImport>,
+    #[prost(string, tag = "2")]
+    pub xml: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReviseXmlImportRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -198,6 +306,74 @@ impl XmlDirection {
             "XML_DIRECTION_BOTH" => Some(Self::Both),
             "XML_DIRECTION_EXPORT" => Some(Self::Export),
             "XML_DIRECTION_IMPORT" => Some(Self::Import),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum XmlImportOutcome {
+    Unspecified = 0,
+    /// Every value of the document has its place in the tables.
+    Exact = 1,
+    /// What fits is imported; the problems list what does not.
+    Partial = 2,
+    /// Nothing is imported; the error says why.
+    Rejected = 3,
+}
+impl XmlImportOutcome {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "XML_IMPORT_OUTCOME_UNSPECIFIED",
+            Self::Exact => "XML_IMPORT_OUTCOME_EXACT",
+            Self::Partial => "XML_IMPORT_OUTCOME_PARTIAL",
+            Self::Rejected => "XML_IMPORT_OUTCOME_REJECTED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "XML_IMPORT_OUTCOME_UNSPECIFIED" => Some(Self::Unspecified),
+            "XML_IMPORT_OUTCOME_EXACT" => Some(Self::Exact),
+            "XML_IMPORT_OUTCOME_PARTIAL" => Some(Self::Partial),
+            "XML_IMPORT_OUTCOME_REJECTED" => Some(Self::Rejected),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum XmlImportProblemKind {
+    Unspecified = 0,
+    /// No column takes the value.
+    Unmapped = 1,
+    /// The mapping has a fixed value here and the document another one.
+    Differs = 2,
+}
+impl XmlImportProblemKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "XML_IMPORT_PROBLEM_KIND_UNSPECIFIED",
+            Self::Unmapped => "XML_IMPORT_PROBLEM_KIND_UNMAPPED",
+            Self::Differs => "XML_IMPORT_PROBLEM_KIND_DIFFERS",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "XML_IMPORT_PROBLEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "XML_IMPORT_PROBLEM_KIND_UNMAPPED" => Some(Self::Unmapped),
+            "XML_IMPORT_PROBLEM_KIND_DIFFERS" => Some(Self::Differs),
             _ => None,
         }
     }
@@ -412,7 +588,10 @@ pub mod xml_client {
             req.extensions_mut().insert(GrpcMethod::new("komp_ac.xml.Xml", "ExportXml"));
             self.inner.unary(req, path, codec).await
         }
-        /// Inserts the document's rows through the ordinary table-data path.
+        /// Keeps the document and inserts its rows through the ordinary table-data
+        /// path. A document that does not fit the mapping exactly is still kept:
+        /// what fits is imported and the import needs revision, or nothing is
+        /// imported when the document cannot be read through the mapping at all.
         pub async fn import_xml(
             &mut self,
             request: impl tonic::IntoRequest<super::ImportXmlRequest>,
@@ -462,6 +641,78 @@ pub mod xml_client {
                 .insert(GrpcMethod::new("komp_ac.xml.Xml", "CreateTablesFromXml"));
             self.inner.unary(req, path, codec).await
         }
+        /// Kept documents imported into a table, newest first.
+        pub async fn list_xml_imports(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListXmlImportsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListXmlImportsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.xml.Xml/ListXmlImports",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.xml.Xml", "ListXmlImports"));
+            self.inner.unary(req, path, codec).await
+        }
+        /// One kept document with its XML.
+        pub async fn get_xml_import(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetXmlImportRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetXmlImportResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.xml.Xml/GetXmlImport",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.xml.Xml", "GetXmlImport"));
+            self.inner.unary(req, path, codec).await
+        }
+        /// Marks an import that needed revision as revised.
+        pub async fn revise_xml_import(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReviseXmlImportRequest>,
+        ) -> std::result::Result<tonic::Response<super::XmlImport>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.xml.Xml/ReviseXmlImport",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.xml.Xml", "ReviseXmlImport"));
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -509,7 +760,10 @@ pub mod xml_server {
             tonic::Response<super::ExportXmlResponse>,
             tonic::Status,
         >;
-        /// Inserts the document's rows through the ordinary table-data path.
+        /// Keeps the document and inserts its rows through the ordinary table-data
+        /// path. A document that does not fit the mapping exactly is still kept:
+        /// what fits is imported and the import needs revision, or nothing is
+        /// imported when the document cannot be read through the mapping at all.
         async fn import_xml(
             &self,
             request: tonic::Request<super::ImportXmlRequest>,
@@ -526,6 +780,27 @@ pub mod xml_server {
             tonic::Response<super::CreateTablesFromXmlResponse>,
             tonic::Status,
         >;
+        /// Kept documents imported into a table, newest first.
+        async fn list_xml_imports(
+            &self,
+            request: tonic::Request<super::ListXmlImportsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListXmlImportsResponse>,
+            tonic::Status,
+        >;
+        /// One kept document with its XML.
+        async fn get_xml_import(
+            &self,
+            request: tonic::Request<super::GetXmlImportRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetXmlImportResponse>,
+            tonic::Status,
+        >;
+        /// Marks an import that needed revision as revised.
+        async fn revise_xml_import(
+            &self,
+            request: tonic::Request<super::ReviseXmlImportRequest>,
+        ) -> std::result::Result<tonic::Response<super::XmlImport>, tonic::Status>;
     }
     /// Generic XML exchange for table data. A mapping ties table columns to places
     /// in an XML document. One mapping serves both directions: export renders a
@@ -898,6 +1173,139 @@ pub mod xml_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = CreateTablesFromXmlSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.xml.Xml/ListXmlImports" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListXmlImportsSvc<T: Xml>(pub Arc<T>);
+                    impl<
+                        T: Xml,
+                    > tonic::server::UnaryService<super::ListXmlImportsRequest>
+                    for ListXmlImportsSvc<T> {
+                        type Response = super::ListXmlImportsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListXmlImportsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Xml>::list_xml_imports(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListXmlImportsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.xml.Xml/GetXmlImport" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetXmlImportSvc<T: Xml>(pub Arc<T>);
+                    impl<T: Xml> tonic::server::UnaryService<super::GetXmlImportRequest>
+                    for GetXmlImportSvc<T> {
+                        type Response = super::GetXmlImportResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetXmlImportRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Xml>::get_xml_import(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetXmlImportSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.xml.Xml/ReviseXmlImport" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReviseXmlImportSvc<T: Xml>(pub Arc<T>);
+                    impl<
+                        T: Xml,
+                    > tonic::server::UnaryService<super::ReviseXmlImportRequest>
+                    for ReviseXmlImportSvc<T> {
+                        type Response = super::XmlImport;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReviseXmlImportRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Xml>::revise_xml_import(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReviseXmlImportSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

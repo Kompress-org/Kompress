@@ -299,7 +299,8 @@ pub struct ReceiveDocumentsRequest {
     #[prost(bool, tag = "3")]
     pub archive: bool,
 }
-/// A document received on a channel. It is kept as received.
+/// A document received on a channel. It is kept as received; its XML comes
+/// from GetReceivedDocument.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReceivedDocument {
@@ -322,9 +323,9 @@ pub struct ReceivedDocument {
     #[prost(string, tag = "8")]
     pub receiver_participant_id: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
-    pub xml: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
     pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(int64, tag = "10")]
+    pub xml_bytes: i64,
     /// The record the inbound mapping imported.
     #[prost(int64, optional, tag = "11")]
     pub record_id: ::core::option::Option<i64>,
@@ -336,9 +337,13 @@ pub struct ReceivedDocument {
     /// RFC 3339 timestamp.
     #[prost(string, tag = "14")]
     pub received_at: ::prost::alloc::string::String,
+    /// Imported and archived as asked, so acknowledged. False: kept, and the
+    /// next receive finishes it.
+    #[prost(bool, tag = "15")]
+    pub settled: bool,
 }
-/// A document the endpoint listed but could not hand over. It stays waiting
-/// there and is fetched again next time.
+/// A document the endpoint listed but that could not be kept or finished.
+/// It stays waiting there and is taken up again next time.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReceiveFailure {
@@ -362,12 +367,39 @@ pub struct ListReceivedDocumentsRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub channel: ::prost::alloc::string::String,
+    /// 0 picks the default; larger pages are cut to the maximum.
+    #[prost(int32, tag = "3")]
+    pub page_size: i32,
+    /// Lists documents older than this id; 0 starts at the newest.
+    #[prost(int64, tag = "4")]
+    pub before_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListReceivedDocumentsResponse {
     #[prost(message, repeated, tag = "1")]
     pub documents: ::prost::alloc::vec::Vec<ReceivedDocument>,
+    /// before_id of the next page; 0 when this was the last.
+    #[prost(int64, tag = "2")]
+    pub next_before_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetReceivedDocumentRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetReceivedDocumentResponse {
+    #[prost(message, optional, tag = "1")]
+    pub document: ::core::option::Option<ReceivedDocument>,
+    #[prost(string, tag = "2")]
+    pub xml: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -478,6 +510,9 @@ pub enum DeliveryStatus {
     Rejected = 2,
     /// The endpoint could not be reached.
     Failed = 3,
+    /// The endpoint answered with success but did not confirm it took the
+    /// document. It may have; find out from the provider before resending.
+    Unconfirmed = 4,
 }
 impl DeliveryStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -490,6 +525,7 @@ impl DeliveryStatus {
             Self::Accepted => "DELIVERY_STATUS_ACCEPTED",
             Self::Rejected => "DELIVERY_STATUS_REJECTED",
             Self::Failed => "DELIVERY_STATUS_FAILED",
+            Self::Unconfirmed => "DELIVERY_STATUS_UNCONFIRMED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -499,6 +535,7 @@ impl DeliveryStatus {
             "DELIVERY_STATUS_ACCEPTED" => Some(Self::Accepted),
             "DELIVERY_STATUS_REJECTED" => Some(Self::Rejected),
             "DELIVERY_STATUS_FAILED" => Some(Self::Failed),
+            "DELIVERY_STATUS_UNCONFIRMED" => Some(Self::Unconfirmed),
             _ => None,
         }
     }
@@ -902,6 +939,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Received documents newest first, a page at a time, without their XML.
         pub async fn list_received_documents(
             &mut self,
             request: impl tonic::IntoRequest<super::ListReceivedDocumentsRequest>,
@@ -927,6 +965,36 @@ pub mod einvoicing_client {
                     GrpcMethod::new(
                         "komp_ac.einvoicing.Einvoicing",
                         "ListReceivedDocuments",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// One received document with its XML.
+        pub async fn get_received_document(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetReceivedDocumentResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.einvoicing.Einvoicing/GetReceivedDocument",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.einvoicing.Einvoicing",
+                        "GetReceivedDocument",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -1078,11 +1146,20 @@ pub mod einvoicing_server {
             tonic::Response<super::ReceiveDocumentsResponse>,
             tonic::Status,
         >;
+        /// Received documents newest first, a page at a time, without their XML.
         async fn list_received_documents(
             &self,
             request: tonic::Request<super::ListReceivedDocumentsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListReceivedDocumentsResponse>,
+            tonic::Status,
+        >;
+        /// One received document with its XML.
+        async fn get_received_document(
+            &self,
+            request: tonic::Request<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetReceivedDocumentResponse>,
             tonic::Status,
         >;
         /// Access points known to speak a protocol, to fill a channel from.
@@ -1759,6 +1836,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListReceivedDocumentsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.einvoicing.Einvoicing/GetReceivedDocument" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetReceivedDocumentSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetReceivedDocumentRequest>
+                    for GetReceivedDocumentSvc<T> {
+                        type Response = super::GetReceivedDocumentResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetReceivedDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_received_document(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetReceivedDocumentSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
