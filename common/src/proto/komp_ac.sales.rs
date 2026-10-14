@@ -16,8 +16,6 @@ pub struct Binding {
     pub kind: i32,
     #[prost(string, repeated, tag = "4")]
     pub line_link_column_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag = "5")]
-    pub revision: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub customer_column_id: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
@@ -51,6 +49,7 @@ pub struct Table {
     #[prost(message, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<Column>,
 }
+/// configuration_tables lists the readable Sales setup tables for the record editor.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Setup {
@@ -60,24 +59,8 @@ pub struct Setup {
     pub bindings: ::prost::alloc::vec::Vec<Binding>,
     #[prost(message, repeated, tag = "3")]
     pub tables: ::prost::alloc::vec::Vec<Table>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SaveBindingRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
-    pub binding: ::core::option::Option<Binding>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RemoveBindingRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub table_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub expected_revision: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "4")]
+    pub configuration_tables: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -159,7 +142,8 @@ pub mod sales_client {
     )]
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
-    /// Sales owns workflow rules. Business records use TableDefinition and TablesData.
+    /// Sales owns workflow rules. Business records and the sales_bindings and
+    /// sales_line_bindings setup tables use TableDefinition and TablesData.
     #[derive(Debug, Clone)]
     pub struct SalesClient<T> {
         inner: tonic::client::Grpc<T>,
@@ -261,48 +245,6 @@ pub mod sales_client {
                 .insert(GrpcMethod::new("komp_ac.sales.Sales", "GetSetup"));
             self.inner.unary(req, path, codec).await
         }
-        pub async fn save_binding(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SaveBindingRequest>,
-        ) -> std::result::Result<tonic::Response<super::Binding>, tonic::Status> {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.sales.Sales/SaveBinding",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(GrpcMethod::new("komp_ac.sales.Sales", "SaveBinding"));
-            self.inner.unary(req, path, codec).await
-        }
-        pub async fn remove_binding(
-            &mut self,
-            request: impl tonic::IntoRequest<super::RemoveBindingRequest>,
-        ) -> std::result::Result<tonic::Response<super::Setup>, tonic::Status> {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.sales.Sales/RemoveBinding",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(GrpcMethod::new("komp_ac.sales.Sales", "RemoveBinding"));
-            self.inner.unary(req, path, codec).await
-        }
     }
 }
 /// Generated server implementations.
@@ -322,16 +264,9 @@ pub mod sales_server {
             &self,
             request: tonic::Request<super::SetupRequest>,
         ) -> std::result::Result<tonic::Response<super::Setup>, tonic::Status>;
-        async fn save_binding(
-            &self,
-            request: tonic::Request<super::SaveBindingRequest>,
-        ) -> std::result::Result<tonic::Response<super::Binding>, tonic::Status>;
-        async fn remove_binding(
-            &self,
-            request: tonic::Request<super::RemoveBindingRequest>,
-        ) -> std::result::Result<tonic::Response<super::Setup>, tonic::Status>;
     }
-    /// Sales owns workflow rules. Business records use TableDefinition and TablesData.
+    /// Sales owns workflow rules. Business records and the sales_bindings and
+    /// sales_line_bindings setup tables use TableDefinition and TablesData.
     #[derive(Debug)]
     pub struct SalesServer<T> {
         inner: Arc<T>,
@@ -436,94 +371,6 @@ pub mod sales_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetSetupSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.sales.Sales/SaveBinding" => {
-                    #[allow(non_camel_case_types)]
-                    struct SaveBindingSvc<T: Sales>(pub Arc<T>);
-                    impl<T: Sales> tonic::server::UnaryService<super::SaveBindingRequest>
-                    for SaveBindingSvc<T> {
-                        type Response = super::Binding;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SaveBindingRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Sales>::save_binding(&inner, request).await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SaveBindingSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.sales.Sales/RemoveBinding" => {
-                    #[allow(non_camel_case_types)]
-                    struct RemoveBindingSvc<T: Sales>(pub Arc<T>);
-                    impl<
-                        T: Sales,
-                    > tonic::server::UnaryService<super::RemoveBindingRequest>
-                    for RemoveBindingSvc<T> {
-                        type Response = super::Setup;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::RemoveBindingRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Sales>::remove_binding(&inner, request).await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = RemoveBindingSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
