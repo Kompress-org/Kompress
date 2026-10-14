@@ -3,7 +3,6 @@ package komp_ac.bank_reconciliation;
 
 service BankReconciliation {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
-  rpc SaveBinding(SaveBindingRequest) returns (Binding);
   rpc PreviewImport(PreviewImportRequest) returns (ImportPreview);
   rpc CommitImport(CommitImportRequest) returns (ImportResult);
   rpc GetStatement(StatementRequest) returns (StatementDetail);
@@ -47,6 +46,8 @@ message SourceBinding {
   string currency_column_id = 8;
   Flow flow = 9;
   string credit_column_id = 10;
+  string id = 11;
+  string revision = 12;
 }
 message Binding {
   string id = 1; string revision = 2; string name = 3;
@@ -62,7 +63,6 @@ message Table { string id = 1; string name = 2; repeated Column columns = 3; }
 message BankSupport { Bank bank = 1; ImportFormat format = 2; SupportState state = 3; string description = 4; }
 message WorkspaceRequest { string profile_name = 1; }
 message Workspace { repeated Binding bindings = 1; repeated Table tables = 2; repeated Statement statements = 3; repeated BankSupport support = 4; }
-message SaveBindingRequest { string profile_name = 1; Binding binding = 2; }
 message PreviewImportRequest { string profile_name = 1; string binding_id = 2; string filename = 3; bytes contents = 4; ImportFormat format = 5; }
 message Issue { IssueKind kind = 1; string message = 2; string entry_id = 3; string record_id = 4; bool blocking = 5; string duplicate_statement_reference = 6; uint32 duplicate_entry_index = 7; }
 message Statement {
