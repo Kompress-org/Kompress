@@ -10,7 +10,6 @@ service InventoryValuation {
   rpc ApplyOperation(ApplyRequest) returns (AppliedOperation);
   rpc CancelOperation(CancelRequest) returns (Empty);
   rpc GetPosition(PositionRequest) returns (Position);
-  rpc SaveBinding(SaveBindingRequest) returns (DocumentBinding);
   rpc AdoptLocation(AdoptLocationRequest) returns (Pool);
 }
 
@@ -277,4 +276,3 @@ message DocumentBinding {
   bool enabled = 24; string provisional_column_id = 25; string estimate_reason_column_id = 26;
   string estimate_date_column_id = 27; string accounting_date_column_id = 28;
 }
-message SaveBindingRequest { string profile_name = 1; DocumentBinding binding = 2; string request_key = 3; }
