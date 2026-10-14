@@ -261,6 +261,11 @@ message ReceivedDocument {
   // Imported and archived as asked, so acknowledged. False: kept, and the
   // next receive finishes it.
   bool settled = 15;
+  // The document's entry in the XML import history, when it was imported.
+  optional int64 import_id = 16;
+  // Values of the document the import had no place for; the import entry
+  // lists them.
+  uint32 problem_count = 17;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
