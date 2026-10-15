@@ -594,3 +594,84 @@ fn calculate_script_values(
     }
     anyhow::bail!("Script calculations did not converge for '{table_name}'")
 }
+
+/// Serializable inputs for local form recomputation. Loading refreshes external
+/// dependencies; evaluation itself never reads or writes the database.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct ScriptPreviewSnapshot {
+    table_name: String,
+    scripts: GetTableScriptsResponse,
+    tables: Vec<common::proto::komp_ac::table_definition::TableDetail>,
+    dependencies: common::proto::komp_ac::table_script::HydrateScriptDependenciesResponse,
+    row_data: HashMap<String, String>,
+}
+
+pub async fn load_script_preview(
+    client: &mut crate::grpc::GrpcClient,
+    profile_name: String,
+    table_name: String,
+    row_id: Option<i64>,
+    row_data: HashMap<String, String>,
+) -> Result<ScriptPreviewSnapshot> {
+    let scripts = client
+        .get_table_scripts(profile_name.clone(), table_name.clone())
+        .await?;
+    let parsed = scripts_from_response(scripts.clone())?;
+    let needs_hydration = parsed
+        .iter()
+        .flat_map(|script| &script.dependencies)
+        .any(|dependency| {
+            matches!(dependency.kind, ScriptDependencyKind::RelatedAggregate { .. })
+                || matches!(dependency.kind, ScriptDependencyKind::ColumnAccess { .. })
+                    && dependency.target_table != table_name
+        });
+    let tables = if parsed.is_empty() {
+        Vec::new()
+    } else {
+        client.get_profile_details(profile_name.clone()).await?.tables
+    };
+    let mut complete_row = if !parsed.is_empty() {
+        if let Some(id) = row_id {
+            client.get_table_data(profile_name.clone(), table_name.clone(), id).await?.data
+        } else {
+            HashMap::new()
+        }
+    } else {
+        HashMap::new()
+    };
+    complete_row.extend(row_data);
+    let dependencies = if needs_hydration {
+        client
+            .hydrate_script_dependencies(profile_name, table_name.clone(), row_id.unwrap_or(0), complete_row.clone())
+            .await?
+    } else {
+        Default::default()
+    };
+    Ok(ScriptPreviewSnapshot {
+        table_name,
+        scripts,
+        tables,
+        dependencies,
+        row_data: complete_row,
+    })
+}
+
+pub fn evaluate_script_preview(
+    snapshot: ScriptPreviewSnapshot,
+    row_data: HashMap<String, String>,
+) -> Result<HashMap<String, String>> {
+    let scripts = scripts_from_response(snapshot.scripts)?;
+    if scripts.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let cache = ScriptDependencyCache::from_response(snapshot.dependencies)?;
+    let mut complete_row = snapshot.row_data;
+    complete_row.extend(row_data);
+    calculate_script_values(
+        &snapshot.table_name, &scripts, complete_row, &cache, &snapshot.tables,
+    )
+}
+
+#[cfg(test)]
+#[path = "scripts_preview_tests.rs"]
+mod preview_tests;

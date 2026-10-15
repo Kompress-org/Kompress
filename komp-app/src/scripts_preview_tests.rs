@@ -1,0 +1,232 @@
+use super::*;
+use common::proto::komp_ac::table_definition::{ColumnDefinition, TableDetail};
+use common::proto::komp_ac::table_script::{
+    HydrateScriptDependenciesResponse, HydratedColumnValue, ScriptDependencyKind as ProtoKind,
+};
+
+fn column(name: &str, field_type: &str) -> ColumnDefinition {
+    ColumnDefinition {
+        name: name.into(),
+        field_type: field_type.into(),
+        ..Default::default()
+    }
+}
+
+fn dependency(table: &str, name: &str, link: &str, column: &str) -> PbScriptDependency {
+    PbScriptDependency {
+        target_table: table.into(),
+        name_in_script: name.into(),
+        link_column: link.into(),
+        column: column.into(),
+        dependency_type: ProtoKind::ColumnAccess.into(),
+        ..Default::default()
+    }
+}
+
+fn script(
+    target: &str,
+    field_type: &str,
+    source: &str,
+    dependencies: Vec<PbScriptDependency>,
+) -> StoredTableScript {
+    StoredTableScript {
+        id: 1,
+        target_column: target.into(),
+        target_column_type: field_type.into(),
+        script: source.into(),
+        dependencies,
+        ..Default::default()
+    }
+}
+
+fn snapshot(
+    columns: Vec<ColumnDefinition>,
+    scripts: Vec<StoredTableScript>,
+) -> ScriptPreviewSnapshot {
+    ScriptPreviewSnapshot {
+        table_name: "invoice".into(),
+        scripts: GetTableScriptsResponse { scripts },
+        tables: vec![TableDetail {
+            name: "invoice".into(),
+            columns,
+            ..Default::default()
+        }],
+        dependencies: HydrateScriptDependenciesResponse::default(),
+        row_data: HashMap::new(),
+    }
+}
+
+#[test]
+fn previews_use_shared_money_rounding_and_native_booleans() {
+    let mut total = column("total", "MONEY");
+    total.currency = "EUR".into();
+    total.rounding = MoneyRounding::HalfUp.into();
+    let snapshot = snapshot(
+        vec![
+            total,
+            column("enabled", "BOOLEAN"),
+            column("status", "TEXT"),
+        ],
+        vec![
+            script(
+                "total",
+                "MONEY",
+                r#"(money-div (money-new "EUR" "0.03") "2.0000000000000000000000000001")"#,
+                vec![],
+            ),
+            script(
+                "status",
+                "TEXT",
+                r#"(if @enabled "yes" "no")"#,
+                vec![dependency("invoice", "invoice", "", "enabled")],
+            ),
+        ],
+    );
+    let result = evaluate_script_preview(
+        snapshot,
+        HashMap::from([("enabled".into(), "false".into())]),
+    )
+    .unwrap();
+    assert_eq!(result["total"], "0.01");
+    assert_eq!(result["status"], "no");
+    assert_eq!(result.len(), 2);
+}
+
+#[test]
+fn chained_targets_recompute_from_unsaved_values_in_any_order() {
+    let snapshot = snapshot(
+        vec![
+            column("amount", "INT"),
+            column("subtotal", "INT"),
+            column("total", "INT"),
+        ],
+        vec![
+            script(
+                "total",
+                "INT",
+                "(* @subtotal 2)",
+                vec![dependency("invoice", "invoice", "", "subtotal")],
+            ),
+            script(
+                "subtotal",
+                "INT",
+                "(+ @amount 1)",
+                vec![dependency("invoice", "invoice", "", "amount")],
+            ),
+        ],
+    );
+    let result =
+        evaluate_script_preview(snapshot, HashMap::from([("amount".into(), "7".into())])).unwrap();
+    assert_eq!(result["subtotal"], "8");
+    assert_eq!(result["total"], "16");
+}
+
+#[test]
+fn preview_snapshot_transport_preserves_large_ids_and_link_aliases() {
+    let mut snapshot = snapshot(
+        vec![column("total", "INT")],
+        vec![script(
+            "total",
+            "INT",
+            r#"(+ (steel_get_column "buyer alias" "bonus") (steel_get_column "seller alias" "bonus"))"#,
+            vec![
+                dependency("customers", "buyer alias", "buyer", "bonus"),
+                dependency("customers", "seller alias", "seller", "bonus"),
+            ],
+        )],
+    );
+    snapshot.dependencies.columns = [(i64::MAX, "2"), (9, "40")]
+        .into_iter()
+        .map(|(row_id, value)| HydratedColumnValue {
+            target_table: "customers".into(),
+            row_id,
+            column: "bonus".into(),
+            value: value.into(),
+            field_type: "INT".into(),
+            currency: String::new(),
+        })
+        .collect();
+    // The Tauri bridge carries this JSON as a string, so JavaScript never parses IDs as f64.
+    let encoded = serde_json::to_string(&snapshot).unwrap();
+    let snapshot: ScriptPreviewSnapshot = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(snapshot.dependencies.columns[0].row_id, i64::MAX);
+    let result = evaluate_script_preview(
+        snapshot,
+        HashMap::from([
+            ("buyer".into(), i64::MAX.to_string()),
+            ("seller".into(), "9".into()),
+        ]),
+    )
+    .unwrap();
+    assert_eq!(result["total"], "42");
+}
+
+#[test]
+fn failed_previews_publish_no_partial_targets() {
+    let snapshot = snapshot(
+        vec![column("first", "INT"), column("second", "TEXT")],
+        vec![
+            script("first", "INT", "(+ 1 2)", vec![]),
+            script(
+                "second",
+                "TEXT",
+                r#"(steel_get_column "customers" "secret")"#,
+                vec![],
+            ),
+        ],
+    );
+    let error = evaluate_script_preview(snapshot, HashMap::new()).unwrap_err();
+    assert!(error.to_string().contains("undeclared column"));
+}
+
+#[test]
+fn preview_cycles_that_keep_changing_are_rejected() {
+    let snapshot = snapshot(
+        vec![column("first", "INT"), column("second", "INT")],
+        vec![
+            script(
+                "first",
+                "INT",
+                "(+ @second 1)",
+                vec![dependency("invoice", "invoice", "", "second")],
+            ),
+            script(
+                "second",
+                "INT",
+                "(+ @first 1)",
+                vec![dependency("invoice", "invoice", "", "first")],
+            ),
+        ],
+    );
+    let error = evaluate_script_preview(
+        snapshot,
+        HashMap::from([("first".into(), "0".into()), ("second".into(), "0".into())]),
+    )
+    .unwrap_err();
+    assert!(error.to_string().contains("did not converge"));
+}
+
+#[test]
+fn previews_keep_hidden_inputs_and_overlay_unsaved_edits() {
+    let mut snapshot = snapshot(
+        vec![
+            column("amount", "INT"),
+            column("hidden", "INT"),
+            column("total", "INT"),
+        ],
+        vec![script(
+            "total",
+            "INT",
+            "(+ @amount @hidden)",
+            vec![
+                dependency("invoice", "invoice", "", "amount"),
+                dependency("invoice", "invoice", "", "hidden"),
+            ],
+        )],
+    );
+    snapshot.row_data =
+        HashMap::from([("amount".into(), "7".into()), ("hidden".into(), "2".into())]);
+    let result =
+        evaluate_script_preview(snapshot, HashMap::from([("amount".into(), "9".into())])).unwrap();
+    assert_eq!(result["total"], "11");
+}
