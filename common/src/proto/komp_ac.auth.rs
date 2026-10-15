@@ -1647,8 +1647,9 @@ pub struct InternalError {
     pub grpc_method: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub detail: ::prost::alloc::string::String,
-    #[prost(int64, tag = "6")]
-    pub occurred_at_unix_milliseconds: i64,
+    /// RFC 3339 timestamp.
+    #[prost(string, tag = "6")]
+    pub occurred_at: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1663,10 +1664,11 @@ pub struct ListInternalErrorsRequest {
     pub username: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub grpc_method: ::prost::alloc::string::String,
-    #[prost(int64, tag = "5")]
-    pub occurred_from_unix_seconds: i64,
-    #[prost(int64, tag = "6")]
-    pub occurred_to_unix_seconds: i64,
+    /// RFC 3339 timestamps bounding occurred_at; absent means unbounded.
+    #[prost(string, optional, tag = "5")]
+    pub occurred_from: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "6")]
+    pub occurred_to: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(enumeration = "InternalErrorSort", tag = "7")]
     pub sort: i32,
     /// Unspecified sort always means newest first. For an explicit sort, false is

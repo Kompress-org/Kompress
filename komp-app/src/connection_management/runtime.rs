@@ -9,6 +9,7 @@ use crate::{
     transport::{authenticated_request, connect_channel},
 };
 use anyhow::{Context, Result, ensure};
+use jiff::{SignedDuration, Timestamp};
 use common::proto::komp_ac::{
     auth::{GetServerIdentityRequest, LoginRequest, auth_service_client::AuthServiceClient},
     connection_management::{connection_management_client::ConnectionManagementClient, *},
@@ -39,10 +40,15 @@ pub struct SessionView {
 }
 struct Access {
     token: String,
-    expires: i64,
+    expires: Timestamp,
     active: bool,
-    idle_deadline: Option<i64>,
-    session_deadline: i64,
+    idle_deadline: Option<Timestamp>,
+    session_deadline: Timestamp,
+}
+struct Deadlines {
+    access: Timestamp,
+    idle: Option<Timestamp>,
+    session: Timestamp,
 }
 // Dropping an in-flight renewal has an unknown server outcome. Even cancellation
 // must stop this process from retrying the previous refresh credential.
@@ -90,8 +96,8 @@ pub fn resolve_access(token: &str) -> Result<String> {
         }
     }
 }
-pub fn now() -> i64 {
-    jiff::Timestamp::now().as_second()
+pub fn now() -> Timestamp {
+    Timestamp::now()
 }
 
 pub fn discovery_endpoints(endpoint: &str) -> Vec<String> {
@@ -430,7 +436,7 @@ impl VerifiedConnection {
             );
             current.verify_identity(server)?;
             current.server_id = Some(server);
-            current.last_connected_at = Some(now());
+            current.last_connected_at = Some(now().as_second());
             Ok(())
         })?;
         Ok(Self {
@@ -609,18 +615,19 @@ impl VerifiedConnection {
             "Invalid session response"
         );
         let handle = format!("managed-session:{}", Uuid::new_v4());
-        let last_touch = credentials
-            .idle_expires_at_unix_seconds
+        let deadlines = deadlines(&credentials)?;
+        let last_touch = deadlines
+            .idle
             .zip(credentials.idle_timeout_seconds)
-            .map_or(now() - 30, |(deadline, seconds)| {
-                deadline - i64::from(seconds)
+            .map_or(now() - SignedDuration::from_secs(30), |(deadline, seconds)| {
+                deadline - SignedDuration::from_secs(i64::from(seconds))
             });
         let access = Arc::new(RwLock::new(Access {
             token: credentials.access_token.clone(),
-            expires: credentials.access_expires_at_unix_seconds,
+            expires: deadlines.access,
             active: true,
-            idle_deadline: credentials.idle_expires_at_unix_seconds,
-            session_deadline: credentials.session_expires_at_unix_seconds,
+            idle_deadline: deadlines.idle,
+            session_deadline: deadlines.session,
         }));
         {
             let mut registry = ACCESS.get_or_init(Default::default).lock().unwrap();
@@ -655,7 +662,7 @@ pub struct ManagedSession {
     remember: AtomicBool,
     store: Store,
     _lease: Mutex<Option<Arc<ConnectionLease>>>,
-    last_touch: Mutex<i64>,
+    last_touch: Mutex<Timestamp>,
     failure: Mutex<Option<String>>,
 }
 impl ManagedSession {
@@ -765,7 +772,7 @@ impl ManagedSession {
             },
             "Session locked or ended; sign in again"
         );
-        if !force && current.access_expires_at_unix_seconds > now() + 60 {
+        if !force && self.access.read().unwrap().expires > now() + SignedDuration::from_secs(60) {
             return Ok(());
         }
         let identity = AuthServiceClient::new(self.channel.clone())
@@ -819,16 +826,21 @@ impl ManagedSession {
                 return Err(error.into());
             }
         };
-        if next.session_id != current.session_id
-            || next.refresh_token == current.refresh_token
-            || validate_live_credentials(&next, self.server).is_err()
-        {
-            self.disconnect();
-            let _ = self.forget_locked().await;
-            *self.failure.lock().unwrap() =
-                Some("Server returned an invalid session identity; sign in again".into());
-            anyhow::bail!("Invalid renewed session identity");
-        }
+        let deadlines = match validate_live_credentials(&next, self.server) {
+            Ok(deadlines)
+                if next.session_id == current.session_id
+                    && next.refresh_token != current.refresh_token =>
+            {
+                deadlines
+            }
+            _ => {
+                self.disconnect();
+                let _ = self.forget_locked().await;
+                *self.failure.lock().unwrap() =
+                    Some("Server returned an invalid session identity; sign in again".into());
+                anyhow::bail!("Invalid renewed session identity");
+            }
+        };
         self.view.lock().unwrap().requires_security_setup = next.requires_security_setup;
         if let Err(error) = self.persist_credentials(next.clone(), generation).await {
             self.disconnect();
@@ -840,15 +852,15 @@ impl ManagedSession {
         {
             let mut access = self.access.write().unwrap();
             access.token = next.access_token.clone();
-            access.expires = next.access_expires_at_unix_seconds;
-            access.idle_deadline = next.idle_expires_at_unix_seconds;
-            access.session_deadline = next.session_expires_at_unix_seconds;
+            access.expires = deadlines.access;
+            access.idle_deadline = deadlines.idle;
+            access.session_deadline = deadlines.session;
         }
-        *self.last_touch.lock().unwrap() = next
-            .idle_expires_at_unix_seconds
+        *self.last_touch.lock().unwrap() = deadlines
+            .idle
             .zip(next.idle_timeout_seconds)
-            .map_or(now() - 30, |(deadline, seconds)| {
-                deadline - i64::from(seconds)
+            .map_or(now() - SignedDuration::from_secs(30), |(deadline, seconds)| {
+                deadline - SignedDuration::from_secs(i64::from(seconds))
             });
         *current = next;
         attempt.committed = true;
@@ -952,12 +964,12 @@ impl ManagedSession {
     }
     pub async fn touch(&self) -> Result<()> {
         ensure!(self.failure().is_none(), "Session locked; sign in again");
-        if now() - *self.last_touch.lock().unwrap() < 30 {
+        if now().duration_since(*self.last_touch.lock().unwrap()) < SignedDuration::from_secs(30) {
             return Ok(());
         }
         self.renew(false).await?;
         let mut credentials = self.credentials.lock().await;
-        if now() - *self.last_touch.lock().unwrap() < 30 {
+        if now().duration_since(*self.last_touch.lock().unwrap()) < SignedDuration::from_secs(30) {
             return Ok(());
         }
         ensure!(self.failure().is_none(), "Session locked; sign in again");
@@ -974,15 +986,34 @@ impl ManagedSession {
             return Err(error.into());
         }
         *self.last_touch.lock().unwrap() = started;
-        credentials.idle_expires_at_unix_seconds = credentials
+        let idle_deadline = credentials
             .idle_timeout_seconds
-            .map(|seconds| started + i64::from(seconds));
-        self.access.write().unwrap().idle_deadline = credentials.idle_expires_at_unix_seconds;
+            .map(|seconds| started + SignedDuration::from_secs(i64::from(seconds)));
+        credentials.idle_expires_at = idle_deadline.map(|time| time.to_string());
+        self.access.write().unwrap().idle_deadline = idle_deadline;
         Ok(())
     }
 }
 
-fn validate_live_credentials(credentials: &SessionCredentials, server: Uuid) -> Result<()> {
+fn deadlines(credentials: &SessionCredentials) -> Result<Deadlines> {
+    let parse = |value: &str| {
+        value
+            .parse::<Timestamp>()
+            .context("Invalid session expiry; sign in again")
+    };
+    Ok(Deadlines {
+        // A restored session has no access credential until its first renewal.
+        access: if credentials.access_token.is_empty() {
+            Timestamp::MIN
+        } else {
+            parse(&credentials.access_expires_at)?
+        },
+        idle: credentials.idle_expires_at.as_deref().map(parse).transpose()?,
+        session: parse(&credentials.session_expires_at)?,
+    })
+}
+
+fn validate_live_credentials(credentials: &SessionCredentials, server: Uuid) -> Result<Deadlines> {
     ensure!(
         credentials.server_id == server.to_string(),
         "Invalid session server identity"
@@ -1003,11 +1034,9 @@ fn validate_live_credentials(credentials: &SessionCredentials, server: Uuid) -> 
                 .all(|b| b.is_ascii_hexdigit()),
         "Invalid refresh credential"
     );
+    let deadlines = deadlines(credentials)?;
     ensure!(
-        match (
-            credentials.idle_timeout_seconds,
-            credentials.idle_expires_at_unix_seconds
-        ) {
+        match (credentials.idle_timeout_seconds, deadlines.idle) {
             (None, None) => true,
             (Some(seconds), Some(deadline)) => seconds > 0 && deadline > now(),
             _ => false,
@@ -1015,12 +1044,10 @@ fn validate_live_credentials(credentials: &SessionCredentials, server: Uuid) -> 
         "Invalid session idle expiry"
     );
     ensure!(
-        credentials.access_expires_at_unix_seconds > now()
-            && credentials.access_expires_at_unix_seconds
-                <= credentials.session_expires_at_unix_seconds,
+        deadlines.access > now() && deadlines.access <= deadlines.session,
         "Invalid session expiry; check the device clock and sign in again"
     );
-    Ok(())
+    Ok(deadlines)
 }
 
 fn timed<T>(message: T) -> Request<T> {
@@ -1124,15 +1151,18 @@ mod tests {
         assert_eq!(registry.connections.len(), 1);
         assert_eq!(registry.connections[0].server_id, saved.server_id);
     }
+    fn later(seconds: i64) -> Timestamp {
+        now() + SignedDuration::from_secs(seconds)
+    }
     #[test]
     fn disconnected_handles_cannot_be_reused() {
         let key = format!("test:{}", Uuid::new_v4());
         let access = Arc::new(RwLock::new(Access {
             token: "first".into(),
-            expires: now() + 60,
+            expires: later(60),
             active: true,
-            idle_deadline: Some(now() + 3600),
-            session_deadline: now() + 3600,
+            idle_deadline: Some(later(3600)),
+            session_deadline: later(3600),
         }));
         ACCESS
             .get_or_init(Default::default)
@@ -1151,10 +1181,10 @@ mod tests {
     fn interrupted_renewal_disables_the_session_but_completed_renewal_does_not() {
         let access = RwLock::new(Access {
             token: "token".into(),
-            expires: now() + 60,
+            expires: later(60),
             active: true,
-            idle_deadline: Some(now() + 3600),
-            session_deadline: now() + 3600,
+            idle_deadline: Some(later(3600)),
+            session_deadline: later(3600),
         });
         let failure = Mutex::new(None);
         {
@@ -1186,19 +1216,20 @@ mod tests {
             server_id: server.to_string(),
             access_token: "token".into(),
             refresh_token: "a".repeat(64),
-            access_expires_at_unix_seconds: now() + 60,
-            session_expires_at_unix_seconds: now() + 3600,
+            access_expires_at: later(60).to_string(),
+            session_expires_at: later(3600).to_string(),
             idle_timeout_seconds: Some(1800),
-            idle_expires_at_unix_seconds: Some(now() + 1800),
+            idle_expires_at: Some(later(1800).to_string()),
             ..Default::default()
         };
         assert!(validate_live_credentials(&credentials, server).is_ok());
-        credentials.access_expires_at_unix_seconds =
-            credentials.session_expires_at_unix_seconds + 1;
+        credentials.access_expires_at = later(3601).to_string();
         assert!(validate_live_credentials(&credentials, server).is_err());
-        credentials.access_expires_at_unix_seconds = 0;
+        credentials.access_expires_at = later(-1).to_string();
         assert!(validate_live_credentials(&credentials, server).is_err());
-        credentials.access_expires_at_unix_seconds = now() + 60;
+        credentials.access_expires_at = "1700000000".into();
+        assert!(validate_live_credentials(&credentials, server).is_err());
+        credentials.access_expires_at = later(60).to_string();
         credentials.refresh_token.clear();
         assert!(validate_live_credentials(&credentials, server).is_err());
     }
@@ -1208,10 +1239,10 @@ mod tests {
         let key = format!("managed-session:{}", Uuid::new_v4());
         let access = Arc::new(RwLock::new(Access {
             token: "valid".into(),
-            expires: now() + 3600,
+            expires: later(3600),
             active: true,
-            idle_deadline: Some(now() - 1),
-            session_deadline: now() + 3600,
+            idle_deadline: Some(later(-1)),
+            session_deadline: later(3600),
         }));
         ACCESS
             .get_or_init(Default::default)
@@ -1219,9 +1250,9 @@ mod tests {
             .unwrap()
             .insert(key.clone(), Arc::downgrade(&access));
         assert!(resolve_access(&key).is_err());
-        access.write().unwrap().idle_deadline = Some(now() + 1800);
+        access.write().unwrap().idle_deadline = Some(later(1800));
         assert_eq!(resolve_access(&key).unwrap(), "valid");
-        access.write().unwrap().session_deadline = now() - 1;
+        access.write().unwrap().session_deadline = later(-1);
         assert!(resolve_access(&key).is_err());
     }
 }

@@ -26,9 +26,10 @@ struct VaultRecord {
     server: Uuid,
     session: Uuid,
     refresh: String,
-    expires: i64,
+    // RFC 3339 timestamps.
+    expires: String,
     idle: Option<u32>,
-    idle_expires: Option<i64>,
+    idle_expires: Option<String>,
     view: SessionView,
 }
 impl VaultRecord {
@@ -38,15 +39,15 @@ impl VaultRecord {
             "Session-only credentials cannot be saved"
         );
         let record = Self {
-            version: 2,
+            version: 3,
             generation,
             server,
             session: Uuid::parse_str(&saved.credentials.session_id)
                 .map_err(|_| anyhow!("Invalid session identity"))?,
             refresh: saved.credentials.refresh_token.clone(),
-            expires: saved.credentials.session_expires_at_unix_seconds,
+            expires: saved.credentials.session_expires_at.clone(),
             idle: saved.credentials.idle_timeout_seconds,
-            idle_expires: saved.credentials.idle_expires_at_unix_seconds,
+            idle_expires: saved.credentials.idle_expires_at.clone(),
             view: saved.view.clone(),
         };
         ensure!(
@@ -74,11 +75,11 @@ impl VaultRecord {
                 session_id: record.session.to_string(),
                 server_id: server.to_string(),
                 refresh_token: record.refresh,
-                session_expires_at_unix_seconds: record.expires,
+                session_expires_at: record.expires,
                 access_token: String::new(),
-                access_expires_at_unix_seconds: 0,
+                access_expires_at: String::new(),
                 idle_timeout_seconds: record.idle,
-                idle_expires_at_unix_seconds: record.idle_expires,
+                idle_expires_at: record.idle_expires,
                 persistent: true,
                 requires_security_setup: record.view.requires_security_setup,
             },
@@ -87,7 +88,7 @@ impl VaultRecord {
     }
     fn validate(&self, server: Uuid, generation: Uuid) -> Result<()> {
         ensure!(
-            self.version == 2,
+            self.version == 3,
             "Saved session format is unsupported; sign in again"
         );
         ensure!(
@@ -111,15 +112,17 @@ impl VaultRecord {
             "Saved session credential is invalid"
         );
         ensure!(
-            match (self.idle, self.idle_expires) {
+            match (self.idle, &self.idle_expires) {
                 (None, None) => true,
-                (Some(seconds), Some(deadline)) => seconds > 0 && deadline > 0,
+                (Some(seconds), Some(deadline)) => {
+                    seconds > 0 && deadline.parse::<jiff::Timestamp>().is_ok()
+                }
                 _ => false,
             },
             "Saved session idle policy is invalid; sign in again"
         );
         ensure!(
-            self.expires > 0,
+            self.expires.parse::<jiff::Timestamp>().is_ok(),
             "Saved session expiry is invalid; sign in again"
         );
         Ok(())
@@ -259,6 +262,9 @@ fn remove(connection: Uuid, server: Uuid) -> Result<()> {
 mod tests {
     use super::super::runtime::now;
     use super::*;
+    fn later(seconds: i64) -> String {
+        (now() + jiff::SignedDuration::from_secs(seconds)).to_string()
+    }
     fn fixture() -> (Uuid, Uuid, RememberedSession) {
         let (server, session, generation) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
         (
@@ -271,10 +277,10 @@ mod tests {
                     persistent: true,
                     access_token: "must-not-be-persisted".into(),
                     refresh_token: "a".repeat(64),
-                    session_expires_at_unix_seconds: now() + 3600,
-                    access_expires_at_unix_seconds: now() + 60,
+                    session_expires_at: later(3600),
+                    access_expires_at: later(60),
                     idle_timeout_seconds: Some(1800),
-                    idle_expires_at_unix_seconds: Some(now() + 1800),
+                    idle_expires_at: Some(later(1800)),
                     ..Default::default()
                 },
                 view: SessionView {
@@ -387,15 +393,15 @@ mod tests {
         let bytes = VaultRecord::encode(generation, server, &saved).unwrap();
         let restored = VaultRecord::decode(&bytes, server, generation).unwrap();
         assert_eq!(
-            restored.credentials.idle_expires_at_unix_seconds,
-            saved.credentials.idle_expires_at_unix_seconds
+            restored.credentials.idle_expires_at,
+            saved.credentials.idle_expires_at
         );
-        saved.credentials.idle_expires_at_unix_seconds = Some(now() - 1);
+        saved.credentials.idle_expires_at = Some(later(-1));
         let bytes = VaultRecord::encode(generation, server, &saved).unwrap();
         let restored = VaultRecord::decode(&bytes, server, generation).unwrap();
         assert_eq!(
-            restored.credentials.idle_expires_at_unix_seconds,
-            saved.credentials.idle_expires_at_unix_seconds
+            restored.credentials.idle_expires_at,
+            saved.credentials.idle_expires_at
         );
     }
 }

@@ -217,7 +217,8 @@ message InternalError {
   string username = 3;
   string grpc_method = 4;
   string detail = 5;
-  int64 occurred_at_unix_milliseconds = 6;
+  // RFC 3339 timestamp.
+  string occurred_at = 6;
 }
 
 message ListInternalErrorsRequest {
@@ -227,8 +228,9 @@ message ListInternalErrorsRequest {
   string user_id = 2;
   string username = 3;
   string grpc_method = 4;
-  int64 occurred_from_unix_seconds = 5;
-  int64 occurred_to_unix_seconds = 6;
+  // RFC 3339 timestamps bounding occurred_at; absent means unbounded.
+  optional string occurred_from = 5;
+  optional string occurred_to = 6;
   InternalErrorSort sort = 7;
   // Unspecified sort always means newest first. For an explicit sort, false is
   // ascending and true is descending.
