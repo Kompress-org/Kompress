@@ -1454,8 +1454,6 @@ dependencies = [
  "rusty-money",
  "serde",
  "serde_json",
- "steel-core",
- "steel-decimal",
  "strum 0.28.0",
  "strum_macros 0.28.0",
  "tokio",
