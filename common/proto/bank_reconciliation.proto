@@ -3,7 +3,7 @@ package komp_ac.bank_reconciliation;
 
 service BankReconciliation {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
-  rpc SaveConfiguration(SaveConfigurationRequest) returns (Binding);
+  rpc SaveConfiguration(SaveConfigurationRequest) returns (SaveConfigurationResponse);
   rpc PreviewImport(PreviewImportRequest) returns (ImportPreview);
   rpc CommitImport(CommitImportRequest) returns (ImportResult);
   rpc GetStatement(StatementRequest) returns (StatementDetail);
@@ -69,6 +69,7 @@ message SaveConfigurationRequest {
   Binding binding = 2;
   repeated string expected_affected_profiles = 3;
 }
+message SaveConfigurationResponse { string binding_id = 1; }
 message Workspace { repeated Binding bindings = 1; repeated Table tables = 2; repeated Statement statements = 3; repeated BankSupport support = 4; }
 message PreviewImportRequest { string profile_name = 1; string binding_id = 2; string filename = 3; bytes contents = 4; ImportFormat format = 5; }
 message Issue { IssueKind kind = 1; string message = 2; string entry_id = 3; string record_id = 4; bool blocking = 5; string duplicate_statement_reference = 6; uint32 duplicate_entry_index = 7; }
