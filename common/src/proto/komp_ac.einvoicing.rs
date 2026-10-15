@@ -341,6 +341,13 @@ pub struct ReceivedDocument {
     /// next receive finishes it.
     #[prost(bool, tag = "15")]
     pub settled: bool,
+    /// The document's entry in the XML import history, when it was imported.
+    #[prost(int64, optional, tag = "16")]
+    pub import_id: ::core::option::Option<i64>,
+    /// Values of the document the import had no place for; the import entry
+    /// lists them.
+    #[prost(uint32, tag = "17")]
+    pub problem_count: u32,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.

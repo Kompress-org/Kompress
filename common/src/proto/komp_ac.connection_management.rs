@@ -24,14 +24,15 @@ pub struct SessionCredentials {
     pub access_token: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub refresh_token: ::prost::alloc::string::String,
-    #[prost(int64, tag = "5")]
-    pub access_expires_at_unix_seconds: i64,
-    #[prost(int64, tag = "6")]
-    pub session_expires_at_unix_seconds: i64,
+    /// RFC 3339 timestamps.
+    #[prost(string, tag = "5")]
+    pub access_expires_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub session_expires_at: ::prost::alloc::string::String,
     #[prost(uint32, optional, tag = "7")]
     pub idle_timeout_seconds: ::core::option::Option<u32>,
-    #[prost(int64, optional, tag = "10")]
-    pub idle_expires_at_unix_seconds: ::core::option::Option<i64>,
+    #[prost(string, optional, tag = "10")]
+    pub idle_expires_at: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, tag = "11")]
     pub persistent: bool,
     #[prost(bool, tag = "12")]
@@ -60,12 +61,13 @@ pub struct DeviceSession {
     pub kind: i32,
     #[prost(string, tag = "5")]
     pub client_version: ::prost::alloc::string::String,
-    #[prost(int64, tag = "6")]
-    pub created_at_unix_seconds: i64,
-    #[prost(int64, tag = "7")]
-    pub last_activity_at_unix_seconds: i64,
-    #[prost(int64, tag = "8")]
-    pub expires_at_unix_seconds: i64,
+    /// RFC 3339 timestamps.
+    #[prost(string, tag = "6")]
+    pub created_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub last_activity_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub expires_at: ::prost::alloc::string::String,
     #[prost(bool, tag = "9")]
     pub current: bool,
     #[prost(bool, tag = "10")]

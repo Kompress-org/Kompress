@@ -7,6 +7,11 @@
 - Do not run builds, checks, linters, or pre-existing tests. Only run tests that an agent wrote or modified as part of the current task; if the agent did not write or modify any tests, run no tests.
 - Check if what you are doing is running. Server can be running, tauri app might be running. No need to turn on redundant systems.
 
+## Merging
+
+- Resolve merge conflicts so the diff against the target branch stays readable for a human. When one side only reformatted code (for example a `cargo fmt` pass) and the other side changed it, keep the reformatted layout and hand-apply just the semantic change, e.g. only `-    now: i64,` / `+    now: jiff::Timestamp,`. Never take a side verbatim over a formatting-only change: that reverts the formatting and buries the real change in churn.
+- Before reporting a merge as ready, check `git diff <target>`: it must show only the branch's real edits plus the adaptations the merge required.
+
 ## Typed domain values
 
 - Use enums/domain types for states, kinds, policies, and operations. Parse strings and protobuf integers at boundaries, reject invalid values, and keep internal logic typed.

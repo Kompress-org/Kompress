@@ -10,27 +10,24 @@ use axum::{
 use common::proto::komp_ac::connection_management::{
     connection_management_client::ConnectionManagementClient, *,
 };
+use jiff::{SignedDuration, Timestamp};
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex, OnceLock, RwLock},
-    time::{SystemTime, UNIX_EPOCH},
 };
 use uuid::Uuid;
 
 struct BrowserSession {
     credentials: tokio::sync::Mutex<SessionCredentials>,
     access: RwLock<String>,
-    expires: i64,
+    expires: Timestamp,
 }
 static SESSIONS: OnceLock<Mutex<HashMap<String, Arc<BrowserSession>>>> = OnceLock::new();
 fn sessions() -> &'static Mutex<HashMap<String, Arc<BrowserSession>>> {
     SESSIONS.get_or_init(Default::default)
 }
-fn now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs() as i64
+fn now() -> Timestamp {
+    Timestamp::now()
 }
 fn lookup(key: &str) -> Option<Arc<BrowserSession>> {
     let mut sessions = sessions().lock().unwrap();
@@ -47,7 +44,10 @@ pub(crate) fn create(credentials: SessionCredentials) -> Result<(String, i64), &
         return Err("Web session capacity reached; try again later");
     }
     let key = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
-    let expires = credentials.session_expires_at_unix_seconds;
+    let expires = credentials
+        .session_expires_at
+        .parse::<Timestamp>()
+        .map_err(|_| "Server returned an invalid session expiry")?;
     let access = RwLock::new(credentials.access_token.clone());
     sessions.insert(
         key.clone(),
@@ -57,7 +57,7 @@ pub(crate) fn create(credentials: SessionCredentials) -> Result<(String, i64), &
             credentials: tokio::sync::Mutex::new(credentials),
         }),
     );
-    Ok((key, (expires - now()).max(0)))
+    Ok((key, expires.duration_since(now()).as_secs().max(0)))
 }
 pub(crate) fn cookie(key: &str, lifetime: i64) -> String {
     let secure = if std::env::var("WEB_SESSION_SECURE").as_deref() == Ok("false") {
@@ -94,7 +94,11 @@ pub(crate) async fn middleware(
         return expired();
     };
     let mut credentials = session.credentials.lock().await;
-    if credentials.access_expires_at_unix_seconds <= now() + 60 {
+    if !credentials
+        .access_expires_at
+        .parse::<Timestamp>()
+        .is_ok_and(|expires| expires > now() + SignedDuration::from_secs(60))
+    {
         let mut auth = state.auth.clone();
         let identity = auth
             .get_server_identity(tonic::Request::new(
@@ -264,7 +268,7 @@ mod tests {
         let credentials = SessionCredentials {
             access_token: "secret-access".into(),
             refresh_token: "secret-refresh".into(),
-            session_expires_at_unix_seconds: now() + 60,
+            session_expires_at: (now() + SignedDuration::from_secs(60)).to_string(),
             ..Default::default()
         };
         let (key, lifetime) = create(credentials).unwrap();

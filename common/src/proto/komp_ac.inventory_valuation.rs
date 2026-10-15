@@ -672,16 +672,6 @@ pub struct DocumentBinding {
     pub accounting_date_column_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SaveBindingRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
-    pub binding: ::core::option::Option<DocumentBinding>,
-    #[prost(string, tag = "3")]
-    pub request_key: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum LocationKind {
@@ -1760,35 +1750,6 @@ pub mod inventory_valuation_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn save_binding(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SaveBindingRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::DocumentBinding>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.inventory_valuation.InventoryValuation/SaveBinding",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.inventory_valuation.InventoryValuation",
-                        "SaveBinding",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
         pub async fn adopt_location(
             &mut self,
             request: impl tonic::IntoRequest<super::AdoptLocationRequest>,
@@ -1871,10 +1832,6 @@ pub mod inventory_valuation_server {
             &self,
             request: tonic::Request<super::PositionRequest>,
         ) -> std::result::Result<tonic::Response<super::Position>, tonic::Status>;
-        async fn save_binding(
-            &self,
-            request: tonic::Request<super::SaveBindingRequest>,
-        ) -> std::result::Result<tonic::Response<super::DocumentBinding>, tonic::Status>;
         async fn adopt_location(
             &self,
             request: tonic::Request<super::AdoptLocationRequest>,
@@ -2315,52 +2272,6 @@ pub mod inventory_valuation_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetPositionSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.inventory_valuation.InventoryValuation/SaveBinding" => {
-                    #[allow(non_camel_case_types)]
-                    struct SaveBindingSvc<T: InventoryValuation>(pub Arc<T>);
-                    impl<
-                        T: InventoryValuation,
-                    > tonic::server::UnaryService<super::SaveBindingRequest>
-                    for SaveBindingSvc<T> {
-                        type Response = super::DocumentBinding;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SaveBindingRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as InventoryValuation>::save_binding(&inner, request)
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SaveBindingSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

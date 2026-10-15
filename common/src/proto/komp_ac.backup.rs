@@ -22,8 +22,9 @@ pub struct DatabaseDumpInfo {
     pub file_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub size_bytes: i64,
-    #[prost(int64, tag = "3")]
-    pub modified_at_unix_seconds: i64,
+    /// RFC 3339 timestamp; absent when the file system does not report it.
+    #[prost(string, optional, tag = "3")]
+    pub modified_at: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, tag = "4")]
     pub readable: bool,
     #[prost(string, tag = "5")]
@@ -88,10 +89,11 @@ pub struct BackupOperationResponse {
     pub message: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub output: ::prost::alloc::string::String,
-    #[prost(int64, tag = "6")]
-    pub started_at_unix_seconds: i64,
-    #[prost(int64, tag = "7")]
-    pub finished_at_unix_seconds: i64,
+    /// RFC 3339 timestamps; finished_at is absent while the operation runs.
+    #[prost(string, tag = "6")]
+    pub started_at: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "7")]
+    pub finished_at: ::core::option::Option<::prost::alloc::string::String>,
     /// Set when an operation produced a file, which today means a succeeded dump.
     /// The path is on the server host, not the caller's machine.
     #[prost(string, tag = "8")]

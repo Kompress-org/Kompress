@@ -48,8 +48,9 @@ message KeyInfo {
   string id = 1;
   string label = 2;
   string fingerprint = 3;
-  int64 created_at_unix_seconds = 4;
-  optional int64 last_used_at_unix_seconds = 5;
+  // RFC 3339 timestamps.
+  string created_at = 4;
+  optional string last_used_at = 5;
 }
 message KeyList { repeated KeyInfo keys = 1; }
 

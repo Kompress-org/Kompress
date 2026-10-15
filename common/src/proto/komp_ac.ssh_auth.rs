@@ -103,10 +103,11 @@ pub struct KeyInfo {
     pub label: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub fingerprint: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
-    pub created_at_unix_seconds: i64,
-    #[prost(int64, optional, tag = "5")]
-    pub last_used_at_unix_seconds: ::core::option::Option<i64>,
+    /// RFC 3339 timestamps.
+    #[prost(string, tag = "4")]
+    pub created_at: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "5")]
+    pub last_used_at: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

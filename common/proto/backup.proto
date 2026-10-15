@@ -34,7 +34,8 @@ message RestoreDatabaseRequest {
 message DatabaseDumpInfo {
   string file_name = 1;
   int64 size_bytes = 2;
-  int64 modified_at_unix_seconds = 3;
+  // RFC 3339 timestamp; absent when the file system does not report it.
+  optional string modified_at = 3;
   bool readable = 4;
   string permissions = 5;
   string owner = 6;
@@ -98,8 +99,9 @@ message BackupOperationResponse {
   OperationStatus status = 3;
   string message = 4;
   string output = 5;
-  int64 started_at_unix_seconds = 6;
-  int64 finished_at_unix_seconds = 7;
+  // RFC 3339 timestamps; finished_at is absent while the operation runs.
+  string started_at = 6;
+  optional string finished_at = 7;
   // Set when an operation produced a file, which today means a succeeded dump.
   // The path is on the server host, not the caller's machine.
   string artifact_path = 8;

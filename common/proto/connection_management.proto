@@ -27,10 +27,11 @@ message SessionCredentials {
   string server_id = 2;
   string access_token = 3;
   string refresh_token = 4;
-  int64 access_expires_at_unix_seconds = 5;
-  int64 session_expires_at_unix_seconds = 6;
+  // RFC 3339 timestamps.
+  string access_expires_at = 5;
+  string session_expires_at = 6;
   optional uint32 idle_timeout_seconds = 7;
-  optional int64 idle_expires_at_unix_seconds = 10;
+  optional string idle_expires_at = 10;
   bool persistent = 11;
   bool requires_security_setup = 12;
 }
@@ -45,9 +46,10 @@ message DeviceSession {
   string device_label = 3;
   ClientKind kind = 4;
   string client_version = 5;
-  int64 created_at_unix_seconds = 6;
-  int64 last_activity_at_unix_seconds = 7;
-  int64 expires_at_unix_seconds = 8;
+  // RFC 3339 timestamps.
+  string created_at = 6;
+  string last_activity_at = 7;
+  string expires_at = 8;
   bool current = 9;
   bool revoked = 10;
 }

@@ -1,11 +1,10 @@
 syntax = "proto3";
 package komp_ac.sales;
 
-// Sales owns workflow rules. Business records use TableDefinition and TablesData.
+// Sales owns workflow rules. Business records and the sales_bindings and
+// sales_line_bindings setup tables use TableDefinition and TablesData.
 service Sales {
   rpc GetSetup(SetupRequest) returns (Setup);
-  rpc SaveBinding(SaveBindingRequest) returns (Binding);
-  rpc RemoveBinding(RemoveBindingRequest) returns (Setup);
 }
 enum DocumentKind { DOCUMENT_KIND_UNSPECIFIED = 0; DOCUMENT_KIND_QUOTE = 1; DOCUMENT_KIND_ORDER = 2; }
 enum SaleState { SALE_STATE_UNSPECIFIED = 0; SALE_STATE_DRAFT = 1; SALE_STATE_SENT = 2; SALE_STATE_ACCEPTED = 3; SALE_STATE_CONFIRMED = 4; SALE_STATE_CANCELLED = 5; }
@@ -15,12 +14,10 @@ message Binding {
   string state_column_id = 2;
   DocumentKind kind = 3;
   repeated string line_link_column_ids = 4;
-  string revision = 5;
   string customer_column_id = 6;
   string total_column_id = 7;
 }
 message Column { string id = 1; string name = 2; string field_type = 3; string linked_table_id = 4; bool required = 5; bool calculated = 6; string currency = 7; }
 message Table { string id = 1; string name = 2; repeated Column columns = 3; }
-message Setup { bool enabled = 1; repeated Binding bindings = 2; repeated Table tables = 3; }
-message SaveBindingRequest { string profile_name = 1; Binding binding = 2; }
-message RemoveBindingRequest { string profile_name = 1; string table_id = 2; string expected_revision = 3; }
+// configuration_tables lists the readable Sales setup tables for the record editor.
+message Setup { bool enabled = 1; repeated Binding bindings = 2; repeated Table tables = 3; repeated string configuration_tables = 4; }
