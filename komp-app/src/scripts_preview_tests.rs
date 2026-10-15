@@ -230,3 +230,69 @@ fn previews_keep_hidden_inputs_and_overlay_unsaved_edits() {
         evaluate_script_preview(snapshot, HashMap::from([("amount".into(), "9".into())])).unwrap();
     assert_eq!(result["total"], "11");
 }
+
+fn projected_invoice() -> TableDetail {
+    TableDetail {
+        name: "invoice".into(),
+        columns: vec![
+            column("product", "LINK(product)"),
+            column("customer", "link(customer)"),
+            ColumnDefinition {
+                linked_value: Some(
+                    common::proto::komp_ac::table_definition::LinkedValueDefinition {
+                        link_column: "product".into(),
+                        source_column: "price".into(),
+                    },
+                ),
+                ..column("price", "INT")
+            },
+            column("total", "INT"),
+        ],
+        ..Default::default()
+    }
+}
+
+#[test]
+fn only_links_with_copied_values_are_sources() {
+    assert_eq!(linked_value_sources(&projected_invoice()), vec![LinkedValueSource {
+        link_column: "product".into(),
+        target_table: "product".into(),
+        columns: vec![("price".into(), "price".into())],
+    }]);
+}
+
+#[test]
+fn saves_copy_again_only_for_changed_or_accepted_links() {
+    let source = &linked_value_sources(&projected_invoice())[0];
+    let stored = HashMap::from([("product".into(), "1".into()), ("price".into(), "5".into())]);
+    let from = |product: &str, accepted: &[&str]| {
+        let row = HashMap::from([("product".to_string(), product.to_string())]);
+        let accepted = accepted.iter().map(|link| link.to_string()).collect();
+        copied_from(source, &stored, &row, &accepted)
+    };
+
+    assert_eq!(from("1", &[]), CopiedFrom::StoredRow);
+    assert_eq!(from("2", &[]), CopiedFrom::LinkedRow(2));
+    assert_eq!(from("", &[]), CopiedFrom::Nothing);
+    assert_eq!(from("1", &["product"]), CopiedFrom::LinkedRow(1));
+    assert_eq!(copied_from(source, &HashMap::new(), &HashMap::new(), &HashSet::new()), CopiedFrom::StoredRow);
+}
+
+#[test]
+fn copied_values_come_from_where_the_server_takes_them() {
+    let source = &linked_value_sources(&projected_invoice())[0];
+    let stored = HashMap::from([("price".to_string(), "5".to_string())]);
+    let linked = HashMap::from([("price".to_string(), "9".to_string())]);
+    let price = |from, linked_row: &HashMap<String, String>| {
+        copied_values(source, from, &stored, linked_row)
+    };
+
+    assert_eq!(price(CopiedFrom::StoredRow, &linked), vec![("price".into(), "5".into())]);
+    assert_eq!(price(CopiedFrom::LinkedRow(2), &linked), vec![("price".into(), "9".into())]);
+    assert_eq!(
+        price(CopiedFrom::LinkedRow(2), &HashMap::new()),
+        vec![("price".into(), "5".into())],
+        "a value the linked row omits keeps its stored value"
+    );
+    assert_eq!(price(CopiedFrom::Nothing, &linked), vec![("price".into(), String::new())]);
+}
