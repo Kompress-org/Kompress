@@ -4,7 +4,7 @@ use common::proto::komp_ac::table_script::{
     GetTableScriptsResponse, ScriptDependency as PbScriptDependency, StoredTableScript,
 };
 use common::script_operations::{AggregateOperation, LedgerEffectOperation};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
 pub struct TableScript {
@@ -397,7 +397,30 @@ pub async fn populate_script_values(
     } else {
         HashMap::new()
     };
+    let stored_row = row_data.clone();
     overlay_request_values(&mut row_data, &request.data)?;
+    let sources = details
+        .tables
+        .iter()
+        .find(|table| table.name == request.table_name)
+        .map(linked_value_sources)
+        .unwrap_or_default();
+    let accepted_links = request
+        .data
+        .iter()
+        .filter(|(_, value)| matches!(value.kind, Some(prost_types::value::Kind::StructValue(_))))
+        .map(|(name, _)| name.clone())
+        .collect();
+    let linked_values = saved_linked_values(
+        client,
+        &request.profile_name,
+        &sources,
+        &stored_row,
+        &row_data,
+        &accepted_links,
+    )
+    .await?;
+    row_data.extend(linked_values);
     for column in &schema.columns {
         row_data.entry(column.name.clone()).or_default();
     }
@@ -457,6 +480,134 @@ pub async fn populate_script_values(
     Ok(())
 }
 
+/// A link and the columns its row copies from the linked row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LinkedValueSource {
+    pub link_column: String,
+    pub target_table: String,
+    /// (copied column, column of the linked row) pairs.
+    pub columns: Vec<(String, String)>,
+}
+
+/// The table's links that copy values from their linked rows.
+pub fn linked_value_sources(
+    table: &common::proto::komp_ac::table_definition::TableDetail,
+) -> Vec<LinkedValueSource> {
+    table
+        .columns
+        .iter()
+        .filter_map(|column| {
+            let field_type = column.field_type.trim();
+            let target_table = field_type
+                .get(..5)
+                .filter(|prefix| prefix.eq_ignore_ascii_case("link("))
+                .and_then(|_| field_type[5..].strip_suffix(')'))?
+                .trim()
+                .to_string();
+            let columns = table
+                .columns
+                .iter()
+                .filter_map(|output| {
+                    let linked = output.linked_value.as_ref()?;
+                    (linked.link_column == column.name)
+                        .then(|| (output.name.clone(), linked.source_column.clone()))
+                })
+                .collect::<Vec<_>>();
+            (!columns.is_empty()).then(|| LinkedValueSource {
+                link_column: column.name.clone(),
+                target_table,
+                columns,
+            })
+        })
+        .collect()
+}
+
+/// Where a write takes a link's copied values from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum CopiedFrom {
+    StoredRow,
+    LinkedRow(i64),
+    Nothing,
+}
+
+/// The server copies again only for a link that changes to another row or is
+/// emptied, or whose selection names an accepted version; others keep their values.
+fn copied_from(
+    source: &LinkedValueSource,
+    stored_row: &HashMap<String, String>,
+    row_data: &HashMap<String, String>,
+    accepted_links: &HashSet<String>,
+) -> CopiedFrom {
+    let id = |row: &HashMap<String, String>| {
+        row.get(&source.link_column)
+            .and_then(|value| value.trim().parse::<i64>().ok())
+            .filter(|id| *id > 0)
+    };
+    let selected = id(row_data);
+    if !accepted_links.contains(&source.link_column) && selected == id(stored_row) {
+        return CopiedFrom::StoredRow;
+    }
+    selected.map_or(CopiedFrom::Nothing, CopiedFrom::LinkedRow)
+}
+
+/// A value the linked row does not return keeps its stored value.
+fn copied_values(
+    source: &LinkedValueSource,
+    from: CopiedFrom,
+    stored_row: &HashMap<String, String>,
+    linked_row: &HashMap<String, String>,
+) -> Vec<(String, String)> {
+    source
+        .columns
+        .iter()
+        .map(|(output, linked)| {
+            let stored = || stored_row.get(output).cloned().unwrap_or_default();
+            let value = match from {
+                CopiedFrom::StoredRow => stored(),
+                CopiedFrom::LinkedRow(_) => linked_row.get(linked).cloned().unwrap_or_else(stored),
+                CopiedFrom::Nothing => String::new(),
+            };
+            (output.clone(), value)
+        })
+        .collect()
+}
+
+/// The copied values the server stores on a write, keyed by copied column, so
+/// scripts calculate from them as the server does. `accepted_links` names the
+/// links whose selection carries an accepted version.
+pub async fn saved_linked_values(
+    client: &mut crate::grpc::GrpcClient,
+    profile_name: &str,
+    sources: &[LinkedValueSource],
+    stored_row: &HashMap<String, String>,
+    row_data: &HashMap<String, String>,
+    accepted_links: &HashSet<String>,
+) -> Result<HashMap<String, String>> {
+    let mut values = HashMap::new();
+    for source in sources {
+        let from = copied_from(source, stored_row, row_data, accepted_links);
+        let linked_row = match from {
+            CopiedFrom::LinkedRow(id) => {
+                client
+                    .get_table_data_version(
+                        profile_name.to_string(),
+                        source.target_table.clone(),
+                        id,
+                        0,
+                    )
+                    .await
+                    .with_context(|| {
+                        format!("Could not load the row linked by '{}'", source.link_column)
+                    })?
+                    .data
+            }
+            CopiedFrom::StoredRow | CopiedFrom::Nothing => HashMap::new(),
+        };
+        values.extend(copied_values(source, from, stored_row, &linked_row));
+    }
+    Ok(values)
+}
+
 fn overlay_request_values(
     row_data: &mut HashMap<String, String>,
     data: &HashMap<String, prost_types::Value>,
@@ -490,7 +641,7 @@ fn overlay_request_values(
 fn calculate_script_values(
     table_name: &str,
     scripts: &[TableScript],
-    mut row_data: HashMap<String, String>,
+    row_data: HashMap<String, String>,
     cache: &ScriptDependencyCache,
     tables: &[common::proto::komp_ac::table_definition::TableDetail],
 ) -> Result<HashMap<String, String>> {
@@ -530,10 +681,30 @@ fn calculate_script_values(
         .iter()
         .map(|column| {
             MoneyRounding::try_from(column.rounding)
-                .map(|rounding| (column.name.as_str(), rounding))
+                .map(|rounding| (column.name.clone(), rounding))
                 .map_err(anyhow::Error::from)
         })
         .collect::<Result<HashMap<_, _>>>()?;
+    calculate_script_field_updates(
+        table_name, scripts, row_data, cache, &types, &currencies, &rounding,
+    )
+}
+
+/// Evaluates dependent targets until an error-free pass leaves all values stable.
+/// No computed values are returned on failure or when the pass limit is reached.
+pub fn calculate_script_field_updates(
+    table_name: &str,
+    scripts: &[TableScript],
+    mut row_data: HashMap<String, String>,
+    cache: &ScriptDependencyCache,
+    types: &HashMap<String, HashMap<String, String>>,
+    currencies: &HashMap<String, HashMap<String, String>>,
+    rounding: &HashMap<String, MoneyRounding>,
+) -> Result<HashMap<String, String>> {
+    // Columns the row has not stored yet, such as hidden ones on a new row, start empty.
+    for column in types.get(table_name).into_iter().flat_map(HashMap::keys) {
+        row_data.entry(column.clone()).or_default();
+    }
     for script in scripts {
         row_data.entry(script.target_column.clone()).or_default();
     }
@@ -546,8 +717,8 @@ fn calculate_script_values(
                 table_name,
                 &row_data,
                 cache,
-                &types,
-                &currencies,
+                types,
+                currencies,
             )
             .and_then(|context| {
                 common::steel::client_runtime::execute_client_script_typed(
