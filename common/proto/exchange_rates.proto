@@ -79,10 +79,10 @@ service ExchangeRateService {
       returns (PreviewDirectConversionResponse);
   rpc ListConversionEvidence(ListConversionEvidenceRequest)
       returns (ListConversionEvidenceResponse);
+  // Read-only summary of a profile's currency sources. Sources are edited as
+  // ordinary records of the profile's `currency_rate_sources` table.
   rpc GetProfileExchangeRateSettings(GetProfileExchangeRateSettingsRequest)
       returns (ProfileExchangeRateSettings);
-  rpc AddProfileCurrencySource(AddProfileCurrencySourceRequest)
-      returns (ProfileForeignCurrency);
 }
 
 message RateSourceProvider {
@@ -197,13 +197,7 @@ message ProfileCurrencySource {
 message ProfileExchangeRateSettings {
   string profile_name = 1;
   string accounting_currency = 2;
+  // Distinct sources used by the profile's active currency sources.
   repeated string enabled_source_ids = 3;
   repeated ProfileForeignCurrency foreign_currencies = 4;
-}
-
-message AddProfileCurrencySourceRequest {
-  string profile_name = 1;
-  string currency = 2;
-  string source_id = 3;
-  bool make_default = 4;
 }

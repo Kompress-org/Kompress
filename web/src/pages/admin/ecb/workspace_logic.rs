@@ -6,12 +6,19 @@ use axum::{
     response::{Html, IntoResponse, Redirect, Response},
 };
 use axum_extra::extract::Form;
+use prost_types::{Value, value::Kind};
+use std::collections::HashMap;
 
 use crate::{
     AppState,
-    definitions::exchange_rates::{AddProfileCurrencySourceRequest, ListConversionEvidenceRequest},
+    definitions::{
+        exchange_rates::ListConversionEvidenceRequest, tables_data::PostTableDataRequest,
+    },
     services::{authenticated_request, reject_cross_site},
 };
+
+/// Profile table holding one row per foreign currency and rate source.
+const CURRENCY_SOURCES_TABLE: &str = "currency_rate_sources";
 
 use super::{
     state::LoadError,
@@ -45,24 +52,45 @@ pub(crate) async fn add_configuration(
     let mut inputs = WorkspaceInputs::for_profile(form.profile.clone());
     inputs.configuration = form.clone();
     let added_source = form.source_id.trim().to_string();
-    let request = AddProfileCurrencySourceRequest {
-        profile_name: form.profile,
-        currency: form.currency.trim().to_ascii_uppercase(),
-        source_id: form.source_id.trim().to_string(),
-        make_default: form.make_default,
+    let currency = form.currency.trim().to_ascii_uppercase();
+    let text = |value: &str| Value {
+        kind: Some(Kind::StringValue(value.to_string())),
     };
-    let Ok(request) = authenticated_request(&headers, request) else {
+    let request = PostTableDataRequest {
+        profile_name: form.profile,
+        table_name: CURRENCY_SOURCES_TABLE.to_string(),
+        data: HashMap::from([
+            ("foreign_currency".to_string(), text(&currency)),
+            ("source_id".to_string(), text(&added_source)),
+            (
+                "is_default".to_string(),
+                Value {
+                    kind: Some(Kind::BoolValue(form.make_default)),
+                },
+            ),
+        ]),
+    };
+    let Ok(mut request) = authenticated_request(&headers, request) else {
         return Redirect::to("/login").into_response();
     };
-    let mut exchange_rates = state.exchange_rates.clone();
-    match exchange_rates.add_profile_currency_source(request).await {
-        Ok(currency) => {
-            let currency = currency.into_inner();
+    // Each submitted form is one new write operation.
+    for (name, value) in [
+        ("idempotency-key", uuid::Uuid::new_v4().to_string()),
+        ("operation-created-at", jiff::Timestamp::now().to_string()),
+    ] {
+        let Ok(value) = value.parse() else {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        };
+        request.metadata_mut().insert(name, value);
+    }
+    let mut tables_data = state.tables_data.clone();
+    match tables_data.post_table_data(request).await {
+        Ok(_) => {
             inputs.configuration = ConfigurationForm::default();
             inputs.status = Some(crate::tr!(
                 crate::i18n::Locale::from_headers(&headers),
                 "rates-configuration-added",
-                "currency" => currency.currency,
+                "currency" => currency,
                 "source" => added_source,
             ));
             render_loaded(

@@ -29,8 +29,7 @@ use common::proto::komp_ac::document_data::{
 };
 use common::proto::komp_ac::ecb::ecb_service_client::EcbServiceClient;
 use common::proto::komp_ac::exchange_rates::{
-    AddProfileCurrencySourceRequest, GetProfileExchangeRateSettingsRequest,
-    ProfileExchangeRateSettings, ProfileForeignCurrency,
+    GetProfileExchangeRateSettingsRequest, ProfileExchangeRateSettings,
     exchange_rate_service_client::ExchangeRateServiceClient,
 };
 use common::proto::komp_ac::search::{
@@ -730,27 +729,6 @@ impl GrpcClient {
             .get_profile_exchange_rate_settings(request)
             .await
             .context("gRPC GetProfileExchangeRateSettings call failed")?
-            .into_inner())
-    }
-
-    pub async fn add_profile_currency_source(
-        &mut self,
-        profile_name: String,
-        currency: String,
-        source_id: String,
-        make_default: bool,
-    ) -> Result<ProfileForeignCurrency> {
-        let request = self.authenticated_request(AddProfileCurrencySourceRequest {
-            profile_name,
-            currency,
-            source_id,
-            make_default,
-        })?;
-        Ok(self
-            .exchange_rate_client
-            .add_profile_currency_source(request)
-            .await
-            .context("gRPC AddProfileCurrencySource call failed")?
             .into_inner())
     }
 
