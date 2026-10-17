@@ -53,7 +53,7 @@ fn parse_scalar(value: String) -> Result<Decimal, String> {
 }
 
 pub fn money_new(currency: String, amount: String) -> Result<ScriptMoney, String> {
-    money_from_strings(currency, amount)
+    money_from_strings(&currency, &amount)
         .map(MoneyCalculation::from)
         .map(SteelValue::new)
 }

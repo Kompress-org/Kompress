@@ -436,7 +436,7 @@ impl VerifiedConnection {
             );
             current.verify_identity(server)?;
             current.server_id = Some(server);
-            current.last_connected_at = Some(now().as_second());
+            current.last_connected_at = Some(now());
             Ok(())
         })?;
         Ok(Self {
@@ -1111,7 +1111,7 @@ mod tests {
             let mut saved =
                 Connection::new("My local server".into(), "http://localhost:50051").unwrap();
             saved.managed = managed;
-            saved.last_connected_at = Some(123);
+            saved.last_connected_at = Some(jiff::Timestamp::from_second(123).unwrap());
             let mut registry = super::super::Registry {
                 connections: vec![saved.clone()],
                 ..Default::default()
@@ -1127,7 +1127,10 @@ mod tests {
             assert_eq!(result.name, saved.name);
             assert_eq!(result.endpoint, saved.endpoint);
             assert_eq!(result.managed, managed);
-            assert_eq!(result.last_connected_at, Some(123));
+            assert_eq!(
+                result.last_connected_at,
+                Some(jiff::Timestamp::from_second(123).unwrap())
+            );
             assert_eq!(registry.connections[0].server_id, None);
             assert_eq!(registry.connections.len(), 1);
         }

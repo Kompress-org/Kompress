@@ -1,6 +1,6 @@
 use crate::proto::komp_ac::table_definition::MoneyRounding;
 use rust_decimal::Decimal;
-use rusty_money::{Money, Round, iso};
+use rusty_money::{Money, MoneyError, Round, iso};
 
 /// The canonical decimal parser and currency validator live in `common` so the
 /// client rejects exactly what this server rejects.
@@ -10,45 +10,22 @@ pub use crate::money::require_iso_currency_code;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct IsoMoney(Money<'static, iso::Currency>);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct IsoExchangeRate {
-    from: &'static iso::Currency,
-    to: &'static iso::Currency,
-    rate: Decimal,
-}
-impl IsoExchangeRate {
-    pub fn new(
-        from: &'static iso::Currency,
-        to: &'static iso::Currency,
-        rate: Decimal,
-    ) -> Result<Self, String> {
-        if from == to || rate <= Decimal::ZERO {
-            return Err("Invalid exchange currencies or rate".into());
-        }
-        Ok(Self { from, to, rate })
-    }
-}
-
-#[derive(Default)]
-pub struct IsoExchange(std::collections::BTreeMap<(&'static str, &'static str), IsoExchangeRate>);
-impl IsoExchange {
-    pub fn new() -> Self {
-        Self::default()
-    }
-    pub fn set_rate(&mut self, rate: &IsoExchangeRate) {
-        self.0
-            .insert((rate.from.iso_alpha_code, rate.to.iso_alpha_code), *rate);
-    }
-    pub fn get_rate(&self, from: &iso::Currency, to: &iso::Currency) -> Option<IsoExchangeRate> {
-        self.0
-            .get(&(from.iso_alpha_code, to.iso_alpha_code))
-            .copied()
-    }
-}
-
 impl IsoMoney {
     pub fn from_decimal(amount: Decimal, currency: &'static iso::Currency) -> Self {
         Self(Money::from_decimal(amount, currency))
+    }
+
+    /// An amount given in whole minor units of the currency, such as cents.
+    pub fn from_minor_units(
+        amount: i64,
+        currency: &'static iso::Currency,
+    ) -> Result<Self, MoneyError> {
+        Money::try_from_minor(amount, currency).map(Self)
+    }
+
+    /// The exact amount in whole minor units of the currency, such as cents.
+    pub fn to_minor_units(&self) -> Result<i64, MoneyError> {
+        self.0.try_to_minor_units()
     }
 
     pub fn amount(&self) -> &Decimal {
@@ -99,13 +76,6 @@ impl IsoMoney {
         self.0.compare(&other.0).map_err(|error| error.to_string())
     }
 
-    pub fn split(&self, count: u32) -> Result<Vec<Self>, String> {
-        if count == 0 || count > 1_000_000 {
-            return Err("Invalid money split count".into());
-        }
-        self.allocate(vec![1; count as usize])
-    }
-
     pub fn allocate(&self, shares: Vec<u32>) -> Result<Vec<Self>, String> {
         if shares.is_empty() || shares.len() > 1_000_000 {
             return Err("Invalid money allocation count".into());
@@ -132,25 +102,6 @@ impl IsoMoney {
         super::money_calculation::allocate(*self, shares)
     }
 
-    pub fn convert_with_rate(&self, rate: &IsoExchangeRate) -> Result<Self, String> {
-        MoneyCalculation::convert(*self, rate.from, rate.to, rate.rate, Decimal::ONE)?
-            .finish(MoneyRounding::None)
-    }
-
-    pub fn exchange_to(
-        &self,
-        target: &'static iso::Currency,
-        exchange: &IsoExchange,
-    ) -> Result<Self, String> {
-        if self.currency() == target {
-            return Ok(*self);
-        }
-        let rate = exchange
-            .get_rate(self.currency(), target)
-            .ok_or("Missing direct exchange rate")?;
-        self.convert_with_rate(&rate)
-    }
-
     pub fn eq(&self, other: &Self) -> Result<bool, String> {
         self.0.eq(&other.0).map_err(|e| e.to_string())
     }
@@ -175,8 +126,8 @@ pub fn money_from_decimal(amount: Decimal, currency_code: &str) -> Result<IsoMon
     ))
 }
 
-pub fn money_from_strings(currency_code: String, amount: String) -> Result<IsoMoney, String> {
-    money_from_decimal(parse_decimal_exact(&amount)?, &currency_code)
+pub fn money_from_strings(currency_code: &str, amount: &str) -> Result<IsoMoney, String> {
+    money_from_decimal(parse_decimal_exact(amount)?, currency_code)
 }
 
 pub fn add_money(left: IsoMoney, right: IsoMoney) -> Result<IsoMoney, String> {

@@ -40,6 +40,30 @@ impl std::fmt::Display for ServerIdentityChanged {
 }
 impl std::error::Error for ServerIdentityChanged {}
 
+/// Jiff's standard timestamp text for an optional instant.
+mod timestamp_text {
+    use jiff::Timestamp;
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(
+        value: &Option<Timestamp>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        match value {
+            Some(value) => serializer.collect_str(value),
+            None => serializer.serialize_none(),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<Timestamp>, D::Error> {
+        Option::<String>::deserialize(deserializer)?
+            .map(|text| text.parse().map_err(serde::de::Error::custom))
+            .transpose()
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Connection {
@@ -47,7 +71,8 @@ pub struct Connection {
     pub name: String,
     pub endpoint: String,
     pub server_id: Option<Uuid>,
-    pub last_connected_at: Option<i64>,
+    #[serde(with = "timestamp_text")]
+    pub last_connected_at: Option<jiff::Timestamp>,
     pub remembered_username: Option<String>,
     pub managed: bool,
 }
@@ -263,8 +288,8 @@ mod tests {
         let second_id = second.id;
         registry.connections.push(second.clone());
         assert!(registry.select_startup().unwrap().is_none());
-        second.last_connected_at = Some(20);
-        registry.connections[0].last_connected_at = Some(10);
+        second.last_connected_at = Some(jiff::Timestamp::from_second(20).unwrap());
+        registry.connections[0].last_connected_at = Some(jiff::Timestamp::from_second(10).unwrap());
         registry.connections[1] = second;
         assert_eq!(registry.select_startup().unwrap().unwrap().id, second_id);
         registry.default_connection = Some(first_id);

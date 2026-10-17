@@ -115,6 +115,12 @@ pub struct SaveConfigurationRequest {
     >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveConfigurationResponse {
+    #[prost(string, tag = "1")]
+    pub binding_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Workspace {
     #[prost(message, repeated, tag = "1")]
@@ -1168,7 +1174,10 @@ pub mod bank_reconciliation_client {
         pub async fn save_configuration(
             &mut self,
             request: impl tonic::IntoRequest<super::SaveConfigurationRequest>,
-        ) -> std::result::Result<tonic::Response<super::Binding>, tonic::Status> {
+        ) -> std::result::Result<
+            tonic::Response<super::SaveConfigurationResponse>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -1482,7 +1491,10 @@ pub mod bank_reconciliation_server {
         async fn save_configuration(
             &self,
             request: tonic::Request<super::SaveConfigurationRequest>,
-        ) -> std::result::Result<tonic::Response<super::Binding>, tonic::Status>;
+        ) -> std::result::Result<
+            tonic::Response<super::SaveConfigurationResponse>,
+            tonic::Status,
+        >;
         async fn preview_import(
             &self,
             request: tonic::Request<super::PreviewImportRequest>,
@@ -1659,7 +1671,7 @@ pub mod bank_reconciliation_server {
                         T: BankReconciliation,
                     > tonic::server::UnaryService<super::SaveConfigurationRequest>
                     for SaveConfigurationSvc<T> {
-                        type Response = super::Binding;
+                        type Response = super::SaveConfigurationResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
