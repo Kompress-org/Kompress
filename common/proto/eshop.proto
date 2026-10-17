@@ -4,7 +4,6 @@ package komp_ac.eshop;
 service Eshop {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
   rpc ConfigureConnection(ConnectRequest) returns (Workspace);
-  rpc SaveBinding(SaveBindingRequest) returns (Workspace);
   rpc CreateTables(WorkspaceRequest) returns (Workspace);
   // Receive shop changes, then send queued ERP changes in the background.
   // has_more asks the caller to repeat for the rest of the shop's changes.
@@ -33,10 +32,10 @@ message Field {
   bool writable = 5; string reference = 6;
 }
 message Resource { string name = 1; repeated Field fields = 2; repeated string keys = 3; bool create = 4; bool delete = 5; }
-enum Conversion { CONVERSION_UNSPECIFIED = 0; CONVERSION_DIRECT = 1; CONVERSION_EUR_CENTS = 2; CONVERSION_RECORD_LINK = 3; }
-message FieldBinding { string field = 1; string column_id = 2; Conversion conversion = 3; }
-message Binding { string resource = 1; string table_id = 2; repeated FieldBinding fields = 3; string revision = 4; }
-message SaveBindingRequest { string profile_name = 1; Binding binding = 2; }
+// A row of the eshop_bindings table. Bindings and their field rows
+// (eshop_binding_fields) are edited through ordinary table data writes; only
+// an enabled binding is used by the exchange.
+message Binding { string id = 1; string resource = 2; string table_id = 3; bool enabled = 4; int32 field_count = 5; }
 message Column { string id = 1; string name = 2; string field_type = 3; string currency = 4; string linked_table_id = 5; }
 message Table { string id = 1; string name = 2; repeated Column columns = 3; }
 message Conflict {
