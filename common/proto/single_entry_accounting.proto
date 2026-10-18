@@ -138,7 +138,6 @@ message CashAccount {
   string iban = 5;
   string balance = 6;
   string balance_accounting = 7;
-  reserved 8;
   // The asset line the account feeds, and the liability line of an overdraft.
   string line_id = 9;
   string overdraft_line_id = 10;
@@ -150,7 +149,6 @@ message Category {
   string id = 1;
   string name = 2;
   CategoryKind kind = 3;
-  reserved 4;
   string line_id = 7;
   // Archived categories stay in history and are not offered for new postings.
   bool archived = 5;
@@ -164,7 +162,6 @@ message BookClass {
   string id = 1;
   string name = 2;
   ClassBook book = 3;
-  reserved 4;
   string line_id = 7;
   // Archived classes stay on their items and are not offered for new ones.
   bool archived = 5;
@@ -238,15 +235,12 @@ message Obligation {
   string outstanding = 10;
   string outstanding_accounting = 11;
   SourceRecord source = 12;
-  reserved 13;
   string class_id = 15;
-  reserved 14;
   // The statement line when it differs from the class's; empty follows the class.
   string line_id = 16;
 }
 message RegisterItem {
   string id = 1;
-  reserved 2;
   string class_id = 9;
   string name = 3;
   string reference = 4;
@@ -279,7 +273,6 @@ message FormLine {
 }
 // A statement line with the label and position it had when produced.
 message StatementLine {
-  reserved 1;
   string line_id = 5;
   string label = 6;
   bool total = 7;
@@ -293,7 +286,6 @@ message CategoryTotal {
   string category_id = 1;
   string name = 2;
   CategoryKind kind = 3;
-  reserved 4;
   string line_id = 6;
   string amount_accounting = 5;
 }
@@ -358,7 +350,6 @@ message RevalueRequest {
   LineTarget target = 4; string item_id = 5;
   string exchange_rate = 6; string exchange_rate_evidence = 7;
   string document_number = 8; string description = 9;
-  reserved 10, 11;
 }
 // A new obligation may be recorded together with its posting; obligation
 // lines without an item id refer to the new obligation.
@@ -392,7 +383,6 @@ message BookLine {
   string quantity_unit = 13;
   string opening_quantity = 14;
   string closing_quantity = 15;
-  reserved 16, 17, 19;
   string class_id = 20;
   string counterparty = 18;
   string line_id = 21;
