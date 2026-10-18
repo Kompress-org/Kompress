@@ -9,6 +9,7 @@ use steel::steel_vm::engine::{Engine, GlobalCheckpoint};
 use steel::steel_vm::register_fn::RegisterFn;
 use steel_decimal::registry::FunctionRegistry;
 use steel_decimal::set_execution_precision;
+use crate::iso_money::round_money;
 
 use super::money::{ScriptMoney, money_from_decimal};
 
@@ -363,7 +364,7 @@ fn process_string_results(
                     money.inner().currency().iso_alpha_code
                 ));
             }
-            format_decimal(money.inner().finish(target_money_rounding)?.amount())
+            format_decimal(round_money(*money.inner(), target_money_rounding).amount())
         } else {
             match result {
                 SteelVal::StringV(s) => s.to_string(),

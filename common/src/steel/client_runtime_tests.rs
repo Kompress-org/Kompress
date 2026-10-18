@@ -277,7 +277,7 @@ mod tests {
     }
 
     #[test]
-    fn money_intermediates_stay_exact_until_target_rounding() {
+    fn money_intermediates_keep_decimal_precision_until_target_rounding() {
         let result = execute_client_script_typed(
             r#"(money-mul (money-div (money-new "EUR" "10") "3") "3")"#,
             "invoice",
@@ -287,13 +287,13 @@ mod tests {
         assert_eq!(result.as_deref(), Some("10"));
 
         let script = r#"(money-div (money-new "EUR" "0.03") "2.0000000000000000000000000001")"#;
-        assert!(
+        assert_eq!(
             execute_client_script_typed(
                 script,
                 "invoice",
                 context(HashMap::new(), HashMap::new(), &[], Some("EUR")),
-            )
-            .is_err()
+            ).unwrap().as_deref(),
+            Some("0.015")
         );
         let result = execute_client_script_typed(
             script,
@@ -302,7 +302,7 @@ mod tests {
                 .with_money_rounding(MoneyRounding::HalfUp),
         )
         .unwrap();
-        assert_eq!(result.as_deref(), Some("0.01"));
+        assert_eq!(result.as_deref(), Some("0.02"));
     }
 
     #[test]

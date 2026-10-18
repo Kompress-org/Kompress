@@ -107,30 +107,35 @@ pub fn money_eq(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
     left.inner()
         .compare(right.inner())
         .map(|ordering| ordering.is_eq())
+        .map_err(|error| error.to_string())
 }
 
 pub fn money_gt(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
     left.inner()
         .compare(right.inner())
         .map(|ordering| ordering.is_gt())
+        .map_err(|error| error.to_string())
 }
 
 pub fn money_gte(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
     left.inner()
         .compare(right.inner())
         .map(|ordering| ordering.is_ge())
+        .map_err(|error| error.to_string())
 }
 
 pub fn money_lt(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
     left.inner()
         .compare(right.inner())
         .map(|ordering| ordering.is_lt())
+        .map_err(|error| error.to_string())
 }
 
 pub fn money_lte(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
     left.inner()
         .compare(right.inner())
         .map(|ordering| ordering.is_le())
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -163,7 +168,7 @@ mod tests {
         let error =
             money_add(script_money(dec!(10), "EUR"), script_money(dec!(10), "USD")).unwrap_err();
 
-        assert!(error.contains("currency mismatch"));
+        assert!(error.contains("Currency mismatch"));
     }
 
     #[test]

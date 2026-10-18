@@ -1544,9 +1544,6 @@ name = "common"
 version = "0.8.61"
 dependencies = [
  "icu_casemap",
- "num-bigint 0.4.6",
- "num-rational",
- "num-traits",
  "prost",
  "prost-build",
  "prost-types",
@@ -8173,7 +8170,6 @@ dependencies = [
  "jsonwebtoken",
  "lazy_static",
  "num-bigint 0.4.6",
- "num-rational",
  "num-traits",
  "once_cell",
  "phonenumber",
