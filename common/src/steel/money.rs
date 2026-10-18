@@ -4,6 +4,7 @@ use steel::rvals::Custom;
 use steel::steel_vm::engine::Engine;
 use steel::steel_vm::register_fn::RegisterFn;
 
+use crate::decimal::format_decimal;
 use crate::iso_money::MoneyCalculation;
 pub use crate::iso_money::{
     IsoMoney, money_from_decimal, money_from_strings, parse_decimal_exact,
@@ -97,11 +98,7 @@ pub fn money_amount(money: ScriptMoney, expected_currency: String) -> Result<Str
             money.inner().currency().iso_alpha_code
         ));
     }
-    Ok(money
-        .inner()
-        .finish(MoneyRounding::None)?
-        .amount()
-        .to_string())
+    Ok(format_decimal(money.inner().finish(MoneyRounding::None)?.amount()))
 }
 
 pub fn money_eq(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {

@@ -1,3 +1,4 @@
+use crate::decimal::format_decimal;
 use crate::proto::komp_ac::table_definition::MoneyRounding;
 use crate::script_operations::AggregateOperation;
 use crate::steel::{decimal_transform, whitelist};
@@ -362,11 +363,7 @@ fn process_string_results(
                     money.inner().currency().iso_alpha_code
                 ));
             }
-            money
-                .inner()
-                .finish(target_money_rounding)?
-                .amount()
-                .to_string()
+            format_decimal(money.inner().finish(target_money_rounding)?.amount())
         } else {
             match result {
                 SteelVal::StringV(s) => s.to_string(),
