@@ -16,6 +16,9 @@ pub struct ConnectRequest {
     pub token: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub expected_revision: ::prost::alloc::string::String,
+    /// ISO code of the currency the shop's `*_cents` fields count in.
+    #[prost(string, tag = "5")]
+    pub currency: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -180,6 +183,8 @@ pub struct Workspace {
     pub next_retry_at: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "15")]
     pub rejections: ::prost::alloc::vec::Vec<Rejection>,
+    #[prost(string, tag = "16")]
+    pub currency: ::prost::alloc::string::String,
 }
 /// An ERP record the shop refused; it is sent again after the next edit.
 #[derive(serde::Serialize, serde::Deserialize)]

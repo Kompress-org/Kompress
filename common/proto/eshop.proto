@@ -25,6 +25,8 @@ message ConnectRequest {
   string endpoint = 2;
   string token = 3;
   string expected_revision = 4;
+  // ISO code of the currency the shop's `*_cents` fields count in.
+  string currency = 5;
 }
 enum FieldKind { FIELD_KIND_UNSPECIFIED = 0; FIELD_KIND_TEXT = 1; FIELD_KIND_INTEGER = 2; FIELD_KIND_BOOLEAN = 3; FIELD_KIND_TIMESTAMP = 4; }
 message Field {
@@ -56,6 +58,7 @@ message Workspace {
   // ERP changes waiting to be sent, and why the last attempt failed.
   int32 pending = 12; string last_error = 13; string next_retry_at = 14;
   repeated Rejection rejections = 15;
+  string currency = 16;
 }
 // An ERP record the shop refused; it is sent again after the next edit.
 message Rejection { string resource = 1; string table_id = 2; string row_id = 3; string explanation = 4; }
