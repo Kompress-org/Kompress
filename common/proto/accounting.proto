@@ -327,10 +327,9 @@ message JournalLine {
   int64 supersedes_line_id = 13;
   string correction_reason = 14;
   string corrected_by_user_id = 15;
-  // Original foreign-currency input and immutable conversion evidence. Empty/
-  // zero when the line did not require conversion.
-  string original_amount = 16;
-  string original_currency = 17;
+  // Original foreign-currency input and immutable conversion evidence. Absent
+  // when the line did not require conversion.
+  optional komp_ac.common.Money original = 16;
   int64 conversion_evidence_id = 18;
   int64 conversion_table_definition_id = 19;
 }
@@ -587,9 +586,8 @@ message CarryForwardIssue {
   int64 transfer_id = 2;
   repeated int64 line_ids = 3;
   string account = 4;
-  // What is left behind, or taken in excess, in `currency`.
-  string amount = 5;
-  string currency = 6;
+  // What is left behind, or taken in excess.
+  optional komp_ac.common.Money amount = 5;
   string denomination_currency = 7;
   string quantity = 8;
 }

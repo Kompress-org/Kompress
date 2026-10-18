@@ -33,10 +33,8 @@ pub struct ListRateSourcesResponse {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PreviewDirectConversionRequest {
-    #[prost(string, tag = "1")]
-    pub original_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub original_currency: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "1")]
+    pub original: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "3")]
     pub conversion_basis_date: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
@@ -47,14 +45,10 @@ pub struct PreviewDirectConversionRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PreviewDirectConversionResponse {
-    #[prost(string, tag = "1")]
-    pub original_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub original_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub converted_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub accounting_currency: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "1")]
+    pub original: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub converted: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "5")]
     pub conversion_basis_date: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
@@ -125,14 +119,10 @@ pub struct ConversionEvidence {
     pub evidence_id: i64,
     #[prost(int64, tag = "2")]
     pub row_revision: i64,
-    #[prost(string, tag = "3")]
-    pub original_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub original_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub converted_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub accounting_currency: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub original: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub converted: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "7")]
     pub accounting_units: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]

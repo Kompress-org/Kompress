@@ -15,11 +15,6 @@ service Pricing {
   rpc GetPricingHistory(GetPricingHistoryRequest) returns (PricingHistory);
 }
 
-message MoneyAmount {
-  string amount = 1;
-  string currency = 2;
-}
-
 message TableReference {
   int64 id = 1;
   string profile_name = 2;
@@ -134,7 +129,7 @@ message RuleExplanation {
   string minimum_quantity = 2;
   string list_name = 3;
   int64 list_revision = 4;
-  MoneyAmount original_price = 5;
+  komp_ac.common.Money original_price = 5;
   // References are omitted when the caller cannot read the source table.
   RecordReference entry = 6;
   RecordReference list = 7;
@@ -153,7 +148,7 @@ message ConversionExplanation {
 message PricePreview {
   int64 binding_id = 1;
   PricingOutcome outcome = 2;
-  MoneyAmount suggested_price = 3;
+  optional komp_ac.common.Money suggested_price = 3;
   string fingerprint = 4;
   repeated int64 missing_column_ids = 5;
   RuleExplanation rule = 6;
@@ -216,8 +211,8 @@ message PricingDecision {
   int64 price_column_id = 3;
   int64 sale_revision = 4;
   PriceOrigin origin = 5;
-  MoneyAmount accepted_price = 6;
-  MoneyAmount suggested_price = 7;
+  komp_ac.common.Money accepted_price = 6;
+  optional komp_ac.common.Money suggested_price = 7;
   string reason = 8;
   string pricing_date = 9;
   string quantity = 10;

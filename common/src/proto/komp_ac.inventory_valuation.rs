@@ -100,10 +100,8 @@ pub struct AccountingOptions {
 pub struct CostPortion {
     #[prost(string, tag = "1")]
     pub quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub currency: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub total: ::core::option::Option<super::common::Money>,
     #[prost(enumeration = "Finality", tag = "4")]
     pub finality: i32,
     #[prost(string, tag = "5")]

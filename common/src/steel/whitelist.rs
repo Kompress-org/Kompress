@@ -48,7 +48,7 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
     "money-lte",
 ];
 
-/// Functions `steel_decimal::FunctionRegistry::register_all` installs.
+/// Functions the shared decimal boundary installs.
 ///
 /// `set-precision` / `clear-precision` write a thread-local that `PrecisionGuard`
 /// clears around every run, so they cannot outlive the request that used them.

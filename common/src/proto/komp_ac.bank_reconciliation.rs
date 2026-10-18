@@ -205,10 +205,8 @@ pub struct Entry {
     pub booking_date: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub value_date: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub currency: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub amount: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "7")]
     pub reference: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]

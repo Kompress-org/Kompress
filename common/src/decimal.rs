@@ -9,39 +9,29 @@
 
 use rust_decimal::Decimal;
 
-/// Parses a decimal written in canonical base-10 notation.
-///
-/// Rejects anything ambiguous or non-finite: exponents (`1e2`), grouping
-/// (`1,00`), a leading `+`, surrounding whitespace, `NaN`/`inf`, and values
-/// outside [`Decimal`]'s range.
+/// Parses boundary text exactly using rust_decimal's native syntax and range.
 pub fn parse_decimal_exact(value: &str) -> Result<Decimal, String> {
-    if value.is_empty() || value.len() > 128 {
-        return Err("Decimal must contain between 1 and 128 characters".to_string());
-    }
-    let unsigned = value.strip_prefix('-').unwrap_or(value);
-    if unsigned.is_empty() {
-        return Err("Decimal must contain digits".to_string());
-    }
-    let mut parts = unsigned.split('.');
-    let integer = parts.next().unwrap_or_default();
-    let fraction = parts.next();
-    if parts.next().is_some()
-        || integer.is_empty()
-        || !integer.bytes().all(|byte| byte.is_ascii_digit())
-        || fraction.is_some_and(|fraction| {
-            fraction.is_empty() || !fraction.bytes().all(|byte| byte.is_ascii_digit())
-        })
-    {
-        return Err("Decimal must use canonical base-10 notation".to_string());
-    }
     Decimal::from_str_exact(value).map_err(|error| error.to_string())
 }
 
-/// Writes a decimal in its canonical spelling: no trailing fractional zeros
-/// and no negative zero, so equal values always travel as the same text.
-/// [`parse_decimal_exact`] reads every value written here back unchanged.
+/// Writes boundary text while preserving the decimal's scale.
 pub fn format_decimal(value: &Decimal) -> String {
-    value.normalize().to_string()
+    value.to_string()
+}
+
+/// Decimal JSON values are strings, parsed and written by the boundary API.
+pub mod serde {
+    use super::*;
+    use ::serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+    pub fn serialize<S: Serializer>(value: &Decimal, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&format_decimal(value))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Decimal, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        parse_decimal_exact(&value).map_err(D::Error::custom)
+    }
 }
 
 /// True for the `NUMERIC` data type reported by `GetTableStructure`.
@@ -62,16 +52,12 @@ mod tests {
             " 1",
             "1 ",
             "1,00",
-            "1_000",
-            "+1",
             "1e2",
             "NaN",
             "inf",
             "+inf",
             "--1",
             "-",
-            ".5",
-            "1.",
             "1.2.3",
             "79228162514264337593543950336",
             "8000000000000000000000000000.1",
@@ -81,6 +67,13 @@ mod tests {
                 parse_decimal_exact(value).is_err(),
                 "unexpectedly accepted {value:?}"
             );
+        }
+    }
+
+    #[test]
+    fn parser_uses_native_syntax() {
+        for (value, expected) in [("+5", "5"), ("1_000", "1000"), (".5", "0.5"), ("1.", "1")] {
+            assert_eq!(format_decimal(&parse_decimal_exact(value).unwrap()), expected);
         }
     }
 
@@ -103,15 +96,15 @@ mod tests {
     }
 
     #[test]
-    fn canonical_format_drops_trailing_zeros_and_parses_back() {
+    fn native_format_preserves_scale_and_parses_back() {
         for (value, written) in [
             ("0", "0"),
-            ("0.00", "0"),
-            ("-0.00", "0"),
-            ("12.50", "12.5"),
-            ("-0.010", "-0.01"),
+            ("0.00", "0.00"),
+            ("-0.00", "0.00"),
+            ("12.50", "12.50"),
+            ("-0.010", "-0.010"),
             ("100", "100"),
-            ("1000.000", "1000"),
+            ("1000.000", "1000.000"),
             ("-79228162514264337593543950335", "-79228162514264337593543950335"),
         ] {
             let parsed = parse_decimal_exact(value).unwrap();

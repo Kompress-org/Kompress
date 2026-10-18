@@ -2,6 +2,11 @@
 syntax = "proto3";
 package komp_ac.common;
 
+message Money {
+  string amount = 1;
+  string currency = 2;
+}
+
 message Empty {}
 message CountResponse {
   int64 count = 1;

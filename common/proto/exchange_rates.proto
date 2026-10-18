@@ -94,18 +94,15 @@ message ListRateSourcesResponse {
 }
 
 message PreviewDirectConversionRequest {
-  string original_amount = 1;
-  string original_currency = 2;
+  komp_ac.common.Money original = 1;
   string conversion_basis_date = 3;
   string profile_name = 4;
   optional ExchangeRateSelection exchange_rate_selection = 5;
 }
 
 message PreviewDirectConversionResponse {
-  string original_amount = 1;
-  string original_currency = 2;
-  string converted_amount = 3;
-  string accounting_currency = 4;
+  komp_ac.common.Money original = 1;
+  komp_ac.common.Money converted = 3;
   string conversion_basis_date = 5;
   string determination_method = 6;
   komp_ac.table_definition.MoneyRounding rounding_method = 7;
@@ -143,10 +140,8 @@ message ListConversionEvidenceRequest {
 message ConversionEvidence {
   int64 evidence_id = 1;
   int64 row_revision = 2;
-  string original_amount = 3;
-  string original_currency = 4;
-  string converted_amount = 5;
-  string accounting_currency = 6;
+  komp_ac.common.Money original = 3;
+  komp_ac.common.Money converted = 5;
   string accounting_units = 7;
   string foreign_currency = 8;
   string foreign_units = 9;

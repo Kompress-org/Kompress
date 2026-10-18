@@ -1,6 +1,8 @@
 syntax = "proto3";
 package komp_ac.inventory_valuation;
 
+import "common.proto";
+
 service InventoryValuation {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
   rpc RefreshInventory(WorkspaceRequest) returns (Workspace);
@@ -41,7 +43,7 @@ enum OperationState { OPERATION_STATE_UNSPECIFIED = 0; OPERATION_STATE_READY = 1
 enum EntryKind { ENTRY_KIND_UNSPECIFIED = 0; ENTRY_KIND_RECEIPT = 1; ENTRY_KIND_OPENING = 2; ENTRY_KIND_DELIVERY = 3; ENTRY_KIND_SCRAP = 4; ENTRY_KIND_CUSTOMER_RETURN = 5; ENTRY_KIND_SUPPLIER_RETURN = 6; ENTRY_KIND_TRANSFER = 7; ENTRY_KIND_DISPATCH = 8; ENTRY_KIND_ARRIVAL = 9; ENTRY_KIND_STOCK_COUNT = 10; }
 enum OpeningAccounting { OPENING_ACCOUNTING_UNSPECIFIED = 0; OPENING_ACCOUNTING_POST = 1; OPENING_ACCOUNTING_RECONCILE_EXISTING = 2; }
 message AccountingOptions { string adjustment_date = 1; string adjustment_reason = 2; OpeningAccounting opening = 3; }
-message CostPortion { string quantity = 1; string amount = 2; string currency = 3; Finality finality = 4; string estimate_reason = 5; string estimated_on = 6; }
+message CostPortion { string quantity = 1; komp_ac.common.Money total = 2; Finality finality = 4; string estimate_reason = 5; string estimated_on = 6; }
 message WorkspaceRequest { string profile_name = 1; }
 enum RefreshState { REFRESH_STATE_UNSPECIFIED = 0; REFRESH_STATE_CURRENT = 1; REFRESH_STATE_STALE = 2; REFRESH_STATE_INCOMPLETE = 3; }
 enum WarningTargetRole { WARNING_TARGET_ROLE_UNSPECIFIED = 0; WARNING_TARGET_ROLE_FAILED_DOCUMENT = 1; WARNING_TARGET_ROLE_QUANTITY_RECORD = 2; WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE = 3; WARNING_TARGET_ROLE_CONFIGURATION = 4; }

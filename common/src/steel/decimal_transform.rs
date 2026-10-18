@@ -118,7 +118,7 @@ mod tests {
     #[test]
     fn transformed_program_keeps_text_and_uses_decimal_arithmetic() {
         let mut engine = steel::steel_vm::engine::Engine::new();
-        steel_decimal::FunctionRegistry::register_all(&mut engine);
+        crate::steel::decimal::register(&mut engine);
         let script = transform(r#"(string-append "(+ 1 2): " (+ 0.1 0.2))"#).unwrap();
         let results = engine.compile_and_run_raw_program(script).unwrap();
         let steel::rvals::SteelVal::StringV(result) = results.last().unwrap() else {

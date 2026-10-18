@@ -1,4 +1,4 @@
-use common::decimal::{is_decimal_data_type, parse_decimal_exact};
+use common::decimal::{format_decimal, is_decimal_data_type, parse_decimal_exact};
 use common::proto::komp_ac::table_structure::TableStructureResponse;
 use prost_types::{NullValue, Value, value::Kind};
 use std::collections::HashMap;
@@ -35,7 +35,7 @@ pub fn convert_input_value(raw: &str, data_type: &str, field: &str) -> Result<Va
     } else if is_decimal_data_type(&normalized) {
         let decimal = parse_decimal_exact(raw)
             .map_err(|error| format!("Invalid decimal for '{field}': {error}"))?;
-        Kind::StringValue(decimal.to_string())
+        Kind::StringValue(format_decimal(&decimal))
     } else {
         Kind::StringValue(raw.to_string())
     };

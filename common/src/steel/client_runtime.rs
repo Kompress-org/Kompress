@@ -7,7 +7,6 @@ use std::sync::{Arc, Mutex, Once, OnceLock, RwLock};
 use steel::rvals::{FromSteelVal, IntoSteelVal, SteelVal};
 use steel::steel_vm::engine::{Engine, GlobalCheckpoint};
 use steel::steel_vm::register_fn::RegisterFn;
-use steel_decimal::registry::FunctionRegistry;
 use steel_decimal::set_execution_precision;
 use crate::iso_money::round_money;
 
@@ -323,7 +322,7 @@ fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) 
 }
 
 fn register_decimal_math_functions(vm: &mut Engine) {
-    FunctionRegistry::register_all(vm);
+    super::decimal::register(vm);
 }
 
 fn register_money_functions(vm: &mut Engine) {

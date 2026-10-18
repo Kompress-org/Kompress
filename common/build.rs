@@ -64,7 +64,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.connection_management", serde)
         .type_attribute(".komp_ac.common", serde)
         .type_attribute(".komp_ac.companies", serde)
-        .type_attribute(".komp_ac.pricing.MoneyAmount", serde)
         .type_attribute(".komp_ac.pricing.TableReference", serde)
         .type_attribute(".komp_ac.pricing.RecordReference", serde)
         .type_attribute(".komp_ac.pricing.PricingFieldRole", serde)

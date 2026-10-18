@@ -317,12 +317,10 @@ pub struct JournalLine {
     pub correction_reason: ::prost::alloc::string::String,
     #[prost(string, tag = "15")]
     pub corrected_by_user_id: ::prost::alloc::string::String,
-    /// Original foreign-currency input and immutable conversion evidence. Empty/
-    /// zero when the line did not require conversion.
-    #[prost(string, tag = "16")]
-    pub original_amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "17")]
-    pub original_currency: ::prost::alloc::string::String,
+    /// Original foreign-currency input and immutable conversion evidence. Absent
+    /// when the line did not require conversion.
+    #[prost(message, optional, tag = "16")]
+    pub original: ::core::option::Option<super::common::Money>,
     #[prost(int64, tag = "18")]
     pub conversion_evidence_id: i64,
     #[prost(int64, tag = "19")]
@@ -695,11 +693,9 @@ pub struct CarryForwardIssue {
     pub line_ids: ::prost::alloc::vec::Vec<i64>,
     #[prost(string, tag = "4")]
     pub account: ::prost::alloc::string::String,
-    /// What is left behind, or taken in excess, in `currency`.
-    #[prost(string, tag = "5")]
-    pub amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub currency: ::prost::alloc::string::String,
+    /// What is left behind, or taken in excess.
+    #[prost(message, optional, tag = "5")]
+    pub amount: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "7")]
     pub denomination_currency: ::prost::alloc::string::String,
     #[prost(string, tag = "8")]
