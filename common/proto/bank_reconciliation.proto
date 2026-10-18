@@ -94,7 +94,8 @@ message StatementRequest { string profile_name = 1; string statement_id = 2; }
 message StatementDetail { Statement statement = 1; repeated Entry entries = 2; repeated Match matches = 3; repeated AuditEvent history = 4; }
 message SourceFileRequest { string profile_name = 1; string import_id = 2; }
 message SourceFile { string filename = 1; bytes contents = 2; string sha256 = 3; }
-message RecordReference { SourceKind kind = 1; string table_id = 2; string row_id = 3; string version = 4; }
+// `revision` is the row revision the reference was read at; it advances on every edit.
+message RecordReference { SourceKind kind = 1; string table_id = 2; string row_id = 3; string revision = 4; }
 message Allocation { RecordReference record = 1; string amount = 2; }
 message Match {
   string id = 1; string entry_id = 2; SourceKind kind = 3; repeated Allocation allocations = 4;

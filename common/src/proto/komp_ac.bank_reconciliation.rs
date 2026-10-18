@@ -330,6 +330,7 @@ pub struct SourceFile {
     #[prost(string, tag = "3")]
     pub sha256: ::prost::alloc::string::String,
 }
+/// `revision` is the row revision the reference was read at; it advances on every edit.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordReference {
@@ -340,7 +341,7 @@ pub struct RecordReference {
     #[prost(string, tag = "3")]
     pub row_id: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
-    pub version: ::prost::alloc::string::String,
+    pub revision: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
