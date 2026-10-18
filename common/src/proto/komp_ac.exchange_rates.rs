@@ -227,22 +227,11 @@ pub struct ProfileExchangeRateSettings {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub accounting_currency: ::prost::alloc::string::String,
+    /// Distinct sources used by the profile's active currency sources.
     #[prost(string, repeated, tag = "3")]
     pub enabled_source_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(message, repeated, tag = "4")]
     pub foreign_currencies: ::prost::alloc::vec::Vec<ProfileForeignCurrency>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct AddProfileCurrencySourceRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub source_id: ::prost::alloc::string::String,
-    #[prost(bool, tag = "4")]
-    pub make_default: bool,
 }
 /// Selects WHICH DATE supplies the rate; this is independent of where the rate
 /// comes from. These are not four user-facing choices: UNSPECIFIED is protobuf's
@@ -530,6 +519,8 @@ pub mod exchange_rate_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Read-only summary of a profile's currency sources. Sources are edited as
+        /// ordinary records of the profile's `currency_rate_sources` table.
         pub async fn get_profile_exchange_rate_settings(
             &mut self,
             request: impl tonic::IntoRequest<
@@ -557,35 +548,6 @@ pub mod exchange_rate_service_client {
                     GrpcMethod::new(
                         "komp_ac.exchange_rates.ExchangeRateService",
                         "GetProfileExchangeRateSettings",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        pub async fn add_profile_currency_source(
-            &mut self,
-            request: impl tonic::IntoRequest<super::AddProfileCurrencySourceRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ProfileForeignCurrency>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.exchange_rates.ExchangeRateService/AddProfileCurrencySource",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.exchange_rates.ExchangeRateService",
-                        "AddProfileCurrencySource",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -628,18 +590,13 @@ pub mod exchange_rate_service_server {
             tonic::Response<super::ListConversionEvidenceResponse>,
             tonic::Status,
         >;
+        /// Read-only summary of a profile's currency sources. Sources are edited as
+        /// ordinary records of the profile's `currency_rate_sources` table.
         async fn get_profile_exchange_rate_settings(
             &self,
             request: tonic::Request<super::GetProfileExchangeRateSettingsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ProfileExchangeRateSettings>,
-            tonic::Status,
-        >;
-        async fn add_profile_currency_source(
-            &self,
-            request: tonic::Request<super::AddProfileCurrencySourceRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ProfileForeignCurrency>,
             tonic::Status,
         >;
     }
@@ -909,59 +866,6 @@ pub mod exchange_rate_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetProfileExchangeRateSettingsSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.exchange_rates.ExchangeRateService/AddProfileCurrencySource" => {
-                    #[allow(non_camel_case_types)]
-                    struct AddProfileCurrencySourceSvc<T: ExchangeRateService>(
-                        pub Arc<T>,
-                    );
-                    impl<
-                        T: ExchangeRateService,
-                    > tonic::server::UnaryService<super::AddProfileCurrencySourceRequest>
-                    for AddProfileCurrencySourceSvc<T> {
-                        type Response = super::ProfileForeignCurrency;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<
-                                super::AddProfileCurrencySourceRequest,
-                            >,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as ExchangeRateService>::add_profile_currency_source(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = AddProfileCurrencySourceSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

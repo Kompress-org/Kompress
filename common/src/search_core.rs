@@ -51,7 +51,7 @@ pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<Str
     let normalized_type = field_type.trim().to_ascii_lowercase();
     if matches!(normalized_type.as_str(), "numeric" | "money") {
         return crate::decimal::parse_decimal_exact(input)
-            .map(|value| value.normalize().to_string())
+            .map(|value| crate::decimal::format_decimal(&value))
             .map_err(|error| format!("Exact numeric search value is invalid: {error}"));
     }
     if matches!(normalized_type.as_str(), "int" | "bigint") || normalized_type.starts_with("link(")
@@ -68,7 +68,7 @@ pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<Str
 /// spelling the exact parser rejects is kept as written, never rounded.
 pub fn canonical_search_number(input: &str) -> String {
     crate::decimal::parse_decimal_exact(input)
-        .map(|value| value.normalize().to_string())
+        .map(|value| crate::decimal::format_decimal(&value))
         .unwrap_or_else(|_| input.to_string())
 }
 

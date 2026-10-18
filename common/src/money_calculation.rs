@@ -182,7 +182,7 @@ impl MoneyRatio {
 impl std::fmt::Display for MoneyRatio {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match exact_decimal(&self.0) {
-            Ok(value) => write!(formatter, "{}", value.normalize()),
+            Ok(value) => formatter.write_str(&crate::decimal::format_decimal(&value)),
             Err(_) => write!(formatter, "{}/{}", self.0.numer(), self.0.denom()),
         }
     }

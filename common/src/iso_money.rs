@@ -2,9 +2,9 @@ use crate::proto::komp_ac::table_definition::MoneyRounding;
 use rust_decimal::Decimal;
 use rusty_money::{Money, MoneyError, Round, iso};
 
-/// The canonical decimal parser and currency validator live in `common` so the
+/// The canonical decimal spelling and currency validator live in `common` so the
 /// client rejects exactly what this server rejects.
-pub use crate::decimal::parse_decimal_exact;
+pub use crate::decimal::{format_decimal, parse_decimal_exact};
 pub use crate::money::require_iso_currency_code;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

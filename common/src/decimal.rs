@@ -37,6 +37,13 @@ pub fn parse_decimal_exact(value: &str) -> Result<Decimal, String> {
     Decimal::from_str_exact(value).map_err(|error| error.to_string())
 }
 
+/// Writes a decimal in its canonical spelling: no trailing fractional zeros
+/// and no negative zero, so equal values always travel as the same text.
+/// [`parse_decimal_exact`] reads every value written here back unchanged.
+pub fn format_decimal(value: &Decimal) -> String {
+    value.normalize().to_string()
+}
+
 /// True for the `NUMERIC` data type reported by `GetTableStructure`.
 pub fn is_decimal_data_type(data_type: &str) -> bool {
     data_type.trim().eq_ignore_ascii_case(DECIMAL_DATA_TYPE)
@@ -92,6 +99,24 @@ mod tests {
                 value,
                 "round trip changed {value:?}"
             );
+        }
+    }
+
+    #[test]
+    fn canonical_format_drops_trailing_zeros_and_parses_back() {
+        for (value, written) in [
+            ("0", "0"),
+            ("0.00", "0"),
+            ("-0.00", "0"),
+            ("12.50", "12.5"),
+            ("-0.010", "-0.01"),
+            ("100", "100"),
+            ("1000.000", "1000"),
+            ("-79228162514264337593543950335", "-79228162514264337593543950335"),
+        ] {
+            let parsed = parse_decimal_exact(value).unwrap();
+            assert_eq!(format_decimal(&parsed), written, "formatted {value:?}");
+            assert_eq!(parse_decimal_exact(written).unwrap(), parsed);
         }
     }
 
