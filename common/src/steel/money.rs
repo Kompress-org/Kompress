@@ -5,13 +5,10 @@ use steel::steel_vm::engine::Engine;
 use steel::steel_vm::register_fn::RegisterFn;
 
 use crate::decimal::format_decimal;
-use crate::iso_money::MoneyCalculation;
 pub use crate::iso_money::{
     IsoMoney, money_from_decimal, money_from_strings, parse_decimal_exact,
     require_iso_currency_code,
 };
-use crate::proto::komp_ac::table_definition::MoneyRounding;
-
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SteelValue<T>(T);
 
@@ -31,7 +28,7 @@ impl<T> SteelValue<T> {
     }
 }
 
-pub type ScriptMoney = SteelValue<MoneyCalculation>;
+pub type ScriptMoney = SteelValue<IsoMoney>;
 
 pub fn register(engine: &mut Engine) {
     engine.register_type::<ScriptMoney>("money?");
@@ -55,19 +52,20 @@ fn parse_scalar(value: String) -> Result<Decimal, String> {
 
 pub fn money_new(currency: String, amount: String) -> Result<ScriptMoney, String> {
     money_from_strings(&currency, &amount)
-        .map(MoneyCalculation::from)
         .map(SteelValue::new)
 }
 
 pub fn money_add(left: ScriptMoney, right: ScriptMoney) -> Result<ScriptMoney, String> {
     left.into_inner()
         .add(right.into_inner())
+        .map_err(|error| error.to_string())
         .map(SteelValue::new)
 }
 
 pub fn money_sub(left: ScriptMoney, right: ScriptMoney) -> Result<ScriptMoney, String> {
     left.into_inner()
         .sub(right.into_inner())
+        .map_err(|error| error.to_string())
         .map(SteelValue::new)
 }
 
@@ -82,7 +80,11 @@ pub fn money_mul(money: ScriptMoney, scalar: String) -> Result<ScriptMoney, Stri
 
 pub fn money_div(money: ScriptMoney, scalar: String) -> Result<ScriptMoney, String> {
     let scalar = parse_scalar(scalar)?;
-    money.into_inner().div(scalar).map(SteelValue::new)
+    money
+        .into_inner()
+        .div(scalar)
+        .map_err(|error| error.to_string())
+        .map(SteelValue::new)
 }
 
 pub fn money_abs(money: ScriptMoney) -> ScriptMoney {
@@ -98,7 +100,7 @@ pub fn money_amount(money: ScriptMoney, expected_currency: String) -> Result<Str
             money.inner().currency().iso_alpha_code
         ));
     }
-    Ok(format_decimal(money.inner().finish(MoneyRounding::None)?.amount()))
+    Ok(format_decimal(money.inner().amount()))
 }
 
 pub fn money_eq(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
@@ -137,9 +139,7 @@ mod tests {
     use rust_decimal_macros::dec;
 
     fn script_money(amount: Decimal, currency: &str) -> ScriptMoney {
-        SteelValue::new(MoneyCalculation::from(
-            money_from_decimal(amount, currency).unwrap(),
-        ))
+        SteelValue::new(money_from_decimal(amount, currency).unwrap())
     }
 
     #[test]
@@ -154,10 +154,7 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(
-            *result.inner().finish(MoneyRounding::None).unwrap().amount(),
-            dec!(25)
-        );
+        assert_eq!(*result.inner().amount(), dec!(25));
         assert_eq!(result.inner().currency().iso_alpha_code, "EUR");
     }
 
@@ -183,11 +180,11 @@ mod tests {
             script_money(Decimal::ONE, "EUR"),
         )
         .unwrap();
-        assert!(money_amount(large, "EUR".to_owned()).is_err());
-        let large = money_mul(script_money(Decimal::MAX, "EUR"), "2".to_owned()).unwrap();
-        assert!(money_amount(large, "EUR".to_owned()).is_err());
-        let large = money_div(script_money(Decimal::MAX, "EUR"), "0.1".to_owned()).unwrap();
-        assert!(money_amount(large, "EUR".to_owned()).is_err());
+        assert!(large.is_err());
+        let large = money_mul(script_money(Decimal::MAX, "EUR"), "2".to_owned());
+        assert!(large.is_err());
+        let large = money_div(script_money(Decimal::MAX, "EUR"), "0.1".to_owned());
+        assert!(large.is_err());
         assert!(money_div(script_money(dec!(10), "EUR"), "0".to_string()).is_err());
     }
 

@@ -331,7 +331,7 @@ fn register_money_functions(vm: &mut Engine) {
 
 fn preview_quantity_effect(value: SteelVal) -> Result<SteelVal, String> {
     let amount = if let Ok(money) = ScriptMoney::from_steelval(&value) {
-        *money.inner().finish(MoneyRounding::None)?.amount()
+        *money.inner().amount()
     } else {
         let amount = match &value {
             SteelVal::StringV(value) => value.to_string(),
@@ -405,7 +405,6 @@ pub fn script_value(
         let amount = crate::decimal::parse_decimal_exact(value)
             .map_err(|_| format!("Invalid stored money amount: {value}"))?;
         return money_from_decimal(amount, currency)
-            .map(crate::iso_money::MoneyCalculation::from)
             .map(super::money::SteelValue::new)
             .map(ScriptValue::Money);
     }
