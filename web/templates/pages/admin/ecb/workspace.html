@@ -134,7 +134,7 @@
           <thead><tr><th>#</th><th>{{ nav.tr("rates-revision") }}</th><th>{{ nav.tr("rates-conversion") }}</th><th>{{ nav.tr("rates-provider") }}</th><th>{{ nav.tr("rates-rate-date") }}</th><th>{{ nav.tr("rates-created") }}</th><th>{{ nav.tr("rates-reason") }}</th></tr></thead>
           <tbody>{% for item in page.evidence %}<tr>
             <td>{{ item.evidence.evidence_id }}</td><td>{{ item.evidence.row_revision }}</td>
-            <td>{{ item.evidence.original_amount }} {{ item.evidence.original_currency }} → {{ item.evidence.converted_amount }} {{ item.evidence.accounting_currency }}</td>
+            <td>{{ item.conversion_display() }}</td>
             <td>{{ item.evidence.source_id }}</td><td>{{ item.evidence.rate_date.as_deref().unwrap_or("—") }}</td><td>{{ item.evidence.evidence_created_at }}</td><td>{{ item.evidence.selection_reason }}</td>
           </tr>{% endfor %}</tbody>
         </table></div>

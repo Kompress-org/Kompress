@@ -70,6 +70,20 @@ pub(crate) struct EvidenceView {
     pub evidence: ConversionEvidence,
 }
 
+impl EvidenceView {
+    pub(crate) fn conversion_display(&self) -> String {
+        match (&self.evidence.original, &self.evidence.converted) {
+            (Some(original), Some(converted)) => {
+                format!(
+                    "{} {} → {} {}",
+                    original.amount, original.currency, converted.amount, converted.currency
+                )
+            }
+            _ => "—".to_string(),
+        }
+    }
+}
+
 pub(crate) struct WorkspaceInputs {
     pub selected_profile: String,
     pub configuration: ConfigurationForm,

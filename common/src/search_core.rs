@@ -15,7 +15,7 @@ pub const F_DATA_NGRAM: &str = "data_ngram";
 pub const F_DATA_EXACT: &str = "data_exact";
 pub const JOURNAL_TABLE_NAME: &str = "general_ledger";
 pub const ARCHIVED_ROW_KEY_PREFIX: &str = "__archive__:";
-pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v5";
+pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v6";
 
 /// Returns the unique index key for one table row inside a profile index.
 pub fn search_row_key(table_name: &str, row_id: i64) -> String {
@@ -51,7 +51,7 @@ pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<Str
     let normalized_type = field_type.trim().to_ascii_lowercase();
     if matches!(normalized_type.as_str(), "numeric" | "money") {
         return crate::decimal::parse_decimal_exact(input)
-            .map(|value| crate::decimal::format_decimal(&value))
+            .map(|value| canonical_search_decimal(&value))
             .map_err(|error| format!("Exact numeric search value is invalid: {error}"));
     }
     if matches!(normalized_type.as_str(), "int" | "bigint") || normalized_type.starts_with("link(")
@@ -64,12 +64,10 @@ pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<Str
     Ok(input.to_string())
 }
 
-/// Canonical spelling for a JSON number stored in a Tantivy text term. A
-/// spelling the exact parser rejects is kept as written, never rounded.
-pub fn canonical_search_number(input: &str) -> String {
-    crate::decimal::parse_decimal_exact(input)
-        .map(|value| crate::decimal::format_decimal(&value))
-        .unwrap_or_else(|_| input.to_string())
+/// Canonical spelling of a decimal in exact search terms, shared by indexed
+/// values and exact constraints.
+pub fn canonical_search_decimal(value: &rust_decimal::Decimal) -> String {
+    crate::decimal::format_decimal(&value.normalize())
 }
 
 /// Normalizes a column name to the JSON-key form used at index time.
@@ -80,7 +78,7 @@ pub fn normalize_column_name(column: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        archived_search_row_key, canonical_exact_search_value, canonical_search_number,
+        archived_search_row_key, canonical_exact_search_value, canonical_search_decimal,
         parse_archived_search_row_key,
     };
 
@@ -115,7 +113,9 @@ mod tests {
         let too_precise = "1.00000000000000000000000000001";
         assert!(canonical_exact_search_value(too_precise, "numeric").is_err());
         assert!(canonical_exact_search_value("+1", "money").is_err());
-        assert_eq!(canonical_search_number(too_precise), too_precise);
-        assert_eq!(canonical_search_number("10.50"), "10.5");
+        assert_eq!(
+            canonical_search_decimal(&rust_decimal::Decimal::new(1050, 2)),
+            "10.5"
+        );
     }
 }
