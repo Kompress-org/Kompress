@@ -13,8 +13,8 @@ use common::proto::komp_ac::search::{
 };
 use common::search::{
     F_IS_ARCHIVED, F_PG_ID, F_ROW_REVISION, F_TABLE_DEFINITION_ID, F_TABLE_NAME, F_VERSION_NUMBER,
-    SchemaFields, canonical_exact_search_value, parse_archived_search_row_key, register_tokenizers,
-    search_index_path, search_row_key,
+    SchemaFields, canonical_exact_search_value, canonical_fuzzy_search_value,
+    parse_archived_search_row_key, register_tokenizers, search_index_path, search_row_key,
 };
 use common::system_column::{internal_column_names, is_internal_column, is_system_column};
 use query_builder::{ConstraintMode, SearchConstraint, SearchConstraintTarget, build_master_query};
@@ -950,7 +950,7 @@ async fn resolve_constraint_targets(
         let query = if mode == ConstraintMode::Exact {
             normalize_constraint_value(query, field_type)?
         } else {
-            query.to_string()
+            canonical_fuzzy_search_value(query, field_type)
         };
         return Ok(table_names
             .into_iter()
@@ -988,7 +988,7 @@ async fn resolve_constraint_targets(
                 query: if mode == ConstraintMode::Exact {
                     normalize_constraint_value(query, &field_type)?
                 } else {
-                    query.to_string()
+                    canonical_fuzzy_search_value(query, &field_type)
                 },
             });
         }

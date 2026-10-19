@@ -1,7 +1,7 @@
 use common::proto::komp_ac::search::SearchVersionScope;
 use common::search::{
-    SchemaFields, json_path_term, normalize_column_name, normalize_exact, tokenize_ngram,
-    tokenize_word,
+    SchemaFields, canonical_search_text, json_path_term, normalize_column_name, normalize_exact,
+    tokenize_ngram, tokenize_word,
 };
 use tantivy::Index;
 use tantivy::query::{
@@ -49,7 +49,23 @@ pub fn build_master_query(
 
     let free_words = tokenize_word(free_query);
     if !free_words.is_empty() {
-        let predicate = fuzzy_predicate_unscoped(index, fields, &free_words)?;
+        // Decimal columns are indexed canonically (`10.5`), while a number in a
+        // text column is indexed as typed, so free text searches both spellings.
+        let canonical_words = tokenize_word(&canonical_search_text(free_query));
+        let predicate: Box<dyn Query> = if canonical_words == free_words {
+            fuzzy_predicate_unscoped(index, fields, &free_words)?
+        } else {
+            Box::new(BooleanQuery::new(vec![
+                (
+                    Occur::Should,
+                    fuzzy_predicate_unscoped(index, fields, &free_words)?,
+                ),
+                (
+                    Occur::Should,
+                    fuzzy_predicate_unscoped(index, fields, &canonical_words)?,
+                ),
+            ]))
+        };
         clauses.push((Occur::Must, predicate));
         has_search_clause = true;
     }
