@@ -18,6 +18,7 @@
 - Use enums/domain types for states, kinds, policies, and operations. Parse strings and protobuf integers at boundaries, reject invalid values, and keep internal logic typed.
 - Use typed protobuf contracts too; update affected clients, bindings, and descriptors together. Breaking changes are acceptable; add compatibility only when explicitly requested.
 - Keep strings for free text, names, storage, language syntax, and display. Diagnostic labels must never control business logic.
+- Money is always padded to its currency's decimals (`10.5` EUR becomes `10.50`), when stored and when written out, and padding never rounds. Turn amounts into text only through `money_text` or `money_to_proto` from `common::iso_money`. In the server, bind money for storage only as `column_types::stored_money::StoredMoney`.
 
 ## Temporal values
 

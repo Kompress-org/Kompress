@@ -21,3 +21,4 @@ debian-dist/
 flatpak-dist/
 **/*.md
 !/money_temporal_cleanup.md
+!/search_typed_hits.md

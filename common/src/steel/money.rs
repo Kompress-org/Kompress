@@ -4,7 +4,7 @@ use steel::rvals::Custom;
 use steel::steel_vm::engine::Engine;
 use steel::steel_vm::register_fn::RegisterFn;
 
-use crate::decimal::format_decimal;
+use crate::iso_money::money_text;
 pub use crate::iso_money::{
     IsoMoney, money_from_decimal, money_from_strings, parse_decimal_exact,
     require_iso_currency_code,
@@ -100,7 +100,7 @@ pub fn money_amount(money: ScriptMoney, expected_currency: String) -> Result<Str
             money.inner().currency().iso_alpha_code
         ));
     }
-    Ok(format_decimal(money.inner().amount()))
+    Ok(money_text(&money.inner()))
 }
 
 pub fn money_eq(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
@@ -183,8 +183,7 @@ mod tests {
         let large = money_add(
             script_money(Decimal::MAX, "EUR"),
             script_money(Decimal::ONE, "EUR"),
-        )
-        .unwrap();
+        );
         assert!(large.is_err());
         let large = money_mul(script_money(Decimal::MAX, "EUR"), "2".to_owned());
         assert!(large.is_err());

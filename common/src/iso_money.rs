@@ -34,7 +34,7 @@ pub fn optional_money_from_proto(
 
 pub fn money_to_proto(value: &IsoMoney) -> crate::proto::komp_ac::common::Money {
     crate::proto::komp_ac::common::Money {
-        amount: format_decimal(value.amount()),
+        amount: money_text(value),
         currency: value.currency().iso_alpha_code.to_owned(),
     }
 }
@@ -43,6 +43,24 @@ pub fn optional_money_to_proto(
     value: Option<&IsoMoney>,
 ) -> Option<crate::proto::komp_ac::common::Money> {
     value.map(money_to_proto)
+}
+
+/// The amount padded to its currency's decimals: `10.5` EUR is `10.50`, `100`
+/// JPY stays `100`. It never rounds, so an amount with more decimals keeps
+/// them. Money is stored and written in this form everywhere.
+pub fn pad_to_currency(money: IsoMoney) -> IsoMoney {
+    let mut amount = *money.amount();
+    let exponent = money.currency().exponent;
+    if amount.scale() < exponent {
+        amount.rescale(exponent);
+    }
+    IsoMoney::from_decimal(amount, money.currency())
+}
+
+/// The amount as text, padded to its currency's decimals: `10.50` EUR. Every
+/// amount that becomes text goes through this.
+pub fn money_text(money: &IsoMoney) -> String {
+    format_decimal(pad_to_currency(*money).amount())
 }
 
 /// Money JSON uses the same amount and currency contract as protobuf.
@@ -60,7 +78,7 @@ pub mod serde {
 
     pub fn serialize<S: Serializer>(value: &IsoMoney, serializer: S) -> Result<S::Ok, S::Error> {
         Amount {
-            amount: *value.amount(),
+            amount: *pad_to_currency(*value).amount(),
             currency: value.currency().iso_alpha_code.to_owned(),
         }
         .serialize(serializer)
@@ -77,11 +95,12 @@ pub mod serde {
     }
 }
 
+/// Rounds per the column's rule, then pads to the currency's decimals.
 pub fn round_money(money: IsoMoney, rounding: MoneyRounding) -> IsoMoney {
-    match rounding {
+    pad_to_currency(match rounding {
         MoneyRounding::None => money,
         MoneyRounding::HalfUp => money.round(money.currency().exponent, Round::HalfUp),
-    }
+    })
 }
 
 #[cfg(test)]
@@ -124,5 +143,26 @@ mod tests {
             assert!(serde_json::from_value::<Snapshot>(serde_json::json!({ "money": proto, "quantity": "1" })).is_err());
         }
         assert!(serde_json::from_value::<Snapshot>(serde_json::json!({ "money": { "amount": 1, "currency": "EUR" }, "quantity": "1" })).is_err());
+    }
+
+    #[test]
+    fn money_is_written_padded_to_its_currency_decimals_and_never_rounded() {
+        for (currency, amount, text) in [
+            ("EUR", "10.5", "10.50"),
+            ("EUR", "10", "10.00"),
+            ("EUR", "-0.5", "-0.50"),
+            ("EUR", "10.50", "10.50"),
+            ("EUR", "10.555", "10.555"),
+            ("JPY", "100", "100"),
+            ("KWD", "1.5", "1.500"),
+        ] {
+            let money = money_from_strings(currency, amount).unwrap();
+            assert_eq!(money_text(&money), text);
+            assert_eq!(money_to_proto(&money).amount, text);
+            assert_eq!(super::serde::to_value(&money)["amount"], text);
+            assert_eq!(format_decimal(round_money(money, MoneyRounding::None).amount()), text);
+        }
+        let rounded = round_money(money_from_strings("EUR", "10.555").unwrap(), MoneyRounding::HalfUp);
+        assert_eq!(format_decimal(rounded.amount()), "10.56");
     }
 }
