@@ -2,20 +2,14 @@
 
 ## What we are doing
 
-Making money padded to its currency's decimals everywhere the server stores or
-writes it: `10.5` EUR is stored and returned as `10.50`, never rounded.
+Making money padded to its currency's decimals everywhere the server writes
+it out: `10.5` EUR is returned as `10.50`, never rounded. Stored amounts keep
+the scale they were given; `10.5` and `10.50` are the same number.
 
 Done (uncompiled, in the working tree):
 
-- `common::iso_money`: `pad_to_currency`, `money_text`; `money_to_proto`, the
-  money JSON serde and `round_money` pad.
-- User tables: post/put pass money through `round_money`, which pads before
-  binding.
-- Module tables: every direct money bind goes through
-  `stored_money::stored_amount` (journal lines and totals, period balances,
-  profit/loss, revaluation, carry-forward, account projections, quantity
-  ledger, single-entry, bank allocations, pricing decisions, inventory results,
-  exchange-rate conversions).
+- `common::iso_money`: `money_text`, `money_to_proto` and the money JSON serde
+  pad. Nothing pads before binding.
 - Reads and reports: every money-to-text conversion uses `money_text`.
 
 The search index keeps normalized keys (`10.5`) on purpose, so a search for
@@ -42,7 +36,8 @@ The three loaders:
 - `server/src/search/structured/grpc.rs` (structured search; patches temporals
   by hand, forgot money)
 
-Archived hits are fine: archive snapshots already hold numbers as text.
+Archived hits have the same problem: archive snapshots hold each amount as
+its stored text (`numeric::TEXT`), so it keeps whatever scale was stored.
 
 Search hits are used as data, not only displayed:
 

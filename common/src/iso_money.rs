@@ -45,11 +45,12 @@ pub fn optional_money_to_proto(
     value.map(money_to_proto)
 }
 
-/// The amount padded to its currency's decimals: `10.5` EUR is `10.50`, `100`
-/// JPY stays `100`. It never rounds, so an amount with more decimals keeps
-/// them. Money is stored and written in this form everywhere.
-pub fn pad_to_currency(money: IsoMoney) -> IsoMoney {
-    let mut amount = *money.amount();
+/// The amount padded to its currency's decimals: `10.5` and `10.500` EUR are
+/// `10.50`, `100` JPY stays `100`. Only trailing zeros are dropped and it never
+/// rounds, so `10.505` EUR keeps its decimals. Stored amounts keep whatever
+/// scale they have; money is written out in this form.
+fn pad_to_currency(money: IsoMoney) -> IsoMoney {
+    let mut amount = money.amount().normalize();
     let exponent = money.currency().exponent;
     if amount.scale() < exponent {
         amount.rescale(exponent);
@@ -95,12 +96,12 @@ pub mod serde {
     }
 }
 
-/// Rounds per the column's rule, then pads to the currency's decimals.
+/// Rounds per the column's rule.
 pub fn round_money(money: IsoMoney, rounding: MoneyRounding) -> IsoMoney {
-    pad_to_currency(match rounding {
+    match rounding {
         MoneyRounding::None => money,
         MoneyRounding::HalfUp => money.round(money.currency().exponent, Round::HalfUp),
-    })
+    }
 }
 
 #[cfg(test)]
@@ -153,14 +154,17 @@ mod tests {
             ("EUR", "-0.5", "-0.50"),
             ("EUR", "10.50", "10.50"),
             ("EUR", "10.555", "10.555"),
+            ("EUR", "10.500", "10.50"),
+            ("EUR", "10.5050", "10.505"),
+            ("EUR", "-0.000", "0.00"),
             ("JPY", "100", "100"),
+            ("JPY", "100.0", "100"),
             ("KWD", "1.5", "1.500"),
         ] {
             let money = money_from_strings(currency, amount).unwrap();
             assert_eq!(money_text(&money), text);
             assert_eq!(money_to_proto(&money).amount, text);
             assert_eq!(super::serde::to_value(&money)["amount"], text);
-            assert_eq!(format_decimal(round_money(money, MoneyRounding::None).amount()), text);
         }
         let rounded = round_money(money_from_strings("EUR", "10.555").unwrap(), MoneyRounding::HalfUp);
         assert_eq!(format_decimal(rounded.amount()), "10.56");
