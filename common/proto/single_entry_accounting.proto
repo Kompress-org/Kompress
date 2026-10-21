@@ -1,6 +1,8 @@
 syntax = "proto3";
 package komp_ac.single_entry_accounting;
 
+import "common.proto";
+
 service SingleEntryAccounting {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
   rpc SaveSettings(SaveSettingsRequest) returns (Settings);
@@ -199,9 +201,10 @@ message PostingLine {
   string item_id = 2;
   string transfer_reference = 3;
   string category_id = 4;
-  string amount_accounting = 5;
+  // In the profile accounting currency.
+  komp_ac.common.Money amount_accounting = 5;
   // In the item's currency; only for foreign cash accounts and obligations.
-  string amount = 6;
+  komp_ac.common.Money amount = 6;
   // Only for register items.
   string quantity = 7;
 }

@@ -132,11 +132,12 @@ pub struct PostingLine {
     pub transfer_reference: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub category_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub amount_accounting: ::prost::alloc::string::String,
+    /// In the profile accounting currency.
+    #[prost(message, optional, tag = "5")]
+    pub amount_accounting: ::core::option::Option<super::common::Money>,
     /// In the item's currency; only for foreign cash accounts and obligations.
-    #[prost(string, tag = "6")]
-    pub amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub amount: ::core::option::Option<super::common::Money>,
     /// Only for register items.
     #[prost(string, tag = "7")]
     pub quantity: ::prost::alloc::string::String,
