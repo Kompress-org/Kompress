@@ -48,8 +48,8 @@ pub struct Binding {
     pub sources: ::prost::alloc::vec::Vec<SourceBinding>,
     #[prost(string, tag = "9")]
     pub ledger_start_date: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
-    pub ledger_opening_balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "10")]
+    pub ledger_opening_balance: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "11")]
     pub iban: ::prost::alloc::string::String,
     #[prost(string, tag = "12")]
@@ -346,8 +346,8 @@ pub struct RecordReference {
 pub struct Allocation {
     #[prost(message, optional, tag = "1")]
     pub record: ::core::option::Option<RecordReference>,
-    #[prost(string, tag = "2")]
-    pub amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub amount: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -378,10 +378,10 @@ pub struct Match {
 pub struct Candidate {
     #[prost(message, optional, tag = "1")]
     pub record: ::core::option::Option<RecordReference>,
-    #[prost(string, tag = "2")]
-    pub amount: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub remaining_amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub amount: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub remaining_amount: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "4")]
     pub reference: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
@@ -510,8 +510,8 @@ pub struct ReviewGroup {
     pub kind: i32,
     #[prost(enumeration = "EntryState", tag = "2")]
     pub state: i32,
-    #[prost(string, tag = "3")]
-    pub remaining_amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub remaining_amount: ::core::option::Option<super::common::Money>,
     #[prost(message, repeated, tag = "4")]
     pub candidates: ::prost::alloc::vec::Vec<Candidate>,
     #[prost(message, repeated, tag = "5")]

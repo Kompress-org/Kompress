@@ -1,0 +1,498 @@
+SERVER FEATURE INVENTORY
+========================
+
+User-facing capabilities implemented in the current server source, reviewed on 2026-10-21. This is a source-based inventory, not a claim of runtime verification or production readiness. Business modules must be enabled for the relevant profile; access depends on user permissions. Optional build requirements and important usage limits are noted below.
+
+WORKSPACES AND BUSINESS DATA
+----------------------------
+
+Multiple profiles
+  Keep separate company or business workspaces with their own tables, records, and module settings.
+
+Shared data
+  Use globally shared catalog tables alongside profile-specific business data.
+
+Configurable modules
+  Choose the accounting, document, directory, and other business modules a profile uses.
+
+Custom tables
+  Define business tables and add, rename, or remove fields within dependency restrictions.
+
+Business field types
+  Store text, numbers, money, dates, times, booleans, and links, plus specialized values such as email addresses, phone numbers, IBANs, card numbers, and product identifiers.
+
+Currency-aware money
+  Assign currencies and rounding policies to monetary fields and preserve exact entered amounts.
+
+Money storage rounding
+  Choose no rounding or half-up rounding to the currency's decimal places when saving money fields. Display padding alone never rounds an amount.
+
+Table and field labels
+  Rename public-facing tables, fields, and selectable options, with alias-change history.
+
+Form configuration
+  Choose field presentation, required fields, form visibility, and the fields used to identify linked records.
+
+Table indexes
+  Configure supported indexes for business tables.
+
+Profile copying
+  Reuse a profile's structure and supported module configuration in another profile.
+
+Portable blueprints
+  Export profile definitions, preview an import plan, and import reusable business configurations. Business activity is not a full-data backup.
+
+Profile and table removal
+  Remove structures when their data, history, and dependencies permit it.
+
+RECORD ENTRY AND AUTOMATION
+---------------------------
+
+Record management
+  Create, read, update, and delete records in permitted business tables.
+
+Record navigation
+  Browse records by position, move between adjacent records, and retrieve counts and the latest record.
+
+Record version history
+  Archive records and retrieve saved historical versions.
+
+Concurrent-edit protection
+  Reject stale updates instead of silently overwriting another user's changes.
+
+Change-impact review
+  Inspect affected references before accepting edits that need explicit confirmation.
+
+Linked records
+  Connect records across tables and display the referenced records.
+
+Stored linked values
+  Save values from a linked record's selected version and explicitly accept newer versions when desired.
+
+Staged bulk imports
+  Stage and validate batches of records, then commit or abort the import.
+
+Retry-safe creation
+  Retry supported record-creation and business operations without duplicating their original effects.
+
+Field validation
+  Configure field constraints and reject invalid business input.
+
+Allowed-value lists
+  Restrict a field to an explicit list of accepted values.
+
+Text length and character rules
+  Set length limits and allowed characters at selected positions, including counting by characters, bytes, or display width.
+
+Input masks
+  Configure structured input patterns and choose whether stored values include formatting characters.
+
+Reusable validation rules
+  Define named rules and validation sets, apply them to fields, and lock validation settings.
+
+Table scripts
+  Attach business calculations and automation to table records, including dependencies on other data.
+
+Quantity ledgers
+  Track configured numeric contributions to balances, such as stock quantities.
+
+Boolean ledgers
+  Maintain configured boolean state from ledger contributions.
+
+SEARCH, ANALYTICS, AND MANAGEMENT REPORTS
+-----------------------------------------
+
+Table search
+  Search and filter permitted table records through the table-search service.
+
+Indexed search
+  Search indexed records, retrieve filtered positions, and count matches; requires a build with indexed search enabled.
+
+Search maintenance
+  Inspect index health and rebuild table or profile indexes when indexed search is available.
+
+Read-only SQL analytics
+  Query permitted business data through the analytics catalog; requires a build with analytics enabled.
+
+Reusable report assets
+  Save report drafts, validate and publish them, retain versions, restore drafts, and archive reports.
+
+Report datasets
+  Execute saved report datasets against accessible business data; query execution requires analytics support.
+
+Report parameters
+  Run reusable reports with typed parameters, required values, multiple selections, and defaults such as today, month start, or year start.
+
+Report date ranges
+  Apply a selected date range to a report dataset's configured date field.
+
+Personal report views
+  Save individual views of shared report assets.
+
+Browser workspace
+  Use the bundled web application for analytics and available administration workflows.
+
+DOUBLE-ENTRY ACCOUNTING
+-----------------------
+
+Account management
+  Create or locate accounts for accounting postings.
+
+Hierarchical accounts
+  Organize accounts into parent and child paths and inspect rolled-up balances.
+
+Account classifications
+  Assign financial-statement classes, expected debit/credit balance sides, and denomination currencies to accounts.
+
+Journal posting
+  Record double-entry journals and connect configured business-table writes to accounting.
+
+Foreign-currency postings
+  Convert supported foreign-currency postings into the profile's accounting currency while retaining conversion evidence.
+
+Cash rounding
+  Configure EUR cash settlements to round to an increment such as 0.05 EUR, giving cents ending in 0 or 5. Eligible settlements post the difference to configured gain or loss accounts.
+
+Journal lookup
+  Retrieve and search journals and inspect accounting status.
+
+Balance checks
+  Identify unbalanced journals before completing accounting work.
+
+Journal closing
+  Close journals and reopen them when permitted.
+
+Accounting corrections
+  Correct journals and soft-delete eligible journal lines while retaining accounting history.
+
+Accounting periods
+  Configure, inspect, close, and reopen accounting periods.
+
+Closing periods
+  Configure special closing periods and inspect their balances and carry-forward information.
+
+Closing foreign-currency revaluation
+  Preview configured closing-rate adjustments and post them when closing a period; reopening reverses the generated revaluation postings.
+
+Automatic profit/loss closing
+  Transfer configured income and expense balances to the result account at year-end; reopening reverses the generated transfers.
+
+Configurable opening-balance transfers
+  Select predecessor accounts by account path, class, balance side, or currency and transfer all, a percentage, a fixed amount, or the remaining balance into a new year.
+
+Opening-account mapping
+  Carry balances to the same account, a selected account, or a rewritten account path; manual lines support explicit opening amounts.
+
+Carry-forward review
+  Inspect saved source-to-destination allocations and reported issues in opening-balance transfers.
+
+Foreign-currency balances
+  Inspect account-denomination balances alongside balances in the accounting currency.
+
+Profile approval
+  Approve a profile's accounting setup and inspect its approval status.
+
+Trial balance
+  Review debit, credit, and account balances for the requested accounting scope.
+
+Financial statements
+  Preview balance-sheet and profit-and-loss reports, finalize snapshots, and retrieve saved reports.
+
+Financial-report basis
+  Choose posted figures, figures before explicitly identified technical closing transfers, or figures including open journals, and report a consecutive range of periods.
+
+Posting templates
+  Describe, preview, and apply reusable accounting posting templates.
+
+SINGLE-ENTRY ACCOUNTING
+-----------------------
+
+Single-entry setup
+  Configure cash accounts, categories, books, statement lines, and comparison figures.
+
+Cashbook postings
+  Record and reverse single-entry postings and execute supported batches.
+
+Money in transit
+  Track transfers between cash or bank accounts using a shared transfer reference in single-entry postings.
+
+Obligations and registers
+  Maintain obligations and register items used in single-entry bookkeeping.
+
+Foreign-currency revaluation
+  Configure revaluation rules and record revaluation postings.
+
+Table-driven bookkeeping
+  Bind ordinary business tables to single-entry workflows.
+
+Book summaries and statements
+  Retrieve bookkeeping summaries and financial statements.
+
+Register stocktake evidence
+  Record immutable counted quantities and values alongside book balances and compare the latest count during single-entry closing.
+
+Period closing checklist
+  Review closing requirements, record inventory counts, and close or reopen periods.
+
+EXCHANGE RATES
+--------------
+
+ECB reference rates
+  Synchronize reference rates automatically, catch up missing observations, and backfill historical rates.
+
+Custom exchange rates
+  Maintain custom rates in configured tables.
+
+Conversion previews
+  Preview currency conversion using the profile's rate-selection settings.
+
+Conversion evidence
+  Retain the rates and selection evidence used by supported monetary operations.
+
+Rate-source monitoring
+  Inspect available rate sources, profile settings, and ECB import status.
+
+COMPANY DIRECTORIES
+-------------------
+
+Slovak company lookup
+  Search Slovak RPO company records by supported names or identifiers.
+
+Czech company lookup
+  Search Czech ARES companies by name or eight-digit company registration number.
+
+International LEI lookup
+  Search GLEIF for LEI-bearing entities by name or LEI; this is not a directory of every company worldwide.
+
+Manual company records
+  Maintain companies manually within the selected directory.
+
+Saved company details
+  Verify selected registry details and retain immutable company snapshots for business records.
+
+PRICING AND SALES
+-----------------
+
+Price-list configuration
+  Create or bind ordinary tables for price lists, entries, customer assignments, and pricing policies.
+
+Published price revisions
+  Retain published price-list revisions with effective dates.
+
+Price suggestions
+  Preview applicable prices using customer assignments, customer agreements, pricing dates, and quantity thresholds.
+
+Manual price decisions
+  Accept negotiated prices where policy permits and explicitly keep or recalculate prices when relevant inputs change.
+
+Pricing history
+  Save priced records and inspect the evidence behind accepted price decisions.
+
+Quote workflow
+  Apply draft, sent, accepted, and cancelled lifecycle rules to configured business tables.
+
+Order workflow
+  Apply draft, confirmed, and cancelled lifecycle rules to configured business tables.
+
+Sales edit protection
+  Restrict document fields and configured line items after a quote is sent or an order is confirmed. Acceptance alone does not create an order, invoice, stock movement, payment, or email.
+
+INVENTORY VALUATION
+-------------------
+
+Inventory pools
+  Configure item valuation pools with units, currencies, and quantity-ledger targets.
+
+Location tracking
+  Associate stock targets with locations and adopt eligible existing quantities.
+
+Business-document stock integration
+  Refresh inventory from configured business-document and quantity workflows and surface incomplete or stale source evidence.
+
+FIFO valuation
+  Calculate stock layers and costs using the implemented FIFO valuation model.
+
+Cost acceptance
+  Preview, apply, or cancel supported cost-acceptance operations and retain their evidence.
+
+Historical stock positions
+  Inspect quantities, valuation layers, and costs at a requested historical cutoff.
+
+Inventory accounting
+  Use configured accounting rules to connect supported inventory value effects to accounting and period-closing checks.
+
+Inventory exposes a narrower public workflow than its internal calculation engine. The current public operation-preview endpoint accepts cost acceptance; internal movement, return, transfer, and correction models do not imply that every operation is available as a standalone user action.
+
+BANK STATEMENTS AND RECONCILIATION
+----------------------------------
+
+Bank-source configuration
+  Map bank accounts, opening balances, invoices, payments, and ledger sources to reconciliation.
+
+Bank-statement import
+  Preview and commit supported UTF-8 camt.053.001.02 and camt.053.001.08 XML files, retaining the original files.
+
+Import conflict checks
+  Detect duplicate or overlapping statement evidence before committing imports.
+
+Matching suggestions
+  Propose relationships between bank transactions and existing payments, invoices, and ledger movements.
+
+Split allocations
+  Allocate a transaction across multiple records or settle a record with multiple transactions.
+
+Transaction review
+  Review exceptions, confirm relationships, or record a reason that no invoice is needed.
+
+Reversible matching
+  Undo matching decisions while retaining their actor and reason history.
+
+Reconciliation reports
+  Compare bank evidence with ledger activity and identify balance differences, changed records, and coverage gaps.
+
+Verified coverage
+  Track the date through which statement coverage and reconciliation are continuously verified.
+
+Statement import and matching do not automatically post journals or create payments. Individual banks' export variants remain unverified; no bank API connection is included.
+
+DOCUMENTS, XML, AND ELECTRONIC INVOICING
+----------------------------------------
+
+Versioned document templates
+  Register shared templates and retain immutable template versions.
+
+Template application
+  Apply templates and their table/field bindings to a profile's business data.
+
+Document drafts
+  Save document snapshots, append revisions, and retrieve earlier document versions.
+
+Plain-text rendering
+  Preview and finalize text documents with placeholders and repeating sections.
+
+Typst/PDF documents
+  Store Typst templates and finalize caller-rendered PDFs with pinned renderer information; PDF compilation is performed outside the server.
+
+Document finalization
+  Freeze a document revision and its exact output with source references and integrity hashes.
+
+XML mappings
+  Define reusable mappings between business data and XML documents.
+
+XML export
+  Generate XML from configured business-data mappings.
+
+XML import
+  Import XML, inspect import history, revise imports, and create table structures from XML.
+
+Electronic-invoice formats
+  Configure expected XML structure, required values, and supported sending deadlines.
+
+Delivery channels
+  Configure document-exchange endpoints and protocols and test configured channels.
+
+Invoice checks and sending
+  Check documents against a configured format, send them through a channel, and inspect delivery outcomes.
+
+Received electronic documents
+  Receive documents through the supported receiving protocol and inspect stored incoming documents.
+
+Incoming invoice processing
+  Import supported received electronic documents into business tables through a configured inbound XML mapping, with optional legal archiving.
+
+Duplicate-send protection
+  Detect previously sent electronic documents and require an explicit resend choice.
+
+Exchange presets
+  Discover supplied provider information and ready-made document-exchange presets.
+
+Legal archive
+  Archive files, documents, and XML and retrieve or list retained archive entries.
+
+CUSTOM E-SHOP INTEGRATION
+-------------------------
+
+These features require a build with the custom e-shop integration enabled and a compatible shop endpoint.
+
+Shop connection
+  Configure a profile's shop connection and inspect the resources exposed by the shop.
+
+Shop table mappings
+  Create business tables for shop resources or bind existing tables and fields.
+
+Two-way synchronization
+  Receive shop changes and send queued business-record changes in the background.
+
+Existing-record publication
+  Queue records that existed before their table was connected to the shop.
+
+Sync conflict review
+  Review conflicting field changes and choose which side's values to keep.
+
+Sync monitoring
+  Inspect pending work, rejected records, errors, and retry status as sending progresses.
+
+Shop images
+  Upload images through the shop integration.
+
+Shop order actions
+  Perform order actions supported by the connected shop.
+
+ACCOUNTS, SECURITY, AND ADMINISTRATION
+--------------------------------------
+
+User accounts
+  Register, sign in, change passwords, and sign out.
+
+User administration
+  List users, assign roles, reset passwords, and revoke user sessions.
+
+Role-based permissions
+  Create roles and grant or revoke access to permitted structures, tables, and operations.
+
+Authenticator verification
+  Enroll authenticator-based two-factor authentication and manage recovery codes.
+
+Security policy
+  Configure supported second-factor requirements and verify sensitive actions.
+
+SSH-key authentication
+  Register SSH keys, sign in using challenge verification, and list or remove registered keys.
+
+Session management
+  Inspect active sessions, refresh credentials, and revoke individual, other, or all supported sessions.
+
+Server identity
+  Identify the server clients connect to and reset identity for a copied installation, revoking copied sessions.
+
+User time zones
+  Save a user's preferred time zone for date/time handling.
+
+Error diagnostics
+  Let authorized administrators list and inspect recorded internal errors.
+
+Embedded database
+  Run with bundled PostgreSQL when the binary includes embedded-database support.
+
+External database
+  Connect to a separately managed PostgreSQL installation.
+
+Database provisioning
+  List and create databases and apply application migrations.
+
+Logical backup and restore
+  Create verified database dumps, list dumps, and restore into an empty target database.
+
+Managed backups
+  Configure pgBackRest, start backups and repository checks, and monitor operation status.
+
+Database maintenance commands
+  Apply migrations without starting the API and open a PostgreSQL terminal.
+
+AVAILABILITY NOTES
+------------------
+
+- Indexed search, analytics execution, embedded PostgreSQL, and custom e-shop support depend on the compiled server build. A minimal build does not enable all of them.
+- Profile modules, their configuration, and permissions further determine which features a user can use.
+- Pricing, inventory, and bank-reconciliation documentation records unfinished integration or verification work. Their entries above describe implemented source paths, not a certification that all workflows are ready for production.
+- This inventory excludes planned-only functionality and internal calculation primitives without a corresponding exposed workflow. No services, builds, or tests were run to prepare it.
