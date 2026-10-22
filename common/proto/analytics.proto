@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package komp_ac.analytics;
 
+import "common.proto";
 import "table_definition.proto";
 
 import "google/protobuf/struct.proto";
@@ -65,6 +66,8 @@ message ExecuteAnalyticsQueryRequest {
 message AnalyticsResultColumn {
   string name = 1;
   string data_type = 2;
+  // ISO currency when the column's values are money; empty otherwise.
+  string currency = 3;
 }
 
 message AnalyticsValue {
@@ -76,6 +79,8 @@ message AnalyticsValue {
     double double_value = 5;
     string string_value = 6;
     bytes bytes_value = 7;
+    // A money value, padded to its currency's decimals.
+    komp_ac.common.Money money_value = 8;
   }
 }
 

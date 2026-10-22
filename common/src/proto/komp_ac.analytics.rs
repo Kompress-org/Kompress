@@ -73,11 +73,14 @@ pub struct AnalyticsResultColumn {
     pub name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub data_type: ::prost::alloc::string::String,
+    /// ISO currency when the column's values are money; empty otherwise.
+    #[prost(string, tag = "3")]
+    pub currency: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AnalyticsValue {
-    #[prost(oneof = "analytics_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7")]
+    #[prost(oneof = "analytics_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
     pub kind: ::core::option::Option<analytics_value::Kind>,
 }
 /// Nested message and enum types in `AnalyticsValue`.
@@ -99,6 +102,9 @@ pub mod analytics_value {
         StringValue(::prost::alloc::string::String),
         #[prost(bytes, tag = "7")]
         BytesValue(::prost::alloc::vec::Vec<u8>),
+        /// A money value, padded to its currency's decimals.
+        #[prost(message, tag = "8")]
+        MoneyValue(super::super::common::Money),
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]

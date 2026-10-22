@@ -140,6 +140,7 @@ fn value_output(value: crate::analytics::AnalyticsValue) -> serde_json::Value {
         Some(analytics_value::Kind::BytesValue(value)) => {
             serde_json::Value::String(value.iter().map(|byte| format!("{byte:02x}")).collect())
         }
+        Some(analytics_value::Kind::MoneyValue(value)) => json!(value),
     }
 }
 

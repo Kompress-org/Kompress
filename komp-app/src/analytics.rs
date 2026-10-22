@@ -2,6 +2,7 @@ use anyhow::{Result, bail, ensure};
 use common::proto::komp_ac::analytics::{
     AnalyticsResultBatch, AnalyticsResultColumn, AnalyticsValue, analytics_value::Kind,
 };
+use common::proto::komp_ac::common::Money;
 use serde::Serialize;
 
 const MAX_ROWS: usize = 10_000;
@@ -17,6 +18,8 @@ pub enum Cell {
     Float(f64),
     Boolean(bool),
     Bytes(String),
+    /// Already padded to its currency by the server.
+    Money(Money),
 }
 
 impl TryFrom<AnalyticsValue> for Cell {
@@ -33,6 +36,7 @@ impl TryFrom<AnalyticsValue> for Cell {
             Some(Kind::BytesValue(value)) => {
                 Self::Bytes(value.iter().map(|byte| format!("{byte:02x}")).collect())
             }
+            Some(Kind::MoneyValue(value)) => Self::Money(value),
             _ => bail!("Analytics returned an invalid or non-finite cell"),
         })
     }
@@ -45,6 +49,11 @@ impl Cell {
             | Self::Integer(value)
             | Self::Unsigned(value)
             | Self::Bytes(value) => value.len().saturating_add(32),
+            Self::Money(value) => value
+                .amount
+                .len()
+                .saturating_add(value.currency.len())
+                .saturating_add(32),
             _ => 32,
         }
     }
@@ -183,10 +192,14 @@ mod tests {
             columns: vec![AnalyticsResultColumn {
                 name: "amount".into(),
                 data_type: "Decimal128(20, 2)".into(),
+                currency: "EUR".into(),
             }],
             rows: vec![AnalyticsResultRow {
                 values: vec![AnalyticsValue {
-                    kind: Some(Kind::StringValue("123.45".into())),
+                    kind: Some(Kind::MoneyValue(Money {
+                        amount: "123.45".into(),
+                        currency: "EUR".into(),
+                    })),
                 }],
             }],
             ..Default::default()
