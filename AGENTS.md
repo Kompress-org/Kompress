@@ -21,6 +21,11 @@
 - Money is always written out padded to its currency's decimals (`10.5` EUR becomes `10.50`), and padding never rounds. Stored amounts keep the scale they were given; never pad before binding. Turn amounts into text only through `money_text`, `money_to_proto` or the money serde from `common::iso_money`, and table columns only through the server's `column_text`.
 - Money never exists without its currency. In protobuf contracts it is `komp_ac.common.Money`, never a bare string; read it with `read_money_proto_in` against the currency it must be in, so a mismatch is rejected rather than relabelled.
 
+## Column types
+
+- Column types are `common::field_type::FieldType`. Parse at the edges, never compare type names as strings.
+- New type: add it in `common/src/field_type.rs`, then declare it in the server (core: `column_types/registry.rs`, module: its `schema.rs`).
+
 ## Temporal values
 
 - Use `jiff` exclusively for Rust application dates, times, timestamps, time zones, and calendar calculations. Do not use `chrono` or the `time` crate.
