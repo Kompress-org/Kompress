@@ -15,7 +15,6 @@ pub enum Cell {
     Text(String),
     Integer(String),
     Unsigned(String),
-    Float(f64),
     Boolean(bool),
     Bytes(String),
     /// Already padded to its currency by the server.
@@ -31,13 +30,12 @@ impl TryFrom<AnalyticsValue> for Cell {
             Some(Kind::StringValue(value)) => Self::Text(value),
             Some(Kind::Int64Value(value)) => Self::Integer(value.to_string()),
             Some(Kind::Uint64Value(value)) => Self::Unsigned(value.to_string()),
-            Some(Kind::DoubleValue(value)) if value.is_finite() => Self::Float(value),
             Some(Kind::BoolValue(value)) => Self::Boolean(value),
             Some(Kind::BytesValue(value)) => {
                 Self::Bytes(value.iter().map(|byte| format!("{byte:02x}")).collect())
             }
             Some(Kind::MoneyValue(value)) => Self::Money(value),
-            _ => bail!("Analytics returned an invalid or non-finite cell"),
+            _ => bail!("Analytics returned an invalid cell"),
         })
     }
 }
@@ -179,12 +177,6 @@ mod tests {
             .unwrap()
         );
         assert!(Cell::try_from(AnalyticsValue { kind: None }).is_err());
-        assert!(
-            Cell::try_from(AnalyticsValue {
-                kind: Some(Kind::DoubleValue(f64::NAN))
-            })
-            .is_err()
-        );
     }
 
     fn data() -> AnalyticsResultBatch {

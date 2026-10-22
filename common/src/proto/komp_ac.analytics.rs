@@ -80,7 +80,7 @@ pub struct AnalyticsResultColumn {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AnalyticsValue {
-    #[prost(oneof = "analytics_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
+    #[prost(oneof = "analytics_value::Kind", tags = "1, 2, 3, 4, 6, 7, 8")]
     pub kind: ::core::option::Option<analytics_value::Kind>,
 }
 /// Nested message and enum types in `AnalyticsValue`.
@@ -96,8 +96,6 @@ pub mod analytics_value {
         Int64Value(i64),
         #[prost(uint64, tag = "4")]
         Uint64Value(u64),
-        #[prost(double, tag = "5")]
-        DoubleValue(f64),
         #[prost(string, tag = "6")]
         StringValue(::prost::alloc::string::String),
         #[prost(bytes, tag = "7")]

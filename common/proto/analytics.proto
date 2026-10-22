@@ -76,7 +76,6 @@ message AnalyticsValue {
     bool bool_value = 2;
     int64 int64_value = 3;
     uint64 uint64_value = 4;
-    double double_value = 5;
     string string_value = 6;
     bytes bytes_value = 7;
     // A money value, padded to its currency's decimals.
