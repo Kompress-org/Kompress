@@ -12,6 +12,7 @@
 //! commonest way to get here with a stale one is having just deleted it.
 
 use axum::http::HeaderMap;
+use common::field_type::FieldType;
 use tonic::transport::Channel;
 
 use crate::{
@@ -52,7 +53,8 @@ pub(crate) async fn load_column_catalog(
             tonic::Code::Unauthenticated => LoadError::Unauthenticated,
             _ => LoadError::Backend(error.message().to_string()),
         })?;
-    Ok(column_catalog(response.into_inner().column_types))
+    column_catalog(response.into_inner().column_types)
+        .map_err(|error| LoadError::Backend(error.to_string()))
 }
 
 pub(crate) async fn load_page(
@@ -203,7 +205,7 @@ pub(crate) async fn load_page(
                 .tables
                 .into_iter()
                 .find(|table| table.name == inputs.selection.table)
-                .map(|table| TableDetailView {
+                .map(|table| Ok::<_, LoadError>(TableDetailView {
                     id: table.id,
                     row_version: table.row_version,
                     has_data: table.has_data,
@@ -212,13 +214,14 @@ pub(crate) async fn load_page(
                         .iter()
                         .map(|column| {
                             let behavior = table.column_behaviors.get(&column.name);
-                            DetailColumn {
+                            Ok::<_, LoadError>(DetailColumn {
                                 column_id: behavior
                                     .map(|behavior| behavior.column_id)
                                     .unwrap_or_default(),
                                 name: column.name.clone(),
                                 sql_type: catalog.sql_type(&column.field_type),
-                                field_type: column.field_type.clone(),
+                                field_type: FieldType::parse(&column.field_type)
+                                    .map_err(|error| LoadError::Backend(error.to_string()))?,
                                 currency: column.currency.clone(),
                                 quantity_ledger: column.quantity_ledger,
                                 rounded: column.rounding == i32::from(MoneyRounding::HalfUp),
@@ -233,21 +236,23 @@ pub(crate) async fn load_page(
                                 renameable: behavior.is_some_and(|behavior| behavior.renameable),
                                 hidden_from_forms: behavior
                                     .is_some_and(|behavior| behavior.hidden_from_forms),
-                            }
+                            })
                         })
-                        .collect(),
+                        .collect::<Result<_, _>>()?,
                     scripts: table
                         .scripts
                         .into_iter()
-                        .map(|script| ScriptView {
+                        .map(|script| Ok::<_, LoadError>(ScriptView {
                             target_column: script.target_column,
-                            target_column_type: script.target_column_type,
+                            target_column_type: FieldType::parse(&script.target_column_type)
+                                .map_err(|error| LoadError::Backend(error.to_string()))?,
                             description: script.description,
                             script: script.script,
-                        })
-                        .collect(),
+                        }))
+                        .collect::<Result<_, _>>()?,
                     row_display_columns: table.row_display_columns,
-                })
+                }))
+                .transpose()?
         }
         false => None,
     };

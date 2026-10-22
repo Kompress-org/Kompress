@@ -198,7 +198,10 @@ impl TableDraft {
             // The account link is a column of the table like the rest of
             // ACCOUNTING's companions, whether or not the catalog reports it
             // among them.
-            if column.data_type == ACCOUNTING_FIELD_TYPE && !account_reported {
+            if common::field_type::FieldType::parse(&column.data_type)
+                .is_ok_and(|kind| kind == ACCOUNTING_FIELD_TYPE)
+                && !account_reported
+            {
                 names.push(self.generated_display_name(ACCOUNT_API_COLUMN));
             }
         }
@@ -285,7 +288,10 @@ impl TableDraft {
             // the first of the two would be read.
             let account_reported = generated.iter().any(|name| name == ACCOUNT_API_COLUMN);
             names.extend(generated);
-            if column.data_type == ACCOUNTING_FIELD_TYPE && !account_reported {
+            if common::field_type::FieldType::parse(&column.data_type)
+                .is_ok_and(|kind| kind == ACCOUNTING_FIELD_TYPE)
+                && !account_reported
+            {
                 names.push(ACCOUNT_API_COLUMN.to_string());
             }
         }
@@ -465,7 +471,7 @@ impl TableDraft {
                 rows.push(PreviewRow {
                     mark: String::new(),
                     column: self.generated_display_name(&generated.name),
-                    data_type: generated.data_type.clone(),
+                    data_type: generated.data_type.to_string(),
                     option: if generated.inherits_currency {
                         format!(
                             "{}, {}",
@@ -483,7 +489,9 @@ impl TableDraft {
             // system column rather than a user one: ACCOUNTING's foreign key to
             // the profile's accounts, which the data API exposes as the virtual
             // `account` field.
-            if column.data_type == ACCOUNTING_FIELD_TYPE {
+            if common::field_type::FieldType::parse(&column.data_type)
+                .is_ok_and(|kind| kind == ACCOUNTING_FIELD_TYPE)
+            {
                 rows.push(PreviewRow {
                     mark: String::new(),
                     column: "account_id".to_string(),
@@ -628,7 +636,13 @@ mod tests {
             quantity_ledger: false,
             required: false,
             money_mode: MoneyMode::Exact,
-            currency: if matches!(data_type, "money" | "accounting") {
+            currency: if matches!(
+                common::field_type::FieldType::parse(data_type).unwrap(),
+                common::field_type::FieldType::Money
+                    | common::field_type::FieldType::Accounting(
+                        common::field_type::AccountingField::Accounting
+                    )
+            ) {
                 "EUR".to_string()
             } else {
                 String::new()

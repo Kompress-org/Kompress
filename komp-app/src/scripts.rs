@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use common::field_type::FieldType;
 use common::proto::komp_ac::table_definition::MoneyRounding;
 use common::proto::komp_ac::table_script::{
     GetTableScriptsResponse, ScriptDependency as PbScriptDependency, StoredTableScript,
@@ -10,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 pub struct TableScript {
     pub id: i64,
     pub target_column: String,
-    pub target_column_type: String,
+    pub target_column_type: FieldType,
     pub script: String,
     pub description: String,
     pub dependencies: Vec<ScriptDependency>,
@@ -49,7 +50,7 @@ pub enum ScriptDependencyKind {
 #[derive(Debug, Clone)]
 pub struct HydratedScriptValue {
     pub value: String,
-    pub field_type: Option<String>,
+    pub field_type: Option<FieldType>,
     pub currency: Option<String>,
 }
 
@@ -89,7 +90,7 @@ impl TryFrom<StoredTableScript> for TableScript {
         Ok(Self {
             id: value.id,
             target_column: value.target_column,
-            target_column_type: value.target_column_type,
+            target_column_type: FieldType::parse(&value.target_column_type)?,
             script: value.script,
             description: value.description,
             dependencies,
@@ -155,7 +156,7 @@ pub fn prepare_client_script_context(
     current_table: &str,
     row_data: &HashMap<String, String>,
     dependency_cache: &ScriptDependencyCache,
-    table_column_types: &HashMap<String, HashMap<String, String>>,
+    table_column_types: &HashMap<String, HashMap<String, FieldType>>,
     table_column_currencies: &HashMap<String, HashMap<String, String>>,
 ) -> std::result::Result<common::steel::client_runtime::ClientSteelContext, String> {
     let mut column_values = HashMap::new();
@@ -181,7 +182,7 @@ pub fn prepare_client_script_context(
                                 dependency.target_table, column
                             )
                         })?,
-                        field_type.as_str(),
+                        field_type,
                         table_column_currencies
                             .get(&dependency.target_table)
                             .and_then(|columns| columns.get(column))
@@ -212,7 +213,7 @@ pub fn prepare_client_script_context(
                         })?;
                     (
                         hydrated.value.clone(),
-                        hydrated.field_type.as_deref().ok_or_else(|| {
+                        hydrated.field_type.as_ref().ok_or_else(|| {
                             format!(
                                 "Hydrated script input '{}.{}' has no type metadata",
                                 dependency.target_table, column
@@ -273,16 +274,14 @@ pub fn prepare_client_script_context(
                         )
                     })?;
 
-                let field_type = hydrated.field_type.as_deref();
+                let field_type = hydrated.field_type.as_ref();
 
                 let value = if !hydrated.value.is_empty()
                     && matches!(
                         operation,
                         AggregateOperation::Sum | AggregateOperation::Min | AggregateOperation::Max
                     )
-                    && field_type.is_some_and(|field_type| {
-                        common::steel::client_runtime::normalize_data_type(field_type) == "MONEY"
-                    }) {
+                    && field_type.is_some_and(FieldType::is_money) {
                     common::steel::client_runtime::script_value(
                         &hydrated.value,
                         field_type,
@@ -305,10 +304,7 @@ pub fn prepare_client_script_context(
         }
     }
 
-    let target_money_currency = if common::steel::client_runtime::normalize_data_type(
-        &script.target_column_type,
-    ) == "MONEY"
-    {
+    let target_money_currency = if script.target_column_type.is_money() {
         Some(
             table_column_currencies
                 .get(current_table)
@@ -338,7 +334,7 @@ impl ScriptDependencyCache {
                 (column.target_table, column.row_id, column.column),
                 HydratedScriptValue {
                     value: column.value,
-                    field_type: (!column.field_type.is_empty()).then_some(column.field_type),
+                    field_type: Some(FieldType::parse(&column.field_type)?),
                     currency: (!column.currency.is_empty()).then_some(column.currency),
                 },
             );
@@ -361,7 +357,9 @@ impl ScriptDependencyCache {
                 ),
                 HydratedScriptValue {
                     value: aggregate.value,
-                    field_type: (!aggregate.field_type.is_empty()).then_some(aggregate.field_type),
+                    field_type: (!aggregate.field_type.is_empty())
+                        .then(|| FieldType::parse(&aggregate.field_type))
+                        .transpose()?,
                     currency: (!aggregate.currency.is_empty()).then_some(aggregate.currency),
                 },
             );
@@ -404,6 +402,7 @@ pub async fn populate_script_values(
         .iter()
         .find(|table| table.name == request.table_name)
         .map(linked_value_sources)
+        .transpose()?
         .unwrap_or_default();
     let accepted_links = request
         .data
@@ -492,34 +491,31 @@ pub struct LinkedValueSource {
 /// The table's links that copy values from their linked rows.
 pub fn linked_value_sources(
     table: &common::proto::komp_ac::table_definition::TableDetail,
-) -> Vec<LinkedValueSource> {
-    table
-        .columns
-        .iter()
-        .filter_map(|column| {
-            let field_type = column.field_type.trim();
-            let target_table = field_type
-                .get(..5)
-                .filter(|prefix| prefix.eq_ignore_ascii_case("link("))
-                .and_then(|_| field_type[5..].strip_suffix(')'))?
-                .trim()
-                .to_string();
-            let columns = table
-                .columns
-                .iter()
-                .filter_map(|output| {
-                    let linked = output.linked_value.as_ref()?;
-                    (linked.link_column == column.name)
-                        .then(|| (output.name.clone(), linked.source_column.clone()))
-                })
-                .collect::<Vec<_>>();
-            (!columns.is_empty()).then(|| LinkedValueSource {
-                link_column: column.name.clone(),
-                target_table,
-                columns,
+) -> Result<Vec<LinkedValueSource>> {
+    let mut sources = Vec::new();
+    for column in &table.columns {
+        let field_type = FieldType::parse(&column.field_type)?;
+        let Some(target_table) = field_type.link_target() else {
+            continue;
+        };
+        let columns = table
+            .columns
+            .iter()
+            .filter_map(|output| {
+                let linked = output.linked_value.as_ref()?;
+                (linked.link_column == column.name)
+                    .then(|| (output.name.clone(), linked.source_column.clone()))
             })
-        })
-        .collect()
+            .collect::<Vec<_>>();
+        if !columns.is_empty() {
+            sources.push(LinkedValueSource {
+                link_column: column.name.clone(),
+                target_table: target_table.to_string(),
+                columns,
+            });
+        }
+    }
+    Ok(sources)
 }
 
 /// Where a write takes a link's copied values from.
@@ -645,19 +641,21 @@ fn calculate_script_values(
     cache: &ScriptDependencyCache,
     tables: &[common::proto::komp_ac::table_definition::TableDetail],
 ) -> Result<HashMap<String, String>> {
-    let types = tables
+    let types: HashMap<_, _> = tables
         .iter()
         .map(|table| {
-            (
+            Ok((
                 table.name.clone(),
                 table
                     .columns
                     .iter()
-                    .map(|column| (column.name.clone(), column.field_type.clone()))
-                    .collect(),
-            )
+                    .map(|column| {
+                        Ok((column.name.clone(), FieldType::parse(&column.field_type)?))
+                    })
+                    .collect::<Result<HashMap<_, _>>>()?,
+            ))
         })
-        .collect();
+        .collect::<Result<_>>()?;
     let currencies = tables
         .iter()
         .map(|table| {
@@ -697,7 +695,7 @@ pub fn calculate_script_field_updates(
     scripts: &[TableScript],
     mut row_data: HashMap<String, String>,
     cache: &ScriptDependencyCache,
-    types: &HashMap<String, HashMap<String, String>>,
+    types: &HashMap<String, HashMap<String, FieldType>>,
     currencies: &HashMap<String, HashMap<String, String>>,
     rounding: &HashMap<String, MoneyRounding>,
 ) -> Result<HashMap<String, String>> {

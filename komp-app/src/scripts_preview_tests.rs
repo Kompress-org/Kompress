@@ -254,7 +254,7 @@ fn projected_invoice() -> TableDetail {
 
 #[test]
 fn only_links_with_copied_values_are_sources() {
-    assert_eq!(linked_value_sources(&projected_invoice()), vec![LinkedValueSource {
+    assert_eq!(linked_value_sources(&projected_invoice()).unwrap(), vec![LinkedValueSource {
         link_column: "product".into(),
         target_table: "product".into(),
         columns: vec![("price".into(), "price".into())],
@@ -263,7 +263,7 @@ fn only_links_with_copied_values_are_sources() {
 
 #[test]
 fn saves_copy_again_only_for_changed_or_accepted_links() {
-    let source = &linked_value_sources(&projected_invoice())[0];
+    let source = &linked_value_sources(&projected_invoice()).unwrap()[0];
     let stored = HashMap::from([("product".into(), "1".into()), ("price".into(), "5".into())]);
     let from = |product: &str, accepted: &[&str]| {
         let row = HashMap::from([("product".to_string(), product.to_string())]);
@@ -280,7 +280,7 @@ fn saves_copy_again_only_for_changed_or_accepted_links() {
 
 #[test]
 fn copied_values_come_from_where_the_server_takes_them() {
-    let source = &linked_value_sources(&projected_invoice())[0];
+    let source = &linked_value_sources(&projected_invoice()).unwrap()[0];
     let stored = HashMap::from([("price".to_string(), "5".to_string())]);
     let linked = HashMap::from([("price".to_string(), "9".to_string())]);
     let price = |from, linked_row: &HashMap<String, String>| {
@@ -295,4 +295,17 @@ fn copied_values_come_from_where_the_server_takes_them() {
         "a value the linked row omits keeps its stored value"
     );
     assert_eq!(price(CopiedFrom::Nothing, &linked), vec![("price".into(), String::new())]);
+}
+
+#[test]
+fn invalid_server_types_are_reported_before_evaluation() {
+    let snapshot = snapshot(
+        vec![column("total", "unknown")],
+        vec![script("total", "INT", "(+ 1 2)", vec![])],
+    );
+    let error = evaluate_script_preview(snapshot, HashMap::new()).unwrap_err();
+    assert!(error.to_string().contains("Unknown field type"));
+    let mut table = projected_invoice();
+    table.columns[0].field_type = "link()".into();
+    assert!(linked_value_sources(&table).is_err());
 }

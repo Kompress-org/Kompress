@@ -1,3 +1,4 @@
+use common::field_type::FieldType;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -9,7 +10,7 @@ pub struct ReferenceContext {
     pub available_table_names: Vec<String>,
     pub table_relationships: HashMap<String, Vec<String>>,
     pub table_columns_by_table: HashMap<String, Vec<String>>,
-    pub table_column_types_by_table: HashMap<String, HashMap<String, String>>,
+    pub table_column_types_by_table: HashMap<String, HashMap<String, FieldType>>,
     #[serde(skip)]
     pub awaiting_column_autocomplete: RefCell<Option<String>>,
 }
@@ -223,16 +224,12 @@ impl ReferenceContext {
             .collect()
     }
 
-    fn aggregate_accepts_type(operation: &str, data_type: &str) -> bool {
-        let normalized = data_type.to_ascii_lowercase();
+    fn aggregate_accepts_type(operation: &str, data_type: &FieldType) -> bool {
         match operation {
             "sum" | "min" | "max" => {
-                normalized == "int"
-                    || normalized == "integer"
-                    || normalized == "money"
-                    || normalized.starts_with("numeric")
+                matches!(data_type, FieldType::Int | FieldType::Money | FieldType::Numeric)
             }
-            "any" | "all" => normalized == "bool" || normalized == "boolean",
+            "any" | "all" => matches!(data_type, FieldType::Boolean),
             "count" | "count_distinct" => true,
             _ => false,
         }
@@ -512,9 +509,9 @@ mod tests {
             table_column_types_by_table: HashMap::from([(
                 "department".into(),
                 HashMap::from([
-                    ("bonus".into(), "numeric".into()),
-                    ("name".into(), "text".into()),
-                    ("active".into(), "boolean".into()),
+                    ("bonus".into(), FieldType::Numeric),
+                    ("name".into(), FieldType::Text),
+                    ("active".into(), FieldType::Boolean),
                 ]),
             )]),
             ..Default::default()
@@ -530,6 +527,15 @@ mod tests {
             .into_iter()
             .map(|item| item.value_to_store)
             .collect()
+    }
+
+    #[test]
+    fn reference_context_rejects_invalid_type_metadata() {
+        let result = serde_json::from_str::<ReferenceContext>(
+            r#"{"table_column_types_by_table":{"invoice":{"amount":"unknown"}}}"#,
+        );
+        assert!(result.is_err());
+        assert!(!ReferenceContext::aggregate_accepts_type("sum", &FieldType::BigInt));
     }
 
     #[test]

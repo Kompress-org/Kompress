@@ -37,7 +37,7 @@
             hx-vals='{"action": "refresh"}'>
       <option value="">{{ nav.tr("td-choose-type") }}</option>
       {% for column_type in column_types %}
-        <option value="{{ column_type }}" {% if page.columns.type_input == *column_type %}selected{% endif %}>{% if *column_type == "link" %}{{ nav.tr("td-fk-link") }}{% else %}{{ column_type }}{% endif %}</option>
+        <option value="{{ column_type }}" {% if page.columns.type_input == *column_type %}selected{% endif %}>{% if page.columns.is_link_type(column_type) %}{{ nav.tr("td-fk-link") }}{% else %}{{ column_type }}{% endif %}</option>
       {% endfor %}
     </select>
   </label>

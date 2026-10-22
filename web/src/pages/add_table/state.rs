@@ -277,7 +277,7 @@ impl AddTablePageState {
                     first: false,
                     last: false,
                     name: generated.name.clone(),
-                    data_type: generated.data_type.clone(),
+                    data_type: generated.data_type.to_string(),
                     indexable: false,
                     indexed: false,
                     tags,
@@ -290,7 +290,9 @@ impl AddTablePageState {
             // a system column, so it is listed whether or not the catalog
             // reports `account` among the generated ones — but it is named
             // there when it does, never twice.
-            if column.data_type == ACCOUNTING_FIELD_TYPE {
+            if common::field_type::FieldType::parse(&column.data_type)
+                .is_ok_and(|kind| kind == ACCOUNTING_FIELD_TYPE)
+            {
                 rows.push(ColumnRow {
                     index: None,
                     first: false,

@@ -19,6 +19,8 @@
 
 use std::sync::Arc;
 
+use common::field_type::{AccountingField, FieldType, ParseFieldTypeErrorKind};
+
 use crate::definitions::table_definition::{
     ColumnDefinition as ProtoColumnDefinition, ColumnTypeSpelling, MoneyRounding,
     list_column_types_response::ColumnType as ProtoColumnType,
@@ -31,17 +33,20 @@ use crate::definitions::table_definition::{
 /// these and in the server's own order, so a newly added type is never hidden
 /// by this list being out of date.
 /// The compound type that posts a row to the profile's books.
-pub(crate) const ACCOUNTING_FIELD_TYPE: &str = "accounting";
+pub(crate) const ACCOUNTING_FIELD_TYPE: FieldType =
+    FieldType::Accounting(AccountingField::Accounting);
 
 /// The public text path for a row in the profile's account catalogue.
-pub(crate) const ACCOUNT_FIELD_TYPE: &str = "account";
+pub(crate) const ACCOUNT_FIELD_TYPE: FieldType = FieldType::Accounting(AccountingField::Account);
 
 /// The types that only make sense inside one profile.
 ///
 /// Both post to a profile's books, and a global table belongs to every profile
 /// at once — there is no one set of books for it to post to, so the server
 /// refuses the pair outright rather than picking a profile for them.
-const PROFILE_ONLY_TYPES: [&str; 2] = [ACCOUNT_FIELD_TYPE, ACCOUNTING_FIELD_TYPE];
+fn profile_only_type(field_type: &FieldType) -> bool {
+    *field_type == ACCOUNT_FIELD_TYPE || *field_type == ACCOUNTING_FIELD_TYPE
+}
 
 /// The profile's chart of accounts. A row reaches it through an ACCOUNTING
 /// definition row, never through a link declared by hand.
@@ -75,6 +80,7 @@ const TYPE_DISPLAY_ORDER: &[&str] = &[
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ColumnType {
     pub name: String,
+    pub field_type: Option<FieldType>,
     /// The PostgreSQL type it maps to; empty for a compound type.
     pub sql_type: String,
     pub declarable: bool,
@@ -100,7 +106,7 @@ pub(crate) struct ColumnType {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct GeneratedColumn {
     pub name: String,
-    pub data_type: String,
+    pub data_type: FieldType,
     /// The column is kept in the currency and rounding declared on the
     /// definition row.
     pub inherits_currency: bool,
@@ -130,9 +136,22 @@ impl ColumnCatalog {
     }
 
     fn find(&self, name: &str) -> Option<&ColumnType> {
-        self.types
-            .iter()
-            .find(|column_type| column_type.name.eq_ignore_ascii_case(name.trim()))
+        match FieldType::parse(name) {
+            Ok(field_type) => self.types.iter().find(|column_type| {
+                if matches!(field_type, FieldType::Link(_)) {
+                    column_type.link
+                } else {
+                    column_type
+                        .field_type
+                        .as_ref()
+                        .is_some_and(|known| known.same_type(&field_type))
+                }
+            }),
+            Err(error) if error.kind == ParseFieldTypeErrorKind::MissingLinkTarget => {
+                self.types.iter().find(|column_type| column_type.link)
+            }
+            Err(_) => None,
+        }
     }
 
     /// Whether `name` is a group the picker offers instead of the types in it —
@@ -160,7 +179,7 @@ impl ColumnCatalog {
             if !column_type.declarable || (column_type.creation_only && !creating_table) {
                 continue;
             }
-            if global && PROFILE_ONLY_TYPES.contains(&column_type.name.as_str()) {
+            if global && column_type.field_type.as_ref().is_some_and(profile_only_type) {
                 continue;
             }
             let offer = if column_type.group.is_empty() {
@@ -241,14 +260,9 @@ impl ColumnCatalog {
     /// backend reports back. Empty for a compound type and for any type this
     /// catalog does not know.
     pub(crate) fn sql_type(&self, field_type: &str) -> String {
-        let field_type = field_type.trim();
-        self.find(if link_argument(&field_type.to_lowercase()).is_some() {
-            "link"
-        } else {
-            field_type
-        })
-        .map(|column_type| column_type.sql_type.clone())
-        .unwrap_or_default()
+        self.find(field_type)
+            .map(|column_type| column_type.sql_type.clone())
+            .unwrap_or_default()
     }
 
     /// The types a quantity-ledger column may use, spelled for the hint under
@@ -276,14 +290,26 @@ impl ColumnCatalog {
         locale: crate::i18n::Locale,
         field_type: &str,
     ) -> Option<String> {
-        let field_type = field_type.to_lowercase();
-        if let Some(target) = link_argument(&field_type) {
+        let parsed = match FieldType::parse(field_type) {
+            Ok(parsed) => parsed,
+            Err(error) if error.kind == ParseFieldTypeErrorKind::MissingLinkTarget => {
+                return Some(crate::tr!(locale, "schema-err-link-target-needed"));
+            }
+            Err(_) => {
+                return Some(crate::tr!(
+                    locale,
+                    "schema-err-invalid-type",
+                    "type" => field_type.to_string(),
+                ));
+            }
+        };
+        if let Some(target) = parsed.link_target() {
             if !self.is_link("link") {
                 return Some(crate::tr!(locale, "schema-err-link-not-valid"));
             }
             return validate_identifier(locale, target, "label-linked-table", true);
         }
-        match self.find(&field_type) {
+        match self.find(field_type) {
             Some(column_type) if column_type.link => {
                 Some(crate::tr!(locale, "schema-err-link-target-needed"))
             }
@@ -291,22 +317,15 @@ impl ColumnCatalog {
             Some(_) => Some(crate::tr!(
                 locale,
                 "schema-err-generated-type",
-                "type" => field_type.clone(),
+                "type" => field_type.to_string(),
             )),
             None => Some(crate::tr!(
                 locale,
                 "schema-err-invalid-type",
-                "type" => field_type.clone(),
+                "type" => field_type.to_string(),
             )),
         }
     }
-}
-
-fn link_argument(field_type: &str) -> Option<&str> {
-    field_type
-        .strip_prefix("link(")
-        .and_then(|rest| rest.strip_suffix(')'))
-        .map(str::trim)
 }
 
 /// The table a stored column type points at, when it is a link.
@@ -314,8 +333,11 @@ fn link_argument(field_type: &str) -> Option<&str> {
 /// A link is a foreign key, and the server builds an index for every one of
 /// them as it creates the table — so this is also the question "is this column
 /// already indexed", which is why it is asked in more than one place.
-pub(crate) fn link_target(data_type: &str) -> Option<&str> {
-    link_argument(data_type.trim())
+pub(crate) fn link_target(data_type: &str) -> Option<String> {
+    FieldType::parse(data_type)
+        .ok()?
+        .link_target()
+        .map(str::to_string)
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -507,6 +529,14 @@ impl ColumnDraft {
 
     pub(crate) fn show_link_target(&self) -> bool {
         self.catalog.is_link(&self.type_input)
+    }
+
+    pub(crate) fn is_link_type(&self, input: &str) -> bool {
+        self.catalog.is_link(input)
+    }
+
+    pub(crate) fn pending_is_accounting(&self) -> bool {
+        FieldType::parse(&self.type_input).is_ok_and(|kind| kind == ACCOUNTING_FIELD_TYPE)
     }
 
     /// Currency and rounding both apply only to a money column.
@@ -771,13 +801,14 @@ impl ColumnDraft {
         locale: crate::i18n::Locale,
         column_type: &str,
     ) -> Option<String> {
-        (self.global && PROFILE_ONLY_TYPES.contains(&column_type)).then(|| {
-            crate::tr!(
-                locale,
-                "schema-err-profile-only-type",
-                "type" => column_type.to_uppercase(),
-            )
-        })
+        (self.global && FieldType::parse(column_type).is_ok_and(|kind| profile_only_type(&kind)))
+            .then(|| {
+                crate::tr!(
+                    locale,
+                    "schema-err-profile-only-type",
+                    "type" => column_type.to_uppercase(),
+                )
+            })
     }
 
     fn global_quantity_ledger_error(
@@ -809,11 +840,11 @@ impl ColumnDraft {
         column_type: &str,
     ) -> Option<String> {
         let target = link_target(column_type)?;
-        if common::alias::canonical_table_name(target) == LEDGER_ACCOUNTS_TABLE {
+        if common::alias::canonical_table_name(&target) == LEDGER_ACCOUNTS_TABLE {
             return Some(crate::tr!(locale, "schema-err-account-link"));
         }
         (!self.table_name.is_empty()
-            && common::alias::canonical_table_name(target)
+            && common::alias::canonical_table_name(&target)
                 == common::alias::canonical_table_name(&self.table_name))
         .then(|| {
             crate::tr!(
@@ -1261,11 +1292,23 @@ pub(crate) fn proto_columns(columns: &[ColumnDefinition]) -> Vec<ProtoColumnDefi
 
 /// The other half of that seam: the `ListColumnTypes` response as the rules
 /// above read it.
-pub(crate) fn column_catalog(column_types: Vec<ProtoColumnType>) -> ColumnCatalog {
-    ColumnCatalog::new(
+pub(crate) fn column_catalog(
+    column_types: Vec<ProtoColumnType>,
+) -> Result<ColumnCatalog, common::field_type::ParseFieldTypeError> {
+    Ok(ColumnCatalog::new(
         column_types
             .into_iter()
-            .map(|column_type| ColumnType {
+            .map(|column_type| Ok(ColumnType {
+                field_type: match FieldType::parse(&column_type.name) {
+                    Ok(field_type) => Some(field_type),
+                    Err(error)
+                        if column_type.spelling() == ColumnTypeSpelling::Link
+                            && error.kind == ParseFieldTypeErrorKind::MissingLinkTarget =>
+                    {
+                        None
+                    }
+                    Err(error) => return Err(error),
+                },
                 link: column_type.spelling() == ColumnTypeSpelling::Link,
                 name: column_type.name,
                 sql_type: column_type.sql_type,
@@ -1279,15 +1322,15 @@ pub(crate) fn column_catalog(column_types: Vec<ProtoColumnType>) -> ColumnCatalo
                 generated_columns: column_type
                     .generated_columns
                     .into_iter()
-                    .map(|generated| GeneratedColumn {
+                    .map(|generated| Ok(GeneratedColumn {
                         name: generated.name,
-                        data_type: generated.field_type,
+                        data_type: FieldType::parse(&generated.field_type)?,
                         inherits_currency: generated.inherits_currency,
-                    })
-                    .collect(),
-            })
-            .collect(),
-    )
+                    }))
+                    .collect::<Result<_, common::field_type::ParseFieldTypeError>>()?,
+            }))
+            .collect::<Result<_, common::field_type::ParseFieldTypeError>>()?,
+    ))
 }
 
 /// ISO-4217 codes offered as currency suggestions, matching the client's list.
@@ -1488,6 +1531,11 @@ pub(crate) mod tests {
     fn declarable(name: &str) -> ColumnType {
         ColumnType {
             name: name.to_string(),
+            field_type: match FieldType::parse(name) {
+                Ok(field_type) => Some(field_type),
+                Err(error) if error.kind == ParseFieldTypeErrorKind::MissingLinkTarget => None,
+                Err(error) => panic!("{error}"),
+            },
             sql_type: "TEXT".to_string(),
             declarable: true,
             compound: false,
@@ -1495,6 +1543,7 @@ pub(crate) mod tests {
             requires_currency: false,
             creation_only: false,
             allows_quantity_ledger: false,
+            allows_boolean_ledger: false,
             group: String::new(),
             generated_columns: Vec::new(),
         }
@@ -1503,7 +1552,7 @@ pub(crate) mod tests {
     fn generated_column(name: &str, data_type: &str, inherits_currency: bool) -> GeneratedColumn {
         GeneratedColumn {
             name: name.to_string(),
-            data_type: data_type.to_string(),
+            data_type: FieldType::parse(data_type).unwrap(),
             inherits_currency,
         }
     }
@@ -1623,6 +1672,16 @@ pub(crate) mod tests {
 
     fn draft() -> ColumnDraft {
         ColumnDraft::new(catalog())
+    }
+
+    #[test]
+    fn catalog_rejects_unknown_server_types() {
+        let error = column_catalog(vec![ProtoColumnType {
+            name: "unknown".to_string(),
+            ..Default::default()
+        }])
+        .unwrap_err();
+        assert_eq!(error.kind, ParseFieldTypeErrorKind::Unknown);
     }
 
     /// The picker offers what the server says it accepts — including the types
@@ -1865,7 +1924,10 @@ pub(crate) mod tests {
             draft.name_input = "whatever".to_string();
             draft.type_input = field_type.to_string();
             draft.indexing_input = "yes".to_string();
-            if field_type == "accounting" {
+            if matches!(
+                FieldType::parse(field_type).unwrap(),
+                FieldType::Accounting(AccountingField::Accounting)
+            ) {
                 draft.currency_input = "EUR".to_string();
             }
             draft

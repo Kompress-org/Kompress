@@ -68,7 +68,8 @@ pub(crate) async fn load_page(
             .map_err(|error| LoadError::Backend(error.message().to_string()))?
             .into_inner()
             .column_types,
-    );
+    )
+    .map_err(|error| LoadError::Backend(error.to_string()))?;
 
     // The panel holds a column to the rules of the table it is being described
     // for, so it is told what that table is on every render rather than left to

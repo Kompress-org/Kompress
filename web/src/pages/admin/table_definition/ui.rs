@@ -299,7 +299,7 @@ mod tests {
                 columns: vec![DetailColumn {
                     column_id: 1,
                     name: "number".to_string(),
-                    field_type: "text".to_string(),
+                    field_type: common::field_type::FieldType::Text,
                     sql_type: "TEXT".to_string(),
                     currency: String::new(),
                     quantity_ledger: false,

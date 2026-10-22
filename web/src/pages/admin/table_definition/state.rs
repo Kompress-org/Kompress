@@ -9,6 +9,8 @@
 //! write answers with its page re-read from the backend rather than with
 //! whatever the browser still had on screen.
 
+use common::field_type::FieldType;
+
 use crate::schema::{ColumnCatalog, ColumnDraft};
 
 /// The profile and table the workspace is pointed at. Arrives as a query
@@ -154,7 +156,7 @@ impl TableDetailView {
 pub(crate) struct DetailColumn {
     pub column_id: i64,
     pub name: String,
-    pub field_type: String,
+    pub field_type: FieldType,
     /// The PostgreSQL type the column is stored as, from the column-type
     /// catalog. Empty for a type the catalog does not describe.
     pub sql_type: String,
@@ -209,7 +211,7 @@ impl DetailColumn {
 #[derive(Clone, Debug)]
 pub(crate) struct ScriptView {
     pub target_column: String,
-    pub target_column_type: String,
+    pub target_column_type: FieldType,
     pub description: String,
     pub script: String,
 }
@@ -525,7 +527,7 @@ mod tests {
                 DetailColumn {
                     column_id: 1,
                     name: "work_phone".to_string(),
-                    field_type: "phone".to_string(),
+                    field_type: FieldType::Phone,
                     sql_type: "TEXT".to_string(),
                     currency: String::new(),
                     quantity_ledger: false,
@@ -539,7 +541,7 @@ mod tests {
                 DetailColumn {
                     column_id: 2,
                     name: "work_phone_country".to_string(),
-                    field_type: "phone_country".to_string(),
+                    field_type: FieldType::PhoneCountry,
                     sql_type: "TEXT".to_string(),
                     currency: String::new(),
                     quantity_ledger: false,
@@ -553,7 +555,7 @@ mod tests {
                 DetailColumn {
                     column_id: 3,
                     name: "charge".to_string(),
-                    field_type: "money".to_string(),
+                    field_type: FieldType::Money,
                     sql_type: "NUMERIC".to_string(),
                     currency: "EUR".to_string(),
                     quantity_ledger: false,

@@ -133,7 +133,7 @@
               hx-vals='{"action": "refresh"}'>
         <option value="">{{ nav.tr("td-choose-type") }}</option>
         {% for column_type in column_types %}
-          <option value="{{ column_type }}" {% if page.draft.columns.type_input == *column_type %}selected{% endif %}>{% if *column_type == "link" %}{{ nav.tr("td-fk-link") }}{% else %}{{ column_type }}{% endif %}</option>
+          <option value="{{ column_type }}" {% if page.draft.columns.type_input == *column_type %}selected{% endif %}>{% if page.draft.columns.is_link_type(column_type) %}{{ nav.tr("td-fk-link") }}{% else %}{{ column_type }}{% endif %}</option>
         {% endfor %}
       </select>
     </label>
@@ -257,7 +257,7 @@
              current values are only known here on the next render. #}
           <li><code>{{ generated.name }}</code> <span class="hint">{{ generated.data_type }}{% if generated.inherits_currency %} — {{ nav.tr("builder-inherits-currency-hint") }}{% endif %}</span></li>
         {% endfor %}
-        {% if page.draft.columns.pending_compound_name() == "accounting" %}
+        {% if page.draft.columns.pending_is_accounting() %}
           <li><code>account_id</code> <span class="hint">{{ nav.tr("builder-account-system-hint")|safe }}</span></li>
         {% endif %}
       </ul>
