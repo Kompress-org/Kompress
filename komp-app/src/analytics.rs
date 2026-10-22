@@ -2,7 +2,7 @@ use anyhow::{Result, bail, ensure};
 use common::proto::komp_ac::analytics::{
     AnalyticsResultBatch, AnalyticsResultColumn, AnalyticsValue, analytics_value::Kind,
 };
-use common::proto::komp_ac::common::Money;
+use common::iso_money::{IsoMoney, money_from_proto_in, money_text};
 use serde::Serialize;
 
 const MAX_ROWS: usize = 10_000;
@@ -17,14 +17,13 @@ pub enum Cell {
     Unsigned(String),
     Boolean(bool),
     Bytes(String),
-    /// Already padded to its currency by the server.
-    Money(Money),
+    /// Read in its column's currency.
+    Money(#[serde(with = "common::iso_money::serde")] IsoMoney),
 }
 
-impl TryFrom<AnalyticsValue> for Cell {
-    type Error = anyhow::Error;
-
-    fn try_from(value: AnalyticsValue) -> Result<Self> {
+impl Cell {
+    /// One cell of `column`. Money must be in the column's currency.
+    fn read(value: AnalyticsValue, column: &AnalyticsResultColumn) -> Result<Self> {
         Ok(match value.kind {
             Some(Kind::NullValue(0)) => Self::Null,
             Some(Kind::StringValue(value)) => Self::Text(value),
@@ -34,23 +33,29 @@ impl TryFrom<AnalyticsValue> for Cell {
             Some(Kind::BytesValue(value)) => {
                 Self::Bytes(value.iter().map(|byte| format!("{byte:02x}")).collect())
             }
-            Some(Kind::MoneyValue(value)) => Self::Money(value),
+            Some(Kind::MoneyValue(value)) => {
+                ensure!(
+                    !column.currency.is_empty(),
+                    "Analytics returned money in '{}', which has no currency",
+                    column.name
+                );
+                let money = money_from_proto_in(&value, &column.currency)
+                    .map_err(anyhow::Error::msg)?;
+                Self::Money(money)
+            }
             _ => bail!("Analytics returned an invalid cell"),
         })
     }
-}
 
-impl Cell {
     fn size(&self) -> usize {
         match self {
             Self::Text(value)
             | Self::Integer(value)
             | Self::Unsigned(value)
             | Self::Bytes(value) => value.len().saturating_add(32),
-            Self::Money(value) => value
-                .amount
+            Self::Money(value) => money_text(value)
                 .len()
-                .saturating_add(value.currency.len())
+                .saturating_add(value.currency().iso_alpha_code.len())
                 .saturating_add(32),
             _ => 32,
         }
@@ -98,7 +103,8 @@ impl Collector {
             let row: Vec<_> = row
                 .values
                 .into_iter()
-                .map(Cell::try_from)
+                .zip(&self.result.columns)
+                .map(|(value, column)| Cell::read(value, column))
                 .collect::<Result<_>>()?;
             self.bytes = self
                 .bytes
@@ -141,42 +147,63 @@ pub async fn collect_result(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use common::iso_money::money_from_strings;
     use common::proto::komp_ac::analytics::AnalyticsResultRow;
+    use common::proto::komp_ac::common::Money;
+
+    fn column(currency: &str) -> AnalyticsResultColumn {
+        AnalyticsResultColumn {
+            name: "amount".into(),
+            data_type: "Decimal128(20, 2)".into(),
+            currency: currency.into(),
+        }
+    }
+
+    fn cell(kind: Kind, currency: &str) -> Result<Cell> {
+        Cell::read(AnalyticsValue { kind: Some(kind) }, &column(currency))
+    }
+
+    fn money(amount: &str, currency: &str) -> Kind {
+        Kind::MoneyValue(Money {
+            amount: amount.into(),
+            currency: currency.into(),
+        })
+    }
 
     #[test]
     fn ipc_preserves_exact_values_and_distinguishes_null_from_empty_text() {
         assert_eq!(
-            Cell::try_from(AnalyticsValue {
-                kind: Some(Kind::Int64Value(i64::MAX))
-            })
-            .unwrap(),
+            cell(Kind::Int64Value(i64::MAX), "").unwrap(),
             Cell::Integer("9223372036854775807".into())
         );
         assert_eq!(
-            Cell::try_from(AnalyticsValue {
-                kind: Some(Kind::Uint64Value(u64::MAX))
-            })
-            .unwrap(),
+            cell(Kind::Uint64Value(u64::MAX), "").unwrap(),
             Cell::Unsigned("18446744073709551615".into())
         );
         assert_eq!(
-            Cell::try_from(AnalyticsValue {
-                kind: Some(Kind::StringValue("999999999999999999.99".into()))
-            })
-            .unwrap(),
+            cell(Kind::StringValue("999999999999999999.99".into()), "").unwrap(),
             Cell::Text("999999999999999999.99".into())
         );
         assert_ne!(
-            Cell::try_from(AnalyticsValue {
-                kind: Some(Kind::NullValue(0))
-            })
-            .unwrap(),
-            Cell::try_from(AnalyticsValue {
-                kind: Some(Kind::StringValue(String::new()))
-            })
-            .unwrap()
+            cell(Kind::NullValue(0), "").unwrap(),
+            cell(Kind::StringValue(String::new()), "").unwrap()
         );
-        assert!(Cell::try_from(AnalyticsValue { kind: None }).is_err());
+        assert!(Cell::read(AnalyticsValue { kind: None }, &column("")).is_err());
+    }
+
+    #[test]
+    fn money_is_read_in_its_columns_currency() {
+        assert_eq!(
+            cell(money("10.50", "EUR"), "EUR").unwrap(),
+            Cell::Money(money_from_strings("EUR", "10.50").unwrap())
+        );
+        assert_eq!(
+            serde_json::to_value(cell(money("10.50", "EUR"), "EUR").unwrap()).unwrap(),
+            serde_json::json!({ "kind": "money", "value": { "amount": "10.50", "currency": "EUR" } })
+        );
+        assert!(cell(money("10.50", "USD"), "EUR").is_err());
+        assert!(cell(money("10.50", "EUR"), "").is_err());
+        assert!(cell(money("10.50", "XYZ"), "XYZ").is_err());
     }
 
     fn data() -> AnalyticsResultBatch {

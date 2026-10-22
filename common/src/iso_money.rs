@@ -26,6 +26,22 @@ pub fn money_from_proto(value: &crate::proto::komp_ac::common::Money) -> Result<
     money_from_strings(&value.currency, &value.amount)
 }
 
+/// Parses a protobuf money value that must be in `currency_code`. Money in
+/// another currency is rejected, never relabelled.
+pub fn money_from_proto_in(
+    value: &crate::proto::komp_ac::common::Money,
+    currency_code: &str,
+) -> Result<IsoMoney, String> {
+    let money = money_from_proto(value)?;
+    if money.currency().iso_alpha_code != currency_code {
+        return Err(format!(
+            "Money is in {}, but {currency_code} is expected",
+            money.currency().iso_alpha_code
+        ));
+    }
+    Ok(money)
+}
+
 pub fn optional_money_from_proto(
     value: Option<&crate::proto::komp_ac::common::Money>,
 ) -> Result<Option<IsoMoney>, String> {
@@ -144,6 +160,15 @@ mod tests {
             assert!(serde_json::from_value::<Snapshot>(serde_json::json!({ "money": proto, "quantity": "1" })).is_err());
         }
         assert!(serde_json::from_value::<Snapshot>(serde_json::json!({ "money": { "amount": 1, "currency": "EUR" }, "quantity": "1" })).is_err());
+    }
+
+    #[test]
+    fn money_read_in_a_currency_rejects_any_other_currency() {
+        let proto = crate::proto::komp_ac::common::Money { amount: "10.50".into(), currency: "EUR".into() };
+        assert_eq!(money_from_proto_in(&proto, "EUR").unwrap(), money_from_strings("EUR", "10.5").unwrap());
+        for currency in ["USD", "eur", ""] {
+            assert!(money_from_proto_in(&proto, currency).is_err());
+        }
     }
 
     #[test]

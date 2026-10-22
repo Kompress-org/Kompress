@@ -2,6 +2,7 @@
 //! responses into the view models the templates render.
 
 use axum::http::HeaderMap;
+use common::iso_money::money_from_proto_in;
 use common::money::MoneyRounding;
 
 use crate::{
@@ -89,6 +90,7 @@ pub(crate) async fn run_query(
         .map_err(|error| LoadError::Backend(error.message().to_string()))?
         .into_inner();
 
+    let mut currencies = Vec::new();
     let mut output = QueryOutput {
         columns: Vec::new(),
         rows: Vec::new(),
@@ -103,6 +105,11 @@ pub(crate) async fn run_query(
         .map_err(|error| LoadError::Backend(error.message().to_string()))?
     {
         if !batch.columns.is_empty() {
+            currencies = batch
+                .columns
+                .iter()
+                .map(|column| column.currency.clone())
+                .collect();
             output.columns = batch
                 .columns
                 .into_iter()
@@ -112,12 +119,20 @@ pub(crate) async fn run_query(
                 })
                 .collect();
         }
-        output.rows.extend(
-            batch
-                .rows
-                .into_iter()
-                .map(|row| row.values.into_iter().map(value_output).collect()),
-        );
+        for row in batch.rows {
+            if row.values.len() != currencies.len() {
+                return Err(LoadError::Backend(
+                    "Analytics row does not match its schema".to_string(),
+                ));
+            }
+            output.rows.push(
+                row.values
+                    .into_iter()
+                    .zip(&currencies)
+                    .map(|(value, currency)| value_output(value, currency))
+                    .collect::<Result<_, _>>()?,
+            );
+        }
         if batch.is_final {
             output.row_count = batch.row_count;
             output.elapsed_ms = batch.elapsed_ms;
@@ -128,9 +143,13 @@ pub(crate) async fn run_query(
     Ok(output)
 }
 
-fn value_output(value: crate::analytics::AnalyticsValue) -> serde_json::Value {
+/// One result cell as JSON. Money must be in its column's `currency`.
+fn value_output(
+    value: crate::analytics::AnalyticsValue,
+    currency: &str,
+) -> Result<serde_json::Value, LoadError> {
     use serde_json::json;
-    match value.kind {
+    Ok(match value.kind {
         None | Some(analytics_value::Kind::NullValue(_)) => serde_json::Value::Null,
         Some(analytics_value::Kind::BoolValue(value)) => json!(value),
         Some(analytics_value::Kind::Int64Value(value)) => json!(value),
@@ -139,8 +158,16 @@ fn value_output(value: crate::analytics::AnalyticsValue) -> serde_json::Value {
         Some(analytics_value::Kind::BytesValue(value)) => {
             serde_json::Value::String(value.iter().map(|byte| format!("{byte:02x}")).collect())
         }
-        Some(analytics_value::Kind::MoneyValue(value)) => json!(value),
-    }
+        Some(analytics_value::Kind::MoneyValue(_)) if currency.is_empty() => {
+            return Err(LoadError::Backend(
+                "Analytics returned money in a column without a currency".to_string(),
+            ));
+        }
+        Some(analytics_value::Kind::MoneyValue(value)) => {
+            let money = money_from_proto_in(&value, currency).map_err(LoadError::Backend)?;
+            common::iso_money::serde::to_value(&money)
+        }
+    })
 }
 
 fn catalog_view(catalog: &GetAnalyticsCatalogResponse) -> Result<CatalogView, LoadError> {
@@ -254,4 +281,31 @@ AVAILABLE ANALYTICS SCHEMA\n",
 
 fn quote_identifier(identifier: &str) -> String {
     format!("\"{}\"", identifier.replace('"', "\"\""))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::value_output;
+    use crate::analytics::{AnalyticsValue, analytics_value::Kind};
+    use common::proto::komp_ac::common::Money;
+    use serde_json::json;
+
+    fn money(currency: &str) -> AnalyticsValue {
+        AnalyticsValue {
+            kind: Some(Kind::MoneyValue(Money {
+                amount: "10.50".into(),
+                currency: currency.into(),
+            })),
+        }
+    }
+
+    #[test]
+    fn money_is_read_in_its_columns_currency() {
+        assert_eq!(
+            value_output(money("EUR"), "EUR").ok(),
+            Some(json!({ "amount": "10.50", "currency": "EUR" }))
+        );
+        assert!(value_output(money("USD"), "EUR").is_err());
+        assert!(value_output(money("EUR"), "").is_err());
+    }
 }
