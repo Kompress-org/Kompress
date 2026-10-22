@@ -55,7 +55,6 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
 const DECIMAL_FUNCTIONS: &[&str] = &[
     "decimal",
     "decimal?",
-    "to-decimal",
     "decimal-add",
     "decimal-sub",
     "decimal-mul",
@@ -415,7 +414,7 @@ mod tests {
     }
 
     fn check(script: &str) -> Result<(), String> {
-        let transformed = crate::steel::decimal_transform::transform(script)?;
+        let transformed = steel_decimal::SteelDecimal::new().transform(script)?;
         validate_script_against_whitelist(&mut engine(), &transformed)
     }
 

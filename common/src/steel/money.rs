@@ -5,7 +5,7 @@ use steel::rvals::Custom;
 use steel::steel_vm::engine::Engine;
 use steel::steel_vm::register_fn::RegisterFn;
 
-use super::decimal::ScriptDecimal;
+use steel_decimal::ScriptDecimal;
 pub use crate::iso_money::{
     IsoMoney, money_from_decimal, money_from_strings, parse_decimal_exact,
     require_iso_currency_code,
@@ -48,7 +48,7 @@ pub fn register(engine: &mut Engine) {
 }
 
 pub fn money_new(currency: String, amount: ScriptDecimal) -> Result<ScriptMoney, String> {
-    money_from_decimal(amount.into_inner(), &currency)
+    money_from_decimal(amount.get(), &currency)
         .map(SteelValue::new)
 }
 
@@ -67,7 +67,7 @@ pub fn money_sub(left: ScriptMoney, right: ScriptMoney) -> Result<ScriptMoney, S
 }
 
 pub fn money_mul(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMoney, String> {
-    let scalar = scalar.into_inner();
+    let scalar = scalar.get();
     money
         .into_inner()
         .mul(scalar)
@@ -76,7 +76,7 @@ pub fn money_mul(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMone
 }
 
 pub fn money_div(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMoney, String> {
-    let scalar = scalar.into_inner();
+    let scalar = scalar.get();
     money
         .into_inner()
         .div(scalar)

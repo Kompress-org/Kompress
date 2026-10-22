@@ -1,5 +1,3 @@
-pub mod decimal;
-pub mod decimal_transform;
 pub mod money;
 pub mod source_edit;
 pub mod whitelist;
@@ -21,7 +19,7 @@ impl ScriptValue {
         let result = match self {
             Self::Text(value) => return Ok(SteelVal::StringV(value.into())),
             Self::Boolean(value) => return Ok(SteelVal::BoolV(value)),
-            Self::Decimal(value) => decimal::ScriptDecimal::new(value).into_steelval(),
+            Self::Decimal(value) => steel_decimal::ScriptDecimal::new(value).into_steelval(),
             Self::Money(value) => money::ScriptMoney::new(value).into_steelval(),
             Self::Empty => return Ok(SteelVal::Void),
         };

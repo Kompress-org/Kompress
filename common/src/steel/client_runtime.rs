@@ -2,13 +2,13 @@ use crate::field_type::FieldType;
 use crate::iso_money::money_text;
 use crate::proto::komp_ac::table_definition::MoneyRounding;
 use crate::script_operations::AggregateOperation;
-use crate::steel::{decimal_transform, whitelist};
+use crate::steel::whitelist;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, Once, OnceLock, RwLock};
 use steel::rvals::{FromSteelVal, SteelVal};
 use steel::steel_vm::engine::{Engine, GlobalCheckpoint};
 use steel::steel_vm::register_fn::RegisterFn;
-use steel_decimal::set_execution_precision;
+use steel_decimal::{PrecisionGuard, ScriptDecimal, SteelDecimal};
 use crate::iso_money::round_money;
 
 use super::money::{ScriptMoney, money_from_decimal};
@@ -25,7 +25,6 @@ pub struct ClientSteelContext {
 }
 
 pub use super::ScriptValue;
-use super::decimal::ScriptDecimal;
 
 struct ClientSteelRuntime {
     vm: Engine,
@@ -208,23 +207,8 @@ fn write_context(
     }
 }
 
-struct PrecisionGuard;
-
-impl PrecisionGuard {
-    fn enter() -> Self {
-        set_execution_precision(None);
-        Self
-    }
-}
-
-impl Drop for PrecisionGuard {
-    fn drop(&mut self) {
-        set_execution_precision(None);
-    }
-}
-
 fn prepare_runtime_script(script: &str, current_table: &str) -> Result<String, String> {
-    decimal_transform::transform(&expand_script_reference_shorthand(script, current_table))
+    SteelDecimal::new().transform(&expand_script_reference_shorthand(script, current_table))
 }
 
 fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) {
@@ -290,7 +274,7 @@ fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) 
 }
 
 fn register_decimal_math_functions(vm: &mut Engine) {
-    super::decimal::register(vm);
+    steel_decimal::FunctionRegistry::register_all(vm);
 }
 
 fn register_money_functions(vm: &mut Engine) {
@@ -303,7 +287,7 @@ fn preview_quantity_effect(value: SteelVal) -> Result<SteelVal, String> {
     } else {
         ScriptDecimal::from_steelval(&value)
             .map_err(|_| "Quantity ledger amount must be decimal or money".to_string())?
-            .into_inner()
+            .get()
     };
     if amount <= rust_decimal::Decimal::ZERO {
         return Err("Quantity ledger amount must be greater than zero".to_string());
@@ -330,7 +314,7 @@ fn process_string_results(
             }
             money_text(&round_money(*money.inner(), target_money_rounding))
         } else if let Ok(decimal) = ScriptDecimal::from_steelval(&result) {
-            crate::decimal::format_decimal(decimal.inner())
+            crate::decimal::format_decimal(&decimal.get())
         } else {
             match result {
                 SteelVal::Void => String::new(),
