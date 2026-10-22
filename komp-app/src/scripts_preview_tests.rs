@@ -71,7 +71,7 @@ fn previews_use_shared_money_rounding_and_native_booleans() {
             script(
                 "total",
                 "MONEY",
-                r#"(money-div (money-new "EUR" "0.03") "2.0000000000000000000000000001")"#,
+                r#"(money-div (money-new "EUR" 0.03) 2.0000000000000000000000000001)"#,
                 vec![],
             ),
             script(

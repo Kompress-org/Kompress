@@ -53,6 +53,8 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
 /// `set-precision` / `clear-precision` write a thread-local that `PrecisionGuard`
 /// clears around every run, so they cannot outlive the request that used them.
 const DECIMAL_FUNCTIONS: &[&str] = &[
+    "decimal",
+    "decimal?",
     "to-decimal",
     "decimal-add",
     "decimal-sub",
@@ -561,7 +563,7 @@ mod tests {
     fn accepts_a_conditional_money_calculation() {
         check(
             r#"(if (money-gt (steel_get_column "sales_order_lines" "line_total")
-                             (money-new "100.00" "EUR"))
+                             (money-new "EUR" 100.00))
                    (money-mul (steel_get_column "sales_order_lines" "line_total") 2)
                    (steel_get_column "sales_order_lines" "line_total"))"#,
         )

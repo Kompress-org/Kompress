@@ -81,7 +81,7 @@ mod tests {
             context(
                 HashMap::from([(
                     ("b".to_string(), "fee".to_string()),
-                    ScriptValue::Plain("4".to_string()),
+                    ScriptValue::Decimal(rust_decimal::Decimal::from(4)),
                 )]),
                 HashMap::from([(
                     (
@@ -90,7 +90,7 @@ mod tests {
                         "amount".to_string(),
                         "m".to_string(),
                     ),
-                    ScriptValue::Plain("6".to_string()),
+                    ScriptValue::Decimal(rust_decimal::Decimal::from(6)),
                 )]),
                 &["fee"],
                 None,
@@ -117,7 +117,7 @@ mod tests {
                         "amount".to_string(),
                         "m".to_string(),
                     ),
-                    ScriptValue::Plain(String::new()),
+                    ScriptValue::Empty,
                 )]),
                 &[],
                 None,
@@ -153,7 +153,7 @@ mod tests {
     fn money_uses_explicit_operations_and_preserves_currency() {
         let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
         let result = execute_client_script_typed(
-            r#"(money-mul (steel_get_column "invoice" "price") (+ "1" "1.5"))"#,
+            r#"(money-mul (steel_get_column "invoice" "price") (+ 1 1.5))"#,
             "invoice",
             context(
                 HashMap::from([(("invoice".to_string(), "price".to_string()), price)]),
@@ -171,7 +171,7 @@ mod tests {
     fn decimal_arithmetic_cannot_consume_money() {
         let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
         let result = execute_client_script_typed(
-            r#"(+ (steel_get_column "invoice" "price") "1")"#,
+            r#"(+ (steel_get_column "invoice" "price") 1)"#,
             "invoice",
             context(
                 HashMap::from([(("invoice".to_string(), "price".to_string()), price)]),
@@ -188,7 +188,7 @@ mod tests {
     fn money_amount_can_feed_decimal_arithmetic() {
         let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
         let result = execute_client_script_typed(
-            r#"(+ (money-amount (steel_get_column "invoice" "price") "EUR") "2.5")"#,
+            r#"(+ (money-amount (steel_get_column "invoice" "price") "EUR") 2.5)"#,
             "invoice",
             context(
                 HashMap::from([(("invoice".to_string(), "price".to_string()), price)]),
@@ -199,7 +199,7 @@ mod tests {
         )
         .expect("money amount should feed decimal arithmetic");
 
-        assert_eq!(result.as_deref(), Some("12.50"));
+        assert_eq!(result.as_deref(), Some("12.5"));
     }
 
     #[test]
@@ -257,12 +257,12 @@ mod tests {
     #[test]
     fn decimal_rewriting_keeps_literal_text_and_exact_arithmetic() {
         let result = execute_client_script_typed(
-            r#"(string-append "(+ 1 2): " (+ 0.1 0.2))"#,
+            r#"(if (string=? "(+ 1 2)" "(+ 1 2)") (+ 0.1 0.2) 0)"#,
             "invoice",
             ClientSteelContext::default(),
         )
         .unwrap();
-        assert_eq!(result.as_deref(), Some("(+ 1 2): 0.3"));
+        assert_eq!(result.as_deref(), Some("0.3"));
         assert!(prepare_runtime_script("(+ 1", "invoice").is_err());
         assert_eq!(
             execute_client_script_typed(
@@ -279,14 +279,14 @@ mod tests {
     #[test]
     fn money_intermediates_keep_decimal_precision_until_target_rounding() {
         let result = execute_client_script_typed(
-            r#"(money-mul (money-div (money-new "EUR" "10") "3") "3")"#,
+            r#"(money-mul (money-div (money-new "EUR" 10) 3) 3)"#,
             "invoice",
             context(HashMap::new(), HashMap::new(), &[], Some("EUR")),
         )
         .unwrap();
         assert_eq!(result.as_deref(), Some("10.00"));
 
-        let script = r#"(money-div (money-new "EUR" "0.03") "2.0000000000000000000000000001")"#;
+        let script = r#"(money-div (money-new "EUR" 0.03) 2.0000000000000000000000000001)"#;
         assert_eq!(
             execute_client_script_typed(
                 script,
@@ -349,7 +349,7 @@ mod tests {
     fn quantity_preview_rejects_nonpositive_amounts() {
         assert_eq!(
             execute_client_script_typed(
-                r#"(quantity-add "product" "stock" "5")"#,
+                r#"(quantity-add "product" "stock" 5)"#,
                 "invoice",
                 ClientSteelContext::default(),
             )
@@ -360,7 +360,7 @@ mod tests {
         for amount in ["0", "-1"] {
             assert!(
                 execute_client_script_typed(
-                    &format!("(quantity-add \"product\" \"stock\" \"{amount}\")"),
+                    &format!("(quantity-add \"product\" \"stock\" {amount})"),
                     "invoice",
                     ClientSteelContext::default(),
                 )
@@ -368,4 +368,56 @@ mod tests {
             );
         }
     }
+    #[test]
+    fn decimal_values_are_distinct_from_text_and_booleans() {
+        for script in [r#"(+ "2" 1)"#, r#"(> 2 "1")"#, "(+ #t 1)", r#"(money-new "EUR" "10")"#] {
+            assert!(execute_client_script_typed(script, "invoice", ClientSteelContext::default()).is_err(), "{script}");
+        }
+        for field_type in [FieldType::Int, FieldType::BigInt, FieldType::Numeric] {
+            let value = script_value("2", Some(&field_type), None).unwrap();
+            assert!(matches!(value, ScriptValue::Decimal(_)));
+            let result = execute_client_script_typed(
+                "(+ @amount 1.50)",
+                "invoice",
+                context(
+                    HashMap::from([(("invoice".to_string(), "amount".to_string()), value)]),
+                    HashMap::new(), &[], None,
+                ),
+            ).unwrap();
+            assert_eq!(result.as_deref(), Some("3.50"));
+        }
+        assert!(matches!(script_value("2", Some(&FieldType::Text), None).unwrap(), ScriptValue::Text(_)));
+        assert!(matches!(script_value("", Some(&FieldType::Money), Some("EUR")).unwrap(), ScriptValue::Empty));
+    }
+
+    #[test]
+    fn decimal_results_and_money_construction_use_canonical_text() {
+        for (script, currency, expected) in [
+            ("(+ 1.50 2)", None, "3.50"),
+            (r#""1.50""#, None, "1.50"),
+            (r#"(money-new "EUR" (+ 1.50 2))"#, Some("EUR"), "3.50"),
+            ("(begin (set-precision 2) (/ 10 3))", None, "3.33"),
+            ("(round 1.234 2)", None, "1.23"),
+            ("(decimal-format 1.234 2)", None, "1.23"),
+            ("(decimal? 2)", None, "true"),
+            (r#"(decimal? "2")"#, None, "false"),
+        ] {
+            let result = execute_client_script_typed(
+                script, "invoice", context(HashMap::new(), HashMap::new(), &[], currency),
+            ).unwrap();
+            assert_eq!(result.as_deref(), Some(expected), "{script}");
+        }
+    }
+
+    #[test]
+    fn aggregate_inputs_follow_the_operation_type() {
+        for operation in [AggregateOperation::Count, AggregateOperation::CountDistinct, AggregateOperation::CountRows] {
+            assert!(matches!(aggregate_script_value("2", operation, Some(&FieldType::Text), None).unwrap(), ScriptValue::Decimal(_)));
+        }
+        for operation in [AggregateOperation::Any, AggregateOperation::All, AggregateOperation::Exists] {
+            assert!(matches!(aggregate_script_value("false", operation, None, None).unwrap(), ScriptValue::Boolean(false)));
+        }
+        assert!(matches!(aggregate_script_value("2", AggregateOperation::Min, Some(&FieldType::Text), None).unwrap(), ScriptValue::Text(_)));
+    }
+
 }

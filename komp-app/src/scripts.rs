@@ -276,20 +276,12 @@ pub fn prepare_client_script_context(
 
                 let field_type = hydrated.field_type.as_ref();
 
-                let value = if !hydrated.value.is_empty()
-                    && matches!(
-                        operation,
-                        AggregateOperation::Sum | AggregateOperation::Min | AggregateOperation::Max
-                    )
-                    && field_type.is_some_and(FieldType::is_money) {
-                    common::steel::client_runtime::script_value(
-                        &hydrated.value,
-                        field_type,
-                        hydrated.currency.as_deref(),
-                    )?
-                } else {
-                    common::steel::client_runtime::ScriptValue::Plain(hydrated.value.clone())
-                };
+                let value = common::steel::client_runtime::aggregate_script_value(
+                    &hydrated.value,
+                    *operation,
+                    field_type,
+                    hydrated.currency.as_deref(),
+                )?;
                 aggregate_values.insert(
                     (
                         *operation,

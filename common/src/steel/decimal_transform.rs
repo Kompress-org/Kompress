@@ -63,14 +63,26 @@ impl<'a> VisitorMutUnitRef<'a> for Rewriter<'_> {
                 };
                 if let Some(replacement) = replacement {
                     self.replace(head, replacement.to_string());
-                    for argument in list.args.iter().skip(1) {
+                    for (index, argument) in list.args.iter().enumerate().skip(1) {
+                        if index == 2 && name.resolve() == "round" {
+                            continue;
+                        }
                         self.visit(argument);
                     }
                     return;
                 }
             }
         }
-        for argument in &list.args {
+        let function = list.args.first().and_then(|head| match head {
+            ExprKind::Atom(atom) => atom.ident().map(|name| name.resolve()),
+            _ => None,
+        });
+        for (index, argument) in list.args.iter().enumerate() {
+            if (index == 1 && function == Some("set-precision"))
+                || (index == 2 && matches!(function, Some("decimal-round" | "decimal-format")))
+            {
+                continue;
+            }
             self.visit(argument);
         }
     }
@@ -80,7 +92,7 @@ impl<'a> VisitorMutUnitRef<'a> for Rewriter<'_> {
             TokenType::Number(_) => {
                 let literal =
                     &self.source[atom.syn.span.start as usize..atom.syn.span.end as usize];
-                self.replace(atom, format!("\"{literal}\""));
+                self.replace(atom, format!("(decimal \"{literal}\")"));
             }
             TokenType::Identifier(name) => {
                 if let Some(variable) = name.resolve().strip_prefix('$') {
@@ -111,7 +123,7 @@ mod tests {
         assert_eq!(
             transform(script).unwrap(),
             r#"; (+ 9 8) $ignored
-(if (decimal-gt "2" "1") (string-append "(+ 1 2)" " $amount \" (* 3 4)") (decimal-add "0.1" "0.2"))"#
+(if (decimal-gt (decimal "2") (decimal "1")) (string-append "(+ 1 2)" " $amount \" (* 3 4)") (decimal-add (decimal "0.1") (decimal "0.2")))"#
         );
     }
 
@@ -119,12 +131,11 @@ mod tests {
     fn transformed_program_keeps_text_and_uses_decimal_arithmetic() {
         let mut engine = steel::steel_vm::engine::Engine::new();
         crate::steel::decimal::register(&mut engine);
-        let script = transform(r#"(string-append "(+ 1 2): " (+ 0.1 0.2))"#).unwrap();
+        let script = transform(r#"(if (string=? "(+ 1 2)" "(+ 1 2)") (+ 0.1 0.2) 0)"#).unwrap();
         let results = engine.compile_and_run_raw_program(script).unwrap();
-        let steel::rvals::SteelVal::StringV(result) = results.last().unwrap() else {
-            panic!("string result expected");
-        };
-        assert_eq!(result.as_str(), "(+ 1 2): 0.3");
+        use steel::rvals::FromSteelVal;
+        let result = crate::steel::decimal::ScriptDecimal::from_steelval(results.last().unwrap()).unwrap();
+        assert_eq!(crate::decimal::format_decimal(result.inner()), "0.3");
     }
 
     #[test]
@@ -133,7 +144,7 @@ mod tests {
         assert_eq!(transform("(quote (+ 1 2))").unwrap(), "(quote (+ 1 2))");
         assert_eq!(
             transform("(+ 12345678901234567890.12345678 -1.2e-3)").unwrap(),
-            "(decimal-add \"12345678901234567890.12345678\" \"-1.2e-3\")"
+            "(decimal-add (decimal \"12345678901234567890.12345678\") (decimal \"-1.2e-3\"))"
         );
         assert!(transform("(+ 1").is_err());
     }

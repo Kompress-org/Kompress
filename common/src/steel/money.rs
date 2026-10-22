@@ -1,10 +1,11 @@
+#[cfg(test)]
 use rust_decimal::Decimal;
 use std::fmt::Debug;
 use steel::rvals::Custom;
 use steel::steel_vm::engine::Engine;
 use steel::steel_vm::register_fn::RegisterFn;
 
-use crate::iso_money::money_text;
+use super::decimal::ScriptDecimal;
 pub use crate::iso_money::{
     IsoMoney, money_from_decimal, money_from_strings, parse_decimal_exact,
     require_iso_currency_code,
@@ -46,12 +47,8 @@ pub fn register(engine: &mut Engine) {
     engine.register_fn("money-lte", money_lte);
 }
 
-fn parse_scalar(value: String) -> Result<Decimal, String> {
-    parse_decimal_exact(&value).map_err(|_| format!("Invalid decimal scalar: {value}"))
-}
-
-pub fn money_new(currency: String, amount: String) -> Result<ScriptMoney, String> {
-    money_from_strings(&currency, &amount)
+pub fn money_new(currency: String, amount: ScriptDecimal) -> Result<ScriptMoney, String> {
+    money_from_decimal(amount.into_inner(), &currency)
         .map(SteelValue::new)
 }
 
@@ -69,8 +66,8 @@ pub fn money_sub(left: ScriptMoney, right: ScriptMoney) -> Result<ScriptMoney, S
         .map(SteelValue::new)
 }
 
-pub fn money_mul(money: ScriptMoney, scalar: String) -> Result<ScriptMoney, String> {
-    let scalar = parse_scalar(scalar)?;
+pub fn money_mul(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMoney, String> {
+    let scalar = scalar.into_inner();
     money
         .into_inner()
         .mul(scalar)
@@ -78,8 +75,8 @@ pub fn money_mul(money: ScriptMoney, scalar: String) -> Result<ScriptMoney, Stri
         .map(SteelValue::new)
 }
 
-pub fn money_div(money: ScriptMoney, scalar: String) -> Result<ScriptMoney, String> {
-    let scalar = parse_scalar(scalar)?;
+pub fn money_div(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMoney, String> {
+    let scalar = scalar.into_inner();
     money
         .into_inner()
         .div(scalar)
@@ -91,7 +88,7 @@ pub fn money_abs(money: ScriptMoney) -> ScriptMoney {
     SteelValue::new(money.inner().abs())
 }
 
-pub fn money_amount(money: ScriptMoney, expected_currency: String) -> Result<String, String> {
+pub fn money_amount(money: ScriptMoney, expected_currency: String) -> Result<ScriptDecimal, String> {
     let expected = require_iso_currency_code(&expected_currency)?;
     if money.inner().currency() != expected {
         return Err(format!(
@@ -100,7 +97,7 @@ pub fn money_amount(money: ScriptMoney, expected_currency: String) -> Result<Str
             money.inner().currency().iso_alpha_code
         ));
     }
-    Ok(money_text(&money.inner()))
+    Ok(ScriptDecimal::new(*money.inner().amount()))
 }
 
 pub fn money_eq(left: ScriptMoney, right: ScriptMoney) -> Result<bool, String> {
@@ -155,7 +152,7 @@ mod tests {
                 script_money(dec!(2.5), "EUR"),
             )
             .unwrap(),
-            "2".to_string(),
+            ScriptDecimal::new(dec!(2)),
         )
         .unwrap();
 
@@ -185,11 +182,11 @@ mod tests {
             script_money(Decimal::ONE, "EUR"),
         );
         assert!(large.is_err());
-        let large = money_mul(script_money(Decimal::MAX, "EUR"), "2".to_owned());
+        let large = money_mul(script_money(Decimal::MAX, "EUR"), ScriptDecimal::new(dec!(2)));
         assert!(large.is_err());
-        let large = money_div(script_money(Decimal::MAX, "EUR"), "0.1".to_owned());
+        let large = money_div(script_money(Decimal::MAX, "EUR"), ScriptDecimal::new(dec!(0.1)));
         assert!(large.is_err());
-        assert!(money_div(script_money(dec!(10), "EUR"), "0".to_string()).is_err());
+        assert!(money_div(script_money(dec!(10), "EUR"), ScriptDecimal::new(dec!(0))).is_err());
     }
 
     #[test]
