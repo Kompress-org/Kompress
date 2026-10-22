@@ -34,12 +34,11 @@ impl Cell {
                 Self::Bytes(value.iter().map(|byte| format!("{byte:02x}")).collect())
             }
             Some(Kind::MoneyValue(value)) => {
-                ensure!(
-                    !column.currency.is_empty(),
+                let currency = column.currency.as_deref().ok_or_else(|| anyhow::anyhow!(
                     "Analytics returned money in '{}', which has no currency",
                     column.name
-                );
-                let money = money_from_proto_in(&value, &column.currency)
+                ))?;
+                let money = money_from_proto_in(&value, currency)
                     .map_err(anyhow::Error::msg)?;
                 Self::Money(money)
             }
@@ -151,15 +150,15 @@ mod tests {
     use common::proto::komp_ac::analytics::AnalyticsResultRow;
     use common::proto::komp_ac::common::Money;
 
-    fn column(currency: &str) -> AnalyticsResultColumn {
+    fn column(currency: Option<&str>) -> AnalyticsResultColumn {
         AnalyticsResultColumn {
             name: "amount".into(),
             data_type: "Decimal128(20, 2)".into(),
-            currency: currency.into(),
+            currency: currency.map(str::to_owned),
         }
     }
 
-    fn cell(kind: Kind, currency: &str) -> Result<Cell> {
+    fn cell(kind: Kind, currency: Option<&str>) -> Result<Cell> {
         Cell::read(AnalyticsValue { kind: Some(kind) }, &column(currency))
     }
 
@@ -173,37 +172,37 @@ mod tests {
     #[test]
     fn ipc_preserves_exact_values_and_distinguishes_null_from_empty_text() {
         assert_eq!(
-            cell(Kind::Int64Value(i64::MAX), "").unwrap(),
+            cell(Kind::Int64Value(i64::MAX), None).unwrap(),
             Cell::Integer("9223372036854775807".into())
         );
         assert_eq!(
-            cell(Kind::Uint64Value(u64::MAX), "").unwrap(),
+            cell(Kind::Uint64Value(u64::MAX), None).unwrap(),
             Cell::Unsigned("18446744073709551615".into())
         );
         assert_eq!(
-            cell(Kind::StringValue("999999999999999999.99".into()), "").unwrap(),
+            cell(Kind::StringValue("999999999999999999.99".into()), None).unwrap(),
             Cell::Text("999999999999999999.99".into())
         );
         assert_ne!(
-            cell(Kind::NullValue(0), "").unwrap(),
-            cell(Kind::StringValue(String::new()), "").unwrap()
+            cell(Kind::NullValue(0), None).unwrap(),
+            cell(Kind::StringValue(String::new()), None).unwrap()
         );
-        assert!(Cell::read(AnalyticsValue { kind: None }, &column("")).is_err());
+        assert!(Cell::read(AnalyticsValue { kind: None }, &column(None)).is_err());
     }
 
     #[test]
     fn money_is_read_in_its_columns_currency() {
         assert_eq!(
-            cell(money("10.50", "EUR"), "EUR").unwrap(),
+            cell(money("10.50", "EUR"), Some("EUR")).unwrap(),
             Cell::Money(money_from_strings("EUR", "10.50").unwrap())
         );
         assert_eq!(
-            serde_json::to_value(cell(money("10.50", "EUR"), "EUR").unwrap()).unwrap(),
+            serde_json::to_value(cell(money("10.50", "EUR"), Some("EUR")).unwrap()).unwrap(),
             serde_json::json!({ "kind": "money", "value": { "amount": "10.50", "currency": "EUR" } })
         );
-        assert!(cell(money("10.50", "USD"), "EUR").is_err());
-        assert!(cell(money("10.50", "EUR"), "").is_err());
-        assert!(cell(money("10.50", "XYZ"), "XYZ").is_err());
+        assert!(cell(money("10.50", "USD"), Some("EUR")).is_err());
+        assert!(cell(money("10.50", "EUR"), None).is_err());
+        assert!(cell(money("10.50", "XYZ"), Some("XYZ")).is_err());
     }
 
     fn data() -> AnalyticsResultBatch {
@@ -211,7 +210,7 @@ mod tests {
             columns: vec![AnalyticsResultColumn {
                 name: "amount".into(),
                 data_type: "Decimal128(20, 2)".into(),
-                currency: "EUR".into(),
+                currency: Some("EUR".into()),
             }],
             rows: vec![AnalyticsResultRow {
                 values: vec![AnalyticsValue {

@@ -41,8 +41,8 @@ message AnalyticsCatalogColumn {
   string field_type = 2;
   bool is_system = 3;
   komp_ac.table_definition.MoneyRounding rounding = 4;
-  // Canonical ISO-4217 code for MONEY; empty for every other type.
-  string currency = 5;
+  // Canonical ISO-4217 code for MONEY; absent for every other type.
+  optional string currency = 5;
 }
 
 message AnalyticsTableLink {
@@ -66,8 +66,8 @@ message ExecuteAnalyticsQueryRequest {
 message AnalyticsResultColumn {
   string name = 1;
   string data_type = 2;
-  // ISO currency when the column's values are money; empty otherwise.
-  string currency = 3;
+  // ISO currency when the column's values are money; absent otherwise.
+  optional string currency = 3;
 }
 
 message AnalyticsValue {

@@ -38,9 +38,9 @@ pub struct AnalyticsCatalogColumn {
     pub is_system: bool,
     #[prost(enumeration = "super::table_definition::MoneyRounding", tag = "4")]
     pub rounding: i32,
-    /// Canonical ISO-4217 code for MONEY; empty for every other type.
-    #[prost(string, tag = "5")]
-    pub currency: ::prost::alloc::string::String,
+    /// Canonical ISO-4217 code for MONEY; absent for every other type.
+    #[prost(string, optional, tag = "5")]
+    pub currency: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -73,9 +73,9 @@ pub struct AnalyticsResultColumn {
     pub name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub data_type: ::prost::alloc::string::String,
-    /// ISO currency when the column's values are money; empty otherwise.
-    #[prost(string, tag = "3")]
-    pub currency: ::prost::alloc::string::String,
+    /// ISO currency when the column's values are money; absent otherwise.
+    #[prost(string, optional, tag = "3")]
+    pub currency: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

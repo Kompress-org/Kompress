@@ -90,7 +90,7 @@ pub(crate) async fn run_query(
         .map_err(|error| LoadError::Backend(error.message().to_string()))?
         .into_inner();
 
-    let mut currencies = Vec::new();
+    let mut currencies: Vec<Option<String>> = Vec::new();
     let mut output = QueryOutput {
         columns: Vec::new(),
         rows: Vec::new(),
@@ -129,7 +129,7 @@ pub(crate) async fn run_query(
                 row.values
                     .into_iter()
                     .zip(&currencies)
-                    .map(|(value, currency)| value_output(value, currency))
+                    .map(|(value, currency)| value_output(value, currency.as_deref()))
                     .collect::<Result<_, _>>()?,
             );
         }
@@ -146,7 +146,7 @@ pub(crate) async fn run_query(
 /// One result cell as JSON. Money must be in its column's `currency`.
 fn value_output(
     value: crate::analytics::AnalyticsValue,
-    currency: &str,
+    currency: Option<&str>,
 ) -> Result<serde_json::Value, LoadError> {
     use serde_json::json;
     Ok(match value.kind {
@@ -158,12 +158,10 @@ fn value_output(
         Some(analytics_value::Kind::BytesValue(value)) => {
             serde_json::Value::String(value.iter().map(|byte| format!("{byte:02x}")).collect())
         }
-        Some(analytics_value::Kind::MoneyValue(_)) if currency.is_empty() => {
-            return Err(LoadError::Backend(
-                "Analytics returned money in a column without a currency".to_string(),
-            ));
-        }
         Some(analytics_value::Kind::MoneyValue(value)) => {
+            let currency = currency.ok_or_else(|| LoadError::Backend(
+                "Analytics returned money in a column without a currency".to_string(),
+            ))?;
             let money = money_from_proto_in(&value, currency).map_err(LoadError::Backend)?;
             common::iso_money::serde::to_value(&money)
         }
@@ -201,8 +199,8 @@ fn catalog_table_view(table: &AnalyticsTable) -> Result<CatalogTableView, LoadEr
                 if !column.is_system {
                     details.push_str(&format!(", rounding {}", rounding.as_storage_str()));
                 }
-                if !column.currency.is_empty() {
-                    details.push_str(&format!(", currency {}", column.currency));
+                if let Some(currency) = &column.currency {
+                    details.push_str(&format!(", currency {}", currency));
                 }
                 Ok::<_, LoadError>(CatalogColumnView {
                     name: column.name.clone(),
@@ -255,8 +253,8 @@ AVAILABLE ANALYTICS SCHEMA\n",
             if !column.is_system {
                 text.push_str(&format!(" [rounding: {}]", rounding.as_storage_str()));
             }
-            if !column.currency.is_empty() {
-                text.push_str(&format!(" [currency: {}]", column.currency));
+            if let Some(currency) = &column.currency {
+                text.push_str(&format!(" [currency: {}]", currency));
             }
             text.push('\n');
         }
@@ -302,10 +300,10 @@ mod tests {
     #[test]
     fn money_is_read_in_its_columns_currency() {
         assert_eq!(
-            value_output(money("EUR"), "EUR").ok(),
+            value_output(money("EUR"), Some("EUR")).ok(),
             Some(json!({ "amount": "10.50", "currency": "EUR" }))
         );
-        assert!(value_output(money("USD"), "EUR").is_err());
-        assert!(value_output(money("EUR"), "").is_err());
+        assert!(value_output(money("USD"), Some("EUR")).is_err());
+        assert!(value_output(money("EUR"), None).is_err());
     }
 }
