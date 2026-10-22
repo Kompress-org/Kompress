@@ -164,7 +164,7 @@ mod tests {
         )
         .expect("money script should execute");
 
-        assert_eq!(result.as_deref(), Some("25"));
+        assert_eq!(result.as_deref(), Some("25.00"));
     }
 
     #[test]
@@ -199,7 +199,7 @@ mod tests {
         )
         .expect("money amount should feed decimal arithmetic");
 
-        assert_eq!(result.as_deref(), Some("12.5"));
+        assert_eq!(result.as_deref(), Some("12.50"));
     }
 
     #[test]
@@ -284,7 +284,7 @@ mod tests {
             context(HashMap::new(), HashMap::new(), &[], Some("EUR")),
         )
         .unwrap();
-        assert_eq!(result.as_deref(), Some("10"));
+        assert_eq!(result.as_deref(), Some("10.00"));
 
         let script = r#"(money-div (money-new "EUR" "0.03") "2.0000000000000000000000000001")"#;
         assert_eq!(
