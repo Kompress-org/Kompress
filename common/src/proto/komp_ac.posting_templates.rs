@@ -74,8 +74,8 @@ pub struct GeneratedPostingRow {
     pub account: ::prost::alloc::string::String,
     #[prost(enumeration = "PostingSide", tag = "3")]
     pub side: i32,
-    #[prost(string, tag = "4")]
-    pub amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub amount: ::core::option::Option<super::common::Money>,
     /// Additional column values by public column name.
     #[prost(map = "string, string", tag = "5")]
     pub values: ::std::collections::HashMap<
@@ -96,10 +96,10 @@ pub struct PostingTemplatePreview {
     pub currency: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "5")]
     pub rows: ::prost::alloc::vec::Vec<GeneratedPostingRow>,
-    #[prost(string, tag = "6")]
-    pub total_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub total_credit: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub total_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub total_credit: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

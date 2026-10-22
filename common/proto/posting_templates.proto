@@ -1,6 +1,8 @@
 syntax = "proto3";
 package komp_ac.posting_templates;
 
+import "common.proto";
+
 // Posting templates (predkontácie) are configured through their module tables
 // with the generic table API. This service only reads one template as a typed
 // form and turns filled-in values into rows of the template's accounting table.
@@ -74,7 +76,7 @@ message GeneratedPostingRow {
   int64 template_line_id = 1;
   string account = 2;
   PostingSide side = 3;
-  string amount = 4;
+  komp_ac.common.Money amount = 4;
   // Additional column values by public column name.
   map<string, string> values = 5;
 }
@@ -85,8 +87,8 @@ message PostingTemplatePreview {
   string table_name = 3;
   string currency = 4;
   repeated GeneratedPostingRow rows = 5;
-  string total_debit = 6;
-  string total_credit = 7;
+  komp_ac.common.Money total_debit = 6;
+  komp_ac.common.Money total_credit = 7;
 }
 
 message ApplyPostingTemplateResponse {

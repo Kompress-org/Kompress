@@ -68,8 +68,8 @@ pub struct JournalLineInput {
     /// Slash-delimited root-to-leaf account path.
     #[prost(string, tag = "2")]
     pub account: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub amount: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
     /// Omit to use the selected conversion module's posting policy.
@@ -139,12 +139,12 @@ pub struct JournalSummary {
     pub currency: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub total_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub total_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub total_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub total_credit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub balance: ::core::option::Option<super::common::Money>,
     #[prost(int64, tag = "8")]
     pub active_line_count: i64,
     #[prost(bool, tag = "9")]
@@ -207,18 +207,18 @@ pub struct UnbalancedJournalSummary {
     pub description: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub total_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub total_credit: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub total_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub total_credit: ::core::option::Option<super::common::Money>,
     /// Signed credits-minus-debits difference.
-    #[prost(string, tag = "6")]
-    pub balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub balance: ::core::option::Option<super::common::Money>,
     /// Side and positive amount needed to make the journal balance zero.
     #[prost(enumeration = "JournalSide", tag = "7")]
     pub missing_side: i32,
-    #[prost(string, tag = "8")]
-    pub missing_amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "8")]
+    pub missing_amount: ::core::option::Option<super::common::Money>,
     #[prost(int64, tag = "9")]
     pub active_line_count: i64,
     #[prost(string, tag = "10")]
@@ -294,8 +294,8 @@ pub struct JournalLine {
     /// Slash-delimited root-to-leaf path of the posted account.
     #[prost(string, tag = "4")]
     pub account: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub amount: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "6")]
     pub description: ::prost::alloc::string::String,
     #[prost(bool, tag = "7")]
@@ -341,13 +341,13 @@ pub struct Journal {
     pub created_at: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "6")]
     pub lines: ::prost::alloc::vec::Vec<JournalLine>,
-    #[prost(string, tag = "7")]
-    pub total_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub total_credit: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "7")]
+    pub total_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "8")]
+    pub total_credit: ::core::option::Option<super::common::Money>,
     /// Informational difference calculated as credits minus debits.
-    #[prost(string, tag = "9")]
-    pub balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "9")]
+    pub balance: ::core::option::Option<super::common::Money>,
     #[prost(bool, tag = "10")]
     pub closed: bool,
     #[prost(string, tag = "11")]
@@ -493,14 +493,14 @@ pub struct PeriodBalance {
     #[prost(string, tag = "3")]
     pub currency: ::prost::alloc::string::String,
     /// Signed nets use debit-positive convention.
-    #[prost(string, tag = "4")]
-    pub opening_balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub period_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub period_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub closing_balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub opening_balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub period_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub period_credit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub closing_balance: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -515,14 +515,14 @@ pub struct PeriodDenominationBalance {
     pub denomination_currency: ::prost::alloc::string::String,
     /// Signed nets use debit-positive convention and remain in the denomination
     /// currency without conversion during carry-forward.
-    #[prost(string, tag = "4")]
-    pub opening_quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub period_debit_quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub period_credit_quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub closing_quantity: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub opening_quantity: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub period_debit_quantity: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub period_credit_quantity: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub closing_quantity: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -555,36 +555,36 @@ pub struct TrialBalanceRow {
     pub is_summary: bool,
     #[prost(string, tag = "4")]
     pub currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub opening_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub opening_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub period_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub period_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
-    pub closing_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
-    pub closing_credit: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub opening_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub opening_credit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub period_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "8")]
+    pub period_credit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "9")]
+    pub closing_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "10")]
+    pub closing_credit: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TrialBalanceTotals {
     /// Totals are calculated from root rows only, because descendant rows are
     /// already consolidated into their ancestors.
-    #[prost(string, tag = "1")]
-    pub opening_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub opening_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub period_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub period_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub closing_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub closing_credit: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "1")]
+    pub opening_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "2")]
+    pub opening_credit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub period_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "4")]
+    pub period_credit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub closing_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub closing_credit: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -619,21 +619,21 @@ pub struct CarryForwardAllocation {
     #[prost(string, tag = "4")]
     pub source_account: ::prost::alloc::string::String,
     /// What the predecessor account holds directly, in the predecessor's currency.
-    #[prost(string, tag = "5")]
-    pub source_amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub source_amount: ::core::option::Option<super::common::Money>,
     /// Fraction of the source account this allocation takes.
     #[prost(string, tag = "6")]
     pub share: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
     pub target_account: ::prost::alloc::string::String,
     /// In this profile's currency.
-    #[prost(string, tag = "8")]
-    pub amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "8")]
+    pub amount: ::core::option::Option<super::common::Money>,
     /// Set only when the target account is kept in a foreign currency.
     #[prost(string, tag = "9")]
     pub denomination_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
-    pub quantity: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "10")]
+    pub quantity: ::core::option::Option<super::common::Money>,
 }
 /// One predecessor account and how much of it the lines take.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -642,20 +642,20 @@ pub struct CarryForwardSourceAccount {
     #[prost(string, tag = "1")]
     pub account: ::prost::alloc::string::String,
     /// Value posted directly to this account, in the predecessor's currency.
-    #[prost(string, tag = "2")]
-    pub balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub balance: ::core::option::Option<super::common::Money>,
     /// The balance in this profile's currency.
-    #[prost(string, tag = "3")]
-    pub converted: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub taken: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub converted: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "4")]
+    pub taken: ::core::option::Option<super::common::Money>,
     /// Set only for an account kept in a foreign currency.
     #[prost(string, tag = "5")]
     pub denomination_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub quantity: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub taken_quantity: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub quantity: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub taken_quantity: ::core::option::Option<super::common::Money>,
 }
 /// One predecessor year a transfer reads.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -698,8 +698,8 @@ pub struct CarryForwardIssue {
     pub amount: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "7")]
     pub denomination_currency: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub quantity: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "8")]
+    pub quantity: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -713,8 +713,8 @@ pub struct ListCarryForwardResponse {
     #[prost(message, repeated, tag = "4")]
     pub allocations: ::prost::alloc::vec::Vec<CarryForwardAllocation>,
     /// Sum of every allocation. Not zero means the opening does not balance.
-    #[prost(string, tag = "5")]
-    pub opening_total: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub opening_total: ::core::option::Option<super::common::Money>,
     #[prost(message, repeated, tag = "6")]
     pub issues: ::prost::alloc::vec::Vec<CarryForwardIssue>,
 }
@@ -758,19 +758,19 @@ pub struct FinancialReportSourceRow {
     #[prost(enumeration = "ReportBalanceSide", tag = "4")]
     pub balance_side: i32,
     /// Aggregate amounts include descendants, in the profile bookkeeping currency.
-    #[prost(string, tag = "5")]
-    pub opening_balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub period_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub period_credit: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub closing_balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub opening_balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub period_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub period_credit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "8")]
+    pub closing_balance: ::core::option::Option<super::common::Money>,
     /// Direct movements of the explicitly selected closing journals only.
-    #[prost(string, tag = "9")]
-    pub excluded_debit: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
-    pub excluded_credit: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "9")]
+    pub excluded_debit: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "10")]
+    pub excluded_credit: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -801,36 +801,36 @@ pub struct FinancialStatementRow {
     #[prost(enumeration = "ReportStatementClass", tag = "2")]
     pub statement_class: i32,
     /// Direct account amount, excluding descendants. Contra balances stay signed.
-    #[prost(string, tag = "3")]
-    pub amount: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub amount: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BalanceSheet {
     #[prost(message, repeated, tag = "1")]
     pub rows: ::prost::alloc::vec::Vec<FinancialStatementRow>,
-    #[prost(string, tag = "2")]
-    pub assets: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub equity_and_liabilities: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub assets: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub equity_and_liabilities: ::core::option::Option<super::common::Money>,
     /// Negative N/V balances on the selected report basis.
-    #[prost(string, tag = "4")]
-    pub untransferred_result: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub untransferred_result: ::core::option::Option<super::common::Money>,
     /// Assets minus equity/liabilities minus untransferred result.
-    #[prost(string, tag = "5")]
-    pub difference: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub difference: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ProfitAndLoss {
     #[prost(message, repeated, tag = "1")]
     pub rows: ::prost::alloc::vec::Vec<FinancialStatementRow>,
-    #[prost(string, tag = "2")]
-    pub expenses: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub revenue: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub result: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub expenses: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub revenue: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "4")]
+    pub result: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

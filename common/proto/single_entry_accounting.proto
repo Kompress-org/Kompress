@@ -138,8 +138,8 @@ message CashAccount {
   CashAccountKind kind = 3;
   string currency = 4;
   string iban = 5;
-  string balance = 6;
-  string balance_accounting = 7;
+  komp_ac.common.Money balance = 6;
+  komp_ac.common.Money balance_accounting = 7;
   // The asset line the account feeds, and the liability line of an overdraft.
   string line_id = 9;
   string overdraft_line_id = 10;
@@ -235,8 +235,8 @@ message Obligation {
   string due_on = 7;
   string description = 8;
   string currency = 9;
-  string outstanding = 10;
-  string outstanding_accounting = 11;
+  komp_ac.common.Money outstanding = 10;
+  komp_ac.common.Money outstanding_accounting = 11;
   SourceRecord source = 12;
   string class_id = 15;
   // The statement line when it differs from the class's; empty follows the class.
@@ -250,7 +250,7 @@ message RegisterItem {
   string description = 5;
   string quantity_unit = 6;
   string quantity = 7;
-  string value_accounting = 8;
+  komp_ac.common.Money value_accounting = 8;
 }
 // A line of the profile's statement form, the counterpart of a line of a
 // double-entry report definition. A detail line collects the items assigned
@@ -279,8 +279,8 @@ message StatementLine {
   string line_id = 5;
   string label = 6;
   bool total = 7;
-  string amount_accounting = 2;
-  string previous_amount_accounting = 3;
+  komp_ac.common.Money amount_accounting = 2;
+  komp_ac.common.Money previous_amount_accounting = 3;
   int32 form_row = 4;
 }
 // The period's total of one category, with the category as it was when the
@@ -290,16 +290,16 @@ message CategoryTotal {
   string name = 2;
   CategoryKind kind = 3;
   string line_id = 6;
-  string amount_accounting = 5;
+  komp_ac.common.Money amount_accounting = 5;
 }
 message Statements {
   Period period = 1;
   repeated StatementLine income_and_expenses = 2;
   repeated StatementLine assets_and_liabilities = 3;
   repeated CategoryTotal categories = 4;
-  string cash_balance_accounting = 5;
-  string bank_balance_accounting = 6;
-  string transfers_in_transit_accounting = 7;
+  komp_ac.common.Money cash_balance_accounting = 5;
+  komp_ac.common.Money bank_balance_accounting = 6;
+  komp_ac.common.Money transfers_in_transit_accounting = 7;
   string generated_at = 8;
   bool final = 9;
   string fingerprint = 10;
@@ -375,14 +375,14 @@ message BookLine {
   string item_id = 2;
   string label = 3;
   string currency = 4;
-  string opening = 5;
-  string increases = 6;
-  string decreases = 7;
-  string closing = 8;
-  string opening_accounting = 9;
-  string increases_accounting = 10;
-  string decreases_accounting = 11;
-  string closing_accounting = 12;
+  komp_ac.common.Money opening = 5;
+  komp_ac.common.Money increases = 6;
+  komp_ac.common.Money decreases = 7;
+  komp_ac.common.Money closing = 8;
+  komp_ac.common.Money opening_accounting = 9;
+  komp_ac.common.Money increases_accounting = 10;
+  komp_ac.common.Money decreases_accounting = 11;
+  komp_ac.common.Money closing_accounting = 12;
   string quantity_unit = 13;
   string opening_quantity = 14;
   string closing_quantity = 15;
@@ -404,9 +404,9 @@ message ClosingChecklist { repeated ClosingCheck checks = 1; }
 message InventoryCountLine {
   string item_id = 1;
   string book_quantity = 2;
-  string book_value_accounting = 3;
+  komp_ac.common.Money book_value_accounting = 3;
   string counted_quantity = 4;
-  string counted_value_accounting = 5;
+  komp_ac.common.Money counted_value_accounting = 5;
 }
 message InventoryCount {
   string id = 1;

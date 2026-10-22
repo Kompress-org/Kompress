@@ -77,7 +77,7 @@ message PreviewImportRequest { string profile_name = 1; string binding_id = 2; s
 message Issue { IssueKind kind = 1; string message = 2; string entry_id = 3; string record_id = 4; bool blocking = 5; string duplicate_statement_reference = 6; uint32 duplicate_entry_index = 7; }
 message Statement {
   string id = 1; string binding_id = 2; string bank_reference = 3; string iban = 4; string currency = 5;
-  string from_date = 6; string to_date = 7; string opening_balance = 8; string closing_balance = 9;
+  string from_date = 6; string to_date = 7; komp_ac.common.Money opening_balance = 8; komp_ac.common.Money closing_balance = 9;
   string imported_at = 10; string import_id = 11; string filename = 12; string parser_version = 13;
 }
 message Entry {
@@ -114,8 +114,8 @@ message AuditEvent { string id = 1; string created_at = 2; string actor = 3; str
 message ReconcileRequest { string profile_name = 1; string binding_id = 2; string through_date = 3; }
 message Reconciliation {
   string id = 1; string binding_id = 2; string through_date = 3; string reconciled_through = 4;
-  string statement_opening_balance = 5; string statement_closing_balance = 6;
-  string ledger_opening_balance = 7; string ledger_closing_balance = 8;
+  komp_ac.common.Money statement_opening_balance = 5; komp_ac.common.Money statement_closing_balance = 6;
+  komp_ac.common.Money ledger_opening_balance = 7; komp_ac.common.Money ledger_closing_balance = 8;
   repeated Issue issues = 9; string created_at = 10; string source_fingerprint = 11;
 }
 

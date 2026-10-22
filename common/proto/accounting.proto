@@ -169,7 +169,7 @@ message JournalLineInput {
   JournalSide side = 1;
   // Slash-delimited root-to-leaf account path.
   string account = 2;
-  string amount = 3;
+  komp_ac.common.Money amount = 3;
   string description = 4;
   // Omit to use the selected conversion module's posting policy.
   // Explicit options are interpreted only by their named module.
@@ -217,9 +217,9 @@ message JournalSummary {
   string journal_name = 2;
   string currency = 3;
   string description = 4;
-  string total_debit = 5;
-  string total_credit = 6;
-  string balance = 7;
+  komp_ac.common.Money total_debit = 5;
+  komp_ac.common.Money total_credit = 6;
+  komp_ac.common.Money balance = 7;
   int64 active_line_count = 8;
   bool closed = 9;
   string created_at = 10;
@@ -260,15 +260,15 @@ message UnbalancedJournalSummary {
   int64 journal_id = 1;
   string description = 2;
   string currency = 3;
-  string total_debit = 4;
-  string total_credit = 5;
+  komp_ac.common.Money total_debit = 4;
+  komp_ac.common.Money total_credit = 5;
 
   // Signed credits-minus-debits difference.
-  string balance = 6;
+  komp_ac.common.Money balance = 6;
 
   // Side and positive amount needed to make the journal balance zero.
   JournalSide missing_side = 7;
-  string missing_amount = 8;
+  komp_ac.common.Money missing_amount = 8;
   int64 active_line_count = 9;
   string created_at = 10;
   string journal_name = 11;
@@ -315,7 +315,7 @@ message JournalLine {
   JournalSide side = 3;
   // Slash-delimited root-to-leaf path of the posted account.
   string account = 4;
-  string amount = 5;
+  komp_ac.common.Money amount = 5;
   string description = 6;
   bool deleted = 7;
   string created_at = 8;
@@ -341,10 +341,10 @@ message Journal {
   string description = 4;
   string created_at = 5;
   repeated JournalLine lines = 6;
-  string total_debit = 7;
-  string total_credit = 8;
+  komp_ac.common.Money total_debit = 7;
+  komp_ac.common.Money total_credit = 8;
   // Informational difference calculated as credits minus debits.
-  string balance = 9;
+  komp_ac.common.Money balance = 9;
   bool closed = 10;
   string closed_at = 11;
   string closed_by_user_id = 12;
@@ -435,10 +435,10 @@ message PeriodBalance {
   string account = 2;
   string currency = 3;
   // Signed nets use debit-positive convention.
-  string opening_balance = 4;
-  string period_debit = 5;
-  string period_credit = 6;
-  string closing_balance = 7;
+  komp_ac.common.Money opening_balance = 4;
+  komp_ac.common.Money period_debit = 5;
+  komp_ac.common.Money period_credit = 6;
+  komp_ac.common.Money closing_balance = 7;
 }
 
 message PeriodDenominationBalance {
@@ -449,10 +449,10 @@ message PeriodDenominationBalance {
   string denomination_currency = 3;
   // Signed nets use debit-positive convention and remain in the denomination
   // currency without conversion during carry-forward.
-  string opening_quantity = 4;
-  string period_debit_quantity = 5;
-  string period_credit_quantity = 6;
-  string closing_quantity = 7;
+  komp_ac.common.Money opening_quantity = 4;
+  komp_ac.common.Money period_debit_quantity = 5;
+  komp_ac.common.Money period_credit_quantity = 6;
+  komp_ac.common.Money closing_quantity = 7;
 }
 
 message ListPeriodBalancesResponse {
@@ -474,23 +474,23 @@ message TrialBalanceRow {
   uint32 depth = 2;
   bool is_summary = 3;
   string currency = 4;
-  string opening_debit = 5;
-  string opening_credit = 6;
-  string period_debit = 7;
-  string period_credit = 8;
-  string closing_debit = 9;
-  string closing_credit = 10;
+  komp_ac.common.Money opening_debit = 5;
+  komp_ac.common.Money opening_credit = 6;
+  komp_ac.common.Money period_debit = 7;
+  komp_ac.common.Money period_credit = 8;
+  komp_ac.common.Money closing_debit = 9;
+  komp_ac.common.Money closing_credit = 10;
 }
 
 message TrialBalanceTotals {
   // Totals are calculated from root rows only, because descendant rows are
   // already consolidated into their ancestors.
-  string opening_debit = 1;
-  string opening_credit = 2;
-  string period_debit = 3;
-  string period_credit = 4;
-  string closing_debit = 5;
-  string closing_credit = 6;
+  komp_ac.common.Money opening_debit = 1;
+  komp_ac.common.Money opening_credit = 2;
+  komp_ac.common.Money period_debit = 3;
+  komp_ac.common.Money period_credit = 4;
+  komp_ac.common.Money closing_debit = 5;
+  komp_ac.common.Money closing_credit = 6;
 }
 
 message GetTrialBalanceResponse {
@@ -521,29 +521,29 @@ message CarryForwardAllocation {
   // Empty for an amount typed on the line.
   string source_account = 4;
   // What the predecessor account holds directly, in the predecessor's currency.
-  string source_amount = 5;
+  komp_ac.common.Money source_amount = 5;
   // Fraction of the source account this allocation takes.
   string share = 6;
   string target_account = 7;
   // In this profile's currency.
-  string amount = 8;
+  komp_ac.common.Money amount = 8;
   // Set only when the target account is kept in a foreign currency.
   string denomination_currency = 9;
-  string quantity = 10;
+  komp_ac.common.Money quantity = 10;
 }
 
 // One predecessor account and how much of it the lines take.
 message CarryForwardSourceAccount {
   string account = 1;
   // Value posted directly to this account, in the predecessor's currency.
-  string balance = 2;
+  komp_ac.common.Money balance = 2;
   // The balance in this profile's currency.
-  string converted = 3;
-  string taken = 4;
+  komp_ac.common.Money converted = 3;
+  komp_ac.common.Money taken = 4;
   // Set only for an account kept in a foreign currency.
   string denomination_currency = 5;
-  string quantity = 6;
-  string taken_quantity = 7;
+  komp_ac.common.Money quantity = 6;
+  komp_ac.common.Money taken_quantity = 7;
 }
 
 // One predecessor year a transfer reads.
@@ -589,7 +589,7 @@ message CarryForwardIssue {
   // What is left behind, or taken in excess.
   optional komp_ac.common.Money amount = 5;
   string denomination_currency = 7;
-  string quantity = 8;
+  komp_ac.common.Money quantity = 8;
 }
 
 message ListCarryForwardResponse {
@@ -598,7 +598,7 @@ message ListCarryForwardResponse {
   repeated CarryForwardSource sources = 3;
   repeated CarryForwardAllocation allocations = 4;
   // Sum of every allocation. Not zero means the opening does not balance.
-  string opening_total = 5;
+  komp_ac.common.Money opening_total = 5;
   repeated CarryForwardIssue issues = 6;
 }
 
@@ -664,13 +664,13 @@ message FinancialReportSourceRow {
   ReportStatementClass statement_class = 3;
   ReportBalanceSide balance_side = 4;
   // Aggregate amounts include descendants, in the profile bookkeeping currency.
-  string opening_balance = 5;
-  string period_debit = 6;
-  string period_credit = 7;
-  string closing_balance = 8;
+  komp_ac.common.Money opening_balance = 5;
+  komp_ac.common.Money period_debit = 6;
+  komp_ac.common.Money period_credit = 7;
+  komp_ac.common.Money closing_balance = 8;
   // Direct movements of the explicitly selected closing journals only.
-  string excluded_debit = 9;
-  string excluded_credit = 10;
+  komp_ac.common.Money excluded_debit = 9;
+  komp_ac.common.Money excluded_credit = 10;
 }
 
 message FinancialReportSource {
@@ -689,24 +689,24 @@ message FinancialStatementRow {
   string account = 1;
   ReportStatementClass statement_class = 2;
   // Direct account amount, excluding descendants. Contra balances stay signed.
-  string amount = 3;
+  komp_ac.common.Money amount = 3;
 }
 
 message BalanceSheet {
   repeated FinancialStatementRow rows = 1;
-  string assets = 2;
-  string equity_and_liabilities = 3;
+  komp_ac.common.Money assets = 2;
+  komp_ac.common.Money equity_and_liabilities = 3;
   // Negative N/V balances on the selected report basis.
-  string untransferred_result = 4;
+  komp_ac.common.Money untransferred_result = 4;
   // Assets minus equity/liabilities minus untransferred result.
-  string difference = 5;
+  komp_ac.common.Money difference = 5;
 }
 
 message ProfitAndLoss {
   repeated FinancialStatementRow rows = 1;
-  string expenses = 2;
-  string revenue = 3;
-  string result = 4;
+  komp_ac.common.Money expenses = 2;
+  komp_ac.common.Money revenue = 3;
+  komp_ac.common.Money result = 4;
 }
 
 enum FinancialReportIssueKind {

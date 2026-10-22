@@ -181,10 +181,10 @@ pub struct Statement {
     pub from_date: ::prost::alloc::string::String,
     #[prost(string, tag = "7")]
     pub to_date: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub opening_balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
-    pub closing_balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "8")]
+    pub opening_balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "9")]
+    pub closing_balance: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "10")]
     pub imported_at: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]
@@ -478,14 +478,14 @@ pub struct Reconciliation {
     pub through_date: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub reconciled_through: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub statement_opening_balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
-    pub statement_closing_balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
-    pub ledger_opening_balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
-    pub ledger_closing_balance: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub statement_opening_balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub statement_closing_balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "7")]
+    pub ledger_opening_balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "8")]
+    pub ledger_closing_balance: ::core::option::Option<super::common::Money>,
     #[prost(message, repeated, tag = "9")]
     pub issues: ::prost::alloc::vec::Vec<Issue>,
     #[prost(string, tag = "10")]
