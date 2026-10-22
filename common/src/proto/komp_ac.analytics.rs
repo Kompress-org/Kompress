@@ -78,7 +78,7 @@ pub struct AnalyticsResultColumn {
     pub currency: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AnalyticsValue {
     #[prost(oneof = "analytics_value::Kind", tags = "1, 2, 3, 4, 6, 7, 8")]
     pub kind: ::core::option::Option<analytics_value::Kind>,
@@ -86,7 +86,7 @@ pub struct AnalyticsValue {
 /// Nested message and enum types in `AnalyticsValue`.
 pub mod analytics_value {
     #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Kind {
         #[prost(enumeration = "::prost_types::NullValue", tag = "1")]
         NullValue(i32),
