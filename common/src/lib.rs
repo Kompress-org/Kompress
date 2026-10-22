@@ -4,6 +4,7 @@ pub mod alias;
 pub mod catalog_storage;
 pub mod company_registry;
 pub mod decimal;
+pub mod field_type;
 pub mod grpc_error;
 pub mod http_body;
 pub mod money;

@@ -2,6 +2,8 @@
 //! light builds. `search` re-exports everything here, so both builds expose
 //! one contract.
 
+use crate::field_type::FieldType;
+
 pub const F_PG_ID: &str = "pg_id";
 pub const F_ROW_REVISION: &str = "row_revision";
 pub const F_IS_ARCHIVED: &str = "is_archived";
@@ -47,8 +49,9 @@ pub fn parse_archived_search_row_key(row_key: &str) -> Option<(i64, i64, i64)> {
 /// Canonicalizes an exact constraint with the same scalar spelling used by
 /// the indexer. Catalog field types are public type names, not PostgreSQL type
 /// names, so this deliberately matches the catalog vocabulary.
-pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<String, String> {
-    if is_decimal_field_type(field_type) {
+pub fn canonical_exact_search_value(input: &str, field_type: &FieldType) -> Result<String, String> {
+    // Decimals are indexed as NUMERIC and spelled with [`canonical_search_decimal`].
+    if field_type.is_decimal() {
         return crate::decimal::parse_decimal_exact(input)
             .map(|value| canonical_search_decimal(&value))
             .map_err(|error| format!("Exact numeric search value is invalid: {error}"));
@@ -64,8 +67,8 @@ pub fn canonical_exact_search_value(input: &str, field_type: &str) -> Result<Str
 
 /// Canonicalizes a fuzzy constraint on a numeric column, so a typed `10.50`
 /// finds the indexed `10.5`. Other columns are searched as typed.
-pub fn canonical_fuzzy_search_value(input: &str, field_type: &str) -> String {
-    if is_decimal_field_type(field_type) || is_integer_field_type(field_type) {
+pub fn canonical_fuzzy_search_value(input: &str, field_type: &FieldType) -> String {
+    if field_type.is_decimal() || is_integer_field_type(field_type) {
         canonical_search_text(input)
     } else {
         input.to_string()
@@ -86,18 +89,9 @@ pub fn canonical_search_text(input: &str) -> String {
         .join(" ")
 }
 
-/// Catalog field types whose values are decimals. The indexer reads them as
-/// NUMERIC and spells them with [`canonical_search_decimal`].
-pub fn is_decimal_field_type(field_type: &str) -> bool {
-    matches!(
-        field_type.trim().to_ascii_lowercase().as_str(),
-        "numeric" | "money"
-    )
-}
-
-fn is_integer_field_type(field_type: &str) -> bool {
-    let normalized_type = field_type.trim().to_ascii_lowercase();
-    matches!(normalized_type.as_str(), "int" | "bigint") || normalized_type.starts_with("link(")
+/// Columns indexed as a whole number: integers and the row id a link holds.
+fn is_integer_field_type(field_type: &FieldType) -> bool {
+    field_type.is_integer() || field_type.link_target().is_some()
 }
 
 /// Canonical spelling of a decimal in exact search terms, shared by indexed
@@ -114,7 +108,7 @@ pub fn normalize_column_name(column: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        archived_search_row_key, canonical_exact_search_value, canonical_fuzzy_search_value,
+        FieldType, archived_search_row_key, canonical_exact_search_value, canonical_fuzzy_search_value,
         canonical_search_decimal, canonical_search_text, parse_archived_search_row_key,
     };
 
@@ -128,18 +122,18 @@ mod tests {
 
     #[test]
     fn exact_scalar_values_follow_catalog_field_types() {
-        assert_eq!(canonical_exact_search_value("001", "int").unwrap(), "1");
-        assert_eq!(canonical_exact_search_value("001", "bigint").unwrap(), "1");
+        assert_eq!(canonical_exact_search_value("001", &FieldType::Int).unwrap(), "1");
+        assert_eq!(canonical_exact_search_value("001", &FieldType::BigInt).unwrap(), "1");
         assert_eq!(
-            canonical_exact_search_value("001", "link(adresar)").unwrap(),
+            canonical_exact_search_value("001", &FieldType::Link("adresar".into())).unwrap(),
             "1"
         );
         assert_eq!(
-            canonical_exact_search_value("10.50", "numeric").unwrap(),
+            canonical_exact_search_value("10.50", &FieldType::Numeric).unwrap(),
             "10.5"
         );
         assert_eq!(
-            canonical_exact_search_value("10.50", "money").unwrap(),
+            canonical_exact_search_value("10.50", &FieldType::Money).unwrap(),
             "10.5"
         );
     }
@@ -147,8 +141,8 @@ mod tests {
     #[test]
     fn numeric_terms_are_never_rounded() {
         let too_precise = "1.00000000000000000000000000001";
-        assert!(canonical_exact_search_value(too_precise, "numeric").is_err());
-        assert!(canonical_exact_search_value("+1", "money").is_err());
+        assert!(canonical_exact_search_value(too_precise, &FieldType::Numeric).is_err());
+        assert!(canonical_exact_search_value("+1", &FieldType::Money).is_err());
         assert_eq!(
             canonical_search_decimal(&rust_decimal::Decimal::new(1050, 2)),
             "10.5"
@@ -164,8 +158,8 @@ mod tests {
         for typed in ["ABC-10.50", "10,50", "1e2"] {
             assert_eq!(canonical_search_text(typed), typed);
         }
-        assert_eq!(canonical_fuzzy_search_value("10.50", "money"), "10.5");
-        assert_eq!(canonical_fuzzy_search_value("007", "link(adresar)"), "7");
-        assert_eq!(canonical_fuzzy_search_value("1.10", "text"), "1.10");
+        assert_eq!(canonical_fuzzy_search_value("10.50", &FieldType::Money), "10.5");
+        assert_eq!(canonical_fuzzy_search_value("007", &FieldType::Link("adresar".into())), "7");
+        assert_eq!(canonical_fuzzy_search_value("1.10", &FieldType::Text), "1.10");
     }
 }

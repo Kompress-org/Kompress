@@ -1,3 +1,4 @@
+use crate::field_type::FieldType;
 use crate::iso_money::money_text;
 use crate::proto::komp_ac::table_definition::MoneyRounding;
 use crate::script_operations::AggregateOperation;
@@ -12,7 +13,6 @@ use crate::iso_money::round_money;
 
 use super::money::{ScriptMoney, money_from_decimal};
 
-const PROHIBITED_TYPES: &[&str] = &["BIGINT"];
 type SharedClientSteelContext = Arc<RwLock<ClientSteelContext>>;
 
 #[derive(Debug, Clone, Default)]
@@ -378,29 +378,17 @@ fn process_string_results(
     Ok(strings)
 }
 
-pub fn normalize_data_type(data_type: &str) -> String {
-    data_type
-        .to_uppercase()
-        .split('(')
-        .next()
-        .unwrap_or(data_type)
-        .trim()
-        .to_string()
-}
-
-pub fn is_prohibited_type(data_type: &str) -> bool {
-    let normalized_type = normalize_data_type(data_type);
-    PROHIBITED_TYPES
-        .iter()
-        .any(|prohibited| normalized_type.starts_with(prohibited))
+/// Column types a script may not read.
+pub fn is_prohibited_type(field_type: &FieldType) -> bool {
+    matches!(field_type, FieldType::BigInt)
 }
 
 pub fn script_value(
     value: &str,
-    field_type: Option<&str>,
+    field_type: Option<&FieldType>,
     currency: Option<&str>,
 ) -> Result<ScriptValue, String> {
-    if field_type.is_some_and(|field_type| normalize_data_type(field_type) == "MONEY") {
+    if field_type.is_some_and(FieldType::is_money) {
         let currency = currency.ok_or_else(|| "Money script input has no currency".to_string())?;
         let amount = crate::decimal::parse_decimal_exact(value)
             .map_err(|_| format!("Invalid stored money amount: {value}"))?;
@@ -409,8 +397,8 @@ pub fn script_value(
             .map(ScriptValue::Money);
     }
 
-    let value = match field_type.map(normalize_data_type).as_deref() {
-        Some("BOOLEAN" | "BOOL") => match value.to_ascii_lowercase().as_str() {
+    let value = match field_type {
+        Some(FieldType::Boolean) => match value.to_ascii_lowercase().as_str() {
             "true" | "t" | "1" | "yes" | "on" => return Ok(ScriptValue::Boolean(true)),
             "false" | "f" | "0" | "no" | "off" => return Ok(ScriptValue::Boolean(false)),
             _ => value.to_string(),

@@ -451,14 +451,14 @@ struct NormalizedColumnConstraint {
     mode: ConstraintMode,
 }
 
-fn normalize_constraint_value(query: &str, field_type: &str) -> Result<String, Status> {
+fn normalize_constraint_value(query: &str, field_type: &common::field_type::FieldType) -> Result<String, Status> {
     canonical_exact_search_value(query, field_type).map_err(Status::invalid_argument)
 }
 
-fn public_search_system_type(column: &str) -> Option<&'static str> {
+fn public_search_system_type(column: &str) -> Option<common::field_type::FieldType> {
     match column {
-        "id" | "row_revision" => Some("bigint"),
-        "created_at" => Some("instant"),
+        "id" | "row_revision" => Some(common::field_type::FieldType::BigInt),
+        "created_at" => Some(common::field_type::FieldType::Instant(Default::default())),
         _ => None,
     }
 }
@@ -950,9 +950,9 @@ async fn resolve_constraint_targets(
             })?
         };
         let query = if mode == ConstraintMode::Exact {
-            normalize_constraint_value(query, field_type)?
+            normalize_constraint_value(query, &field_type)?
         } else {
-            canonical_fuzzy_search_value(query, field_type)
+            canonical_fuzzy_search_value(query, &field_type)
         };
         return Ok(table_names
             .into_iter()
@@ -978,6 +978,7 @@ async fn resolve_constraint_targets(
         let field_type: String = row
             .try_get("field_type")
             .map_err(|e| Status::internal(format!("Column mapping type read failed: {e}")))?;
+        let field_type: common::field_type::FieldType = field_type.parse().map_err(|error| Status::internal(format!("Invalid stored field type: {error}")))?;
         let key = (table_name.clone(), physical_name.clone());
         if seen.insert(key) {
             targets.push(SearchConstraintTarget {

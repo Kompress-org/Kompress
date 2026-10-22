@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn money_uses_explicit_operations_and_preserves_currency() {
-        let price = script_value("10", Some("money"), Some("EUR")).unwrap();
+        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
         let result = execute_client_script_typed(
             r#"(money-mul (steel_get_column "invoice" "price") (+ "1" "1.5"))"#,
             "invoice",
@@ -169,7 +169,7 @@ mod tests {
 
     #[test]
     fn decimal_arithmetic_cannot_consume_money() {
-        let price = script_value("10", Some("money"), Some("EUR")).unwrap();
+        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
         let result = execute_client_script_typed(
             r#"(+ (steel_get_column "invoice" "price") "1")"#,
             "invoice",
@@ -186,7 +186,7 @@ mod tests {
 
     #[test]
     fn money_amount_can_feed_decimal_arithmetic() {
-        let price = script_value("10", Some("money"), Some("EUR")).unwrap();
+        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
         let result = execute_client_script_typed(
             r#"(+ (money-amount (steel_get_column "invoice" "price") "EUR") "2.5")"#,
             "invoice",
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn money_amount_rejects_unexpected_currency() {
-        let price = script_value("10", Some("money"), Some("EUR")).unwrap();
+        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
         let result = execute_client_script_typed(
             r#"(money-amount (steel_get_column "invoice" "price") "USD")"#,
             "invoice",
@@ -228,7 +228,7 @@ mod tests {
                 context(
                     HashMap::from([(
                         ("invoice".to_string(), "enabled".to_string()),
-                        script_value(input, Some("BOOLEAN"), None).unwrap(),
+                        script_value(input, Some(&FieldType::Boolean), None).unwrap(),
                     )]),
                     HashMap::new(),
                     &["enabled"],
@@ -243,7 +243,7 @@ mod tests {
             context(
                 HashMap::from([(
                     ("invoice".to_string(), "enabled".to_string()),
-                    script_value("false", Some("BOOLEAN"), None).unwrap(),
+                    script_value("false", Some(&FieldType::Boolean), None).unwrap(),
                 )]),
                 HashMap::new(),
                 &["enabled"],
@@ -325,15 +325,16 @@ mod tests {
 
     #[test]
     fn temporal_inputs_are_available_as_canonical_strings() {
-        assert!(!is_prohibited_type("DATE"));
-        assert!(!is_prohibited_type("TIMESTAMPTZ"));
+        assert!(!is_prohibited_type(&FieldType::Date));
+        assert!(!is_prohibited_type(&FieldType::Instant(Default::default())));
+        assert!(is_prohibited_type(&FieldType::BigInt));
         let result = execute_client_script_typed(
             r#"(string-append "Due: " (steel_get_column "invoice" "due"))"#,
             "invoice",
             context(
                 HashMap::from([(
                     ("invoice".to_string(), "due".to_string()),
-                    script_value("2026-10-15", Some("DATE"), None).unwrap(),
+                    script_value("2026-10-15", Some(&FieldType::Date), None).unwrap(),
                 )]),
                 HashMap::new(),
                 &["due"],
