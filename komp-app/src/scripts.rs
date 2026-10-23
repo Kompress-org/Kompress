@@ -49,9 +49,8 @@ pub enum ScriptDependencyKind {
 
 #[derive(Debug, Clone)]
 pub struct HydratedScriptValue {
-    pub value: String,
+    pub value: common::proto::komp_ac::common::CellValue,
     pub field_type: Option<FieldType>,
-    pub currency: Option<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -151,6 +150,29 @@ impl TryFrom<PbScriptDependency> for ScriptDependency {
     }
 }
 
+fn script_input_value(
+    raw: &str,
+    field_type: &FieldType,
+    currency: Option<&str>,
+) -> Result<common::steel::ScriptValue, String> {
+    use common::steel::ScriptValue;
+    if raw.is_empty() {
+        return Ok(ScriptValue::Empty);
+    }
+    if field_type.is_money() {
+        return common::iso_money::money_from_strings(currency.ok_or("Money script input has no currency")?, raw)
+            .map(ScriptValue::Money);
+    }
+    if field_type.is_numeric() {
+        return common::decimal::parse_decimal_exact(raw).map(ScriptValue::Decimal);
+    }
+    if matches!(field_type, FieldType::Boolean) {
+        return common::cell_input::parse_boolean_input(raw).map(ScriptValue::Boolean)
+            .ok_or_else(|| format!("Invalid boolean script input: {raw}"));
+    }
+    Ok(ScriptValue::Text(raw.to_string()))
+}
+
 pub fn prepare_client_script_context(
     script: &TableScript,
     current_table: &str,
@@ -165,7 +187,7 @@ pub fn prepare_client_script_context(
     for dependency in &script.dependencies {
         match &dependency.kind {
             ScriptDependencyKind::ColumnAccess { column } => {
-                let (value, field_type, currency) = if dependency.target_table == current_table {
+                let value = if dependency.target_table == current_table {
                     let field_type = table_column_types
                         .get(&dependency.target_table)
                         .and_then(|columns| columns.get(column))
@@ -175,19 +197,22 @@ pub fn prepare_client_script_context(
                                 dependency.target_table, column
                             )
                         })?;
-                    (
-                        row_data.get(column).cloned().ok_or_else(|| {
+                    if common::steel::client_runtime::is_prohibited_type(field_type) {
+                        return Err(format!("Script input '{}.{}' has a prohibited type", dependency.target_table, column));
+                    }
+                    let raw = row_data.get(column).cloned().ok_or_else(|| {
                             format!(
                                 "Declared script input '{}.{}' is missing from the row snapshot",
                                 dependency.target_table, column
                             )
-                        })?,
-                        field_type,
+                        })?;
+                    script_input_value(
+                        &raw, field_type,
                         table_column_currencies
                             .get(&dependency.target_table)
                             .and_then(|columns| columns.get(column))
                             .map(String::as_str),
-                    )
+                    )?
                 } else {
                     let foreign_key = dependency.link_column.clone();
                     let row_id = row_data
@@ -211,29 +236,12 @@ pub fn prepare_client_script_context(
                                 dependency.target_table, column, row_id
                             )
                         })?;
-                    (
-                        hydrated.value.clone(),
-                        hydrated.field_type.as_ref().ok_or_else(|| {
-                            format!(
-                                "Hydrated script input '{}.{}' has no type metadata",
-                                dependency.target_table, column
-                            )
-                        })?,
-                        hydrated.currency.as_deref(),
-                    )
+                    let field_type = hydrated.field_type.as_ref().ok_or_else(|| "Hydrated script input has no type metadata".to_string())?;
+                    if common::steel::client_runtime::is_prohibited_type(field_type) {
+                        return Err("Hydrated script input has a prohibited type".into());
+                    }
+                    common::steel::ScriptValue::from_cell(&hydrated.value)?
                 };
-                if common::steel::client_runtime::is_prohibited_type(field_type) {
-                    return Err(format!(
-                        "Script input '{}.{}' has a prohibited type",
-                        dependency.target_table, column
-                    ));
-                }
-
-                let value = common::steel::client_runtime::script_value(
-                    &value,
-                    Some(field_type),
-                    currency,
-                )?;
                 column_values.insert((dependency.name_in_script.clone(), column.clone()), value);
             }
             ScriptDependencyKind::RelatedAggregate {
@@ -274,14 +282,7 @@ pub fn prepare_client_script_context(
                         )
                     })?;
 
-                let field_type = hydrated.field_type.as_ref();
-
-                let value = common::steel::client_runtime::aggregate_script_value(
-                    &hydrated.value,
-                    *operation,
-                    field_type,
-                    hydrated.currency.as_deref(),
-                )?;
+                let value = common::steel::ScriptValue::from_cell(&hydrated.value)?;
                 aggregate_values.insert(
                     (
                         *operation,
@@ -325,9 +326,8 @@ impl ScriptDependencyCache {
             cache.column_values.insert(
                 (column.target_table, column.row_id, column.column),
                 HydratedScriptValue {
-                    value: column.value,
+                    value: column.value.ok_or_else(|| anyhow::anyhow!("Hydrated column has no value"))?,
                     field_type: Some(FieldType::parse(&column.field_type)?),
-                    currency: (!column.currency.is_empty()).then_some(column.currency),
                 },
             );
         }
@@ -348,11 +348,10 @@ impl ScriptDependencyCache {
                     aggregate.via_table,
                 ),
                 HydratedScriptValue {
-                    value: aggregate.value,
+                    value: aggregate.value.ok_or_else(|| anyhow::anyhow!("Hydrated aggregate has no value"))?,
                     field_type: (!aggregate.field_type.is_empty())
                         .then(|| FieldType::parse(&aggregate.field_type))
                         .transpose()?,
-                    currency: (!aggregate.currency.is_empty()).then_some(aggregate.currency),
                 },
             );
         }
@@ -399,7 +398,7 @@ pub async fn populate_script_values(
     let accepted_links = request
         .data
         .iter()
-        .filter(|(_, value)| matches!(value.kind, Some(prost_types::value::Kind::StructValue(_))))
+        .filter(|(_, value)| matches!(&value.kind, Some(common::proto::komp_ac::common::cell_value::Kind::Link(link)) if link.version.is_some()))
         .map(|(name, _)| name.clone())
         .collect();
     let linked_values = saved_linked_values(
@@ -437,7 +436,7 @@ pub async fn populate_script_values(
                     request.profile_name.clone(),
                     request.table_name.clone(),
                     row_id.unwrap_or(0),
-                    row_data.clone(),
+                    crate::value::convert_hydration_data(&row_data, &schema).map_err(anyhow::Error::msg)?,
                 )
                 .await?,
         )?
@@ -454,7 +453,7 @@ pub async fn populate_script_values(
     let sql_types: HashMap<_, _> = schema
         .columns
         .iter()
-        .map(|column| (column.name.as_str(), column.data_type.as_str()))
+        .map(|column| (column.name.as_str(), column))
         .collect();
     let updates = updates
         .into_iter()
@@ -462,7 +461,7 @@ pub async fn populate_script_values(
             let sql_type = sql_types.get(column.as_str()).ok_or_else(|| {
                 anyhow::anyhow!("Script target '{column}' is missing from the table structure")
             })?;
-            crate::value::convert_input_value(&value, sql_type, &column)
+            crate::value::convert_input_value(&value, common::proto::komp_ac::common::CellKind::try_from(sql_type.cell_kind)?, &FieldType::parse(&sql_type.field_type)?, &sql_type.currency, &column)
                 .map(|value| (column, value))
                 .map_err(anyhow::Error::msg)
         })
@@ -598,32 +597,27 @@ pub async fn saved_linked_values(
 
 fn overlay_request_values(
     row_data: &mut HashMap<String, String>,
-    data: &HashMap<String, prost_types::Value>,
+    data: &HashMap<String, common::proto::komp_ac::common::CellValue>,
 ) -> Result<()> {
-    use prost_types::value::Kind;
     for (name, value) in data {
-        let value = match &value.kind {
-            None | Some(Kind::NullValue(_)) => String::new(),
-            Some(Kind::StringValue(value)) => value.clone(),
-            Some(Kind::BoolValue(value)) => value.to_string(),
-            Some(Kind::NumberValue(value)) if value.is_finite() => value.to_string(),
-            Some(Kind::StructValue(selection)) => {
-                let Some(Kind::StringValue(id)) = selection
-                    .fields
-                    .get("id")
-                    .and_then(|value| value.kind.as_ref())
-                else {
-                    anyhow::bail!("Link '{name}' has no selected row ID");
-                };
-                let parsed = id.parse::<i64>().context("Invalid selected row ID")?;
-                anyhow::ensure!(parsed > 0, "Selected row ID must be positive");
-                id.clone()
-            }
-            _ => anyhow::bail!("Script input '{name}' must be a scalar or a selected link"),
-        };
-        row_data.insert(name.clone(), value);
+        row_data.insert(name.clone(), cell_value_text(value)?);
     }
     Ok(())
+}
+
+fn cell_value_text(value: &common::proto::komp_ac::common::CellValue) -> Result<String> {
+    use common::proto::komp_ac::common::cell_value::Kind;
+    Ok(match &value.kind {
+        Some(Kind::Empty(_)) => String::new(),
+        Some(Kind::Text(value) | Kind::Decimal(value) | Kind::Temporal(value)) => value.clone(),
+        Some(Kind::Boolean(value)) => value.to_string(),
+        Some(Kind::Integer(value)) => value.to_string(),
+        Some(Kind::Money(value)) => common::iso_money::money_text(
+            &common::iso_money::money_from_proto(value).map_err(anyhow::Error::msg)?,
+        ),
+        Some(Kind::Link(value)) => value.id.to_string(),
+        None => anyhow::bail!("Script input has no value kind"),
+    })
 }
 
 fn calculate_script_values(
@@ -802,8 +796,9 @@ pub async fn load_script_preview(
     };
     complete_row.extend(row_data);
     let dependencies = if needs_hydration {
+        let schema = client.get_table_structure(profile_name.clone(), table_name.clone()).await?;
         client
-            .hydrate_script_dependencies(profile_name, table_name.clone(), row_id.unwrap_or(0), complete_row.clone())
+            .hydrate_script_dependencies(profile_name, table_name.clone(), row_id.unwrap_or(0), crate::value::convert_hydration_data(&complete_row, &schema).map_err(anyhow::Error::msg)?)
             .await?
     } else {
         Default::default()

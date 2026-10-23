@@ -77,7 +77,7 @@ use common::proto::komp_ac::tables_data::{
     RowNavigationMode, StageTableDataImportRequest, StageTableDataImportResponse,
     TableUpdateImpactRequest, TableUpdateImpactResponse, tables_data_client::TablesDataClient,
 };
-use prost_types::Value;
+use common::proto::komp_ac::common::CellValue;
 use std::collections::HashMap;
 use tonic::Request;
 use tonic::transport::Channel;
@@ -191,7 +191,7 @@ impl GrpcClient {
         profile_name: String,
         table_name: String,
         row_id: i64,
-        row_data: HashMap<String, String>,
+        row_data: HashMap<String, common::proto::komp_ac::common::CellValue>,
     ) -> Result<HydrateScriptDependenciesResponse> {
         let request = self.authenticated_request(HydrateScriptDependenciesRequest {
             profile_name,
@@ -1019,7 +1019,7 @@ impl GrpcClient {
         &mut self,
         profile_name: String,
         table_name: String,
-        data: HashMap<String, Value>,
+        data: HashMap<String, CellValue>,
         operation: PostOperation,
     ) -> Result<PostTableDataResponse> {
         let grpc_request = PostTableDataRequest {
@@ -1104,7 +1104,7 @@ impl GrpcClient {
         profile_name: String,
         table_name: String,
         id: i64,
-        data: HashMap<String, Value>,
+        data: HashMap<String, CellValue>,
         expected_revision: i64,
     ) -> Result<PutTableDataResponse> {
         let grpc_request = PutTableDataRequest {
@@ -1128,7 +1128,7 @@ impl GrpcClient {
         profile_name: String,
         table_name: String,
         id: i64,
-        data: HashMap<String, Value>,
+        data: HashMap<String, CellValue>,
         expected_revision: i64,
         expected_affected_profiles: Vec<String>,
     ) -> Result<PutTableDataResponse> {

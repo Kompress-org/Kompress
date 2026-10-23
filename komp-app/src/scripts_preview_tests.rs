@@ -84,7 +84,7 @@ fn previews_use_shared_money_rounding_and_native_booleans() {
     );
     let result = evaluate_script_preview(
         snapshot,
-        HashMap::from([("enabled".into(), "false".into())]),
+        HashMap::from([("enabled".into(), "n".into())]),
     )
     .unwrap();
     assert_eq!(result["total"], "0.01");
@@ -141,9 +141,8 @@ fn preview_snapshot_transport_preserves_large_ids_and_link_aliases() {
             target_table: "customers".into(),
             row_id,
             column: "bonus".into(),
-            value: value.into(),
+            value: Some(common::proto::komp_ac::common::CellValue { kind: Some(common::proto::komp_ac::common::cell_value::Kind::Integer(value.parse().unwrap())) }),
             field_type: "INT".into(),
-            currency: String::new(),
         })
         .collect();
     // The Tauri bridge carries this JSON as a string, so JavaScript never parses IDs as f64.
@@ -308,4 +307,48 @@ fn invalid_server_types_are_reported_before_evaluation() {
     let mut table = projected_invoice();
     table.columns[0].field_type = "link()".into();
     assert!(linked_value_sources(&table).is_err());
+}
+
+#[test]
+fn previews_receive_exact_decimals_and_currency_bearing_money() {
+    let mut price = column("price", "money");
+    price.currency = "EUR".into();
+    let snapshot = snapshot(
+        vec![price, column("quantity", "numeric"), column("result", "text")],
+        vec![script(
+            "result",
+            "text",
+            r#"(if (= @quantity 9007199254740993.125) (if (money-eq @price (money-new "EUR" 10.50)) "EUR" "wrong money") "wrong")"#,
+            vec![
+                dependency("invoice", "invoice", "", "price"),
+                dependency("invoice", "invoice", "", "quantity"),
+            ],
+        )],
+    );
+    let result = evaluate_script_preview(snapshot, HashMap::from([
+        ("price".into(), "10.50".into()),
+        ("quantity".into(), "9007199254740993.125".into()),
+    ])).unwrap();
+    assert_eq!(result["result"], "EUR");
+}
+
+#[test]
+fn hydration_keeps_the_server_value_kind_and_requires_a_value() {
+    use common::proto::komp_ac::common::{CellValue, cell_value::Kind};
+    let response = HydrateScriptDependenciesResponse {
+        columns: vec![HydratedColumnValue {
+            target_table: "customers".into(),
+            row_id: 7,
+            column: "code".into(),
+            field_type: "text".into(),
+            value: Some(CellValue { kind: Some(Kind::Text("001".into())) }),
+        }],
+        ..Default::default()
+    };
+    let cache = ScriptDependencyCache::from_response(response.clone()).unwrap();
+    assert_eq!(cache.column_values[&("customers".into(), 7, "code".into())].value,
+        CellValue { kind: Some(Kind::Text("001".into())) });
+    let mut missing = response;
+    missing.columns[0].value = None;
+    assert!(ScriptDependencyCache::from_response(missing).is_err());
 }

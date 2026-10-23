@@ -1,124 +1,90 @@
-use common::decimal::{format_decimal, is_decimal_data_type, parse_decimal_exact};
+use common::field_type::FieldType;
+use common::proto::komp_ac::common::{CellKind, CellValue};
 use common::proto::komp_ac::table_structure::TableStructureResponse;
-use prost_types::{NullValue, Value, value::Kind};
 use std::collections::HashMap;
 
-pub const BOOLEAN_INPUT_VOCABULARY: &str =
-    "must be one of true/t/yes/y/1 or false/f/no/n/0, in any case";
+pub use common::cell_input::accepted_link_value;
 
-pub fn parse_boolean_input(raw: &str) -> Option<bool> {
-    match raw.to_ascii_lowercase().as_str() {
-        "true" | "t" | "yes" | "y" | "1" => Some(true),
-        "false" | "f" | "no" | "n" | "0" => Some(false),
-        _ => None,
-    }
-}
-
-pub fn convert_input_value(raw: &str, data_type: &str, field: &str) -> Result<Value, String> {
-    let normalized = data_type.to_ascii_uppercase();
-    let kind = if raw.is_empty() {
-        Kind::NullValue(NullValue::NullValue.into())
-    } else if matches!(normalized.as_str(), "BOOL" | "BOOLEAN") {
-        parse_boolean_input(raw)
-            .map(Kind::BoolValue)
-            .ok_or_else(|| format!("Invalid boolean for '{field}': {BOOLEAN_INPUT_VOCABULARY}"))?
-    } else if matches!(normalized.as_str(), "INT8" | "BIGINT" | "BIGSERIAL") {
-        let value = raw
-            .parse::<i64>()
-            .map_err(|_| format!("Invalid big integer for '{field}': value must fit in 64 bits"))?;
-        Kind::StringValue(value.to_string())
-    } else if matches!(normalized.as_str(), "INT" | "INT4" | "INTEGER" | "SERIAL") {
-        let value = raw
-            .parse::<i32>()
-            .map_err(|_| format!("Invalid integer for '{field}': value must fit in 32 bits"))?;
-        Kind::NumberValue(f64::from(value))
-    } else if is_decimal_data_type(&normalized) {
-        let decimal = parse_decimal_exact(raw)
-            .map_err(|error| format!("Invalid decimal for '{field}': {error}"))?;
-        Kind::StringValue(format_decimal(&decimal))
-    } else {
-        Kind::StringValue(raw.to_string())
-    };
-    Ok(Value { kind: Some(kind) })
+pub fn convert_input_value(raw: &str, cell_kind: CellKind, field_type: &FieldType, currency: &str, field: &str) -> Result<CellValue, String> {
+    common::cell_input::convert_input_value(raw, cell_kind, field_type, currency)
+        .map_err(|error| format!("Invalid value for '{field}': {error}"))
 }
 
 pub fn convert_and_validate_data(
     data: &HashMap<String, String>,
     schema: &TableStructureResponse,
-) -> Result<HashMap<String, Value>, String> {
-    let type_map: HashMap<_, _> = schema
-        .columns
-        .iter()
-        .map(|column| (column.name.as_str(), column.data_type.as_str()))
-        .collect();
-    data.iter()
-        .map(|(field, raw)| {
-            let data_type = type_map.get(field.as_str()).copied().unwrap_or("TEXT");
-            convert_input_value(raw, data_type, field).map(|value| (field.clone(), value))
-        })
-        .collect()
+) -> Result<HashMap<String, CellValue>, String> {
+    data.iter().map(|(field, raw)| {
+        let column = schema.columns.iter().find(|column| column.name == *field)
+            .ok_or_else(|| format!("Unknown column '{field}'"))?;
+        let field_type = FieldType::parse(&column.field_type).map_err(|error| error.to_string())?;
+        convert_input_value(raw, CellKind::try_from(column.cell_kind).map_err(|error| error.to_string())?, &field_type, &column.currency, field).map(|value| (field.clone(), value))
+    }).collect()
 }
 
-pub fn accepted_link_value(id: i64, version: i64) -> Result<Value, String> {
-    if id <= 0 || version <= 0 {
-        return Err("Selected link id and version must be positive".into());
+pub fn convert_hydration_data(
+    data: &HashMap<String, String>,
+    schema: &TableStructureResponse,
+) -> Result<HashMap<String, CellValue>, String> {
+    let mut inputs = data.clone();
+    for column in &schema.columns {
+        if column.is_primary_key
+            || column.read_only
+            || matches!(column.name.as_str(), "id" | "created_at" | "row_revision")
+        {
+            inputs.remove(&column.name);
+        }
     }
-    Ok(Value {
-        kind: Some(Kind::StructValue(prost_types::Struct {
-            fields: [
-                (
-                    "id".into(),
-                    Value {
-                        kind: Some(Kind::StringValue(id.to_string())),
-                    },
-                ),
-                (
-                    "version".into(),
-                    Value {
-                        kind: Some(Kind::StringValue(version.to_string())),
-                    },
-                ),
-            ]
-            .into(),
-        })),
-    })
+    convert_and_validate_data(&inputs, schema)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use common::proto::komp_ac::common::cell_value::Kind;
+    use common::proto::komp_ac::table_structure::TableColumn;
 
     #[test]
-    fn accepted_link_selection_keeps_full_precision() {
-        let selected = accepted_link_value(i64::MAX, 3).unwrap();
-        let Some(Kind::StructValue(fields)) = selected.kind else {
-            panic!("Expected a link selection")
+    fn row_writes_use_column_kinds_and_reject_missing_metadata() {
+        let mut schema = TableStructureResponse { columns: vec![
+            TableColumn { name: "account".into(), field_type: "account".into(), cell_kind: CellKind::Text as i32, ..Default::default() },
+            TableColumn { name: "amount".into(), field_type: "money".into(), currency: "EUR".into(), cell_kind: CellKind::Money as i32, ..Default::default() },
+            TableColumn { name: "quantity".into(), field_type: "numeric".into(), cell_kind: CellKind::Decimal as i32, ..Default::default() },
+        ] };
+        let data = HashMap::from([
+            ("account".into(), "1015".into()),
+            ("amount".into(), "10.555".into()),
+            ("quantity".into(), "9007199254740993.125".into()),
+        ]);
+        let row = convert_and_validate_data(&data, &schema).unwrap();
+        assert_eq!(row["account"].kind, Some(Kind::Text("1015".into())));
+        assert_eq!(row["quantity"].kind, Some(Kind::Decimal("9007199254740993.125".into())));
+        let Some(Kind::Money(money)) = &row["amount"].kind else {
+            panic!("money expected")
         };
-        assert_eq!(
-            fields.fields["id"].kind,
-            Some(Kind::StringValue(i64::MAX.to_string()))
-        );
-        assert_eq!(
-            fields.fields["version"].kind,
-            Some(Kind::StringValue("3".into()))
-        );
-        assert!(accepted_link_value(0, 3).is_err());
-        assert!(accepted_link_value(42, -1).is_err());
+        assert_eq!((&*money.amount, &*money.currency), ("10.555", "EUR"));
+        schema.columns[0].cell_kind = CellKind::Unspecified as i32;
+        assert!(convert_and_validate_data(&data, &schema).is_err());
+        schema.columns[0].cell_kind = 99;
+        assert!(convert_and_validate_data(&data, &schema).is_err());
+        schema.columns.remove(0);
+        assert!(convert_and_validate_data(&data, &schema).is_err());
     }
 
     #[test]
-    fn preserves_large_integers_and_decimals_as_strings() {
-        assert_eq!(
-            convert_input_value("9223372036854775807", "BIGINT", "amount")
-                .unwrap()
-                .kind,
-            Some(Kind::StringValue("9223372036854775807".to_string()))
-        );
-        assert_eq!(
-            convert_input_value("123456789012345678901.25", "NUMERIC", "amount")
-                .unwrap()
-                .kind,
-            Some(Kind::StringValue("123456789012345678901.25".to_string()))
-        );
+    fn hydration_omits_server_owned_values_without_guessing_kinds() {
+        let schema = TableStructureResponse { columns: vec![
+            TableColumn { name: "id".into(), is_primary_key: true, ..Default::default() },
+            TableColumn { name: "copied".into(), read_only: true, ..Default::default() },
+            TableColumn { name: "quantity".into(), field_type: "numeric".into(), cell_kind: CellKind::Decimal as i32, ..Default::default() },
+        ] };
+        let data = HashMap::from([
+            ("id".into(), "7".into()),
+            ("copied".into(), "value".into()),
+            ("quantity".into(), "1.25".into()),
+        ]);
+        let row = convert_hydration_data(&data, &schema).unwrap();
+        assert_eq!(row.len(), 1);
+        assert_eq!(row["quantity"].kind, Some(Kind::Decimal("1.25".into())));
     }
 }

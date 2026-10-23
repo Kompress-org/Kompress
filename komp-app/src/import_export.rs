@@ -6,9 +6,9 @@ use common::proto::komp_ac::table_structure::{
     GetTableImportDescriptorResponse, TableStructureResponse,
 };
 use common::proto::komp_ac::tables_data::TableDataImportRow;
-use prost_types::{Value, value::Kind};
+use common::field_type::FieldType;
 use sanitise_file_name::{Options, sanitise_with_options};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::BufRead;
 use std::path::Path;
 
@@ -24,32 +24,30 @@ pub const MAX_EXPORT_POSITION: u64 = i32::MAX as u64;
 pub struct ImportTable {
     pub name: String,
     pub columns: Vec<String>,
-    pub type_map: HashMap<String, String>,
-    pub link_columns: HashSet<String>,
+    pub type_map: HashMap<String, FieldType>,
+    pub cell_kinds: HashMap<String, common::proto::komp_ac::common::CellKind>,
+    pub currencies: HashMap<String, String>,
     pub revision: i64,
 }
 
 impl ImportTable {
-    pub fn from_descriptor(descriptor: GetTableImportDescriptorResponse) -> Self {
+    pub fn from_descriptor(descriptor: GetTableImportDescriptorResponse) -> Result<Self> {
         let writable = descriptor
             .fields
             .into_iter()
             .filter(|field| field.writable)
             .collect::<Vec<_>>();
-        Self {
+        Ok(Self {
             name: descriptor.table_name,
+            cell_kinds: HashMap::new(),
+            currencies: HashMap::new(),
             columns: writable.iter().map(|field| field.name.clone()).collect(),
             type_map: writable
                 .iter()
-                .map(|field| (field.name.clone(), field.storage_type.clone()))
-                .collect(),
-            link_columns: writable
-                .iter()
-                .filter(|field| field.link.is_some())
-                .map(|field| field.name.clone())
-                .collect(),
+                .map(|field| Ok((field.name.clone(), FieldType::parse(&field.logical_type)?)))
+                .collect::<Result<_>>()?,
             revision: descriptor.table_revision,
-        }
+        })
     }
 }
 
@@ -182,7 +180,22 @@ pub async fn load_import_tables_for_profile(
         let descriptor = client
             .get_table_import_descriptor(profile_name.to_string(), table_name.clone())
             .await?;
-        tables.push(ImportTable::from_descriptor(descriptor));
+        let schema = client.get_table_structure(profile_name.to_string(), table_name.clone()).await?;
+        for field in descriptor.fields.iter().filter(|field| field.writable) {
+            let column = schema.columns.iter().find(|column| column.name == field.name)
+                .ok_or_else(|| anyhow::anyhow!("Missing column structure for '{}'", field.name))?;
+            let kind = common::proto::komp_ac::common::CellKind::try_from(column.cell_kind)?;
+            if kind == common::proto::komp_ac::common::CellKind::Unspecified
+                || !field.accepted_kinds.contains(&column.cell_kind) {
+                bail!("Invalid import cell kind for '{}'", field.name);
+            }
+        }
+        let mut table = ImportTable::from_descriptor(descriptor)?;
+        table.type_map = schema.columns.iter().filter(|column| table.columns.contains(&column.name))
+            .map(|column| Ok((column.name.clone(), FieldType::parse(&column.field_type)?))).collect::<Result<_>>()?;
+        table.cell_kinds = schema.columns.iter().map(|column| Ok((column.name.clone(), common::proto::komp_ac::common::CellKind::try_from(column.cell_kind)?))).collect::<Result<_>>()?;
+        table.currencies = schema.columns.into_iter().map(|column| (column.name, column.currency)).collect();
+        tables.push(table);
     }
     Ok(tables)
 }
@@ -398,13 +411,8 @@ pub fn row_to_table_data(
             continue;
         };
         let raw = row.get(index).map(String::as_str).unwrap_or("");
-        let value = if table.link_columns.contains(target_column) && !raw.is_empty() {
-            Value {
-                kind: Some(Kind::StringValue(raw.to_string())),
-            }
-        } else {
-            convert_input_value(raw, data_type, target_column).map_err(anyhow::Error::msg)?
-        };
+        let currency = table.currencies.get(target_column).map(String::as_str).unwrap_or("");
+        let value = convert_input_value(raw, *table.cell_kinds.get(target_column).ok_or_else(|| anyhow::anyhow!("Missing cell kind for {target_column}"))?, data_type, currency, target_column).map_err(anyhow::Error::msg)?;
         data.insert(target_column.clone(), value);
     }
     Ok(TableDataImportRow {
@@ -427,4 +435,28 @@ pub fn exportable_columns(schema: &TableStructureResponse) -> Vec<String> {
         })
         .map(|column| column.name.clone())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use common::proto::komp_ac::common::{CellKind, cell_value::Kind};
+    use common::proto::komp_ac::table_structure::ImportFieldDescriptor;
+
+    #[test]
+    fn import_rows_use_exact_values_and_require_column_kinds() {
+        let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
+            table_name: "items".into(),
+            fields: vec![ImportFieldDescriptor { name: "quantity".into(), logical_type: "numeric".into(), writable: true, accepted_kinds: vec![CellKind::Decimal as i32], ..Default::default() }],
+            ..Default::default()
+        }).unwrap();
+        let header = ImportHeader { table_headers: vec!["items".into()], columns: vec!["quantity".into()] };
+        let row = vec!["9007199254740993.125".into()];
+        assert!(row_to_table_data(&table, &header, &row).is_err());
+        table.cell_kinds.insert("quantity".into(), CellKind::Unspecified);
+        assert!(row_to_table_data(&table, &header, &row).is_err());
+        table.cell_kinds.insert("quantity".into(), CellKind::Decimal);
+        assert_eq!(row_to_table_data(&table, &header, &row).unwrap().data["quantity"].kind,
+            Some(Kind::Decimal("9007199254740993.125".into())));
+    }
 }
