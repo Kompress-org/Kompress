@@ -1328,19 +1328,6 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn get_archived_document(
-        &mut self,
-        request: common::proto::komp_ac::document_data::GetArchivedDocumentRequest,
-    ) -> Result<common::proto::komp_ac::document_data::GetArchivedDocumentResponse> {
-        let request = self.authenticated_request(request)?;
-        let response = self
-            .document_data_client
-            .get_archived_document(request)
-            .await
-            .context("gRPC get_archived_document call failed")?;
-        Ok(response.into_inner())
-    }
-
     pub async fn search(
         &mut self,
         profile_name: String,
