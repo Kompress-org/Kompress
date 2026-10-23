@@ -1,7 +1,7 @@
 #[cfg(test)]
 use rust_decimal::Decimal;
 use std::fmt::Debug;
-use steel::rvals::Custom;
+use steel::rvals::{Custom, FromSteelVal, SteelVal};
 use steel::steel_vm::engine::Engine;
 use steel::steel_vm::register_fn::RegisterFn;
 
@@ -47,8 +47,19 @@ pub fn register(engine: &mut Engine) {
     engine.register_fn("money-lte", money_lte);
 }
 
-pub fn money_new(currency: String, amount: ScriptDecimal) -> Result<ScriptMoney, String> {
-    money_from_decimal(amount.get(), &currency)
+/// A number a script passed: a decimal, or a whole number such as `10`, which
+/// steel-decimal leaves as a Steel integer.
+pub fn script_number(value: &SteelVal) -> Result<rust_decimal::Decimal, String> {
+    match value {
+        SteelVal::IntV(whole) => Ok(rust_decimal::Decimal::from(*whole as i64)),
+        _ => ScriptDecimal::from_steelval(value)
+            .map(ScriptDecimal::get)
+            .map_err(|_| format!("Expected a decimal or a whole number, got {value}")),
+    }
+}
+
+pub fn money_new(currency: String, amount: SteelVal) -> Result<ScriptMoney, String> {
+    money_from_decimal(script_number(&amount)?, &currency)
         .map(SteelValue::new)
 }
 
@@ -66,8 +77,8 @@ pub fn money_sub(left: ScriptMoney, right: ScriptMoney) -> Result<ScriptMoney, S
         .map(SteelValue::new)
 }
 
-pub fn money_mul(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMoney, String> {
-    let scalar = scalar.get();
+pub fn money_mul(money: ScriptMoney, scalar: SteelVal) -> Result<ScriptMoney, String> {
+    let scalar = script_number(&scalar)?;
     money
         .into_inner()
         .mul(scalar)
@@ -75,8 +86,8 @@ pub fn money_mul(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMone
         .map(SteelValue::new)
 }
 
-pub fn money_div(money: ScriptMoney, scalar: ScriptDecimal) -> Result<ScriptMoney, String> {
-    let scalar = scalar.get();
+pub fn money_div(money: ScriptMoney, scalar: SteelVal) -> Result<ScriptMoney, String> {
+    let scalar = script_number(&scalar)?;
     money
         .into_inner()
         .div(scalar)
@@ -144,6 +155,10 @@ mod tests {
         SteelValue::new(money_from_decimal(amount, currency).unwrap())
     }
 
+    fn number(value: Decimal) -> SteelVal {
+        steel::rvals::IntoSteelVal::into_steelval(ScriptDecimal::new(value)).unwrap()
+    }
+
     #[test]
     fn money_operations_preserve_currency() {
         let result = money_mul(
@@ -152,7 +167,7 @@ mod tests {
                 script_money(dec!(2.5), "EUR"),
             )
             .unwrap(),
-            ScriptDecimal::new(dec!(2)),
+            SteelVal::IntV(2),
         )
         .unwrap();
 
@@ -182,11 +197,11 @@ mod tests {
             script_money(Decimal::ONE, "EUR"),
         );
         assert!(large.is_err());
-        let large = money_mul(script_money(Decimal::MAX, "EUR"), ScriptDecimal::new(dec!(2)));
+        let large = money_mul(script_money(Decimal::MAX, "EUR"), number(dec!(2)));
         assert!(large.is_err());
-        let large = money_div(script_money(Decimal::MAX, "EUR"), ScriptDecimal::new(dec!(0.1)));
+        let large = money_div(script_money(Decimal::MAX, "EUR"), number(dec!(0.1)));
         assert!(large.is_err());
-        assert!(money_div(script_money(dec!(10), "EUR"), ScriptDecimal::new(dec!(0))).is_err());
+        assert!(money_div(script_money(dec!(10), "EUR"), SteelVal::IntV(0)).is_err());
     }
 
     #[test]

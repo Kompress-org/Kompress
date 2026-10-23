@@ -8,10 +8,10 @@ use std::sync::{Arc, Mutex, Once, OnceLock, RwLock};
 use steel::rvals::{FromSteelVal, SteelVal};
 use steel::steel_vm::engine::{Engine, GlobalCheckpoint};
 use steel::steel_vm::register_fn::RegisterFn;
-use steel_decimal::{PrecisionGuard, ScriptDecimal, SteelDecimal};
+use steel_decimal::{Precision, ScriptDecimal, SteelDecimal};
 use crate::iso_money::round_money;
 
-use super::money::{ScriptMoney, money_from_decimal};
+use super::money::{ScriptMoney, script_number};
 
 type SharedClientSteelContext = Arc<RwLock<ClientSteelContext>>;
 
@@ -157,19 +157,28 @@ impl ClientSteelRuntime {
         let script = prepare_runtime_script(script, current_table)?;
         whitelist::validate_script_against_whitelist(&mut self.vm, &script)
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
-        let _precision_guard = PrecisionGuard::enter();
         let target_money_rounding = context.target_money_rounding;
         let target_money_currency = context.target_money_currency().map(str::to_string);
 
         self.reset_runtime_state();
         *write_context(&self.context) = context;
 
-        let results = self.vm.compile_and_run_raw_program(script);
+        // A script's `(set-precision n)` stays in the engine: clear it before
+        // the run, and round the results with it after.
+        let results = self
+            .vm
+            .call_function_by_name_with_args("clear-precision", Vec::new())
+            .and_then(|_| self.vm.compile_and_run_raw_program(script))
+            .map_err(|error| error.to_string())
+            .and_then(|values| {
+                let precision = Precision::of(&self.vm)?;
+                values.into_iter().map(|value| precision.apply(value)).collect()
+            });
 
         self.reset_runtime_state();
         *write_context(&self.context) = ClientSteelContext::default();
 
-        let results = results.map_err(|error| error.to_string())?;
+        let results = results?;
         Ok(process_string_results(
             results,
             target_money_currency.as_deref(),
@@ -285,9 +294,8 @@ fn preview_quantity_effect(value: SteelVal) -> Result<SteelVal, String> {
     let amount = if let Ok(money) = ScriptMoney::from_steelval(&value) {
         *money.inner().amount()
     } else {
-        ScriptDecimal::from_steelval(&value)
+        script_number(&value)
             .map_err(|_| "Quantity ledger amount must be decimal or money".to_string())?
-            .get()
     };
     if amount <= rust_decimal::Decimal::ZERO {
         return Err("Quantity ledger amount must be greater than zero".to_string());
@@ -333,50 +341,6 @@ fn process_string_results(
 /// Column types a script may not read.
 pub fn is_prohibited_type(field_type: &FieldType) -> bool {
     matches!(field_type, FieldType::BigInt)
-}
-
-pub fn script_value(
-    value: &str,
-    field_type: Option<&FieldType>,
-    currency: Option<&str>,
-) -> Result<ScriptValue, String> {
-    if value.is_empty() {
-        return Ok(ScriptValue::Empty);
-    }
-    if field_type.is_some_and(FieldType::is_money) {
-        let currency = currency.ok_or_else(|| "Money script input has no currency".to_string())?;
-        let amount = crate::decimal::parse_decimal_exact(value)
-            .map_err(|_| format!("Invalid stored money amount: {value}"))?;
-        return money_from_decimal(amount, currency)
-            .map(ScriptValue::Money);
-    }
-
-    if field_type.is_some_and(FieldType::is_numeric) {
-        return crate::decimal::parse_decimal_exact(value).map(ScriptValue::Decimal);
-    }
-
-    if matches!(field_type, Some(FieldType::Boolean)) {
-        return match value.to_ascii_lowercase().as_str() {
-            "true" | "t" | "1" | "yes" | "on" => Ok(ScriptValue::Boolean(true)),
-            "false" | "f" | "0" | "no" | "off" => Ok(ScriptValue::Boolean(false)),
-            _ => Err(format!("Invalid boolean script input: {value}")),
-        };
-    }
-    Ok(ScriptValue::Text(value.to_string()))
-}
-
-pub fn aggregate_script_value(
-    value: &str,
-    operation: AggregateOperation,
-    field_type: Option<&FieldType>,
-    currency: Option<&str>,
-) -> Result<ScriptValue, String> {
-    let field_type = match operation {
-        AggregateOperation::Count | AggregateOperation::CountDistinct | AggregateOperation::CountRows => Some(&FieldType::Numeric),
-        AggregateOperation::Any | AggregateOperation::All | AggregateOperation::Exists => Some(&FieldType::Boolean),
-        _ => field_type,
-    };
-    script_value(value, field_type, currency)
 }
 
 #[cfg(test)]

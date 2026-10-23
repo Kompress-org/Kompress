@@ -2,6 +2,7 @@
 
 pub mod alias;
 pub mod catalog_storage;
+pub mod cell_input;
 pub mod company_registry;
 pub mod decimal;
 pub mod field_type;

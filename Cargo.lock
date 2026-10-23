@@ -1544,6 +1544,7 @@ name = "common"
 version = "0.8.61"
 dependencies = [
  "icu_casemap",
+ "jiff",
  "prost",
  "prost-build",
  "prost-types",
@@ -8898,16 +8899,12 @@ dependencies = [
 
 [[package]]
 name = "steel-decimal"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "265dbafa67b48ba44e2c0e2189275b313ae527764b691538091c49c5debc602d"
+version = "2.0.0"
 dependencies = [
- "regex",
+ "num-bigint 0.4.6",
  "rust_decimal",
- "rust_decimal_macros",
  "steel-core",
- "steel-derive",
- "thiserror 2.0.18",
+ "steel-parser",
 ]
 
 [[package]]

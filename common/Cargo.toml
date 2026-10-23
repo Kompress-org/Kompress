@@ -17,6 +17,7 @@ uuid = { version = "1.23.3", features = ["v4"] }
 prost-types = { workspace = true }
 rust_decimal = { workspace = true }
 rusty-money = { workspace = true }
+jiff = { version = "0.2.15", default-features = false, features = ["std", "tzdb-bundle-always"] }
 
 tonic = "0.14.6"
 prost = "0.14.4"

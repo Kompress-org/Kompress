@@ -50,8 +50,8 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
 
 /// Functions the shared decimal boundary installs.
 ///
-/// `set-precision` / `clear-precision` write a thread-local that `PrecisionGuard`
-/// clears around every run, so they cannot outlive the request that used them.
+/// `set-precision` / `clear-precision` change a setting kept in the engine; the
+/// runtimes clear it before every run, so it cannot outlive the script that set it.
 const DECIMAL_FUNCTIONS: &[&str] = &[
     "decimal",
     "decimal?",
@@ -83,6 +83,8 @@ const DECIMAL_FUNCTIONS: &[&str] = &[
     "decimal-compound",
     "decimal-percentage",
     "decimal-format",
+    // what `case` expands to after the transform turns it into `decimal-case`
+    "#%decimal-case-key",
     "set-precision",
     "clear-precision",
     "get-precision",
@@ -410,7 +412,9 @@ mod tests {
     use super::*;
 
     fn engine() -> Engine {
-        Engine::new()
+        let mut engine = Engine::new();
+        steel_decimal::FunctionRegistry::register_all(&mut engine);
+        engine
     }
 
     fn check(script: &str) -> Result<(), String> {

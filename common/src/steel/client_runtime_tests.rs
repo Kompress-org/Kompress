@@ -1,5 +1,6 @@
 mod tests {
     use super::*;
+    use crate::proto::komp_ac::common::{CellValue, cell_value::Kind};
 
     fn context(
         column_values: HashMap<(String, String), ScriptValue>,
@@ -151,7 +152,7 @@ mod tests {
 
     #[test]
     fn money_uses_explicit_operations_and_preserves_currency() {
-        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
+        let price = ScriptValue::Money(crate::iso_money::money_from_strings("EUR", "10").unwrap());
         let result = execute_client_script_typed(
             r#"(money-mul (steel_get_column "invoice" "price") (+ 1 1.5))"#,
             "invoice",
@@ -169,7 +170,7 @@ mod tests {
 
     #[test]
     fn decimal_arithmetic_cannot_consume_money() {
-        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
+        let price = ScriptValue::Money(crate::iso_money::money_from_strings("EUR", "10").unwrap());
         let result = execute_client_script_typed(
             r#"(+ (steel_get_column "invoice" "price") 1)"#,
             "invoice",
@@ -186,7 +187,7 @@ mod tests {
 
     #[test]
     fn money_amount_can_feed_decimal_arithmetic() {
-        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
+        let price = ScriptValue::Money(crate::iso_money::money_from_strings("EUR", "10").unwrap());
         let result = execute_client_script_typed(
             r#"(+ (money-amount (steel_get_column "invoice" "price") "EUR") 2.5)"#,
             "invoice",
@@ -204,7 +205,7 @@ mod tests {
 
     #[test]
     fn money_amount_rejects_unexpected_currency() {
-        let price = script_value("10", Some(&FieldType::Money), Some("EUR")).unwrap();
+        let price = ScriptValue::Money(crate::iso_money::money_from_strings("EUR", "10").unwrap());
         let result = execute_client_script_typed(
             r#"(money-amount (steel_get_column "invoice" "price") "USD")"#,
             "invoice",
@@ -221,14 +222,14 @@ mod tests {
 
     #[test]
     fn boolean_inputs_drive_conditionals_and_ledger_previews_as_native_booleans() {
-        for (input, expected) in [("false", "false"), ("true", "true")] {
+        for (input, expected) in [(false, "false"), (true, "true")] {
             let result = execute_client_script_typed(
                 r#"(boolean-contribute "product" "available" (steel_get_column "invoice" "enabled"))"#,
                 "invoice",
                 context(
                     HashMap::from([(
                         ("invoice".to_string(), "enabled".to_string()),
-                        script_value(input, Some(&FieldType::Boolean), None).unwrap(),
+                        ScriptValue::Boolean(input),
                     )]),
                     HashMap::new(),
                     &["enabled"],
@@ -243,7 +244,7 @@ mod tests {
             context(
                 HashMap::from([(
                     ("invoice".to_string(), "enabled".to_string()),
-                    script_value("false", Some(&FieldType::Boolean), None).unwrap(),
+                    ScriptValue::Boolean(false),
                 )]),
                 HashMap::new(),
                 &["enabled"],
@@ -334,7 +335,7 @@ mod tests {
             context(
                 HashMap::from([(
                     ("invoice".to_string(), "due".to_string()),
-                    script_value("2026-10-15", Some(&FieldType::Date), None).unwrap(),
+                    ScriptValue::Text("2026-10-15".to_string()),
                 )]),
                 HashMap::new(),
                 &["due"],
@@ -373,8 +374,8 @@ mod tests {
         for script in [r#"(+ "2" 1)"#, r#"(> 2 "1")"#, "(+ #t 1)", r#"(money-new "EUR" "10")"#] {
             assert!(execute_client_script_typed(script, "invoice", ClientSteelContext::default()).is_err(), "{script}");
         }
-        for field_type in [FieldType::Int, FieldType::BigInt, FieldType::Numeric] {
-            let value = script_value("2", Some(&field_type), None).unwrap();
+        for value in [Kind::Integer(2), Kind::Decimal("2".into())] {
+            let value = ScriptValue::from_cell(&CellValue { kind: Some(value) }).unwrap();
             assert!(matches!(value, ScriptValue::Decimal(_)));
             let result = execute_client_script_typed(
                 "(+ @amount 1.50)",
@@ -386,8 +387,9 @@ mod tests {
             ).unwrap();
             assert_eq!(result.as_deref(), Some("3.50"));
         }
-        assert!(matches!(script_value("2", Some(&FieldType::Text), None).unwrap(), ScriptValue::Text(_)));
-        assert!(matches!(script_value("", Some(&FieldType::Money), Some("EUR")).unwrap(), ScriptValue::Empty));
+        let text = |value: &str| CellValue { kind: Some(Kind::Text(value.into())) };
+        assert!(matches!(ScriptValue::from_cell(&text("2")).unwrap(), ScriptValue::Text(_)));
+        assert!(matches!(ScriptValue::from_cell(&text("")).unwrap(), ScriptValue::Empty));
     }
 
     #[test]
@@ -399,7 +401,8 @@ mod tests {
             ("(begin (set-precision 2) (/ 10 3))", None, "3.33"),
             ("(round 1.234 2)", None, "1.23"),
             ("(decimal-format 1.234 2)", None, "1.23"),
-            ("(decimal? 2)", None, "true"),
+            ("(decimal? 2.5)", None, "true"),
+            ("(decimal? 2)", None, "false"),
             (r#"(decimal? "2")"#, None, "false"),
         ] {
             let result = execute_client_script_typed(
@@ -410,14 +413,28 @@ mod tests {
     }
 
     #[test]
-    fn aggregate_inputs_follow_the_operation_type() {
-        for operation in [AggregateOperation::Count, AggregateOperation::CountDistinct, AggregateOperation::CountRows] {
-            assert!(matches!(aggregate_script_value("2", operation, Some(&FieldType::Text), None).unwrap(), ScriptValue::Decimal(_)));
-        }
-        for operation in [AggregateOperation::Any, AggregateOperation::All, AggregateOperation::Exists] {
-            assert!(matches!(aggregate_script_value("false", operation, None, None).unwrap(), ScriptValue::Boolean(false)));
-        }
-        assert!(matches!(aggregate_script_value("2", AggregateOperation::Min, Some(&FieldType::Text), None).unwrap(), ScriptValue::Text(_)));
+    fn money_cells_keep_their_currency() {
+        let money = CellValue {
+            kind: Some(Kind::Money(crate::proto::komp_ac::common::Money {
+                amount: "10.50".into(),
+                currency: "EUR".into(),
+            })),
+        };
+        let ScriptValue::Money(value) = ScriptValue::from_cell(&money).unwrap() else {
+            panic!("money expected");
+        };
+        assert_eq!(crate::iso_money::money_text(&value), "10.50");
+        assert_eq!(value.currency().iso_alpha_code, "EUR");
+        assert!(ScriptValue::from_cell(&CellValue { kind: None }).is_err());
+    }
+
+    #[test]
+    fn precision_set_by_one_script_does_not_reach_the_next() {
+        let run = |script| {
+            execute_client_script_typed(script, "invoice", ClientSteelContext::default()).unwrap()
+        };
+        assert_eq!(run("(begin (set-precision 2) (/ 10 3))").as_deref(), Some("3.33"));
+        assert_ne!(run("(/ 10 3)").as_deref(), Some("3.33"));
     }
 
 }
