@@ -50,35 +50,22 @@ pub struct Resource {
     #[prost(bool, tag = "5")]
     pub delete: bool,
 }
+/// A row of the eshop_bindings table. Bindings and their field rows
+/// (eshop_binding_fields) are edited through ordinary table data writes; only
+/// an enabled binding is used by the exchange.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct FieldBinding {
-    #[prost(string, tag = "1")]
-    pub field: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub column_id: ::prost::alloc::string::String,
-    #[prost(enumeration = "Conversion", tag = "3")]
-    pub conversion: i32,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Binding {
     #[prost(string, tag = "1")]
-    pub resource: ::prost::alloc::string::String,
+    pub id: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
+    pub resource: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
     pub table_id: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "3")]
-    pub fields: ::prost::alloc::vec::Vec<FieldBinding>,
-    #[prost(string, tag = "4")]
-    pub revision: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct SaveBindingRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
-    pub binding: ::core::option::Option<Binding>,
+    #[prost(bool, tag = "4")]
+    pub enabled: bool,
+    #[prost(int32, tag = "5")]
+    pub field_count: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -359,39 +346,6 @@ impl FieldKind {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum Conversion {
-    Unspecified = 0,
-    Direct = 1,
-    EurCents = 2,
-    RecordLink = 3,
-}
-impl Conversion {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "CONVERSION_UNSPECIFIED",
-            Self::Direct => "CONVERSION_DIRECT",
-            Self::EurCents => "CONVERSION_EUR_CENTS",
-            Self::RecordLink => "CONVERSION_RECORD_LINK",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "CONVERSION_UNSPECIFIED" => Some(Self::Unspecified),
-            "CONVERSION_DIRECT" => Some(Self::Direct),
-            "CONVERSION_EUR_CENTS" => Some(Self::EurCents),
-            "CONVERSION_RECORD_LINK" => Some(Self::RecordLink),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
 pub enum SyncState {
     Unspecified = 0,
     /// everything queued has reached the shop
@@ -631,27 +585,6 @@ pub mod eshop_client {
                 .insert(GrpcMethod::new("komp_ac.eshop.Eshop", "ConfigureConnection"));
             self.inner.unary(req, path, codec).await
         }
-        pub async fn save_binding(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SaveBindingRequest>,
-        ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status> {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.eshop.Eshop/SaveBinding",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(GrpcMethod::new("komp_ac.eshop.Eshop", "SaveBinding"));
-            self.inner.unary(req, path, codec).await
-        }
         pub async fn create_tables(
             &mut self,
             request: impl tonic::IntoRequest<super::WorkspaceRequest>,
@@ -858,10 +791,6 @@ pub mod eshop_server {
             &self,
             request: tonic::Request<super::ConnectRequest>,
         ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status>;
-        async fn save_binding(
-            &self,
-            request: tonic::Request<super::SaveBindingRequest>,
-        ) -> std::result::Result<tonic::Response<super::Workspace>, tonic::Status>;
         async fn create_tables(
             &self,
             request: tonic::Request<super::WorkspaceRequest>,
@@ -1060,49 +989,6 @@ pub mod eshop_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ConfigureConnectionSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.eshop.Eshop/SaveBinding" => {
-                    #[allow(non_camel_case_types)]
-                    struct SaveBindingSvc<T: Eshop>(pub Arc<T>);
-                    impl<T: Eshop> tonic::server::UnaryService<super::SaveBindingRequest>
-                    for SaveBindingSvc<T> {
-                        type Response = super::Workspace;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SaveBindingRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Eshop>::save_binding(&inner, request).await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SaveBindingSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

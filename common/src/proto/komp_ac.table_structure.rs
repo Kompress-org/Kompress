@@ -77,6 +77,17 @@ pub struct TableColumn {
     /// Stable public identity of a managed user column. Zero for system columns.
     #[prost(int64, tag = "10")]
     pub column_id: i64,
+    /// Column type in FieldType's canonical spelling. Empty only for columns
+    /// clients never write, such as id.
+    #[prost(string, tag = "11")]
+    pub field_type: ::prost::alloc::string::String,
+    /// ISO-4217 currency of a money column, empty for every other column.
+    #[prost(string, tag = "12")]
+    pub currency: ::prost::alloc::string::String,
+    /// The CellValue kind this column takes in a row write. Unspecified only for
+    /// columns clients never write.
+    #[prost(enumeration = "super::common::CellKind", tag = "13")]
+    pub cell_kind: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -129,8 +140,11 @@ pub struct ImportFieldDescriptor {
     pub generated_from: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "12")]
     pub link: ::core::option::Option<ImportLinkDescriptor>,
-    #[prost(enumeration = "ImportValueKind", repeated, tag = "13")]
-    pub accepted_value_kinds: ::prost::alloc::vec::Vec<i32>,
+    /// CellValue kinds this field takes; an empty value is allowed when
+    /// accepts_null is set. A link also takes text when it is listed in
+    /// link_display_columns, matched against the linked rows' display value.
+    #[prost(enumeration = "super::common::CellKind", repeated, tag = "13")]
+    pub accepted_kinds: ::prost::alloc::vec::Vec<i32>,
     #[prost(bool, tag = "14")]
     pub module_reference: bool,
 }
@@ -151,48 +165,6 @@ pub struct GetTableImportDescriptorResponse {
     pub table_revision: i64,
     #[prost(message, repeated, tag = "6")]
     pub fields: ::prost::alloc::vec::Vec<ImportFieldDescriptor>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ImportValueKind {
-    Unspecified = 0,
-    Null = 1,
-    String = 2,
-    Boolean = 3,
-    Number = 4,
-    IntegerString = 5,
-    LinkDisplay = 6,
-}
-impl ImportValueKind {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "IMPORT_VALUE_KIND_UNSPECIFIED",
-            Self::Null => "IMPORT_VALUE_KIND_NULL",
-            Self::String => "IMPORT_VALUE_KIND_STRING",
-            Self::Boolean => "IMPORT_VALUE_KIND_BOOLEAN",
-            Self::Number => "IMPORT_VALUE_KIND_NUMBER",
-            Self::IntegerString => "IMPORT_VALUE_KIND_INTEGER_STRING",
-            Self::LinkDisplay => "IMPORT_VALUE_KIND_LINK_DISPLAY",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "IMPORT_VALUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "IMPORT_VALUE_KIND_NULL" => Some(Self::Null),
-            "IMPORT_VALUE_KIND_STRING" => Some(Self::String),
-            "IMPORT_VALUE_KIND_BOOLEAN" => Some(Self::Boolean),
-            "IMPORT_VALUE_KIND_NUMBER" => Some(Self::Number),
-            "IMPORT_VALUE_KIND_INTEGER_STRING" => Some(Self::IntegerString),
-            "IMPORT_VALUE_KIND_LINK_DISPLAY" => Some(Self::LinkDisplay),
-            _ => None,
-        }
-    }
 }
 /// Generated client implementations.
 pub mod table_structure_service_client {

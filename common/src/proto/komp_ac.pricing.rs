@@ -129,7 +129,7 @@ pub struct PreviewPricingRequest {
     #[prost(map = "string, message", tag = "5")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ::prost_types::Value,
+        super::common::CellValue,
     >,
     #[prost(message, repeated, tag = "6")]
     pub conversions: ::prost::alloc::vec::Vec<BindingConversion>,

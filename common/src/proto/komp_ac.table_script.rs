@@ -170,10 +170,10 @@ pub struct HydrateScriptDependenciesRequest {
     /// It contains unsaved current-table values and related foreign keys such as
     /// "customer_id". The server uses it to resolve related rows and new-row
     /// aggregate semantics; it is not an arbitrary dependency request.
-    #[prost(map = "string, string", tag = "4")]
+    #[prost(map = "string, message", tag = "4")]
     pub row_data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ::prost::alloc::string::String,
+        super::common::CellValue,
     >,
 }
 /// One declared cross-table column input for the client Steel context.
@@ -189,15 +189,12 @@ pub struct HydratedColumnValue {
     /// Logical column name used by steel_get_column.
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
-    /// String-encoded database value. An empty string represents NULL/empty input.
-    #[prost(string, tag = "4")]
-    pub value: ::prost::alloc::string::String,
-    /// Logical database type used to create a typed client ScriptValue.
+    /// The stored value, typed; money carries its currency.
+    #[prost(message, optional, tag = "4")]
+    pub value: ::core::option::Option<super::common::CellValue>,
+    /// Logical database type of the related column.
     #[prost(string, tag = "5")]
     pub field_type: ::prost::alloc::string::String,
-    /// Related MONEY column's currency; otherwise empty.
-    #[prost(string, tag = "6")]
-    pub currency: ::prost::alloc::string::String,
 }
 /// One declared related-collection aggregate input for the client Steel context.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -214,15 +211,13 @@ pub struct HydratedAggregateValue {
     /// Relationship anchor used to distinguish aggregate dependency paths.
     #[prost(string, tag = "4")]
     pub via_table: ::prost::alloc::string::String,
-    /// String-encoded aggregate result.
-    #[prost(string, tag = "5")]
-    pub value: ::prost::alloc::string::String,
+    /// The aggregate result, typed: counts are integers, exists/any/all are
+    /// booleans, money sums carry their currency.
+    #[prost(message, optional, tag = "5")]
+    pub value: ::core::option::Option<super::common::CellValue>,
     /// Logical source-column type; empty for row-only aggregates.
     #[prost(string, tag = "6")]
     pub field_type: ::prost::alloc::string::String,
-    /// Aggregated MONEY column's currency; otherwise empty.
-    #[prost(string, tag = "7")]
-    pub currency: ::prost::alloc::string::String,
 }
 /// Complete external dependency snapshot for client-side Steel execution.
 #[derive(serde::Serialize, serde::Deserialize)]

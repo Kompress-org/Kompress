@@ -7,6 +7,52 @@ message Money {
   string currency = 2;
 }
 
+// One column value in a row write. The column's type decides which kind it
+// takes; any other kind, or no kind at all, is rejected.
+message CellValue {
+  oneof kind {
+    // No value: the column is cleared (NULL).
+    Empty empty = 1;
+    // Text columns. An empty string is treated as NULL.
+    string text = 2;
+    // BOOLEAN columns.
+    bool boolean = 3;
+    // INT and BIGINT columns. INT rejects values outside the 32-bit range.
+    int64 integer = 4;
+    // NUMERIC columns: an exact decimal such as "12.50", never a float.
+    string decimal = 5;
+    // Money columns. The currency must be the column's currency.
+    Money money = 6;
+    // Date and time columns: Jiff's standard text for the column's type.
+    // Instant columns take a civil date-time without offset, read in the
+    // user's time zone, like "2026-10-22T12:30:00".
+    string temporal = 7;
+    // Link columns.
+    LinkValue link = 8;
+  }
+}
+
+// Which CellValue kind a column takes. The server decides it from the
+// column's storage, so clients never guess it from the column type.
+enum CellKind {
+  CELL_KIND_UNSPECIFIED = 0;
+  CELL_KIND_TEXT = 1;
+  CELL_KIND_BOOLEAN = 2;
+  CELL_KIND_INTEGER = 3;
+  CELL_KIND_DECIMAL = 4;
+  CELL_KIND_MONEY = 5;
+  CELL_KIND_TEMPORAL = 6;
+  CELL_KIND_LINK = 7;
+}
+
+// The row a link column points to.
+message LinkValue {
+  int64 id = 1;
+  // Set to accept the linked row's current version. Unset keeps the saved
+  // version when the id is unchanged.
+  optional int64 version = 2;
+}
+
 message Empty {}
 message CountResponse {
   int64 count = 1;

@@ -7,6 +7,58 @@ pub struct Money {
     #[prost(string, tag = "2")]
     pub currency: ::prost::alloc::string::String,
 }
+/// One column value in a row write. The column's type decides which kind it
+/// takes; any other kind, or no kind at all, is rejected.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CellValue {
+    #[prost(oneof = "cell_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
+    pub kind: ::core::option::Option<cell_value::Kind>,
+}
+/// Nested message and enum types in `CellValue`.
+pub mod cell_value {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Kind {
+        /// No value: the column is cleared (NULL).
+        #[prost(message, tag = "1")]
+        Empty(super::Empty),
+        /// Text columns. An empty string is treated as NULL.
+        #[prost(string, tag = "2")]
+        Text(::prost::alloc::string::String),
+        /// BOOLEAN columns.
+        #[prost(bool, tag = "3")]
+        Boolean(bool),
+        /// INT and BIGINT columns. INT rejects values outside the 32-bit range.
+        #[prost(int64, tag = "4")]
+        Integer(i64),
+        /// NUMERIC columns: an exact decimal such as "12.50", never a float.
+        #[prost(string, tag = "5")]
+        Decimal(::prost::alloc::string::String),
+        /// Money columns. The currency must be the column's currency.
+        #[prost(message, tag = "6")]
+        Money(super::Money),
+        /// Date and time columns: Jiff's standard text for the column's type.
+        /// Instant columns take a civil date-time without offset, read in the
+        /// user's time zone, like "2026-10-22T12:30:00".
+        #[prost(string, tag = "7")]
+        Temporal(::prost::alloc::string::String),
+        /// Link columns.
+        #[prost(message, tag = "8")]
+        Link(super::LinkValue),
+    }
+}
+/// The row a link column points to.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkValue {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    /// Set to accept the linked row's current version. Unset keeps the saved
+    /// version when the id is unchanged.
+    #[prost(int64, optional, tag = "2")]
+    pub version: ::core::option::Option<i64>,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Empty {}
@@ -40,4 +92,51 @@ pub struct ModuleRecordReference {
     pub table_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub record_id: i64,
+}
+/// Which CellValue kind a column takes. The server decides it from the
+/// column's storage, so clients never guess it from the column type.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CellKind {
+    Unspecified = 0,
+    Text = 1,
+    Boolean = 2,
+    Integer = 3,
+    Decimal = 4,
+    Money = 5,
+    Temporal = 6,
+    Link = 7,
+}
+impl CellKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CELL_KIND_UNSPECIFIED",
+            Self::Text => "CELL_KIND_TEXT",
+            Self::Boolean => "CELL_KIND_BOOLEAN",
+            Self::Integer => "CELL_KIND_INTEGER",
+            Self::Decimal => "CELL_KIND_DECIMAL",
+            Self::Money => "CELL_KIND_MONEY",
+            Self::Temporal => "CELL_KIND_TEMPORAL",
+            Self::Link => "CELL_KIND_LINK",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CELL_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CELL_KIND_TEXT" => Some(Self::Text),
+            "CELL_KIND_BOOLEAN" => Some(Self::Boolean),
+            "CELL_KIND_INTEGER" => Some(Self::Integer),
+            "CELL_KIND_DECIMAL" => Some(Self::Decimal),
+            "CELL_KIND_MONEY" => Some(Self::Money),
+            "CELL_KIND_TEMPORAL" => Some(Self::Temporal),
+            "CELL_KIND_LINK" => Some(Self::Link),
+            _ => None,
+        }
+    }
 }

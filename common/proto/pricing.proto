@@ -4,7 +4,6 @@ package komp_ac.pricing;
 import "common.proto";
 import "table_definition.proto";
 import "tables_data.proto";
-import "google/protobuf/struct.proto";
 
 service Pricing {
   rpc GetPricingSetup(GetPricingSetupRequest) returns (PricingSetup);
@@ -108,7 +107,7 @@ message PreviewPricingRequest {
   optional int64 record_id = 3;
   optional int64 expected_revision = 4;
   // Ordinary public column aliases and standard record/link value contracts.
-  map<string, google.protobuf.Value> data = 5;
+  map<string, komp_ac.common.CellValue> data = 5;
   repeated BindingConversion conversions = 6;
 }
 

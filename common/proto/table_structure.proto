@@ -96,6 +96,17 @@ message TableColumn {
 
   // Stable public identity of a managed user column. Zero for system columns.
   int64 column_id = 10;
+
+  // Column type in FieldType's canonical spelling. Empty only for columns
+  // clients never write, such as id.
+  string field_type = 11;
+
+  // ISO-4217 currency of a money column, empty for every other column.
+  string currency = 12;
+
+  // The CellValue kind this column takes in a row write. Unspecified only for
+  // columns clients never write.
+  komp_ac.common.CellKind cell_kind = 13;
 }
 
 message GetTableImportDescriptorRequest {
@@ -103,15 +114,6 @@ message GetTableImportDescriptorRequest {
   string table_name = 2;
 }
 
-enum ImportValueKind {
-  IMPORT_VALUE_KIND_UNSPECIFIED = 0;
-  IMPORT_VALUE_KIND_NULL = 1;
-  IMPORT_VALUE_KIND_STRING = 2;
-  IMPORT_VALUE_KIND_BOOLEAN = 3;
-  IMPORT_VALUE_KIND_NUMBER = 4;
-  IMPORT_VALUE_KIND_INTEGER_STRING = 5;
-  IMPORT_VALUE_KIND_LINK_DISPLAY = 6;
-}
 
 message ImportLinkDescriptor {
   int64 target_table_id = 1;
@@ -135,7 +137,10 @@ message ImportFieldDescriptor {
   bool generated = 10;
   string generated_from = 11;
   optional ImportLinkDescriptor link = 12;
-  repeated ImportValueKind accepted_value_kinds = 13;
+  // CellValue kinds this field takes; an empty value is allowed when
+  // accepts_null is set. A link also takes text when it is listed in
+  // link_display_columns, matched against the linked rows' display value.
+  repeated komp_ac.common.CellKind accepted_kinds = 13;
   bool module_reference = 14;
 }
 

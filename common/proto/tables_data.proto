@@ -3,7 +3,6 @@ syntax = "proto3";
 package komp_ac.tables_data;
 
 import "common.proto";
-import "google/protobuf/struct.proto";
 
 // Read and write row data for user-defined tables inside profiles (schemas).
 // Operations are performed against the physical PostgreSQL table that
@@ -141,15 +140,7 @@ message PostTableDataRequest {
   //    • "account" (required, non-null slash-delimited account string) on
   //      ACCOUNTING-enabled tables
   //
-  // Type expectations by SQL type:
-  // - TEXT: string value; empty string is treated as NULL
-  // - BOOLEAN: bool value
-  // - TIMESTAMPTZ: ISO 8601/RFC 3339 string (parsed to TIMESTAMPTZ)
-  // - INTEGER: number with no fractional part and within i32 range
-  // - BIGINT: canonical integer string for the full i64 range; a number is
-  //   accepted only within protobuf NumberValue's exact integer range
-  // - NUMERIC(p,s): string representation only; empty string becomes NULL
-  //   (numbers for NUMERIC are rejected to avoid precision loss)
+  // Each value uses the CellValue kind of its column's type; see CellValue.
   //
   // Script validation rules:
   // - If a script exists for a target column, that column MUST be present here,
@@ -160,7 +151,7 @@ message PostTableDataRequest {
 // - Unknown/invalid column names are rejected
 // - Some application-specific validations may apply (e.g., max length for
 //   certain fields like "telefon")
-map<string, google.protobuf.Value> data = 3;
+map<string, komp_ac.common.CellValue> data = 3;
 }
 
 message PostAccountingTableDataRequest {
@@ -208,7 +199,7 @@ enum ImportReferenceMatch {
 
 message TableDataImportRow {
   // Required. Data payload for one staged row.
-  map<string, google.protobuf.Value> data = 1;
+  map<string, komp_ac.common.CellValue> data = 1;
   // Link columns whose text must be resolved against the target table's exact
   // row display value, including text made only of digits. Unlisted columns
   // retain the normal table-write link semantics.
@@ -260,12 +251,12 @@ message PutTableDataRequest {
   //   FAILED_PRECONDITION, instructing the caller to include X explicitly.
   //
   // Passing an empty map results in a no-op success response.
-  // A LINK may be supplied as {"id": "42", "version": "2"} to explicitly
-  // accept its target's current version, even when the row id is unchanged.
-  // Both values must be positive integers. The server rejects a stale version
-  // and atomically updates the saved FK version and all its stored linked values.
-  // A plain unchanged row id preserves the previously saved version and values.
-  map<string, google.protobuf.Value> data = 4;
+  // A link with a version explicitly accepts its target's current version,
+  // even when the row id is unchanged. Both values must be positive. The
+  // server rejects a stale version and atomically updates the saved FK version
+  // and all its stored linked values. A link without a version and with an
+  // unchanged row id keeps the previously saved version and values.
+  map<string, komp_ac.common.CellValue> data = 4;
 
   // Required. Revision returned when this row was loaded or last saved.
   int64 expected_revision = 5;

@@ -21,16 +21,7 @@ pub struct PostTableDataRequest {
     ///   • "account" (required, non-null slash-delimited account string) on
     ///   ACCOUNTING-enabled tables
     ///
-    /// Type expectations by SQL type:
-    ///
-    /// * TEXT: string value; empty string is treated as NULL
-    /// * BOOLEAN: bool value
-    /// * TIMESTAMPTZ: ISO 8601/RFC 3339 string (parsed to TIMESTAMPTZ)
-    /// * INTEGER: number with no fractional part and within i32 range
-    /// * BIGINT: canonical integer string for the full i64 range; a number is
-    ///   accepted only within protobuf NumberValue's exact integer range
-    /// * NUMERIC(p,s): string representation only; empty string becomes NULL
-    ///   (numbers for NUMERIC are rejected to avoid precision loss)
+    /// Each value uses the CellValue kind of its column's type; see CellValue.
     ///
     /// Script validation rules:
     ///
@@ -46,7 +37,7 @@ pub struct PostTableDataRequest {
     #[prost(map = "string, message", tag = "3")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ::prost_types::Value,
+        super::common::CellValue,
     >,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -105,7 +96,7 @@ pub struct TableDataImportRow {
     #[prost(map = "string, message", tag = "1")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ::prost_types::Value,
+        super::common::CellValue,
     >,
     /// Link columns whose text must be resolved against the target table's exact
     /// row display value, including text made only of digits. Unlisted columns
@@ -168,15 +159,15 @@ pub struct PutTableDataRequest {
     ///   FAILED_PRECONDITION, instructing the caller to include X explicitly.
     ///
     /// Passing an empty map results in a no-op success response.
-    /// A LINK may be supplied as {"id": "42", "version": "2"} to explicitly
-    /// accept its target's current version, even when the row id is unchanged.
-    /// Both values must be positive integers. The server rejects a stale version
-    /// and atomically updates the saved FK version and all its stored linked values.
-    /// A plain unchanged row id preserves the previously saved version and values.
+    /// A link with a version explicitly accepts its target's current version,
+    /// even when the row id is unchanged. Both values must be positive. The
+    /// server rejects a stale version and atomically updates the saved FK version
+    /// and all its stored linked values. A link without a version and with an
+    /// unchanged row id keeps the previously saved version and values.
     #[prost(map = "string, message", tag = "4")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ::prost_types::Value,
+        super::common::CellValue,
     >,
     /// Required. Revision returned when this row was loaded or last saved.
     #[prost(int64, tag = "5")]

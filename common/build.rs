@@ -105,8 +105,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.table_script", serde)
         .type_attribute(".komp_ac.table_structure", serde)
         .type_attribute(".komp_ac.table_validation", serde)
-        // tables_data requests contain prost_types::Value, which does not
-        // implement Serde. Only response-side types cross into the GUI.
+        // Only response-side types cross into the GUI.
         .type_attribute(".komp_ac.tables_data.PostTableDataResponse", serde)
         .type_attribute(".komp_ac.tables_data.PutTableDataResponse", serde)
         .type_attribute(".komp_ac.tables_data.TableUpdateImpactResponse", serde)
