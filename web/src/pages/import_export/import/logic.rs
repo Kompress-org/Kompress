@@ -58,6 +58,7 @@ struct Destination {
     table_revision: i64,
     columns: Vec<DestinationColumn>,
     types: HashMap<String, String>,
+    cells: HashMap<String, (String, String, i32)>,
 }
 
 impl Destination {
@@ -603,9 +604,20 @@ async fn destination(
             ),
         ));
     }
+    for field in descriptor.fields.iter().filter(|field| field.writable) {
+        let column = structure.columns.iter().find(|column| column.name == field.name)
+            .ok_or_else(|| unavailable(headers, format!("Missing column structure: {}", field.name)))?;
+        let kind = common::proto::komp_ac::common::CellKind::try_from(column.cell_kind)
+            .map_err(|error| unavailable(headers, error.to_string()))?;
+        if kind == common::proto::komp_ac::common::CellKind::Unspecified
+            || !field.accepted_kinds.contains(&column.cell_kind) {
+            return Err(unavailable(headers, format!("Invalid import cell kind: {}", field.name)));
+        }
+    }
     Ok(Destination {
         table_name,
         table_revision: descriptor.table_revision,
+        cells: structure.columns.iter().map(|column| (column.name.clone(), (column.field_type.clone(), column.currency.clone(), column.cell_kind))).collect(),
         types: column_types(&structure),
         columns,
     })
@@ -680,8 +692,7 @@ fn source_options(locale: Locale, source: &Source) -> Vec<SourceOption> {
 }
 
 /// One prepared row as the staged import takes it: values under their destination
-/// names. Writable values are converted to their column type; projection
-/// assertions retain the CSV cell's exact text.
+/// names. Values, including projection assertions, use the column's cell kind.
 fn import_row(
     locale: Locale,
     destination: &Destination,
@@ -691,23 +702,8 @@ fn import_row(
     let mut data = HashMap::new();
     for (index, column) in columns.iter().enumerate() {
         let raw = row.get(index).map(String::as_str).unwrap_or_default();
-        if destination.is_verification(column) {
-            let kind = if raw.is_empty() {
-                prost_types::value::Kind::NullValue(prost_types::NullValue::NullValue as i32)
-            } else {
-                prost_types::value::Kind::StringValue(raw.to_string())
-            };
-            data.insert(column.clone(), prost_types::Value { kind: Some(kind) });
-            continue;
-        }
-        let data_type = destination.types.get(column).ok_or_else(|| {
-            tr!(
-                locale,
-                "import-err-missing-type",
-                "column" => column.clone(),
-            )
-        })?;
-        let value = csv_value(locale, raw, data_type)?;
+        let (field_type, currency, cell_kind) = destination.cells.get(column).ok_or_else(|| format!("Missing column type: {column}"))?;
+        let value = csv_value(locale, raw, *cell_kind, field_type, currency)?;
         data.insert(column.clone(), value);
     }
     Ok(TableDataImportRow {
@@ -807,7 +803,7 @@ fn unavailable(headers: &HeaderMap, message: String) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use prost_types::value::Kind;
+    use crate::definitions::common::{CellKind, cell_value::Kind};
 
     use crate::pages::import_export::import::destination::DestinationKey;
 
@@ -840,7 +836,7 @@ mod tests {
     }
 
     #[test]
-    fn projection_assertions_keep_exact_csv_text() {
+    fn import_rows_keep_decimal_scale_and_integer_precision() {
         let destination = Destination {
             table_name: "orders".to_string(),
             table_revision: 1,
@@ -858,6 +854,10 @@ mod tests {
                     verification: false,
                 },
             ],
+            cells: HashMap::from([
+                ("projected_amount".to_string(), ("numeric".to_string(), String::new(), CellKind::Decimal as i32)),
+                ("ordinary_number".to_string(), ("bigint".to_string(), String::new(), CellKind::Integer as i32)),
+            ]),
             types: HashMap::from([
                 ("projected_amount".to_string(), "NUMERIC".to_string()),
                 ("ordinary_number".to_string(), "BIGINT".to_string()),
@@ -877,11 +877,11 @@ mod tests {
 
         assert_eq!(
             row.data["projected_amount"].kind,
-            Some(Kind::StringValue("10.00".to_string()))
+            Some(Kind::Decimal("10.00".to_string()))
         );
         assert_eq!(
             row.data["ordinary_number"].kind,
-            Some(Kind::NumberValue(1.0))
+            Some(Kind::Integer(1))
         );
         assert!(
             !destination

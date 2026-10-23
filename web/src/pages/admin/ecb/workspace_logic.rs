@@ -6,7 +6,6 @@ use axum::{
     response::{Html, IntoResponse, Redirect, Response},
 };
 use axum_extra::extract::Form;
-use prost_types::{Value, value::Kind};
 use std::collections::HashMap;
 
 use crate::{
@@ -53,22 +52,37 @@ pub(crate) async fn add_configuration(
     inputs.configuration = form.clone();
     let added_source = form.source_id.trim().to_string();
     let currency = form.currency.trim().to_ascii_uppercase();
-    let text = |value: &str| Value {
-        kind: Some(Kind::StringValue(value.to_string())),
+    let data = async {
+        let request = crate::definitions::table_structure::GetTableStructureRequest {
+            profile_name: form.profile.clone(),
+            table_names: vec![CURRENCY_SOURCES_TABLE.to_string()],
+        };
+        let request = authenticated_request(&headers, request).map_err(|_| "Authentication required".to_string())?;
+        let mut structures = state.structures.clone();
+        let schema = structures.get_table_structure(request).await.map_err(|error| error.to_string())?
+            .into_inner().table_structures.remove(CURRENCY_SOURCES_TABLE)
+            .ok_or_else(|| "Missing currency source table structure".to_string())?;
+        let locale = crate::i18n::Locale::from_headers(&headers);
+        [("foreign_currency", currency.as_str()), ("source_id", added_source.as_str()),
+            ("is_default", if form.make_default { "true" } else { "false" })]
+            .into_iter().map(|(name, raw)| {
+                let column = schema.columns.iter().find(|column| column.name == name)
+                    .ok_or_else(|| format!("Missing column '{name}'"))?;
+                crate::pages::import_export::common::schema::csv_value(locale, raw, column.cell_kind, &column.field_type, &column.currency)
+                    .map(|value| (name.to_string(), value))
+            }).collect::<Result<HashMap<_, _>, String>>()
+    }.await;
+    let data = match data {
+        Ok(data) => data,
+        Err(error) => {
+            inputs.error = Some(error);
+            return render_loaded(&headers, load_workspace(state, &headers, inputs).await, StatusCode::UNPROCESSABLE_ENTITY);
+        }
     };
     let request = PostTableDataRequest {
         profile_name: form.profile,
         table_name: CURRENCY_SOURCES_TABLE.to_string(),
-        data: HashMap::from([
-            ("foreign_currency".to_string(), text(&currency)),
-            ("source_id".to_string(), text(&added_source)),
-            (
-                "is_default".to_string(),
-                Value {
-                    kind: Some(Kind::BoolValue(form.make_default)),
-                },
-            ),
-        ]),
+        data,
     };
     let Ok(mut request) = authenticated_request(&headers, request) else {
         return Redirect::to("/login").into_response();

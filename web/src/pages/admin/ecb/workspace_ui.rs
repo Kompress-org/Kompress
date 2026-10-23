@@ -59,7 +59,7 @@ mod tests {
             next_import_at: "2026-08-24T15:00:00Z".to_string(),
             batches: vec![ImportBatchView {
                 batch_id: 4,
-                status: "succeeded".to_string(),
+                status: crate::ecb::ImportBatchStatus::Succeeded,
                 requested_from: "2026-08-23".to_string(),
                 requested_through: "2026-08-23".to_string(),
                 endpoint: "https://example.test".to_string(),

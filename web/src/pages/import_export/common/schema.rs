@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use prost_types::{NullValue, Value, value::Kind};
+use crate::definitions::common::CellValue as Value;
 
-use crate::{i18n::Locale, tr};
+use crate::i18n::Locale;
 
 use crate::definitions::table_structure::TableStructureResponse;
 
@@ -88,38 +88,13 @@ pub(crate) fn column_types(schema: &TableStructureResponse) -> HashMap<String, S
         .collect()
 }
 
-pub(crate) fn csv_value(locale: Locale, raw: &str, data_type: &str) -> Result<Value, String> {
-    let raw = raw.trim();
-    if raw.is_empty() {
-        return Ok(Value {
-            kind: Some(Kind::NullValue(NullValue::NullValue as i32)),
-        });
-    }
-    let normalized = data_type.to_ascii_uppercase();
-    let kind = if normalized == "BOOLEAN" || normalized == "BOOL" {
-        match raw.to_ascii_lowercase().as_str() {
-            "true" | "t" | "1" | "yes" | "y" => Kind::BoolValue(true),
-            "false" | "f" | "0" | "no" | "n" => Kind::BoolValue(false),
-            _ => {
-                return Err(tr!(
-                    locale,
-                    "import-err-bad-boolean",
-                    "value" => raw.to_string(),
-                ));
-            }
-        }
-    } else if matches!(
-        normalized.as_str(),
-        "INTEGER" | "INT" | "INT4" | "INT2" | "BIGINT" | "INT8"
-    ) {
-        match raw.parse::<i64>() {
-            Ok(integer) => Kind::NumberValue(integer as f64),
-            Err(_) => Kind::StringValue(raw.to_string()),
-        }
-    } else {
-        Kind::StringValue(raw.to_string())
-    };
-    Ok(Value { kind: Some(kind) })
+pub(crate) fn csv_value(_locale: Locale, raw: &str, cell_kind: i32, field_type: &str, currency: &str) -> Result<Value, String> {
+    let field_type = field_type.parse::<common::field_type::FieldType>().map_err(|error| error.to_string())?;
+    use prost::Message;
+    let cell_kind = common::proto::komp_ac::common::CellKind::try_from(cell_kind).map_err(|error| error.to_string())?;
+    let raw = if cell_kind == common::proto::komp_ac::common::CellKind::Text { raw } else { raw.trim() };
+    let value = common::cell_input::convert_input_value(raw, cell_kind, &field_type, currency)?;
+    Value::decode(value.encode_to_vec().as_slice()).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]
@@ -183,8 +158,10 @@ mod tests {
     }
 
     #[test]
-    fn integer_columns_pass_non_numeric_text_to_the_backend() {
-        let value = csv_value(Locale::English, "KUPE SRO", "BIGINT").unwrap();
-        assert_eq!(value.kind, Some(Kind::StringValue("KUPE SRO".to_string())));
+    fn link_ids_are_typed_and_labels_require_text() {
+        use crate::definitions::common::{CellKind, cell_value::Kind};
+        assert!(csv_value(Locale::English, "KUPE SRO", CellKind::Link as i32, "link(customers)", "").is_err());
+        let value = csv_value(Locale::English, "KUPE SRO", CellKind::Text as i32, "text", "").unwrap();
+        assert_eq!(value.kind, Some(Kind::Text("KUPE SRO".to_string())));
     }
 }
