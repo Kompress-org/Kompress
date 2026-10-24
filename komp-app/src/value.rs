@@ -22,6 +22,9 @@ pub fn convert_and_validate_data(
     }).collect()
 }
 
+/// The form row a script snapshot is hydrated from. Read-only values stay in
+/// it, since a projected link can lead to another script input; only the
+/// row's own identity and columns of no known kind are left out.
 pub fn convert_hydration_data(
     data: &HashMap<String, String>,
     schema: &TableStructureResponse,
@@ -29,7 +32,7 @@ pub fn convert_hydration_data(
     let mut inputs = data.clone();
     for column in &schema.columns {
         if column.is_primary_key
-            || column.read_only
+            || column.cell_kind == CellKind::Unspecified as i32
             || matches!(column.name.as_str(), "id" | "created_at" | "row_revision")
         {
             inputs.remove(&column.name);
@@ -72,19 +75,25 @@ mod tests {
     }
 
     #[test]
-    fn hydration_omits_server_owned_values_without_guessing_kinds() {
+    fn hydration_keeps_projected_values_and_omits_the_row_identity() {
         let schema = TableStructureResponse { columns: vec![
             TableColumn { name: "id".into(), is_primary_key: true, ..Default::default() },
-            TableColumn { name: "copied".into(), read_only: true, ..Default::default() },
+            TableColumn { name: "summary".into(), read_only: true, ..Default::default() },
+            TableColumn { name: "copied_customer".into(), field_type: "link(customers)".into(), read_only: true, cell_kind: CellKind::Link as i32, ..Default::default() },
             TableColumn { name: "quantity".into(), field_type: "numeric".into(), cell_kind: CellKind::Decimal as i32, ..Default::default() },
         ] };
         let data = HashMap::from([
             ("id".into(), "7".into()),
-            ("copied".into(), "value".into()),
+            ("summary".into(), "value".into()),
+            ("copied_customer".into(), "12".into()),
             ("quantity".into(), "1.25".into()),
         ]);
         let row = convert_hydration_data(&data, &schema).unwrap();
-        assert_eq!(row.len(), 1);
+        assert_eq!(row.len(), 2);
+        assert_eq!(
+            row["copied_customer"].kind,
+            Some(Kind::Link(common::proto::komp_ac::common::LinkValue { id: 12, version: None }))
+        );
         assert_eq!(row["quantity"].kind, Some(Kind::Decimal("1.25".into())));
     }
 }

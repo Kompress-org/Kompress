@@ -1,5 +1,4 @@
 use crate::field_type::FieldType;
-use crate::iso_money::money_text;
 use crate::proto::komp_ac::table_definition::MoneyRounding;
 use crate::script_operations::AggregateOperation;
 use crate::steel::whitelist;
@@ -20,7 +19,8 @@ pub struct ClientSteelContext {
     column_values: HashMap<(String, String), ScriptValue>,
     aggregate_values: HashMap<(AggregateOperation, String, String, String), ScriptValue>,
     present_variables: HashSet<String>,
-    target_money_currency: Option<String>,
+    /// The type and currency of the column the result is for.
+    target: Option<(FieldType, Option<String>)>,
     target_money_rounding: MoneyRounding,
 }
 
@@ -72,13 +72,14 @@ impl ClientSteelContext {
         column_values: HashMap<(String, String), ScriptValue>,
         aggregate_values: HashMap<(AggregateOperation, String, String, String), ScriptValue>,
         present_variables: HashSet<String>,
-        target_money_currency: Option<String>,
+        target_type: FieldType,
+        target_currency: Option<String>,
     ) -> Self {
         Self {
             column_values,
             aggregate_values,
             present_variables,
-            target_money_currency,
+            target: Some((target_type, target_currency)),
             target_money_rounding: MoneyRounding::None,
         }
     }
@@ -128,7 +129,10 @@ impl ClientSteelContext {
     }
 
     fn target_money_currency(&self) -> Option<&str> {
-        self.target_money_currency.as_deref()
+        self.target
+            .as_ref()
+            .filter(|(field_type, _)| field_type.is_money())
+            .and_then(|(_, currency)| currency.as_deref())
     }
 }
 
@@ -159,6 +163,7 @@ impl ClientSteelRuntime {
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
         let target_money_rounding = context.target_money_rounding;
         let target_money_currency = context.target_money_currency().map(str::to_string);
+        let target = context.target.clone();
 
         self.reset_runtime_state();
         *write_context(&self.context) = context;
@@ -183,6 +188,7 @@ impl ClientSteelRuntime {
             results,
             target_money_currency.as_deref(),
             target_money_rounding,
+            target.as_ref(),
         )?
         .pop())
     }
@@ -303,10 +309,13 @@ fn preview_quantity_effect(value: SteelVal) -> Result<SteelVal, String> {
     Ok(value)
 }
 
+/// The results as the text a form shows. With a target, each is first read
+/// as a value of the target column, as the server reads it.
 fn process_string_results(
     results: Vec<SteelVal>,
     target_money_currency: Option<&str>,
     target_money_rounding: MoneyRounding,
+    target: Option<&(FieldType, Option<String>)>,
 ) -> Result<Vec<String>, String> {
     let mut strings = Vec::new();
     for result in results {
@@ -320,20 +329,27 @@ fn process_string_results(
                     money.inner().currency().iso_alpha_code
                 ));
             }
-            money_text(&round_money(*money.inner(), target_money_rounding))
+            ScriptValue::Money(round_money(*money.inner(), target_money_rounding))
         } else if let Ok(decimal) = ScriptDecimal::from_steelval(&result) {
-            crate::decimal::format_decimal(&decimal.get())
+            ScriptValue::Decimal(decimal.get())
+        } else if let Ok(money) = ScriptMoney::from_steelval(&result) {
+            ScriptValue::Money(*money.inner())
         } else {
             match result {
-                SteelVal::Void => String::new(),
-                SteelVal::StringV(s) => s.to_string(),
+                SteelVal::Void => ScriptValue::Empty,
+                SteelVal::StringV(s) => ScriptValue::Text(s.to_string()),
                 SteelVal::NumV(n) => return Err(format!("Inexact numeric script result: {n:?}")),
-                SteelVal::IntV(i) => i.to_string(),
-                SteelVal::BoolV(b) => b.to_string(),
+                // steel-decimal leaves whole numbers as Steel integers.
+                SteelVal::IntV(i) => ScriptValue::Decimal(i.into()),
+                SteelVal::BoolV(b) => ScriptValue::Boolean(b),
                 value => return Err(format!("Unsupported Steel script result: {value:?}")),
             }
         };
-        strings.push(value);
+        let value = match target {
+            Some((field_type, currency)) => value.for_column(field_type, currency.as_deref())?,
+            None => value,
+        };
+        strings.push(value.text());
     }
     Ok(strings)
 }

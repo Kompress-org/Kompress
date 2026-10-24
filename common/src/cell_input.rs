@@ -70,6 +70,53 @@ pub fn convert_input_value(
     Ok(CellValue { kind: Some(kind) })
 }
 
+/// The kind a value is of; `None` for no value.
+pub fn cell_kind_of(value: &CellValue) -> Option<CellKind> {
+    Some(match value.kind.as_ref()? {
+        Kind::Empty(_) => return None,
+        Kind::Text(_) => CellKind::Text,
+        Kind::Boolean(_) => CellKind::Boolean,
+        Kind::Integer(_) => CellKind::Integer,
+        Kind::Decimal(_) => CellKind::Decimal,
+        Kind::Money(_) => CellKind::Money,
+        Kind::Temporal(_) => CellKind::Temporal,
+        Kind::Link(_) => CellKind::Link,
+    })
+}
+
+/// How an import file names the rows a link column points to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImportedLinks {
+    /// Every value is a row id.
+    Ids,
+    /// Every value is a label the server looks up, digits included.
+    Labels,
+    /// A whole number is a row id; other text is a label.
+    IdsOrLabels,
+}
+
+/// Turns a value read from an import file into its row-write value. The
+/// server resolves what the file names in words: a module reference arrives
+/// in a column that takes text and stays text, and a link label is kept as
+/// text for the server to look up.
+pub fn convert_import_value(
+    raw: &str,
+    cell_kind: CellKind,
+    field_type: &FieldType,
+    currency: &str,
+    links: ImportedLinks,
+) -> Result<CellValue, String> {
+    let label = match links {
+        ImportedLinks::Ids => false,
+        ImportedLinks::Labels => true,
+        ImportedLinks::IdsOrLabels => raw.parse::<i64>().is_err(),
+    };
+    if cell_kind == CellKind::Link && !raw.is_empty() && label {
+        return Ok(CellValue { kind: Some(Kind::Text(raw.to_owned())) });
+    }
+    convert_input_value(raw, cell_kind, field_type, currency)
+}
+
 pub fn accepted_link_value(id: i64, version: i64) -> Result<CellValue, String> {
     if id <= 0 || version <= 0 {
         return Err("Selected link id and version must be positive".into());
@@ -184,6 +231,27 @@ mod tests {
         assert!(accepted_link_value(1, 0).is_err());
         assert!(convert_input_value("1.5", CellKind::Link, &FieldType::Link("rows".into()), "").is_err());
         assert!(convert_input_value("10", CellKind::Money, &FieldType::Money, "INVALID").is_err());
+    }
+
+    #[test]
+    fn imported_links_keep_labels_for_the_server() {
+        let link = FieldType::Link("customers".into());
+        let import = |raw, links| convert_import_value(raw, CellKind::Link, &link, "", links);
+        let id = Some(Kind::Link(LinkValue { id: 42, version: None }));
+        assert_eq!(import("42", ImportedLinks::IdsOrLabels).unwrap().kind, id);
+        assert_eq!(import("42", ImportedLinks::Ids).unwrap().kind, id);
+        assert_eq!(import("42", ImportedLinks::Labels).unwrap().kind, Some(Kind::Text("42".into())));
+        for links in [ImportedLinks::IdsOrLabels, ImportedLinks::Labels] {
+            assert_eq!(import("KUPE SRO", links).unwrap().kind, Some(Kind::Text("KUPE SRO".into())));
+        }
+        assert!(import("KUPE SRO", ImportedLinks::Ids).is_err());
+        assert!(import("0", ImportedLinks::IdsOrLabels).is_err());
+        assert_eq!(import("", ImportedLinks::Labels).unwrap().kind, Some(Kind::Empty(Empty {})));
+        let account = FieldType::parse("account").unwrap();
+        assert_eq!(
+            convert_import_value("221/20/1", CellKind::Text, &account, "", ImportedLinks::Ids).unwrap().kind,
+            Some(Kind::Text("221/20/1".into()))
+        );
     }
 
     #[test]

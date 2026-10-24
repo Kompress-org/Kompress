@@ -93,7 +93,7 @@ pub(crate) fn csv_value(_locale: Locale, raw: &str, cell_kind: i32, field_type: 
     use prost::Message;
     let cell_kind = common::proto::komp_ac::common::CellKind::try_from(cell_kind).map_err(|error| error.to_string())?;
     let raw = if cell_kind == common::proto::komp_ac::common::CellKind::Text { raw } else { raw.trim() };
-    let value = common::cell_input::convert_input_value(raw, cell_kind, &field_type, currency)?;
+    let value = common::cell_input::convert_import_value(raw, cell_kind, &field_type, currency, common::cell_input::ImportedLinks::IdsOrLabels)?;
     Value::decode(value.encode_to_vec().as_slice()).map_err(|error| error.to_string())
 }
 
@@ -158,10 +158,10 @@ mod tests {
     }
 
     #[test]
-    fn link_ids_are_typed_and_labels_require_text() {
-        use crate::definitions::common::{CellKind, cell_value::Kind};
-        assert!(csv_value(Locale::English, "KUPE SRO", CellKind::Link as i32, "link(customers)", "").is_err());
-        let value = csv_value(Locale::English, "KUPE SRO", CellKind::Text as i32, "text", "").unwrap();
-        assert_eq!(value.kind, Some(Kind::Text("KUPE SRO".to_string())));
+    fn link_ids_are_typed_and_labels_stay_text_for_the_server() {
+        use crate::definitions::common::{CellKind, LinkValue, cell_value::Kind};
+        let link = |raw| csv_value(Locale::English, raw, CellKind::Link as i32, "link(customers)", "").unwrap().kind;
+        assert_eq!(link("KUPE SRO"), Some(Kind::Text("KUPE SRO".to_string())));
+        assert_eq!(link("12"), Some(Kind::Link(LinkValue { id: 12, version: None })));
     }
 }

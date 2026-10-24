@@ -14,7 +14,6 @@ use std::path::Path;
 
 use crate::csv::CsvRecordReader;
 use crate::grpc::GrpcClient;
-use crate::value::convert_input_value;
 
 pub const CSV_IMPORT_PREVIEW_ROW_LIMIT: usize = 10;
 pub const CSV_EXPORT_PREVIEW_ROW_LIMIT: u64 = 20;
@@ -412,7 +411,9 @@ pub fn row_to_table_data(
         };
         let raw = row.get(index).map(String::as_str).unwrap_or("");
         let currency = table.currencies.get(target_column).map(String::as_str).unwrap_or("");
-        let value = convert_input_value(raw, *table.cell_kinds.get(target_column).ok_or_else(|| anyhow::anyhow!("Missing cell kind for {target_column}"))?, data_type, currency, target_column).map_err(anyhow::Error::msg)?;
+        let cell_kind = *table.cell_kinds.get(target_column).ok_or_else(|| anyhow::anyhow!("Missing cell kind for {target_column}"))?;
+        let value = common::cell_input::convert_import_value(raw, cell_kind, data_type, currency, common::cell_input::ImportedLinks::IdsOrLabels)
+            .map_err(|error| anyhow::anyhow!("Invalid value for '{target_column}': {error}"))?;
         data.insert(target_column.clone(), value);
     }
     Ok(TableDataImportRow {
@@ -458,5 +459,22 @@ mod tests {
         table.cell_kinds.insert("quantity".into(), CellKind::Decimal);
         assert_eq!(row_to_table_data(&table, &header, &row).unwrap().data["quantity"].kind,
             Some(Kind::Decimal("9007199254740993.125".into())));
+    }
+
+    #[test]
+    fn import_rows_leave_link_labels_to_the_server() {
+        let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
+            table_name: "orders".into(),
+            fields: vec![ImportFieldDescriptor { name: "customer".into(), logical_type: "link(customers)".into(), writable: true, ..Default::default() }],
+            ..Default::default()
+        }).unwrap();
+        table.cell_kinds.insert("customer".into(), CellKind::Link);
+        let header = ImportHeader { table_headers: vec!["orders".into()], columns: vec!["customer".into()] };
+        let kind = |raw: &str| row_to_table_data(&table, &header, &[raw.to_string()]).unwrap().data["customer"].kind.clone();
+        assert_eq!(kind("KUPE SRO"), Some(Kind::Text("KUPE SRO".into())));
+        assert_eq!(
+            kind("12"),
+            Some(Kind::Link(common::proto::komp_ac::common::LinkValue { id: 12, version: None }))
+        );
     }
 }

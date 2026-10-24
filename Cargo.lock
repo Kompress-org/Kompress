@@ -8901,10 +8901,9 @@ dependencies = [
 name = "steel-decimal"
 version = "2.0.0"
 dependencies = [
- "num-bigint 0.4.6",
+ "parking_lot",
  "rust_decimal",
  "steel-core",
- "steel-parser",
 ]
 
 [[package]]

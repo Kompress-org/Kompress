@@ -15,6 +15,7 @@ mod tests {
                 .iter()
                 .map(|value| (*value).to_string())
                 .collect(),
+            if target_money_currency.is_some() { FieldType::Money } else { FieldType::Text },
             target_money_currency.map(str::to_string),
         )
     }
@@ -375,7 +376,7 @@ mod tests {
             assert!(execute_client_script_typed(script, "invoice", ClientSteelContext::default()).is_err(), "{script}");
         }
         for value in [Kind::Integer(2), Kind::Decimal("2".into())] {
-            let value = ScriptValue::from_cell(&CellValue { kind: Some(value) }).unwrap();
+            let value = ScriptValue::from_cell(&CellValue { kind: Some(value) }, None).unwrap();
             assert!(matches!(value, ScriptValue::Decimal(_)));
             let result = execute_client_script_typed(
                 "(+ @amount 1.50)",
@@ -388,8 +389,8 @@ mod tests {
             assert_eq!(result.as_deref(), Some("3.50"));
         }
         let text = |value: &str| CellValue { kind: Some(Kind::Text(value.into())) };
-        assert!(matches!(ScriptValue::from_cell(&text("2")).unwrap(), ScriptValue::Text(_)));
-        assert!(matches!(ScriptValue::from_cell(&text("")).unwrap(), ScriptValue::Empty));
+        assert!(matches!(ScriptValue::from_cell(&text("2"), None).unwrap(), ScriptValue::Text(_)));
+        assert!(matches!(ScriptValue::from_cell(&text(""), None).unwrap(), ScriptValue::Empty));
     }
 
     #[test]
@@ -420,12 +421,44 @@ mod tests {
                 currency: "EUR".into(),
             })),
         };
-        let ScriptValue::Money(value) = ScriptValue::from_cell(&money).unwrap() else {
+        let ScriptValue::Money(value) = ScriptValue::from_cell(&money, None).unwrap() else {
             panic!("money expected");
         };
         assert_eq!(crate::iso_money::money_text(&value), "10.50");
         assert_eq!(value.currency().iso_alpha_code, "EUR");
-        assert!(ScriptValue::from_cell(&CellValue { kind: None }).is_err());
+        assert!(ScriptValue::from_cell(&CellValue { kind: None }, None).is_err());
+    }
+
+    /// The preview reads a result as the server does: as a value of the
+    /// target column, so a copied link is a link and a boolean is not one.
+    #[test]
+    fn results_are_read_as_values_of_their_target_column() {
+        let run = |target: FieldType, script: &str| {
+            execute_client_script_typed(
+                script,
+                "orders",
+                ClientSteelContext::new(
+                    HashMap::from([(
+                        ("orders".to_string(), "source_customer".to_string()),
+                        ScriptValue::Text("7".into()),
+                    )]),
+                    HashMap::new(),
+                    HashSet::new(),
+                    target,
+                    None,
+                ),
+            )
+        };
+        let link = || FieldType::Link("customers".into());
+        assert_eq!(
+            run(link(), r#"(steel_get_column "orders" "source_customer")"#).unwrap().as_deref(),
+            Some("7")
+        );
+        assert_eq!(run(link(), "(+ 6 1)").unwrap().as_deref(), Some("7"));
+        assert!(run(link(), "#t").is_err());
+        assert_eq!(run(FieldType::Int, "(* 2.50 2)").unwrap().as_deref(), Some("5"));
+        assert!(run(FieldType::Int, r#""5""#).is_err());
+        assert!(run(FieldType::Boolean, "1").is_err());
     }
 
     #[test]

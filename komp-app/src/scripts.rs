@@ -150,29 +150,6 @@ impl TryFrom<PbScriptDependency> for ScriptDependency {
     }
 }
 
-fn script_input_value(
-    raw: &str,
-    field_type: &FieldType,
-    currency: Option<&str>,
-) -> Result<common::steel::ScriptValue, String> {
-    use common::steel::ScriptValue;
-    if raw.is_empty() {
-        return Ok(ScriptValue::Empty);
-    }
-    if field_type.is_money() {
-        return common::iso_money::money_from_strings(currency.ok_or("Money script input has no currency")?, raw)
-            .map(ScriptValue::Money);
-    }
-    if field_type.is_numeric() {
-        return common::decimal::parse_decimal_exact(raw).map(ScriptValue::Decimal);
-    }
-    if matches!(field_type, FieldType::Boolean) {
-        return common::cell_input::parse_boolean_input(raw).map(ScriptValue::Boolean)
-            .ok_or_else(|| format!("Invalid boolean script input: {raw}"));
-    }
-    Ok(ScriptValue::Text(raw.to_string()))
-}
-
 pub fn prepare_client_script_context(
     script: &TableScript,
     current_table: &str,
@@ -206,7 +183,7 @@ pub fn prepare_client_script_context(
                                 dependency.target_table, column
                             )
                         })?;
-                    script_input_value(
+                    common::steel::ScriptValue::from_input(
                         &raw, field_type,
                         table_column_currencies
                             .get(&dependency.target_table)
@@ -240,7 +217,7 @@ pub fn prepare_client_script_context(
                     if common::steel::client_runtime::is_prohibited_type(field_type) {
                         return Err("Hydrated script input has a prohibited type".into());
                     }
-                    common::steel::ScriptValue::from_cell(&hydrated.value)?
+                    common::steel::ScriptValue::from_cell(&hydrated.value, Some(field_type))?
                 };
                 column_values.insert((dependency.name_in_script.clone(), column.clone()), value);
             }
@@ -282,7 +259,13 @@ pub fn prepare_client_script_context(
                         )
                     })?;
 
-                let value = common::steel::ScriptValue::from_cell(&hydrated.value)?;
+                // A count is a number whatever column it counts.
+                let counts = matches!(
+                    operation,
+                    AggregateOperation::CountRows | AggregateOperation::Count | AggregateOperation::CountDistinct
+                );
+                let field_type = if counts { None } else { hydrated.field_type.as_ref() };
+                let value = common::steel::ScriptValue::from_cell(&hydrated.value, field_type)?;
                 aggregate_values.insert(
                     (
                         *operation,
@@ -297,23 +280,20 @@ pub fn prepare_client_script_context(
         }
     }
 
-    let target_money_currency = if script.target_column_type.is_money() {
-        Some(
-            table_column_currencies
-                .get(current_table)
-                .and_then(|columns| columns.get(&script.target_column))
-                .cloned()
-                .ok_or_else(|| "Money target column has no currency".to_string())?,
-        )
-    } else {
-        None
-    };
+    let target_currency = table_column_currencies
+        .get(current_table)
+        .and_then(|columns| columns.get(&script.target_column))
+        .cloned();
+    if script.target_column_type.is_money() && target_currency.is_none() {
+        return Err("Money target column has no currency".to_string());
+    }
 
     Ok(common::steel::client_runtime::ClientSteelContext::new(
         column_values,
         aggregate_values,
         row_data.keys().cloned().collect(),
-        target_money_currency,
+        script.target_column_type.clone(),
+        target_currency,
     ))
 }
 

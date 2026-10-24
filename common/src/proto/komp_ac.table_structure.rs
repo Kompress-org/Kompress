@@ -141,8 +141,10 @@ pub struct ImportFieldDescriptor {
     #[prost(message, optional, tag = "12")]
     pub link: ::core::option::Option<ImportLinkDescriptor>,
     /// CellValue kinds this field takes; an empty value is allowed when
-    /// accepts_null is set. A link also takes text when it is listed in
-    /// link_display_columns, matched against the linked rows' display value.
+    /// accepts_null is set. A link also takes text: a label matched against the
+    /// linked rows' display value, digits included when the link is listed in
+    /// link_display_columns. A module reference takes only text, which the
+    /// module reads as a path or an id by the row's reference_match.
     #[prost(enumeration = "super::common::CellKind", repeated, tag = "13")]
     pub accepted_kinds: ::prost::alloc::vec::Vec<i32>,
     #[prost(bool, tag = "14")]
