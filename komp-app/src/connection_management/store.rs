@@ -153,7 +153,7 @@ impl Store {
                     "Connection settings are too large"
                 );
                 let registry: Registry = serde_json::from_slice(&bytes)
-                    .context("Invalid connection settings; the original file was preserved")?;
+                    .context("Invalid connection settings")?;
                 registry.validate()?;
                 Ok(registry)
             }

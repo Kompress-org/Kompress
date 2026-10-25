@@ -22,5 +22,7 @@ flatpak-dist/
 **/*.md
 !/money_temporal_cleanup.md
 !/search_typed_hits.md
+!/client-gui2-gaps.md
 !TODO2.md
+!/steel_decimal_audit.md
 

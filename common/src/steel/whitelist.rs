@@ -18,6 +18,8 @@
 //! constructs named here. Anything unrecognised is rejected, so a form nobody
 //! has enumerated fails closed instead of executing.
 
+use std::sync::LazyLock;
+
 use steel::parser::ast::ExprKind;
 use steel::steel_vm::engine::Engine;
 
@@ -48,45 +50,13 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
     "money-lte",
 ];
 
-/// Functions the shared decimal boundary installs.
+/// Functions the shared decimal boundary installs, as steel-decimal lists
+/// them for `register_all`, which the server and client both call.
 ///
 /// `set-precision` / `clear-precision` change a setting kept in the engine; the
 /// runtimes clear it before every run, so it cannot outlive the script that set it.
-const DECIMAL_FUNCTIONS: &[&str] = &[
-    "decimal",
-    "decimal?",
-    "decimal-add",
-    "decimal-sub",
-    "decimal-mul",
-    "decimal-div",
-    "decimal-abs",
-    "decimal-round",
-    "decimal-min",
-    "decimal-max",
-    "decimal-eq",
-    "decimal-gt",
-    "decimal-gte",
-    "decimal-lt",
-    "decimal-lte",
-    "decimal-zero",
-    "decimal-one",
-    "decimal-pi",
-    "decimal-e",
-    "decimal-exp",
-    "decimal-ln",
-    "decimal-log10",
-    "decimal-pow",
-    "decimal-sqrt",
-    "decimal-sin",
-    "decimal-cos",
-    "decimal-tan",
-    "decimal-compound",
-    "decimal-percentage",
-    "decimal-format",
-    "set-precision",
-    "clear-precision",
-    "get-precision",
-];
+static DECIMAL_FUNCTIONS: LazyLock<Vec<&'static str>> =
+    LazyLock::new(steel_decimal::FunctionRegistry::get_function_names);
 
 /// Effect-free builtins scripts may call.
 ///
