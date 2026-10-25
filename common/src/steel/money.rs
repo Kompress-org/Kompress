@@ -47,8 +47,9 @@ pub fn register(engine: &mut Engine) {
     engine.register_fn("money-lte", money_lte);
 }
 
-/// A number a script passed: a decimal, or a whole number such as `10`, which
-/// steel-decimal leaves as a Steel integer.
+/// A number a script passed: a decimal, or a whole number such as `10`,
+/// which whole-number arithmetic gives as a Steel integer. Decimal text is
+/// not a number: a script writes `(decimal "2.5")`.
 pub fn script_number(value: &SteelVal) -> Result<rust_decimal::Decimal, String> {
     match value {
         SteelVal::IntV(whole) => Ok(rust_decimal::Decimal::from(*whole as i64)),

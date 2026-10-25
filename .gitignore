@@ -22,3 +22,5 @@ flatpak-dist/
 **/*.md
 !/money_temporal_cleanup.md
 !/search_typed_hits.md
+!TODO2.md
+

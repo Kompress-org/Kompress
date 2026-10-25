@@ -40,9 +40,16 @@ pub struct PostTableScriptRequest {
     ///
     /// Math operations:
     ///
-    /// * The script is transformed by steel_decimal; supported math forms include:
-    ///   +, -, \*, /, ^, \*\*, pow, sqrt, >, \<, =, >=, \<=, min, max, abs, round,
-    ///   ln, log, log10, exp, sin, cos, tan
+    /// * Scripts run as written. Numbers are calculated with steel-decimal's
+    ///   functions: decimal-add, decimal-sub, decimal-mul, decimal-div,
+    ///   decimal-pow, decimal-sqrt, decimal-gt, decimal-lt, decimal-eq,
+    ///   decimal-gte, decimal-lte, decimal-min, decimal-max, decimal-abs,
+    ///   decimal-round, decimal-ln, decimal-log10, decimal-exp, decimal-sin,
+    ///   decimal-cos, decimal-tan, decimal-format, decimal-percentage,
+    ///   decimal-compound; money with money-\*. Steel's own +, -, \*, / and
+    ///   comparisons are not available.
+    /// * A decimal literal is written (decimal "1.5"); a bare 1.5 is a float
+    ///   and is refused. Whole numbers such as 2 are written as they are.
     /// * Columns of the following types CANNOT be used inside math expressions:
     ///   BIGINT, TEXT, BOOLEAN, DATE, TIMESTAMPTZ
     ///
@@ -101,7 +108,7 @@ pub struct StoredTableScript {
     /// Logical type used by the client to validate and convert the result.
     #[prost(string, tag = "3")]
     pub target_column_type: ::prost::alloc::string::String,
-    /// Validated and transformed Steel expression executed by the client for
+    /// Validated Steel expression, as written, executed by the client for
     /// immediate feedback and by the server for authoritative persistence.
     #[prost(string, tag = "4")]
     pub script: ::prost::alloc::string::String,
@@ -369,7 +376,7 @@ pub mod table_script_client {
     /// * Validates referenced tables/columns against the schema
     /// * Enforces link constraints for structured access (see notes below)
     /// * Analyzes and records dependencies across the schema
-    /// * Transforms the script to decimal-safe math (steel_decimal)
+    /// * Refuses float literals: decimals are exact, written (decimal "1.5")
     /// * Upserts into table_scripts and records dependencies in script_dependencies
     /// * Hydrates external column and aggregate inputs requested by the client
     ///
@@ -475,7 +482,7 @@ pub mod table_script_client {
         ///  requires an explicit link in table_definition_links
         /// * Records dependencies for hydration and future graph analysis; circular
         ///  graphs are allowed because scripts do not recursively trigger each other
-        /// * Transforms the script to decimal-safe operations (steel_decimal)
+        /// * Refuses float literals: decimals are exact, written (decimal "1.5")
         /// * UPSERTS into table_scripts on (table_definitions_id, target_column)
         ///  and saves a normalized dependency list into script_dependencies
         pub async fn post_table_script(
@@ -512,7 +519,7 @@ pub mod table_script_client {
         /// Behavior:
         ///
         /// * Resolves the table from (profile_name, table_name)
-        /// * Returns the stored, transformed script from table_scripts
+        /// * Returns the stored script from table_scripts, as it was written
         /// * Includes normalized dependency metadata from script_dependencies
         /// * Returns an empty scripts list when the table has no scripts
         ///
@@ -621,7 +628,7 @@ pub mod table_script_server {
         ///  requires an explicit link in table_definition_links
         /// * Records dependencies for hydration and future graph analysis; circular
         ///  graphs are allowed because scripts do not recursively trigger each other
-        /// * Transforms the script to decimal-safe operations (steel_decimal)
+        /// * Refuses float literals: decimals are exact, written (decimal "1.5")
         /// * UPSERTS into table_scripts on (table_definitions_id, target_column)
         ///  and saves a normalized dependency list into script_dependencies
         async fn post_table_script(
@@ -636,7 +643,7 @@ pub mod table_script_server {
         /// Behavior:
         ///
         /// * Resolves the table from (profile_name, table_name)
-        /// * Returns the stored, transformed script from table_scripts
+        /// * Returns the stored script from table_scripts, as it was written
         /// * Includes normalized dependency metadata from script_dependencies
         /// * Returns an empty scripts list when the table has no scripts
         ///
@@ -684,7 +691,7 @@ pub mod table_script_server {
     /// * Validates referenced tables/columns against the schema
     /// * Enforces link constraints for structured access (see notes below)
     /// * Analyzes and records dependencies across the schema
-    /// * Transforms the script to decimal-safe math (steel_decimal)
+    /// * Refuses float literals: decimals are exact, written (decimal "1.5")
     /// * Upserts into table_scripts and records dependencies in script_dependencies
     /// * Hydrates external column and aggregate inputs requested by the client
     ///

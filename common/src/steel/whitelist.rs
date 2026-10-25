@@ -83,8 +83,6 @@ const DECIMAL_FUNCTIONS: &[&str] = &[
     "decimal-compound",
     "decimal-percentage",
     "decimal-format",
-    // what `case` expands to after the transform turns it into `decimal-case`
-    "#%decimal-case-key",
     "set-precision",
     "clear-precision",
     "get-precision",
@@ -308,10 +306,24 @@ pub fn validate_script_against_whitelist(engine: &mut Engine, script: &str) -> R
         validate_expr(expr, &mut scope)?;
     }
 
-    Ok(())
+    // Also finds a float in quoted data, which the walk leaves alone.
+    steel_decimal::check_script(script)
 }
 
-/// Validates the exact transformed script before it is stored.
+/// A float literal, which no decimal function takes.
+fn float_literal(expr: &ExprKind) -> Result<(), String> {
+    match steel::rvals::SteelVal::try_from(expr.clone()) {
+        Ok(steel::rvals::SteelVal::NumV(_)) => {
+            let text = expr.to_string();
+            Err(format!(
+                "{text} is a floating-point number; write (decimal \"{text}\") for an exact decimal"
+            ))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Validates the script, as written, before it is stored.
 ///
 /// Runtime execution trusts scripts loaded from `table_scripts`, avoiding an
 /// extra parse, expansion and validation on every table-data write.
@@ -323,7 +335,7 @@ fn validate_expr(expr: &ExprKind, scope: &mut Scope) -> Result<(), String> {
         // allowed and `vector-set!` would never be looked at. Checking arguments
         // too is what makes higher-order functions safe to allow.
         ExprKind::Atom(atom) => match atom.ident() {
-            None => Ok(()), // a literal: number, string, boolean, character
+            None => float_literal(expr), // a literal: number, string, boolean, character
             Some(ident) => {
                 let name = ident.to_string();
                 if scope.contains(&name) || is_allowed_name(&name) {
@@ -418,8 +430,7 @@ mod tests {
     }
 
     fn check(script: &str) -> Result<(), String> {
-        let transformed = steel_decimal::SteelDecimal::new().transform(script)?;
-        validate_script_against_whitelist(&mut engine(), &transformed)
+        validate_script_against_whitelist(&mut engine(), script)
     }
 
     #[test]
@@ -435,11 +446,13 @@ mod tests {
 
     #[test]
     fn accepts_ordinary_arithmetic_and_control_flow() {
-        check("(if (> 2 1) (* 5 5) 0)").expect("conditionals must stay valid");
-        check("(let ((x 5)) (* x 2))").expect("let must stay valid");
+        check("(if (decimal-gt 2 1) (decimal-mul 5 5) 0)").expect("conditionals must stay valid");
+        check("(let ((x 5)) (decimal-mul x 2))").expect("let must stay valid");
         check(r#"(string-append "a" "b")"#).expect("string building must stay valid");
     }
 
+    /// Steel's own number operations do not take decimals, so a script
+    /// calculates only with the decimal and money functions.
     #[test]
     fn raw_decimal_operations_are_not_allowlisted() {
         for name in [
@@ -448,7 +461,7 @@ mod tests {
         ] {
             assert!(
                 !is_allowed_name(name),
-                "{name} must reach execution only through its decimal replacement"
+                "{name} must not be callable; scripts use its decimal-* function"
             );
         }
     }
@@ -496,15 +509,15 @@ mod tests {
     #[test]
     fn accepts_control_flow_that_expands_into_if() {
         for script in [
-            r#"(if (> 1 2) "a" "b")"#,
-            r#"(if (> 1 2) "a" (if (> 3 4) "b" "c"))"#,
-            r#"(cond [(> 1 2) "a"] [(> 3 4) "b"] [else "c"])"#,
-            r#"(when (> 2 1) 5)"#,
-            r#"(unless (> 2 1) 5)"#,
+            r#"(if (decimal-gt 1 2) "a" "b")"#,
+            r#"(if (decimal-gt 1 2) "a" (if (decimal-gt 3 4) "b" "c"))"#,
+            r#"(cond [(decimal-gt 1 2) "a"] [(decimal-gt 3 4) "b"] [else "c"])"#,
+            r#"(when (decimal-gt 2 1) 5)"#,
+            r#"(unless (decimal-gt 2 1) 5)"#,
             r#"(case 2 [(1) "one"] [(2) "two"] [else "other"])"#,
-            r#"(let* ((x 1) (y 2)) (+ x y))"#,
-            r#"(and (> 2 1) (or #f (< 1 2)))"#,
-            r#"(not (> 2 1))"#,
+            r#"(let* ((x 1) (y 2)) (decimal-add x y))"#,
+            r#"(and (decimal-gt 2 1) (or #f (decimal-lt 1 2)))"#,
+            r#"(not (decimal-gt 2 1))"#,
         ] {
             check(script).unwrap_or_else(|error| panic!("{script} must stay valid: {error}"));
         }
@@ -513,12 +526,12 @@ mod tests {
     #[test]
     fn accepts_higher_order_functions_over_lambdas() {
         for script in [
-            r#"(map (lambda (x) (* x 2)) (list 1 2 3))"#,
-            r#"(filter (lambda (x) (> x 1)) (list 1 2 3))"#,
+            r#"(map (lambda (x) (decimal-mul x 2)) (list 1 2 3))"#,
+            r#"(filter (lambda (x) (decimal-gt x 1)) (list 1 2 3))"#,
             r#"(foldl string-append "" (list "a" "b"))"#,
             r#"(apply string-append (list "a" "b"))"#,
             r#"(reduce string-append "" (list "a" "b"))"#,
-            r#"(let ((rate 2)) (map (lambda (line) (* line rate)) (list 1 2)))"#,
+            r#"(let ((rate 2)) (map (lambda (line) (decimal-mul line rate)) (list 1 2)))"#,
         ] {
             check(script).unwrap_or_else(|error| panic!("{script} must be valid: {error}"));
         }
@@ -547,9 +560,9 @@ mod tests {
     /// do have to be accepted — a script's own names are not on any list.
     #[test]
     fn accepts_locally_bound_names_without_listing_them() {
-        check("(let ((subtotal 5) (tax 2)) (+ subtotal tax))")
+        check("(let ((subtotal 5) (tax 2)) (decimal-add subtotal tax))")
             .expect("let-bound names must be usable");
-        check("(map (lambda (unit-price) (* unit-price 2)) (list 1))")
+        check("(map (lambda (unit-price) (decimal-mul unit-price 2)) (list 1))")
             .expect("lambda parameters must be usable");
     }
 
@@ -566,7 +579,7 @@ mod tests {
     fn accepts_a_conditional_money_calculation() {
         check(
             r#"(if (money-gt (steel_get_column "sales_order_lines" "line_total")
-                             (money-new "EUR" 100.00))
+                             (money-new "EUR" (decimal "100.00")))
                    (money-mul (steel_get_column "sales_order_lines" "line_total") 2)
                    (steel_get_column "sales_order_lines" "line_total"))"#,
         )
@@ -613,7 +626,7 @@ mod tests {
     /// function to a local first.
     #[test]
     fn rejects_indirect_calls_that_would_bypass_the_allow_list() {
-        check(r#"((if (> (string-length "ab") 1) + vector-set!) 2 3)"#)
+        check(r#"((if (decimal-gt (string-length "ab") 1) decimal-add vector-set!) 2 3)"#)
             .expect_err("a computed head must be rejected");
         check("(let ((f vector-set!)) (f 2 3))")
             .expect_err("calling through a local binding must be rejected");
@@ -625,6 +638,16 @@ mod tests {
     fn accepts_a_head_the_optimiser_folds_to_an_allowed_function() {
         check(r#"((if #t string-append string-join) "a" "b")"#)
             .expect("folds to an allowed function");
+    }
+
+    /// A bare `1.5` is a float. The hint names the form a script writes
+    /// instead, also for a float in quoted data, which is never evaluated.
+    #[test]
+    fn float_literals_are_refused_for_exact_decimals() {
+        let error = check(r#"(money-new "EUR" 2.5)"#).expect_err("a float literal must be refused");
+        assert!(error.contains(r#"(decimal "2.5")"#), "{error}");
+        check("(quote (1.5))").expect_err("a quoted float must be refused too");
+        check(r#"(money-new "EUR" (decimal "2.5"))"#).expect("a decimal literal must stay valid");
     }
 
     #[test]

@@ -78,7 +78,7 @@ mod tests {
     #[test]
     fn executes_related_aggregate_from_prepared_context() {
         let result = execute_client_script_typed(
-            "(+ @sum(d.amount via m) @fee)",
+            "(decimal-add @sum(d.amount via m) @fee)",
             "b",
             context(
                 HashMap::from([(
@@ -155,7 +155,7 @@ mod tests {
     fn money_uses_explicit_operations_and_preserves_currency() {
         let price = ScriptValue::Money(crate::iso_money::money_from_strings("EUR", "10").unwrap());
         let result = execute_client_script_typed(
-            r#"(money-mul (steel_get_column "invoice" "price") (+ 1 1.5))"#,
+            r#"(money-mul (steel_get_column "invoice" "price") (decimal-add 1 (decimal "1.5")))"#,
             "invoice",
             context(
                 HashMap::from([(("invoice".to_string(), "price".to_string()), price)]),
@@ -173,7 +173,7 @@ mod tests {
     fn decimal_arithmetic_cannot_consume_money() {
         let price = ScriptValue::Money(crate::iso_money::money_from_strings("EUR", "10").unwrap());
         let result = execute_client_script_typed(
-            r#"(+ (steel_get_column "invoice" "price") 1)"#,
+            r#"(decimal-add (steel_get_column "invoice" "price") 1)"#,
             "invoice",
             context(
                 HashMap::from([(("invoice".to_string(), "price".to_string()), price)]),
@@ -190,7 +190,7 @@ mod tests {
     fn money_amount_can_feed_decimal_arithmetic() {
         let price = ScriptValue::Money(crate::iso_money::money_from_strings("EUR", "10").unwrap());
         let result = execute_client_script_typed(
-            r#"(+ (money-amount (steel_get_column "invoice" "price") "EUR") 2.5)"#,
+            r#"(decimal-add (money-amount (steel_get_column "invoice" "price") "EUR") (decimal "2.5"))"#,
             "invoice",
             context(
                 HashMap::from([(("invoice".to_string(), "price".to_string()), price)]),
@@ -257,15 +257,17 @@ mod tests {
     }
 
     #[test]
-    fn decimal_rewriting_keeps_literal_text_and_exact_arithmetic() {
+    fn scripts_run_as_written_with_exact_arithmetic() {
         let result = execute_client_script_typed(
-            r#"(if (string=? "(+ 1 2)" "(+ 1 2)") (+ 0.1 0.2) 0)"#,
+            r#"(if (string=? "(+ 1 2)" "(+ 1 2)") (decimal-add (decimal "0.1") (decimal "0.2")) 0)"#,
             "invoice",
             ClientSteelContext::default(),
         )
         .unwrap();
         assert_eq!(result.as_deref(), Some("0.3"));
-        assert!(prepare_runtime_script("(+ 1", "invoice").is_err());
+        assert!(execute_client_script_typed("(decimal-add 1", "invoice", ClientSteelContext::default()).is_err());
+        assert!(execute_client_script_typed("(+ 1 2)", "invoice", ClientSteelContext::default()).is_err());
+        assert!(execute_client_script_typed("(decimal-add 0.1 1)", "invoice", ClientSteelContext::default()).is_err());
         assert_eq!(
             execute_client_script_typed(
                 r#""  literal text  ""#,
@@ -288,7 +290,7 @@ mod tests {
         .unwrap();
         assert_eq!(result.as_deref(), Some("10.00"));
 
-        let script = r#"(money-div (money-new "EUR" 0.03) 2.0000000000000000000000000001)"#;
+        let script = r#"(money-div (money-new "EUR" (decimal "0.03")) (decimal "2.0000000000000000000000000001"))"#;
         assert_eq!(
             execute_client_script_typed(
                 script,
@@ -318,7 +320,7 @@ mod tests {
             .is_err()
         );
         assert_eq!(
-            execute_client_script_typed("(+ 1 2)", "invoice", ClientSteelContext::default(),)
+            execute_client_script_typed("(decimal-add 1 2)", "invoice", ClientSteelContext::default(),)
                 .unwrap()
                 .as_deref(),
             Some("3")
@@ -372,14 +374,15 @@ mod tests {
     }
     #[test]
     fn decimal_values_are_distinct_from_text_and_booleans() {
-        for script in [r#"(+ "2" 1)"#, r#"(> 2 "1")"#, "(+ #t 1)", r#"(money-new "EUR" "10")"#] {
+        // Decimal text is no number: a script writes (decimal "10").
+        for script in ["(decimal-add #t 1)", r#"(money-new "EUR" "10")"#, r#"(money-mul (money-new "EUR" 1) "2")"#] {
             assert!(execute_client_script_typed(script, "invoice", ClientSteelContext::default()).is_err(), "{script}");
         }
         for value in [Kind::Integer(2), Kind::Decimal("2".into())] {
             let value = ScriptValue::from_cell(&CellValue { kind: Some(value) }, None).unwrap();
             assert!(matches!(value, ScriptValue::Decimal(_)));
             let result = execute_client_script_typed(
-                "(+ @amount 1.50)",
+                r#"(decimal-add @amount (decimal "1.50"))"#,
                 "invoice",
                 context(
                     HashMap::from([(("invoice".to_string(), "amount".to_string()), value)]),
@@ -396,13 +399,13 @@ mod tests {
     #[test]
     fn decimal_results_and_money_construction_use_canonical_text() {
         for (script, currency, expected) in [
-            ("(+ 1.50 2)", None, "3.50"),
+            (r#"(decimal-add (decimal "1.50") 2)"#, None, "3.50"),
             (r#""1.50""#, None, "1.50"),
-            (r#"(money-new "EUR" (+ 1.50 2))"#, Some("EUR"), "3.50"),
-            ("(begin (set-precision 2) (/ 10 3))", None, "3.33"),
-            ("(round 1.234 2)", None, "1.23"),
-            ("(decimal-format 1.234 2)", None, "1.23"),
-            ("(decimal? 2.5)", None, "true"),
+            (r#"(money-new "EUR" (decimal-add (decimal "1.50") 2))"#, Some("EUR"), "3.50"),
+            ("(begin (set-precision 2) (decimal-div 10 3))", None, "3.33"),
+            (r#"(decimal-round (decimal "1.234") 2)"#, None, "1.23"),
+            (r#"(decimal-format (decimal "1.234") 2)"#, None, "1.23"),
+            (r#"(decimal? (decimal "2.5"))"#, None, "true"),
             ("(decimal? 2)", None, "false"),
             (r#"(decimal? "2")"#, None, "false"),
         ] {
@@ -454,9 +457,9 @@ mod tests {
             run(link(), r#"(steel_get_column "orders" "source_customer")"#).unwrap().as_deref(),
             Some("7")
         );
-        assert_eq!(run(link(), "(+ 6 1)").unwrap().as_deref(), Some("7"));
+        assert_eq!(run(link(), "(decimal-add 6 1)").unwrap().as_deref(), Some("7"));
         assert!(run(link(), "#t").is_err());
-        assert_eq!(run(FieldType::Int, "(* 2.50 2)").unwrap().as_deref(), Some("5"));
+        assert_eq!(run(FieldType::Int, r#"(decimal-mul (decimal "2.50") 2)"#).unwrap().as_deref(), Some("5"));
         assert!(run(FieldType::Int, r#""5""#).is_err());
         assert!(run(FieldType::Boolean, "1").is_err());
     }
@@ -466,8 +469,8 @@ mod tests {
         let run = |script| {
             execute_client_script_typed(script, "invoice", ClientSteelContext::default()).unwrap()
         };
-        assert_eq!(run("(begin (set-precision 2) (/ 10 3))").as_deref(), Some("3.33"));
-        assert_ne!(run("(/ 10 3)").as_deref(), Some("3.33"));
+        assert_eq!(run("(begin (set-precision 2) (decimal-div 10 3))").as_deref(), Some("3.33"));
+        assert_ne!(run("(decimal-div 10 3)").as_deref(), Some("3.33"));
     }
 
 }

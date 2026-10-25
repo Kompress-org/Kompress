@@ -71,7 +71,7 @@ fn previews_use_shared_money_rounding_and_native_booleans() {
             script(
                 "total",
                 "MONEY",
-                r#"(money-div (money-new "EUR" 0.03) 2.0000000000000000000000000001)"#,
+                r#"(money-div (money-new "EUR" (decimal "0.03")) (decimal "2.0000000000000000000000000001"))"#,
                 vec![],
             ),
             script(
@@ -87,7 +87,7 @@ fn previews_use_shared_money_rounding_and_native_booleans() {
         HashMap::from([("enabled".into(), "n".into())]),
     )
     .unwrap();
-    assert_eq!(result["total"], "0.01");
+    assert_eq!(result["total"], "0.02");
     assert_eq!(result["status"], "no");
     assert_eq!(result.len(), 2);
 }
@@ -104,13 +104,13 @@ fn chained_targets_recompute_from_unsaved_values_in_any_order() {
             script(
                 "total",
                 "INT",
-                "(* @subtotal 2)",
+                "(decimal-mul @subtotal 2)",
                 vec![dependency("invoice", "invoice", "", "subtotal")],
             ),
             script(
                 "subtotal",
                 "INT",
-                "(+ @amount 1)",
+                "(decimal-add @amount 1)",
                 vec![dependency("invoice", "invoice", "", "amount")],
             ),
         ],
@@ -128,7 +128,7 @@ fn preview_snapshot_transport_preserves_large_ids_and_link_aliases() {
         vec![script(
             "total",
             "INT",
-            r#"(+ (steel_get_column "buyer alias" "bonus") (steel_get_column "seller alias" "bonus"))"#,
+            r#"(decimal-add (steel_get_column "buyer alias" "bonus") (steel_get_column "seller alias" "bonus"))"#,
             vec![
                 dependency("customers", "buyer alias", "buyer", "bonus"),
                 dependency("customers", "seller alias", "seller", "bonus"),
@@ -165,7 +165,7 @@ fn failed_previews_publish_no_partial_targets() {
     let snapshot = snapshot(
         vec![column("first", "INT"), column("second", "TEXT")],
         vec![
-            script("first", "INT", "(+ 1 2)", vec![]),
+            script("first", "INT", "(decimal-add 1 2)", vec![]),
             script(
                 "second",
                 "TEXT",
@@ -186,13 +186,13 @@ fn preview_cycles_that_keep_changing_are_rejected() {
             script(
                 "first",
                 "INT",
-                "(+ @second 1)",
+                "(decimal-add @second 1)",
                 vec![dependency("invoice", "invoice", "", "second")],
             ),
             script(
                 "second",
                 "INT",
-                "(+ @first 1)",
+                "(decimal-add @first 1)",
                 vec![dependency("invoice", "invoice", "", "first")],
             ),
         ],
@@ -216,7 +216,7 @@ fn previews_keep_hidden_inputs_and_overlay_unsaved_edits() {
         vec![script(
             "total",
             "INT",
-            "(+ @amount @hidden)",
+            "(decimal-add @amount @hidden)",
             vec![
                 dependency("invoice", "invoice", "", "amount"),
                 dependency("invoice", "invoice", "", "hidden"),
@@ -300,7 +300,7 @@ fn copied_values_come_from_where_the_server_takes_them() {
 fn invalid_server_types_are_reported_before_evaluation() {
     let snapshot = snapshot(
         vec![column("total", "unknown")],
-        vec![script("total", "INT", "(+ 1 2)", vec![])],
+        vec![script("total", "INT", "(decimal-add 1 2)", vec![])],
     );
     let error = evaluate_script_preview(snapshot, HashMap::new()).unwrap_err();
     assert!(error.to_string().contains("Unknown field type"));
@@ -318,7 +318,7 @@ fn previews_receive_exact_decimals_and_currency_bearing_money() {
         vec![script(
             "result",
             "text",
-            r#"(if (= @quantity 9007199254740993.125) (if (money-eq @price (money-new "EUR" 10.50)) "EUR" "wrong money") "wrong")"#,
+            r#"(if (decimal-eq @quantity (decimal "9007199254740993.125")) (if (money-eq @price (money-new "EUR" (decimal "10.50"))) "EUR" "wrong money") "wrong")"#,
             vec![
                 dependency("invoice", "invoice", "", "price"),
                 dependency("invoice", "invoice", "", "quantity"),

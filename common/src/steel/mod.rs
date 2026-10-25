@@ -106,11 +106,16 @@ impl ScriptValue {
             value if field_type.is_numeric() => return Err(mismatch(&value)),
             Self::Boolean(value) if matches!(field_type, FieldType::Boolean) => Self::Boolean(value),
             value if matches!(field_type, FieldType::Boolean) => return Err(mismatch(&value)),
-            Self::Decimal(value) if field_type.link_target().is_some() => {
-                if !value.is_integer() {
-                    return Err(mismatch(&Self::Decimal(value)));
+            value if field_type.link_target().is_some() => {
+                let id = match &value {
+                    Self::Decimal(id) if id.is_integer() => id.normalize().to_string(),
+                    Self::Text(id) => id.clone(),
+                    _ => return Err(mismatch(&value)),
+                };
+                if !id.parse::<i64>().is_ok_and(|id| id > 0) {
+                    return Err(mismatch(&value));
                 }
-                Self::Text(value.normalize().to_string())
+                Self::Text(id)
             }
             Self::Money(money) => return Err(mismatch(&Self::Money(money))),
             value => Self::Text(value.text()),
@@ -163,6 +168,20 @@ impl ScriptValue {
             Self::Empty => String::new(),
         }
     }
+}
+
+/// A script result rounded to the precision the script set. Money keeps its
+/// amount: its column's rounding applies to it, and steel-decimal rounds only
+/// its own values.
+pub fn round_result(
+    precision: steel_decimal::Precision,
+    value: steel::rvals::SteelVal,
+) -> Result<steel::rvals::SteelVal, String> {
+    use steel::rvals::FromSteelVal;
+    if money::ScriptMoney::from_steelval(&value).is_ok() {
+        return Ok(value);
+    }
+    precision.apply(value)
 }
 
 #[cfg(test)]

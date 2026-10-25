@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, Once, OnceLock, RwLock};
 use steel::rvals::{FromSteelVal, SteelVal};
 use steel::steel_vm::engine::{Engine, GlobalCheckpoint};
 use steel::steel_vm::register_fn::RegisterFn;
-use steel_decimal::{Precision, ScriptDecimal, SteelDecimal};
+use steel_decimal::{Precision, ScriptDecimal};
 use crate::iso_money::round_money;
 
 use super::money::{ScriptMoney, script_number};
@@ -158,7 +158,7 @@ impl ClientSteelRuntime {
         current_table: &str,
         context: ClientSteelContext,
     ) -> Result<Option<String>, String> {
-        let script = prepare_runtime_script(script, current_table)?;
+        let script = expand_script_reference_shorthand(script, current_table);
         whitelist::validate_script_against_whitelist(&mut self.vm, &script)
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
         let target_money_rounding = context.target_money_rounding;
@@ -177,7 +177,7 @@ impl ClientSteelRuntime {
             .map_err(|error| error.to_string())
             .and_then(|values| {
                 let precision = Precision::of(&self.vm)?;
-                values.into_iter().map(|value| precision.apply(value)).collect()
+                values.into_iter().map(|value| super::round_result(precision, value)).collect()
             });
 
         self.reset_runtime_state();
@@ -220,10 +220,6 @@ fn write_context(
         Ok(guard) => guard,
         Err(poisoned) => poisoned.into_inner(),
     }
-}
-
-fn prepare_runtime_script(script: &str, current_table: &str) -> Result<String, String> {
-    SteelDecimal::new().transform(&expand_script_reference_shorthand(script, current_table))
 }
 
 fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) {
@@ -339,7 +335,7 @@ fn process_string_results(
                 SteelVal::Void => ScriptValue::Empty,
                 SteelVal::StringV(s) => ScriptValue::Text(s.to_string()),
                 SteelVal::NumV(n) => return Err(format!("Inexact numeric script result: {n:?}")),
-                // steel-decimal leaves whole numbers as Steel integers.
+                // Whole-number arithmetic gives a Steel integer.
                 SteelVal::IntV(i) => ScriptValue::Decimal(i.into()),
                 SteelVal::BoolV(b) => ScriptValue::Boolean(b),
                 value => return Err(format!("Unsupported Steel script result: {value:?}")),
