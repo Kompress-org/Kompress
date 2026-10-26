@@ -2793,6 +2793,14 @@
           "option_aliases": []
         },
         {
+          "physical_name": "source_component",
+          "field_type": "TEXT",
+          "alias": "source_component",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
           "physical_name": "account_ref",
           "field_type": "BIGINT",
           "alias": "Account path",
@@ -2976,119 +2984,6 @@
     },
     {
       "module": "documents_typst",
-      "table": "document_archive",
-      "columns": [
-        {
-          "physical_name": "document_run_id",
-          "field_type": "BIGINT",
-          "alias": "document_run_id",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "snapshot_id",
-          "field_type": "BIGINT",
-          "alias": "snapshot_id",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "version_number",
-          "field_type": "INT",
-          "alias": "version_number",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "template_version_id",
-          "field_type": "BIGINT",
-          "alias": "template_version_id",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "format",
-          "field_type": "TEXT",
-          "alias": "format",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "data_sha256",
-          "field_type": "TEXT",
-          "alias": "data_sha256",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "change_kind",
-          "field_type": "TEXT",
-          "alias": "change_kind",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "snapshot_created_at",
-          "field_type": "instant(6)",
-          "alias": "snapshot_created_at",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "template_source_sha256",
-          "field_type": "TEXT",
-          "alias": "template_source_sha256",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "renderer_version",
-          "field_type": "TEXT",
-          "alias": "renderer_version",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "output_sha256",
-          "field_type": "TEXT",
-          "alias": "output_sha256",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "finalized_by",
-          "field_type": "TEXT",
-          "alias": "finalized_by",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "finalized_at",
-          "field_type": "instant(6)",
-          "alias": "finalized_at",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        }
-      ],
-      "row_display_override": null,
-      "validations": [],
-      "scripts": []
-    },
-    {
-      "module": "documents_typst",
       "table": "document_runs",
       "columns": [
         {
@@ -3108,9 +3003,9 @@
           "option_aliases": []
         },
         {
-          "physical_name": "archive_id",
-          "field_type": "BIGINT",
-          "alias": "archive_id",
+          "physical_name": "finalized_at",
+          "field_type": "instant(6)",
+          "alias": "finalized_at",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []
@@ -3238,9 +3133,9 @@
           "option_aliases": []
         },
         {
-          "physical_name": "accounting_role",
+          "physical_name": "module_role",
           "field_type": "TEXT",
-          "alias": "accounting_role",
+          "alias": "module_role",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []
