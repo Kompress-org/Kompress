@@ -1,0 +1,80 @@
+{
+  "number": "INV-2026-001",
+  "issued": "2026-10-01",
+  "supplied": "2026-10-01",
+  "due_date": "2026-10-15",
+  "reference": "2026000001",
+  "notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+  "net": {
+    "amount": "122.00",
+    "currency": "EUR"
+  },
+  "vat": {
+    "amount": "28.06",
+    "currency": "EUR"
+  },
+  "total": {
+    "amount": "150.06",
+    "currency": "EUR"
+  },
+  "paid": {
+    "amount": "75.03",
+    "currency": "EUR"
+  },
+  "due": {
+    "amount": "75.03",
+    "currency": "EUR"
+  },
+  "seller": {
+    "name": "Moonforge Trading s.r.o.",
+    "street": "Demo workshop 1",
+    "city": "Bratislava",
+    "postal_code": "811 01",
+    "country": "SK",
+    "company_id": "99000001",
+    "tax_id": "2999000001",
+    "vat_id": "SK2999000001",
+    "email": "office1@moonforge.example",
+    "iban": "SK3112000000198742637541",
+    "bic": "SUBASKBX",
+    "registry": "Fictional company — experimental ERP dataset"
+  },
+  "buyer": {
+    "name": "Aurora Workshop s.r.o.",
+    "street": "Demo workshop 101",
+    "city": "Bratislava",
+    "postal_code": "811 01",
+    "country": "SK",
+    "company_id": "99000101",
+    "tax_id": "2999000101",
+    "vat_id": "SK2999000101",
+    "email": "office101@moonforge.example",
+    "iban": "SK3112000000198742637541",
+    "bic": "SUBASKBX",
+    "registry": "Fictional company — experimental ERP dataset"
+  },
+  "items": [
+    {
+      "description": "Lunar torque wrench",
+      "quantity": "2",
+      "unit": "pcs",
+      "unit_price": {
+        "amount": "61.00",
+        "currency": "EUR"
+      },
+      "vat_percent": "23",
+      "net": {
+        "amount": "122.00",
+        "currency": "EUR"
+      },
+      "vat": {
+        "amount": "28.06",
+        "currency": "EUR"
+      },
+      "total": {
+        "amount": "150.06",
+        "currency": "EUR"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7155 @@
+{
+  "format": "moonforge-demo-data",
+  "version": 1,
+  "profile": "moonforge_trading",
+  "tables": [
+    {
+      "table": "accounts",
+      "rows": [
+        {
+          "key": "132",
+          "data": {
+            "Account": "132",
+            "Currency": "EUR",
+            "Name": "Inventory",
+            "Side": "debit",
+            "Class": "A"
+          }
+        },
+        {
+          "key": "211",
+          "data": {
+            "Account": "211",
+            "Currency": "EUR",
+            "Name": "Cash",
+            "Side": "debit",
+            "Class": "A"
+          }
+        },
+        {
+          "key": "221",
+          "data": {
+            "Account": "221",
+            "Currency": "EUR",
+            "Name": "Bank",
+            "Side": "debit",
+            "Class": "A"
+          }
+        },
+        {
+          "key": "311",
+          "data": {
+            "Account": "311",
+            "Currency": "EUR",
+            "Name": "Receivables",
+            "Side": "debit",
+            "Class": "A"
+          }
+        },
+        {
+          "key": "321",
+          "data": {
+            "Account": "321",
+            "Currency": "EUR",
+            "Name": "Payables",
+            "Side": "credit",
+            "Class": "P"
+          }
+        },
+        {
+          "key": "343",
+          "data": {
+            "Account": "343",
+            "Currency": "EUR",
+            "Name": "VAT",
+            "Side": "either"
+          }
+        },
+        {
+          "key": "411",
+          "data": {
+            "Account": "411",
+            "Currency": "EUR",
+            "Name": "Capital",
+            "Side": "credit",
+            "Class": "P"
+          }
+        },
+        {
+          "key": "504",
+          "data": {
+            "Account": "504",
+            "Currency": "EUR",
+            "Name": "Cost of goods",
+            "Side": "debit",
+            "Class": "N"
+          }
+        },
+        {
+          "key": "518",
+          "data": {
+            "Account": "518",
+            "Currency": "EUR",
+            "Name": "Services",
+            "Side": "debit",
+            "Class": "N"
+          }
+        },
+        {
+          "key": "604",
+          "data": {
+            "Account": "604",
+            "Currency": "EUR",
+            "Name": "Sales",
+            "Side": "credit",
+            "Class": "V"
+          }
+        }
+      ]
+    },
+    {
+      "table": "company",
+      "rows": [
+        {
+          "key": "moonforge",
+          "data": {
+            "Name": "Moonforge Trading s.r.o.",
+            "Street": "Demo workshop 1",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000001",
+            "Tax ID": "2999000001",
+            "VAT ID": "SK2999000001",
+            "Email": "office1@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        }
+      ]
+    },
+    {
+      "table": "customers",
+      "rows": [
+        {
+          "key": "C001",
+          "data": {
+            "Name": "Aurora Workshop s.r.o.",
+            "Street": "Demo workshop 101",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000101",
+            "Tax ID": "2999000101",
+            "VAT ID": "SK2999000101",
+            "Email": "office101@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C002",
+          "data": {
+            "Name": "Orbit Maintenance s.r.o.",
+            "Street": "Demo workshop 102",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000102",
+            "Tax ID": "2999000102",
+            "VAT ID": "SK2999000102",
+            "Email": "office102@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C003",
+          "data": {
+            "Name": "Comet Fabrication s.r.o.",
+            "Street": "Demo workshop 103",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000103",
+            "Tax ID": "2999000103",
+            "VAT ID": "SK2999000103",
+            "Email": "office103@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C004",
+          "data": {
+            "Name": "Nova Studios s.r.o.",
+            "Street": "Demo workshop 104",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000104",
+            "Tax ID": "2999000104",
+            "VAT ID": "SK2999000104",
+            "Email": "office104@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C005",
+          "data": {
+            "Name": "Eclipse Engineering s.r.o.",
+            "Street": "Demo workshop 105",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000105",
+            "Tax ID": "2999000105",
+            "VAT ID": "SK2999000105",
+            "Email": "office105@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C006",
+          "data": {
+            "Name": "Lunar Repairs s.r.o.",
+            "Street": "Demo workshop 106",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000106",
+            "Tax ID": "2999000106",
+            "VAT ID": "SK2999000106",
+            "Email": "office106@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C007",
+          "data": {
+            "Name": "Meteor Logistics s.r.o.",
+            "Street": "Demo workshop 107",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000107",
+            "Tax ID": "2999000107",
+            "VAT ID": "SK2999000107",
+            "Email": "office107@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C008",
+          "data": {
+            "Name": "Nebula Design s.r.o.",
+            "Street": "Demo workshop 108",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000108",
+            "Tax ID": "2999000108",
+            "VAT ID": "SK2999000108",
+            "Email": "office108@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C009",
+          "data": {
+            "Name": "Titan Assembly s.r.o.",
+            "Street": "Demo workshop 109",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000109",
+            "Tax ID": "2999000109",
+            "VAT ID": "SK2999000109",
+            "Email": "office109@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "C010",
+          "data": {
+            "Name": "Starlight Services s.r.o.",
+            "Street": "Demo workshop 110",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000110",
+            "Tax ID": "2999000110",
+            "VAT ID": "SK2999000110",
+            "Email": "office110@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        }
+      ]
+    },
+    {
+      "table": "suppliers",
+      "rows": [
+        {
+          "key": "S001",
+          "data": {
+            "Name": "Iron Moon Supply s.r.o.",
+            "Street": "Demo workshop 201",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000201",
+            "Tax ID": "2999000201",
+            "VAT ID": "SK2999000201",
+            "Email": "office201@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "S002",
+          "data": {
+            "Name": "Copper Comet Wholesale s.r.o.",
+            "Street": "Demo workshop 202",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000202",
+            "Tax ID": "2999000202",
+            "VAT ID": "SK2999000202",
+            "Email": "office202@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        },
+        {
+          "key": "S003",
+          "data": {
+            "Name": "Orbit Safety s.r.o.",
+            "Street": "Demo workshop 203",
+            "City": "Bratislava",
+            "Postal code": "811 01",
+            "Country": "SK",
+            "Company ID": "99000203",
+            "Tax ID": "2999000203",
+            "VAT ID": "SK2999000203",
+            "Email": "office203@moonforge.example",
+            "IBAN": "SK3112000000198742637541",
+            "BIC": "SUBASKBX",
+            "Registry": "Fictional company — experimental ERP dataset"
+          }
+        }
+      ]
+    },
+    {
+      "table": "products",
+      "rows": [
+        {
+          "key": "MF-001",
+          "data": {
+            "SKU": "MF-001",
+            "Name": "Lunar torque wrench",
+            "Unit": "pcs",
+            "Purchase price": {
+              "amount": "40.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "65.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-002",
+          "data": {
+            "SKU": "MF-002",
+            "Name": "Orbit drill set",
+            "Unit": "set",
+            "Purchase price": {
+              "amount": "24.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "39.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-003",
+          "data": {
+            "SKU": "MF-003",
+            "Name": "Nova safety goggles",
+            "Unit": "pcs",
+            "Purchase price": {
+              "amount": "6.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "12.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-004",
+          "data": {
+            "SKU": "MF-004",
+            "Name": "Comet work gloves",
+            "Unit": "pair",
+            "Purchase price": {
+              "amount": "4.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-005",
+          "data": {
+            "SKU": "MF-005",
+            "Name": "Eclipse socket kit",
+            "Unit": "set",
+            "Purchase price": {
+              "amount": "50.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "85.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-006",
+          "data": {
+            "SKU": "MF-006",
+            "Name": "Meteor measuring tape",
+            "Unit": "pcs",
+            "Purchase price": {
+              "amount": "7.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "14.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-007",
+          "data": {
+            "SKU": "MF-007",
+            "Name": "Aurora LED work light",
+            "Unit": "pcs",
+            "Purchase price": {
+              "amount": "18.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "32.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-008",
+          "data": {
+            "SKU": "MF-008",
+            "Name": "Nebula toolbox",
+            "Unit": "pcs",
+            "Purchase price": {
+              "amount": "30.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "55.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-009",
+          "data": {
+            "SKU": "MF-009",
+            "Name": "Titan clamp pack",
+            "Unit": "pack",
+            "Purchase price": {
+              "amount": "10.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "19.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        },
+        {
+          "key": "MF-010",
+          "data": {
+            "SKU": "MF-010",
+            "Name": "Starlight fastener kit",
+            "Unit": "box",
+            "Purchase price": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "List price": {
+              "amount": "16.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23"
+          }
+        }
+      ]
+    },
+    {
+      "table": "warehouses",
+      "rows": [
+        {
+          "key": "MAIN",
+          "data": {
+            "Code": "MAIN",
+            "Name": "Moonforge central warehouse"
+          }
+        },
+        {
+          "key": "SERVICE",
+          "data": {
+            "Code": "SERVICE",
+            "Name": "Service workshop"
+          }
+        }
+      ]
+    },
+    {
+      "table": "bank_accounts",
+      "rows": [
+        {
+          "key": "operating",
+          "data": {
+            "Name": "Moonforge EUR operating",
+            "IBAN": "SK3112000000198742637541",
+            "Currency": "EUR",
+            "BIC": "SUBASKBX",
+            "Ledger account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "price_entries",
+      "rows": [
+        {
+          "key": "MF-001",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "65.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-002",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-002"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "39.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-003",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-003"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "12.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-004",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-004"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-005",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-005"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "85.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-006",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-006"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "14.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-007",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-007"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "32.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-008",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-008"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "55.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-009",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-009"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "19.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "MF-010",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-010"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "16.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01",
+            "Valid until": "2026-12-31"
+          }
+        },
+        {
+          "key": "bulk-wrench",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Minimum quantity": "10",
+            "Unit price": {
+              "amount": "59.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "aurora-wrench",
+          "data": {
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "Minimum quantity": "1",
+            "Unit price": {
+              "amount": "61.00",
+              "currency": "EUR"
+            },
+            "Valid from": "2026-01-01"
+          }
+        }
+      ]
+    },
+    {
+      "table": "customer_price_lists",
+      "rows": [
+        {
+          "key": "C001",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C002",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C003",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C004",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C005",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C006",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C007",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C008",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C009",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        },
+        {
+          "key": "C010",
+          "data": {
+            "Customer": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            },
+            "List": {
+              "ref": [
+                "price_lists",
+                "catalogue"
+              ]
+            },
+            "Valid from": "2026-01-01"
+          }
+        }
+      ]
+    },
+    {
+      "table": "quotes",
+      "rows": [
+        {
+          "key": "Q-2026-001",
+          "data": {
+            "Number": "Q-2026-001",
+            "Date": "2026-10-01",
+            "Supply date": "2026-10-01",
+            "Due date": "2026-10-15",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000001",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-002",
+          "data": {
+            "Number": "Q-2026-002",
+            "Date": "2026-10-02",
+            "Supply date": "2026-10-02",
+            "Due date": "2026-10-16",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000002",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-003",
+          "data": {
+            "Number": "Q-2026-003",
+            "Date": "2026-10-03",
+            "Supply date": "2026-10-03",
+            "Due date": "2026-10-17",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000003",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-004",
+          "data": {
+            "Number": "Q-2026-004",
+            "Date": "2026-10-04",
+            "Supply date": "2026-10-04",
+            "Due date": "2026-10-18",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000004",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-005",
+          "data": {
+            "Number": "Q-2026-005",
+            "Date": "2026-10-05",
+            "Supply date": "2026-10-05",
+            "Due date": "2026-10-19",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000005",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-006",
+          "data": {
+            "Number": "Q-2026-006",
+            "Date": "2026-10-06",
+            "Supply date": "2026-10-06",
+            "Due date": "2026-10-20",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000006",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-007",
+          "data": {
+            "Number": "Q-2026-007",
+            "Date": "2026-10-07",
+            "Supply date": "2026-10-07",
+            "Due date": "2026-10-21",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000007",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-008",
+          "data": {
+            "Number": "Q-2026-008",
+            "Date": "2026-10-08",
+            "Supply date": "2026-10-08",
+            "Due date": "2026-10-22",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000008",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-009",
+          "data": {
+            "Number": "Q-2026-009",
+            "Date": "2026-10-09",
+            "Supply date": "2026-10-09",
+            "Due date": "2026-10-23",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000009",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "Q-2026-010",
+          "data": {
+            "Number": "Q-2026-010",
+            "Date": "2026-10-10",
+            "Supply date": "2026-10-10",
+            "Due date": "2026-10-24",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000010",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        }
+      ]
+    },
+    {
+      "table": "quotes_lines",
+      "rows": [
+        {
+          "key": "Q-2026-001-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-001"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Description": "Lunar torque wrench",
+            "Quantity": "2",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "61.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "122.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "28.06",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "150.06",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-002-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-002"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-002"
+              ]
+            },
+            "Description": "Orbit drill set",
+            "Quantity": "3",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "39.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "117.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "26.91",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "143.91",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-003-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-003"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-003"
+              ]
+            },
+            "Description": "Nova safety goggles",
+            "Quantity": "4",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "12.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "48.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "11.04",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "59.04",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-004-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-004"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-004"
+              ]
+            },
+            "Description": "Comet work gloves",
+            "Quantity": "5",
+            "Unit": "pair",
+            "Unit price": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "40.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "9.20",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "49.20",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-005-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-005"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-005"
+              ]
+            },
+            "Description": "Eclipse socket kit",
+            "Quantity": "6",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "85.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "510.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "117.30",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "627.30",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-006-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-006"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-006"
+              ]
+            },
+            "Description": "Meteor measuring tape",
+            "Quantity": "7",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "14.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "98.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "22.54",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "120.54",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-007-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-007"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-007"
+              ]
+            },
+            "Description": "Aurora LED work light",
+            "Quantity": "8",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "32.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "256.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "58.88",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "314.88",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-008-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-008"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-008"
+              ]
+            },
+            "Description": "Nebula toolbox",
+            "Quantity": "9",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "55.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "495.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "113.85",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "608.85",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-009-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-009"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-009"
+              ]
+            },
+            "Description": "Titan clamp pack",
+            "Quantity": "10",
+            "Unit": "pack",
+            "Unit price": {
+              "amount": "19.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "190.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "43.70",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "233.70",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "Q-2026-010-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "quotes",
+                "Q-2026-010"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-010"
+              ]
+            },
+            "Description": "Starlight fastener kit",
+            "Quantity": "11",
+            "Unit": "box",
+            "Unit price": {
+              "amount": "16.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "176.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "40.48",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "216.48",
+              "currency": "EUR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "orders",
+      "rows": [
+        {
+          "key": "SO-2026-001",
+          "data": {
+            "Number": "SO-2026-001",
+            "Date": "2026-10-01",
+            "Supply date": "2026-10-01",
+            "Due date": "2026-10-15",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000001",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-001"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-002",
+          "data": {
+            "Number": "SO-2026-002",
+            "Date": "2026-10-02",
+            "Supply date": "2026-10-02",
+            "Due date": "2026-10-16",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000002",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-002"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-003",
+          "data": {
+            "Number": "SO-2026-003",
+            "Date": "2026-10-03",
+            "Supply date": "2026-10-03",
+            "Due date": "2026-10-17",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000003",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-003"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-004",
+          "data": {
+            "Number": "SO-2026-004",
+            "Date": "2026-10-04",
+            "Supply date": "2026-10-04",
+            "Due date": "2026-10-18",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000004",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-004"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-005",
+          "data": {
+            "Number": "SO-2026-005",
+            "Date": "2026-10-05",
+            "Supply date": "2026-10-05",
+            "Due date": "2026-10-19",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000005",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-005"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-006",
+          "data": {
+            "Number": "SO-2026-006",
+            "Date": "2026-10-06",
+            "Supply date": "2026-10-06",
+            "Due date": "2026-10-20",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000006",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-006"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-007",
+          "data": {
+            "Number": "SO-2026-007",
+            "Date": "2026-10-07",
+            "Supply date": "2026-10-07",
+            "Due date": "2026-10-21",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000007",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-007"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-008",
+          "data": {
+            "Number": "SO-2026-008",
+            "Date": "2026-10-08",
+            "Supply date": "2026-10-08",
+            "Due date": "2026-10-22",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000008",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-008"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-009",
+          "data": {
+            "Number": "SO-2026-009",
+            "Date": "2026-10-09",
+            "Supply date": "2026-10-09",
+            "Due date": "2026-10-23",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000009",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-009"
+              ]
+            }
+          }
+        },
+        {
+          "key": "SO-2026-010",
+          "data": {
+            "Number": "SO-2026-010",
+            "Date": "2026-10-10",
+            "Supply date": "2026-10-10",
+            "Due date": "2026-10-24",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000010",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source quote": {
+              "ref": [
+                "quotes",
+                "Q-2026-010"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "orders_lines",
+      "rows": [
+        {
+          "key": "SO-2026-001-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-001"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Description": "Lunar torque wrench",
+            "Quantity": "2",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "61.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "122.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "28.06",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "150.06",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-002-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-002"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-002"
+              ]
+            },
+            "Description": "Orbit drill set",
+            "Quantity": "3",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "39.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "117.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "26.91",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "143.91",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-003-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-003"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-003"
+              ]
+            },
+            "Description": "Nova safety goggles",
+            "Quantity": "4",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "12.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "48.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "11.04",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "59.04",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-004-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-004"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-004"
+              ]
+            },
+            "Description": "Comet work gloves",
+            "Quantity": "5",
+            "Unit": "pair",
+            "Unit price": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "40.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "9.20",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "49.20",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-005-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-005"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-005"
+              ]
+            },
+            "Description": "Eclipse socket kit",
+            "Quantity": "6",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "85.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "510.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "117.30",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "627.30",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-006-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-006"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-006"
+              ]
+            },
+            "Description": "Meteor measuring tape",
+            "Quantity": "7",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "14.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "98.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "22.54",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "120.54",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-007-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-007"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-007"
+              ]
+            },
+            "Description": "Aurora LED work light",
+            "Quantity": "8",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "32.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "256.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "58.88",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "314.88",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-008-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-008"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-008"
+              ]
+            },
+            "Description": "Nebula toolbox",
+            "Quantity": "9",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "55.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "495.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "113.85",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "608.85",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-009-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-009"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-009"
+              ]
+            },
+            "Description": "Titan clamp pack",
+            "Quantity": "10",
+            "Unit": "pack",
+            "Unit price": {
+              "amount": "19.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "190.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "43.70",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "233.70",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "SO-2026-010-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "orders",
+                "SO-2026-010"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-010"
+              ]
+            },
+            "Description": "Starlight fastener kit",
+            "Quantity": "11",
+            "Unit": "box",
+            "Unit price": {
+              "amount": "16.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "176.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "40.48",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "216.48",
+              "currency": "EUR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "invoices",
+      "rows": [
+        {
+          "key": "INV-2026-001",
+          "data": {
+            "Number": "INV-2026-001",
+            "Date": "2026-10-01",
+            "Supply date": "2026-10-01",
+            "Due date": "2026-10-15",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000001",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-001"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-002",
+          "data": {
+            "Number": "INV-2026-002",
+            "Date": "2026-10-02",
+            "Supply date": "2026-10-02",
+            "Due date": "2026-10-16",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000002",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-002"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-003",
+          "data": {
+            "Number": "INV-2026-003",
+            "Date": "2026-10-03",
+            "Supply date": "2026-10-03",
+            "Due date": "2026-10-17",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000003",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-003"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-004",
+          "data": {
+            "Number": "INV-2026-004",
+            "Date": "2026-10-04",
+            "Supply date": "2026-10-04",
+            "Due date": "2026-10-18",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000004",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-004"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-005",
+          "data": {
+            "Number": "INV-2026-005",
+            "Date": "2026-10-05",
+            "Supply date": "2026-10-05",
+            "Due date": "2026-10-19",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000005",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-005"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-006",
+          "data": {
+            "Number": "INV-2026-006",
+            "Date": "2026-10-06",
+            "Supply date": "2026-10-06",
+            "Due date": "2026-10-20",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000006",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-006"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-007",
+          "data": {
+            "Number": "INV-2026-007",
+            "Date": "2026-10-07",
+            "Supply date": "2026-10-07",
+            "Due date": "2026-10-21",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000007",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-007"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-008",
+          "data": {
+            "Number": "INV-2026-008",
+            "Date": "2026-10-08",
+            "Supply date": "2026-10-08",
+            "Due date": "2026-10-22",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000008",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-008"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-009",
+          "data": {
+            "Number": "INV-2026-009",
+            "Date": "2026-10-09",
+            "Supply date": "2026-10-09",
+            "Due date": "2026-10-23",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000009",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-009"
+              ]
+            }
+          }
+        },
+        {
+          "key": "INV-2026-010",
+          "data": {
+            "Number": "INV-2026-010",
+            "Date": "2026-10-10",
+            "Supply date": "2026-10-10",
+            "Due date": "2026-10-24",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000010",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge.",
+            "Source order": {
+              "ref": [
+                "orders",
+                "SO-2026-010"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "invoices_lines",
+      "rows": [
+        {
+          "key": "INV-2026-001-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-001"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Description": "Lunar torque wrench",
+            "Quantity": "2",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "61.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "122.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "28.06",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "150.06",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-002-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-002"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-002"
+              ]
+            },
+            "Description": "Orbit drill set",
+            "Quantity": "3",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "39.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "117.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "26.91",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "143.91",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-003-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-003"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-003"
+              ]
+            },
+            "Description": "Nova safety goggles",
+            "Quantity": "4",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "12.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "48.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "11.04",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "59.04",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-004-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-004"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-004"
+              ]
+            },
+            "Description": "Comet work gloves",
+            "Quantity": "5",
+            "Unit": "pair",
+            "Unit price": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "40.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "9.20",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "49.20",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-005-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-005"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-005"
+              ]
+            },
+            "Description": "Eclipse socket kit",
+            "Quantity": "6",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "85.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "510.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "117.30",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "627.30",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-006-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-006"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-006"
+              ]
+            },
+            "Description": "Meteor measuring tape",
+            "Quantity": "7",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "14.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "98.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "22.54",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "120.54",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-007-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-007"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-007"
+              ]
+            },
+            "Description": "Aurora LED work light",
+            "Quantity": "8",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "32.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "256.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "58.88",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "314.88",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-008-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-008"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-008"
+              ]
+            },
+            "Description": "Nebula toolbox",
+            "Quantity": "9",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "55.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "495.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "113.85",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "608.85",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-009-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-009"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-009"
+              ]
+            },
+            "Description": "Titan clamp pack",
+            "Quantity": "10",
+            "Unit": "pack",
+            "Unit price": {
+              "amount": "19.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "190.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "43.70",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "233.70",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "INV-2026-010-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "invoices",
+                "INV-2026-010"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-010"
+              ]
+            },
+            "Description": "Starlight fastener kit",
+            "Quantity": "11",
+            "Unit": "box",
+            "Unit price": {
+              "amount": "16.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "176.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "40.48",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "216.48",
+              "currency": "EUR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "purchases",
+      "rows": [
+        {
+          "key": "PI-2026-001",
+          "data": {
+            "Number": "PI-2026-001",
+            "Date": "2026-10-01",
+            "Supply date": "2026-10-01",
+            "Due date": "2026-10-15",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S001"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000001",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-002",
+          "data": {
+            "Number": "PI-2026-002",
+            "Date": "2026-10-02",
+            "Supply date": "2026-10-02",
+            "Due date": "2026-10-16",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S002"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000002",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-003",
+          "data": {
+            "Number": "PI-2026-003",
+            "Date": "2026-10-03",
+            "Supply date": "2026-10-03",
+            "Due date": "2026-10-17",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S003"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000003",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-004",
+          "data": {
+            "Number": "PI-2026-004",
+            "Date": "2026-10-04",
+            "Supply date": "2026-10-04",
+            "Due date": "2026-10-18",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S001"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000004",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-005",
+          "data": {
+            "Number": "PI-2026-005",
+            "Date": "2026-10-05",
+            "Supply date": "2026-10-05",
+            "Due date": "2026-10-19",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S002"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000005",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-006",
+          "data": {
+            "Number": "PI-2026-006",
+            "Date": "2026-10-06",
+            "Supply date": "2026-10-06",
+            "Due date": "2026-10-20",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S003"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000006",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-007",
+          "data": {
+            "Number": "PI-2026-007",
+            "Date": "2026-10-07",
+            "Supply date": "2026-10-07",
+            "Due date": "2026-10-21",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S001"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000007",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-008",
+          "data": {
+            "Number": "PI-2026-008",
+            "Date": "2026-10-08",
+            "Supply date": "2026-10-08",
+            "Due date": "2026-10-22",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S002"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000008",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-009",
+          "data": {
+            "Number": "PI-2026-009",
+            "Date": "2026-10-09",
+            "Supply date": "2026-10-09",
+            "Due date": "2026-10-23",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S003"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000009",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        },
+        {
+          "key": "PI-2026-010",
+          "data": {
+            "Number": "PI-2026-010",
+            "Date": "2026-10-10",
+            "Supply date": "2026-10-10",
+            "Due date": "2026-10-24",
+            "State": "draft",
+            "Party": {
+              "ref": [
+                "suppliers",
+                "S001"
+              ]
+            },
+            "Seller": {
+              "ref": [
+                "company",
+                "moonforge"
+              ]
+            },
+            "Net": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Paid": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Due": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Reference": "2026000010",
+            "Notes": "Synthetic demonstration. Bank transfer, 14 days. Thank you for building with Moonforge."
+          }
+        }
+      ]
+    },
+    {
+      "table": "purchases_lines",
+      "rows": [
+        {
+          "key": "PI-2026-001-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-001"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Description": "Lunar torque wrench",
+            "Quantity": "20",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "40.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "800.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "184.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "984.00",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-002-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-002"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-002"
+              ]
+            },
+            "Description": "Orbit drill set",
+            "Quantity": "20",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "24.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "480.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "110.40",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "590.40",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-003-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-003"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-003"
+              ]
+            },
+            "Description": "Nova safety goggles",
+            "Quantity": "20",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "6.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "120.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "27.60",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "147.60",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-004-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-004"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-004"
+              ]
+            },
+            "Description": "Comet work gloves",
+            "Quantity": "20",
+            "Unit": "pair",
+            "Unit price": {
+              "amount": "4.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "80.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "18.40",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "98.40",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-005-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-005"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-005"
+              ]
+            },
+            "Description": "Eclipse socket kit",
+            "Quantity": "20",
+            "Unit": "set",
+            "Unit price": {
+              "amount": "50.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "1000.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "230.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "1230.00",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-006-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-006"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-006"
+              ]
+            },
+            "Description": "Meteor measuring tape",
+            "Quantity": "20",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "7.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "140.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "32.20",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "172.20",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-007-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-007"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-007"
+              ]
+            },
+            "Description": "Aurora LED work light",
+            "Quantity": "20",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "18.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "360.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "82.80",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "442.80",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-008-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-008"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-008"
+              ]
+            },
+            "Description": "Nebula toolbox",
+            "Quantity": "20",
+            "Unit": "pcs",
+            "Unit price": {
+              "amount": "30.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "600.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "138.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "738.00",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-009-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-009"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-009"
+              ]
+            },
+            "Description": "Titan clamp pack",
+            "Quantity": "20",
+            "Unit": "pack",
+            "Unit price": {
+              "amount": "10.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "200.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "46.00",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "246.00",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PI-2026-010-1",
+          "data": {
+            "Document": {
+              "ref": [
+                "purchases",
+                "PI-2026-010"
+              ]
+            },
+            "Product": {
+              "ref": [
+                "products",
+                "MF-010"
+              ]
+            },
+            "Description": "Starlight fastener kit",
+            "Quantity": "20",
+            "Unit": "box",
+            "Unit price": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "VAT percent": "23",
+            "Net": {
+              "amount": "160.00",
+              "currency": "EUR"
+            },
+            "VAT": {
+              "amount": "36.80",
+              "currency": "EUR"
+            },
+            "Total": {
+              "amount": "196.80",
+              "currency": "EUR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "payments",
+      "rows": [
+        {
+          "key": "PAY-001",
+          "data": {
+            "Reference": "2026000001",
+            "Date": "2026-10-11",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-001"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "75.03",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-002",
+          "data": {
+            "Reference": "2026000002",
+            "Date": "2026-10-12",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-002"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "71.96",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-003",
+          "data": {
+            "Reference": "2026000003",
+            "Date": "2026-10-13",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-003"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "29.52",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-004",
+          "data": {
+            "Reference": "2026000004",
+            "Date": "2026-10-14",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-004"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "24.60",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-005",
+          "data": {
+            "Reference": "2026000005",
+            "Date": "2026-10-15",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-005"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "313.65",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-006",
+          "data": {
+            "Reference": "2026000006",
+            "Date": "2026-10-16",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-006"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "60.27",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-007",
+          "data": {
+            "Reference": "2026000007",
+            "Date": "2026-10-17",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-007"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "157.44",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-008",
+          "data": {
+            "Reference": "2026000008",
+            "Date": "2026-10-18",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-008"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "304.43",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-009",
+          "data": {
+            "Reference": "2026000009",
+            "Date": "2026-10-19",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-009"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "116.85",
+              "currency": "EUR"
+            }
+          }
+        },
+        {
+          "key": "PAY-010",
+          "data": {
+            "Reference": "2026000010",
+            "Date": "2026-10-20",
+            "Invoice": {
+              "ref": [
+                "invoices",
+                "INV-2026-010"
+              ]
+            },
+            "Customer": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            },
+            "Bank account": {
+              "ref": [
+                "bank_accounts",
+                "operating"
+              ]
+            },
+            "Amount": {
+              "amount": "108.24",
+              "currency": "EUR"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "table": "stock_receipts",
+      "rows": [
+        {
+          "key": "GRN-001",
+          "data": {
+            "Reference": "GRN-001",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-001"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "40.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-002",
+          "data": {
+            "Reference": "GRN-002",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-002"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "24.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-003",
+          "data": {
+            "Reference": "GRN-003",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-003"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "6.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-004",
+          "data": {
+            "Reference": "GRN-004",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-004"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "4.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-005",
+          "data": {
+            "Reference": "GRN-005",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-005"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "50.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-006",
+          "data": {
+            "Reference": "GRN-006",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-006"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "7.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-007",
+          "data": {
+            "Reference": "GRN-007",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-007"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "18.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-008",
+          "data": {
+            "Reference": "GRN-008",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-008"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "30.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-009",
+          "data": {
+            "Reference": "GRN-009",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-009"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "10.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        },
+        {
+          "key": "GRN-010",
+          "data": {
+            "Reference": "GRN-010",
+            "Date": "2026-10-01",
+            "Product": {
+              "ref": [
+                "products",
+                "MF-010"
+              ]
+            },
+            "Warehouse": {
+              "ref": [
+                "warehouses",
+                "MAIN"
+              ]
+            },
+            "Quantity": "20",
+            "Unit cost": {
+              "amount": "8.00",
+              "currency": "EUR"
+            },
+            "Stock contributed": "20"
+          }
+        }
+      ]
+    },
+    {
+      "table": "journal",
+      "rows": [
+        {
+          "key": "S001-311",
+          "data": {
+            "Journal": "S001",
+            "Date": "2026-10-01",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "150.06",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000001",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S001-604",
+          "data": {
+            "Journal": "S001",
+            "Date": "2026-10-01",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "122.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000001",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S001-343",
+          "data": {
+            "Journal": "S001",
+            "Date": "2026-10-01",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "28.06",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000001",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S002-311",
+          "data": {
+            "Journal": "S002",
+            "Date": "2026-10-02",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "143.91",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000002",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S002-604",
+          "data": {
+            "Journal": "S002",
+            "Date": "2026-10-02",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "117.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000002",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S002-343",
+          "data": {
+            "Journal": "S002",
+            "Date": "2026-10-02",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "26.91",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000002",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S003-311",
+          "data": {
+            "Journal": "S003",
+            "Date": "2026-10-03",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "59.04",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000003",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S003-604",
+          "data": {
+            "Journal": "S003",
+            "Date": "2026-10-03",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "48.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000003",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S003-343",
+          "data": {
+            "Journal": "S003",
+            "Date": "2026-10-03",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "11.04",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000003",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S004-311",
+          "data": {
+            "Journal": "S004",
+            "Date": "2026-10-04",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "49.20",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000004",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S004-604",
+          "data": {
+            "Journal": "S004",
+            "Date": "2026-10-04",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "40.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000004",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S004-343",
+          "data": {
+            "Journal": "S004",
+            "Date": "2026-10-04",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "9.20",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000004",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S005-311",
+          "data": {
+            "Journal": "S005",
+            "Date": "2026-10-05",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "627.30",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000005",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S005-604",
+          "data": {
+            "Journal": "S005",
+            "Date": "2026-10-05",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "510.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000005",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S005-343",
+          "data": {
+            "Journal": "S005",
+            "Date": "2026-10-05",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "117.30",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000005",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S006-311",
+          "data": {
+            "Journal": "S006",
+            "Date": "2026-10-06",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "120.54",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000006",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S006-604",
+          "data": {
+            "Journal": "S006",
+            "Date": "2026-10-06",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "98.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000006",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S006-343",
+          "data": {
+            "Journal": "S006",
+            "Date": "2026-10-06",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "22.54",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000006",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S007-311",
+          "data": {
+            "Journal": "S007",
+            "Date": "2026-10-07",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "314.88",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000007",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S007-604",
+          "data": {
+            "Journal": "S007",
+            "Date": "2026-10-07",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "256.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000007",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S007-343",
+          "data": {
+            "Journal": "S007",
+            "Date": "2026-10-07",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "58.88",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000007",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S008-311",
+          "data": {
+            "Journal": "S008",
+            "Date": "2026-10-08",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "608.85",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000008",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S008-604",
+          "data": {
+            "Journal": "S008",
+            "Date": "2026-10-08",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "495.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000008",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S008-343",
+          "data": {
+            "Journal": "S008",
+            "Date": "2026-10-08",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "113.85",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000008",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S009-311",
+          "data": {
+            "Journal": "S009",
+            "Date": "2026-10-09",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "233.70",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000009",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S009-604",
+          "data": {
+            "Journal": "S009",
+            "Date": "2026-10-09",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "190.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000009",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S009-343",
+          "data": {
+            "Journal": "S009",
+            "Date": "2026-10-09",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "43.70",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000009",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S010-311",
+          "data": {
+            "Journal": "S010",
+            "Date": "2026-10-10",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "216.48",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000010",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S010-604",
+          "data": {
+            "Journal": "S010",
+            "Date": "2026-10-10",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "604"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "176.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000010",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            }
+          }
+        },
+        {
+          "key": "S010-343",
+          "data": {
+            "Journal": "S010",
+            "Date": "2026-10-10",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "40.48",
+              "currency": "EUR"
+            },
+            "Description": "Customer invoice",
+            "Reference": "2026000010",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            }
+          }
+        },
+        {
+          "key": "P001-132",
+          "data": {
+            "Journal": "P001",
+            "Date": "2026-10-01",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "800.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000001"
+          }
+        },
+        {
+          "key": "P001-343",
+          "data": {
+            "Journal": "P001",
+            "Date": "2026-10-01",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "184.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000001"
+          }
+        },
+        {
+          "key": "P001-321",
+          "data": {
+            "Journal": "P001",
+            "Date": "2026-10-01",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "984.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000001"
+          }
+        },
+        {
+          "key": "P002-132",
+          "data": {
+            "Journal": "P002",
+            "Date": "2026-10-02",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "480.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000002"
+          }
+        },
+        {
+          "key": "P002-343",
+          "data": {
+            "Journal": "P002",
+            "Date": "2026-10-02",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "110.40",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000002"
+          }
+        },
+        {
+          "key": "P002-321",
+          "data": {
+            "Journal": "P002",
+            "Date": "2026-10-02",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "590.40",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000002"
+          }
+        },
+        {
+          "key": "P003-132",
+          "data": {
+            "Journal": "P003",
+            "Date": "2026-10-03",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "120.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000003"
+          }
+        },
+        {
+          "key": "P003-343",
+          "data": {
+            "Journal": "P003",
+            "Date": "2026-10-03",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "27.60",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000003"
+          }
+        },
+        {
+          "key": "P003-321",
+          "data": {
+            "Journal": "P003",
+            "Date": "2026-10-03",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "147.60",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000003"
+          }
+        },
+        {
+          "key": "P004-132",
+          "data": {
+            "Journal": "P004",
+            "Date": "2026-10-04",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "80.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000004"
+          }
+        },
+        {
+          "key": "P004-343",
+          "data": {
+            "Journal": "P004",
+            "Date": "2026-10-04",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "18.40",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000004"
+          }
+        },
+        {
+          "key": "P004-321",
+          "data": {
+            "Journal": "P004",
+            "Date": "2026-10-04",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "98.40",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000004"
+          }
+        },
+        {
+          "key": "P005-132",
+          "data": {
+            "Journal": "P005",
+            "Date": "2026-10-05",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "1000.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000005"
+          }
+        },
+        {
+          "key": "P005-343",
+          "data": {
+            "Journal": "P005",
+            "Date": "2026-10-05",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "230.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000005"
+          }
+        },
+        {
+          "key": "P005-321",
+          "data": {
+            "Journal": "P005",
+            "Date": "2026-10-05",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "1230.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000005"
+          }
+        },
+        {
+          "key": "P006-132",
+          "data": {
+            "Journal": "P006",
+            "Date": "2026-10-06",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "140.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000006"
+          }
+        },
+        {
+          "key": "P006-343",
+          "data": {
+            "Journal": "P006",
+            "Date": "2026-10-06",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "32.20",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000006"
+          }
+        },
+        {
+          "key": "P006-321",
+          "data": {
+            "Journal": "P006",
+            "Date": "2026-10-06",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "172.20",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000006"
+          }
+        },
+        {
+          "key": "P007-132",
+          "data": {
+            "Journal": "P007",
+            "Date": "2026-10-07",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "360.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000007"
+          }
+        },
+        {
+          "key": "P007-343",
+          "data": {
+            "Journal": "P007",
+            "Date": "2026-10-07",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "82.80",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000007"
+          }
+        },
+        {
+          "key": "P007-321",
+          "data": {
+            "Journal": "P007",
+            "Date": "2026-10-07",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "442.80",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000007"
+          }
+        },
+        {
+          "key": "P008-132",
+          "data": {
+            "Journal": "P008",
+            "Date": "2026-10-08",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "600.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000008"
+          }
+        },
+        {
+          "key": "P008-343",
+          "data": {
+            "Journal": "P008",
+            "Date": "2026-10-08",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "138.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000008"
+          }
+        },
+        {
+          "key": "P008-321",
+          "data": {
+            "Journal": "P008",
+            "Date": "2026-10-08",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "738.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000008"
+          }
+        },
+        {
+          "key": "P009-132",
+          "data": {
+            "Journal": "P009",
+            "Date": "2026-10-09",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "200.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000009"
+          }
+        },
+        {
+          "key": "P009-343",
+          "data": {
+            "Journal": "P009",
+            "Date": "2026-10-09",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "46.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000009"
+          }
+        },
+        {
+          "key": "P009-321",
+          "data": {
+            "Journal": "P009",
+            "Date": "2026-10-09",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "246.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000009"
+          }
+        },
+        {
+          "key": "P010-132",
+          "data": {
+            "Journal": "P010",
+            "Date": "2026-10-10",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "132"
+              ]
+            },
+            "Debit": {
+              "amount": "160.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000010"
+          }
+        },
+        {
+          "key": "P010-343",
+          "data": {
+            "Journal": "P010",
+            "Date": "2026-10-10",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "343"
+              ]
+            },
+            "Debit": {
+              "amount": "36.80",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000010"
+          }
+        },
+        {
+          "key": "P010-321",
+          "data": {
+            "Journal": "P010",
+            "Date": "2026-10-10",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "321"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "196.80",
+              "currency": "EUR"
+            },
+            "Description": "Supplier invoice",
+            "Reference": "2026000010"
+          }
+        },
+        {
+          "key": "J001-D",
+          "data": {
+            "Journal": "J001",
+            "Date": "2026-10-11",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "75.03",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "Reference": "2026000001"
+          }
+        },
+        {
+          "key": "J001-C",
+          "data": {
+            "Journal": "J001",
+            "Date": "2026-10-11",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "75.03",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C001"
+              ]
+            },
+            "Reference": "2026000001"
+          }
+        },
+        {
+          "key": "J002-D",
+          "data": {
+            "Journal": "J002",
+            "Date": "2026-10-12",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "71.96",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            },
+            "Reference": "2026000002"
+          }
+        },
+        {
+          "key": "J002-C",
+          "data": {
+            "Journal": "J002",
+            "Date": "2026-10-12",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "71.96",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C002"
+              ]
+            },
+            "Reference": "2026000002"
+          }
+        },
+        {
+          "key": "J003-D",
+          "data": {
+            "Journal": "J003",
+            "Date": "2026-10-13",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "29.52",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            },
+            "Reference": "2026000003"
+          }
+        },
+        {
+          "key": "J003-C",
+          "data": {
+            "Journal": "J003",
+            "Date": "2026-10-13",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "29.52",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C003"
+              ]
+            },
+            "Reference": "2026000003"
+          }
+        },
+        {
+          "key": "J004-D",
+          "data": {
+            "Journal": "J004",
+            "Date": "2026-10-14",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "24.60",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            },
+            "Reference": "2026000004"
+          }
+        },
+        {
+          "key": "J004-C",
+          "data": {
+            "Journal": "J004",
+            "Date": "2026-10-14",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "24.60",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C004"
+              ]
+            },
+            "Reference": "2026000004"
+          }
+        },
+        {
+          "key": "J005-D",
+          "data": {
+            "Journal": "J005",
+            "Date": "2026-10-15",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "313.65",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            },
+            "Reference": "2026000005"
+          }
+        },
+        {
+          "key": "J005-C",
+          "data": {
+            "Journal": "J005",
+            "Date": "2026-10-15",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "313.65",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C005"
+              ]
+            },
+            "Reference": "2026000005"
+          }
+        },
+        {
+          "key": "J006-D",
+          "data": {
+            "Journal": "J006",
+            "Date": "2026-10-16",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "60.27",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            },
+            "Reference": "2026000006"
+          }
+        },
+        {
+          "key": "J006-C",
+          "data": {
+            "Journal": "J006",
+            "Date": "2026-10-16",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "60.27",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C006"
+              ]
+            },
+            "Reference": "2026000006"
+          }
+        },
+        {
+          "key": "J007-D",
+          "data": {
+            "Journal": "J007",
+            "Date": "2026-10-17",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "157.44",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            },
+            "Reference": "2026000007"
+          }
+        },
+        {
+          "key": "J007-C",
+          "data": {
+            "Journal": "J007",
+            "Date": "2026-10-17",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "157.44",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C007"
+              ]
+            },
+            "Reference": "2026000007"
+          }
+        },
+        {
+          "key": "J008-D",
+          "data": {
+            "Journal": "J008",
+            "Date": "2026-10-18",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "304.43",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            },
+            "Reference": "2026000008"
+          }
+        },
+        {
+          "key": "J008-C",
+          "data": {
+            "Journal": "J008",
+            "Date": "2026-10-18",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "304.43",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C008"
+              ]
+            },
+            "Reference": "2026000008"
+          }
+        },
+        {
+          "key": "J009-D",
+          "data": {
+            "Journal": "J009",
+            "Date": "2026-10-19",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "116.85",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            },
+            "Reference": "2026000009"
+          }
+        },
+        {
+          "key": "J009-C",
+          "data": {
+            "Journal": "J009",
+            "Date": "2026-10-19",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "116.85",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C009"
+              ]
+            },
+            "Reference": "2026000009"
+          }
+        },
+        {
+          "key": "J010-D",
+          "data": {
+            "Journal": "J010",
+            "Date": "2026-10-20",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "221"
+              ]
+            },
+            "Debit": {
+              "amount": "108.24",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            },
+            "Reference": "2026000010"
+          }
+        },
+        {
+          "key": "J010-C",
+          "data": {
+            "Journal": "J010",
+            "Date": "2026-10-20",
+            "Account": {
+              "ref": [
+                "ledger_accounts",
+                "311"
+              ]
+            },
+            "Debit": {
+              "amount": "0.00",
+              "currency": "EUR"
+            },
+            "Credit": {
+              "amount": "108.24",
+              "currency": "EUR"
+            },
+            "Description": "Customer bank receipt",
+            "Customer": {
+              "ref": [
+                "customers",
+                "C010"
+              ]
+            },
+            "Reference": "2026000010"
+          }
+        }
+      ]
+    }
+  ]
+}

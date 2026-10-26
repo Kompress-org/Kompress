@@ -3,17 +3,22 @@
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 3 ]]; then
-    echo "Usage: $0 SERVER_FEATURE [OUTPUT_DIRECTORY] [OUTPUT_FILENAME]" >&2
-    echo "SERVER_FEATURE must be full-embed or full" >&2
+    echo "Usage: $0 BUILD_MODE [OUTPUT_DIRECTORY] [OUTPUT_FILENAME]" >&2
+    echo "BUILD_MODE must be gui, full-embed or full" >&2
     exit 2
 fi
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_dir/../.." && pwd)"
+steel_decimal_source="$(dirname -- "$repo_root")/steel-decimal"
 server_feature="$1"
 output_directory="${2:-$repo_root/debian-dist}"
 
 case "$server_feature" in
+    gui)
+        server_db_mode=none
+        default_output_name=KompAC-client-debian12-amd64.AppImage
+        ;;
     full-embed)
         server_db_mode=embedded
         default_output_name=KompAC-embedded-debian12-amd64.AppImage
@@ -23,7 +28,7 @@ case "$server_feature" in
         default_output_name=KompAC-external-debian12-amd64.AppImage
         ;;
     *)
-        echo "SERVER_FEATURE must be full-embed or full, got: $server_feature" >&2
+        echo "BUILD_MODE must be gui, full-embed or full, got: $server_feature" >&2
         exit 2
         ;;
 esac
@@ -36,6 +41,10 @@ if [[ "$output_name" == */* || "$output_name" != *.AppImage ]]; then
 fi
 if ! command -v podman >/dev/null 2>&1; then
     echo "podman is required to build the Debian production AppImage" >&2
+    exit 1
+fi
+if [[ ! -r "$steel_decimal_source/Cargo.toml" ]]; then
+    echo "The sibling steel-decimal checkout is required: $steel_decimal_source/Cargo.toml" >&2
     exit 1
 fi
 
@@ -71,7 +80,7 @@ output_directory="$(cd -- "$output_directory" && pwd)"
 image=localhost/komp-ac-debian-builder:bookworm
 
 echo "Building Debian 12 production artifacts"
-echo "  server feature: $server_feature"
+echo "  build mode:     $server_feature"
 echo "  database mode:  $server_db_mode"
 echo "  output:         $output_directory/$output_name"
 echo
@@ -92,6 +101,7 @@ podman run --rm \
     --env "SERVER_FEATURE=$server_feature" \
     --env "SERVER_DB_MODE=$server_db_mode" \
     --volume "$repo_root:/source:ro" \
+    --volume "$steel_decimal_source:/work/steel-decimal:ro" \
     --volume "$output_directory:/out" \
     --volume komp-ac-debian-cargo-target:/cargo-target \
     --volume komp-ac-debian-cargo-registry:/opt/rust/cargo/registry \

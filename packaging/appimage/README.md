@@ -58,6 +58,8 @@ directory at a time.
 
 `build-debian.sh` uses rootless Podman to build inside a Debian 12 userspace.
 The host source is mounted read-only and copied into the temporary container.
+The sibling `../steel-decimal` checkout is also required and is mounted read-only
+at `/work/steel-decimal`, preserving the Cargo path dependency layout.
 Cargo and Yarn caches use named Podman volumes, so neither Cargo target files
 nor frontend dependencies are written into the repository. The source snapshot
 excludes build outputs, local environment files and generated runtime data such

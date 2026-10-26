@@ -16,10 +16,10 @@ fi
 server_feature="${SERVER_FEATURE:-}"
 server_db_mode="${SERVER_DB_MODE:-}"
 case "$server_feature:$server_db_mode" in
-    full-embed:embedded|full:external)
+    gui:none|full-embed:embedded|full:external)
         ;;
     *)
-        echo "Expected SERVER_FEATURE/SERVER_DB_MODE to be full-embed/embedded or full/external" >&2
+        echo "Expected SERVER_FEATURE/SERVER_DB_MODE to be gui/none, full-embed/embedded or full/external" >&2
         exit 2
         ;;
 esac
@@ -126,30 +126,32 @@ cd "$source_root/client-gui2"
 echo "+ yarn install --frozen-lockfile --non-interactive"
 yarn install --frozen-lockfile --non-interactive
 
-cd "$source_root"
-echo "+ cargo build --release --package server --features $server_feature"
-OPENSSL_STATIC=1 \
-OPENSSL_LIB_DIR=/usr/lib/x86_64-linux-gnu \
-OPENSSL_INCLUDE_DIR=/usr/include \
-POSTGRESQL_VERSION='=17.10.0' \
-SQLX_OFFLINE=true \
-CARGO_TARGET_DIR=/cargo-target \
-cargo build --release --package server --features "$server_feature"
+if [[ "$server_feature" != gui ]]; then
+    cd "$source_root"
+    echo "+ cargo build --release --package server --features $server_feature"
+    OPENSSL_STATIC=1 \
+    OPENSSL_LIB_DIR=/usr/lib/x86_64-linux-gnu \
+    OPENSSL_INCLUDE_DIR=/usr/include \
+    POSTGRESQL_VERSION='=17.10.0' \
+    SQLX_OFFLINE=true \
+    CARGO_TARGET_DIR=/cargo-target \
+    cargo build --release --package server --features "$server_feature"
 
-server_binary=/cargo-target/release/server
-if [[ ! -x "$server_binary" ]]; then
-    echo "The release server binary was not produced" >&2
-    exit 1
+    server_binary=/cargo-target/release/server
+    if [[ ! -x "$server_binary" ]]; then
+        echo "The release server binary was not produced" >&2
+        exit 1
+    fi
+    if readelf -l "$server_binary" | grep -q '/nix/store'; then
+        echo "The Debian server unexpectedly contains a Nix interpreter" >&2
+        exit 1
+    fi
+    if readelf -d "$server_binary" | grep -Eq 'libssl\.so|libcrypto\.so'; then
+        echo "The release server did not link OpenSSL statically" >&2
+        exit 1
+    fi
+    install -Dm755 "$server_binary" /out/bin/server
 fi
-if readelf -l "$server_binary" | grep -q '/nix/store'; then
-    echo "The Debian server unexpectedly contains a Nix interpreter" >&2
-    exit 1
-fi
-if readelf -d "$server_binary" | grep -Eq 'libssl\.so|libcrypto\.so'; then
-    echo "The release server did not link OpenSSL statically" >&2
-    exit 1
-fi
-install -Dm755 "$server_binary" /out/bin/server
 
 cd "$source_root/client-gui2"
 appimage_bundle_dir=/cargo-target/release/bundle/appimage
@@ -166,18 +168,15 @@ gui_features=()
 if [[ "$server_db_mode" == embedded ]]; then
     gui_features=(--features full-embed)
 fi
-echo "+ yarn tauri build --bundles appimage ${gui_features[*]}"
-set +e
+echo "+ yarn tauri build --bundles appimage --verbose ${gui_features[*]}"
 APPIMAGE_EXTRACT_AND_RUN=1 \
 CARGO_TARGET_DIR=/cargo-target \
-yarn tauri build --bundles appimage "${gui_features[@]}"
-tauri_status=$?
-set -e
+yarn tauri build --bundles appimage --verbose "${gui_features[@]}"
 
 shopt -s nullglob
 gui_appimages=("$appimage_bundle_dir"/*.AppImage)
 gui_bundle=""
-if [[ $tauri_status -eq 0 && ${#gui_appimages[@]} -gt 0 ]]; then
+if [[ ${#gui_appimages[@]} -gt 0 ]]; then
     gui_bundle="${gui_appimages[0]}"
     for candidate in "${gui_appimages[@]:1}"; do
         if [[ "$candidate" -nt "$gui_bundle" ]]; then
@@ -187,22 +186,17 @@ if [[ $tauri_status -eq 0 && ${#gui_appimages[@]} -gt 0 ]]; then
 fi
 
 if [[ -z "$gui_bundle" ]]; then
-    gui_appdir="$appimage_bundle_dir/komp_ac.AppDir"
-    if [[ -d "$gui_appdir" ]] \
-        && cmp -s /cargo-target/release/client-gui2 "$gui_appdir/usr/bin/client-gui2"; then
-        gui_bundle="$gui_appdir"
-        echo "Tauri completed its AppDir; bypassing its failed linuxdeploy output step"
-    else
-        echo "Tauri did not produce a current GUI AppImage or AppDir" >&2
-        exit "${tauri_status:-1}"
-    fi
-fi
-
-if [[ $tauri_status -ne 0 ]]; then
-    echo "Continuing because the current release GUI and AppDir were completed before linuxdeploy failed"
+    echo "Tauri did not produce a GUI AppImage" >&2
+    exit 1
 fi
 
 install -Dm755 /cargo-target/release/client-gui2 /out/bin/client-gui2
+
+if [[ "$server_feature" == gui ]]; then
+    install -Dm755 "$gui_bundle" "/out/$output_name"
+    echo "Created /out/$output_name"
+    exit 0
+fi
 
 cd "$source_root"
 echo "+ packaging/appimage/assemble.sh $gui_bundle $server_binary $server_db_mode /out/$output_name"
