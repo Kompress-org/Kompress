@@ -214,17 +214,62 @@ impl Store {
         lock.lock_shared()?;
         self.read_registry()
     }
+    pub fn repair_history(&self) -> Result<()> {
+        let lock = self.open("settings.lock")?;
+        lock.lock_exclusive()?;
+        let path = self.root.join("connections.json");
+        let bytes = std::fs::read(&path)?;
+        ensure!(bytes.len() <= 1024 * 1024, "Connection settings are too large");
+        let mut document: serde_json::Value = serde_json::from_slice(&bytes)
+            .context("Invalid connection settings; history could not be repaired")?;
+        let connections = document
+            .get_mut("connections")
+            .and_then(serde_json::Value::as_array_mut)
+            .context("Invalid connection list; history could not be repaired")?;
+        let mut repaired = false;
+        for connection in connections {
+            let Some(value) = connection.get_mut("last_connected_at") else {
+                continue;
+            };
+            if value.is_null()
+                || value.as_str().is_some_and(|text| text.parse::<jiff::Timestamp>().is_ok())
+            {
+                continue;
+            }
+            *value = serde_json::Value::Null;
+            repaired = true;
+        }
+        ensure!(
+            repaired,
+            "No invalid connection history was found; reload settings instead"
+        );
+        let registry: Registry = serde_json::from_value(document)
+            .context("Other connection settings are invalid; the original file was preserved")?;
+        registry.validate()?;
+        let name = format!("connections-{}.before-history-repair.json", Uuid::new_v4());
+        let mut backup = self.open(&name)?;
+        backup.write_all(&bytes)?;
+        backup.sync_all()?;
+        drop(backup);
+        #[cfg(unix)]
+        File::open(&self.root)?.sync_all()?;
+        self.write_registry(&registry)
+    }
     pub fn update<T>(&self, update: impl FnOnce(&mut Registry) -> Result<T>) -> Result<T> {
         let lock = self.open("settings.lock")?;
         lock.lock_exclusive()?;
         let mut registry = self.read_registry()?;
         let result = update(&mut registry)?;
         registry.validate()?;
+        self.write_registry(&registry)?;
+        Ok(result)
+    }
+    fn write_registry(&self, registry: &Registry) -> Result<()> {
         let name = format!("connections-{}.tmp", Uuid::new_v4());
         let path = self.root.join(&name);
         let result_write = (|| -> Result<()> {
             let mut file = self.open(&name)?;
-            file.write_all(&serde_json::to_vec_pretty(&registry)?)?;
+            file.write_all(&serde_json::to_vec_pretty(registry)?)?;
             file.sync_all()?;
             drop(file);
             std::fs::rename(&path, self.root.join("connections.json"))?;
@@ -235,8 +280,7 @@ impl Store {
         if result_write.is_err() {
             let _ = std::fs::remove_file(&path);
         }
-        result_write?;
-        Ok(result)
+        result_write
     }
     pub fn import(&self, text: &str) -> Result<()> {
         ensure!(text.len() <= 1024 * 1024, "Connection import is too large");
@@ -306,6 +350,69 @@ mod tests {
         assert!(store.load().is_err());
         assert!(store.update(|_| Ok(())).is_err());
         assert_eq!(std::fs::read_to_string(path).unwrap(), "not valid json");
+    }
+    #[test]
+    fn repairing_history_preserves_saved_servers_and_the_original_file() {
+        let (_fixture, store) = fixture();
+        store.initialize().unwrap();
+        let mut registry = Registry::default();
+        let mut local = Connection::new("Local".into(), "http://localhost:50051").unwrap();
+        let id = local.id;
+        let server = Uuid::new_v4();
+        local.server_id = Some(server);
+        local.remembered_username = Some("saved-user".into());
+        let generation = store.invalidate_saved_session(id, server).unwrap();
+        store.commit_saved_session(id, server, generation).unwrap();
+        let mut office = Connection::new("Office".into(), "https://office.example").unwrap();
+        office.last_connected_at = Some(jiff::Timestamp::from_second(1791407396).unwrap());
+        registry.connections = vec![local, office];
+        registry.default_connection = Some(id);
+        registry.startup = super::super::model::Startup::Ask;
+        let expected = serde_json::to_value(registry).unwrap();
+        let mut invalid = expected.clone();
+        invalid["connections"][0]["last_connected_at"] = serde_json::json!(1791407396);
+        let bytes = serde_json::to_vec_pretty(&invalid).unwrap();
+        let path = store.root().join("connections.json");
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(store.load().is_err());
+        store.repair_history().unwrap();
+        assert_eq!(serde_json::to_value(store.load().unwrap()).unwrap(), expected);
+        assert_eq!(
+            store.restorable_session_generation(id, server).unwrap(),
+            Some(generation)
+        );
+        let backups: Vec<_> = std::fs::read_dir(store.root())
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.to_string_lossy().ends_with(".before-history-repair.json"))
+            .collect();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(std::fs::read(&backups[0]).unwrap(), bytes);
+        let repaired_bytes = std::fs::read(&path).unwrap();
+        assert!(store.repair_history().is_err());
+        assert_eq!(std::fs::read(path).unwrap(), repaired_bytes);
+    }
+    #[test]
+    fn history_repair_refuses_unrelated_invalid_settings() {
+        for field in ["endpoint", "id", "server_id"] {
+            let (_fixture, store) = fixture();
+            store.initialize().unwrap();
+            let mut registry = Registry::default();
+            registry
+                .connections
+                .push(Connection::new("Local".into(), "http://localhost:50051").unwrap());
+            let mut invalid = serde_json::to_value(registry).unwrap();
+            invalid["connections"][0]["last_connected_at"] = serde_json::json!(1791407396);
+            invalid["connections"][0][field] = serde_json::json!("invalid");
+            let bytes = serde_json::to_vec(&invalid).unwrap();
+            let path = store.root().join("connections.json");
+            std::fs::write(&path, &bytes).unwrap();
+            assert!(store.repair_history().is_err());
+            assert_eq!(std::fs::read(path).unwrap(), bytes);
+            assert!(!std::fs::read_dir(store.root()).unwrap().any(|entry| {
+                entry.unwrap().file_name().to_string_lossy().ends_with(".before-history-repair.json")
+            }));
+        }
     }
     #[test]
     fn invalidation_survives_reopen_and_is_scoped_to_the_connection() {
