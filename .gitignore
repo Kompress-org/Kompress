@@ -25,4 +25,4 @@ flatpak-dist/
 !/client-gui2-gaps.md
 !TODO2.md
 !/steel_decimal_audit.md
-
+*.log

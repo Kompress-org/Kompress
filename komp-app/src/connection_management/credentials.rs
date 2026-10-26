@@ -129,10 +129,10 @@ impl VaultRecord {
     }
 }
 
-fn entry(connection: Uuid, server: Uuid) -> Result<keyring::Entry> {
+fn entry(connection: Uuid, server: Uuid, account: Uuid) -> Result<keyring::Entry> {
     vault_entry(
         "komp-ac.connection-management",
-        &format!("{connection}:{server}"),
+        &format!("{connection}:{server}:{account}"),
     )
 }
 fn storage_error(message: &str) -> anyhow::Error {
@@ -192,18 +192,23 @@ pub fn save(
     store: &Store,
     connection: Uuid,
     server: Uuid,
+    account: Uuid,
     generation: Uuid,
     session: &RememberedSession,
 ) -> Result<()> {
+    ensure!(
+        Uuid::parse_str(&session.view.user_id).is_ok_and(|id| id == account),
+        "Saved session belongs to another account"
+    );
     let _serialized = VAULT
         .lock()
         .map_err(|_| anyhow!("Secure storage is unavailable; restart the client"))?;
     ensure!(
-        store.saved_session_generation(connection, server)? == Some(generation),
+        store.saved_session_generation(connection, server, account)? == Some(generation),
         "Session changed while saving credentials"
     );
     let bytes = VaultRecord::encode(generation, server, session)?;
-    let entry = entry(connection, server)?;
+    let entry = entry(connection, server, account)?;
     entry.set_secret(&bytes).map_err(|_| {
         storage_error("Could not save your sign-in in the operating system credential store")
     })?;
@@ -217,21 +222,30 @@ pub fn save(
             "The operating system credential store did not preserve your sign-in",
         ));
     }
-    store.commit_saved_session(connection, server, generation)?;
+    store.commit_saved_session(connection, server, account, generation)?;
     Ok(())
 }
-pub fn load(store: &Store, connection: Uuid, server: Uuid) -> Result<Option<RememberedSession>> {
+pub fn load(
+    store: &Store,
+    connection: Uuid,
+    server: Uuid,
+    account: Uuid,
+) -> Result<Option<RememberedSession>> {
     let _serialized = VAULT
         .lock()
         .map_err(|_| anyhow!("Secure storage is unavailable; restart the client"))?;
-    let Some(generation) = store.restorable_session_generation(connection, server)? else {
+    let Some(generation) = store.restorable_session_generation(connection, server, account)? else {
         return Ok(None);
     };
-    match entry(connection, server)?.get_secret() {
+    match entry(connection, server, account)?.get_secret() {
         Ok(bytes) => {
             let saved = VaultRecord::decode(&bytes, server, generation)?;
             ensure!(
-                store.restorable_session_generation(connection, server)? == Some(generation),
+                Uuid::parse_str(&saved.view.user_id).is_ok_and(|id| id == account),
+                "Saved session belongs to another account"
+            );
+            ensure!(
+                store.restorable_session_generation(connection, server, account)? == Some(generation),
                 "Saved session changed during restoration"
             );
             Ok(Some(saved))
@@ -242,15 +256,22 @@ pub fn load(store: &Store, connection: Uuid, server: Uuid) -> Result<Option<Reme
         )),
     }
 }
-pub fn forget(store: &Store, connection: Uuid, server: Uuid) -> Result<()> {
-    store.invalidate_saved_session(connection, server)?;
-    remove(connection, server)
+pub fn forget(store: &Store, connection: Uuid, server: Uuid, account: Uuid) -> Result<()> {
+    store.invalidate_saved_session(connection, server, account)?;
+    remove(connection, server, account)
 }
-fn remove(connection: Uuid, server: Uuid) -> Result<()> {
+// Callers must hold the connection exclusively, so no account is signed in elsewhere.
+pub fn forget_all(store: &Store, connection: Uuid, server: Uuid) -> Result<()> {
+    for account in store.saved_accounts(connection, server)? {
+        forget(store, connection, server, account)?;
+    }
+    Ok(())
+}
+fn remove(connection: Uuid, server: Uuid, account: Uuid) -> Result<()> {
     let _serialized = VAULT
         .lock()
         .map_err(|_| anyhow!("Secure storage is unavailable; restart the client"))?;
-    match entry(connection, server)?.delete_credential() {
+    match entry(connection, server, account)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
         Err(_) => Err(anyhow!(
             "Could not remove the saved credential from the operating system store"
@@ -331,6 +352,7 @@ mod tests {
     fn failed_vault_deletion_cannot_restore_the_previous_record() {
         let (server, _, saved) = fixture();
         let connection = Uuid::new_v4();
+        let account = Uuid::parse_str(&saved.view.user_id).unwrap();
         let path = std::env::temp_dir().join(format!("komp-vault-generation-{}", Uuid::new_v4()));
         struct Cleanup(std::path::PathBuf);
         impl Drop for Cleanup {
@@ -340,12 +362,16 @@ mod tests {
         }
         let _cleanup = Cleanup(path.clone());
         let store = Store::new(path);
-        let old = store.invalidate_saved_session(connection, server).unwrap();
+        let old = store
+            .invalidate_saved_session(connection, server, account)
+            .unwrap();
         let retained_vault_record = VaultRecord::encode(old, server, &saved).unwrap();
-        store.invalidate_saved_session(connection, server).unwrap();
+        store
+            .invalidate_saved_session(connection, server, account)
+            .unwrap();
         // Deliberately retain the secret, as a locked OS vault would do.
         let current = store
-            .saved_session_generation(connection, server)
+            .saved_session_generation(connection, server, account)
             .unwrap()
             .unwrap();
         assert!(VaultRecord::decode(&retained_vault_record, server, current).is_err());
@@ -356,16 +382,18 @@ mod tests {
     fn native_vault_round_trip_uses_fresh_entries_and_cleans_up() {
         let (server, _, saved) = fixture();
         let connection = Uuid::new_v4();
+        let account = Uuid::parse_str(&saved.view.user_id).unwrap();
         let root = std::env::temp_dir().join(format!("komp-native-vault-{}", Uuid::new_v4()));
         let store = Store::new(&root);
         struct Cleanup {
             store: Store,
             connection: Uuid,
             server: Uuid,
+            account: Uuid,
         }
         impl Drop for Cleanup {
             fn drop(&mut self) {
-                let _ = forget(&self.store, self.connection, self.server);
+                let _ = forget(&self.store, self.connection, self.server, self.account);
                 let _ = std::fs::remove_dir_all(self.store.root());
             }
         }
@@ -373,18 +401,23 @@ mod tests {
             store: store.clone(),
             connection,
             server,
+            account,
         };
         let _lease = store.lease(connection).unwrap();
-        let generation = store.invalidate_saved_session(connection, server).unwrap();
-        save(&store, connection, server, generation, &saved).unwrap();
-        let restored = load(&store, connection, server).unwrap().unwrap();
+        let generation = store
+            .invalidate_saved_session(connection, server, account)
+            .unwrap();
+        save(&store, connection, server, account, generation, &saved).unwrap();
+        let restored = load(&store, connection, server, account)
+            .unwrap()
+            .unwrap();
         assert_eq!(
             restored.credentials.refresh_token,
             saved.credentials.refresh_token
         );
         assert!(restored.credentials.access_token.is_empty());
-        forget(&store, connection, server).unwrap();
-        assert!(load(&store, connection, server).unwrap().is_none());
+        forget(&store, connection, server, account).unwrap();
+        assert!(load(&store, connection, server, account).unwrap().is_none());
     }
 
     #[test]

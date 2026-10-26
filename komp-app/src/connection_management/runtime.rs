@@ -2,7 +2,7 @@ use super::{
     Connection, Store,
     credentials::{self, RememberedSession},
     model::ServerIdentityChanged,
-    store::ConnectionLease,
+    store::{AccountLease, ConnectionLease},
 };
 use crate::{
     auth::AuthClient,
@@ -203,7 +203,7 @@ pub async fn trust_server_identity(
     {
         anyhow::bail!("Server address changed; retry the connection check");
     }
-    let lease = Arc::new(store.lease(id)?);
+    let lease = Arc::new(store.exclusive_lease(id)?);
     let mut untrusted = connection.clone();
     untrusted.server_id = None;
     untrusted.endpoint = endpoint.clone();
@@ -215,16 +215,17 @@ pub async fn trust_server_identity(
     let worker_lease = lease.clone();
     tokio::task::spawn_blocking(move || {
         let _lease = worker_lease;
-        if credential_store
-            .restorable_session_generation(id, expected)?
-            .is_some()
-        {
-            credentials::forget(&credential_store, id, expected)
-        } else {
-            credential_store
-                .invalidate_saved_session(id, expected)
-                .map(|_| ())
+        for account in credential_store.saved_accounts(id, expected)? {
+            if credential_store
+                .restorable_session_generation(id, expected, account)?
+                .is_some()
+            {
+                credentials::forget(&credential_store, id, expected, account)?;
+            } else {
+                credential_store.invalidate_saved_session(id, expected, account)?;
+            }
         }
+        Ok::<(), anyhow::Error>(())
     })
     .await
     .context("Credential cleanup worker failed")??;
@@ -264,7 +265,6 @@ pub struct PendingLogin {
     connection: Option<VerifiedConnection>,
     challenge: common::proto::komp_ac::auth::SecondFactorChallenge,
     remember: bool,
-    generation: Uuid,
 }
 impl PendingLogin {
     pub fn challenge(&self) -> &common::proto::komp_ac::auth::SecondFactorChallenge {
@@ -302,7 +302,6 @@ impl PendingLogin {
                     ..Default::default()
                 },
                 self.remember,
-                self.generation,
             )
             .await
     }
@@ -373,7 +372,7 @@ impl VerifiedConnection {
         let Some(alternate) = local_fallback(&connection) else {
             return Err(failure);
         };
-        let lease = store.lease(id)?;
+        let lease = store.exclusive_lease(id)?;
         let server = probe(&alternate).await.map_err(|error| {
             if error.downcast_ref::<ServerIdentityChanged>().is_some() {
                 error
@@ -456,11 +455,6 @@ impl VerifiedConnection {
         version: String,
         remember: bool,
     ) -> Result<LoginAttempt> {
-        // Explicit sign-in replaces any previous remembered account, including
-        // when the replacement is session-only or the new login fails.
-        let generation = self
-            .store
-            .invalidate_saved_session(self.connection.id, self.server)?;
         let response = AuthServiceClient::new(self.channel.clone())
             .login(timed(LoginRequest {
                 identifier: username,
@@ -475,7 +469,7 @@ impl VerifiedConnection {
             }))
             .await?
             .into_inner();
-        self.accept_login(response, remember, generation).await
+        self.accept_login(response, remember).await
     }
     pub async fn ssh_login(
         self,
@@ -487,9 +481,6 @@ impl VerifiedConnection {
         version: String,
         remember: bool,
     ) -> Result<LoginAttempt> {
-        let generation = self
-            .store
-            .invalidate_saved_session(self.connection.id, self.server)?;
         let response = crate::ssh_auth::login(
             self.channel.clone(),
             self.server,
@@ -517,7 +508,6 @@ impl VerifiedConnection {
                 ..Default::default()
             },
             remember,
-            generation,
         )
         .await
     }
@@ -525,7 +515,6 @@ impl VerifiedConnection {
         self,
         response: common::proto::komp_ac::auth::LoginResponse,
         remember: bool,
-        generation: Uuid,
     ) -> Result<LoginAttempt> {
         if let Some(challenge) = response.second_factor {
             ensure!(
@@ -538,23 +527,26 @@ impl VerifiedConnection {
                 connection: Some(self),
                 challenge,
                 remember,
-                generation,
             }));
         }
         Ok(LoginAttempt::Complete(
-            self.finish_login(response, remember, generation).await?,
+            self.finish_login(response, remember).await?,
         ))
     }
     async fn finish_login(
         self,
         response: common::proto::komp_ac::auth::LoginResponse,
         remember: bool,
-        generation: Uuid,
     ) -> Result<Arc<ManagedSession>> {
         let credentials = response
             .session
             .context("Server did not issue a device session")?;
         validate_live_credentials(&credentials, self.server)?;
+        let account = Uuid::parse_str(&response.user_id)
+            .ok()
+            .filter(|account| !account.is_nil())
+            .context("Server returned an invalid account identity")?;
+        let account_lease = self.store.account_lease(self.connection.id, account)?;
         let view = SessionView {
             user_id: response.user_id,
             username: response.username,
@@ -566,7 +558,28 @@ impl VerifiedConnection {
             requires_security_setup: credentials.requires_security_setup,
         };
         let remember = remember && credentials.persistent;
-        let session = self.activate(credentials, view, remember)?;
+        let Some(account_lease) = account_lease else {
+            let session = self.activate(credentials, view, false, account, None)?;
+            let _ = session.end_remote().await;
+            anyhow::bail!(
+                "This account is signed in on another client. Close it there, or sign in with another account."
+            );
+        };
+        let session =
+            self.activate(credentials, view, remember, account, Some(account_lease))?;
+        // Explicit sign-in replaces this account's remembered session, including
+        // when the replacement is session-only.
+        let generation = match session.store.invalidate_saved_session(
+            session.connection_id,
+            session.server,
+            account,
+        ) {
+            Ok(generation) => generation,
+            Err(error) => {
+                let _ = session.logout().await;
+                return Err(error);
+            }
+        };
         if let Err(error) = session.persist(generation).await {
             let _ = session.logout().await;
             return Err(anyhow::anyhow!(
@@ -581,12 +594,21 @@ impl VerifiedConnection {
         let server = self.server;
         let store = self.store.clone();
         let lease = self.lease.clone();
-        let saved = tokio::task::spawn_blocking(move || {
+        // Restore the most recent saved account that no other client has open.
+        let claimed = tokio::task::spawn_blocking(move || {
             let _lease = lease;
-            credentials::load(&store, id, server)
+            for account in store.saved_accounts(id, server)? {
+                let Some(account_lease) = store.account_lease(id, account)? else {
+                    continue;
+                };
+                if let Some(saved) = credentials::load(&store, id, server, account)? {
+                    return Ok::<_, anyhow::Error>(Some((account, account_lease, saved)));
+                }
+            }
+            Ok(None)
         })
         .await??;
-        let Some(saved) = saved else {
+        let Some((account, account_lease, saved)) = claimed else {
             return Ok(None);
         };
         ensure!(
@@ -594,7 +616,13 @@ impl VerifiedConnection {
                 && saved.credentials.server_id == server.to_string(),
             "Saved session belongs to another server"
         );
-        let session = self.activate(saved.credentials, saved.view, true)?;
+        let session = self.activate(
+            saved.credentials,
+            saved.view,
+            true,
+            account,
+            Some(account_lease),
+        )?;
         session.renew_inner(true, true).await?;
         let mut auth = AuthClient::with_channel(session.channel.clone()).await?;
         let authorization = auth.get_authorization(&session.handle).await?;
@@ -607,6 +635,8 @@ impl VerifiedConnection {
         credentials: SessionCredentials,
         view: SessionView,
         remember: bool,
+        account: Uuid,
+        account_lease: Option<AccountLease>,
     ) -> Result<Arc<ManagedSession>> {
         ensure!(
             credentials.server_id == self.server.to_string()
@@ -638,30 +668,40 @@ impl VerifiedConnection {
             channel: self.channel,
             connection_id: self.connection.id,
             server: self.server,
+            account,
             handle,
             view: Mutex::new(view),
             credentials: tokio::sync::Mutex::new(credentials),
             access,
             remember: AtomicBool::new(remember),
             store: self.store,
-            _lease: Mutex::new(Some(self.lease)),
+            _lease: Mutex::new(Some(Arc::new(SessionLease {
+                _connection: self.lease,
+                _account: account_lease,
+            }))),
             last_touch: Mutex::new(last_touch),
             failure: Mutex::new(None),
         }))
     }
 }
 
+struct SessionLease {
+    _connection: Arc<ConnectionLease>,
+    _account: Option<AccountLease>,
+}
+
 pub struct ManagedSession {
     pub channel: Channel,
     pub connection_id: Uuid,
     pub server: Uuid,
+    account: Uuid,
     pub handle: String,
     view: Mutex<SessionView>,
     credentials: tokio::sync::Mutex<SessionCredentials>,
     access: Arc<RwLock<Access>>,
     remember: AtomicBool,
     store: Store,
-    _lease: Mutex<Option<Arc<ConnectionLease>>>,
+    _lease: Mutex<Option<Arc<SessionLease>>>,
     last_touch: Mutex<Timestamp>,
     failure: Mutex<Option<String>>,
 }
@@ -714,7 +754,7 @@ impl ManagedSession {
             credentials,
             view: self.view(),
         };
-        let (id, server) = (self.connection_id, self.server);
+        let (id, server, account) = (self.connection_id, self.server, self.account);
         let store = self.store.clone();
         let lease = self
             ._lease
@@ -725,7 +765,7 @@ impl ManagedSession {
         tokio::task::spawn_blocking(move || {
             // Keep interprocess ownership even if the awaiting task is cancelled.
             let _lease = lease;
-            credentials::save(&store, id, server, generation, &saved)
+            credentials::save(&store, id, server, account, generation, &saved)
         })
         .await??;
         Ok(())
@@ -734,17 +774,17 @@ impl ManagedSession {
         self.disconnect();
         // Invalidate before waiting: an older blocking write may still finish.
         self.store
-            .invalidate_saved_session(self.connection_id, self.server)?;
+            .invalidate_saved_session(self.connection_id, self.server, self.account)?;
         let _renewal = self.credentials.lock().await;
         self.forget_locked().await
     }
     async fn forget_locked(&self) -> Result<()> {
         self.store
-            .invalidate_saved_session(self.connection_id, self.server)?;
+            .invalidate_saved_session(self.connection_id, self.server, self.account)?;
         if !self.remember.load(Ordering::Relaxed) {
             return Ok(());
         }
-        let (id, server) = (self.connection_id, self.server);
+        let (id, server, account) = (self.connection_id, self.server, self.account);
         let store = self.store.clone();
         let lease = self
             ._lease
@@ -754,7 +794,7 @@ impl ManagedSession {
             .context("Connection is closed")?;
         tokio::task::spawn_blocking(move || {
             let _lease = lease;
-            credentials::forget(&store, id, server)
+            credentials::forget(&store, id, server, account)
         })
         .await??;
         Ok(())
@@ -783,7 +823,7 @@ impl ManagedSession {
         {
             self.disconnect();
             self.store
-                .invalidate_saved_session(self.connection_id, self.server)?;
+                .invalidate_saved_session(self.connection_id, self.server, self.account)?;
             *self.failure.lock().unwrap() =
                 Some("Server identity or session protocol changed; sign in was stopped".into());
             anyhow::bail!("Server identity or session protocol changed; credentials were not sent");
@@ -791,7 +831,7 @@ impl ManagedSession {
         let generation = if self.remember.load(Ordering::Relaxed) {
             match self
                 .store
-                .invalidate_saved_session(self.connection_id, self.server)
+                .invalidate_saved_session(self.connection_id, self.server, self.account)
             {
                 Ok(generation) => generation,
                 Err(error) => {
@@ -907,7 +947,7 @@ impl ManagedSession {
         request.set_timeout(Duration::from_secs(15));
         if id == self.view().session_id {
             self.store
-                .invalidate_saved_session(self.connection_id, self.server)?;
+                .invalidate_saved_session(self.connection_id, self.server, self.account)?;
             self.disconnect();
         }
         ConnectionManagementClient::new(self.channel.clone())
@@ -925,7 +965,7 @@ impl ManagedSession {
         let mut request = authenticated_request(Some(&self.handle), RevokeAllSessionsRequest {})?;
         request.set_timeout(Duration::from_secs(15));
         self.store
-            .invalidate_saved_session(self.connection_id, self.server)?;
+            .invalidate_saved_session(self.connection_id, self.server, self.account)?;
         self.disconnect();
         ConnectionManagementClient::new(self.channel.clone())
             .revoke_all_sessions(request)
@@ -933,11 +973,24 @@ impl ManagedSession {
         self.disconnect();
         self.forget_locked().await
     }
+    // Ends the server session only; the local slot may belong to another client.
+    async fn end_remote(&self) -> Result<()> {
+        let mut request = authenticated_request(
+            Some(&self.handle),
+            common::proto::komp_ac::auth::LogoutRequest {},
+        )?;
+        self.disconnect();
+        request.set_timeout(Duration::from_secs(15));
+        AuthServiceClient::new(self.channel.clone())
+            .logout(request)
+            .await?;
+        Ok(())
+    }
     pub async fn logout(&self) -> Result<()> {
         let _renewal = self.credentials.lock().await;
         let invalidated = self
             .store
-            .invalidate_saved_session(self.connection_id, self.server);
+            .invalidate_saved_session(self.connection_id, self.server, self.account);
         let request = authenticated_request(
             Some(&self.handle),
             common::proto::komp_ac::auth::LogoutRequest {},
