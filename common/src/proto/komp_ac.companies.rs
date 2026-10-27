@@ -18,6 +18,28 @@ pub struct CompanyDetails {
     pub country_code: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub address: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub street: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub postal_code: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub city: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub vat_id: ::prost::alloc::string::String,
+    /// Register code of the legal form: GLEIF ELF, ARES or RPO code list.
+    #[prost(string, tag = "9")]
+    pub legal_form: ::prost::alloc::string::String,
+    #[prost(enumeration = "CompanyStatus", tag = "10")]
+    pub status: i32,
+    /// ISO 8601 calendar dates (YYYY-MM-DD); empty when the register has none.
+    #[prost(string, tag = "11")]
+    pub established_on: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
+    pub terminated_on: ::prost::alloc::string::String,
+    #[prost(string, tag = "13")]
+    pub headquarters_address: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub registration_authority: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -164,6 +186,39 @@ impl CompanyDirectory {
             "COMPANY_DIRECTORY_UNSPECIFIED" => Some(Self::Unspecified),
             "COMPANY_DIRECTORY_SK_CZ" => Some(Self::SkCz),
             "COMPANY_DIRECTORY_INTERNATIONAL" => Some(Self::International),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CompanyStatus {
+    Unspecified = 0,
+    Active = 1,
+    Inactive = 2,
+    Terminated = 3,
+}
+impl CompanyStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COMPANY_STATUS_UNSPECIFIED",
+            Self::Active => "COMPANY_STATUS_ACTIVE",
+            Self::Inactive => "COMPANY_STATUS_INACTIVE",
+            Self::Terminated => "COMPANY_STATUS_TERMINATED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMPANY_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMPANY_STATUS_ACTIVE" => Some(Self::Active),
+            "COMPANY_STATUS_INACTIVE" => Some(Self::Inactive),
+            "COMPANY_STATUS_TERMINATED" => Some(Self::Terminated),
             _ => None,
         }
     }

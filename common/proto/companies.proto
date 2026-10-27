@@ -26,6 +26,13 @@ enum CompanyDirectory {
   COMPANY_DIRECTORY_INTERNATIONAL = 2;
 }
 
+enum CompanyStatus {
+  COMPANY_STATUS_UNSPECIFIED = 0;
+  COMPANY_STATUS_ACTIVE = 1;
+  COMPANY_STATUS_INACTIVE = 2;
+  COMPANY_STATUS_TERMINATED = 3;
+}
+
 message CompanyKey {
   CompanySource source = 1;
   string id = 2;
@@ -36,6 +43,18 @@ message CompanyDetails {
   string registration_number = 2;
   string country_code = 3;
   string address = 4;
+  string street = 5;
+  string postal_code = 6;
+  string city = 7;
+  string vat_id = 8;
+  // Register code of the legal form: GLEIF ELF, ARES or RPO code list.
+  string legal_form = 9;
+  CompanyStatus status = 10;
+  // ISO 8601 calendar dates (YYYY-MM-DD); empty when the register has none.
+  string established_on = 11;
+  string terminated_on = 12;
+  string headquarters_address = 13;
+  string registration_authority = 14;
 }
 
 message CompanySuggestion {

@@ -1,6 +1,6 @@
 use crate::proto::komp_ac::companies::{
-    CompanyDetails, CompanyDirectory, CompanyKey, CompanySource, CompanySuggestion,
-    SearchCompaniesResponse,
+    CompanyDetails, CompanyDirectory, CompanyKey, CompanySource, CompanyStatus,
+    CompanySuggestion, SearchCompaniesResponse,
 };
 use serde_json::Value;
 use std::time::Duration;
@@ -273,6 +273,20 @@ fn current<'a>(payload: &'a Value, key: &str) -> Option<&'a Value> {
         .max_by_key(|value| value.get("validFrom").and_then(Value::as_str).unwrap_or(""))
 }
 
+/// Registers differ in date shape (`2003-08-26`, `2007-06-05T00:00:00Z`); the stored form is always a Jiff calendar date.
+pub(crate) fn registry_date(value: Option<&str>) -> Result<String, String> {
+    let Some(text) = value.filter(|text| !text.is_empty()) else {
+        return Ok(String::new());
+    };
+    text.parse::<jiff::civil::Date>()
+        .or_else(|_| {
+            text.parse::<jiff::Timestamp>()
+                .map(|at| at.to_zoned(jiff::tz::TimeZone::UTC).date())
+        })
+        .map(|date| date.to_string())
+        .map_err(|error| format!("Registry company has an invalid date {text}: {error}"))
+}
+
 pub fn parse_record(payload: Value) -> Result<RegistryRecord, String> {
     let id = payload
         .get("id")
@@ -294,6 +308,8 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, String> {
         return Err("Registry company has an invalid IČO".into());
     }
     let mut parts = Vec::new();
+    let (mut street_text, mut postal_code, mut city) =
+        (String::new(), String::new(), String::new());
     if let Some(address) = current(&payload, "addresses") {
         let text = |key: &str| address.get(key).and_then(Value::as_str).unwrap_or("");
         let number = address
@@ -310,8 +326,9 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, String> {
             .join("/");
         let street = format!("{} {}", text("street"), numbers).trim().to_string();
         if !street.is_empty() {
-            parts.push(street);
+            parts.push(street.clone());
         }
+        street_text = street;
         let postal = address
             .get("postalCodes")
             .and_then(Value::as_array)
@@ -322,14 +339,35 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, String> {
             .pointer("/municipality/value")
             .and_then(Value::as_str)
             .unwrap_or("");
-        let city = format!("{postal} {municipality}").trim().to_string();
-        if !city.is_empty() {
-            parts.push(city);
+        let place = format!("{postal} {municipality}").trim().to_string();
+        if !place.is_empty() {
+            parts.push(place);
         }
+        postal_code = postal.to_string();
+        city = municipality.to_string();
         if let Some(country) = address.pointer("/country/value").and_then(Value::as_str) {
             parts.push(country.to_string());
         }
     }
+    let established_on = registry_date(payload.get("establishment").and_then(Value::as_str))?;
+    let terminated_on = registry_date(payload.get("termination").and_then(Value::as_str))?;
+    let status = if terminated_on.is_empty() {
+        CompanyStatus::Active
+    } else {
+        CompanyStatus::Terminated
+    };
+    let legal_form = current(&payload, "legalForms")
+        .and_then(|v| v.pointer("/value/code"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let registration_authority = payload
+        .get("sourceRegister")
+        .and_then(|register| current(register, "registrationOffices"))
+        .and_then(|office| office.get("value"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
     Ok(RegistryRecord {
         key: CompanyKey {
             source: CompanySource::SlovakRpo.into(),
@@ -340,6 +378,15 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, String> {
             registration_number,
             country_code: "SK".into(),
             address: parts.join(", "),
+            street: street_text,
+            postal_code,
+            city,
+            legal_form,
+            status: status.into(),
+            established_on,
+            terminated_on,
+            registration_authority,
+            ..Default::default()
         },
         payload,
     })
@@ -358,6 +405,24 @@ mod tests {
         assert_eq!(record.details.name, "Current");
         assert_eq!(record.details.registration_number, "00123456");
         assert_eq!(record.payload, payload);
+    }
+
+    #[test]
+    fn rpo_reads_address_parts_legal_form_and_dates() {
+        let payload = serde_json::json!({"id": 7, "identifiers": [{"value": "35763469"}],
+            "fullNames": [{"value": "Slovak Telekom, a.s."}], "establishment": "1999-04-01",
+            "legalForms": [{"value": {"value": "Akciová spoločnosť", "code": "121"}}],
+            "addresses": [{"street": "Bajkalská", "regNumber": 0, "buildingNumber": "28",
+                "postalCodes": ["81762"], "municipality": {"value": "Bratislava"}}],
+            "sourceRegister": {"registrationOffices": [{"value": "Mestský súd Bratislava III"}]}});
+        let details = parse_record(payload).unwrap().details;
+        assert_eq!(details.street, "Bajkalská 28");
+        assert_eq!(details.postal_code, "81762");
+        assert_eq!(details.city, "Bratislava");
+        assert_eq!(details.legal_form, "121");
+        assert_eq!(details.status, CompanyStatus::Active as i32);
+        assert_eq!(details.established_on, "1999-04-01");
+        assert_eq!(details.registration_authority, "Mestský súd Bratislava III");
     }
 
     #[test]
