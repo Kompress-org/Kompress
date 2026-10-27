@@ -1,0 +1,65 @@
+{
+  "TOVAR": [
+    {
+      "Skladova_karta": {
+        "Tovar": "Výrobok X",
+        "C": {
+          "Karty": "VYR-X"
+        },
+        "PC": {
+          "amount": "800.00",
+          "currency": "EUR"
+        }
+      },
+      "Pocet_MJ": "1",
+      "MJ": "ks",
+      "Spolu": {
+        "amount": "800.00",
+        "currency": "EUR"
+      }
+    }
+  ],
+  "Uctovnictvo": {
+    "C": {
+      "Faktury": "VF2017001"
+    },
+    "Datum": "2017-01-17",
+    "Obsah": "Predaj výrobku X – 1 ks, faktúra neuhradená",
+    "Poznamka": "Modelová výroba z troch vstupov. Predaj bez DPH, zákazník zatiaľ neuhradil faktúru."
+  },
+  "Datum_dodania": "2017-01-17",
+  "Datum_splatnosti": "2017-01-31",
+  "Variabilny_symbol": "2017001",
+  "Sposob_uhrady": "Bankový prevod",
+  "Celkom": {
+    "amount": "800.00",
+    "currency": "EUR"
+  },
+  "Uhradene": {
+    "amount": "0.00",
+    "currency": "EUR"
+  },
+  "Na_uhradu": {
+    "amount": "800.00",
+    "currency": "EUR"
+  },
+  "Dodavatel": {
+    "Firma": "DEMO Výroba",
+    "Ulica": "Demo adresa 1",
+    "PSC": "81101",
+    "Mesto": "Bratislava",
+    "Stat": "SK",
+    "ICO": "",
+    "Kontakt": "",
+    "Banka": "",
+    "Ucet": ""
+  },
+  "adresar": {
+    "Firma": "DEMO Odberateľ",
+    "Ulica": "Demo adresa 3",
+    "PSC": "81101",
+    "Mesto": "Bratislava",
+    "Stat": "SK",
+    "ICO": ""
+  }
+}

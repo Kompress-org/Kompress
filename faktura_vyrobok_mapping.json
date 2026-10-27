@@ -1,0 +1,319 @@
+{
+  "profileName": "rok_2017",
+  "templateName": "faktura_vyrobok",
+  "tables": [
+    {
+      "collectionPath": "",
+      "definition": {
+        "profileName": "rok_2017",
+        "tableName": "faktura_vyrobok",
+        "columns": [
+          {
+            "name": "Uctovnictvo",
+            "fieldType": "link(Uctovnictvo)",
+            "required": true
+          },
+          {
+            "name": "Dodavatel",
+            "fieldType": "link(adresar)",
+            "required": true
+          },
+          {
+            "name": "Odberatel",
+            "fieldType": "link(adresar)",
+            "required": true
+          },
+          {
+            "name": "Datum_dodania",
+            "fieldType": "date",
+            "required": true
+          },
+          {
+            "name": "Datum_splatnosti",
+            "fieldType": "date",
+            "required": true
+          },
+          {
+            "name": "Variabilny_symbol",
+            "fieldType": "text",
+            "required": true
+          },
+          {
+            "name": "Sposob_uhrady",
+            "fieldType": "text",
+            "required": true
+          },
+          {
+            "name": "Celkom",
+            "fieldType": "money",
+            "required": true,
+            "currency": "EUR"
+          },
+          {
+            "name": "Uhradene",
+            "fieldType": "money",
+            "required": true,
+            "currency": "EUR"
+          },
+          {
+            "name": "Na_uhradu",
+            "fieldType": "money",
+            "required": true,
+            "currency": "EUR"
+          }
+        ],
+        "rowDisplayColumns": [
+          "Uctovnictvo"
+        ],
+        "indexes": [
+          "Variabilny_symbol"
+        ]
+      }
+    },
+    {
+      "collectionPath": "TOVAR[]",
+      "definition": {
+        "profileName": "rok_2017",
+        "tableName": "faktura_vyrobok_tovar",
+        "columns": [
+          {
+            "name": "Faktura",
+            "fieldType": "link(faktura_vyrobok)",
+            "required": true
+          },
+          {
+            "name": "Karta",
+            "fieldType": "link(Skladova_karta)",
+            "required": true
+          },
+          {
+            "name": "Pocet_MJ",
+            "fieldType": "numeric",
+            "required": true
+          },
+          {
+            "name": "MJ",
+            "fieldType": "text",
+            "required": true
+          },
+          {
+            "name": "Spolu",
+            "fieldType": "money",
+            "required": true,
+            "currency": "EUR"
+          }
+        ],
+        "rowDisplayColumns": [
+          "Karta"
+        ]
+      }
+    }
+  ],
+  "fieldBindings": [
+    {
+      "fieldPath": "Uctovnictvo.C.Faktury",
+      "collectionPath": "",
+      "columnName": "Uctovnictvo",
+      "sourceTableName": "Uctovnictvo",
+      "sourceColumnName": "C.Faktury"
+    },
+    {
+      "fieldPath": "Uctovnictvo.Datum",
+      "collectionPath": "",
+      "columnName": "Uctovnictvo",
+      "sourceTableName": "Uctovnictvo",
+      "sourceColumnName": "Datum"
+    },
+    {
+      "fieldPath": "Uctovnictvo.Obsah",
+      "collectionPath": "",
+      "columnName": "Uctovnictvo",
+      "sourceTableName": "Uctovnictvo",
+      "sourceColumnName": "Obsah"
+    },
+    {
+      "fieldPath": "Uctovnictvo.Poznamka",
+      "collectionPath": "",
+      "columnName": "Uctovnictvo",
+      "sourceTableName": "Uctovnictvo",
+      "sourceColumnName": "Poznamka"
+    },
+    {
+      "fieldPath": "Datum_dodania",
+      "collectionPath": "",
+      "columnName": "Datum_dodania"
+    },
+    {
+      "fieldPath": "Datum_splatnosti",
+      "collectionPath": "",
+      "columnName": "Datum_splatnosti"
+    },
+    {
+      "fieldPath": "Variabilny_symbol",
+      "collectionPath": "",
+      "columnName": "Variabilny_symbol"
+    },
+    {
+      "fieldPath": "Sposob_uhrady",
+      "collectionPath": "",
+      "columnName": "Sposob_uhrady"
+    },
+    {
+      "fieldPath": "Celkom",
+      "collectionPath": "",
+      "columnName": "Celkom"
+    },
+    {
+      "fieldPath": "Uhradene",
+      "collectionPath": "",
+      "columnName": "Uhradene"
+    },
+    {
+      "fieldPath": "Na_uhradu",
+      "collectionPath": "",
+      "columnName": "Na_uhradu"
+    },
+    {
+      "fieldPath": "Dodavatel.Firma",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Firma"
+    },
+    {
+      "fieldPath": "Dodavatel.Ulica",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Ulica"
+    },
+    {
+      "fieldPath": "Dodavatel.PSC",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "PSC"
+    },
+    {
+      "fieldPath": "Dodavatel.Mesto",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Mesto"
+    },
+    {
+      "fieldPath": "Dodavatel.Stat",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Stat"
+    },
+    {
+      "fieldPath": "Dodavatel.ICO",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "ICO"
+    },
+    {
+      "fieldPath": "Dodavatel.Kontakt",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Kontakt"
+    },
+    {
+      "fieldPath": "Dodavatel.Banka",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Banka"
+    },
+    {
+      "fieldPath": "Dodavatel.Ucet",
+      "collectionPath": "",
+      "columnName": "Dodavatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Ucet"
+    },
+    {
+      "fieldPath": "adresar.Firma",
+      "collectionPath": "",
+      "columnName": "Odberatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Firma"
+    },
+    {
+      "fieldPath": "adresar.Ulica",
+      "collectionPath": "",
+      "columnName": "Odberatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Ulica"
+    },
+    {
+      "fieldPath": "adresar.PSC",
+      "collectionPath": "",
+      "columnName": "Odberatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "PSC"
+    },
+    {
+      "fieldPath": "adresar.Mesto",
+      "collectionPath": "",
+      "columnName": "Odberatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Mesto"
+    },
+    {
+      "fieldPath": "adresar.Stat",
+      "collectionPath": "",
+      "columnName": "Odberatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "Stat"
+    },
+    {
+      "fieldPath": "adresar.ICO",
+      "collectionPath": "",
+      "columnName": "Odberatel",
+      "sourceTableName": "adresar",
+      "sourceColumnName": "ICO"
+    },
+    {
+      "fieldPath": "TOVAR[].Skladova_karta.Tovar",
+      "collectionPath": "TOVAR[]",
+      "columnName": "Karta",
+      "sourceTableName": "Skladova_karta",
+      "sourceColumnName": "Tovar"
+    },
+    {
+      "fieldPath": "TOVAR[].Skladova_karta.C.Karty",
+      "collectionPath": "TOVAR[]",
+      "columnName": "Karta",
+      "sourceTableName": "Skladova_karta",
+      "sourceColumnName": "C.Karty"
+    },
+    {
+      "fieldPath": "TOVAR[].Skladova_karta.PC",
+      "collectionPath": "TOVAR[]",
+      "columnName": "Karta",
+      "sourceTableName": "Skladova_karta",
+      "sourceColumnName": "PC"
+    },
+    {
+      "fieldPath": "TOVAR[].Pocet_MJ",
+      "collectionPath": "TOVAR[]",
+      "columnName": "Pocet_MJ"
+    },
+    {
+      "fieldPath": "TOVAR[].MJ",
+      "collectionPath": "TOVAR[]",
+      "columnName": "MJ"
+    },
+    {
+      "fieldPath": "TOVAR[].Spolu",
+      "collectionPath": "TOVAR[]",
+      "columnName": "Spolu"
+    }
+  ],
+  "templateVersionId": "1"
+}
