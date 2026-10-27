@@ -1,0 +1,385 @@
+{
+  "format": "komp-ac-profile-blueprint",
+  "version": 4,
+  "source_profile": "company_lookup_unified",
+  "profile": {
+    "description": "One company form with SK/CZ, international and manual sources.",
+    "is_active": true
+  },
+  "tables": [
+    {
+      "name": "parties",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Source",
+          "quantity_ledger": false,
+          "required": true,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(skcz_companies)",
+          "linked_value": null,
+          "name": "SK/CZ company",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(companies)",
+          "linked_value": null,
+          "name": "International company",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(manual_firms)",
+          "linked_value": null,
+          "name": "Manual company",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Name",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Registration number",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Country",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Address",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Notes",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        }
+      ],
+      "indexes_json": [],
+      "row_display_columns": [
+        "Name",
+        "Registration number",
+        "Country"
+      ],
+      "default_currency": null,
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "Source",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "SK/CZ company",
+          "field_type": "link(skcz_companies)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "3",
+          "display_name": "International company",
+          "field_type": "link(companies)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "4",
+          "display_name": "Manual company",
+          "field_type": "link(manual_firms)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "5",
+          "display_name": "Name",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "6",
+          "display_name": "Registration number",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "7",
+          "display_name": "Country",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 8,
+          "physical_name": "8",
+          "display_name": "Address",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 9,
+          "physical_name": "9",
+          "display_name": "Notes",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        }
+      ],
+      "links": [
+        {
+          "physical_column": "2",
+          "target_global": false,
+          "target_table": "skcz_companies"
+        },
+        {
+          "physical_column": "3",
+          "target_global": false,
+          "target_table": "companies"
+        },
+        {
+          "physical_column": "4",
+          "target_global": false,
+          "target_table": "manual_firms"
+        }
+      ],
+      "projections": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "data_key": "1",
+            "allowed_values": {
+              "values": [
+                "SK/CZ",
+                "International",
+                "Manual"
+              ],
+              "allow_empty": false,
+              "case_insensitive": false
+            },
+            "external_validation_enabled": false,
+            "hidden_when": null,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "data_key": "2",
+            "allowed_values": null,
+            "external_validation_enabled": false,
+            "hidden_when": {
+              "data_key": "1",
+              "operator": 2,
+              "value": "SK/CZ"
+            },
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "data_key": "3",
+            "allowed_values": null,
+            "external_validation_enabled": false,
+            "hidden_when": {
+              "data_key": "1",
+              "operator": 2,
+              "value": "International"
+            },
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "data_key": "4",
+            "allowed_values": null,
+            "external_validation_enabled": false,
+            "hidden_when": {
+              "data_key": "1",
+              "operator": 2,
+              "value": "Manual"
+            },
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [
+        {
+          "target_column": "5",
+          "target_column_type": "text",
+          "script": "(if (equal? (steel_get_column \"parties\" \"1\") \"SK/CZ\") (steel_get_column \"2\" \"name\") (if (equal? (steel_get_column \"parties\" \"1\") \"International\") (steel_get_column \"3\" \"name\") (if (equal? (steel_get_column \"parties\" \"1\") \"Manual\") (steel_get_column \"4\" \"name\") \"\")))",
+          "description": "Copy the name of the company chosen by Source."
+        },
+        {
+          "target_column": "6",
+          "target_column_type": "text",
+          "script": "(if (equal? (steel_get_column \"parties\" \"1\") \"SK/CZ\") (steel_get_column \"2\" \"registration_number\") (if (equal? (steel_get_column \"parties\" \"1\") \"International\") (steel_get_column \"3\" \"registration_number\") (if (equal? (steel_get_column \"parties\" \"1\") \"Manual\") (steel_get_column \"4\" \"registration_number\") \"\")))",
+          "description": "Copy the registration number of the company chosen by Source."
+        },
+        {
+          "target_column": "7",
+          "target_column_type": "text",
+          "script": "(if (equal? (steel_get_column \"parties\" \"1\") \"SK/CZ\") (steel_get_column \"2\" \"country_code\") (if (equal? (steel_get_column \"parties\" \"1\") \"International\") (steel_get_column \"3\" \"country_code\") (if (equal? (steel_get_column \"parties\" \"1\") \"Manual\") (steel_get_column \"4\" \"country_code\") \"\")))",
+          "description": "Copy the country of the company chosen by Source."
+        },
+        {
+          "target_column": "8",
+          "target_column_type": "text",
+          "script": "(if (equal? (steel_get_column \"parties\" \"1\") \"SK/CZ\") (steel_get_column \"2\" \"address\") (if (equal? (steel_get_column \"parties\" \"1\") \"International\") (steel_get_column \"3\" \"address\") (if (equal? (steel_get_column \"parties\" \"1\") \"Manual\") (steel_get_column \"4\" \"address\") \"\")))",
+          "description": "Copy the address of the company chosen by Source."
+        }
+      ]
+    }
+  ],
+  "reports": [],
+  "modules": [
+    "companies",
+    "companies_sk_cz"
+  ],
+  "module_tables": []
+}

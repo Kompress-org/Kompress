@@ -36,6 +36,13 @@ mod definitions {
             "/../common/src/proto/komp_ac.common.rs"
         ));
     }
+    #[allow(dead_code)]
+    pub mod companies {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../common/src/proto/komp_ac.companies.rs"
+        ));
+    }
     pub mod table_definition {
         include!(concat!(
             env!("CARGO_MANIFEST_DIR"),

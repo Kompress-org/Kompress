@@ -2,6 +2,7 @@ syntax = "proto3";
 package komp_ac.companies;
 
 service Companies {
+  rpc ListCompanySources(ListCompanySourcesRequest) returns (ListCompanySourcesResponse);
   rpc SearchCompanies(SearchCompaniesRequest) returns (SearchCompaniesResponse);
   rpc SelectCompany(SelectCompanyRequest) returns (SelectCompanyResponse);
 }
@@ -24,6 +25,7 @@ enum CompanyDirectory {
   COMPANY_DIRECTORY_UNSPECIFIED = 0;
   COMPANY_DIRECTORY_SK_CZ = 1;
   COMPANY_DIRECTORY_INTERNATIONAL = 2;
+  COMPANY_DIRECTORY_MANUAL = 3;
 }
 
 enum CompanyStatus {
@@ -83,9 +85,17 @@ message SelectCompanyRequest {
 }
 
 message SelectCompanyResponse {
-  // Immutable selection row, usable by ordinary links and linked projections.
+  // Directory row, usable by ordinary links and linked projections.
   int64 id = 1;
   CompanyDetails details = 2;
   // A changed preview must be accepted again before selecting the reference.
   bool preview_changed = 3;
+}
+
+message ListCompanySourcesRequest {
+  string profile_name = 1;
+}
+
+message ListCompanySourcesResponse {
+  repeated CompanyDirectory directories = 1;
 }

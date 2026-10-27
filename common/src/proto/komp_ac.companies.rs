@@ -85,7 +85,7 @@ pub struct SelectCompanyRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SelectCompanyResponse {
-    /// Immutable selection row, usable by ordinary links and linked projections.
+    /// Directory row, usable by ordinary links and linked projections.
     #[prost(int64, tag = "1")]
     pub id: i64,
     #[prost(message, optional, tag = "2")]
@@ -93,6 +93,18 @@ pub struct SelectCompanyResponse {
     /// A changed preview must be accepted again before selecting the reference.
     #[prost(bool, tag = "3")]
     pub preview_changed: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListCompanySourcesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListCompanySourcesResponse {
+    #[prost(enumeration = "CompanyDirectory", repeated, tag = "1")]
+    pub directories: ::prost::alloc::vec::Vec<i32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -167,6 +179,7 @@ pub enum CompanyDirectory {
     Unspecified = 0,
     SkCz = 1,
     International = 2,
+    Manual = 3,
 }
 impl CompanyDirectory {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -178,6 +191,7 @@ impl CompanyDirectory {
             Self::Unspecified => "COMPANY_DIRECTORY_UNSPECIFIED",
             Self::SkCz => "COMPANY_DIRECTORY_SK_CZ",
             Self::International => "COMPANY_DIRECTORY_INTERNATIONAL",
+            Self::Manual => "COMPANY_DIRECTORY_MANUAL",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -186,6 +200,7 @@ impl CompanyDirectory {
             "COMPANY_DIRECTORY_UNSPECIFIED" => Some(Self::Unspecified),
             "COMPANY_DIRECTORY_SK_CZ" => Some(Self::SkCz),
             "COMPANY_DIRECTORY_INTERNATIONAL" => Some(Self::International),
+            "COMPANY_DIRECTORY_MANUAL" => Some(Self::Manual),
             _ => None,
         }
     }
@@ -314,6 +329,32 @@ pub mod companies_client {
             self.inner = self.inner.max_encoding_message_size(limit);
             self
         }
+        pub async fn list_company_sources(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListCompanySourcesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListCompanySourcesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.companies.Companies/ListCompanySources",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.companies.Companies", "ListCompanySources"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn search_companies(
             &mut self,
             request: impl tonic::IntoRequest<super::SearchCompaniesRequest>,
@@ -379,6 +420,13 @@ pub mod companies_server {
     /// Generated trait containing gRPC methods that should be implemented for use with CompaniesServer.
     #[async_trait]
     pub trait Companies: std::marker::Send + std::marker::Sync + 'static {
+        async fn list_company_sources(
+            &self,
+            request: tonic::Request<super::ListCompanySourcesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListCompanySourcesResponse>,
+            tonic::Status,
+        >;
         async fn search_companies(
             &self,
             request: tonic::Request<super::SearchCompaniesRequest>,
@@ -470,6 +518,52 @@ pub mod companies_server {
         }
         fn call(&mut self, req: http::Request<B>) -> Self::Future {
             match req.uri().path() {
+                "/komp_ac.companies.Companies/ListCompanySources" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListCompanySourcesSvc<T: Companies>(pub Arc<T>);
+                    impl<
+                        T: Companies,
+                    > tonic::server::UnaryService<super::ListCompanySourcesRequest>
+                    for ListCompanySourcesSvc<T> {
+                        type Response = super::ListCompanySourcesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListCompanySourcesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Companies>::list_company_sources(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListCompanySourcesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
                 "/komp_ac.companies.Companies/SearchCompanies" => {
                     #[allow(non_camel_case_types)]
                     struct SearchCompaniesSvc<T: Companies>(pub Arc<T>);

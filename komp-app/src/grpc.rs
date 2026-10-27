@@ -101,6 +101,25 @@ pub struct GrpcClient {
 }
 
 impl GrpcClient {
+    pub async fn list_company_sources(
+        &mut self,
+        input: common::proto::komp_ac::companies::ListCompanySourcesRequest,
+    ) -> Result<Vec<common::proto::komp_ac::companies::CompanyDirectory>> {
+        let mut request = self.authenticated_request(input)?;
+        request.set_timeout(std::time::Duration::from_secs(8));
+        let response =
+            common::proto::komp_ac::companies::companies_client::CompaniesClient::new(
+                self.channel.clone(),
+            )
+            .list_company_sources(request)
+            .await?
+            .into_inner();
+        response.directories.into_iter().map(|directory| {
+            common::proto::komp_ac::companies::CompanyDirectory::parse(directory)
+                .map_err(anyhow::Error::msg)
+        }).collect()
+    }
+
     pub async fn search_companies(
         &mut self,
         input: common::proto::komp_ac::companies::SearchCompaniesRequest,

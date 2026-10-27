@@ -5,13 +5,57 @@ use crate::proto::komp_ac::companies::{
 use serde_json::Value;
 use std::time::Duration;
 
-pub const SELECTIONS_TABLE: &str = "companies";
-pub const MANUAL_TABLE: &str = "manual_firms";
-pub const REGISTRY_TABLE: &str = "registry";
-pub const MODULE: &str = "companies";
+pub const DIRECTORY_TABLE: &str = "company_directory";
+pub const DIRECTORY_MODULE: &str = "company_directory";
+
+pub fn registry_table(source: CompanySource) -> Option<&'static str> {
+    match source {
+        CompanySource::SlovakRpo | CompanySource::CzechAres => Some("skcz_registry"),
+        CompanySource::Gleif => Some("registry"),
+        CompanySource::Manual | CompanySource::Unspecified => None,
+    }
+}
 mod international;
 
 impl CompanyDirectory {
+    pub const VALUES: &'static [&'static str] = &["sk_cz", "international", "manual"];
+
+    pub fn from_value(value: &str) -> Result<Self, String> {
+        match value {
+            "sk_cz" => Ok(Self::SkCz),
+            "international" => Ok(Self::International),
+            "manual" => Ok(Self::Manual),
+            _ => Err("Choose a valid company source".into()),
+        }
+    }
+
+    pub fn value(self) -> Option<&'static str> {
+        match self {
+            Self::SkCz => Some("sk_cz"),
+            Self::International => Some("international"),
+            Self::Manual => Some("manual"),
+            Self::Unspecified => None,
+        }
+    }
+
+    pub fn provider_module(self) -> Option<&'static str> {
+        match self {
+            Self::SkCz => Some("companies_sk_cz"),
+            Self::International => Some("companies"),
+            Self::Manual => Some(DIRECTORY_MODULE),
+            Self::Unspecified => None,
+        }
+    }
+
+    pub fn from_source(source: CompanySource) -> Option<Self> {
+        match source {
+            CompanySource::SlovakRpo | CompanySource::CzechAres => Some(Self::SkCz),
+            CompanySource::Gleif => Some(Self::International),
+            CompanySource::Manual => Some(Self::Manual),
+            CompanySource::Unspecified => None,
+        }
+    }
+
     pub fn parse(value: i32) -> Result<Self, String> {
         Self::try_from(value)
             .ok()
@@ -19,56 +63,16 @@ impl CompanyDirectory {
             .ok_or_else(|| "Choose a company directory".into())
     }
 
-    pub fn from_selections_table(table: &str) -> Option<Self> {
-        match table {
-            "companies" => Some(Self::International),
-            "skcz_companies" => Some(Self::SkCz),
-            _ => None,
-        }
-    }
-
-    pub fn module(self) -> &'static str {
-        match self {
-            Self::SkCz => "companies_sk_cz",
-            Self::International => MODULE,
-            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
-        }
-    }
-
-    pub fn selections_table(self) -> &'static str {
-        match self {
-            Self::SkCz => "skcz_companies",
-            Self::International => SELECTIONS_TABLE,
-            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
-        }
-    }
-
-    pub fn manual_table(self) -> &'static str {
-        match self {
-            Self::SkCz => "skcz_manual_firms",
-            Self::International => MANUAL_TABLE,
-            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
-        }
-    }
-
-    pub fn registry_table(self) -> &'static str {
-        match self {
-            Self::SkCz => "skcz_registry",
-            Self::International => REGISTRY_TABLE,
-            Self::Unspecified => unreachable!("directory must be validated at the boundary"),
-        }
-    }
-
     pub fn allows(self, source: CompanySource) -> bool {
         matches!(
             (self, source),
             (
                 Self::SkCz,
-                CompanySource::SlovakRpo | CompanySource::CzechAres | CompanySource::Manual
+                CompanySource::SlovakRpo | CompanySource::CzechAres
             ) | (
                 Self::International,
-                CompanySource::Gleif | CompanySource::Manual
-            )
+                CompanySource::Gleif
+            ) | (Self::Manual, CompanySource::Manual)
         )
     }
 }
@@ -130,6 +134,7 @@ impl RegistryClient {
                 vec![rpo, ares]
             }
             CompanyDirectory::International => vec![self.search_gleif(query).await],
+            CompanyDirectory::Manual => return Ok(SearchCompaniesResponse::default()),
             CompanyDirectory::Unspecified => return Err("Choose a company directory".into()),
         };
         Ok(combine_provider_results(results))
@@ -445,23 +450,39 @@ mod tests {
     }
 
     #[test]
-    fn directories_have_disjoint_provider_sets_and_storage() {
+    fn directories_have_disjoint_source_sets_and_registry_storage() {
         assert!(CompanyDirectory::SkCz.allows(CompanySource::SlovakRpo));
         assert!(CompanyDirectory::SkCz.allows(CompanySource::CzechAres));
         assert!(!CompanyDirectory::SkCz.allows(CompanySource::Gleif));
         assert!(CompanyDirectory::International.allows(CompanySource::Gleif));
         assert!(!CompanyDirectory::International.allows(CompanySource::SlovakRpo));
         assert!(!CompanyDirectory::International.allows(CompanySource::CzechAres));
-        assert_ne!(
-            CompanyDirectory::SkCz.registry_table(),
-            CompanyDirectory::International.registry_table()
-        );
-        assert_ne!(
-            CompanyDirectory::SkCz.manual_table(),
-            CompanyDirectory::International.manual_table()
-        );
+        assert!(CompanyDirectory::Manual.allows(CompanySource::Manual));
+        assert!(!CompanyDirectory::SkCz.allows(CompanySource::Manual));
+        assert!(!CompanyDirectory::International.allows(CompanySource::Manual));
+        assert_eq!(registry_table(CompanySource::Manual), None);
+        assert_eq!(registry_table(CompanySource::Gleif), Some("registry"));
+        assert_eq!(registry_table(CompanySource::CzechAres), Some("skcz_registry"));
         assert!(CompanyDirectory::parse(0).is_err());
         assert!(CompanyDirectory::parse(100).is_err());
+    }
+
+    #[test]
+    fn companion_source_values_round_trip_without_display_labels() {
+        for (value, directory, module) in [
+            ("sk_cz", CompanyDirectory::SkCz, "companies_sk_cz"),
+            ("international", CompanyDirectory::International, "companies"),
+            ("manual", CompanyDirectory::Manual, DIRECTORY_MODULE),
+        ] {
+            assert_eq!(CompanyDirectory::from_value(value).unwrap(), directory);
+            assert_eq!(directory.value(), Some(value));
+            assert_eq!(directory.provider_module(), Some(module));
+        }
+        for value in ["", "SK/CZ", "International", "Manual", "other"] {
+            assert!(CompanyDirectory::from_value(value).is_err());
+        }
+        assert_eq!(CompanyDirectory::Unspecified.value(), None);
+        assert_eq!(CompanyDirectory::from_source(CompanySource::Unspecified), None);
     }
 
     #[test]

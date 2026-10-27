@@ -1,6 +1,6 @@
 {
   "format": "komp-ac-profile-blueprint",
-  "version": 2,
+  "version": 4,
   "source_profile": "rok_2017",
   "profile": {
     "description": null,
@@ -2302,6 +2302,7 @@
       "scripts": []
     }
   ],
+  "reports": [],
   "modules": [
     "accounting",
     "exchange_rates",
@@ -2311,7 +2312,7 @@
   "module_tables": [
     {
       "module": "accounting",
-      "table": "accounting_period_balances",
+      "table": "period_balances",
       "columns": [
         {
           "physical_name": "period_id",
@@ -2376,7 +2377,7 @@
     },
     {
       "module": "accounting",
-      "table": "accounting_period_denomination_balances",
+      "table": "denomination_balances",
       "columns": [
         {
           "physical_name": "period_id",
@@ -2441,7 +2442,7 @@
     },
     {
       "module": "accounting",
-      "table": "accounting_periods",
+      "table": "periods",
       "columns": [
         {
           "physical_name": "period_start",
@@ -2514,7 +2515,7 @@
     },
     {
       "module": "accounting",
-      "table": "accounting_profile_approvals",
+      "table": "book_approvals",
       "columns": [
         {
           "physical_name": "approved_at",
@@ -2539,7 +2540,7 @@
     },
     {
       "module": "accounting",
-      "table": "accounting_revaluation_runs",
+      "table": "fx_runs",
       "columns": [
         {
           "physical_name": "period_id",
@@ -2984,7 +2985,7 @@
     },
     {
       "module": "documents_typst",
-      "table": "document_runs",
+      "table": "doc_runs",
       "columns": [
         {
           "physical_name": "created_by",
@@ -3017,7 +3018,7 @@
     },
     {
       "module": "documents_typst",
-      "table": "document_snapshots",
+      "table": "doc_snapshots",
       "columns": [
         {
           "physical_name": "document_run_id",
@@ -3074,7 +3075,7 @@
     },
     {
       "module": "documents_typst",
-      "table": "document_template_bindings",
+      "table": "doc_bindings",
       "columns": [
         {
           "physical_name": "template_version_id",
@@ -3147,7 +3148,7 @@
     },
     {
       "module": "documents_typst",
-      "table": "enabled_document_templates",
+      "table": "active_templates",
       "columns": [
         {
           "physical_name": "template_id",
@@ -3196,7 +3197,7 @@
     },
     {
       "module": "exchange_rates",
-      "table": "currency_conversion_metadata",
+      "table": "rate_evidence",
       "columns": [
         {
           "physical_name": "module_id",
@@ -3301,7 +3302,7 @@
     },
     {
       "module": "exchange_rates",
-      "table": "currency_conversions",
+      "table": "conversions",
       "columns": [
         {
           "physical_name": "original_amount",
@@ -3353,7 +3354,7 @@
         },
         {
           "physical_name": "metadata_id",
-          "field_type": "link(currency_conversion_metadata)",
+          "field_type": "link(rate_evidence)",
           "alias": "metadata_id",
           "required_override": null,
           "hidden_from_forms": false,

@@ -1,0 +1,1376 @@
+DOUBLE-ENTRY ACCOUNTING REPORT
+Generated from repository source on 2026-10-27.
+
+SCOPE
+
+This report describes the current source implementation, not a runtime audit or
+accounting-law opinion. It groups the double-entry functionality into six
+presentation chapters:
+
+1. Account structure
+2. Posting
+3. Journal control
+4. Periods and closing
+5. Opening balances
+6. Reporting
+
+The goal is to keep important details available for cherry-picking while
+remaining understandable to someone who has not seen the application before.
+
+
+================================================================================
+CHAPTER 1 — ACCOUNT STRUCTURE
+================================================================================
+
+WHAT AN ACCOUNT IS
+
+An account is a controlled place in the books where a particular kind of value
+is accumulated. Examples are bank, receivables, revenue, VAT, expenses, equity,
+or a detailed account for one store, region, or project.
+
+The app does not treat an account as just a name in free text. A posting
+references a real account record. This is what allows balances, hierarchy,
+classification, reports, and history to stay consistent.
+
+
+ACCOUNT PATH
+
+Accounts are stored as a root-to-leaf hierarchy. The public form of the path
+uses slashes, for example:
+
+    123/12/1
+
+Important rules from the implementation:
+
+- The path must contain at least one segment.
+- It can contain at most 16 segments.
+- The total path length can be at most 128 characters.
+- A segment cannot be empty.
+- A segment cannot contain whitespace or control characters.
+- The path text is not normalized or translated; the app preserves the user's
+  segment spelling.
+- The slash is a structural separator, so an individual segment cannot contain
+  a slash.
+
+This structure allows one account to be a child of another. For example, a
+generic receivables account can have child accounts for regions, customers,
+stores, or projects without inventing a separate accounting concept for every
+combination.
+
+
+ACCOUNT CURRENCY
+
+Every account has a denomination currency. This is the currency in which the
+account itself is kept.
+
+If an account is created through EnsureAccount and no denomination currency is
+supplied, missing ancestor accounts use the profile's accounting currency. The
+leaf account can have an explicit denomination currency when it must accept a
+foreign-currency source posting.
+
+The app rejects a posting if the source currency does not match the account's
+denomination currency. This prevents a foreign amount from being silently
+relabeled as the accounting currency.
+
+
+ACCOUNT CREATION
+
+The accounting service exposes EnsureAccount. Its purpose is to resolve an
+account path and atomically create every missing ancestor up to the requested
+leaf.
+
+An account record contains:
+
+- a stable account id,
+- an optional parent account id,
+- the individual segment,
+- the full root-to-leaf path,
+- the denomination currency,
+- running debit, credit, subaccount, opening, closing, total, and denomination
+  balance projections,
+- revision and version metadata.
+
+The database enforces uniqueness for sibling account segments under the same
+parent. This means the same child segment cannot appear twice under one parent.
+
+
+ACCOUNT CATALOGUE
+
+The account catalogue is a user-facing business table that contains account
+records. One column in that table is registered as the account column. The
+account catalogue connects ordinary business records to the internal ledger
+accounts.
+
+When an account-catalogue row is written:
+
+1. The app parses the account path.
+2. It creates any missing ancestor accounts.
+3. It stores the internal account id in the business row.
+4. It exposes the readable account path to the user.
+
+The account catalogue can also contain accounting classification columns, such
+as statement class and expected balance side. Financial reports use those
+columns rather than guessing from account numbers or text labels.
+
+
+ACCOUNT CLASSIFICATION
+
+Accounts can be classified for financial reporting. The implementation uses
+four machine-readable statement classes:
+
+- A — Assets
+- P — Equity and liabilities
+- N — Expenses
+- V — Revenue
+
+It also supports an expected balance side:
+
+- debit,
+- credit,
+- either.
+
+Missing or empty balance sides default to "either". Statement-class and
+balance-side values are normalized to canonical lowercase or uppercase values.
+Invalid values are rejected instead of being interpreted as another class.
+
+Account groups, where supported, are deliberately free text. They can be used
+for user-defined reporting or display labels. They do not drive financial
+statement logic. Only the typed statement classes do.
+
+
+ACCOUNT BALANCES
+
+The account table keeps several useful projections:
+
+- debit,
+- credit,
+- direct subaccount debit and credit totals,
+- opening balance,
+- closing balance,
+- total balance,
+- denomination balance.
+
+When journal lines are inserted, deleted, corrected, or attached to a closed
+journal, the app updates the corresponding account balance projections. Parent
+accounts receive rolled-up activity from descendants.
+
+Closed-period reporting does not recalculate history from the live account
+table. It uses frozen period-balance snapshots. This keeps a closed period's
+numbers stable even if the live account hierarchy is reorganized later.
+
+
+WHY THIS MATTERS
+
+The account layer gives the accounting module three important guarantees:
+
+1. A posting points to one real account.
+2. Similar accounts can be organized without losing detail.
+3. Reports know what each account means instead of relying on account numbers,
+   names, or conventions.
+
+
+================================================================================
+CHAPTER 2 — POSTING
+================================================================================
+
+THE CORE IDEA
+
+Double-entry posting records a business event as journal lines. Each line has:
+
+- an account,
+- a side: debit or credit,
+- an amount with currency,
+- a line description.
+
+A journal may contain one line while it is being assembled. It may even remain
+unbalanced while open. However, a journal cannot be closed unless its total
+debits equal its total credits.
+
+The journal balance is stored as:
+
+    credits - debits
+
+Therefore:
+
+- a positive balance means credits exceed debits,
+- a negative balance means debits exceed credits,
+- zero means the journal is balanced.
+
+
+MANUAL JOURNAL POSTING
+
+PostJournal either creates a new journal or appends lines to an existing one.
+
+When creating a journal, the request supplies:
+
+- a profile,
+- a unique journal name,
+- an accounting date,
+- a currency,
+- a description,
+- at least one journal line.
+
+Important rules:
+
+- A new journal name is required.
+- It must be unique within the profile.
+- It is limited to 10 characters, counted as characters rather than bytes.
+- The journal description is limited to 1,000 characters.
+- The accounting date is required.
+- The accounting date must fall inside the profile's open accounting period.
+- The journal is stored in the profile's accounting currency.
+- All lines in one posting request are inserted atomically.
+- An unknown journal id is never treated as a request to create a new journal.
+
+Line-level rules:
+
+- The side must be explicitly debit or credit.
+- The account must be a valid root-to-leaf account path.
+- The amount must be money in the expected currency.
+- A line amount may be zero if another line in the same posting moves value.
+- A posting in which every line is zero is rejected.
+- A line description is limited to 1,000 characters.
+- A negative amount is allowed as a contra movement on the side chosen by the
+  caller. It is not automatically converted to the opposite side.
+
+Open journals do not have to balance. This allows work in progress. Closing is
+the point where balance becomes mandatory.
+
+
+FOREIGN-CURRENCY POSTINGS
+
+The journal itself is kept in the profile's accounting currency. If a line
+arrives in another currency, the app converts it to the accounting currency
+before storing the posted amount.
+
+For a converted line, the app retains:
+
+- the original amount,
+- the original currency,
+- a conversion-evidence id,
+- the conversion table definition that owns the evidence.
+
+The conversion uses a half-up money rounding policy and the accounting date as
+the basis date unless explicit conversion options are supplied by the caller.
+
+If a line is already in the accounting currency, explicit conversion options
+are rejected because no conversion is needed.
+
+This design gives reports and ledgers one consistent bookkeeping currency while
+still preserving the original business amount and the evidence explaining how
+it was translated.
+
+
+BUSINESS-TABLE POSTING
+
+Ordinary business tables can be configured as accounting source tables. Such a
+table reserves these columns:
+
+- journal name,
+- account,
+- tax-point date,
+- debit amount,
+- credit amount.
+
+When a row in that table is created or changed, the app can post the accounting
+effect automatically.
+
+For each source row:
+
+1. The app reads the journal name, tax-point date, account, debit, and credit.
+2. It resolves or creates the journal with that unique name.
+3. It posts one primary journal line.
+4. It records the source table, source row id, and source row revision on the
+   journal line.
+5. It refreshes journal totals and account balance projections.
+
+Rules for the source row:
+
+- The journal name cannot be empty, contain leading or trailing whitespace, or
+  exceed 10 characters.
+- The tax-point date is required.
+- The account must exist and match the source currency.
+- Exactly one of debit or credit must carry the movement.
+- A zero on one side is ignored if the other side moves value.
+- A row with no amount on either side does not post.
+- A row with nonzero amounts on both sides is rejected.
+
+If the source row changes, the old source-derived journal lines are soft-deleted
+and the new effect is posted again. The original lines remain in audit history.
+A closed journal cannot be reposted this way.
+
+
+CASH ROUNDING
+
+Cash rounding is supported for eligible EUR cash settlements.
+
+A rounding rule binds an accounting source table to:
+
+- the amount-due column,
+- an optional link to the invoice or amount-due table,
+- the amount-paid column,
+- the payment-method column,
+- a rounding increment,
+- an enabled/disabled flag.
+
+Separate profile settings define the gain and loss accounts. Those accounts must
+be different, must use EUR, and cannot be the same as the settlement account.
+
+The rounding increment must be:
+
+- positive,
+- a whole number of cents,
+- at most 1 EUR.
+
+For example, an increment of 0.05 EUR means a due amount of 130.23 EUR can be
+settled as 130.25 EUR. The 0.02 EUR difference is posted as cash rounding.
+
+Rounding applies only when:
+
+- the payment method is explicitly cash,
+- both due and paid amounts are whole cents,
+- the paid amount exactly equals the rounded due amount,
+- the rounding difference is not zero.
+
+Card, bank-transfer, and other payment methods do not round.
+
+When rounding occurs, the app posts:
+
+1. a settlement adjustment on the original settlement account,
+2. the balancing result on the configured gain or loss account.
+
+Both parts are stored as separate source components, so the original posting,
+the settlement adjustment, and the rounding result can be distinguished.
+
+
+REUSABLE POSTING TEMPLATES
+
+Posting templates reduce repeated manual work. A template targets an accounting
+source table and describes how to generate balanced posting rows.
+
+A template can define:
+
+- a target table,
+- a currency,
+- named inputs,
+- fixed values,
+- one or more posting lines.
+
+Input types include:
+
+- money,
+- decimal,
+- text,
+- date,
+- account,
+- record.
+
+Each posting line has:
+
+- a fixed account or account input,
+- a debit or credit side,
+- a calculated amount, script-calculated amount, or a special "balance" amount,
+- an optional condition that skips the line when an input is absent.
+
+The "balance" amount is useful for the last line: it is calculated as the amount
+needed to make the generated posting balance.
+
+The template can be previewed before anything is saved. During preview:
+
+- required inputs must be present,
+- input values are parsed into their declared types,
+- amount scripts run,
+- zero-value rows are skipped,
+- the resulting debit and credit totals must balance.
+
+Applying a template writes the generated rows to the target table. The apply
+operation uses an actor and idempotency key. If the same actor retries with the
+same idempotency key, the app returns the original result instead of posting the
+same template twice.
+
+
+CONNECTED MODULES
+
+Other modules can create business records that feed accounting source tables,
+but the accounting module itself remains a journal-based system. In particular:
+
+- Inventory can connect supported value effects to accounting rules and
+  period-closing checks.
+- Bank statement import and matching reconcile evidence; they do not
+  automatically post journals.
+- Sales workflow protection controls document state; acceptance alone does not
+  imply posting, invoicing, payment, stock movement, or email.
+
+
+================================================================================
+CHAPTER 3 — JOURNAL CONTROL
+================================================================================
+
+JOURNAL LOOKUP
+
+A journal contains:
+
+- id,
+- profile,
+- unique journal name,
+- accounting currency,
+- description,
+- created time,
+- lines,
+- total debit,
+- total credit,
+- balance,
+- closed state,
+- closing time and user,
+- accounting period id,
+- period start and end.
+
+Each journal line contains:
+
+- line id,
+- line number,
+- side,
+- account path,
+- posted amount,
+- description,
+- deleted state,
+- created and deleted times,
+- optional source table and row references,
+- optional original foreign-currency amount and conversion evidence,
+- optional correction references.
+
+GetJournal can return either only live lines or also superseded and soft-deleted
+lines when the caller is authorized to inspect the correction trail.
+
+
+JOURNAL SEARCH
+
+SearchJournals searches by case-insensitive literal substring in the journal
+name. An empty query returns all journals in the profile.
+
+Search results include:
+
+- journal id,
+- journal name,
+- currency,
+- description,
+- total debit and credit,
+- balance,
+- active line count,
+- closed state,
+- created time,
+- accounting-period details.
+
+Pagination rules:
+
+- default page size is 50,
+- maximum page size is 500,
+- results are ordered oldest first by journal id,
+- the page token is an opaque cursor.
+
+
+BALANCE STATUS
+
+GetAccountingStatus returns a profile-wide summary:
+
+- total journal count,
+- balanced journal count,
+- unbalanced journal count,
+- whether all journals are balanced,
+- calculation time.
+
+ListUnbalancedJournals returns an oldest-first queue of unbalanced journals.
+It can be filtered by ISO currency and paged.
+
+For each unbalanced journal, the report includes:
+
+- journal id and name,
+- description,
+- currency,
+- total debit and credit,
+- signed difference,
+- missing side,
+- missing amount,
+- active line count,
+- creation time,
+- accounting-period details.
+
+The missing side and amount tell the user what would make the journal balance.
+For example, if credits exceed debits by 20 EUR, the missing side is debit and
+the missing amount is 20 EUR.
+
+
+JOURNAL CLOSING
+
+CloseJournal performs an explicit finalization step.
+
+Before closing, the app:
+
+1. locks the journal,
+2. confirms its period is still mutable,
+3. refreshes journal totals,
+4. verifies total debit equals total credit,
+5. stores the closing time and closing user,
+6. updates account balance projections.
+
+If the journal is not balanced, closing fails.
+
+Closed journals represent confirmed accounting activity. Database triggers also
+prevent normal updates or deletes of closed journals. A closed journal can be
+reopened only through the explicit reopen operation.
+
+
+JOURNAL REOPENING
+
+ReopenJournal clears the closing time and closing user. It is allowed only when
+the journal's accounting period is still mutable.
+
+The app also blocks reopening or changing journals generated by period closing:
+
+- automatic profit-and-loss transfers,
+- automatic foreign-currency revaluation postings,
+- reversals generated for those runs.
+
+Those journals belong to the closing run, not to ordinary manual editing.
+
+
+CORRECTIONS
+
+Corrections preserve history rather than erasing it.
+
+A journal line can be soft-deleted while the journal and period remain mutable.
+Soft deletion changes active totals but retains the original line for audit
+display.
+
+CorrectJournal replaces one or more lines in one atomic correction. For each
+correction:
+
+- the original line is soft-deleted,
+- a full replacement line is inserted,
+- a mandatory correction reason is stored,
+- the correcting user is stored,
+- the original and replacement line ids are linked.
+
+Additional rules:
+
+- At least one correction is required.
+- The same original line cannot appear twice in one request.
+- The correction reason is required.
+- It is limited to 1,000 characters.
+- The replacement currency must be a valid ISO currency code.
+- The correction date must resolve to the same accounting period.
+- Source-table-derived lines cannot be corrected directly through CorrectJournal;
+  they are corrected by changing and reposting their source row.
+
+If the journal was closed, the correction temporarily reopens it, applies the
+replacement, checks that the corrected journal balances, and closes it again.
+
+The correction table is append-only. Updates, deletes, and truncation are
+blocked by database triggers.
+
+
+INTEGRITY GUARDS
+
+The accounting schema uses explicit guards to protect journal history:
+
+- Closed journals cannot be directly updated or deleted.
+- A newly created journal cannot already claim to be closed.
+- Closing requires a closing user and zero difference.
+- Reopening must clear the closing user.
+- Lines cannot be inserted into, changed in, or removed from a closed journal.
+- Journal totals and closed state cannot change in an inconsistent intermediate
+  state.
+- Accounting journal and line tables cannot be truncated.
+- Journal names are unique inside a profile.
+
+These guards make the journal lifecycle explicit and auditable.
+
+
+================================================================================
+CHAPTER 4 — PERIODS AND CLOSING
+================================================================================
+
+ACCOUNTING PERIOD MODEL
+
+Each profile has one annual accounting workspace. The annual period is the
+profile's configured financial year.
+
+A period has:
+
+- start date,
+- end date,
+- type,
+- open or closed status,
+- optional predecessor,
+- closing time and user,
+- a frozen-denomination-balances marker.
+
+Supported period types:
+
+1. MONTH — one calendar month.
+2. YEAR — twelve consecutive months. A January start gives a calendar year; any
+   other start month gives a business year.
+3. PARTIAL — an explicit start and end, used when real life cuts the period
+   short, such as formation or termination part-way through a year.
+
+For MONTH and YEAR, the caller supplies only the first day. The app derives the
+last day. This prevents one-day gaps or overlaps between chained periods. The
+start must be the first day of a month.
+
+PARTIAL is the only type that accepts an explicit end date.
+
+
+PERIOD CONFIGURATION
+
+ConfigureAccountingPeriod sets the profile's financial-year range.
+
+Important rules:
+
+- Repeating the same configuration is idempotent.
+- An unused, open configuration can be changed.
+- Journals, opening-balance dependencies, successors, or closing-period children
+  protect the existing configuration.
+- A predecessor period must belong to a different profile.
+- The predecessor's end date must be exactly one day before the new period's
+  start.
+- Existing journals outside the configured range are not hidden; configuration
+  fails and the issue must be resolved explicitly.
+- An approved profile cannot be reconfigured.
+
+The database allows only one financial-year root per profile and prevents
+overlapping periods in the same annual or closing-period scope.
+
+
+POSTING DATE CONTROL
+
+Every journal posting supplies an accounting date. The app uses that date to:
+
+1. find the accounting period,
+2. reject a closed period,
+3. reject a date outside the configured range,
+4. reject changes when the profile is approved,
+5. reject dates covered by a closed internal closing period,
+6. provide the basis date for foreign-currency conversion.
+
+The journal stores the resolved accounting-period id, not a second copy of the
+user-entered date.
+
+
+INTERNAL CLOSING PERIODS
+
+The app can create backend-only closing ranges inside the annual workspace.
+These are internal periods. They are not shown as additional annual accounting
+years.
+
+Internal closing periods are useful when users want month-like control inside
+one financial year.
+
+Rules:
+
+- The parent annual period must be open.
+- Internal ranges must be consecutive.
+- They must stay inside the annual period.
+- The annual period itself cannot directly contain journals if internal closing
+  periods are configured.
+- The annual close closes any remaining internal range atomically.
+
+
+PERIOD CLOSING
+
+CloseAccountingPeriod closes a period in a serializable transaction.
+
+Before closing, the app checks that:
+
+- the period exists,
+- the previous period, if any, is closed,
+- the previous period ends exactly one day before this one starts,
+- there are no open journals through the period end,
+- all journals in the period are posted rather than merely drafted,
+- the profile is not approved,
+- all configuration needed by closing rules is present.
+
+When closing a financial year, the app:
+
+1. calculates required foreign-currency revaluations,
+2. posts the configured closing-rate adjustments,
+3. transfers eligible profit-and-loss balances to the configured result account,
+4. ensures a final internal range covers the whole year,
+5. closes remaining internal ranges,
+6. creates frozen account-balance snapshots,
+7. stores opening-balance carry-forward allocations,
+8. marks the period closed with actor and time.
+
+For an internal period, closing protects postings through that period end and
+freezes balances for that internal range.
+
+
+FROZEN BALANCES
+
+Closing creates two kinds of snapshots:
+
+1. Book balances in the profile accounting currency.
+2. Denomination balances in each account's own currency.
+
+Each book-balance snapshot contains:
+
+- account path,
+- currency,
+- opening balance,
+- period debit,
+- period credit,
+- closing balance.
+
+Each denomination snapshot contains:
+
+- exact account path,
+- denomination currency,
+- opening quantity,
+- period debit quantity,
+- period credit quantity,
+- closing quantity.
+
+Book balances roll up through the account hierarchy. Denomination balances are
+kept on the exact denominated account and are not rolled into parents with a
+different currency.
+
+Journal lines can carry signed amounts on a chosen side, so period debit or
+credit totals may be negative when a contra movement is posted.
+
+
+FOREIGN-CURRENCY REVALUATION
+
+Foreign-currency revaluation compares an account's foreign-currency quantity at
+closing rate with its existing book value.
+
+Configuration is rule-based. A rule names:
+
+- the foreign-currency account,
+- its currency,
+- an adjustment account,
+- a gain account,
+- a loss account,
+- rate policy,
+- rate source,
+- whether revaluation runs per period or at year close.
+
+Modes are:
+
+- automatic,
+- manual,
+- not applicable, with a required reason.
+
+For automatic rules:
+
+- the account cannot be in the accounting currency,
+- adjustment, gain, and loss accounts are required,
+- those accounts must be distinct,
+- the adjustment account must be empty before it can be remapped,
+- the same adjustment account cannot be reused by multiple rules.
+
+At closing, the app calculates:
+
+1. the foreign quantity,
+2. the previous book value, including the adjustment account,
+3. the closing value at the selected rate,
+4. the difference,
+5. the gain or loss account,
+6. rate evidence and source details.
+
+If the difference is nonzero, the app posts one balanced adjustment:
+
+- gain: debit adjustment, credit gain,
+- loss: debit loss, credit adjustment.
+
+The generated journal is closed automatically. The run stores the complete
+valuation evidence.
+
+Reopening the period reverses the generated adjustment and marks the original
+run reversed. The reversal preserves the original evidence.
+
+
+PROFIT-AND-LOSS CLOSING
+
+At year-end, the app transfers eligible income-statement balances to a configured
+result account.
+
+The destination account must:
+
+- exist in the account catalogue,
+- be allowed as a destination by the transfer policy,
+- use the profile accounting currency.
+
+Under the default policy:
+
+- expenses and revenues are closed automatically,
+- the destination is unrestricted/unclassified or equity and liabilities,
+- assets are not closed,
+- other balance-sheet classes are not closed.
+
+A superadmin can enable unrestricted transfers. With unrestricted transfers,
+additional explicitly selected accounts can also be closed.
+
+The app:
+
+1. calculates direct account balances,
+2. selects eligible sources,
+3. records the complete transfer evidence,
+4. creates one balanced transfer journal,
+5. closes that generated journal,
+6. links the run to the journal.
+
+Foreign-currency quantities are transferred at their recorded book values. The
+app does not create a new foreign-currency conversion during the profit-and-loss
+transfer; the transfer evidence retains the foreign quantity.
+
+Reopening the year creates the exact reversal and marks the original transfer run
+reversed.
+
+
+PERIOD REOPENING
+
+ReopenAccountingPeriod makes a closed period open again.
+
+It is allowed only when:
+
+- the parent annual period is not closed,
+- no later successor period is closed or otherwise non-open,
+- the profile is not approved.
+
+Reopening:
+
+1. deletes the period's frozen balance snapshots,
+2. reverses generated foreign-currency revaluations,
+3. reverses generated profit-and-loss transfers,
+4. reopens child closing ranges when reopening the annual period,
+5. clears stored carry-forward allocations derived from that period,
+6. clears the frozen-denomination marker,
+7. stores who reopened the period.
+
+Profile approval is the stronger finality control. Once approved, periods and
+accounting configuration cannot be reopened or changed.
+
+
+PROFILE APPROVAL
+
+ApproveProfile approves the profile's financial statement once for the whole
+accounting profile.
+
+Rules:
+
+- The profile must have at least one accounting period.
+- Every period must be closed.
+- Approval is recorded with time and user.
+- Approved profiles cannot be reopened.
+- Approved profiles cannot have accounting configuration changed.
+
+This makes the approved books final. If an error is found later, it belongs to
+the period in which it is discovered, not to silent modification of approved
+history.
+
+
+================================================================================
+CHAPTER 5 — OPENING BALANCES
+================================================================================
+
+HOW OPENING WORKS
+
+Consecutive periods inside the same profile carry balances forward by identical
+account path. No separate carry-forward rule is needed for that internal
+continuation.
+
+A new financial year is different. It opens from carry-forward tables. An
+account without a destination opens at zero. A first year can open from manually
+typed opening amounts.
+
+The carry-forward model is explicit:
+
+- which predecessor year a transfer reads,
+- which accounts or groups are selected,
+- how much of each balance is taken,
+- which account receives it,
+- exactly which source amount produced which destination amount.
+
+
+CARRY-FORWARD TABLES
+
+The accountant edits three tables:
+
+1. carryovers — the transfer header.
+2. carryover_lines — one selectable or manual transfer rule.
+3. carryover_conditions — optional conditions for query lines.
+
+The server owns a fourth table:
+
+4. carryover_allocations — exact source-to-target allocations.
+
+Allocation rows are server-generated evidence. They are stored after the
+predecessor year closes and cleared if that predecessor reopens.
+
+
+TRANSFER HEADER
+
+A transfer reads one predecessor period. A transfer with no predecessor is a
+first-year transfer and reads typed manual amounts instead.
+
+The header can define:
+
+- a conversion rate,
+- a reason for that rate.
+
+If a new transfer is inserted without a source period, the app defaults it to
+the current profile's configured predecessor.
+
+
+QUERY LINES
+
+A query line reads balances from the predecessor year.
+
+It has:
+
+- one or more conditions,
+- a grouping mode,
+- a take mode,
+- an optional sign condition,
+- a target-account mode.
+
+
+CONDITIONS
+
+Conditions can test four attributes:
+
+1. account,
+2. class,
+3. side,
+4. currency.
+
+Operators are:
+
+- is — exact account match,
+- under — the account and any subaccount,
+- not — exclusion, including subaccounts for account tests.
+
+Rules for combining conditions:
+
+- Multiple conditions on different attributes must all match.
+- Multiple positive conditions on the same attribute behave as alternatives.
+- A "not" condition excludes matching records.
+
+The account class is resolved from the typed account catalogue. If an account
+has no class, it can inherit the nearest classified ancestor's class.
+
+
+SIGN FILTER
+
+A line can select balances by sign:
+
+- any,
+- positive,
+- negative.
+
+This lets one line carry debit balances and another carry credit balances.
+
+
+GROUPING
+
+Query lines can group matched accounts in two ways:
+
+1. account — each matched account is transferred separately.
+2. total — all matched accounts are summed into one transfer amount.
+
+
+TAKE MODES
+
+A line can take:
+
+1. all — the whole matched balance.
+2. percent — a percentage of the matched balance.
+3. fixed — a fixed positive amount in the new year's currency.
+4. rest — whatever remains after other lines have taken from the account.
+
+The rest mode uses line precision. A line that names an account more precisely
+has priority. If two rest lines name an account equally precisely, the app
+reports a rest conflict rather than choosing silently.
+
+
+TARGET MODES
+
+A line can send the selected amount to:
+
+1. a fixed target account,
+2. the same account path,
+3. a rewritten path.
+
+Rewriting replaces a source prefix with a destination prefix. Only balances
+under that source prefix can be selected for a rewrite.
+
+
+MANUAL LINES
+
+A manual line does not read a predecessor account. It carries a typed amount
+directly to a target account.
+
+Manual amounts:
+
+- use the new year's currency,
+- are carried exactly as entered,
+- cannot contain more decimal places than the currency allows,
+- may include a foreign-currency quantity when the target account is denominated
+  in another currency.
+
+
+PROVISIONAL AND FINAL OPENINGS
+
+Before the predecessor closes, its numbers can still change. The app labels the
+carry-forward source as provisional.
+
+When the predecessor closes, the app stores the calculated allocations. The
+source becomes final.
+
+If the predecessor reopens, the stored allocations are cleared. They are
+calculated live again until the predecessor closes once more.
+
+
+FOREIGN-CURRENCY QUANTITIES
+
+Opening balances preserve two dimensions:
+
+1. book value in the new year's accounting currency,
+2. exact foreign-currency quantity on accounts denominated in another currency.
+
+Foreign quantities are not converted again during carry-forward. They are moved
+as quantities attached to the exact target account.
+
+If a foreign quantity would land on an account kept in a different currency, the
+app reports a quantity-not-carried issue.
+
+
+CARRY-FORWARD REVIEW
+
+ListCarryForward returns:
+
+- target period,
+- accounting currency,
+- predecessor sources,
+- source account balances,
+- allocations,
+- total opening amount,
+- issues.
+
+For each predecessor source it reports:
+
+- source period id,
+- source profile,
+- provisional or final status,
+- conversion rate,
+- storage time,
+- source accounts,
+- predecessor balances,
+- converted values,
+- amounts already taken,
+- foreign quantities,
+- taken quantities.
+
+For each allocation it reports:
+
+- transfer,
+- line,
+- label,
+- source account,
+- source amount,
+- share,
+- target account,
+- destination amount,
+- foreign denomination currency,
+- foreign quantity.
+
+
+CARRY-FORWARD ISSUES
+
+Checks do not prevent opening. They report problems so the accountant can decide.
+
+Reported issues are:
+
+1. LEFT BEHIND — part of a predecessor account is not taken by any line.
+2. USED TWICE — lines take more than the predecessor account holds.
+3. REST CONFLICT — equally precise rest lines compete for the same account.
+4. MISSING TARGET — the target account does not exist in the new profile.
+5. QUANTITY NOT CARRIED — a foreign quantity lands on an account kept in another
+   currency.
+6. FIXED FROM ZERO — a fixed amount tries to take from an account with nothing.
+7. MATCHES NOTHING — a query line has no conditions or its conditions match no
+   predecessor account.
+
+The opening total is the sum of allocations. If it is not zero, the opening does
+not balance.
+
+
+OPENING-BALANCE TRANSFER POLICY
+
+The transfer policy controls whether accounting transfers are restricted.
+
+Default behavior:
+
+- normal year-end closing is limited to expenses and revenues,
+- normal destination accounts are unclassified or equity and liabilities,
+- assets and liabilities are not automatically closed.
+
+A superadmin can enable unrestricted transfers. That allows explicitly selected
+accounts from other classes to be closed, but it does not automatically select
+all accounts.
+
+Only a superadmin can change the transfer policy. Policy changes are blocked when
+periods are closed or the profile is approved. Every policy change is appended to
+transfer-policy history.
+
+
+================================================================================
+CHAPTER 6 — REPORTING
+================================================================================
+
+REPORTING BASIS
+
+The reporting module uses period balances, account metadata, and optional
+technical-closing adjustments.
+
+A report basis must be chosen explicitly:
+
+1. POSTED — closed journals only.
+2. INCLUDE OPEN JOURNALS — also includes open journals for a working preview.
+3. BEFORE TECHNICAL CLOSING — removes explicitly selected technical-closing
+   journals from the reported figures.
+
+The server never guesses which closing journals to exclude.
+
+
+PERIOD BALANCES
+
+ListPeriodBalances reports book and denomination balances.
+
+For an open period, it can calculate a preview. Depending on the request, it can
+also include foreign-currency revaluation proposals.
+
+For a closed period, it returns the frozen snapshots. If a closed period lacks
+the frozen-denomination marker, the app fails closed instead of treating missing
+denomination data as zero.
+
+
+TRIAL BALANCE
+
+GetTrialBalance produces a trial balance from a period snapshot.
+
+Closed periods use frozen balances. Open periods preview closed journals only.
+
+Each row contains:
+
+- account path,
+- hierarchy depth,
+- whether it is a summary row,
+- currency,
+- opening debit,
+- opening credit,
+- period debit,
+- period credit,
+- closing debit,
+- closing credit.
+
+Rows include both posting accounts and consolidated ancestors. Totals are
+calculated from root rows only, because descendants are already consolidated
+into ancestors.
+
+Signed opening and closing balances are split onto their debit or credit side.
+Period activity retains the journal's debit and credit columns.
+
+The app checks each row's consistency:
+
+    opening + debits - credits = closing
+
+It also verifies that every row uses the profile accounting currency.
+
+
+ACCOUNT METADATA FOR STATEMENTS
+
+Financial statements read account classifications from the account catalogue.
+They do not infer meaning from account numbers, names, or national chart
+conventions.
+
+The important metadata is:
+
+1. statement class:
+   - assets,
+   - equity and liabilities,
+   - expenses,
+   - revenue.
+
+2. expected balance side:
+   - debit,
+   - credit,
+   - either.
+
+An active account without a statement class prevents statement preparation. This
+is deliberate: an unclassified active account would otherwise disappear from or
+distort the financial statements.
+
+
+BALANCE SHEET
+
+The balance sheet groups direct account closing balances by statement class.
+
+It reports:
+
+- individual account rows,
+- total assets,
+- total equity and liabilities,
+- untransferred result,
+- difference.
+
+The difference is calculated as:
+
+    assets - equity and liabilities - untransferred result
+
+Contra balances remain signed rather than being forced positive.
+
+
+PROFIT AND LOSS
+
+The profit-and-loss report uses period movement:
+
+    period debit - period credit
+
+It reports:
+
+- individual account rows,
+- expenses,
+- revenue,
+- result.
+
+Revenue and expenses produce the result before automatic closing. The report can
+therefore show the business result even before a profit-and-loss transfer has
+moved those balances to the result account.
+
+
+TECHNICAL CLOSING ADJUSTMENTS
+
+Technical-closing journals are explicit. They can be:
+
+1. income transfers,
+2. balance transfers.
+
+Each selected journal also names the control or closing account. The server
+validates that:
+
+- the journal exists,
+- it is closed,
+- it belongs to the reported range,
+- its activity uses the accounting currency,
+- its control account matches the stated kind,
+- its other accounts fit the stated kind,
+- it contains enough lines to be a transfer,
+- it is not an ordinary foreign-currency revaluation.
+
+The report subtracts selected closing activity from the reported figures and
+preserves the exact source rows. This allows figures before technical closing
+without changing the underlying journals.
+
+
+REPORT ISSUES
+
+Financial reports include issues instead of hiding uncertainty.
+
+Issue kinds are:
+
+1. unexpected balance side,
+2. unbalanced opening,
+3. unbalanced movement,
+4. unbalanced closing,
+5. unadjusted open period.
+
+An unexpected expected-side balance is reported but does not necessarily prevent
+all reporting. Other issues do prevent finalization.
+
+
+REPORT PREVIEW
+
+PreviewFinancialReports calculates a report without saving it.
+
+It can be used for:
+
+- closed-period reporting,
+- open-period working figures,
+- what-if views before technical closing,
+- figures including open journals.
+
+The preview is read-only and does not post journals, approve books, or close a
+period.
+
+
+REPORT FINALIZATION
+
+FinalizeFinancialReports saves an immutable report snapshot.
+
+Finalization is allowed only when:
+
+- the basis is not include-open-journals,
+- every reported period generation is closed,
+- the main reported period is closed,
+- the report has no blocking issues.
+
+An unexpected-balance-side issue is the only tolerated issue, because it may be
+a valid business condition.
+
+The saved report stores:
+
+- profile,
+- period,
+- account-catalogue id,
+- period start and end,
+- calculation version,
+- the complete serialized report,
+- creation time,
+- creating user.
+
+Saving a report does not post journals or approve the accounting profile.
+
+
+SAVED REPORTS
+
+Saved classifications are immutable even if the account catalogue changes later.
+When an old report is retrieved, the app compares its saved period generations
+with current periods and reports one of:
+
+1. same closed period,
+2. reopened or changed,
+3. removed.
+
+This allows users to distinguish a historically valid saved statement from
+figures whose source period has since changed.
+
+ListFinancialReports returns newest-first summaries with cursor pagination. The
+default limit is 25 and the maximum request limit is 100.
+
+
+ACCESS AND CONSISTENCY
+
+Reporting endpoints require:
+
+- accounting journal read permission,
+- account-catalogue read permission,
+- access to the accounting report source exports,
+- access to closing-activity data when technical closings are present.
+
+Preview uses a repeatable-read, read-only transaction. Finalization locks the
+reported periods before calculating and saving. This prevents the source data
+from changing underneath the report while it is being finalized.
+
+
+================================================================================
+ONE-PARAGRAPH SUMMARY
+================================================================================
+
+The app implements double-entry accounting as explicit accounts, explicit
+journal lines, controlled journal finalization, period snapshots, auditable
+corrections, configurable year-end closing, and classified financial reporting.
+Open journals can be assembled flexibly, but closing requires balance. Closed
+periods freeze evidence and can be reopened only before final approval. Opening
+balances are not guessed; they are moved through reviewable source-to-target
+allocations. Reports are derived from typed account metadata and can preserve
+immutable historical snapshots.
