@@ -1,8 +1,8 @@
 syntax = "proto3";
 package komp_ac.sales;
 
-// Sales owns workflow rules. Business records and the sales_bindings and
-// sales_line_bindings setup tables use TableDefinition and TablesData.
+// Sales owns workflow rules. Business records and the sales_rules and
+// sales_line_rules setup tables use TableDefinition and TablesData.
 service Sales {
   rpc GetSetup(SetupRequest) returns (Setup);
 }

@@ -1219,7 +1219,7 @@ pub(crate) const RESERVED_TABLE_NAMES: [&str; 5] = [
     "journal_lines",
     "quantity_ledger",
     LEDGER_ACCOUNTS_TABLE,
-    "custom_exchange_rates",
+    "custom_rates",
 ];
 
 /// The identifier rules, plus the two a table name alone is held to.
@@ -2518,7 +2518,7 @@ pub(crate) mod tests {
         }
         assert_eq!(
             validate_table_name(crate::i18n::Locale::default(), "Custom_Exchange_Rates"),
-            validate_table_name(crate::i18n::Locale::default(), "custom_exchange_rates")
+            validate_table_name(crate::i18n::Locale::default(), "custom_rates")
         );
         assert_eq!(
             validate_table_name(crate::i18n::Locale::default(), "2026-Sales_Q4"),

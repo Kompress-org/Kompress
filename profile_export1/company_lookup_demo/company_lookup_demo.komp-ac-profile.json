@@ -8,7 +8,7 @@
   },
   "tables": [
     {
-      "name": "international_counterparties",
+      "name": "intl_parties",
       "global": false,
       "create": true,
       "root_table": null,
@@ -16,7 +16,7 @@
         {
           "boolean_ledger": 0,
           "currency": "",
-          "field_type": "link(company_selections)",
+          "field_type": "link(companies)",
           "linked_value": null,
           "name": "Company (LEI)",
           "quantity_ledger": false,
@@ -96,7 +96,7 @@
           "ordinal": 1,
           "physical_name": "1",
           "display_name": "Company (LEI)",
-          "field_type": "link(company_selections)",
+          "field_type": "link(companies)",
           "rounding": "none",
           "currency": null,
           "generated_from_physical_column": null,
@@ -202,7 +202,7 @@
         {
           "physical_column": "1",
           "target_global": false,
-          "target_table": "company_selections"
+          "target_table": "companies"
         }
       ],
       "projections": [
@@ -335,7 +335,7 @@
       "scripts": []
     },
     {
-      "name": "sk_cz_counterparties",
+      "name": "skcz_parties",
       "global": false,
       "create": true,
       "root_table": null,
@@ -343,7 +343,7 @@
         {
           "boolean_ledger": 0,
           "currency": "",
-          "field_type": "link(sk_cz_company_selections)",
+          "field_type": "link(skcz_companies)",
           "linked_value": null,
           "name": "Company",
           "quantity_ledger": false,
@@ -423,7 +423,7 @@
           "ordinal": 1,
           "physical_name": "1",
           "display_name": "Company",
-          "field_type": "link(sk_cz_company_selections)",
+          "field_type": "link(skcz_companies)",
           "rounding": "none",
           "currency": null,
           "generated_from_physical_column": null,
@@ -529,7 +529,7 @@
         {
           "physical_column": "1",
           "target_global": false,
-          "target_table": "sk_cz_company_selections"
+          "target_table": "skcz_companies"
         }
       ],
       "projections": [
@@ -670,7 +670,7 @@
   "module_tables": [
     {
       "module": "companies",
-      "table": "company_selections",
+      "table": "companies",
       "columns": [
         {
           "physical_name": "name",
@@ -727,7 +727,7 @@
     },
     {
       "module": "companies",
-      "table": "manual_companies",
+      "table": "manual_firms",
       "columns": [
         {
           "physical_name": "name",
@@ -825,7 +825,7 @@
     },
     {
       "module": "companies_sk_cz",
-      "table": "sk_cz_company_selections",
+      "table": "skcz_companies",
       "columns": [
         {
           "physical_name": "name",
@@ -882,7 +882,7 @@
     },
     {
       "module": "companies_sk_cz",
-      "table": "sk_cz_manual_companies",
+      "table": "skcz_manual_firms",
       "columns": [
         {
           "physical_name": "name",

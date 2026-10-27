@@ -108,7 +108,7 @@ pub struct CreatePricingTablesRequest {
 pub struct CreatePricingTablesResponse {
     #[prost(message, repeated, tag = "1")]
     pub tables: ::prost::alloc::vec::Vec<TableReference>,
-    /// Suggested values for a normal pricing_sources row; the caller chooses its name.
+    /// Suggested values for a normal sources row; the caller chooses its name.
     #[prost(map = "string, string", tag = "2")]
     pub source_values: ::std::collections::HashMap<
         ::prost::alloc::string::String,

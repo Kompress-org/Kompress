@@ -40,7 +40,7 @@ enum ExchangeRateDateRule {
 // - "Automatic official rate" and "Official rate from another date" are both
 //   OFFICIAL; they differ only in ExchangeRateDateRule.
 // - "Saved custom rate" is SAVED_CUSTOM: a reusable row already persisted in
-//   the profile's custom_exchange_rates table.
+//   the profile's custom_rates table.
 // - MANUAL is the current transaction-local, one-off quote path. If the product
 //   supports only persisted manual rates, this value and manual_foreign_units
 //   should be removed and SAVED_CUSTOM should be presented as "Manual rate".
@@ -51,7 +51,7 @@ enum ExchangeRateSource {
   // An immutable observation imported from the configured official provider.
   EXCHANGE_RATE_SOURCE_OFFICIAL = 1;
 
-  // A reusable user-maintained quote stored in custom_exchange_rates.
+  // A reusable user-maintained quote stored in custom_rates.
   EXCHANGE_RATE_SOURCE_SAVED_CUSTOM = 2;
 
   // A one-off quote carried only by this request and its audit evidence.
@@ -80,7 +80,7 @@ service ExchangeRateService {
   rpc ListConversionEvidence(ListConversionEvidenceRequest)
       returns (ListConversionEvidenceResponse);
   // Read-only summary of a profile's currency sources. Sources are edited as
-  // ordinary records of the profile's `currency_rate_sources` table.
+  // ordinary records of the profile's `rate_sources` table.
   rpc GetProfileExchangeRateSettings(GetProfileExchangeRateSettingsRequest)
       returns (ProfileExchangeRateSettings);
 }

@@ -288,7 +288,7 @@ impl ExchangeRateDateRule {
 /// * "Automatic official rate" and "Official rate from another date" are both
 ///   OFFICIAL; they differ only in ExchangeRateDateRule.
 /// * "Saved custom rate" is SAVED_CUSTOM: a reusable row already persisted in
-///   the profile's custom_exchange_rates table.
+///   the profile's custom_rates table.
 /// * MANUAL is the current transaction-local, one-off quote path. If the product
 ///   supports only persisted manual rates, this value and manual_foreign_units
 ///   should be removed and SAVED_CUSTOM should be presented as "Manual rate".
@@ -300,7 +300,7 @@ pub enum ExchangeRateSource {
     Unspecified = 0,
     /// An immutable observation imported from the configured official provider.
     Official = 1,
-    /// A reusable user-maintained quote stored in custom_exchange_rates.
+    /// A reusable user-maintained quote stored in custom_rates.
     SavedCustom = 2,
     /// A one-off quote carried only by this request and its audit evidence.
     Manual = 3,
@@ -510,7 +510,7 @@ pub mod exchange_rate_service_client {
             self.inner.unary(req, path, codec).await
         }
         /// Read-only summary of a profile's currency sources. Sources are edited as
-        /// ordinary records of the profile's `currency_rate_sources` table.
+        /// ordinary records of the profile's `rate_sources` table.
         pub async fn get_profile_exchange_rate_settings(
             &mut self,
             request: impl tonic::IntoRequest<
@@ -581,7 +581,7 @@ pub mod exchange_rate_service_server {
             tonic::Status,
         >;
         /// Read-only summary of a profile's currency sources. Sources are edited as
-        /// ordinary records of the profile's `currency_rate_sources` table.
+        /// ordinary records of the profile's `rate_sources` table.
         async fn get_profile_exchange_rate_settings(
             &self,
             request: tonic::Request<super::GetProfileExchangeRateSettingsRequest>,

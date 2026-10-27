@@ -164,7 +164,7 @@ pub struct PostTableDefinitionRequest {
     /// Must be lowercase, alphanumeric with underscores,
     /// start with a letter, and be \<= 63 chars.
     /// Forbidden names include the system columns and tables owned by dedicated
-    /// server operations, such as "custom_exchange_rates". The "\_id" suffix is
+    /// server operations, such as "custom_rates". The "\_id" suffix is
     /// allowed.
     #[prost(string, tag = "1")]
     pub table_name: ::prost::alloc::string::String,

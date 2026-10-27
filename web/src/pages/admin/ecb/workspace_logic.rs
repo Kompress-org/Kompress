@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// Profile table holding one row per foreign currency and rate source.
-const CURRENCY_SOURCES_TABLE: &str = "currency_rate_sources";
+const CURRENCY_SOURCES_TABLE: &str = "rate_sources";
 
 use super::{
     state::LoadError,

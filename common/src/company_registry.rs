@@ -5,9 +5,9 @@ use crate::proto::komp_ac::companies::{
 use serde_json::Value;
 use std::time::Duration;
 
-pub const SELECTIONS_TABLE: &str = "company_selections";
-pub const MANUAL_TABLE: &str = "manual_companies";
-pub const REGISTRY_TABLE: &str = "registry_companies";
+pub const SELECTIONS_TABLE: &str = "companies";
+pub const MANUAL_TABLE: &str = "manual_firms";
+pub const REGISTRY_TABLE: &str = "registry";
 pub const MODULE: &str = "companies";
 mod international;
 
@@ -21,8 +21,8 @@ impl CompanyDirectory {
 
     pub fn from_selections_table(table: &str) -> Option<Self> {
         match table {
-            "company_selections" => Some(Self::International),
-            "sk_cz_company_selections" => Some(Self::SkCz),
+            "companies" => Some(Self::International),
+            "skcz_companies" => Some(Self::SkCz),
             _ => None,
         }
     }
@@ -37,7 +37,7 @@ impl CompanyDirectory {
 
     pub fn selections_table(self) -> &'static str {
         match self {
-            Self::SkCz => "sk_cz_company_selections",
+            Self::SkCz => "skcz_companies",
             Self::International => SELECTIONS_TABLE,
             Self::Unspecified => unreachable!("directory must be validated at the boundary"),
         }
@@ -45,7 +45,7 @@ impl CompanyDirectory {
 
     pub fn manual_table(self) -> &'static str {
         match self {
-            Self::SkCz => "sk_cz_manual_companies",
+            Self::SkCz => "skcz_manual_firms",
             Self::International => MANUAL_TABLE,
             Self::Unspecified => unreachable!("directory must be validated at the boundary"),
         }
@@ -53,7 +53,7 @@ impl CompanyDirectory {
 
     pub fn registry_table(self) -> &'static str {
         match self {
-            Self::SkCz => "sk_cz_registry_companies",
+            Self::SkCz => "skcz_registry",
             Self::International => REGISTRY_TABLE,
             Self::Unspecified => unreachable!("directory must be validated at the boundary"),
         }

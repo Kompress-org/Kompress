@@ -362,11 +362,11 @@ class Bootstrap:
 
     def inventory(self):
         self.operator()
-        self.insert("inventory_settings", "fifo", dict(name="Moonforge FIFO", currency="EUR",
+        self.insert("stock_settings", "fifo", dict(name="Moonforge FIFO", currency="EUR",
             costing_policy="fifo", temporal_precision="date", cutover_date="2026-01-01",
             provisional_closure="block", closed_period_treatment="require_choice",
             sales_enabled=False, accounting_enabled=False))
-        self.insert("inventory_bindings", "receipts", dict(name="Moonforge goods receipts",
+        self.insert("stock_inputs", "receipts", dict(name="Moonforge goods receipts",
             source_table_id=self.descriptor("stock_receipts")["tableId"], effect="receipt",
             posting_trigger="row_write", amount_semantics="unit_cost", ownership="profile_owned",
             base_unit="unit", input_unit="unit", unit_numerator="1", unit_denominator="1", enabled=True,
@@ -458,18 +458,18 @@ class Bootstrap:
 
     def posting(self):
         self.operator()
-        template_id = self.insert("posting_templates", "receipt", dict(name="Moonforge customer receipt",
+        template_id = self.insert("post_templates", "receipt", dict(name="Moonforge customer receipt",
             target_table_id=self.descriptor("journal")["tableId"], active=False))
-        self.insert("posting_template_inputs", "amount", dict(template_id={"ref": ["posting_templates", "receipt"]},
+        self.insert("post_inputs", "amount", dict(template_id={"ref": ["post_templates", "receipt"]},
             ordinal=0, key="amount", label="Receipt amount in EUR", kind="money", required=True))
         for index, (key, label) in enumerate([("bank_account", "Bank account (221)"), ("receivable_account", "Receivable account (311)")], 1):
-            self.insert("posting_template_inputs", key, dict(template_id={"ref": ["posting_templates", "receipt"]},
+            self.insert("post_inputs", key, dict(template_id={"ref": ["post_templates", "receipt"]},
                 ordinal=index, key=key, label=label, kind="account", required=True))
         for index, (account, side) in enumerate([("bank_account", "debit"), ("receivable_account", "credit")]):
-            self.insert("posting_template_lines", side, dict(template_id={"ref": ["posting_templates", "receipt"]},
+            self.insert("post_lines", side, dict(template_id={"ref": ["post_templates", "receipt"]},
                 ordinal=index, account_input=account, side=side, amount="(money-mul $amount 1)"))
         if not self.state["steps"].get("posting"):
-            self.update("posting_templates", "receipt", {"active": True})
+            self.update("post_templates", "receipt", {"active": True})
             self.state["steps"]["posting"] = True
             self.save()
         preview = self.call("komp_ac.posting_templates.PostingTemplates/PreviewPostingTemplate", dict(

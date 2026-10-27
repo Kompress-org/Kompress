@@ -2023,7 +2023,7 @@ pub mod accounting_client {
             self.inner.unary(req, path, codec).await
         }
         /// A new financial year opens from the carry-forward tables
-        /// (accounting_carry_forward_transfers, \_values and \_destinations), which are
+        /// (carryovers, \_values and \_destinations), which are
         /// edited as ordinary records. An account without a destination opens at
         /// zero. This report shows what each destination carries and the checks;
         /// none of the checks stops the year from opening.
@@ -2217,7 +2217,7 @@ pub mod accounting_server {
             tonic::Status,
         >;
         /// A new financial year opens from the carry-forward tables
-        /// (accounting_carry_forward_transfers, \_values and \_destinations), which are
+        /// (carryovers, \_values and \_destinations), which are
         /// edited as ordinary records. An account without a destination opens at
         /// zero. This report shows what each destination carries and the checks;
         /// none of the checks stops the year from opening.

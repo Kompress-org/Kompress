@@ -34,8 +34,8 @@ message Field {
   bool writable = 5; string reference = 6;
 }
 message Resource { string name = 1; repeated Field fields = 2; repeated string keys = 3; bool create = 4; bool delete = 5; }
-// A row of the eshop_bindings table. Bindings and their field rows
-// (eshop_binding_fields) are edited through ordinary table data writes; only
+// A row of the shop_links table. Bindings and their field rows
+// (shop_fields) are edited through ordinary table data writes; only
 // an enabled binding is used by the exchange.
 message Binding { string id = 1; string resource = 2; string table_id = 3; bool enabled = 4; int32 field_count = 5; }
 message Column { string id = 1; string name = 2; string field_type = 3; string currency = 4; string linked_table_id = 5; }

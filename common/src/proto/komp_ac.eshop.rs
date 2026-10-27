@@ -50,8 +50,8 @@ pub struct Resource {
     #[prost(bool, tag = "5")]
     pub delete: bool,
 }
-/// A row of the eshop_bindings table. Bindings and their field rows
-/// (eshop_binding_fields) are edited through ordinary table data writes; only
+/// A row of the shop_links table. Bindings and their field rows
+/// (shop_fields) are edited through ordinary table data writes; only
 /// an enabled binding is used by the exchange.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

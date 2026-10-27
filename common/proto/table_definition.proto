@@ -220,7 +220,7 @@ message PostTableDefinitionRequest {
   // Must be lowercase, alphanumeric with underscores,
   // start with a letter, and be <= 63 chars.
   // Forbidden names include the system columns and tables owned by dedicated
-  // server operations, such as "custom_exchange_rates". The "_id" suffix is
+  // server operations, such as "custom_rates". The "_id" suffix is
   // allowed.
   string table_name = 1;
 

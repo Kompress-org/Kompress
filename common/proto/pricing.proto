@@ -97,7 +97,7 @@ message CreatePricingTablesRequest {
 
 message CreatePricingTablesResponse {
   repeated TableReference tables = 1;
-  // Suggested values for a normal pricing_sources row; the caller chooses its name.
+  // Suggested values for a normal sources row; the caller chooses its name.
   map<string, string> source_values = 2;
 }
 

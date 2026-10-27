@@ -142,8 +142,8 @@ pub mod sales_client {
     )]
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
-    /// Sales owns workflow rules. Business records and the sales_bindings and
-    /// sales_line_bindings setup tables use TableDefinition and TablesData.
+    /// Sales owns workflow rules. Business records and the sales_rules and
+    /// sales_line_rules setup tables use TableDefinition and TablesData.
     #[derive(Debug, Clone)]
     pub struct SalesClient<T> {
         inner: tonic::client::Grpc<T>,
@@ -265,8 +265,8 @@ pub mod sales_server {
             request: tonic::Request<super::SetupRequest>,
         ) -> std::result::Result<tonic::Response<super::Setup>, tonic::Status>;
     }
-    /// Sales owns workflow rules. Business records and the sales_bindings and
-    /// sales_line_bindings setup tables use TableDefinition and TablesData.
+    /// Sales owns workflow rules. Business records and the sales_rules and
+    /// sales_line_rules setup tables use TableDefinition and TablesData.
     #[derive(Debug)]
     pub struct SalesServer<T> {
         inner: Arc<T>,
