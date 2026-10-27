@@ -118,7 +118,8 @@ pub struct GetAccountingStatusRequest {
 pub struct SearchJournalsRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
-    /// Case-insensitive literal substring. Empty returns all profile journals.
+    /// Case-insensitive literal substring of the journal name or description.
+    /// Empty returns all profile journals.
     #[prost(string, tag = "2")]
     pub name_query: ::prost::alloc::string::String,
     /// Zero uses 50. The maximum is 500.
@@ -127,6 +128,22 @@ pub struct SearchJournalsRequest {
     /// Opaque cursor returned by the previous response.
     #[prost(string, tag = "4")]
     pub page_token: ::prost::alloc::string::String,
+    /// Unspecified returns journals in every state.
+    #[prost(enumeration = "JournalStatusFilter", tag = "5")]
+    pub status: i32,
+    /// Journals whose period overlaps this range, YYYY-MM-DD. Either bound may be
+    /// empty for an open end.
+    #[prost(string, tag = "6")]
+    pub period_from: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub period_to: ::prost::alloc::string::String,
+    /// Slash-delimited account path. Only journals with an active line on this
+    /// account or below it are returned. Empty applies no account filter.
+    #[prost(string, tag = "8")]
+    pub account: ::prost::alloc::string::String,
+    /// Pages in descending id order, newest first, instead of ascending.
+    #[prost(bool, tag = "9")]
+    pub newest_first: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1019,6 +1036,39 @@ impl AccountingPeriodType {
             "ACCOUNTING_PERIOD_TYPE_MONTH" => Some(Self::Month),
             "ACCOUNTING_PERIOD_TYPE_YEAR" => Some(Self::Year),
             "ACCOUNTING_PERIOD_TYPE_PARTIAL" => Some(Self::Partial),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum JournalStatusFilter {
+    Unspecified = 0,
+    Open = 1,
+    Closed = 2,
+    Unbalanced = 3,
+}
+impl JournalStatusFilter {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "JOURNAL_STATUS_FILTER_UNSPECIFIED",
+            Self::Open => "JOURNAL_STATUS_FILTER_OPEN",
+            Self::Closed => "JOURNAL_STATUS_FILTER_CLOSED",
+            Self::Unbalanced => "JOURNAL_STATUS_FILTER_UNBALANCED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "JOURNAL_STATUS_FILTER_UNSPECIFIED" => Some(Self::Unspecified),
+            "JOURNAL_STATUS_FILTER_OPEN" => Some(Self::Open),
+            "JOURNAL_STATUS_FILTER_CLOSED" => Some(Self::Closed),
+            "JOURNAL_STATUS_FILTER_UNBALANCED" => Some(Self::Unbalanced),
             _ => None,
         }
     }

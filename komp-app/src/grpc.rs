@@ -275,7 +275,21 @@ impl GrpcClient {
             name_query,
             page_size,
             page_token,
+            ..Default::default()
         })?;
+        let response = self
+            .accounting_client
+            .search_journals(request)
+            .await
+            .context("gRPC SearchJournals call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn search_journals_filtered(
+        &mut self,
+        request: SearchJournalsRequest,
+    ) -> Result<SearchJournalsResponse> {
+        let request = self.authenticated_request(request)?;
         let response = self
             .accounting_client
             .search_journals(request)
