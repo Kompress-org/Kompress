@@ -96,7 +96,6 @@ tar \
         server \
         tui-canvas \
         tui-pages \
-        web \
     | tar -C "$source_root" -xf -
 
 unexpected_snapshot_path="$(find "$source_root" \

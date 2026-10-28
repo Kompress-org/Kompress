@@ -10543,29 +10543,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "323f4da9523e9a669e1eaf9c6e763892769b1d38c623913647bfdc1532fe4549"
 
 [[package]]
-name = "web"
-version = "0.1.0"
-dependencies = [
- "askama",
- "axum",
- "axum-extra",
- "common",
- "fluent-templates",
- "isocountry",
- "jiff",
- "prost",
- "prost-types",
- "rusty-money",
- "serde",
- "serde_json",
- "tokio",
- "tonic",
- "tonic-prost",
- "tower",
- "uuid",
-]
-
-[[package]]
 name = "web-sys"
 version = "0.3.103"
 source = "registry+https://github.com/rust-lang/crates.io-index"

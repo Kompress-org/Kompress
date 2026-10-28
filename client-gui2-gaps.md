@@ -419,8 +419,6 @@ OK: none.
 
 No whole-business-service gaps found across registrations in `server/src/app/bootstrap.rs:174–262`, including conditional Searcher and Eshop services. Client usage includes shared `komp-app` implementations.
 
-HTTP **is started** through `web::spawn()` (`server/src/app/bootstrap.rs:168`), serving on configurable `LISTEN_ADDRESS`, default `127.0.0.1:3000` (`web/src/lib.rs:136`). Registered endpoint groups cover analytics `/`, `/api/profiles`, `/api/catalog`, `/api/query`; login/password/register/logout; devices; permissions; admin table/profile configuration, logic, validation, exchange rates; import/export; and static CSS (`web/src/lib.rs:164`). These are browser workflows over existing services, not additional untouched business services.
-
 The CLI provides server/database administration and ECB maintenance (`server/src/cli/mod.rs:4`); no separate end-user feature gap identified.
 
 ### Top gaps
