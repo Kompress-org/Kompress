@@ -119,7 +119,7 @@ pub(crate) async fn load_page(
                 name: table.name,
                 global: table.global,
                 system: table_scope::table_kind(table.table_kind).map_err(LoadError::Backend)?
-                    == crate::definitions::table_definition::ManagedTableKind::System,
+                    != crate::definitions::table_definition::ManagedTableKind::Dynamic,
             })
         })
         .collect::<Result<Vec<_>, LoadError>>()?;

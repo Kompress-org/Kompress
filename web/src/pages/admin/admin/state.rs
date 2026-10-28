@@ -94,7 +94,7 @@ impl TableView {
     /// System tables are backend-managed: the server refuses every structural
     /// write on them, so the pane offers none of the action links for one.
     pub(crate) fn is_system(&self) -> bool {
-        self.table_kind == crate::definitions::table_definition::ManagedTableKind::System
+        self.table_kind != crate::definitions::table_definition::ManagedTableKind::Dynamic
     }
 }
 

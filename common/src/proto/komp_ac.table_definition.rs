@@ -1391,7 +1391,8 @@ impl AliasChangeKind {
 pub enum ManagedTableKind {
     Unspecified = 0,
     Dynamic = 1,
-    System = 2,
+    SystemEditable = 2,
+    SystemLocked = 3,
 }
 impl ManagedTableKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1402,7 +1403,8 @@ impl ManagedTableKind {
         match self {
             Self::Unspecified => "MANAGED_TABLE_KIND_UNSPECIFIED",
             Self::Dynamic => "MANAGED_TABLE_KIND_DYNAMIC",
-            Self::System => "MANAGED_TABLE_KIND_SYSTEM",
+            Self::SystemEditable => "MANAGED_TABLE_KIND_SYSTEM_EDITABLE",
+            Self::SystemLocked => "MANAGED_TABLE_KIND_SYSTEM_LOCKED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1410,7 +1412,8 @@ impl ManagedTableKind {
         match value {
             "MANAGED_TABLE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "MANAGED_TABLE_KIND_DYNAMIC" => Some(Self::Dynamic),
-            "MANAGED_TABLE_KIND_SYSTEM" => Some(Self::System),
+            "MANAGED_TABLE_KIND_SYSTEM_EDITABLE" => Some(Self::SystemEditable),
+            "MANAGED_TABLE_KIND_SYSTEM_LOCKED" => Some(Self::SystemLocked),
             _ => None,
         }
     }

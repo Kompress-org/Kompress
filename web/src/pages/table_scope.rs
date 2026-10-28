@@ -17,7 +17,11 @@ use crate::definitions::table_definition::profile_tree_response::{Profile, Table
 
 pub(crate) fn table_kind(value: i32) -> Result<ManagedTableKind, String> {
     match ManagedTableKind::try_from(value) {
-        Ok(kind @ (ManagedTableKind::Dynamic | ManagedTableKind::System)) => Ok(kind),
+        Ok(
+            kind @ (ManagedTableKind::Dynamic
+            | ManagedTableKind::SystemEditable
+            | ManagedTableKind::SystemLocked),
+        ) => Ok(kind),
         _ => Err(format!("Invalid managed table kind: {value}")),
     }
 }

@@ -277,7 +277,7 @@ mod tests {
                 ),
                 table(
                     "ledger_accounts",
-                    crate::definitions::table_definition::ManagedTableKind::System,
+                    crate::definitions::table_definition::ManagedTableKind::SystemLocked,
                 ),
             ],
             link_targets: vec![
@@ -287,7 +287,7 @@ mod tests {
                 ),
                 table(
                     "ledger_accounts",
-                    crate::definitions::table_definition::ManagedTableKind::System,
+                    crate::definitions::table_definition::ManagedTableKind::SystemLocked,
                 ),
             ],
             detail: Some(TableDetailView {
@@ -664,7 +664,7 @@ mod tests {
         });
         state.link_targets.push(table(
             "audit_log",
-            crate::definitions::table_definition::ManagedTableKind::System,
+            crate::definitions::table_definition::ManagedTableKind::SystemLocked,
         ));
 
         let html = render_column_panel(&state);

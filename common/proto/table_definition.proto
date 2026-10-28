@@ -712,7 +712,8 @@ message GetAliasChangeHistoryResponse {
 enum ManagedTableKind {
   MANAGED_TABLE_KIND_UNSPECIFIED = 0;
   MANAGED_TABLE_KIND_DYNAMIC = 1;
-  MANAGED_TABLE_KIND_SYSTEM = 2;
+  MANAGED_TABLE_KIND_SYSTEM_EDITABLE = 2;
+  MANAGED_TABLE_KIND_SYSTEM_LOCKED = 3;
 }
 
 // Describes a table with its columns and associated scripts.

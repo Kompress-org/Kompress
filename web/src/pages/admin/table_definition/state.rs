@@ -74,7 +74,7 @@ impl TableSummary {
     /// System tables are backend-managed: the server refuses every write below
     /// on them, so the workspace does not offer the panels either.
     pub(crate) fn is_system(&self) -> bool {
-        self.table_kind == crate::definitions::table_definition::ManagedTableKind::System
+        self.table_kind != crate::definitions::table_definition::ManagedTableKind::Dynamic
     }
 }
 
