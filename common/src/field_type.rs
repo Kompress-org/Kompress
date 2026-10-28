@@ -195,6 +195,7 @@ module_field_types! {
         TableRef => "posting_template_table_ref",
         ColumnRef => "posting_template_column_ref",
         InputKind => "posting_template_input_kind",
+        AmountKind => "posting_template_amount_kind",
         Side => "posting_template_side",
     }
 }

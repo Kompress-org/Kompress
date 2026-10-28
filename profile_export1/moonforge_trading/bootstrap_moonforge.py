@@ -467,7 +467,7 @@ class Bootstrap:
                 ordinal=index, key=key, label=label, kind="account", required=True))
         for index, (account, side) in enumerate([("bank_account", "debit"), ("receivable_account", "credit")]):
             self.insert("post_lines", side, dict(template_id={"ref": ["post_templates", "receipt"]},
-                ordinal=index, account_input=account, side=side, amount="(money-mul $amount 1)"))
+                ordinal=index, account_input=account, side=side, amount_kind="input", amount_input="amount"))
         if not self.state["steps"].get("posting"):
             self.update("post_templates", "receipt", {"active": True})
             self.state["steps"]["posting"] = True
