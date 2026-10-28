@@ -157,7 +157,7 @@ pub async fn verify(
         challenge,
         session.server,
         Purpose::Verify,
-        Some(&session.view().user_id),
+        Some(&session.view()?.user_id),
     )
     .await?;
     session.renew(true).await?;
@@ -192,7 +192,7 @@ pub async fn register(
             session.server,
             &key,
             Purpose::Register,
-            Some(&session.view().user_id),
+            Some(&session.view()?.user_id),
         )?;
         agent::sign(options, &key, &challenge).await
     }

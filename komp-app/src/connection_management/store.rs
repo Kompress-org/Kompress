@@ -245,17 +245,14 @@ impl Store {
             );
             for entry in document.connections {
                 let mut connection = Connection::new(entry.name, &entry.endpoint)?;
-                connection.server_id = Some(
-                    entry
-                        .server_id
-                        .context("Managed connections require a server identity")?,
-                );
+                let server_id = entry.server_id.context("Managed connections require a server identity")?;
+                connection.server_id = Some(server_id);
                 connection.id = Uuid::new_v5(
                     &Uuid::NAMESPACE_URL,
                     format!(
                         "komp-managed:{}:{}",
                         connection.endpoint,
-                        connection.server_id.unwrap()
+                        server_id
                     )
                     .as_bytes(),
                 );

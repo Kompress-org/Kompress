@@ -60,8 +60,8 @@ struct RenewalAttempt<'a> {
 impl Drop for RenewalAttempt<'_> {
     fn drop(&mut self) {
         if !self.committed {
-            self.access.write().unwrap().active = false;
-            let mut failure = self.failure.lock().unwrap();
+            self.access.write().unwrap_or_else(|poison| poison.into_inner()).active = false;
+            let mut failure = self.failure.lock().unwrap_or_else(|poison| poison.into_inner());
             if failure.is_none() {
                 *failure = Some("Session renewal was interrupted; sign in again".into());
             }
@@ -73,7 +73,7 @@ static ACCESS: OnceLock<Mutex<HashMap<String, Weak<RwLock<Access>>>>> = OnceLock
 /// Resolves a session handle at the request boundary. Handles from a disconnected
 /// context remain unusable even when another connection subsequently signs in.
 pub fn resolve_access(token: &str) -> Result<String> {
-    let registry = ACCESS.get_or_init(Default::default).lock().unwrap();
+    let registry = ACCESS.get_or_init(Default::default).lock().map_err(|_| anyhow::anyhow!("Session registry is unavailable"))?;
     match registry.get(token) {
         None => {
             ensure!(
@@ -84,7 +84,7 @@ pub fn resolve_access(token: &str) -> Result<String> {
         }
         Some(access) => {
             let access = access.upgrade().context("Session ended; sign in again")?;
-            let access = access.read().unwrap();
+            let access = access.read().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))?;
             ensure!(
                 access.active
                     && access.expires > now()
@@ -626,7 +626,7 @@ impl VerifiedConnection {
         session.renew_inner(true, true).await?;
         let mut auth = AuthClient::with_channel(session.channel.clone()).await?;
         let authorization = auth.get_authorization(&session.handle).await?;
-        session.view.lock().unwrap().role = authorization.role;
+        session.view.lock().map_err(|_| anyhow::anyhow!("Session view is unavailable"))?.role = authorization.role;
         ManagedSession::start(&session);
         Ok(Some(session))
     }
@@ -660,7 +660,7 @@ impl VerifiedConnection {
             session_deadline: deadlines.session,
         }));
         {
-            let mut registry = ACCESS.get_or_init(Default::default).lock().unwrap();
+            let mut registry = ACCESS.get_or_init(Default::default).lock().map_err(|_| anyhow::anyhow!("Session registry is unavailable"))?;
             registry.retain(|_, value| value.strong_count() > 0);
             registry.insert(handle.clone(), Arc::downgrade(&access));
         }
@@ -706,12 +706,21 @@ pub struct ManagedSession {
     failure: Mutex<Option<String>>,
 }
 impl ManagedSession {
-    pub fn view(&self) -> SessionView {
-        self.view.lock().unwrap().clone()
+    pub fn view(&self) -> Result<SessionView> {
+        Ok(self.view.lock().map_err(|_| {
+            self.disconnect();
+            anyhow::anyhow!("Session view is unavailable")
+        })?.clone())
     }
     pub fn failure(&self) -> Option<String> {
+        if self.view.is_poisoned() || self.last_touch.is_poisoned() || self.failure.is_poisoned() || self._lease.is_poisoned() {
+            self.disconnect();
+            return Some("Session state is unavailable; sign in again".into());
+        }
         let active = {
-            let mut access = self.access.write().unwrap();
+            let Ok(mut access) = self.access.write() else {
+                return Some("Session state is unavailable; sign in again".into());
+            };
             if access
                 .idle_deadline
                 .is_some_and(|deadline| deadline <= now())
@@ -721,17 +730,17 @@ impl ManagedSession {
             }
             access.active
         };
-        self.failure.lock().unwrap().clone().or_else(|| {
+        self.failure.lock().map(|failure| failure.clone()).unwrap_or_else(|_| Some("Session state is unavailable; sign in again".into())).or_else(|| {
             (!active).then(|| "Session locked or ended; sign in again to resume your work".into())
         })
     }
     pub fn disconnect(&self) {
-        self.access.write().unwrap().active = false;
+        self.access.write().unwrap_or_else(|poison| poison.into_inner()).active = false;
     }
     pub async fn close(&self) {
         self.disconnect();
         let _renewal = self.credentials.lock().await;
-        self._lease.lock().unwrap().take();
+        self._lease.lock().unwrap_or_else(|poison| poison.into_inner()).take();
     }
     async fn persist(&self, generation: Uuid) -> Result<()> {
         let credentials = self.credentials.lock().await.clone();
@@ -752,14 +761,14 @@ impl ManagedSession {
         }
         let saved = RememberedSession {
             credentials,
-            view: self.view(),
+            view: self.view()?,
         };
         let (id, server, account) = (self.connection_id, self.server, self.account);
         let store = self.store.clone();
         let lease = self
             ._lease
             .lock()
-            .unwrap()
+            .map_err(|_| anyhow::anyhow!("Session lease is unavailable"))?
             .clone()
             .context("Connection is closed")?;
         tokio::task::spawn_blocking(move || {
@@ -789,7 +798,7 @@ impl ManagedSession {
         let lease = self
             ._lease
             .lock()
-            .unwrap()
+            .map_err(|_| anyhow::anyhow!("Session lease is unavailable"))?
             .clone()
             .context("Connection is closed")?;
         tokio::task::spawn_blocking(move || {
@@ -806,13 +815,13 @@ impl ManagedSession {
         let mut current = self.credentials.lock().await;
         ensure!(
             if restoring {
-                self.access.read().unwrap().active
+                self.access.read().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))?.active
             } else {
                 self.failure().is_none()
             },
             "Session locked or ended; sign in again"
         );
-        if !force && self.access.read().unwrap().expires > now() + SignedDuration::from_secs(60) {
+        if !force && self.access.read().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))?.expires > now() + SignedDuration::from_secs(60) {
             return Ok(());
         }
         let identity = AuthServiceClient::new(self.channel.clone())
@@ -824,7 +833,7 @@ impl ManagedSession {
             self.disconnect();
             self.store
                 .invalidate_saved_session(self.connection_id, self.server, self.account)?;
-            *self.failure.lock().unwrap() =
+            *self.failure.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))? =
                 Some("Server identity or session protocol changed; sign in was stopped".into());
             anyhow::bail!("Server identity or session protocol changed; credentials were not sent");
         }
@@ -836,7 +845,7 @@ impl ManagedSession {
                 Ok(generation) => generation,
                 Err(error) => {
                     self.disconnect();
-                    *self.failure.lock().unwrap() =
+                    *self.failure.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))? =
                         Some("Could not safely update saved session state; sign in again".into());
                     return Err(error);
                 }
@@ -862,7 +871,7 @@ impl ManagedSession {
             Err(error) => {
                 self.disconnect();
                 let _ = self.forget_locked().await;
-                *self.failure.lock().unwrap() = Some("Session renewal failed; sign in again. A renewal with an unknown outcome is not retried.".into());
+                *self.failure.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))? = Some("Session renewal failed; sign in again. A renewal with an unknown outcome is not retried.".into());
                 return Err(error.into());
             }
         };
@@ -876,27 +885,27 @@ impl ManagedSession {
             _ => {
                 self.disconnect();
                 let _ = self.forget_locked().await;
-                *self.failure.lock().unwrap() =
+                *self.failure.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))? =
                     Some("Server returned an invalid session identity; sign in again".into());
                 anyhow::bail!("Invalid renewed session identity");
             }
         };
-        self.view.lock().unwrap().requires_security_setup = next.requires_security_setup;
+        self.view.lock().map_err(|_| anyhow::anyhow!("Session view is unavailable"))?.requires_security_setup = next.requires_security_setup;
         if let Err(error) = self.persist_credentials(next.clone(), generation).await {
             self.disconnect();
             let _ = self.forget_locked().await;
-            *self.failure.lock().unwrap() =
+            *self.failure.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))? =
                 Some("Secure credential storage failed; sign in again".into());
             return Err(error);
         }
         {
-            let mut access = self.access.write().unwrap();
+            let mut access = self.access.write().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))?;
             access.token = next.access_token.clone();
             access.expires = deadlines.access;
             access.idle_deadline = deadlines.idle;
             access.session_deadline = deadlines.session;
         }
-        *self.last_touch.lock().unwrap() = deadlines
+        *self.last_touch.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))? = deadlines
             .idle
             .zip(next.idle_timeout_seconds)
             .map_or(now() - SignedDuration::from_secs(30), |(deadline, seconds)| {
@@ -914,11 +923,11 @@ impl ManagedSession {
                 let Some(session) = weak.upgrade() else {
                     break;
                 };
-                let active = session.access.read().unwrap().active;
+                let active = session.access.read().map(|access| access.active).unwrap_or(false);
                 if !active {
                     break;
                 }
-                if session.renew(false).await.is_err() && !session.access.read().unwrap().active {
+                if session.renew(false).await.is_err() && !session.access.read().map(|access| access.active).unwrap_or(false) {
                     break;
                 }
             }
@@ -945,7 +954,7 @@ impl ManagedSession {
             },
         )?;
         request.set_timeout(Duration::from_secs(15));
-        if id == self.view().session_id {
+        if id == self.view()?.session_id {
             self.store
                 .invalidate_saved_session(self.connection_id, self.server, self.account)?;
             self.disconnect();
@@ -953,7 +962,7 @@ impl ManagedSession {
         ConnectionManagementClient::new(self.channel.clone())
             .revoke_session(request)
             .await?;
-        if id == self.view().session_id {
+        if id == self.view()?.session_id {
             self.disconnect();
             self.forget_locked().await?;
         }
@@ -1017,12 +1026,12 @@ impl ManagedSession {
     }
     pub async fn touch(&self) -> Result<()> {
         ensure!(self.failure().is_none(), "Session locked; sign in again");
-        if now().duration_since(*self.last_touch.lock().unwrap()) < SignedDuration::from_secs(30) {
+        if now().duration_since(*self.last_touch.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))?) < SignedDuration::from_secs(30) {
             return Ok(());
         }
         self.renew(false).await?;
         let mut credentials = self.credentials.lock().await;
-        if now().duration_since(*self.last_touch.lock().unwrap()) < SignedDuration::from_secs(30) {
+        if now().duration_since(*self.last_touch.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))?) < SignedDuration::from_secs(30) {
             return Ok(());
         }
         ensure!(self.failure().is_none(), "Session locked; sign in again");
@@ -1038,12 +1047,12 @@ impl ManagedSession {
             }
             return Err(error.into());
         }
-        *self.last_touch.lock().unwrap() = started;
+        *self.last_touch.lock().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))? = started;
         let idle_deadline = credentials
             .idle_timeout_seconds
             .map(|seconds| started + SignedDuration::from_secs(i64::from(seconds)));
         credentials.idle_expires_at = idle_deadline.map(|time| time.to_string());
-        self.access.write().unwrap().idle_deadline = idle_deadline;
+        self.access.write().map_err(|_| anyhow::anyhow!("Session state is unavailable; sign in again"))?.idle_deadline = idle_deadline;
         Ok(())
     }
 }
@@ -1263,6 +1272,29 @@ mod tests {
         }
         assert!(access.read().unwrap().active);
         assert!(failure.lock().unwrap().is_none());
+    }
+    #[test]
+    fn interrupted_renewal_invalidates_even_when_locks_are_poisoned() {
+        let access = RwLock::new(Access {
+            token: "token".into(),
+            expires: later(60),
+            active: true,
+            idle_deadline: Some(later(3600)),
+            session_deadline: later(3600),
+        });
+        let failure = Mutex::new(None);
+        let _ = std::panic::catch_unwind(|| {
+            let _access = access.write().unwrap();
+            let _failure = failure.lock().unwrap();
+            panic!("poison session locks");
+        });
+        drop(RenewalAttempt { access: &access, failure: &failure, committed: false });
+        let access = match access.read() {
+            Ok(access) => access,
+            Err(poison) => poison.into_inner(),
+        };
+        assert!(!access.active);
+        assert!(failure.lock().unwrap_err().into_inner().is_some());
     }
     #[test]
     fn malformed_and_expired_live_responses_are_rejected() {

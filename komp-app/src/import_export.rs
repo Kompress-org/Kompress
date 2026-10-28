@@ -324,7 +324,7 @@ fn read_second_header<'a, R: BufRead>(
                 .ok_or_else(|| anyhow!("CSV is missing the column header row"))?,
         );
     }
-    Ok(second.as_ref().expect("second header was inserted"))
+    second.as_ref().ok_or_else(|| anyhow!("CSV is missing the column header row"))
 }
 
 fn match_selected_header<R: BufRead>(
