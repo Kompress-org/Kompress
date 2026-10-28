@@ -249,6 +249,10 @@ message JournalSummary {
   int64 accounting_period_id = 11;
   string period_start = 12;
   string period_end = 13;
+  // Earliest and latest posting date over the active lines, YYYY-MM-DD.
+  // Empty for a journal without active lines.
+  string first_posting_date = 14;
+  string last_posting_date = 15;
 }
 
 message SearchJournalsResponse {
@@ -355,6 +359,8 @@ message JournalLine {
   optional komp_ac.common.Money original = 16;
   int64 conversion_evidence_id = 18;
   int64 conversion_table_definition_id = 19;
+  // Date the line was posted for, YYYY-MM-DD.
+  string posting_date = 20;
 }
 
 message Journal {

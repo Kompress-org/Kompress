@@ -174,6 +174,12 @@ pub struct JournalSummary {
     pub period_start: ::prost::alloc::string::String,
     #[prost(string, tag = "13")]
     pub period_end: ::prost::alloc::string::String,
+    /// Earliest and latest posting date over the active lines, YYYY-MM-DD.
+    /// Empty for a journal without active lines.
+    #[prost(string, tag = "14")]
+    pub first_posting_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "15")]
+    pub last_posting_date: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -342,6 +348,9 @@ pub struct JournalLine {
     pub conversion_evidence_id: i64,
     #[prost(int64, tag = "19")]
     pub conversion_table_definition_id: i64,
+    /// Date the line was posted for, YYYY-MM-DD.
+    #[prost(string, tag = "20")]
+    pub posting_date: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
