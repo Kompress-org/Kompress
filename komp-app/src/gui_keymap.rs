@@ -292,7 +292,24 @@ fn layer_navigation(
     Ok(())
 }
 
-fn prompt_bindings(preset: BuiltinNavigationPreset) -> Result<Vec<Binding>, String> {
+/// The client's names for the prompt actions, in the sections where it lets users remap them.
+const CLIENT_PROMPT_SECTIONS: &[&str] = &["command", "palette", "picker"];
+const CLIENT_PROMPT_ACTIONS: &[(&str, &str)] = &[
+    ("move_next", "move_next"),
+    ("nav_down", "move_next"),
+    ("move_previous", "move_previous"),
+    ("nav_up", "move_previous"),
+    ("command_autocomplete", "completion_next"),
+    ("command_autocomplete_previous", "completion_previous"),
+    ("select", "select"),
+    ("exit", "exit"),
+];
+
+fn prompt_bindings(
+    preset: BuiltinNavigationPreset,
+    client: &AppKeybindings,
+    user: &AppKeybindings,
+) -> Result<Vec<Binding>, String> {
     let document: toml::Value =
         toml::from_str(preset.toml()).map_err(|e| format!("Invalid bundled preset: {e}"))?;
     let keys: HashMap<String, Vec<String>> = document
@@ -303,6 +320,26 @@ fn prompt_bindings(preset: BuiltinNavigationPreset) -> Result<Vec<Binding>, Stri
         .map_err(|e| format!("Invalid prompt keys: {e}"))?;
     let mut actions = BTreeMap::new();
     add_actions(&mut actions, &keys)?;
+    let mut chosen = BTreeMap::new();
+    for section in CLIENT_PROMPT_SECTIONS {
+        let Some(bindings) = user.modes.get(*section) else {
+            continue;
+        };
+        let shipped = client.modes.get(*section);
+        for (name, action) in CLIENT_PROMPT_ACTIONS {
+            let Some(keys) = bindings.get(*name) else {
+                continue;
+            };
+            // A copy of the client's keys is not a choice, same as in `resolve`.
+            if shipped.and_then(|section| section.get(*name)) != Some(keys) {
+                add_actions(
+                    &mut chosen,
+                    &[(action.to_string(), keys.clone())].into_iter().collect(),
+                )?;
+            }
+        }
+    }
+    actions.extend(chosen);
     Ok(actions
         .into_iter()
         .map(|(action, sequences)| Binding { action, sequences })
@@ -402,7 +439,7 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
         preset,
         show_key_hints: user.key_menu.show_keybindings.unwrap_or(true),
         bindings,
-        prompt: prompt_bindings(preset.prompt())?,
+        prompt: prompt_bindings(preset.prompt(), &defaults.keybindings, &user.keybindings)?,
         conflicts,
     })
 }
@@ -508,6 +545,33 @@ mod tests {
         }
         // Emacs has no such keys in its preset, so there is nothing to bind.
         assert!(!map("emacs").bindings.iter().any(|b| b.action == "move_first_line"));
+    }
+    #[test]
+    fn prompt_keys_remap_like_the_client() {
+        let keys = |user: &str, action: &str| {
+            resolve(CLIENT, user)
+                .unwrap()
+                .prompt
+                .into_iter()
+                .find(|binding| binding.action == action)
+                .unwrap()
+                .sequences
+        };
+        let one = |key: &str| parse_binding(key).unwrap();
+        let user = format!(
+            "{}\n[keybindings.command]\nmove_next = [\"ctrl+j\"]\ncommand_autocomplete = [\"ctrl+y\"]\n[keybindings.picker]\nnav_up = [\"ctrl+k\"]\n",
+            mode("vscode")
+        );
+        assert_eq!(keys(&user, "move_next"), vec![one("ctrl+j")]);
+        assert_eq!(keys(&user, "completion_next"), vec![one("ctrl+y")]);
+        assert_eq!(keys(&user, "move_previous"), vec![one("ctrl+k")]);
+        assert_eq!(keys(&user, "select"), vec![one("enter")]);
+        // The client's own picker keys, copied into config.toml, don't replace the preset's.
+        let copied = format!(
+            "{}\n[keybindings.picker]\nnav_down = [\"Down\", \"ctrl+n\"]\n",
+            mode("vscode")
+        );
+        assert_eq!(keys(&copied, "move_next"), vec![one("down")]);
     }
     #[test]
     fn prompt_keys_come_from_the_preset() {
