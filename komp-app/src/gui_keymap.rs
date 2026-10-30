@@ -81,6 +81,21 @@ pub struct Step {
     pub meta: bool,
 }
 
+/// What the tui-canvas `[nor]` presets offer that means something on a record page.
+/// Word and text motions stay out: the GUI's inputs do their own editing.
+const CANVAS_ACTIONS: &[&str] = &[
+    "enter_edit_mode_before",
+    "enter_edit_mode_after",
+    "enter_edit_mode_line_start",
+    "enter_edit_mode_line_end",
+    "move_up",
+    "move_down",
+    "move_first_line",
+    "move_last_line",
+    "next_field",
+    "prev_field",
+];
+
 /// The GUI's lists, tabs and forms handle these keys natively, so they are not commands.
 const WIDGET_ACTIONS: &[&str] = &[
     "nav_up",
@@ -133,6 +148,19 @@ fn step(stroke: KeyStroke) -> Step {
         alt,
         shift,
         meta: false,
+    }
+}
+
+/// tui-canvas writes `G` for shift+g and `gg` for g then g, which the binding parser reads
+/// differently or not at all.
+fn canvas_key(key: &str) -> String {
+    let letters = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphabetic());
+    if letters && key.len() == 1 && key.chars().all(|c| c.is_ascii_uppercase()) {
+        format!("shift+{key}")
+    } else if letters && parse_key_sequence(key).is_err() {
+        key.chars().map(String::from).collect::<Vec<_>>().join(" ")
+    } else {
+        key.to_string()
     }
 }
 
@@ -230,6 +258,7 @@ fn client_action(action: NavigationAction) -> Option<&'static str> {
         N::ClosePane => Some("close_pane"),
         N::SplitVertical => Some("split_vertical"),
         N::SplitHorizontal => Some("split_horizontal"),
+        N::LeaveSection => Some("exit"),
         N::FocusUp
         | N::FocusDown
         | N::FocusLeft
@@ -237,7 +266,6 @@ fn client_action(action: NavigationAction) -> Option<&'static str> {
         | N::FocusNext
         | N::FocusPrev
         | N::Activate
-        | N::LeaveSection
         | N::Quit => None,
     }
 }
@@ -250,8 +278,11 @@ fn layer_navigation(
         .preset()
         .map_err(|error| format!("Invalid navigation preset: {error}"))?;
     let mut actions = BTreeMap::new();
-    let bindings = preset.section("navigation").map(|section| &section.bindings);
-    for binding in bindings.into_iter().flatten() {
+    let sections = preset
+        .sections()
+        .iter()
+        .filter(|section| matches!(section.name.as_str(), "general" | "navigation"));
+    for binding in sections.flat_map(|section| &section.bindings) {
         if let Some(action) = client_action(binding.action) {
             let keys = [(action.to_string(), binding.keys.clone())].into_iter().collect();
             add_actions(&mut actions, &keys)?;
@@ -291,11 +322,15 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     let preset_doc: toml::Value =
         toml::from_str(preset.source()).map_err(|e| format!("Invalid bundled preset: {e}"))?;
     let mut actions = BTreeMap::new();
-    for action in ["enter_edit_mode_before", "move_up", "move_down"] {
-        let keys: Vec<String> = preset_doc["nor"][action]
+    for action in CANVAS_ACTIONS {
+        let Some(keys) = preset_doc["nor"].get(action) else {
+            continue;
+        };
+        let keys: Vec<String> = keys
             .clone()
             .try_into()
             .map_err(|e| format!("Invalid preset action: {e}"))?;
+        let keys = keys.iter().map(|key| canvas_key(key)).collect();
         add_actions(
             &mut actions,
             &[(action.to_string(), keys)].into_iter().collect(),
@@ -446,9 +481,33 @@ mod tests {
             ("vim", "next_buffer", "]"),
             ("emacs", "focus_next_pane", "ctrl+x o"),
             ("helix", "next_buffer", "space+b+n"),
+            // These come from the tui-canvas presets.
+            ("vim", "move_first_line", "g g"),
+            ("vim", "move_last_line", "shift+g"),
+            ("vim", "enter_edit_mode_line_end", "shift+a"),
+            ("vscode", "move_first_line", "ctrl+home"),
+            ("vscode", "enter_edit_mode_after", "a"),
+            ("emacs", "prev_field", "shift+tab"),
+            // This comes from the tui-pages preset's [general].
+            ("vscode", "exit", "esc"),
         ] {
             assert_eq!(key(preset, action), vec![parse_binding(keys).unwrap()], "{preset} {action}");
         }
+    }
+    #[test]
+    fn leaving_and_text_motions() {
+        let map = |preset: &str| resolve(CLIENT, &mode(preset)).unwrap();
+        assert_eq!(
+            sequences(&map("emacs"), "exit"),
+            vec![parse_binding("esc").unwrap(), parse_binding("ctrl+g").unwrap()]
+        );
+        for preset in ["vim", "helix", "emacs", "vscode"] {
+            let map = map(preset);
+            assert!(!map.bindings.iter().any(|b| b.action.starts_with("move_word")), "{preset}");
+            assert!(!map.bindings.iter().any(|b| b.action == "delete_selection"), "{preset}");
+        }
+        // Emacs has no such keys in its preset, so there is nothing to bind.
+        assert!(!map("emacs").bindings.iter().any(|b| b.action == "move_first_line"));
     }
     #[test]
     fn prompt_keys_come_from_the_preset() {

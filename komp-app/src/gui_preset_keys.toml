@@ -42,9 +42,6 @@ keybindings_picker = ["ctrl+h b"]
 toggle_sidebar = ["ctrl+x t"]
 toggle_buffer_list = ["ctrl+x ctrl+b"]
 
-[emacs.general]
-exit = ["esc", "ctrl+g"]
-
 [emacs.common]
 save = ["ctrl+x ctrl+s"]
 save_and_quit = ["ctrl+x ctrl+c"]
