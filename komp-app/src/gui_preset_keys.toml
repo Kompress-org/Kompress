@@ -1,0 +1,62 @@
+# Keys client-gui2 uses under a non-helix preset, where neither client/default_config.toml
+# nor the tui-pages navigation preset gives that preset its own key.
+# Anything not listed keeps its key from those two. The TUI never reads this file.
+
+[vim]
+# tui-pages binds this to ctrl+s, which is save here.
+split_vertical = ["ctrl+\\"]
+
+[vscode]
+accounting = ["ctrl+shift+a"]
+enter_command_mode = ["ctrl+shift+p"]
+revert = ["ctrl+shift+r"]
+picker_toggle = ["ctrl+f"]
+picker_toggle_current = ["ctrl+p"]
+form_search = ["ctrl+shift+f"]
+keybindings_picker = ["f1"]
+toggle_sidebar = ["ctrl+b"]
+toggle_buffer_list = ["ctrl+e"]
+
+[vscode.nor]
+previous_entry = ["alt+up"]
+next_entry = ["alt+down"]
+save_and_next_entry = ["alt+enter"]
+go_to_definition = ["f12"]
+toggle_grid_view = ["ctrl+shift+g"]
+revert_and_previous_entry = ["alt+backspace"]
+
+[vscode.tauri]
+new_entry = ["ctrl+n"]
+record_panel = ["ctrl+j"]
+
+[emacs]
+accounting = ["ctrl+x a"]
+enter_command_mode = ["alt+x"]
+close_buffer = ["ctrl+x k"]
+focus_prev_pane = ["ctrl+x shift+o"]
+revert = ["ctrl+x r"]
+picker_toggle = ["ctrl+x ctrl+f"]
+picker_toggle_current = ["ctrl+s"]
+form_search = ["alt+s"]
+keybindings_picker = ["ctrl+h b"]
+toggle_sidebar = ["ctrl+x t"]
+toggle_buffer_list = ["ctrl+x ctrl+b"]
+
+[emacs.general]
+exit = ["esc", "ctrl+g"]
+
+[emacs.common]
+save = ["ctrl+x ctrl+s"]
+save_and_quit = ["ctrl+x ctrl+c"]
+
+[emacs.nor]
+previous_entry = ["ctrl+x p"]
+next_entry = ["ctrl+x n"]
+save_and_next_entry = ["ctrl+x enter"]
+go_to_definition = ["alt+."]
+toggle_grid_view = ["ctrl+x g"]
+revert_and_previous_entry = ["ctrl+x backspace"]
+
+[emacs.tauri]
+new_entry = ["ctrl+x i"]
+record_panel = ["ctrl+x l"]

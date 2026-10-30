@@ -1,7 +1,9 @@
 //! GUI command keymap resolution, independent of the terminal input engine.
+use crate::keybindings::AppKeybindings;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
+use tui_pages::{BuiltinNavigationPreset, Key, KeyStroke, NavigationAction, parse_key_sequence};
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -39,6 +41,25 @@ impl Preset {
             Self::Vscode => include_str!("../../tui-canvas/src/keybindings/presets/vscode.toml"),
         }
     }
+
+    /// Helix is what `client/default_config.toml` is written for, so it needs no preset here.
+    fn navigation(self) -> Option<BuiltinNavigationPreset> {
+        match self {
+            Self::Default | Self::Vim => Some(BuiltinNavigationPreset::Vim),
+            Self::Helix => None,
+            Self::Emacs => Some(BuiltinNavigationPreset::Emacs),
+            Self::Vscode => Some(BuiltinNavigationPreset::Vscode),
+        }
+    }
+
+    fn table(self) -> Option<&'static str> {
+        match self {
+            Self::Default | Self::Vim => Some("vim"),
+            Self::Helix => None,
+            Self::Emacs => Some("emacs"),
+            Self::Vscode => Some("vscode"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -61,114 +82,54 @@ const WIDGET_ACTIONS: &[&str] = &[
     "select",
 ];
 
-fn modifier(value: &str) -> bool {
-    matches!(
-        value.to_ascii_lowercase().as_str(),
-        "ctrl" | "control" | "c" | "alt" | "m" | "shift" | "s" | "meta" | "cmd" | "super"
-    )
-}
-
-fn chord(token: &str) -> Result<Step, String> {
-    let mut step = Step {
-        key: String::new(),
-        ctrl: false,
-        alt: false,
-        shift: false,
-        meta: false,
-    };
-    let mut key = token;
-    while let Some((prefix, rest)) = key.split_once('+') {
-        match prefix.to_ascii_lowercase().as_str() {
-            "ctrl" | "control" | "c" => step.ctrl = true,
-            "alt" | "m" => step.alt = true,
-            "shift" | "s" => step.shift = true,
-            "meta" | "cmd" | "super" => step.meta = true,
-            _ => break,
+fn step(stroke: KeyStroke) -> Step {
+    let KeyStroke {
+        key,
+        ctrl,
+        alt,
+        mut shift,
+    } = stroke;
+    let key = match key {
+        Key::Char(' ') => "space".to_string(),
+        // The browser reports these as the shifted character, without the modifier.
+        Key::Char(c) if shift && !ctrl && !alt => {
+            shift = false;
+            c.to_uppercase().to_string()
         }
-        key = rest;
-    }
-    // Same aliases as the TUI's parser, so a config valid there is valid here.
-    let lower = match key.to_ascii_lowercase().as_str() {
-        "return" => "enter".to_string(),
-        "escape" => "esc".to_string(),
-        "bs" => "backspace".to_string(),
-        "del" => "delete".to_string(),
-        "ins" => "insert".to_string(),
-        "page_up" => "pageup".to_string(),
-        "page_down" => "pagedown".to_string(),
-        "backtab" => {
-            step.shift = true;
+        Key::Char(c) => c.to_string(),
+        Key::BackTab => {
+            shift = true;
             "tab".to_string()
         }
-        other => other.to_string(),
+        Key::F(number) => format!("f{number}"),
+        Key::Enter => "enter".to_string(),
+        Key::Tab => "tab".to_string(),
+        Key::Esc => "esc".to_string(),
+        Key::Backspace => "backspace".to_string(),
+        Key::Up => "up".to_string(),
+        Key::Down => "down".to_string(),
+        Key::Left => "left".to_string(),
+        Key::Right => "right".to_string(),
+        Key::Home => "home".to_string(),
+        Key::End => "end".to_string(),
+        Key::PageUp => "pageup".to_string(),
+        Key::PageDown => "pagedown".to_string(),
+        Key::Delete => "delete".to_string(),
+        Key::Insert => "insert".to_string(),
     };
-    let named = matches!(
-        lower.as_str(),
-        "esc"
-            | "up"
-            | "down"
-            | "left"
-            | "right"
-            | "tab"
-            | "enter"
-            | "space"
-            | "backspace"
-            | "delete"
-            | "insert"
-            | "home"
-            | "end"
-            | "pageup"
-            | "pagedown"
-    ) || lower.len() > 1
-        && lower
-            .strip_prefix('f')
-            .is_some_and(|number| number.parse::<u8>().is_ok());
-    if named {
-        step.key = lower;
-    } else if key.chars().count() == 1 {
-        if step.ctrl || step.alt || step.meta {
-            step.key = lower;
-        } else {
-            step.key = if step.shift {
-                key.to_uppercase()
-            } else {
-                key.to_string()
-            };
-            step.shift = false;
-        }
-    } else {
-        return Err(format!("Invalid key binding token {token:?}"));
+    Step {
+        key,
+        ctrl,
+        alt,
+        shift,
+        meta: false,
     }
-    Ok(step)
 }
 
-/// Parse plus-separated sequences, modifier chords, and compact character sequences.
+/// Parse a binding the way the TUI does, into the steps the browser reports.
 pub fn parse_binding(binding: &str) -> Result<Vec<Step>, String> {
-    let mut steps = Vec::new();
-    for token in binding.split_whitespace() {
-        let parts: Vec<_> = token.split('+').collect();
-        if parts.len() > 1 {
-            if parts[..parts.len() - 1].iter().all(|part| modifier(part)) {
-                steps.push(chord(token)?);
-            } else {
-                for part in parts {
-                    steps.push(chord(part)?);
-                }
-            }
-        } else if let Ok(step) = chord(token) {
-            steps.push(step);
-        } else if token.chars().all(|c| c.is_ascii_alphabetic()) && token.chars().count() == 2 {
-            for c in token.chars() {
-                steps.push(chord(&c.to_string())?);
-            }
-        } else {
-            return Err(format!("Invalid key binding {binding:?}"));
-        }
-    }
-    if steps.is_empty() {
-        return Err("Empty key binding".into());
-    }
-    Ok(steps)
+    let strokes = parse_key_sequence(binding).map_err(|error| error.to_string())?;
+    Ok(strokes.into_iter().map(step).collect())
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -199,7 +160,7 @@ struct Config {
     #[serde(default)]
     key_menu: KeyMenu,
     #[serde(default)]
-    keybindings: crate::keybindings::AppKeybindings,
+    keybindings: AppKeybindings,
 }
 #[derive(Deserialize, Default)]
 struct Editor {
@@ -230,11 +191,14 @@ fn add_actions(
     Ok(())
 }
 
-fn layer(target: &mut BTreeMap<String, Vec<Vec<Step>>>, config: &Config) -> Result<(), String> {
+fn layer(
+    target: &mut BTreeMap<String, Vec<Vec<Step>>>,
+    keybindings: &AppKeybindings,
+) -> Result<(), String> {
     let mut actions = BTreeMap::new();
-    add_actions(&mut actions, &config.keybindings.global)?;
+    add_actions(&mut actions, &keybindings.global)?;
     for section in ["global", "general", "common", "nor", "tauri"] {
-        if let Some(bindings) = config.keybindings.modes.get(section) {
+        if let Some(bindings) = keybindings.modes.get(section) {
             add_actions(&mut actions, bindings)?;
         }
     }
@@ -242,7 +206,55 @@ fn layer(target: &mut BTreeMap<String, Vec<Vec<Step>>>, config: &Config) -> Resu
     Ok(())
 }
 
-/// Resolve preset, bundled client, and user layers in that order.
+/// The client's name for a tui-pages navigation action, where the client has that command.
+fn client_action(action: NavigationAction) -> Option<&'static str> {
+    use NavigationAction as N;
+    match action {
+        N::NextBuffer => Some("next_buffer"),
+        N::PrevBuffer => Some("previous_buffer"),
+        N::CloseBuffer => Some("close_buffer"),
+        N::NextPane => Some("focus_next_pane"),
+        N::PrevPane => Some("focus_prev_pane"),
+        N::ClosePane => Some("close_pane"),
+        N::SplitVertical => Some("split_vertical"),
+        N::SplitHorizontal => Some("split_horizontal"),
+        N::FocusUp
+        | N::FocusDown
+        | N::FocusLeft
+        | N::FocusRight
+        | N::FocusNext
+        | N::FocusPrev
+        | N::Activate
+        | N::LeaveSection
+        | N::Quit => None,
+    }
+}
+
+fn layer_navigation(
+    target: &mut BTreeMap<String, Vec<Vec<Step>>>,
+    preset: BuiltinNavigationPreset,
+) -> Result<(), String> {
+    let preset = preset
+        .preset()
+        .map_err(|error| format!("Invalid navigation preset: {error}"))?;
+    let mut actions = BTreeMap::new();
+    let bindings = preset.section("navigation").map(|section| &section.bindings);
+    for binding in bindings.into_iter().flatten() {
+        if let Some(action) = client_action(binding.action) {
+            let keys = [(action.to_string(), binding.keys.clone())].into_iter().collect();
+            add_actions(&mut actions, &keys)?;
+        }
+    }
+    target.extend(actions);
+    Ok(())
+}
+
+fn gui_preset_keys() -> Result<HashMap<String, AppKeybindings>, String> {
+    toml::from_str(include_str!("gui_preset_keys.toml"))
+        .map_err(|error| format!("Invalid gui_preset_keys.toml: {error}"))
+}
+
+/// Resolve the client's keys, then the preset's, then the user's on top of them.
 pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     let defaults = parse(client_defaults)?;
     let user = parse(user)?;
@@ -260,8 +272,22 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
             &[(action.to_string(), keys)].into_iter().collect(),
         )?;
     }
-    layer(&mut actions, &defaults)?;
-    layer(&mut actions, &user)?;
+    let mut gui_keys = gui_preset_keys()?;
+    let mut client = BTreeMap::new();
+    layer(&mut client, &defaults.keybindings)?;
+    actions.extend(client.clone());
+    if let Some(navigation) = preset.navigation() {
+        layer_navigation(&mut actions, navigation)?;
+    }
+    if let Some(keys) = preset.table().and_then(|table| gui_keys.remove(table)) {
+        layer(&mut actions, &keys)?;
+    }
+    // config.toml starts as a copy of the client's keys. Those are not choices,
+    // so they must not pin the helix keys under another preset.
+    let mut chosen = BTreeMap::new();
+    layer(&mut chosen, &user.keybindings)?;
+    chosen.retain(|action, keys| client.get(action) != Some(keys));
+    actions.extend(chosen);
     let bindings: Vec<_> = actions
         .into_iter()
         .filter(|(action, _)| !WIDGET_ACTIONS.contains(&action.as_str()))
@@ -310,11 +336,7 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     }
     Ok(Keymap {
         preset,
-        show_key_hints: user
-            .key_menu
-            .show_keybindings
-            .or(defaults.key_menu.show_keybindings)
-            .unwrap_or(true),
+        show_key_hints: user.key_menu.show_keybindings.unwrap_or(true),
         bindings,
         conflicts,
     })
@@ -332,28 +354,103 @@ mod tests {
             .sequences
             .clone()
     }
+    fn mode(preset: &str) -> String {
+        format!("[editor]\nkeybinding_mode = \"{preset}\"\n")
+    }
     #[test]
     fn shipped_keymap_has_no_conflicts_in_any_preset() {
         for preset in ["default", "vim", "helix", "emacs", "vscode"] {
-            let user = format!("[editor]\nkeybinding_mode = \"{preset}\"\n");
-            let map = resolve(CLIENT, &user).unwrap();
+            let map = resolve(CLIENT, &mode(preset)).unwrap();
             assert_eq!(map.conflicts, Vec::new(), "{preset}");
             assert!(map.bindings.iter().all(|b| b.action != "nav_down"));
         }
     }
     #[test]
     fn shipped_keys_parse() {
-        let config = parse(CLIENT).unwrap();
-        for keys in config
-            .keybindings
-            .global
-            .values()
-            .chain(config.keybindings.modes.values().flat_map(|m| m.values()))
-        {
-            for key in keys {
-                parse_binding(key).unwrap();
+        let client = parse(CLIENT).unwrap().keybindings;
+        let overlays = gui_preset_keys().unwrap();
+        for bindings in overlays.values().chain([&client]) {
+            for keys in bindings
+                .global
+                .values()
+                .chain(bindings.modes.values().flat_map(|m| m.values()))
+            {
+                for key in keys {
+                    parse_binding(key).unwrap();
+                }
             }
         }
+    }
+    #[test]
+    fn preset_keys_only_name_client_commands() {
+        let client = resolve(CLIENT, &mode("helix")).unwrap();
+        let known = |action: &str| client.bindings.iter().any(|b| b.action == action);
+        for (table, bindings) in gui_preset_keys().unwrap() {
+            for action in bindings
+                .global
+                .keys()
+                .chain(bindings.modes.values().flat_map(|m| m.keys()))
+            {
+                assert!(known(action), "{table}.{action}");
+            }
+        }
+    }
+    #[test]
+    fn helix_is_exactly_the_client() {
+        let config = parse(CLIENT).unwrap().keybindings;
+        let map = resolve(CLIENT, &mode("helix")).unwrap();
+        for (action, keys) in &config.global {
+            let keys: Vec<_> = keys.iter().map(|k| parse_binding(k).unwrap()).collect();
+            assert_eq!(sequences(&map, action), keys, "{action}");
+        }
+    }
+    #[test]
+    fn keys_follow_the_preset() {
+        let key = |preset: &str, action: &str| sequences(&resolve(CLIENT, &mode(preset)).unwrap(), action);
+        for (preset, action, keys) in [
+            ("vscode", "picker_toggle", "ctrl+f"),
+            ("helix", "picker_toggle", "space+f"),
+            ("emacs", "picker_toggle", "ctrl+x ctrl+f"),
+            // These come from the tui-pages presets.
+            ("vscode", "next_buffer", "ctrl+pagedown"),
+            ("vim", "next_buffer", "]"),
+            ("emacs", "focus_next_pane", "ctrl+x o"),
+            ("helix", "next_buffer", "space+b+n"),
+        ] {
+            assert_eq!(key(preset, action), vec![parse_binding(keys).unwrap()], "{preset} {action}");
+        }
+    }
+    #[test]
+    fn user_keys_replace_the_preset_per_action() {
+        let user = format!(
+            "{}[keybindings]\npicker_toggle = ['ctrl+o']\nnext_buffer = []\n",
+            mode("vscode")
+        );
+        let map = resolve(CLIENT, &user).unwrap();
+        assert_eq!(
+            sequences(&map, "picker_toggle"),
+            vec![parse_binding("ctrl+o").unwrap()]
+        );
+        assert!(sequences(&map, "next_buffer").is_empty());
+        assert_eq!(
+            sequences(&map, "toggle_sidebar"),
+            vec![parse_binding("ctrl+b").unwrap()]
+        );
+    }
+    #[test]
+    fn a_seeded_copy_of_the_client_keys_does_not_pin_them() {
+        let seeded = CLIENT.replace("keybinding_mode = \"helix\"", "keybinding_mode = \"vscode\"");
+        let map = resolve(CLIENT, &seeded).unwrap();
+        assert_eq!(map.preset, Preset::Vscode);
+        assert_eq!(
+            sequences(&map, "picker_toggle"),
+            vec![parse_binding("ctrl+f").unwrap()]
+        );
+        let edited = seeded.replace("picker_toggle = [\"space+f\"]", "picker_toggle = [\"ctrl+o\"]");
+        assert_eq!(
+            sequences(&resolve(CLIENT, &edited).unwrap(), "picker_toggle"),
+            vec![parse_binding("ctrl+o").unwrap()]
+        );
     }
     #[test]
     fn canonical_steps() {
@@ -362,13 +459,12 @@ mod tests {
             ("ctrl+shift+s", vec!["s"]),
             ("g+d", vec!["g", "d"]),
             ("Shift+Tab", vec!["tab"]),
-            ("G", vec!["G"]),
+            ("shift+g", vec!["G"]),
             (":", vec![":"]),
             ("space+?", vec!["space", "?"]),
             ("ctrl+;", vec![";"]),
             ("Up", vec!["up"]),
             ("esc", vec!["esc"]),
-            ("gg", vec!["g", "g"]),
         ] {
             assert_eq!(
                 parse_binding(text)
@@ -379,18 +475,14 @@ mod tests {
                 keys
             );
         }
-        assert_eq!(
-            parse_binding("G").unwrap(),
-            parse_binding("shift+g").unwrap()
-        );
         assert!(parse_binding("Shift+Tab").unwrap()[0].shift);
         let modified = &parse_binding("ctrl+shift+s").unwrap()[0];
         assert!(modified.ctrl && modified.shift && !modified.alt && !modified.meta);
-        for text in ["G", ":", "space+?"] {
+        for text in ["shift+g", ":", "space+?"] {
             assert!(parse_binding(text).unwrap().iter().all(|s| !s.shift));
         }
         assert!(parse_binding("ctrl+;").unwrap()[0].ctrl);
-        assert!(parse_binding("meta+k").unwrap()[0].meta);
+        assert!(parse_binding("meta+k").unwrap()[0].alt);
         for (alias, canonical) in [
             ("escape", "esc"),
             ("return", "enter"),
@@ -408,7 +500,7 @@ mod tests {
     #[test]
     fn layers_union_unbind_and_filter() {
         let defaults = "[keybindings.tauri]\nnew_entry=['x']\n[editor]\nkeybinding_mode='emacs'";
-        let user = "[keybindings]\nnew_entry=['z']\n[keybindings.common]\nnew_entry=['z','y']\n[keybindings.tauri]\nrefresh=[]\n[keybindings.picker]\nignored=['x']\n[keybindings.ins]\nalso_ignored=['x']\n[key_menu]\nshow_keybindings=false";
+        let user = "[keybindings]\nnew_entry=['z']\n[keybindings.common]\nnew_entry=['z','y']\n[keybindings.tauri]\nrefresh=[]\n[keybindings.ignored]\nignored_action=['q']\n[key_menu]\nshow_keybindings=false";
         let map = resolve(defaults, user).unwrap();
         assert_eq!(
             sequences(&map, "new_entry"),
@@ -418,34 +510,21 @@ mod tests {
         assert!(!map.bindings.iter().any(|b| b.action.contains("ignored")));
         assert!(!map.show_key_hints);
         assert_eq!(resolve(defaults, "").unwrap().preset, Preset::Vscode);
-        assert_eq!(
-            sequences(&resolve(defaults, "").unwrap(), "new_entry"),
-            vec![parse_binding("x").unwrap()]
-        );
-        assert_eq!(
-            sequences(&resolve(CLIENT, "").unwrap(), "new_entry"),
-            vec![parse_binding("n").unwrap()]
-        );
     }
     #[test]
     fn presets_and_errors() {
         assert_ne!(
             sequences(&resolve(CLIENT, "").unwrap(), "move_down"),
-            sequences(
-                &resolve("", "[editor]\nkeybinding_mode='emacs'").unwrap(),
-                "move_down"
-            )
+            sequences(&resolve(CLIENT, &mode("emacs")).unwrap(), "move_down")
         );
         assert_eq!(Preset::Default.source(), Preset::Vim.source());
         assert_eq!(
-            resolve("", "").unwrap().bindings,
-            resolve("", "[editor]\nkeybinding_mode='vscode'")
-                .unwrap()
-                .bindings
+            resolve(CLIENT, "").unwrap().bindings,
+            resolve(CLIENT, &mode("vscode")).unwrap().bindings
         );
-        assert!(resolve("", "[editor]\nkeybinding_mode='unknown'").is_err());
-        assert!(resolve("", "[keybindings]\nsave=['ctrl+shft+x']").is_err());
-        assert!(resolve("", "[keybindings]\nsave=['notakey']").is_err());
+        assert!(resolve(CLIENT, "[editor]\nkeybinding_mode='unknown'").is_err());
+        assert!(resolve(CLIENT, "[keybindings]\nsave=['ctrl+shft+x']").is_err());
+        assert!(resolve(CLIENT, "[keybindings]\nsave=['notakey']").is_err());
     }
     #[test]
     fn identical_and_prefix_conflicts() {
