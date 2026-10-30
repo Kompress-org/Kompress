@@ -52,6 +52,16 @@ impl Preset {
         }
     }
 
+    /// Unlike navigation, helix reads its prompt keys from the preset too: the client does the same.
+    fn prompt(self) -> BuiltinNavigationPreset {
+        match self {
+            Self::Default | Self::Vim => BuiltinNavigationPreset::Vim,
+            Self::Helix => BuiltinNavigationPreset::Helix,
+            Self::Emacs => BuiltinNavigationPreset::Emacs,
+            Self::Vscode => BuiltinNavigationPreset::Vscode,
+        }
+    }
+
     fn table(self) -> Option<&'static str> {
         match self {
             Self::Default | Self::Vim => Some("vim"),
@@ -150,6 +160,8 @@ pub struct Keymap {
     pub preset: Preset,
     pub show_key_hints: bool,
     pub bindings: Vec<Binding>,
+    /// Keys for moving inside a list with a text input, like the command palette.
+    pub prompt: Vec<Binding>,
     pub conflicts: Vec<Conflict>,
 }
 
@@ -249,6 +261,23 @@ fn layer_navigation(
     Ok(())
 }
 
+fn prompt_bindings(preset: BuiltinNavigationPreset) -> Result<Vec<Binding>, String> {
+    let document: toml::Value =
+        toml::from_str(preset.toml()).map_err(|e| format!("Invalid bundled preset: {e}"))?;
+    let keys: HashMap<String, Vec<String>> = document
+        .get("prompt")
+        .cloned()
+        .ok_or_else(|| format!("Preset {preset} has no [prompt] section"))?
+        .try_into()
+        .map_err(|e| format!("Invalid prompt keys: {e}"))?;
+    let mut actions = BTreeMap::new();
+    add_actions(&mut actions, &keys)?;
+    Ok(actions
+        .into_iter()
+        .map(|(action, sequences)| Binding { action, sequences })
+        .collect())
+}
+
 fn gui_preset_keys() -> Result<HashMap<String, AppKeybindings>, String> {
     toml::from_str(include_str!("gui_preset_keys.toml"))
         .map_err(|error| format!("Invalid gui_preset_keys.toml: {error}"))
@@ -338,6 +367,7 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
         preset,
         show_key_hints: user.key_menu.show_keybindings.unwrap_or(true),
         bindings,
+        prompt: prompt_bindings(preset.prompt())?,
         conflicts,
     })
 }
@@ -419,6 +449,44 @@ mod tests {
         ] {
             assert_eq!(key(preset, action), vec![parse_binding(keys).unwrap()], "{preset} {action}");
         }
+    }
+    #[test]
+    fn prompt_keys_come_from_the_preset() {
+        let keys = |preset: &str, action: &str| {
+            resolve(CLIENT, &mode(preset))
+                .unwrap()
+                .prompt
+                .into_iter()
+                .find(|binding| binding.action == action)
+                .unwrap()
+                .sequences
+        };
+        let one = |key: &str| parse_binding(key).unwrap();
+        for preset in ["default", "vim", "helix", "emacs", "vscode"] {
+            let mut actions: Vec<_> = resolve(CLIENT, &mode(preset))
+                .unwrap()
+                .prompt
+                .into_iter()
+                .map(|binding| binding.action)
+                .collect();
+            actions.sort();
+            assert_eq!(
+                actions,
+                [
+                    "completion_next",
+                    "completion_previous",
+                    "exit",
+                    "move_next",
+                    "move_previous",
+                    "select"
+                ],
+                "{preset}"
+            );
+        }
+        assert_eq!(keys("vscode", "move_next"), vec![one("down")]);
+        assert!(keys("helix", "move_next").contains(&one("ctrl+n")));
+        assert!(keys("emacs", "exit").contains(&one("ctrl+g")));
+        assert!(!keys("vscode", "exit").contains(&one("ctrl+c")));
     }
     #[test]
     fn user_keys_replace_the_preset_per_action() {
