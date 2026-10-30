@@ -534,6 +534,14 @@ pub struct ProfileTreeResponse {
     /// rather than being known in advance.
     #[prost(string, tag = "2")]
     pub shared_profile_name: ::prost::alloc::string::String,
+    /// Enabled modules of every listed profile and of the shared profile, by
+    /// profile name. Unlike GetModuleConfiguration this is open to every role, so
+    /// a client can decide what to offer to users who cannot manage profiles.
+    #[prost(map = "string, message", tag = "3")]
+    pub enabled_modules: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        profile_tree_response::EnabledModules,
+    >,
 }
 /// Nested message and enum types in `ProfileTreeResponse`.
 pub mod profile_tree_response {
@@ -592,6 +600,13 @@ pub mod profile_tree_response {
         /// All tables in that schema and their dependencies.
         #[prost(message, repeated, tag = "2")]
         pub tables: ::prost::alloc::vec::Vec<Table>,
+    }
+    /// Modules a profile has switched on.
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct EnabledModules {
+        #[prost(string, repeated, tag = "1")]
+        pub module_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]

@@ -577,6 +577,11 @@ message ProfileTreeResponse {
     repeated Table tables = 2;
   }
 
+  // Modules a profile has switched on.
+  message EnabledModules {
+    repeated string module_ids = 1;
+  }
+
   // All profiles in the system.
   repeated Profile profiles = 1;
 
@@ -584,6 +589,11 @@ message ProfileTreeResponse {
   // one when the user has not chosen a profile, so the name is reported here
   // rather than being known in advance.
   string shared_profile_name = 2;
+
+  // Enabled modules of every listed profile and of the shared profile, by
+  // profile name. Unlike GetModuleConfiguration this is open to every role, so
+  // a client can decide what to offer to users who cannot manage profiles.
+  map<string, EnabledModules> enabled_modules = 3;
 }
 
 message GetTableCatalogRequest {
