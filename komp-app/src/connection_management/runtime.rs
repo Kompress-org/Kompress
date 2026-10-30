@@ -90,7 +90,7 @@ pub fn resolve_access(token: &str) -> Result<String> {
                     && access.expires > now()
                     && access.idle_deadline.is_none_or(|deadline| deadline > now())
                     && access.session_deadline > now(),
-                "Session expired or revoked; sign in again"
+                tonic::Status::unauthenticated("Session expired or revoked; sign in again")
             );
             Ok(access.token.clone())
         }
@@ -811,6 +811,18 @@ impl ManagedSession {
     pub async fn renew(&self, force: bool) -> Result<()> {
         self.renew_inner(force, false).await
     }
+    /// Asks the server who it is without sending any credentials.
+    pub async fn reachable(&self) -> Result<()> {
+        let identity = AuthServiceClient::new(self.channel.clone())
+            .get_server_identity(timed(GetServerIdentityRequest {}))
+            .await?;
+        ensure!(
+            identity.get_ref().instance_id == self.server.to_string()
+                && identity.get_ref().connection_management_version == 2,
+            "Server identity or session protocol changed; sign in was stopped"
+        );
+        Ok(())
+    }
     async fn renew_inner(&self, force: bool, restoring: bool) -> Result<()> {
         let mut current = self.credentials.lock().await;
         ensure!(
@@ -1236,6 +1248,11 @@ mod tests {
             .insert(key.clone(), Arc::downgrade(&access));
         assert_eq!(resolve_access(&key).unwrap(), "first");
         access.write().unwrap().token = "renewed".into();
+        assert_eq!(resolve_access(&key).unwrap(), "renewed");
+        access.write().unwrap().expires = later(-1);
+        let expired = resolve_access(&key).unwrap_err();
+        assert_eq!(expired.downcast_ref::<tonic::Status>().unwrap().code(), tonic::Code::Unauthenticated);
+        access.write().unwrap().expires = later(60);
         assert_eq!(resolve_access(&key).unwrap(), "renewed");
         access.write().unwrap().active = false;
         assert!(resolve_access(&key).is_err());
