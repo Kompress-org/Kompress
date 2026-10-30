@@ -9,6 +9,7 @@ pub mod auth;
 pub mod connection_management;
 pub mod csv;
 pub mod grpc;
+pub mod gui_keymap;
 pub mod import_export;
 pub mod keybindings;
 pub mod logic;
