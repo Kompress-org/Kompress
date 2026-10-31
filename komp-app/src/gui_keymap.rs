@@ -519,6 +519,26 @@ mod tests {
         }
     }
     #[test]
+    fn record_page_widget_keys_follow_config() {
+        for preset in ["default", "vim", "helix", "emacs", "vscode"] {
+            let map = resolve(DEFAULTS, &mode(preset)).unwrap();
+            for (mode, action) in [
+                ("ins", "next_field"),
+                ("ins", "prev_field"),
+                ("tauri", "edit_field"),
+                ("confirm", "confirm_yes"),
+                ("confirm", "confirm_no"),
+                ("general", "exit"),
+            ] {
+                assert!(map.modes[mode].iter().any(|binding| binding.action == action && !binding.sequences.is_empty()), "{preset}: {mode}.{action}");
+            }
+            let user = format!("{}\n[keybindings.ins]\nnext_field = [\"ctrl+j\"]\n", mode(preset));
+            let map = resolve(DEFAULTS, &user).unwrap();
+            let binding = map.modes["ins"].iter().find(|binding| binding.action == "next_field").unwrap();
+            assert_eq!(binding.sequences, vec![parse_binding("ctrl+j").unwrap()], "{preset}");
+        }
+    }
+    #[test]
     fn shipped_keys_parse() {
         let client = parse(DEFAULTS).unwrap().keybindings;
         let overlays = gui_preset_keys().unwrap();
@@ -595,7 +615,28 @@ mod tests {
             assert!(!map.modes.values().flatten().any(|b| b.action == "delete_selection"), "{preset}");
         }
         // Emacs has no such keys in its preset, so there is nothing to bind.
-        assert!(!map("emacs").modes.values().flatten().any(|b| b.action == "move_first_line"));
+        assert!(!map("emacs").modes["nor"].iter().any(|b| b.action == "move_first_line"));
+    }
+    // Dropdowns and the palette read these directly; an unbound one silently stops working.
+    #[test]
+    fn list_widgets_have_their_keys_in_every_preset() {
+        for preset in ["default", "vim", "helix", "emacs", "vscode"] {
+            let map = resolve(DEFAULTS, &mode(preset)).unwrap();
+            for (mode, action) in [
+                ("picker", "move_next"),
+                ("picker", "move_previous"),
+                ("picker", "select"),
+                ("picker", "command_autocomplete"),
+                ("picker", "exit"),
+                ("palette", "move_next"),
+                ("palette", "move_previous"),
+                ("palette", "select"),
+                ("carry_fields", "move_down"),
+                ("carry_fields", "move_up"),
+            ] {
+                assert!(map.modes[mode].iter().any(|b| b.action == action && !b.sequences.is_empty()), "{preset}: {mode} {action}");
+            }
+        }
     }
     #[test]
     fn prompt_keys_remap_like_the_client() {
