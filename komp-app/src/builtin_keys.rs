@@ -2,7 +2,6 @@
 use std::collections::BTreeMap;
 
 pub const COMPANY_COMPLETION: &str = "company_completion";
-pub const COMPANY_COMPLETION_END: &str = "company_completion_end";
 pub const FORM_SEARCH: &str = "form_search";
 pub const INTRO: &str = "intro";
 pub const GLOBAL: &str = "global";

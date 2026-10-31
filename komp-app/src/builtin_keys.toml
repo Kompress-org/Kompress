@@ -1,8 +1,6 @@
 [company_completion]
 accept_company_completion = ["tab"]
-
-[company_completion_end]
-accept_company_completion = ["right"]
+select = ["enter"]
 
 [form_search]
 cancel_form_search = ["ctrl+g"]

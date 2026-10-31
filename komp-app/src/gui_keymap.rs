@@ -501,7 +501,7 @@ mod tests {
                 ("carry", "carry_rule", &["r"][..]),
                 ("form_search", "cancel_form_search", &["ctrl+g"][..]),
                 ("company_completion", "accept_company_completion", &["tab"][..]),
-                ("company_completion_end", "accept_company_completion", &["right"][..]),
+                ("company_completion", "select", &["enter"][..]),
             ] {
                 let binding = map.modes[mode].iter().find(|binding| binding.action == action).unwrap();
                 let expected: Vec<_> = keys.iter().map(|key| parse_binding(key).unwrap()).collect();
