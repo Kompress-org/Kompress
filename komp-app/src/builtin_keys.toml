@@ -1,0 +1,45 @@
+[company_completion]
+accept_company_completion = ["tab"]
+
+[company_completion_end]
+accept_company_completion = ["right"]
+
+[form_search]
+cancel_form_search = ["ctrl+g"]
+
+[intro]
+intro_table_backspace = ["backspace"]
+
+[global]
+form_search = ["space+d+p"]
+
+[general]
+nav_up = ["up"]
+nav_down = ["down"]
+nav_left = ["left"]
+nav_right = ["right"]
+select = ["enter"]
+exit = ["esc"]
+move_next = ["tab"]
+move_previous = ["shift+tab"]
+
+[command]
+command_backspace = ["backspace"]
+
+[palette]
+command_autocomplete = ["tab"]
+nav_up = ["up"]
+nav_down = ["down"]
+
+[picker]
+nav_up = ["up"]
+nav_down = ["down"]
+select = ["enter"]
+command_autocomplete = ["tab"]
+
+[carry]
+carry_next_action = ["ctrl+n"]
+carry_previous_action = ["ctrl+p"]
+carry_rule = ["r"]
+carry_delete_rule = ["d"]
+carry_search = ["/"]

@@ -352,6 +352,15 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
         let keys = keys.iter().map(|key| canvas_key(key)).collect();
         add_actions(actions, &[(action.to_string(), keys)].into_iter().collect())?;
     }
+    let shared = crate::builtin_keys::load()?;
+    let mut base = AppKeybindings::default();
+    for (mode, actions) in shared {
+        // The intro page's numeric table selector exists only in the terminal client.
+        if mode != crate::builtin_keys::INTRO {
+            base.modes.insert(mode, actions.into_iter().collect());
+        }
+    }
+    layer(&mut modes, &base)?;
     layer(&mut modes, &defaults.keybindings)?;
     if let Some(navigation) = preset.navigation() {
         layer_navigation(&mut modes, navigation)?;
@@ -474,6 +483,50 @@ mod tests {
     fn mode(preset: &str) -> String {
         format!("[editor]\nkeybinding_mode = \"{preset}\"\n")
     }
+    #[test]
+    fn shared_defaults_preserve_overlay_keys_and_have_no_copies() {
+        for preset in ["default", "vim", "helix", "emacs", "vscode"] {
+            let map = resolve(DEFAULTS, &mode(preset)).unwrap();
+            let next: &[&str] = if preset == "vscode" { &["down"] } else { &["ctrl+n", "down"] };
+            let exit: &[&str] = match preset {
+                "vscode" => &["esc"],
+                "emacs" => &["esc", "ctrl+g"],
+                _ => &["esc", "ctrl+c"],
+            };
+            for (mode, action, keys) in [
+                ("picker", "move_next", next),
+                ("picker", "select", &["enter"][..]),
+                ("picker", "exit", exit),
+                ("palette", "command_autocomplete", &["tab"][..]),
+                ("carry", "carry_rule", &["r"][..]),
+                ("form_search", "cancel_form_search", &["ctrl+g"][..]),
+                ("company_completion", "accept_company_completion", &["tab"][..]),
+                ("company_completion_end", "accept_company_completion", &["right"][..]),
+            ] {
+                let binding = map.modes[mode].iter().find(|binding| binding.action == action).unwrap();
+                let expected: Vec<_> = keys.iter().map(|key| parse_binding(key).unwrap()).collect();
+                assert_eq!(binding.sequences, expected, "{preset} {mode}.{action}");
+            }
+            for (mode, actions) in crate::builtin_keys::load().unwrap() {
+                if mode == crate::builtin_keys::INTRO { continue; }
+                for action in actions.keys() {
+                    let user = format!("{}\n[keybindings.{mode}]\n{action} = [\"ctrl+z\"]\n", self::mode(preset));
+                    assert!(resolve(DEFAULTS, &user).unwrap().issues.is_empty(), "{mode}.{action}");
+                }
+            }
+        }
+        let defaults = parse(DEFAULTS).unwrap();
+        for (mode, actions) in crate::builtin_keys::load().unwrap() {
+            let gui = if mode == "global" { Some(&defaults.keybindings.global) } else { defaults.keybindings.modes.get(&mode) };
+            for (action, keys) in actions {
+                if let Some(copies) = gui.and_then(|gui| gui.get(&action)) {
+                    let normalized = |keys: &[String]| keys.iter().map(|key| parse_binding(key).unwrap()).collect::<Vec<_>>();
+                    assert_ne!(normalized(&keys), normalized(copies), "duplicate {mode}.{action}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn shipped_keymap_has_no_conflicts_in_any_preset() {
         for preset in ["default", "vim", "helix", "emacs", "vscode"] {
