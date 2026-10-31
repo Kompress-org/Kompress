@@ -186,21 +186,68 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
     }
 }
 
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum KeybindingSource {
+    Builtin,
+    DefaultConfig,
+    Preset,
+    GuiPreset,
+    User,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum KeybindingIssueKind {
+    UnknownMode,
+    UnknownAction,
+    NotInGui,
+    WrongSection,
+    InvalidKey,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct KeybindingIssue {
+    pub mode: String,
+    pub action: Option<String>,
+    pub kind: KeybindingIssueKind,
+    pub works_in: Vec<String>,
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum UnavailableReason {
+    Missing,
+    Native,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct UnavailableKeybinding {
+    pub action: String,
+    pub reason: UnavailableReason,
+}
+
 /// Why a binding in a section would not do anything.
-fn binding_problem(mode: &str, action: &str) -> Option<String> {
+fn binding_problem(mode: &str, action: &str) -> Option<KeybindingIssue> {
     if CANVAS_ACTIONS.contains(&action) {
         return None;
     }
-    let Some(info) = key_functions::find(action) else {
-        return Some(format!("Unknown keybinding action: {mode}.{action}"));
-    };
-    match gui_support(info.function) {
-        GuiSupport::Missing => Some(format!("Keybinding action not available in the GUI: {mode}.{action}")),
-        GuiSupport::Read(modes) if !modes.contains(&mode) => {
-            Some(format!("Keybinding action does nothing in this section: {mode}.{action}"))
+    let (kind, works_in) = match key_functions::find(action).map(|info| gui_support(info.function)) {
+        None => (KeybindingIssueKind::UnknownAction, Vec::new()),
+        Some(GuiSupport::Missing) => (KeybindingIssueKind::NotInGui, Vec::new()),
+        Some(GuiSupport::Read(modes)) if !modes.contains(&mode) => {
+            (KeybindingIssueKind::WrongSection, modes.iter().map(|mode| mode.to_string()).collect())
         }
-        GuiSupport::Native | GuiSupport::Dispatched | GuiSupport::Read(_) => None,
-    }
+        Some(GuiSupport::Native | GuiSupport::Dispatched | GuiSupport::Read(_)) => return None,
+    };
+    Some(KeybindingIssue {
+        mode: mode.to_string(),
+        action: Some(action.to_string()),
+        kind,
+        works_in,
+        detail: None,
+    })
 }
 
 /// Whether a resolved binding belongs in the keymap sent to the GUI.
@@ -264,6 +311,7 @@ pub fn parse_binding(binding: &str) -> Result<Vec<Step>, String> {
 pub struct Binding {
     pub action: String,
     pub sequences: Vec<Vec<Step>>,
+    pub source: KeybindingSource,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -280,7 +328,8 @@ pub struct Keymap {
     pub show_key_hints: bool,
     pub modes: BTreeMap<String, Vec<Binding>>,
     pub conflicts: Vec<Conflict>,
-    pub issues: Vec<String>,
+    pub issues: Vec<KeybindingIssue>,
+    pub unavailable: Vec<UnavailableKeybinding>,
 }
 
 #[derive(Deserialize, Default)]
@@ -306,13 +355,14 @@ fn parse(source: &str) -> Result<Config, String> {
 }
 
 fn add_actions(
-    target: &mut BTreeMap<String, Vec<Vec<Step>>>,
+    target: &mut BTreeMap<String, (Vec<Vec<Step>>, KeybindingSource)>,
+    source: KeybindingSource,
     actions: &std::collections::HashMap<String, Vec<String>>,
 ) -> Result<(), String> {
     for (action, keys) in actions {
-        let sequences = target.entry(action.clone()).or_default();
+        let (sequences, _) = target.entry(action.clone()).or_insert_with(|| (Vec::new(), source));
         for key in keys {
-            let sequence = parse_binding(key).map_err(|error| format!("{action}: {error}"))?;
+            let sequence = parse_binding(key)?;
             if !sequences.contains(&sequence) {
                 sequences.push(sequence);
             }
@@ -321,7 +371,7 @@ fn add_actions(
     Ok(())
 }
 
-type Modes = BTreeMap<String, BTreeMap<String, Vec<Vec<Step>>>>;
+type Modes = BTreeMap<String, BTreeMap<String, (Vec<Vec<Step>>, KeybindingSource)>>;
 
 fn canonical<'a>(mode: &str, action: &'a str) -> &'a str {
     if CLIENT_PROMPT_SECTIONS.contains(&mode) {
@@ -335,13 +385,13 @@ fn canonical<'a>(mode: &str, action: &'a str) -> &'a str {
     }
 }
 
-fn layer(target: &mut Modes, keybindings: &AppKeybindings) -> Result<(), String> {
+fn layer(target: &mut Modes, keybindings: &AppKeybindings, source: KeybindingSource) -> Result<(), String> {
     for (mode, bindings) in std::iter::once(("global", &keybindings.global))
         .chain(keybindings.modes.iter().map(|(mode, bindings)| (mode.as_str(), bindings)))
     {
         let mut actions = BTreeMap::new();
         for (action, keys) in bindings {
-            add_actions(&mut actions, &[(canonical(mode, action).to_string(), keys.clone())].into_iter().collect())?;
+            add_actions(&mut actions, source, &[(canonical(mode, action).to_string(), keys.clone())].into_iter().collect())?;
         }
         target.entry(mode.to_string()).or_default().extend(actions);
     }
@@ -380,7 +430,7 @@ fn layer_preset_section(target: &mut Modes, preset: BuiltinNavigationPreset, sec
     for binding in preset.section(section).into_iter().flat_map(|section| &section.bindings) {
         if let Some(action) = client_action(binding.action) {
             let keys = [(action.to_string(), binding.keys.clone())].into_iter().collect();
-            add_actions(&mut actions, &keys)?;
+            add_actions(&mut actions, KeybindingSource::Preset, &keys)?;
         }
     }
     for (action, sequences) in actions {
@@ -408,7 +458,7 @@ fn layer_prompt(target: &mut Modes, preset: BuiltinNavigationPreset) -> Result<(
             "completion_previous" => "command_autocomplete_previous",
             _ => &action,
         };
-        add_actions(&mut actions, &[(action.to_string(), keys)].into_iter().collect())?;
+        add_actions(&mut actions, KeybindingSource::Preset, &[(action.to_string(), keys)].into_iter().collect())?;
     }
     for mode in CLIENT_PROMPT_SECTIONS {
         target.entry(mode.to_string()).or_default().extend(actions.clone());
@@ -438,7 +488,7 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
             .clone()
             .try_into()
             .map_err(|e| format!("Invalid preset action: {e}"))?;
-        add_actions(actions, &[(action.to_string(), keys)].into_iter().collect())?;
+        add_actions(actions, KeybindingSource::Preset, &[(action.to_string(), keys)].into_iter().collect())?;
     }
     let shared = crate::builtin_keys::load()?;
     let mut base = AppKeybindings::default();
@@ -448,21 +498,27 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
             base.modes.insert(mode, actions.into_iter().collect());
         }
     }
-    layer(&mut modes, &base)?;
-    layer(&mut modes, &defaults.keybindings)?;
+    layer(&mut modes, &base, KeybindingSource::Builtin)?;
+    layer(&mut modes, &defaults.keybindings, KeybindingSource::DefaultConfig)?;
     layer_preset_section(&mut modes, preset.pages(), "general")?;
     layer_preset_section(&mut modes, preset.pages(), "navigation")?;
     layer_prompt(&mut modes, preset.pages())?;
     let gui_keys = gui_preset_keys()?;
     if let Some(keys) = gui_keys.get(preset.table()) {
-        layer(&mut modes, keys)?;
+        layer(&mut modes, keys, KeybindingSource::GuiPreset)?;
     }
     let mut issues = Vec::new();
     for (mode, bindings) in std::iter::once(("global", &user.keybindings.global))
         .chain(user.keybindings.modes.iter().map(|(mode, bindings)| (mode.as_str(), bindings)))
     {
         if !GUI_MODES.contains(&mode) {
-            issues.push(format!("Unknown keybinding mode: {mode}"));
+            issues.push(KeybindingIssue {
+                mode: mode.to_string(),
+                action: None,
+                kind: KeybindingIssueKind::UnknownMode,
+                works_in: Vec::new(),
+                detail: None,
+            });
             continue;
         }
         let mut actions = BTreeMap::new();
@@ -473,10 +529,10 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
                 continue;
             }
             let mut chosen = BTreeMap::new();
-            match add_actions(&mut chosen, &[(action.to_string(), keys.clone())].into_iter().collect()) {
+            match add_actions(&mut chosen, KeybindingSource::User, &[(action.to_string(), keys.clone())].into_iter().collect()) {
                 Ok(()) => {
-                    for (action, sequences) in chosen {
-                        let merged: &mut Vec<Vec<Step>> = actions.entry(action).or_default();
+                    for (action, (sequences, source)) in chosen {
+                        let (merged, _) = actions.entry(action).or_insert_with(|| (Vec::new(), source));
                         for sequence in sequences {
                             if !merged.contains(&sequence) {
                                 merged.push(sequence);
@@ -484,7 +540,13 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
                         }
                     }
                 },
-                Err(error) => issues.push(format!("{mode}.{error}")),
+                Err(error) => issues.push(KeybindingIssue {
+                    mode: mode.to_string(),
+                    action: Some(action.to_string()),
+                    kind: KeybindingIssueKind::InvalidKey,
+                    works_in: Vec::new(),
+                    detail: Some(error),
+                }),
             }
         }
         modes.entry(mode.to_string()).or_default().extend(actions);
@@ -492,7 +554,7 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     let modes: BTreeMap<String, Vec<Binding>> = modes.into_iter().map(|(mode, actions)| {
         let bindings = actions.into_iter()
             .filter(|(action, _)| is_gui_command(&mode, action))
-            .map(|(action, sequences)| Binding { action, sequences }).collect();
+            .map(|(action, (sequences, source))| Binding { action, sequences, source }).collect();
         (mode, bindings)
     }).collect();
     let mut conflicts = Vec::new();
@@ -539,11 +601,21 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
             }
         }
     }
+    let unavailable = key_functions::FUNCTIONS.iter().filter_map(|info| {
+        let reason = match gui_support(info.function) {
+            GuiSupport::Missing => UnavailableReason::Missing,
+            GuiSupport::Native => UnavailableReason::Native,
+            GuiSupport::Dispatched | GuiSupport::Read(_) => return None,
+        };
+        Some((info.name.to_string(), reason))
+    }).collect::<BTreeMap<_, _>>().into_iter()
+        .map(|(action, reason)| UnavailableKeybinding { action, reason }).collect();
     Ok(Keymap {
         preset,
         show_key_hints: user.key_menu.show_keybindings.unwrap_or(true),
         modes,
         issues,
+        unavailable,
         conflicts,
     })
 }
@@ -621,10 +693,10 @@ mod tests {
         )
         .unwrap();
         let mut issues = map.issues.clone();
-        issues.sort();
+        issues.sort_by(|a, b| a.mode.cmp(&b.mode));
         assert_eq!(issues, [
-            "Keybinding action does nothing in this section: ins.confirm_yes",
-            "Keybinding action not available in the GUI: carry.carry_rule",
+            binding_problem("carry", "carry_rule").unwrap(),
+            binding_problem("ins", "confirm_yes").unwrap(),
         ]);
         for bindings in map.modes.values() {
             assert!(bindings.iter().all(|binding| binding.action != "carry_rule"));
@@ -1032,6 +1104,84 @@ mod tests {
         }
         let map = resolve("[keybindings.one]\na=['x']\n[keybindings.two]\nb=['x']", "").unwrap();
         assert!(map.conflicts.is_empty());
+    }
+    #[test]
+    fn issues_have_typed_context() {
+        let map = resolve(DEFAULTS, "[keybindings.ins]\nconfirm_yes=['q']\nsplit_vertical=['q']\nunknown=['q']\nsave=['notakey']\n[keybindings.unknown]\nsave=['q']").unwrap();
+        assert_eq!(map.issues.len(), 5);
+        for (mode, action, kind, works_in, detail) in [
+            ("ins", Some("confirm_yes"), KeybindingIssueKind::WrongSection, vec!["confirm".to_string()], None),
+            ("ins", Some("split_vertical"), KeybindingIssueKind::NotInGui, vec![], None),
+            ("ins", Some("unknown"), KeybindingIssueKind::UnknownAction, vec![], None),
+            ("ins", Some("save"), KeybindingIssueKind::InvalidKey, vec![], Some(parse_binding("notakey").unwrap_err())),
+            ("unknown", None, KeybindingIssueKind::UnknownMode, vec![], None),
+        ] {
+            assert!(map.issues.contains(&KeybindingIssue {
+                mode: mode.to_string(),
+                action: action.map(str::to_string),
+                kind,
+                works_in,
+                detail,
+            }));
+        }
+    }
+    #[test]
+    fn binding_sources_follow_the_winning_layer() {
+        let helix = resolve(DEFAULTS, &mode("helix")).unwrap();
+        for (mode, action, source) in [
+            ("global", "next_buffer", KeybindingSource::Preset),
+            ("tauri", "new_entry", KeybindingSource::DefaultConfig),
+            ("company_completion", "select", KeybindingSource::Builtin),
+            ("nor", "move_down", KeybindingSource::Preset),
+            ("general", "exit", KeybindingSource::Preset),
+            ("command", "select", KeybindingSource::Preset),
+        ] {
+            assert_eq!(helix.modes[mode].iter().find(|binding| binding.action == action).unwrap().source, source, "{mode}.{action}");
+        }
+        let vscode = resolve(DEFAULTS, &mode("vscode")).unwrap();
+        assert_eq!(vscode.modes.values().flatten().find(|binding| binding.action == "picker_toggle").unwrap().source, KeybindingSource::GuiPreset);
+        let user = resolve(DEFAULTS, "[keybindings]\nnext_buffer=[]\n[keybindings.company_completion]\nselect=['ctrl+y']").unwrap();
+        assert_eq!(user.modes["global"].iter().find(|binding| binding.action == "next_buffer").unwrap().source, KeybindingSource::User);
+        assert_eq!(user.modes["company_completion"].iter().find(|binding| binding.action == "select").unwrap().source, KeybindingSource::User);
+    }
+    #[test]
+    fn report_serializes_the_json_contract() {
+        for (source, name) in [
+            (KeybindingSource::Builtin, "builtin"),
+            (KeybindingSource::DefaultConfig, "default_config"),
+            (KeybindingSource::Preset, "preset"),
+            (KeybindingSource::GuiPreset, "gui_preset"),
+            (KeybindingSource::User, "user"),
+        ] {
+            assert_eq!(serde_json::to_value(source).unwrap(), name);
+        }
+        for (kind, name) in [
+            (KeybindingIssueKind::UnknownMode, "unknown_mode"),
+            (KeybindingIssueKind::UnknownAction, "unknown_action"),
+            (KeybindingIssueKind::NotInGui, "not_in_gui"),
+            (KeybindingIssueKind::WrongSection, "wrong_section"),
+            (KeybindingIssueKind::InvalidKey, "invalid_key"),
+        ] {
+            assert_eq!(serde_json::to_value(kind).unwrap(), name);
+        }
+        let map = resolve(DEFAULTS, "[keybindings.unknown]\nsave=['q']").unwrap();
+        let json = serde_json::to_value(&map).unwrap();
+        assert_eq!(json["issues"], serde_json::json!([{
+            "mode": "unknown", "action": null, "kind": "unknown_mode", "works_in": [], "detail": null
+        }]));
+        assert!(json["unavailable"].as_array().unwrap().contains(&serde_json::json!({ "action": "split_vertical", "reason": "missing" })));
+        assert!(json["unavailable"].as_array().unwrap().contains(&serde_json::json!({ "action": "nav_down", "reason": "native" })));
+        let binding = json["modes"]["company_completion"].as_array().unwrap().iter().find(|binding| binding["action"] == "select").unwrap();
+        assert_eq!(binding["source"], "builtin");
+        assert_eq!(binding.as_object().unwrap().len(), 3);
+    }
+    #[test]
+    fn unavailable_functions_are_sorted_and_unique() {
+        let map = resolve(DEFAULTS, "").unwrap();
+        assert!(map.unavailable.contains(&UnavailableKeybinding { action: "split_vertical".to_string(), reason: UnavailableReason::Missing }));
+        assert!(map.unavailable.contains(&UnavailableKeybinding { action: "nav_down".to_string(), reason: UnavailableReason::Native }));
+        assert!(!map.unavailable.iter().any(|binding| binding.action == "save"));
+        assert!(map.unavailable.windows(2).all(|pair| pair[0].action < pair[1].action));
     }
     #[test]
     fn presets_and_errors() {
