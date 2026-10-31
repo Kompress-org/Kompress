@@ -1,7 +1,7 @@
 //! GUI command keymap resolution, independent of the terminal input engine.
 use crate::keybindings::AppKeybindings;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::str::FromStr;
 use tui_pages::{BuiltinNavigationPreset, Key, KeyStroke, NavigationAction, parse_key_sequence};
 
@@ -42,7 +42,7 @@ impl Preset {
         }
     }
 
-    /// Helix is what `client/default_config.toml` is written for, so it needs no preset here.
+    /// Helix is what `client-gui2/default_config.toml` is written for, so it needs no preset here.
     fn navigation(self) -> Option<BuiltinNavigationPreset> {
         match self {
             Self::Default | Self::Vim => Some(BuiltinNavigationPreset::Vim),
@@ -102,9 +102,6 @@ const WIDGET_ACTIONS: &[&str] = &[
     "nav_down",
     "nav_left",
     "nav_right",
-    "move_next",
-    "move_previous",
-    "select",
 ];
 
 fn step(stroke: KeyStroke) -> Step {
@@ -178,6 +175,7 @@ pub struct Binding {
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Conflict {
+    pub mode: String,
     pub key: String,
     pub first_action: String,
     pub second_action: String,
@@ -187,10 +185,9 @@ pub struct Conflict {
 pub struct Keymap {
     pub preset: Preset,
     pub show_key_hints: bool,
-    pub bindings: Vec<Binding>,
-    /// Keys for moving inside a list with a text input, like the command palette.
-    pub prompt: Vec<Binding>,
+    pub modes: BTreeMap<String, Vec<Binding>>,
     pub conflicts: Vec<Conflict>,
+    pub issues: Vec<String>,
 }
 
 #[derive(Deserialize, Default)]
@@ -231,18 +228,30 @@ fn add_actions(
     Ok(())
 }
 
-fn layer(
-    target: &mut BTreeMap<String, Vec<Vec<Step>>>,
-    keybindings: &AppKeybindings,
-) -> Result<(), String> {
-    let mut actions = BTreeMap::new();
-    add_actions(&mut actions, &keybindings.global)?;
-    for section in ["global", "general", "common", "nor", "tauri"] {
-        if let Some(bindings) = keybindings.modes.get(section) {
-            add_actions(&mut actions, bindings)?;
+type Modes = BTreeMap<String, BTreeMap<String, Vec<Vec<Step>>>>;
+
+fn canonical<'a>(mode: &str, action: &'a str) -> &'a str {
+    if CLIENT_PROMPT_SECTIONS.contains(&mode) {
+        match action {
+            "nav_down" => "move_next",
+            "nav_up" => "move_previous",
+            _ => action,
         }
+    } else {
+        action
     }
-    target.extend(actions);
+}
+
+fn layer(target: &mut Modes, keybindings: &AppKeybindings) -> Result<(), String> {
+    for (mode, bindings) in std::iter::once(("global", &keybindings.global))
+        .chain(keybindings.modes.iter().map(|(mode, bindings)| (mode.as_str(), bindings)))
+    {
+        let mut actions = BTreeMap::new();
+        for (action, keys) in bindings {
+            add_actions(&mut actions, &[(canonical(mode, action).to_string(), keys.clone())].into_iter().collect())?;
+        }
+        target.entry(mode.to_string()).or_default().extend(actions);
+    }
     Ok(())
 }
 
@@ -270,10 +279,7 @@ fn client_action(action: NavigationAction) -> Option<&'static str> {
     }
 }
 
-fn layer_navigation(
-    target: &mut BTreeMap<String, Vec<Vec<Step>>>,
-    preset: BuiltinNavigationPreset,
-) -> Result<(), String> {
+fn layer_navigation(target: &mut Modes, preset: BuiltinNavigationPreset) -> Result<(), String> {
     let preset = preset
         .preset()
         .map_err(|error| format!("Invalid navigation preset: {error}"))?;
@@ -288,28 +294,16 @@ fn layer_navigation(
             add_actions(&mut actions, &keys)?;
         }
     }
-    target.extend(actions);
+    for (action, sequences) in actions {
+        let mode = if action == "exit" { "general" } else { "global" };
+        target.entry(mode.to_string()).or_default().insert(action, sequences);
+    }
     Ok(())
 }
 
 /// The client's names for the prompt actions, in the sections where it lets users remap them.
 const CLIENT_PROMPT_SECTIONS: &[&str] = &["command", "palette", "picker"];
-const CLIENT_PROMPT_ACTIONS: &[(&str, &str)] = &[
-    ("move_next", "move_next"),
-    ("nav_down", "move_next"),
-    ("move_previous", "move_previous"),
-    ("nav_up", "move_previous"),
-    ("command_autocomplete", "completion_next"),
-    ("command_autocomplete_previous", "completion_previous"),
-    ("select", "select"),
-    ("exit", "exit"),
-];
-
-fn prompt_bindings(
-    preset: BuiltinNavigationPreset,
-    client: &AppKeybindings,
-    user: &AppKeybindings,
-) -> Result<Vec<Binding>, String> {
+fn layer_prompt(target: &mut Modes, preset: BuiltinNavigationPreset) -> Result<(), String> {
     let document: toml::Value =
         toml::from_str(preset.toml()).map_err(|e| format!("Invalid bundled preset: {e}"))?;
     let keys: HashMap<String, Vec<String>> = document
@@ -319,31 +313,18 @@ fn prompt_bindings(
         .try_into()
         .map_err(|e| format!("Invalid prompt keys: {e}"))?;
     let mut actions = BTreeMap::new();
-    add_actions(&mut actions, &keys)?;
-    let mut chosen = BTreeMap::new();
-    for section in CLIENT_PROMPT_SECTIONS {
-        let Some(bindings) = user.modes.get(*section) else {
-            continue;
+    for (action, keys) in keys {
+        let action = match action.as_str() {
+            "completion_next" => "command_autocomplete",
+            "completion_previous" => "command_autocomplete_previous",
+            _ => &action,
         };
-        let shipped = client.modes.get(*section);
-        for (name, action) in CLIENT_PROMPT_ACTIONS {
-            let Some(keys) = bindings.get(*name) else {
-                continue;
-            };
-            // A copy of the client's keys is not a choice, same as in `resolve`.
-            if shipped.and_then(|section| section.get(*name)) != Some(keys) {
-                add_actions(
-                    &mut chosen,
-                    &[(action.to_string(), keys.clone())].into_iter().collect(),
-                )?;
-            }
-        }
+        add_actions(&mut actions, &[(action.to_string(), keys)].into_iter().collect())?;
     }
-    actions.extend(chosen);
-    Ok(actions
-        .into_iter()
-        .map(|(action, sequences)| Binding { action, sequences })
-        .collect())
+    for mode in CLIENT_PROMPT_SECTIONS {
+        target.entry(mode.to_string()).or_default().extend(actions.clone());
+    }
+    Ok(())
 }
 
 fn gui_preset_keys() -> Result<HashMap<String, AppKeybindings>, String> {
@@ -358,7 +339,8 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     let preset = user.editor.keybinding_mode.unwrap_or(Preset::Vscode);
     let preset_doc: toml::Value =
         toml::from_str(preset.source()).map_err(|e| format!("Invalid bundled preset: {e}"))?;
-    let mut actions = BTreeMap::new();
+    let mut modes = Modes::new();
+    let actions = modes.entry("nor".into()).or_default();
     for action in CANVAS_ACTIONS {
         let Some(keys) = preset_doc["nor"].get(action) else {
             continue;
@@ -368,67 +350,100 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
             .try_into()
             .map_err(|e| format!("Invalid preset action: {e}"))?;
         let keys = keys.iter().map(|key| canvas_key(key)).collect();
-        add_actions(
-            &mut actions,
-            &[(action.to_string(), keys)].into_iter().collect(),
-        )?;
+        add_actions(actions, &[(action.to_string(), keys)].into_iter().collect())?;
     }
-    let mut gui_keys = gui_preset_keys()?;
-    let mut client = BTreeMap::new();
-    layer(&mut client, &defaults.keybindings)?;
-    actions.extend(client.clone());
+    layer(&mut modes, &defaults.keybindings)?;
     if let Some(navigation) = preset.navigation() {
-        layer_navigation(&mut actions, navigation)?;
+        layer_navigation(&mut modes, navigation)?;
     }
-    if let Some(keys) = preset.table().and_then(|table| gui_keys.remove(table)) {
-        layer(&mut actions, &keys)?;
+    layer_prompt(&mut modes, preset.prompt())?;
+    let gui_keys = gui_preset_keys()?;
+    // Validate against all built-in layers, independent of the selected preset.
+    let mut known = modes.clone();
+    for keys in gui_keys.values() {
+        layer(&mut known, keys)?;
     }
-    // config.toml starts as a copy of the client's keys. Those are not choices,
-    // so they must not pin the helix keys under another preset.
-    let mut chosen = BTreeMap::new();
-    layer(&mut chosen, &user.keybindings)?;
-    chosen.retain(|action, keys| client.get(action) != Some(keys));
-    actions.extend(chosen);
-    let bindings: Vec<_> = actions
-        .into_iter()
-        .filter(|(action, _)| !WIDGET_ACTIONS.contains(&action.as_str()))
-        .map(|(action, sequences)| Binding { action, sequences })
-        .collect();
+    let known_actions: BTreeSet<_> = known.values().flat_map(|actions| actions.keys().cloned())
+        .chain(CANVAS_ACTIONS.iter().map(|action| action.to_string())).collect();
+    if let Some(keys) = preset.table().and_then(|table| gui_keys.get(table)) {
+        layer(&mut modes, keys)?;
+    }
+    let mut issues = Vec::new();
+    for (mode, bindings) in std::iter::once(("global", &user.keybindings.global))
+        .chain(user.keybindings.modes.iter().map(|(mode, bindings)| (mode.as_str(), bindings)))
+    {
+        if !known.contains_key(mode) {
+            issues.push(format!("Unknown keybinding mode: {mode}"));
+            continue;
+        }
+        let mut actions = BTreeMap::new();
+        for (name, keys) in bindings {
+            let action = canonical(mode, name);
+            if !known_actions.contains(action) {
+                issues.push(format!("Unknown keybinding action: {mode}.{name}"));
+                continue;
+            }
+            let mut chosen = BTreeMap::new();
+            match add_actions(&mut chosen, &[(action.to_string(), keys.clone())].into_iter().collect()) {
+                Ok(()) => {
+                    for (action, sequences) in chosen {
+                        let merged: &mut Vec<Vec<Step>> = actions.entry(action).or_default();
+                        for sequence in sequences {
+                            if !merged.contains(&sequence) {
+                                merged.push(sequence);
+                            }
+                        }
+                    }
+                },
+                Err(error) => issues.push(format!("{mode}.{error}")),
+            }
+        }
+        modes.entry(mode.to_string()).or_default().extend(actions);
+    }
+    let modes: BTreeMap<String, Vec<Binding>> = modes.into_iter().map(|(mode, actions)| {
+        let bindings = actions.into_iter()
+            .filter(|(action, _)| mode != "general" || !WIDGET_ACTIONS.contains(&action.as_str()))
+            .map(|(action, sequences)| Binding { action, sequences }).collect();
+        (mode, bindings)
+    }).collect();
     let mut conflicts = Vec::new();
-    for (index, first) in bindings.iter().enumerate() {
-        for second in &bindings[index + 1..] {
-            for a in &first.sequences {
-                for b in &second.sequences {
-                    if a.starts_with(b) || b.starts_with(a) {
-                        let prefix = if a.len() <= b.len() { a } else { b };
-                        let key = prefix
-                            .iter()
-                            .map(|step| {
-                                let mut parts = Vec::new();
-                                if step.ctrl {
-                                    parts.push("ctrl");
-                                }
-                                if step.alt {
-                                    parts.push("alt");
-                                }
-                                if step.shift {
-                                    parts.push("shift");
-                                }
-                                if step.meta {
-                                    parts.push("meta");
-                                }
-                                parts.push(&step.key);
-                                parts.join("+")
-                            })
-                            .collect::<Vec<_>>()
-                            .join(" ");
-                        let conflict = Conflict {
-                            key,
-                            first_action: first.action.clone(),
-                            second_action: second.action.clone(),
-                        };
-                        if !conflicts.contains(&conflict) {
-                            conflicts.push(conflict);
+    for (mode, bindings) in &modes {
+        for (index, first) in bindings.iter().enumerate() {
+            for second in &bindings[index + 1..] {
+                for a in &first.sequences {
+                    for b in &second.sequences {
+                        if a.starts_with(b) || b.starts_with(a) {
+                            let prefix = if a.len() <= b.len() { a } else { b };
+                            let key = prefix
+                                .iter()
+                                .map(|step| {
+                                    let mut parts = Vec::new();
+                                    if step.ctrl {
+                                        parts.push("ctrl");
+                                    }
+                                    if step.alt {
+                                        parts.push("alt");
+                                    }
+                                    if step.shift {
+                                        parts.push("shift");
+                                    }
+                                    if step.meta {
+                                        parts.push("meta");
+                                    }
+                                    parts.push(&step.key);
+                                    parts.join("+")
+                                })
+                                .collect::<Vec<_>>()
+                                .join(" ");
+                            let conflict = Conflict {
+                                mode: mode.clone(),
+                                key,
+                                first_action: first.action.clone(),
+                                second_action: second.action.clone(),
+                            };
+                            if !conflicts.contains(&conflict) {
+                                conflicts.push(conflict);
+                            }
                         }
                     }
                 }
@@ -438,8 +453,8 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     Ok(Keymap {
         preset,
         show_key_hints: user.key_menu.show_keybindings.unwrap_or(true),
-        bindings,
-        prompt: prompt_bindings(preset.prompt(), &defaults.keybindings, &user.keybindings)?,
+        modes,
+        issues,
         conflicts,
     })
 }
@@ -447,10 +462,10 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    const CLIENT: &str = include_str!("../../client/default_config.toml");
+    const DEFAULTS: &str = include_str!("../../client-gui2/default_config.toml");
     fn sequences(map: &Keymap, action: &str) -> Vec<Vec<Step>> {
-        map.bindings
-            .iter()
+        ["global", "general", "nor", "tauri", "common"].into_iter()
+            .flat_map(|mode| map.modes.get(mode).into_iter().flatten())
             .find(|b| b.action == action)
             .unwrap()
             .sequences
@@ -462,14 +477,50 @@ mod tests {
     #[test]
     fn shipped_keymap_has_no_conflicts_in_any_preset() {
         for preset in ["default", "vim", "helix", "emacs", "vscode"] {
-            let map = resolve(CLIENT, &mode(preset)).unwrap();
+            let map = resolve(DEFAULTS, &mode(preset)).unwrap();
             assert_eq!(map.conflicts, Vec::new(), "{preset}");
-            assert!(map.bindings.iter().all(|b| b.action != "nav_down"));
+            assert!(map.modes["general"].iter().all(|b| !b.action.starts_with("nav_")));
+        }
+    }
+    // The record page registers these, so each must be reachable from its mode stack.
+    #[test]
+    fn record_page_actions_are_bound_in_its_modes() {
+        let actions = [
+            ("nor", "enter_edit_mode_before"),
+            ("nor", "move_up"),
+            ("nor", "move_down"),
+            ("nor", "toggle_grid_view"),
+            ("nor", "go_to_definition"),
+            ("nor", "previous_entry"),
+            ("nor", "next_entry"),
+            ("nor", "save_and_next_entry"),
+            ("nor", "revert_and_previous_entry"),
+            ("nor", "new_entry"),
+            ("nor", "refresh"),
+            ("nor", "record_panel"),
+            ("nor", "exit"),
+            ("nor", "revert"),
+            ("nor", "save"),
+            ("nor", "picker_toggle"),
+            ("nor", "picker_toggle_current"),
+            ("nor", "enter_command_mode"),
+            ("ins", "exit"),
+            ("ins", "save"),
+        ];
+        for preset in ["default", "vim", "helix", "emacs", "vscode"] {
+            let map = resolve(DEFAULTS, &mode(preset)).unwrap();
+            for (first, action) in actions {
+                let bound = [first, "tauri", "general", "common", "global"]
+                    .into_iter()
+                    .flat_map(|mode| map.modes.get(mode).into_iter().flatten())
+                    .any(|binding| binding.action == action);
+                assert!(bound, "{preset}: {action} from {first}");
+            }
         }
     }
     #[test]
     fn shipped_keys_parse() {
-        let client = parse(CLIENT).unwrap().keybindings;
+        let client = parse(DEFAULTS).unwrap().keybindings;
         let overlays = gui_preset_keys().unwrap();
         for bindings in overlays.values().chain([&client]) {
             for keys in bindings
@@ -485,8 +536,8 @@ mod tests {
     }
     #[test]
     fn preset_keys_only_name_client_commands() {
-        let client = resolve(CLIENT, &mode("helix")).unwrap();
-        let known = |action: &str| client.bindings.iter().any(|b| b.action == action);
+        let client = resolve(DEFAULTS, &mode("helix")).unwrap();
+        let known = |action: &str| client.modes.values().flatten().any(|b| b.action == action);
         for (table, bindings) in gui_preset_keys().unwrap() {
             for action in bindings
                 .global
@@ -499,8 +550,8 @@ mod tests {
     }
     #[test]
     fn helix_is_exactly_the_client() {
-        let config = parse(CLIENT).unwrap().keybindings;
-        let map = resolve(CLIENT, &mode("helix")).unwrap();
+        let config = parse(DEFAULTS).unwrap().keybindings;
+        let map = resolve(DEFAULTS, &mode("helix")).unwrap();
         for (action, keys) in &config.global {
             let keys: Vec<_> = keys.iter().map(|k| parse_binding(k).unwrap()).collect();
             assert_eq!(sequences(&map, action), keys, "{action}");
@@ -508,7 +559,7 @@ mod tests {
     }
     #[test]
     fn keys_follow_the_preset() {
-        let key = |preset: &str, action: &str| sequences(&resolve(CLIENT, &mode(preset)).unwrap(), action);
+        let key = |preset: &str, action: &str| sequences(&resolve(DEFAULTS, &mode(preset)).unwrap(), action);
         for (preset, action, keys) in [
             ("vscode", "picker_toggle", "ctrl+f"),
             ("helix", "picker_toggle", "space+f"),
@@ -533,25 +584,25 @@ mod tests {
     }
     #[test]
     fn leaving_and_text_motions() {
-        let map = |preset: &str| resolve(CLIENT, &mode(preset)).unwrap();
+        let map = |preset: &str| resolve(DEFAULTS, &mode(preset)).unwrap();
         assert_eq!(
             sequences(&map("emacs"), "exit"),
             vec![parse_binding("esc").unwrap(), parse_binding("ctrl+g").unwrap()]
         );
         for preset in ["vim", "helix", "emacs", "vscode"] {
             let map = map(preset);
-            assert!(!map.bindings.iter().any(|b| b.action.starts_with("move_word")), "{preset}");
-            assert!(!map.bindings.iter().any(|b| b.action == "delete_selection"), "{preset}");
+            assert!(!map.modes.values().flatten().any(|b| b.action.starts_with("move_word")), "{preset}");
+            assert!(!map.modes.values().flatten().any(|b| b.action == "delete_selection"), "{preset}");
         }
         // Emacs has no such keys in its preset, so there is nothing to bind.
-        assert!(!map("emacs").bindings.iter().any(|b| b.action == "move_first_line"));
+        assert!(!map("emacs").modes.values().flatten().any(|b| b.action == "move_first_line"));
     }
     #[test]
     fn prompt_keys_remap_like_the_client() {
         let keys = |user: &str, action: &str| {
-            resolve(CLIENT, user)
+            resolve(DEFAULTS, user)
                 .unwrap()
-                .prompt
+                .modes.remove("command").unwrap()
                 .into_iter()
                 .find(|binding| binding.action == action)
                 .unwrap()
@@ -563,22 +614,16 @@ mod tests {
             mode("vscode")
         );
         assert_eq!(keys(&user, "move_next"), vec![one("ctrl+j")]);
-        assert_eq!(keys(&user, "completion_next"), vec![one("ctrl+y")]);
-        assert_eq!(keys(&user, "move_previous"), vec![one("ctrl+k")]);
+        assert_eq!(keys(&user, "command_autocomplete"), vec![one("ctrl+y")]);
+        assert_eq!(resolve(DEFAULTS, &user).unwrap().modes["picker"].iter().find(|b| b.action == "move_previous").unwrap().sequences, vec![one("ctrl+k")]);
         assert_eq!(keys(&user, "select"), vec![one("enter")]);
-        // The client's own picker keys, copied into config.toml, don't replace the preset's.
-        let copied = format!(
-            "{}\n[keybindings.picker]\nnav_down = [\"Down\", \"ctrl+n\"]\n",
-            mode("vscode")
-        );
-        assert_eq!(keys(&copied, "move_next"), vec![one("down")]);
     }
     #[test]
     fn prompt_keys_come_from_the_preset() {
         let keys = |preset: &str, action: &str| {
-            resolve(CLIENT, &mode(preset))
+            resolve(DEFAULTS, &mode(preset))
                 .unwrap()
-                .prompt
+                .modes.remove("command").unwrap()
                 .into_iter()
                 .find(|binding| binding.action == action)
                 .unwrap()
@@ -586,18 +631,19 @@ mod tests {
         };
         let one = |key: &str| parse_binding(key).unwrap();
         for preset in ["default", "vim", "helix", "emacs", "vscode"] {
-            let mut actions: Vec<_> = resolve(CLIENT, &mode(preset))
+            let mut actions: Vec<_> = resolve(DEFAULTS, &mode(preset))
                 .unwrap()
-                .prompt
+                .modes.remove("command").unwrap()
                 .into_iter()
+                .filter(|binding| binding.action != "command_backspace")
                 .map(|binding| binding.action)
                 .collect();
             actions.sort();
             assert_eq!(
                 actions,
                 [
-                    "completion_next",
-                    "completion_previous",
+                    "command_autocomplete",
+                    "command_autocomplete_previous",
                     "exit",
                     "move_next",
                     "move_previous",
@@ -617,7 +663,7 @@ mod tests {
             "{}[keybindings]\npicker_toggle = ['ctrl+o']\nnext_buffer = []\n",
             mode("vscode")
         );
-        let map = resolve(CLIENT, &user).unwrap();
+        let map = resolve(DEFAULTS, &user).unwrap();
         assert_eq!(
             sequences(&map, "picker_toggle"),
             vec![parse_binding("ctrl+o").unwrap()]
@@ -629,19 +675,10 @@ mod tests {
         );
     }
     #[test]
-    fn a_seeded_copy_of_the_client_keys_does_not_pin_them() {
-        let seeded = CLIENT.replace("keybinding_mode = \"helix\"", "keybinding_mode = \"vscode\"");
-        let map = resolve(CLIENT, &seeded).unwrap();
-        assert_eq!(map.preset, Preset::Vscode);
-        assert_eq!(
-            sequences(&map, "picker_toggle"),
-            vec![parse_binding("ctrl+f").unwrap()]
-        );
-        let edited = seeded.replace("picker_toggle = [\"space+f\"]", "picker_toggle = [\"ctrl+o\"]");
-        assert_eq!(
-            sequences(&resolve(CLIENT, &edited).unwrap(), "picker_toggle"),
-            vec![parse_binding("ctrl+o").unwrap()]
-        );
+    fn copied_defaults_are_explicit_choices() {
+        let seeded = DEFAULTS.replace("keybinding_mode = \"helix\"", "keybinding_mode = \"vscode\"");
+        let map = resolve(DEFAULTS, &seeded).unwrap();
+        assert_eq!(sequences(&map, "picker_toggle"), vec![parse_binding("space+f").unwrap()]);
     }
     #[test]
     fn canonical_steps() {
@@ -689,37 +726,38 @@ mod tests {
         }
     }
     #[test]
-    fn layers_union_unbind_and_filter() {
-        let defaults = "[keybindings.tauri]\nnew_entry=['x']\n[editor]\nkeybinding_mode='emacs'";
-        let user = "[keybindings]\nnew_entry=['z']\n[keybindings.common]\nnew_entry=['z','y']\n[keybindings.tauri]\nrefresh=[]\n[keybindings.ignored]\nignored_action=['q']\n[key_menu]\nshow_keybindings=false";
-        let map = resolve(defaults, user).unwrap();
-        assert_eq!(
-            sequences(&map, "new_entry"),
-            vec![parse_binding("z").unwrap(), parse_binding("y").unwrap()]
-        );
-        assert!(sequences(&map, "refresh").is_empty());
-        assert!(!map.bindings.iter().any(|b| b.action.contains("ignored")));
-        assert!(!map.show_key_hints);
-        assert_eq!(resolve(defaults, "").unwrap().preset, Preset::Vscode);
+    fn modes_remap_normalize_and_report_issues() {
+        let user = "[keybindings.picker]\nnav_down=['ctrl+j']\nselect=[]\nunknown=['q']\nexit=['notakey']\n[keybindings.ignored]\nselect=['q']";
+        let map = resolve(DEFAULTS, user).unwrap();
+        assert_eq!(map.issues.len(), 3);
+        let binding = |mode: &str, action: &str| map.modes[mode].iter().find(|b| b.action == action).unwrap().sequences.clone();
+        assert_eq!(binding("picker", "move_next"), vec![parse_binding("ctrl+j").unwrap()]);
+        assert_eq!(binding("command", "move_next"), vec![parse_binding("down").unwrap()]);
+        assert!(binding("picker", "select").is_empty());
+        for preset in ["default", "vim", "helix", "emacs", "vscode"] {
+            assert!(!sequences(&resolve(DEFAULTS, &mode(preset)).unwrap(), "next_field").is_empty());
+        }
+        let map = resolve("[keybindings.one]\na=['x']\n[keybindings.two]\nb=['x']", "").unwrap();
+        assert!(map.conflicts.is_empty());
     }
     #[test]
     fn presets_and_errors() {
         assert_ne!(
-            sequences(&resolve(CLIENT, "").unwrap(), "move_down"),
-            sequences(&resolve(CLIENT, &mode("emacs")).unwrap(), "move_down")
+            sequences(&resolve(DEFAULTS, "").unwrap(), "move_down"),
+            sequences(&resolve(DEFAULTS, &mode("emacs")).unwrap(), "move_down")
         );
         assert_eq!(Preset::Default.source(), Preset::Vim.source());
         assert_eq!(
-            resolve(CLIENT, "").unwrap().bindings,
-            resolve(CLIENT, &mode("vscode")).unwrap().bindings
+            resolve(DEFAULTS, "").unwrap().modes,
+            resolve(DEFAULTS, &mode("vscode")).unwrap().modes
         );
-        assert!(resolve(CLIENT, "[editor]\nkeybinding_mode='unknown'").is_err());
-        assert!(resolve(CLIENT, "[keybindings]\nsave=['ctrl+shft+x']").is_err());
-        assert!(resolve(CLIENT, "[keybindings]\nsave=['notakey']").is_err());
+        assert!(resolve(DEFAULTS, "[editor]\nkeybinding_mode='unknown'").is_err());
+        assert_eq!(resolve(DEFAULTS, "[keybindings]\nsave=['ctrl+shft+x']").unwrap().issues.len(), 1);
+        assert_eq!(resolve(DEFAULTS, "[keybindings]\nsave=['notakey']").unwrap().issues.len(), 1);
     }
     #[test]
     fn identical_and_prefix_conflicts() {
-        let map = resolve("", "[keybindings]\na=['g']\nb=['g+d']\nc=['g']").unwrap();
+        let map = resolve("[keybindings]\na=['g']\nb=['g+d']\nc=['g']", "").unwrap();
         for pair in [("a", "b"), ("a", "c"), ("b", "c")] {
             assert!(
                 map.conflicts

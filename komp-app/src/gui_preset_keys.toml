@@ -1,4 +1,4 @@
-# Keys client-gui2 uses under a non-helix preset, where neither client/default_config.toml
+# Keys client-gui2 uses under a non-helix preset, where neither client-gui2/default_config.toml
 # nor the tui-pages navigation preset gives that preset its own key.
 # Anything not listed keeps its key from those two. The TUI never reads this file.
 
@@ -18,6 +18,8 @@ toggle_sidebar = ["ctrl+b"]
 toggle_buffer_list = ["ctrl+e"]
 
 [vscode.nor]
+next_field = ["tab", "enter"]
+prev_field = ["shift+tab"]
 previous_entry = ["alt+up"]
 next_entry = ["alt+down"]
 save_and_next_entry = ["alt+enter"]

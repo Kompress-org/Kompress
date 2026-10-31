@@ -26,10 +26,7 @@ impl AppKeybindings {
         let mut keymap = Map::new();
         insert_section(&mut keymap, "global", &self.global);
         for (mode, bindings) in &self.modes {
-            // Commands only client-gui2 has; the terminal engine cannot resolve them.
-            if mode != "tauri" {
-                insert_section(&mut keymap, mode, bindings);
-            }
+            insert_section(&mut keymap, mode, bindings);
         }
 
         let mut root = Map::new();
