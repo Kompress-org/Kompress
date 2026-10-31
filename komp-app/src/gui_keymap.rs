@@ -43,18 +43,7 @@ impl Preset {
         }
     }
 
-    /// Helix is what `client-gui2/default_config.toml` is written for, so it needs no preset here.
-    fn navigation(self) -> Option<BuiltinNavigationPreset> {
-        match self {
-            Self::Default | Self::Vim => Some(BuiltinNavigationPreset::Vim),
-            Self::Helix => None,
-            Self::Emacs => Some(BuiltinNavigationPreset::Emacs),
-            Self::Vscode => Some(BuiltinNavigationPreset::Vscode),
-        }
-    }
-
-    /// The tui-pages preset behind this mode. Unlike the navigation keys, its `[general]` and
-    /// `[prompt]` keys apply under helix too: the client does the same.
+    /// The tui-pages preset behind this mode.
     fn pages(self) -> BuiltinNavigationPreset {
         match self {
             Self::Default | Self::Vim => BuiltinNavigationPreset::Vim,
@@ -64,12 +53,12 @@ impl Preset {
         }
     }
 
-    fn table(self) -> Option<&'static str> {
+    fn table(self) -> &'static str {
         match self {
-            Self::Default | Self::Vim => Some("vim"),
-            Self::Helix => None,
-            Self::Emacs => Some("emacs"),
-            Self::Vscode => Some("vscode"),
+            Self::Default | Self::Vim => "vim",
+            Self::Helix => "helix",
+            Self::Emacs => "emacs",
+            Self::Vscode => "vscode",
         }
     }
 }
@@ -265,19 +254,6 @@ fn step(stroke: KeyStroke) -> Step {
     }
 }
 
-/// tui-canvas writes `G` for shift+g and `gg` for g then g, which the binding parser reads
-/// differently or not at all.
-fn canvas_key(key: &str) -> String {
-    let letters = !key.is_empty() && key.chars().all(|c| c.is_ascii_alphabetic());
-    if letters && key.len() == 1 && key.chars().all(|c| c.is_ascii_uppercase()) {
-        format!("shift+{key}")
-    } else if letters && parse_key_sequence(key).is_err() {
-        key.chars().map(String::from).collect::<Vec<_>>().join(" ")
-    } else {
-        key.to_string()
-    }
-}
-
 /// Parse a binding the way the TUI does, into the steps the browser reports.
 pub fn parse_binding(binding: &str) -> Result<Vec<Step>, String> {
     let strokes = parse_key_sequence(binding).map_err(|error| error.to_string())?;
@@ -449,7 +425,7 @@ fn gui_preset_keys() -> Result<HashMap<String, AppKeybindings>, String> {
 pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     let defaults = parse(client_defaults)?;
     let user = parse(user)?;
-    let preset = user.editor.keybinding_mode.unwrap_or(Preset::Vscode);
+    let preset = user.editor.keybinding_mode.unwrap_or(Preset::Default);
     let preset_doc: toml::Value =
         toml::from_str(preset.source()).map_err(|e| format!("Invalid bundled preset: {e}"))?;
     let mut modes = Modes::new();
@@ -462,7 +438,6 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
             .clone()
             .try_into()
             .map_err(|e| format!("Invalid preset action: {e}"))?;
-        let keys = keys.iter().map(|key| canvas_key(key)).collect();
         add_actions(actions, &[(action.to_string(), keys)].into_iter().collect())?;
     }
     let shared = crate::builtin_keys::load()?;
@@ -476,12 +451,10 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     layer(&mut modes, &base)?;
     layer(&mut modes, &defaults.keybindings)?;
     layer_preset_section(&mut modes, preset.pages(), "general")?;
-    if let Some(navigation) = preset.navigation() {
-        layer_preset_section(&mut modes, navigation, "navigation")?;
-    }
+    layer_preset_section(&mut modes, preset.pages(), "navigation")?;
     layer_prompt(&mut modes, preset.pages())?;
     let gui_keys = gui_preset_keys()?;
-    if let Some(keys) = preset.table().and_then(|table| gui_keys.get(table)) {
+    if let Some(keys) = gui_keys.get(preset.table()) {
         layer(&mut modes, keys)?;
     }
     let mut issues = Vec::new();
@@ -847,6 +820,14 @@ mod tests {
             let keys: Vec<_> = keys.iter().map(|k| parse_binding(k).unwrap()).collect();
             assert_eq!(sequences(&map, action), keys, "{action}");
         }
+        for (action, keys) in [
+            ("next_buffer", &["space+b+n", "g+n"][..]),
+            ("previous_buffer", &["space+b+p", "g+p"][..]),
+            ("close_buffer", &["space+b+d"][..]),
+        ] {
+            let keys: Vec<_> = keys.iter().map(|key| parse_binding(key).unwrap()).collect();
+            assert_eq!(sequences(&map, action), keys, "{action}");
+        }
     }
     #[test]
     fn keys_follow_the_preset() {
@@ -858,9 +839,9 @@ mod tests {
             // These come from the tui-pages presets.
             ("vscode", "next_buffer", "ctrl+pagedown"),
             ("vim", "next_buffer", "]"),
-            ("helix", "next_buffer", "space+b+n"),
+            ("helix", "close_buffer", "space+b+d"),
             // These come from the tui-canvas presets.
-            ("vim", "move_first_line", "g g"),
+            ("vim", "move_first_line", "g+g"),
             ("vim", "move_last_line", "shift+g"),
             ("vim", "enter_edit_mode_line_end", "shift+a"),
             ("vscode", "move_first_line", "ctrl+home"),
@@ -999,6 +980,7 @@ mod tests {
             ("g+d", vec!["g", "d"]),
             ("Shift+Tab", vec!["tab"]),
             ("shift+g", vec!["G"]),
+            ("G", vec!["G"]),
             (":", vec![":"]),
             ("space+?", vec!["space", "?"]),
             ("ctrl+;", vec![";"]),
@@ -1017,7 +999,7 @@ mod tests {
         assert!(parse_binding("Shift+Tab").unwrap()[0].shift);
         let modified = &parse_binding("ctrl+shift+s").unwrap()[0];
         assert!(modified.ctrl && modified.shift && !modified.alt && !modified.meta);
-        for text in ["shift+g", ":", "space+?"] {
+        for text in ["shift+g", "G", ":", "space+?"] {
             assert!(parse_binding(text).unwrap().iter().all(|s| !s.shift));
         }
         assert!(parse_binding("ctrl+;").unwrap()[0].ctrl);
@@ -1043,7 +1025,7 @@ mod tests {
         assert_eq!(map.issues.len(), 3);
         let binding = |mode: &str, action: &str| map.modes[mode].iter().find(|b| b.action == action).unwrap().sequences.clone();
         assert_eq!(binding("picker", "move_next"), vec![parse_binding("ctrl+j").unwrap()]);
-        assert_eq!(binding("command", "move_next"), vec![parse_binding("down").unwrap()]);
+        assert_eq!(binding("command", "move_next"), vec![parse_binding("ctrl+n").unwrap(), parse_binding("down").unwrap()]);
         assert!(binding("picker", "select").is_empty());
         for preset in ["default", "vim", "helix", "emacs", "vscode"] {
             assert!(!sequences(&resolve(DEFAULTS, &mode(preset)).unwrap(), "next_field").is_empty());
@@ -1060,7 +1042,7 @@ mod tests {
         assert_eq!(Preset::Default.source(), Preset::Vim.source());
         assert_eq!(
             resolve(DEFAULTS, "").unwrap().modes,
-            resolve(DEFAULTS, &mode("vscode")).unwrap().modes
+            resolve(DEFAULTS, &mode("vim")).unwrap().modes
         );
         assert!(resolve(DEFAULTS, "[editor]\nkeybinding_mode='unknown'").is_err());
         assert_eq!(resolve(DEFAULTS, "[keybindings]\nsave=['ctrl+shft+x']").unwrap().issues.len(), 1);
