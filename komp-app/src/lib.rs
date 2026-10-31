@@ -10,6 +10,7 @@ pub mod builtin_keys;
 pub mod connection_management;
 pub mod csv;
 pub mod grpc;
+pub mod key_functions;
 pub mod gui_keymap;
 pub mod import_export;
 pub mod keybindings;

@@ -5,10 +5,7 @@ pub const COMPANY_COMPLETION: &str = "company_completion";
 pub const FORM_SEARCH: &str = "form_search";
 pub const INTRO: &str = "intro";
 pub const GLOBAL: &str = "global";
-pub const GENERAL: &str = "general";
 pub const COMMAND: &str = "command";
-pub const PALETTE: &str = "palette";
-pub const PICKER: &str = "picker";
 pub const CARRY: &str = "carry";
 
 pub type BuiltinKeys = BTreeMap<String, BTreeMap<String, Vec<String>>>;

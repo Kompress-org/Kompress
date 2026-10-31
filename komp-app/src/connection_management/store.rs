@@ -464,8 +464,9 @@ mod tests {
         let server = Uuid::new_v4();
         local.server_id = Some(server);
         local.remembered_username = Some("saved-user".into());
-        let generation = store.invalidate_saved_session(id, server).unwrap();
-        store.commit_saved_session(id, server, generation).unwrap();
+        let account = Uuid::new_v4();
+        let generation = store.invalidate_saved_session(id, server, account).unwrap();
+        store.commit_saved_session(id, server, account, generation).unwrap();
         let mut office = Connection::new("Office".into(), "https://office.example").unwrap();
         office.last_connected_at = Some(jiff::Timestamp::from_second(1791407396).unwrap());
         registry.connections = vec![local, office];
@@ -481,7 +482,7 @@ mod tests {
         store.repair_history().unwrap();
         assert_eq!(serde_json::to_value(store.load().unwrap()).unwrap(), expected);
         assert_eq!(
-            store.restorable_session_generation(id, server).unwrap(),
+            store.restorable_session_generation(id, server, account).unwrap(),
             Some(generation)
         );
         let backups: Vec<_> = std::fs::read_dir(store.root())

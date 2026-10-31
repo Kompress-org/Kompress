@@ -1,7 +1,8 @@
 //! GUI command keymap resolution, independent of the terminal input engine.
 use crate::keybindings::AppKeybindings;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use crate::key_functions::{self, KeyFunction};
+use std::collections::{BTreeMap, HashMap};
 use std::str::FromStr;
 use tui_pages::{BuiltinNavigationPreset, Key, KeyStroke, NavigationAction, parse_key_sequence};
 
@@ -52,8 +53,9 @@ impl Preset {
         }
     }
 
-    /// Unlike navigation, helix reads its prompt keys from the preset too: the client does the same.
-    fn prompt(self) -> BuiltinNavigationPreset {
+    /// The tui-pages preset behind this mode. Unlike the navigation keys, its `[general]` and
+    /// `[prompt]` keys apply under helix too: the client does the same.
+    fn pages(self) -> BuiltinNavigationPreset {
         match self {
             Self::Default | Self::Vim => BuiltinNavigationPreset::Vim,
             Self::Helix => BuiltinNavigationPreset::Helix,
@@ -96,13 +98,128 @@ const CANVAS_ACTIONS: &[&str] = &[
     "prev_field",
 ];
 
-/// The GUI's lists, tabs and forms handle these keys natively, so they are not commands.
-const WIDGET_ACTIONS: &[&str] = &[
-    "nav_up",
-    "nav_down",
-    "nav_left",
-    "nav_right",
+/// The sections client-gui2 reads or activates. Keep in step with `KeymapMode` in `lib/keybindings.ts`.
+const GUI_MODES: &[&str] = &[
+    "carry",
+    "carry_fields",
+    "command",
+    "common",
+    "company_completion",
+    "confirm",
+    "form_search",
+    "general",
+    "global",
+    "ins",
+    "nor",
+    "palette",
+    "picker",
+    "tauri",
 ];
+
+/// The sections whose list keys the GUI's lists and prompts read.
+const LIST_MODES: &[&str] = &["picker", "palette", "command"];
+const SELECT_MODES: &[&str] = &["picker", "palette", "command", "company_completion"];
+
+/// How client-gui2 runs a function.
+enum GuiSupport {
+    /// Not implemented yet: binding it would do nothing.
+    Missing,
+    /// The GUI's lists, tabs and forms handle these keys natively, so they are not commands.
+    Native,
+    /// A `registerActions` handler, which runs when bound in any active section.
+    Dispatched,
+    /// Widgets read it with `actionIn` or `listAction`, from these sections only.
+    Read(&'static [&'static str]),
+}
+
+fn gui_support(function: KeyFunction) -> GuiSupport {
+    use GuiSupport::*;
+    use KeyFunction as F;
+    match function {
+        F::Accounting
+        | F::CloseBuffer
+        | F::EnterCommandMode
+        | F::Exit
+        | F::GoToDefinition
+        | F::KeybindingsPicker
+        | F::NewEntry
+        | F::NextBuffer
+        | F::NextEntry
+        | F::PickerToggle
+        | F::PickerToggleCurrent
+        | F::PreviousBuffer
+        | F::PreviousEntry
+        | F::RecordPanel
+        | F::Refresh
+        | F::Revert
+        | F::RevertAndPreviousEntry
+        | F::Save
+        | F::SaveAndNextEntry
+        | F::ToggleGridView
+        | F::ToggleSidebar => Dispatched,
+        F::NavUp | F::NavDown | F::NavLeft | F::NavRight => Native,
+        F::Select => Read(SELECT_MODES),
+        F::MoveNext | F::MovePrevious | F::CommandAutocomplete | F::CommandAutocompletePrevious => {
+            Read(LIST_MODES)
+        }
+        F::ConfirmYes | F::ConfirmNo => Read(&["confirm"]),
+        F::EditField => Read(&["tauri"]),
+        F::AccountingClose
+        | F::AccountingPeriods
+        | F::AccountingRefresh
+        | F::AccountingReopen
+        | F::ArchiveEntry
+        | F::CancelFormSearch
+        | F::CarryDeleteRule
+        | F::CarryNextAction
+        | F::CarryPreviousAction
+        | F::CarryRule
+        | F::CarrySearch
+        | F::ClosePane
+        | F::CommandBackspace
+        | F::DeleteEntry
+        | F::FindFilePaletteToggle
+        | F::FocusNext
+        | F::FocusNextPane
+        | F::FocusPrev
+        | F::FocusPrevPane
+        | F::ForceQuit
+        | F::FormFilter
+        | F::FormSearch
+        | F::IntroTableBackspace
+        | F::IntroTableDigit(_)
+        | F::Print
+        | F::Quit
+        | F::SaveAndQuit
+        | F::SplitHorizontal
+        | F::SplitVertical
+        | F::ToggleBufferList => Missing,
+    }
+}
+
+/// Why a binding in a section would not do anything.
+fn binding_problem(mode: &str, action: &str) -> Option<String> {
+    if CANVAS_ACTIONS.contains(&action) {
+        return None;
+    }
+    let Some(info) = key_functions::find(action) else {
+        return Some(format!("Unknown keybinding action: {mode}.{action}"));
+    };
+    match gui_support(info.function) {
+        GuiSupport::Missing => Some(format!("Keybinding action not available in the GUI: {mode}.{action}")),
+        GuiSupport::Read(modes) if !modes.contains(&mode) => {
+            Some(format!("Keybinding action does nothing in this section: {mode}.{action}"))
+        }
+        GuiSupport::Native | GuiSupport::Dispatched | GuiSupport::Read(_) => None,
+    }
+}
+
+/// Whether a resolved binding belongs in the keymap sent to the GUI.
+fn is_gui_command(mode: &str, action: &str) -> bool {
+    let native = key_functions::find(action)
+        .is_some_and(|info| matches!(gui_support(info.function), GuiSupport::Native));
+    !native && binding_problem(mode, action).is_none()
+}
 
 fn step(stroke: KeyStroke) -> Step {
     let KeyStroke {
@@ -279,16 +396,12 @@ fn client_action(action: NavigationAction) -> Option<&'static str> {
     }
 }
 
-fn layer_navigation(target: &mut Modes, preset: BuiltinNavigationPreset) -> Result<(), String> {
+fn layer_preset_section(target: &mut Modes, preset: BuiltinNavigationPreset, section: &str) -> Result<(), String> {
     let preset = preset
         .preset()
         .map_err(|error| format!("Invalid navigation preset: {error}"))?;
     let mut actions = BTreeMap::new();
-    let sections = preset
-        .sections()
-        .iter()
-        .filter(|section| matches!(section.name.as_str(), "general" | "navigation"));
-    for binding in sections.flat_map(|section| &section.bindings) {
+    for binding in preset.section(section).into_iter().flat_map(|section| &section.bindings) {
         if let Some(action) = client_action(binding.action) {
             let keys = [(action.to_string(), binding.keys.clone())].into_iter().collect();
             add_actions(&mut actions, &keys)?;
@@ -362,18 +475,12 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     }
     layer(&mut modes, &base)?;
     layer(&mut modes, &defaults.keybindings)?;
+    layer_preset_section(&mut modes, preset.pages(), "general")?;
     if let Some(navigation) = preset.navigation() {
-        layer_navigation(&mut modes, navigation)?;
+        layer_preset_section(&mut modes, navigation, "navigation")?;
     }
-    layer_prompt(&mut modes, preset.prompt())?;
+    layer_prompt(&mut modes, preset.pages())?;
     let gui_keys = gui_preset_keys()?;
-    // Validate against all built-in layers, independent of the selected preset.
-    let mut known = modes.clone();
-    for keys in gui_keys.values() {
-        layer(&mut known, keys)?;
-    }
-    let known_actions: BTreeSet<_> = known.values().flat_map(|actions| actions.keys().cloned())
-        .chain(CANVAS_ACTIONS.iter().map(|action| action.to_string())).collect();
     if let Some(keys) = preset.table().and_then(|table| gui_keys.get(table)) {
         layer(&mut modes, keys)?;
     }
@@ -381,15 +488,15 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     for (mode, bindings) in std::iter::once(("global", &user.keybindings.global))
         .chain(user.keybindings.modes.iter().map(|(mode, bindings)| (mode.as_str(), bindings)))
     {
-        if !known.contains_key(mode) {
+        if !GUI_MODES.contains(&mode) {
             issues.push(format!("Unknown keybinding mode: {mode}"));
             continue;
         }
         let mut actions = BTreeMap::new();
         for (name, keys) in bindings {
             let action = canonical(mode, name);
-            if !known_actions.contains(action) {
-                issues.push(format!("Unknown keybinding action: {mode}.{name}"));
+            if let Some(problem) = binding_problem(mode, action) {
+                issues.push(problem);
                 continue;
             }
             let mut chosen = BTreeMap::new();
@@ -411,7 +518,7 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
     }
     let modes: BTreeMap<String, Vec<Binding>> = modes.into_iter().map(|(mode, actions)| {
         let bindings = actions.into_iter()
-            .filter(|(action, _)| mode != "general" || !WIDGET_ACTIONS.contains(&action.as_str()))
+            .filter(|(action, _)| is_gui_command(&mode, action))
             .map(|(action, sequences)| Binding { action, sequences }).collect();
         (mode, bindings)
     }).collect();
@@ -498,10 +605,7 @@ mod tests {
                 ("picker", "select", &["enter"][..]),
                 ("picker", "exit", exit),
                 ("palette", "command_autocomplete", &["tab"][..]),
-                ("carry", "carry_rule", &["r"][..]),
-                ("form_search", "cancel_form_search", &["ctrl+g"][..]),
-                ("company_completion", "accept_company_completion", &["tab"][..]),
-                ("company_completion", "select", &["enter"][..]),
+                ("company_completion", "select", &["enter", "tab"][..]),
             ] {
                 let binding = map.modes[mode].iter().find(|binding| binding.action == action).unwrap();
                 let expected: Vec<_> = keys.iter().map(|key| parse_binding(key).unwrap()).collect();
@@ -511,7 +615,8 @@ mod tests {
                 if mode == crate::builtin_keys::INTRO { continue; }
                 for action in actions.keys() {
                     let user = format!("{}\n[keybindings.{mode}]\n{action} = [\"ctrl+z\"]\n", self::mode(preset));
-                    assert!(resolve(DEFAULTS, &user).unwrap().issues.is_empty(), "{mode}.{action}");
+                    let problem = binding_problem(&mode, canonical(&mode, &action));
+                    assert_eq!(resolve(DEFAULTS, &user).unwrap().issues, Vec::from_iter(problem), "{mode}.{action}");
                 }
             }
         }
@@ -523,6 +628,120 @@ mod tests {
                     let normalized = |keys: &[String]| keys.iter().map(|key| parse_binding(key).unwrap()).collect::<Vec<_>>();
                     assert_ne!(normalized(&keys), normalized(copies), "duplicate {mode}.{action}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn a_function_needs_no_default_key_to_be_bound() {
+        let map = resolve("", "[keybindings.confirm]\nconfirm_yes = ['ctrl+t']\n").unwrap();
+        assert!(map.issues.is_empty(), "{:?}", map.issues);
+        assert_eq!(map.modes["confirm"][0].action, "confirm_yes");
+        assert_eq!(map.modes["confirm"][0].sequences, vec![parse_binding("ctrl+t").unwrap()]);
+    }
+
+    #[test]
+    fn bindings_that_would_do_nothing_are_reported_and_left_out() {
+        let map = resolve(
+            DEFAULTS,
+            "[keybindings.ins]\nconfirm_yes = ['ctrl+t']\n[keybindings.carry]\ncarry_rule = ['ctrl+r']\n",
+        )
+        .unwrap();
+        let mut issues = map.issues.clone();
+        issues.sort();
+        assert_eq!(issues, [
+            "Keybinding action does nothing in this section: ins.confirm_yes",
+            "Keybinding action not available in the GUI: carry.carry_rule",
+        ]);
+        for bindings in map.modes.values() {
+            assert!(bindings.iter().all(|binding| binding.action != "carry_rule"));
+        }
+        assert!(map.modes["ins"].iter().all(|binding| binding.action != "confirm_yes"));
+    }
+
+    #[test]
+    fn exit_comes_from_the_preset() {
+        let exit = |preset: &str| {
+            resolve(DEFAULTS, &format!("[editor]\nkeybinding_mode = \"{preset}\"\n")).unwrap().modes["general"]
+                .iter().find(|binding| binding.action == "exit").unwrap().sequences.clone()
+        };
+        let keys = |keys: &[&str]| keys.iter().map(|key| parse_binding(key).unwrap()).collect::<Vec<_>>();
+        assert_eq!(exit("helix"), keys(&["esc"]));
+        assert_eq!(exit("emacs"), keys(&["esc", "ctrl+g"]));
+    }
+
+    #[test]
+    fn company_completion_select_can_be_remapped() {
+        let map = resolve(DEFAULTS, "[keybindings.company_completion]\nselect = ['ctrl+y']\n").unwrap();
+        assert!(map.issues.is_empty(), "{:?}", map.issues);
+        let keys = |action: &str| map.modes["company_completion"].iter().find(|binding| binding.action == action).unwrap().sequences.clone();
+        assert_eq!(keys("select"), vec![parse_binding("ctrl+y").unwrap()]);
+    }
+
+    #[test]
+    fn every_bundled_key_names_a_known_function_and_section() {
+        let known = |mode: &str, action: &str| {
+            let action = canonical(mode, action);
+            assert!(
+                CANVAS_ACTIONS.contains(&action) || key_functions::find(action).is_some(),
+                "{mode}.{action}"
+            );
+        };
+        let shipped = parse(DEFAULTS).unwrap().keybindings;
+        for keybindings in std::iter::once(&shipped).chain(gui_preset_keys().unwrap().values()) {
+            for action in keybindings.global.keys() {
+                known("global", action);
+            }
+            for (mode, actions) in &keybindings.modes {
+                assert!(GUI_MODES.contains(&mode.as_str()), "{mode}");
+                for action in actions.keys() {
+                    known(mode, action);
+                }
+            }
+        }
+        for (mode, actions) in crate::builtin_keys::load().unwrap() {
+            for action in actions.keys() {
+                known(&mode, action);
+            }
+        }
+    }
+
+    /// TS refers to functions by string, so this holds `gui_support` to what the frontend contains.
+    #[test]
+    fn gui_support_matches_the_frontend_sources() {
+        fn sources(dir: &std::path::Path, found: &mut Vec<String>) {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                let name = path.to_string_lossy().to_string();
+                if path.is_dir() {
+                    sources(&path, found);
+                } else if (name.ends_with(".ts") || name.ends_with(".tsx")) && !name.contains(".test.") {
+                    found.push(std::fs::read_to_string(path).unwrap());
+                }
+            }
+        }
+        let mut files = Vec::new();
+        sources(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../client-gui2/src"), &mut files);
+        let code = files.join("\n");
+        // Labels exist for functions the GUI does not run yet.
+        let code: String = code.lines().filter(|line| !line.contains("tr(\"keybindings-action")).collect::<Vec<_>>().join("\n");
+        let mentioned = |name: &str| {
+            let is_word = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+            code.match_indices(name).any(|(start, _)| {
+                !code[..start].chars().next_back().is_some_and(is_word)
+                    && !code[start + name.len()..].chars().next().is_some_and(is_word)
+            })
+        };
+        for info in key_functions::FUNCTIONS {
+            match gui_support(info.function) {
+                GuiSupport::Dispatched | GuiSupport::Read(_) => {
+                    assert!(mentioned(info.name), "{} has no handler in client-gui2", info.name);
+                }
+                // Plain words and section names appear for unrelated reasons.
+                GuiSupport::Missing if info.name.contains('_') && !GUI_MODES.contains(&info.name) => {
+                    assert!(!mentioned(info.name), "{} is handled in client-gui2, so it is not Missing", info.name);
+                }
+                GuiSupport::Missing | GuiSupport::Native => {}
             }
         }
     }
@@ -609,8 +828,7 @@ mod tests {
     }
     #[test]
     fn preset_keys_only_name_client_commands() {
-        let client = resolve(DEFAULTS, &mode("helix")).unwrap();
-        let known = |action: &str| client.modes.values().flatten().any(|b| b.action == action);
+        let known = |action: &str| CANVAS_ACTIONS.contains(&action) || key_functions::find(action).is_some();
         for (table, bindings) in gui_preset_keys().unwrap() {
             for action in bindings
                 .global
@@ -625,7 +843,7 @@ mod tests {
     fn helix_is_exactly_the_client() {
         let config = parse(DEFAULTS).unwrap().keybindings;
         let map = resolve(DEFAULTS, &mode("helix")).unwrap();
-        for (action, keys) in &config.global {
+        for (action, keys) in config.global.iter().filter(|(action, _)| is_gui_command("global", action)) {
             let keys: Vec<_> = keys.iter().map(|k| parse_binding(k).unwrap()).collect();
             assert_eq!(sequences(&map, action), keys, "{action}");
         }
@@ -640,7 +858,6 @@ mod tests {
             // These come from the tui-pages presets.
             ("vscode", "next_buffer", "ctrl+pagedown"),
             ("vim", "next_buffer", "]"),
-            ("emacs", "focus_next_pane", "ctrl+x o"),
             ("helix", "next_buffer", "space+b+n"),
             // These come from the tui-canvas presets.
             ("vim", "move_first_line", "g g"),
@@ -851,8 +1068,8 @@ mod tests {
     }
     #[test]
     fn identical_and_prefix_conflicts() {
-        let map = resolve("[keybindings]\na=['g']\nb=['g+d']\nc=['g']", "").unwrap();
-        for pair in [("a", "b"), ("a", "c"), ("b", "c")] {
+        let map = resolve("[keybindings]\nrefresh=['g']\nsave=['g+d']\ntoggle_grid_view=['g']", "").unwrap();
+        for pair in [("refresh", "save"), ("refresh", "toggle_grid_view"), ("save", "toggle_grid_view")] {
             assert!(
                 map.conflicts
                     .iter()
