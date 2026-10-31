@@ -26,7 +26,10 @@ impl AppKeybindings {
         let mut keymap = Map::new();
         insert_section(&mut keymap, "global", &self.global);
         for (mode, bindings) in &self.modes {
-            insert_section(&mut keymap, mode, bindings);
+            // Commands only client-gui2 has; the terminal engine cannot resolve them.
+            if mode != "tauri" {
+                insert_section(&mut keymap, mode, bindings);
+            }
         }
 
         let mut root = Map::new();
@@ -159,14 +162,10 @@ mod tests {
     }
 
     #[test]
-    fn preserves_frontend_specific_modes() {
+    fn gui_only_mode_never_reaches_the_terminal_engine() {
         let parsed = parse_config("[keybindings.tauri]\nreload_window = [\"ctrl+r\"]\n").unwrap();
 
         assert!(parsed.issues.is_empty());
-        assert_eq!(parsed.document.sections[0].name, "tauri");
-        assert_eq!(
-            parsed.document.sections[0].bindings[0].name,
-            "reload_window"
-        );
+        assert!(parsed.document.sections.is_empty());
     }
 }
