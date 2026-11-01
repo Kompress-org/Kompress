@@ -10,3 +10,4 @@ pub const ACCOUNT_NOT_FOUND_REASON: &str = "account-not-found";
 pub const ROW_STALE_REASON: &str = "row-stale";
 pub const ROW_ID_CONFLICT_REASON: &str = "row-id-conflict";
 pub const VERSIONED_UPDATE_CONFIRMATION_REASON: &str = "versioned-update-confirmation";
+pub const RATE_SELECTION_REQUIRED_REASON: &str = "rate-selection-required";
