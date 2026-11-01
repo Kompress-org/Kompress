@@ -1348,6 +1348,7 @@ dependencies = [
  "jiff",
  "komp-app",
  "lazy_static",
+ "libc",
  "nucleo",
  "phonenumber",
  "prost",

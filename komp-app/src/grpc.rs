@@ -35,6 +35,9 @@ use common::proto::komp_ac::exchange_rates::{
 use common::proto::komp_ac::search::{
     ColumnConstraint, MatchMode, SearchOrder, SearchRequest, SearchResponse,
 };
+use common::proto::komp_ac::posting_templates::{
+    self as posting_templates, posting_templates_client::PostingTemplatesClient,
+};
 use common::proto::komp_ac::search2::search2_client::Search2Client;
 use common::proto::komp_ac::table_definition::{
     ApplyInvoiceTemplateTableRequest, CreateCustomExchangeRatesTableRequest,
@@ -92,6 +95,7 @@ pub struct GrpcClient {
     document_data_client: DocumentDataServiceClient<Channel>,
     search_client: SearchGrpc,
     table_validation_client: TableValidationServiceClient<Channel>,
+    posting_templates_client: PostingTemplatesClient<Channel>,
     accounting_client: AccountingClient<Channel>,
     exchange_rate_client: ExchangeRateServiceClient<Channel>,
     ecb_client: EcbServiceClient<Channel>,
@@ -172,6 +176,7 @@ impl GrpcClient {
             .max_encoding_message_size(64 * 1024 * 1024);
         let search_client = SearchGrpc::new(channel.clone());
         let table_validation_client = TableValidationServiceClient::new(channel.clone());
+        let posting_templates_client = PostingTemplatesClient::new(channel.clone());
         let accounting_client = AccountingClient::new(channel.clone());
         let exchange_rate_client = ExchangeRateServiceClient::new(channel.clone());
         let ecb_client = EcbServiceClient::new(channel.clone());
@@ -187,6 +192,7 @@ impl GrpcClient {
             document_data_client,
             search_client,
             table_validation_client,
+            posting_templates_client,
             accounting_client,
             exchange_rate_client,
             ecb_client,
@@ -1046,6 +1052,44 @@ impl GrpcClient {
             .await
             .context("gRPC DeleteTableData call failed")?;
         Ok(response.into_inner())
+    }
+
+    pub async fn describe_posting_template(
+        &mut self,
+        request: posting_templates::DescribePostingTemplateRequest,
+    ) -> Result<posting_templates::PostingTemplateDescription> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .posting_templates_client
+            .describe_posting_template(request)
+            .await?
+            .into_inner())
+    }
+
+    pub async fn preview_posting_template(
+        &mut self,
+        request: posting_templates::ApplyPostingTemplateRequest,
+    ) -> Result<posting_templates::PostingTemplatePreview> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .posting_templates_client
+            .preview_posting_template(request)
+            .await?
+            .into_inner())
+    }
+
+    pub async fn apply_posting_template(
+        &mut self,
+        request: posting_templates::ApplyPostingTemplateRequest,
+        operation: &PostOperation,
+    ) -> Result<posting_templates::ApplyPostingTemplateResponse> {
+        let mut request = self.authenticated_request(request)?;
+        operation.add_metadata(&mut request)?;
+        Ok(self
+            .posting_templates_client
+            .apply_posting_template(request)
+            .await?
+            .into_inner())
     }
 
     pub async fn post_table_data(

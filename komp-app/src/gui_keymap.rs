@@ -177,6 +177,12 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::FormSearch
         | F::IntroTableBackspace
         | F::IntroTableDigit(_)
+        | F::KeysSearch
+        | F::KeysProblems
+        | F::KeysConfig
+        | F::KeysMode
+        | F::KeysClear
+        | F::KeysPress
         | F::Print
         | F::Quit
         | F::SaveAndQuit
