@@ -115,6 +115,75 @@ impl UiSnapshot {
     }
 }
 
+/// Mode ids are strings in the keymap, parsed here at the edge. Modes that only sit
+/// above a real one, such as company completion, name nothing.
+pub fn mode_kind(mode: &str) -> Option<ModeKind> {
+    Some(match mode {
+        "nor" => ModeKind::Normal,
+        "ins" => ModeKind::Insert,
+        "sel" => ModeKind::Select,
+        "command" => ModeKind::Command,
+        "form_search" => ModeKind::Search,
+        "picker" | "carry" => ModeKind::Picker,
+        "palette" => ModeKind::Palette,
+        "intro" => ModeKind::Intro,
+        "common" => ModeKind::Common,
+        "global" => ModeKind::Global,
+        "general" => ModeKind::General,
+        _ => return None,
+    })
+}
+
+/// One configured key for one action, in one mode.
+pub struct ModeBinding<'a> {
+    pub mode: &'a str,
+    /// Steps separated by spaces, such as `g s`.
+    pub key: &'a str,
+    pub action: ActionId,
+    pub description: &'a str,
+}
+
+/// The keys that do something now, per action. `modes` is the active stack, best
+/// first: a key bound in an earlier mode hides the same key in a later one, and a
+/// key that fires hides longer sequences starting with it.
+pub fn effective_keys(modes: &[impl AsRef<str>], bindings: &[ModeBinding]) -> Vec<ActiveKey> {
+    let rank = |binding: &ModeBinding| modes.iter().position(|mode| mode.as_ref() == binding.mode);
+    let active: Vec<(usize, &ModeBinding)> = bindings
+        .iter()
+        .filter_map(|binding| Some((rank(binding)?, binding)))
+        .collect();
+    let mut output: Vec<ActiveKey> = Vec::new();
+    for (position, binding) in &active {
+        let hidden = active.iter().any(|(other_position, other)| {
+            (other.key == binding.key && other_position < position)
+                || binding
+                    .key
+                    .strip_prefix(other.key)
+                    .is_some_and(|rest| rest.starts_with(' '))
+        });
+        if hidden {
+            continue;
+        }
+        let action = ActiveAction::Action(binding.action);
+        let existing = output
+            .iter_mut()
+            .find(|row| matches!(row.action, ActiveAction::Action(id) if id == binding.action));
+        match existing {
+            Some(row) => {
+                if !row.keys.iter().any(|key| key == binding.key) {
+                    row.keys.push(binding.key.to_string());
+                }
+            }
+            None => output.push(ActiveKey {
+                keys: vec![binding.key.to_string()],
+                action,
+                description: binding.description.to_string(),
+            }),
+        }
+    }
+    output
+}
+
 /// Pure local projection: nothing outside the allowlisted snapshot is reachable.
 pub fn answer_local(
     snapshot: &UiSnapshot,

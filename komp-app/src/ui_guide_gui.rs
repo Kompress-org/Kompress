@@ -3,10 +3,26 @@
 use crate::gui_keymap::{self, Keymap, Step};
 use std::str::FromStr;
 use ui_guide::protocol::ActionKeys;
-use ui_guide::snapshot::{ActiveAction, ActiveKey, UiGuideConfig, UiSnapshot};
+use ui_guide::snapshot::{
+    ActiveKey, ModeBinding, UiGuideConfig, UiSnapshot, effective_keys, mode_kind,
+};
 use ui_guide::types::{
     ActionId, ClientKind, FocusKind, GuiRoute, Language, ModeKind, OverlayKind, PageKind,
 };
+
+/// What the keyboard is doing now, as the frontend's dispatcher sees it. Mode names only
+/// pick from closed lists here, so nothing the page holds can pass through them.
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub struct GuiSurface {
+    /// The active stack, best first. Empty means the dispatcher's resting modes.
+    pub modes: Vec<String>,
+    /// Focus is in a text control: the dispatcher lets plain keys through to it.
+    pub typing: bool,
+    /// A dialog holds focus, or asks for an answer: the dispatcher ignores shortcuts.
+    pub dialog: bool,
+    /// A menu or list holds focus: the dispatcher ignores shortcuts here too.
+    pub list: bool,
+}
 
 struct KeyRow {
     action: ActionId,
@@ -55,17 +71,33 @@ impl GuiGuideInputs {
         action_keys(&self.keys)
     }
 
-    pub fn snapshot(&self, path: &str, logged_in: bool, table: Option<&str>) -> UiSnapshot {
+    pub fn snapshot(
+        &self,
+        path: &str,
+        logged_in: bool,
+        table: Option<&str>,
+        surface: &GuiSurface,
+    ) -> UiSnapshot {
         let page = page_kind(path, logged_in);
+        let overlay = overlay_kind(surface);
+        let mode = if surface.list {
+            ModeKind::Picker
+        } else {
+            surface
+                .modes
+                .iter()
+                .find_map(|mode| mode_kind(mode))
+                .unwrap_or(ModeKind::General)
+        };
         let mut snapshot = UiSnapshot {
             client_kind: ClientKind::Gui,
             logged_in,
             page,
             current_table: None,
-            mode: ModeKind::General,
-            focus: FocusKind::None,
-            overlay: OverlayKind::None,
-            active_keys: active_keys(&self.keys, page),
+            mode,
+            focus: focus_kind(surface, overlay, mode),
+            overlay,
+            active_keys: active_keys(&self.keys, surface),
             language: self.language,
         };
         snapshot.set_current_table(table);
@@ -209,19 +241,75 @@ fn action_keys(rows: &[KeyRow]) -> Vec<ActionKeys> {
     output
 }
 
-/// The modes that always apply, plus the record page's own.
-fn active_keys(rows: &[KeyRow], page: PageKind) -> Vec<ActiveKey> {
-    rows.iter()
-        .filter(|row| {
-            matches!(row.mode.as_str(), "general" | "global" | "common" | "tauri")
-                || (page == PageKind::TableForm && row.mode == "nor")
+fn overlay_kind(surface: &GuiSurface) -> OverlayKind {
+    if surface.dialog {
+        return OverlayKind::Dialog;
+    }
+    if surface.list {
+        return OverlayKind::Picker;
+    }
+    match surface.modes.first().map(String::as_str) {
+        Some("confirm") => OverlayKind::Dialog,
+        Some("picker" | "carry" | "form_search") => OverlayKind::Picker,
+        Some("palette") => OverlayKind::Palette,
+        Some("company_completion") => OverlayKind::Completion,
+        _ => OverlayKind::None,
+    }
+}
+
+fn focus_kind(surface: &GuiSurface, overlay: OverlayKind, mode: ModeKind) -> FocusKind {
+    match overlay {
+        OverlayKind::Dialog => FocusKind::Dialog,
+        OverlayKind::Picker | OverlayKind::Palette | OverlayKind::Completion => FocusKind::Menu,
+        _ if mode == ModeKind::Command => FocusKind::CommandLine,
+        _ if surface.typing => FocusKind::Input,
+        _ => FocusKind::None,
+    }
+}
+
+/// The dispatcher's modes when no surface has pushed its own.
+const RESTING_STACK: [&str; 2] = ["general", "global"];
+
+/// While typing only these reach the dispatcher: the rest go to the text control.
+fn works_while_typing(key: &str) -> bool {
+    let first = key.split(' ').next().unwrap_or_default();
+    let plain = first.rsplit('+').next().unwrap_or_default();
+    ["ctrl+", "alt+", "meta+"].iter().any(|held| first.contains(held))
+        || plain == "esc"
+        || plain
+            .strip_prefix('f')
+            .and_then(|number| number.parse::<u8>().ok())
+            .is_some_and(|number| (1..=12).contains(&number))
+}
+
+/// What the dispatcher would run now, so a key that is hidden or ignored is not offered.
+/// An action with no handler on this page still shows: the guide cannot see handlers.
+fn active_keys(rows: &[KeyRow], surface: &GuiSurface) -> Vec<ActiveKey> {
+    if surface.dialog || surface.list {
+        return Vec::new();
+    }
+    let descriptions: Vec<String> = rows
+        .iter()
+        .map(|row| row.action.as_str().replace('_', " "))
+        .collect();
+    let bindings: Vec<ModeBinding> = rows
+        .iter()
+        .zip(&descriptions)
+        .flat_map(|(row, description)| {
+            row.keys.iter().map(move |key| ModeBinding {
+                mode: &row.mode,
+                key,
+                action: row.action,
+                description,
+            })
         })
-        .map(|row| ActiveKey {
-            keys: row.keys.clone(),
-            action: ActiveAction::Action(row.action),
-            description: row.action.as_str().replace('_', " "),
-        })
-        .collect()
+        .filter(|binding| !surface.typing || works_while_typing(binding.key))
+        .collect();
+    if surface.modes.is_empty() {
+        effective_keys(&RESTING_STACK, &bindings)
+    } else {
+        effective_keys(&surface.modes, &bindings)
+    }
 }
 
 #[cfg(test)]
@@ -286,12 +374,56 @@ mod ui_guide_tests {
     #[test]
     fn ui_guide_snapshot_never_holds_the_path() {
         let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
-        let snapshot = inputs.snapshot("/record?secret=HOSTILE", true, Some("orders"));
+        let surface = GuiSurface::default();
+        let snapshot = inputs.snapshot("/record?secret=HOSTILE", true, Some("orders"), &surface);
         assert_eq!(snapshot.page, PageKind::TableForm);
         assert_eq!(snapshot.current_table.as_ref().unwrap().as_str(), "orders");
         assert!(!serde_json::to_string(&snapshot).unwrap().contains("HOSTILE"));
-        let elsewhere = inputs.snapshot("/home", true, Some("orders"));
+        let elsewhere = inputs.snapshot("/home", true, Some("orders"), &surface);
         assert!(elsewhere.current_table.is_none());
+    }
+
+    /// The snapshot says what the frontend's dispatcher is doing, not a fixed resting state.
+    #[test]
+    fn ui_guide_snapshot_follows_the_keyboard_surface() {
+        let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
+        let of = |surface: GuiSurface| inputs.snapshot("/record", true, None, &surface);
+        let surface = |modes: &[&str]| GuiSurface {
+            modes: modes.iter().map(|mode| mode.to_string()).collect(),
+            ..GuiSurface::default()
+        };
+
+        let resting = of(GuiSurface::default());
+        assert_eq!(resting.mode, ModeKind::General);
+        assert_eq!(resting.overlay, OverlayKind::None);
+        assert!(!resting.active_keys.is_empty());
+
+        let editing = of(surface(&["ins", "tauri", "general", "common", "global"]));
+        assert_eq!(editing.mode, ModeKind::Insert);
+
+        let palette = of(GuiSurface { typing: true, ..surface(&["palette", "command"]) });
+        assert_eq!(palette.mode, ModeKind::Palette);
+        assert_eq!(palette.overlay, OverlayKind::Palette);
+        assert_eq!(palette.focus, FocusKind::Menu);
+
+        let dialog = of(GuiSurface { dialog: true, ..GuiSurface::default() });
+        assert_eq!(dialog.overlay, OverlayKind::Dialog);
+        assert!(dialog.active_keys.is_empty());
+
+        let list = of(GuiSurface { list: true, ..GuiSurface::default() });
+        assert_eq!(list.overlay, OverlayKind::Picker);
+        assert!(list.active_keys.is_empty());
+    }
+
+    #[test]
+    fn ui_guide_plain_keys_do_not_work_while_typing() {
+        assert!(works_while_typing("ctrl+s"));
+        assert!(works_while_typing("alt+x y"));
+        assert!(works_while_typing("esc"));
+        assert!(works_while_typing("f2"));
+        assert!(!works_while_typing("j"));
+        assert!(!works_while_typing("shift+j"));
+        assert!(!works_while_typing("g s"));
     }
 
     /// Every action the catalog tells a GUI user to press must exist in the GUI keymap.

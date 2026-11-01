@@ -166,6 +166,8 @@ pub struct BlockReason {
 pub struct BlockExplanation {
     #[prost(message, repeated, tag = "1")]
     pub reasons: ::prost::alloc::vec::Vec<BlockReason>,
+    #[prost(enumeration = "PreconditionId", repeated, tag = "2")]
+    pub to_check: ::prost::alloc::vec::Vec<i32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -395,6 +397,8 @@ pub struct WhyBlockedRequest {
     /// Client snapshot context.
     #[prost(message, optional, tag = "3")]
     pub table: ::core::option::Option<UserText>,
+    #[prost(enumeration = "ClientKind", tag = "4")]
+    pub client_kind: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1272,8 +1276,7 @@ pub enum BlockReasonKind {
     Unspecified = 0,
     MissingPermission = 1,
     ModuleDisabled = 2,
-    PeriodClosedGeneric = 3,
-    Precondition = 4,
+    Precondition = 3,
 }
 impl BlockReasonKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1285,7 +1288,6 @@ impl BlockReasonKind {
             Self::Unspecified => "BLOCK_REASON_KIND_UNSPECIFIED",
             Self::MissingPermission => "BLOCK_REASON_KIND_MISSING_PERMISSION",
             Self::ModuleDisabled => "BLOCK_REASON_KIND_MODULE_DISABLED",
-            Self::PeriodClosedGeneric => "BLOCK_REASON_KIND_PERIOD_CLOSED_GENERIC",
             Self::Precondition => "BLOCK_REASON_KIND_PRECONDITION",
         }
     }
@@ -1295,7 +1297,6 @@ impl BlockReasonKind {
             "BLOCK_REASON_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "BLOCK_REASON_KIND_MISSING_PERMISSION" => Some(Self::MissingPermission),
             "BLOCK_REASON_KIND_MODULE_DISABLED" => Some(Self::ModuleDisabled),
-            "BLOCK_REASON_KIND_PERIOD_CLOSED_GENERIC" => Some(Self::PeriodClosedGeneric),
             "BLOCK_REASON_KIND_PRECONDITION" => Some(Self::Precondition),
             _ => None,
         }

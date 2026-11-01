@@ -54,7 +54,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         definition::<WhyBlockedRequest>(
             "why_blocked",
-            "Why a task or action is unavailable: which permission, module or precondition is missing, and where to fix it.",
+            "Why a task or action is unavailable. reasons are confirmed: which permission, module or precondition is missing, and where to fix it. to_check must also be true, but cannot be verified here, so ask the user rather than saying they are missing.",
         ),
         definition::<ExplainFieldRequest>(
             "explain_field",

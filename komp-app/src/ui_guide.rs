@@ -285,6 +285,7 @@ async fn forward(
                 profile,
                 target: Some(request.target.into()),
                 table,
+                client_kind: kind,
             },
             WhyBlocked
         ),

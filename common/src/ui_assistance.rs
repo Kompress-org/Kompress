@@ -571,7 +571,6 @@ impl From<t::BlockReasonKind> for p::BlockReasonKind {
         match v {
             t::BlockReasonKind::MissingPermission => Self::MissingPermission,
             t::BlockReasonKind::ModuleDisabled => Self::ModuleDisabled,
-            t::BlockReasonKind::PeriodClosedGeneric => Self::PeriodClosedGeneric,
             t::BlockReasonKind::Precondition => Self::Precondition,
         }
     }
@@ -583,7 +582,6 @@ impl TryFrom<p::BlockReasonKind> for t::BlockReasonKind {
             p::BlockReasonKind::Unspecified => Err(InvalidGuideValue),
             p::BlockReasonKind::MissingPermission => Ok(Self::MissingPermission),
             p::BlockReasonKind::ModuleDisabled => Ok(Self::ModuleDisabled),
-            p::BlockReasonKind::PeriodClosedGeneric => Ok(Self::PeriodClosedGeneric),
             p::BlockReasonKind::Precondition => Ok(Self::Precondition),
         }
     }
@@ -2422,6 +2420,11 @@ impl From<g::BlockExplanation> for p::BlockExplanation {
     fn from(v: g::BlockExplanation) -> Self {
         Self {
             reasons: v.reasons.into_iter().map(|x| x.into()).collect(),
+            to_check: v
+                .to_check
+                .into_iter()
+                .map(|x| p::PreconditionId::from(x).into())
+                .collect(),
         }
     }
 }
@@ -2433,6 +2436,11 @@ impl TryFrom<p::BlockExplanation> for g::BlockExplanation {
                 .reasons
                 .into_iter()
                 .map(|x| x.try_into())
+                .collect::<Result<_, InvalidGuideValue>>()?,
+            to_check: v
+                .to_check
+                .into_iter()
+                .map(|x| ProtoEnum(x).try_into())
                 .collect::<Result<_, InvalidGuideValue>>()?,
         };
         Ok(result)

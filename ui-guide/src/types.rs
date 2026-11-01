@@ -302,7 +302,6 @@ vocabulary! {
     BlockReasonKind {
         MissingPermission => "missing_permission",
         ModuleDisabled => "module_disabled",
-        PeriodClosedGeneric => "period_closed_generic",
         Precondition => "precondition",
     }
 }

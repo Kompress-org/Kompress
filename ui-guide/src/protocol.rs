@@ -209,7 +209,7 @@ output!(Permission {
     effect: PermissionEffect
 });
 output!(BlockReason { kind: BlockReasonKind, precondition: Option<PreconditionId>, module: Option<ModuleId>, required_permission: Option<Permission>, remediation: Option<DestinationRef> });
-output!(BlockExplanation { reasons: Vec<BlockReason> });
+output!(BlockExplanation { reasons: Vec<BlockReason>, to_check: Vec<PreconditionId> });
 output!(FieldType { kind: FieldKind, precision: Option<u32> });
 output!(FieldExplanation {
     field_type: FieldType,

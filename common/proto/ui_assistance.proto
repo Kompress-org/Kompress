@@ -236,8 +236,7 @@ enum BlockReasonKind {
   BLOCK_REASON_KIND_UNSPECIFIED = 0;
   BLOCK_REASON_KIND_MISSING_PERMISSION = 1;
   BLOCK_REASON_KIND_MODULE_DISABLED = 2;
-  BLOCK_REASON_KIND_PERIOD_CLOSED_GENERIC = 3;
-  BLOCK_REASON_KIND_PRECONDITION = 4;
+  BLOCK_REASON_KIND_PRECONDITION = 3;
 }
 
 enum PreconditionId {
@@ -913,6 +912,7 @@ message BlockReason {
 }
 message BlockExplanation {
   repeated BlockReason reasons = 1;
+  repeated PreconditionId to_check = 2;
 }
 message FieldType {
   FieldKind kind = 1;
@@ -1026,6 +1026,7 @@ message WhyBlockedRequest {
   string profile = 1;
   BlockTarget target = 2;
   optional UserText table = 3; // Client snapshot context.
+  ClientKind client_kind = 4;
 }
 message ExplainFieldRequest {
   string profile = 1;

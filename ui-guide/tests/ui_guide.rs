@@ -238,6 +238,25 @@ fn ui_guide_listing_keeps_what_fits_and_says_so() {
     assert!(kept.len() < 100);
     assert!(serde_json::to_vec(&kept).unwrap().len() < MAX_MESSAGE_BYTES);
 }
+#[test]
+fn ui_guide_effective_keys_follow_mode_precedence() {
+    let binding = |mode, key, action| ModeBinding { mode, key, action, description: "" };
+    let bindings = [
+        binding("common", "ctrl+s", ActionId::Exit),
+        binding("nor", "ctrl+s", ActionId::Save),
+        binding("nor", "g", ActionId::Select),
+        binding("common", "g s", ActionId::Exit),
+        binding("palette", "x", ActionId::Exit),
+    ];
+    let keys = effective_keys(&["nor", "common"], &bindings);
+    let of = |key: &str| -> Vec<&ActiveAction> {
+        keys.iter().filter(|row| row.keys.iter().any(|k| k == key)).map(|row| &row.action).collect()
+    };
+    assert!(matches!(of("ctrl+s")[..], [ActiveAction::Action(ActionId::Save)]));
+    assert!(of("g s").is_empty());
+    assert!(of("x").is_empty());
+    assert_eq!(of("g").len(), 1);
+}
 fn snapshot() -> UiSnapshot {
     UiSnapshot {
         client_kind: ClientKind::Tui,
