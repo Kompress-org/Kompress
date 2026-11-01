@@ -25,6 +25,7 @@ flatpak-dist/
 !/client-gui2-gaps.md
 !TODO2.md
 !/steel_decimal_audit.md
+!/ui-guide/CATALOG_DRIFT.md
 *.log
 profile_export1/rok_2017_grafy/
 laws/

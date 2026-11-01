@@ -21,6 +21,8 @@ mod search;
 pub mod session;
 pub mod transport;
 pub mod typst;
+pub mod ui_guide;
+pub mod ui_guide_gui;
 pub mod value;
 
 pub mod ssh_auth;

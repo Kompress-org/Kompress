@@ -1,5 +1,6 @@
 // common/src/lib.rs
 
+pub mod ui_assistance;
 pub mod alias;
 pub mod catalog_storage;
 pub mod cell_input;
@@ -25,6 +26,9 @@ pub mod ssh_auth;
 
 pub mod proto {
     pub mod komp_ac {
+        pub mod ui_assistance {
+            include!("proto/komp_ac.ui_assistance.rs");
+        }
         #[cfg(feature = "custom_eshop")]
         pub mod eshop {
             include!("proto/komp_ac.eshop.rs");

@@ -16,6 +16,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/exchange_rates.proto",
         "proto/analytics.proto",
         "proto/auth.proto",
+        "proto/ui_assistance.proto",
         "proto/ssh_auth.proto",
         "proto/two_factor.proto",
         "proto/connection_management.proto",
@@ -59,6 +60,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".komp_ac.analytics.ReportDashboardDefinition.queries",
             "#[serde(default)]",
         )
+        .type_attribute(".komp_ac.ui_assistance", serde)
         .type_attribute(".komp_ac.auth", serde)
         .type_attribute(".komp_ac.ssh_auth", serde)
         .type_attribute(".komp_ac.connection_management", serde)

@@ -10,6 +10,7 @@ custom_eshop = []
 tantivy = ["dep:tantivy"]
 
 [dependencies]
+ui-guide = { path = "../ui-guide", default-features = false }
 steel-core = { version = "0.8.2", features = ["anyhow", "dylibs", "sync"] }
 steel-decimal = { path = "../../steel-decimal" }
 ssh-key = { version = "0.6.7", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
