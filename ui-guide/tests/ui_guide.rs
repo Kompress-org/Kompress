@@ -209,7 +209,7 @@ fn ui_guide_protocol_unknown_ids_are_rejected_without_echo() {
         r#"{"tool":"route_to","arguments":{"destination":{"id":"SENTINEL_DEFAULT","table":null}}}"#,
         r#"{"tool":"module_status","arguments":{"module":"SENTINEL_LITERAL"}}"#,
         r#"{"tool":"SENTINEL_ERROR","arguments":{}}"#,
-        r#"{"tool":"explain_error","arguments":{"key":{"kind":"last"},"SENTINEL_ARGS":"private"}}"#,
+        r#"{"tool":"explain_error","arguments":{"key":"server-known-key","SENTINEL_ARGS":"private"}}"#,
         r#"{"tool":"where_am_i","arguments":{},"profile":"SENTINEL_PROFILE"}"#,
     ] {
         let error = GuideRequest::parse(input.as_bytes()).unwrap_err();
@@ -227,6 +227,17 @@ fn ui_guide_protocol_unknown_ids_are_rejected_without_echo() {
     );
     assert!(GuideRequest::parse(&vec![b' '; MAX_MESSAGE_BYTES + 1]).is_err());
 }
+#[test]
+fn ui_guide_listing_keeps_what_fits_and_says_so() {
+    let (kept, truncated) = fit_listing(vec!["x"; 3]);
+    assert_eq!(kept.len(), 3);
+    assert!(!truncated);
+
+    let (kept, truncated) = fit_listing(vec!["x".repeat(1024); 100]);
+    assert!(truncated);
+    assert!(kept.len() < 100);
+    assert!(serde_json::to_vec(&kept).unwrap().len() < MAX_MESSAGE_BYTES);
+}
 fn snapshot() -> UiSnapshot {
     UiSnapshot {
         client_kind: ClientKind::Tui,
@@ -242,7 +253,6 @@ fn snapshot() -> UiSnapshot {
             description: "Select".into(),
         }],
         language: Language::English,
-        last_error_key: Some(FluentKey::new("server-known-key").unwrap()),
     }
 }
 #[test]
@@ -271,8 +281,7 @@ fn ui_guide_snapshot_allowlist_and_hostile_state() {
             "focus",
             "overlay",
             "active_keys",
-            "language",
-            "last_error_key"
+            "language"
         ])
     );
     assert!(!value.to_string().contains("SENTINEL"));

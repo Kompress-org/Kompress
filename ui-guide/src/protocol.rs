@@ -26,18 +26,6 @@ pub enum BlockTarget {
     Action(ActionId),
     Workflow(WorkflowId),
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
-#[serde(
-    tag = "kind",
-    content = "key",
-    rename_all = "snake_case",
-    deny_unknown_fields
-)]
-pub enum ErrorKey {
-    Last,
-    Key(FluentKey),
-}
 message!(Empty {});
 message!(PermissionResource { kind: ResourceKind, table: Option<UserText>, area: Option<StructArea> });
 message!(ExplainKeyRequest { key: String });
@@ -51,7 +39,7 @@ message!(ExplainFieldRequest {
     table: UserText,
     column: UserText
 });
-message!(ExplainErrorRequest { key: ErrorKey });
+message!(ExplainErrorRequest { key: FluentKey });
 message!(SearchHelpRequest { query: String });
 message!(ModuleStatusRequest { module: Option<ModuleId> });
 message!(InspectSchemaRequest { table: UserText });
@@ -171,6 +159,23 @@ impl GuideRequest {
     }
 }
 pub const MAX_MESSAGE_BYTES: usize = 64 * 1024;
+/// A listing's share of a message; the rest is room for the envelope around it.
+const MAX_LISTING_BYTES: usize = MAX_MESSAGE_BYTES - 1024;
+/// Keeps the leading items that fit in one message, and says whether any were left out.
+pub fn fit_listing<T: Serialize>(items: Vec<T>) -> (Vec<T>, bool) {
+    let total = items.len();
+    let mut used = 0;
+    let kept: Vec<T> = items
+        .into_iter()
+        .take_while(|item| {
+            // The separator between items is one byte.
+            used += serde_json::to_vec(item).map_or(MAX_LISTING_BYTES, |json| json.len()) + 1;
+            used <= MAX_LISTING_BYTES
+        })
+        .collect();
+    let truncated = kept.len() < total;
+    (kept, truncated)
+}
 macro_rules! output {
     ($name:ident { $($field:ident : $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -184,13 +189,13 @@ output!(VisibleTable {
     name: UserText,
     kind: TableKind
 });
-output!(Tables { tables: Vec<VisibleTable> });
+output!(Tables { tables: Vec<VisibleTable>, truncated: bool });
 output!(DestinationMatch {
     destination: DestinationRef,
     label_key: FluentKey,
     label: String
 });
-output!(Destinations { destinations: Vec<DestinationMatch> });
+output!(Destinations { destinations: Vec<DestinationMatch>, truncated: bool });
 // The keys that do this action on a page once the user is not typing. A key bound only
 // in a mode the user would not be in is left out, since pressing it would do nothing.
 output!(ActionKeys { action: ActionId, keys: Vec<String> });

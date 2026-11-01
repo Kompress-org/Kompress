@@ -43,7 +43,6 @@ pub struct UiSnapshot {
     pub overlay: OverlayKind,
     pub active_keys: Vec<ActiveKey>,
     pub language: Language,
-    pub last_error_key: Option<FluentKey>,
 }
 impl UiSnapshot {
     /// Enforces the table-page invariant without accepting any underlying state.

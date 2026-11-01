@@ -92,6 +92,8 @@ pub struct VisibleTable {
 pub struct Tables {
     #[prost(message, repeated, tag = "1")]
     pub tables: ::prost::alloc::vec::Vec<VisibleTable>,
+    #[prost(bool, tag = "2")]
+    pub truncated: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -108,6 +110,8 @@ pub struct DestinationMatch {
 pub struct Destinations {
     #[prost(message, repeated, tag = "1")]
     pub destinations: ::prost::alloc::vec::Vec<DestinationMatch>,
+    #[prost(bool, tag = "2")]
+    pub truncated: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -2910,9 +2914,7 @@ impl ValidationCategory {
 #[repr(i32)]
 pub enum DiagnosticComponent {
     Unspecified = 0,
-    Server = 1,
-    Database = 2,
-    Modules = 3,
+    Modules = 1,
 }
 impl DiagnosticComponent {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2922,8 +2924,6 @@ impl DiagnosticComponent {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "DIAGNOSTIC_COMPONENT_UNSPECIFIED",
-            Self::Server => "DIAGNOSTIC_COMPONENT_SERVER",
-            Self::Database => "DIAGNOSTIC_COMPONENT_DATABASE",
             Self::Modules => "DIAGNOSTIC_COMPONENT_MODULES",
         }
     }
@@ -2931,8 +2931,6 @@ impl DiagnosticComponent {
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "DIAGNOSTIC_COMPONENT_UNSPECIFIED" => Some(Self::Unspecified),
-            "DIAGNOSTIC_COMPONENT_SERVER" => Some(Self::Server),
-            "DIAGNOSTIC_COMPONENT_DATABASE" => Some(Self::Database),
             "DIAGNOSTIC_COMPONENT_MODULES" => Some(Self::Modules),
             _ => None,
         }

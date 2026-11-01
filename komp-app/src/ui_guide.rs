@@ -13,7 +13,7 @@ use ui_guide::catalog::{GuiLabel, GuiOpen, Step, StepKind};
 use ui_guide::protocol::*;
 use ui_guide::snapshot::{ActiveAction, UiGuideConfig, UiSnapshot, answer_local};
 use ui_guide::types::{
-    ActionId, ClientKind, FluentKey, InstructionId, ModeKind, OverlayKind, PageKind,
+    ActionId, ClientKind, InstructionId, ModeKind, OverlayKind, PageKind,
 };
 use ui_guide::{GuideFuture, GuideHost};
 
@@ -103,16 +103,6 @@ impl GuideHost for Host {
             let snapshot = published.snapshot.ok_or(GuideError::Unavailable)?;
             if let Some(response) = answer_local(&snapshot, &request) {
                 return Ok(response);
-            }
-            // Asking about the last error needs no server when there is none.
-            if let GuideRequest::ExplainError(ExplainErrorRequest { key: ErrorKey::Last }) =
-                &request
-                && snapshot.last_error_key.is_none()
-            {
-                return Ok(GuideResponse::ExplainError(ErrorExplanation {
-                    known: false,
-                    template: None,
-                }));
             }
             let session = published.session.ok_or(GuideError::Unavailable)?;
             let mut response = forward(&session, &snapshot, request).await?;
@@ -307,20 +297,14 @@ async fn forward(
             },
             ExplainField
         ),
-        GuideRequest::ExplainError(request) => {
-            let key = match request.key {
-                ErrorKey::Key(key) => key,
-                ErrorKey::Last => last_error(snapshot)?,
-            };
-            call!(
-                explain_error,
-                p::ExplainErrorRequest {
-                    profile,
-                    key: key.as_str().to_string(),
-                },
-                ExplainError
-            )
-        }
+        GuideRequest::ExplainError(request) => call!(
+            explain_error,
+            p::ExplainErrorRequest {
+                profile,
+                key: request.key.as_str().to_string(),
+            },
+            ExplainError
+        ),
         GuideRequest::SearchHelp(request) => call!(
             search_help,
             p::SearchHelpRequest {
@@ -387,10 +371,6 @@ async fn forward(
     })
 }
 
-fn last_error(snapshot: &UiSnapshot) -> Result<FluentKey, GuideError> {
-    snapshot.last_error_key.clone().ok_or(GuideError::Unknown)
-}
-
 fn authorized<T>(session: &GuideSession, message: T) -> Result<tonic::Request<T>, GuideError> {
     let mut request = crate::transport::authenticated_request(Some(&session.token), message)
         .map_err(|_| GuideError::Unavailable)?;
@@ -415,7 +395,6 @@ mod ui_guide_tests {
             overlay: OverlayKind::None,
             active_keys: Vec::new(),
             language: Language::English,
-            last_error_key: None,
         }
     }
 
@@ -458,25 +437,6 @@ mod ui_guide_tests {
             .await
             .unwrap_err();
         assert_eq!(error, GuideError::Unavailable);
-    }
-
-    #[tokio::test]
-    async fn ui_guide_no_last_error_is_a_plain_unknown() {
-        let (host, publisher) = host();
-        publisher.publish(snapshot(), None);
-        let response = host
-            .handle(GuideRequest::ExplainError(ExplainErrorRequest {
-                key: ErrorKey::Last,
-            }))
-            .await
-            .unwrap();
-        assert!(matches!(
-            response,
-            GuideResponse::ExplainError(ErrorExplanation {
-                known: false,
-                template: None
-            })
-        ));
     }
 
     #[test]

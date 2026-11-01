@@ -38,11 +38,11 @@ pub fn tools() -> Vec<Tool> {
         ),
         definition::<Empty>(
             "list_tables",
-            "Tables this user may see, by name, and whether each is system or user-made.",
+            "Tables this user may see, by name, and whether each is system or user-made. If truncated is true, more exist than fit: use find_destination with part of the name.",
         ),
         definition::<FindDestinationRequest>(
             "find_destination",
-            "Turn a request into a destination for route_to. Matches on-screen labels in English, Slovak or Czech, page ids and table names. An empty query lists every destination this user may open: use it when a search finds nothing.",
+            "Turn a request into a destination for route_to. Matches on-screen labels in English, Slovak or Czech, page ids and table names. An empty query lists every destination this user may open: use it when a search finds nothing. Pages come first, then tables. If truncated is true, more exist than fit: search with part of the name.",
         ),
         definition::<RouteToRequest>(
             "route_to",
@@ -62,7 +62,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         definition::<ExplainErrorRequest>(
             "explain_error",
-            "What an error message means, by its key or the last one shown.",
+            "What an error message means, by its key.",
         ),
         definition::<SearchHelpRequest>(
             "search_help",
@@ -94,7 +94,7 @@ pub fn tools() -> Vec<Tool> {
         ),
         definition::<DiagnosticSummaryRequest>(
             "diagnostic_summary",
-            "Admins: whether server, database and modules are healthy, and where to fix them.",
+            "Admins: whether this profile's module configuration loads. A failed call means the server or its database could not answer.",
         ),
     ]
 }

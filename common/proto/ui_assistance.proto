@@ -708,9 +708,7 @@ enum ValidationCategory {
 
 enum DiagnosticComponent {
   DIAGNOSTIC_COMPONENT_UNSPECIFIED = 0;
-  DIAGNOSTIC_COMPONENT_SERVER = 1;
-  DIAGNOSTIC_COMPONENT_DATABASE = 2;
-  DIAGNOSTIC_COMPONENT_MODULES = 3;
+  DIAGNOSTIC_COMPONENT_MODULES = 1;
 }
 
 enum FormatHint {
@@ -878,6 +876,7 @@ message VisibleTable {
 }
 message Tables {
   repeated VisibleTable tables = 1;
+  bool truncated = 2;
 }
 message DestinationMatch {
   DestinationRef destination = 1;
@@ -886,6 +885,7 @@ message DestinationMatch {
 }
 message Destinations {
   repeated DestinationMatch destinations = 1;
+  bool truncated = 2;
 }
 message Route {
   bool reachable = 1;

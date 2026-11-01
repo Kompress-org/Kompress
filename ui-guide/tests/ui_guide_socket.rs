@@ -55,7 +55,7 @@ impl GuideHost for FakeHost {
         Box::pin(async move {
             match request {
                 GuideRequest::ListTables(_) => {
-                    Ok(GuideResponse::ListTables(Tables { tables: vec![] }))
+                    Ok(GuideResponse::ListTables(Tables { tables: vec![], truncated: false }))
                 }
                 _ => Err(GuideError::Denied),
             }
@@ -88,7 +88,7 @@ async fn ui_guide_socket_permissions_peer_and_cleanup() {
     let response = request(&path, GuideRequest::ListTables(Empty {}))
         .await
         .unwrap();
-    assert!(matches!(response, GuideResponse::ListTables(Tables { tables }) if tables.is_empty()));
+    assert!(matches!(response, GuideResponse::ListTables(Tables { tables, .. }) if tables.is_empty()));
     assert_eq!(
         request(&path, GuideRequest::WhereAmI(Empty {}))
             .await

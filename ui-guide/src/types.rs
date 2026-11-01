@@ -774,8 +774,6 @@ vocabulary! {
 }
 vocabulary! {
     DiagnosticComponent {
-        Server => "server",
-        Database => "database",
         Modules => "modules",
     }
 }

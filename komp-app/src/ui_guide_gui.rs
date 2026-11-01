@@ -67,7 +67,6 @@ impl GuiGuideInputs {
             overlay: OverlayKind::None,
             active_keys: active_keys(&self.keys, page),
             language: self.language,
-            last_error_key: None,
         };
         snapshot.set_current_table(table);
         snapshot

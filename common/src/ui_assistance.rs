@@ -1725,8 +1725,6 @@ impl TryFrom<ProtoEnum> for t::ValidationCategory {
 impl From<t::DiagnosticComponent> for p::DiagnosticComponent {
     fn from(v: t::DiagnosticComponent) -> Self {
         match v {
-            t::DiagnosticComponent::Server => Self::Server,
-            t::DiagnosticComponent::Database => Self::Database,
             t::DiagnosticComponent::Modules => Self::Modules,
         }
     }
@@ -1736,8 +1734,6 @@ impl TryFrom<p::DiagnosticComponent> for t::DiagnosticComponent {
     fn try_from(v: p::DiagnosticComponent) -> Result<Self, Self::Error> {
         match v {
             p::DiagnosticComponent::Unspecified => Err(InvalidGuideValue),
-            p::DiagnosticComponent::Server => Ok(Self::Server),
-            p::DiagnosticComponent::Database => Ok(Self::Database),
             p::DiagnosticComponent::Modules => Ok(Self::Modules),
         }
     }
@@ -2238,6 +2234,7 @@ impl From<g::Tables> for p::Tables {
     fn from(v: g::Tables) -> Self {
         Self {
             tables: v.tables.into_iter().map(|x| x.into()).collect(),
+            truncated: v.truncated,
         }
     }
 }
@@ -2250,6 +2247,7 @@ impl TryFrom<p::Tables> for g::Tables {
                 .into_iter()
                 .map(|x| x.try_into())
                 .collect::<Result<_, InvalidGuideValue>>()?,
+            truncated: v.truncated,
         };
         Ok(result)
     }
@@ -2278,6 +2276,7 @@ impl From<g::Destinations> for p::Destinations {
     fn from(v: g::Destinations) -> Self {
         Self {
             destinations: v.destinations.into_iter().map(|x| x.into()).collect(),
+            truncated: v.truncated,
         }
     }
 }
@@ -2290,6 +2289,7 @@ impl TryFrom<p::Destinations> for g::Destinations {
                 .into_iter()
                 .map(|x| x.try_into())
                 .collect::<Result<_, InvalidGuideValue>>()?,
+            truncated: v.truncated,
         };
         Ok(result)
     }
