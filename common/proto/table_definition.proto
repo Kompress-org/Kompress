@@ -506,9 +506,27 @@ message ColumnDefinition {
   // MONEY only: keep this amount's currency in a column of the row instead of
   // `currency`. Money columns naming the same column share it.
   optional RowCurrencyDefinition row_currency = 9;
+
+  // MONEY only: convert this amount on every save. Needs the exchange rates module.
+  optional ConversionDefinition conversion = 10;
 }
 
 // Where a per-row money column keeps its currency and who fills it.
+// Converts a money column on every save. Generates two read-only columns the
+// server fills: the converted amount, and a link to the conversion proving it.
+message ConversionDefinition {
+  // Name of the generated amount column. Empty means "<column> in <target>".
+  // The proof link is named "<this name> conversion".
+  string column = 1;
+
+  // Currency to convert to. For now it must be the accounting currency.
+  string target_currency = 2;
+
+  // Display name of a required DATE column in this table: the date whose rate
+  // is used.
+  string date_column = 3;
+}
+
 message RowCurrencyDefinition {
   // Name of the generated currency column. Empty means "currency".
   string column = 1;

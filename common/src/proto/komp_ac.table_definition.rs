@@ -504,8 +504,28 @@ pub struct ColumnDefinition {
     /// `currency`. Money columns naming the same column share it.
     #[prost(message, optional, tag = "9")]
     pub row_currency: ::core::option::Option<RowCurrencyDefinition>,
+    /// MONEY only: convert this amount on every save. Needs the exchange rates module.
+    #[prost(message, optional, tag = "10")]
+    pub conversion: ::core::option::Option<ConversionDefinition>,
 }
 /// Where a per-row money column keeps its currency and who fills it.
+/// Converts a money column on every save. Generates two read-only columns the
+/// server fills: the converted amount, and a link to the conversion proving it.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConversionDefinition {
+    /// Name of the generated amount column. Empty means "<column> in <target>".
+    /// The proof link is named "<this name> conversion".
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    /// Currency to convert to. For now it must be the accounting currency.
+    #[prost(string, tag = "2")]
+    pub target_currency: ::prost::alloc::string::String,
+    /// Display name of a required DATE column in this table: the date whose rate
+    /// is used.
+    #[prost(string, tag = "3")]
+    pub date_column: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowCurrencyDefinition {

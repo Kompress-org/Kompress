@@ -27,6 +27,10 @@ service TablesData {
   rpc PostAccountingTableData(PostAccountingTableDataRequest)
       returns (PostTableDataResponse);
 
+  // Inserts a row, choosing the rate its converted money columns use.
+  rpc PostConvertedTableData(PostConvertedTableDataRequest)
+      returns (PostTableDataResponse);
+
   // Starts a durable, profile-scoped import staging session. Staging never changes
   // profile data; CommitTableDataImport applies every staged chunk atomically.
   rpc BeginTableDataImport(BeginTableDataImportRequest)
@@ -58,6 +62,11 @@ service TablesData {
   // - Updates the row and returns the id; queues search indexing (best effort)
   rpc PutTableData(PutTableDataRequest) returns (PutTableDataResponse);
   rpc PutAccountingTableData(PutAccountingTableDataRequest)
+      returns (PutTableDataResponse);
+
+  // Updates a row, choosing the rate its converted money columns use. Converts
+  // again even when nothing else changed.
+  rpc PutConvertedTableData(PutConvertedTableDataRequest)
       returns (PutTableDataResponse);
 
   // Performs a PUT after the user explicitly accepted changing a referenced version.
@@ -159,6 +168,11 @@ map<string, komp_ac.common.CellValue> data = 3;
 }
 
 message PostAccountingTableDataRequest {
+  PostTableDataRequest row = 1;
+  komp_ac.common.CurrencyConversionOptions conversion_options = 2;
+}
+
+message PostConvertedTableDataRequest {
   PostTableDataRequest row = 1;
   komp_ac.common.CurrencyConversionOptions conversion_options = 2;
 }
@@ -267,6 +281,13 @@ message PutTableDataRequest {
 }
 
 message PutAccountingTableDataRequest {
+  PutTableDataRequest update = 1;
+  komp_ac.common.CurrencyConversionOptions conversion_options = 2;
+  bool confirmed = 3;
+  repeated string expected_affected_profiles = 4;
+}
+
+message PutConvertedTableDataRequest {
   PutTableDataRequest update = 1;
   komp_ac.common.CurrencyConversionOptions conversion_options = 2;
   bool confirmed = 3;
