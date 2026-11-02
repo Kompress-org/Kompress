@@ -26,6 +26,7 @@ flatpak-dist/
 !TODO2.md
 !/steel_decimal_audit.md
 !/ui-guide/CATALOG_DRIFT.md
+!/fx-journal-cent-gap.md
 *.log
 profile_export1/rok_2017_grafy/
 laws/
