@@ -25,6 +25,10 @@ pub struct AnalyticsTable {
     pub columns: ::prost::alloc::vec::Vec<AnalyticsCatalogColumn>,
     #[prost(message, repeated, tag = "4")]
     pub links: ::prost::alloc::vec::Vec<AnalyticsTableLink>,
+    /// Public aliases of money columns whose currency varies by row. Queries
+    /// cannot read them, so they are not in `columns`.
+    #[prost(string, repeated, tag = "5")]
+    pub excluded_money_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

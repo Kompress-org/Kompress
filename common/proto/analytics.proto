@@ -33,6 +33,9 @@ message AnalyticsTable {
   string name = 2;
   repeated AnalyticsCatalogColumn columns = 3;
   repeated AnalyticsTableLink links = 4;
+  // Public aliases of money columns whose currency varies by row. Queries
+  // cannot read them, so they are not in `columns`.
+  repeated string excluded_money_columns = 5;
 }
 
 message AnalyticsCatalogColumn {
