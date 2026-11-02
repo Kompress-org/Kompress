@@ -27,6 +27,7 @@ pub struct MoneyGroup {
     /// The link deciding the currency. Shown first, because the currency stays
     /// empty until it is chosen.
     pub source_link: Option<String>,
+    pub fill: CurrencyFill,
 }
 
 /// The groups of a table's money columns, in the order they first appear.
@@ -65,6 +66,7 @@ pub fn money_groups(columns: &[TableColumn]) -> Vec<MoneyGroup> {
                     }
                 },
                 amounts: Vec::new(),
+                fill,
                 source_link: source
                     .map(|source| source.currency_source_link.clone())
                     .filter(|link| !link.is_empty()),
@@ -150,17 +152,34 @@ pub struct FollowedCurrency {
     pub paired: String,
     /// The amounts belonged to another currency, so they cannot stay.
     pub clear_amounts: bool,
+    pub notice: Option<String>,
 }
 
 /// `paired` is the currency the amounts are in now. `resolved` is the source's
 /// currency, or nothing while `link` names no source, such as a half-typed
 /// account.
-pub fn follow_source(paired: &str, link: &str, resolved: Option<&str>) -> FollowedCurrency {
+pub fn follow_source(fill: CurrencyFill, current: &str, amounts_held: bool, paired: &str, link: &str, resolved: Option<&str>) -> FollowedCurrency {
+    if fill != CurrencyFill::LockedToSource {
+        let source = resolved.filter(|currency| !currency.is_empty() && !link.trim().is_empty());
+        let follows = fill == CurrencyFill::DefaultFromSource;
+        let currency = if follows && (current.is_empty() || !amounts_held) {
+            source.unwrap_or(current)
+        } else {
+            current
+        };
+        return FollowedCurrency {
+            currency: currency.to_string(),
+            paired: currency.to_string(),
+            clear_amounts: false,
+            notice: source.filter(|source| follows && amounts_held && !current.is_empty() && *source != current).map(str::to_string),
+        };
+    }
     if link.trim().is_empty() {
         return FollowedCurrency {
             currency: String::new(),
             paired: String::new(),
             clear_amounts: !paired.is_empty(),
+            notice: None,
         };
     }
     match resolved.filter(|currency| !currency.is_empty()) {
@@ -168,11 +187,13 @@ pub fn follow_source(paired: &str, link: &str, resolved: Option<&str>) -> Follow
             currency: currency.to_string(),
             paired: currency.to_string(),
             clear_amounts: !paired.is_empty() && paired != currency,
+            notice: None,
         },
         None => FollowedCurrency {
             currency: String::new(),
             paired: paired.to_string(),
             clear_amounts: false,
+            notice: None,
         },
     }
 }
@@ -209,31 +230,62 @@ mod tests {
 
     #[test]
     fn another_currency_clears_the_amounts() {
-        let followed = follow_source("EUR", "123/2", Some("CZK"));
+        let followed = follow_source(CurrencyFill::LockedToSource, "", true, "EUR", "123/2", Some("CZK"));
         assert_eq!(followed.currency, "CZK");
         assert!(followed.clear_amounts);
-        assert!(!follow_source("CZK", "123/3", Some("CZK")).clear_amounts);
+        assert_eq!(followed.notice, None);
+        assert!(!follow_source(CurrencyFill::LockedToSource, "", true, "CZK", "123/3", Some("CZK")).clear_amounts);
     }
 
     #[test]
     fn amounts_typed_before_any_source_stay() {
-        assert!(!follow_source("", "123/2", Some("CZK")).clear_amounts);
+        assert!(!follow_source(CurrencyFill::LockedToSource, "", true, "", "123/2", Some("CZK")).clear_amounts);
     }
 
     #[test]
     fn a_half_typed_account_remembers_the_amounts_currency() {
-        let typing = follow_source("EUR", "123/", None);
+        let typing = follow_source(CurrencyFill::LockedToSource, "", true, "EUR", "123/", None);
         assert_eq!(typing.currency, "");
         assert!(!typing.clear_amounts);
-        assert!(follow_source(&typing.paired, "123/2", Some("CZK")).clear_amounts);
+        assert!(follow_source(CurrencyFill::LockedToSource, "", true, &typing.paired, "123/2", Some("CZK")).clear_amounts);
     }
 
     #[test]
     fn no_source_means_no_currency_and_no_amounts() {
-        let followed = follow_source("EUR", "", None);
+        let followed = follow_source(CurrencyFill::LockedToSource, "", true, "EUR", "", None);
         assert_eq!(followed.currency, "");
         assert_eq!(followed.paired, "");
         assert!(followed.clear_amounts);
+        assert_eq!(followed.notice, None);
+    }
+
+    #[test]
+    fn starts_from_preserves_amounts_and_warns_only_on_a_conflict() {
+        for (current, held, source, expected, notice) in [
+            ("", true, Some("EUR"), "EUR", None),
+            ("", false, Some("EUR"), "EUR", None),
+            ("", true, None, "", None),
+            ("CZK", false, Some("EUR"), "EUR", None),
+            ("CZK", true, Some("EUR"), "CZK", Some("EUR")),
+            ("CZK", true, Some("CZK"), "CZK", None),
+            ("CZK", true, Some(""), "CZK", None),
+            ("CZK", true, None, "CZK", None),
+            ("CZK", false, None, "CZK", None),
+            ("CZK", false, Some(""), "CZK", None),
+        ] {
+            let followed = follow_source(CurrencyFill::DefaultFromSource, current, held, current, "customer", source);
+            assert_eq!(followed.currency, expected);
+            assert_eq!(followed.notice.as_deref(), notice);
+            assert!(!followed.clear_amounts);
+        }
+        let cleared_link = follow_source(CurrencyFill::DefaultFromSource, "CZK", true, "CZK", "", None);
+        assert_eq!(cleared_link.currency, "CZK");
+        assert!(!cleared_link.clear_amounts);
+        assert_eq!(cleared_link.notice, None);
+        let manual = follow_source(CurrencyFill::Manual, "CZK", false, "CZK", "customer", Some("EUR"));
+        assert_eq!(manual.currency, "CZK");
+        assert_eq!(manual.notice, None);
+        assert!(!manual.clear_amounts);
     }
 
     fn fixed(name: &str, code: &str) -> TableColumn {

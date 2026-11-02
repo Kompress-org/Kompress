@@ -1278,24 +1278,6 @@ pub mod list_column_types_response {
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SetMoneyColumnCurrencyRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub table_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub column: ::prost::alloc::string::String,
-    /// Set: the column's currency moves to this currency column of each row, and
-    /// existing rows keep the currency they were in.
-    #[prost(message, optional, tag = "4")]
-    pub row_currency: ::core::option::Option<RowCurrencyDefinition>,
-    /// row_currency unset: the column's one currency. Refused unless every row
-    /// already holds this currency.
-    #[prost(string, tag = "5")]
-    pub fixed_currency: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum ModuleRole {
@@ -1912,36 +1894,6 @@ pub mod table_definition_client {
                     GrpcMethod::new(
                         "komp_ac.table_definition.TableDefinition",
                         "AddTableColumns",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        /// Moves one money column between a fixed currency and a currency per row.
-        pub async fn set_money_column_currency(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SetMoneyColumnCurrencyRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::TableDefinitionResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.table_definition.TableDefinition/SetMoneyColumnCurrency",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "komp_ac.table_definition.TableDefinition",
-                        "SetMoneyColumnCurrency",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2616,14 +2568,6 @@ pub mod table_definition_server {
             tonic::Response<super::TableDefinitionResponse>,
             tonic::Status,
         >;
-        /// Moves one money column between a fixed currency and a currency per row.
-        async fn set_money_column_currency(
-            &self,
-            request: tonic::Request<super::SetMoneyColumnCurrencyRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::TableDefinitionResponse>,
-            tonic::Status,
-        >;
         /// Atomically removes selected columns and appends new columns to an empty
         /// dynamic table. Column identities come from GetProfileDetails. The call is
         /// rejected after any row, including a soft-deleted row, has been stored.
@@ -3255,55 +3199,6 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = AddTableColumnsSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/komp_ac.table_definition.TableDefinition/SetMoneyColumnCurrency" => {
-                    #[allow(non_camel_case_types)]
-                    struct SetMoneyColumnCurrencySvc<T: TableDefinition>(pub Arc<T>);
-                    impl<
-                        T: TableDefinition,
-                    > tonic::server::UnaryService<super::SetMoneyColumnCurrencyRequest>
-                    for SetMoneyColumnCurrencySvc<T> {
-                        type Response = super::TableDefinitionResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SetMoneyColumnCurrencyRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as TableDefinition>::set_money_column_currency(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SetMoneyColumnCurrencySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

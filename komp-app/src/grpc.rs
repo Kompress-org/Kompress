@@ -895,6 +895,9 @@ impl GrpcClient {
         stored_link: &str,
         stored_currency: &str,
         paired: &str,
+        fill: common::proto::komp_ac::common::CurrencyFill,
+        current_currency: &str,
+        amounts_held: bool,
     ) -> Result<common::money_layout::FollowedCurrency> {
         use common::proto::komp_ac::tables_data::resolve_row_currency_request::Link;
         let source = if is_account_path {
@@ -904,7 +907,8 @@ impl GrpcClient {
         };
         let resolved = if link.trim().is_empty() {
             None
-        } else if link == stored_link && !stored_currency.is_empty() {
+        } else if fill == common::proto::komp_ac::common::CurrencyFill::LockedToSource
+            && link == stored_link && !stored_currency.is_empty() {
             Some(stored_currency.to_string())
         } else if let Some(source) = source {
             let request = self.authenticated_request(
@@ -936,20 +940,7 @@ impl GrpcClient {
         } else {
             None
         };
-        Ok(common::money_layout::follow_source(paired, link, resolved.as_deref()))
-    }
-
-    /// Moves a money column between a fixed currency and a currency per row.
-    pub async fn set_money_column_currency(
-        &mut self,
-        request: common::proto::komp_ac::table_definition::SetMoneyColumnCurrencyRequest,
-    ) -> Result<()> {
-        let request = self.authenticated_request(request)?;
-        self.table_definition_client
-            .set_money_column_currency(request)
-            .await
-            .context("gRPC SetMoneyColumnCurrency call failed")?;
-        Ok(())
+        Ok(common::money_layout::follow_source(fill, current_currency, amounts_held, paired, link, resolved.as_deref()))
     }
 
     pub async fn get_table_data_count(
