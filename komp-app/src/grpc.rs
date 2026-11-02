@@ -924,6 +924,7 @@ impl GrpcClient {
                         tonic::Code::NotFound
                             | tonic::Code::InvalidArgument
                             | tonic::Code::FailedPrecondition
+                    | tonic::Code::PermissionDenied
                     ) =>
                 {
                     None
