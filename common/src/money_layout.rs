@@ -75,6 +75,23 @@ pub fn money_groups(columns: &[TableColumn]) -> Vec<MoneyGroup> {
         });
         groups[index].amounts.push(column.name.clone());
     }
+    // A currency column no amount uses, such as the currency a customer is
+    // billed in, is still chosen the same way.
+    for column in columns {
+        let fill = CurrencyFill::try_from(column.currency_fill).unwrap_or(CurrencyFill::Unspecified);
+        if fill == CurrencyFill::Unspecified || group_of.contains_key(&(true, column.name.as_str())) {
+            continue;
+        }
+        groups.push(MoneyGroup {
+            currency: CurrencyField::Column {
+                name: column.name.clone(),
+                editable: matches!(fill, CurrencyFill::Manual | CurrencyFill::DefaultFromSource),
+            },
+            amounts: Vec::new(),
+            fill,
+            source_link: Some(column.currency_source_link.clone()).filter(|link| !link.is_empty()),
+        });
+    }
     groups
 }
 
@@ -201,6 +218,21 @@ pub fn follow_source(fill: CurrencyFill, current: &str, amounts_held: bool, pair
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_currency_no_amount_uses_is_still_chosen() {
+        let columns = vec![plain("Nazov"), currency("Mena", CurrencyFill::Manual, "")];
+
+        let groups = money_groups(&columns);
+
+        assert_eq!(groups.len(), 1);
+        assert_eq!(
+            groups[0].currency,
+            CurrencyField::Column { name: "Mena".to_string(), editable: true }
+        );
+        assert!(groups[0].amounts.is_empty());
+        assert_eq!(groups[0].source_link, None);
+    }
 
     #[test]
     fn a_link_two_currencies_follow_is_placed_once() {
