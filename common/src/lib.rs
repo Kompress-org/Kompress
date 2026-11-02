@@ -10,6 +10,7 @@ pub mod field_type;
 pub mod grpc_error;
 pub mod http_body;
 pub mod money;
+pub mod money_layout;
 pub mod iso_money;
 pub mod steel;
 pub mod relationship;

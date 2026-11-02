@@ -32,6 +32,17 @@ message CellValue {
   }
 }
 
+// Who decides the value of a per-row currency column.
+enum CurrencyFill {
+  CURRENCY_FILL_UNSPECIFIED = 0;
+  // The user chooses it on each row.
+  CURRENCY_FILL_MANUAL = 1;
+  // Starts from the linked source row; the user may change it.
+  CURRENCY_FILL_DEFAULT_FROM_SOURCE = 2;
+  // Always the linked source row's currency; never editable.
+  CURRENCY_FILL_LOCKED_TO_SOURCE = 3;
+}
+
 // Which CellValue kind a column takes. The server decides it from the
 // column's storage, so clients never guess it from the column type.
 enum CellKind {

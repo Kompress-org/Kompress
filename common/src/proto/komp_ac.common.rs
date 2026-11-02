@@ -93,6 +93,43 @@ pub struct ModuleRecordReference {
     #[prost(int64, tag = "3")]
     pub record_id: i64,
 }
+/// Who decides the value of a per-row currency column.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CurrencyFill {
+    Unspecified = 0,
+    /// The user chooses it on each row.
+    Manual = 1,
+    /// Starts from the linked source row; the user may change it.
+    DefaultFromSource = 2,
+    /// Always the linked source row's currency; never editable.
+    LockedToSource = 3,
+}
+impl CurrencyFill {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CURRENCY_FILL_UNSPECIFIED",
+            Self::Manual => "CURRENCY_FILL_MANUAL",
+            Self::DefaultFromSource => "CURRENCY_FILL_DEFAULT_FROM_SOURCE",
+            Self::LockedToSource => "CURRENCY_FILL_LOCKED_TO_SOURCE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CURRENCY_FILL_UNSPECIFIED" => Some(Self::Unspecified),
+            "CURRENCY_FILL_MANUAL" => Some(Self::Manual),
+            "CURRENCY_FILL_DEFAULT_FROM_SOURCE" => Some(Self::DefaultFromSource),
+            "CURRENCY_FILL_LOCKED_TO_SOURCE" => Some(Self::LockedToSource),
+            _ => None,
+        }
+    }
+}
 /// Which CellValue kind a column takes. The server decides it from the
 /// column's storage, so clients never guess it from the column type.
 #[derive(serde::Serialize, serde::Deserialize)]

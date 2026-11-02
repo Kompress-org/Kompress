@@ -243,6 +243,7 @@ fn projected_invoice() -> TableDetail {
                         source_column: "price".into(),
                     },
                 ),
+                row_currency: None,
                 ..column("price", "INT")
             },
             column("total", "INT"),

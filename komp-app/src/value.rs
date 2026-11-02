@@ -18,7 +18,8 @@ pub fn convert_and_validate_data(
         let column = schema.columns.iter().find(|column| column.name == *field)
             .ok_or_else(|| format!("Unknown column '{field}'"))?;
         let field_type = FieldType::parse(&column.field_type).map_err(|error| error.to_string())?;
-        convert_input_value(raw, CellKind::try_from(column.cell_kind).map_err(|error| error.to_string())?, &field_type, &column.currency, field).map(|value| (field.clone(), value))
+        let currency = common::money_layout::row_currency(column, |name| data.get(name).map(String::as_str));
+        convert_input_value(raw, CellKind::try_from(column.cell_kind).map_err(|error| error.to_string())?, &field_type, currency, field).map(|value| (field.clone(), value))
     }).collect()
 }
 

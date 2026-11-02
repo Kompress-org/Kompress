@@ -26,6 +26,7 @@ pub struct ImportTable {
     pub type_map: HashMap<String, FieldType>,
     pub cell_kinds: HashMap<String, common::proto::komp_ac::common::CellKind>,
     pub currencies: HashMap<String, String>,
+    pub currency_columns: HashMap<String, String>,
     pub revision: i64,
 }
 
@@ -40,6 +41,7 @@ impl ImportTable {
             name: descriptor.table_name,
             cell_kinds: HashMap::new(),
             currencies: HashMap::new(),
+            currency_columns: HashMap::new(),
             columns: writable.iter().map(|field| field.name.clone()).collect(),
             type_map: writable
                 .iter()
@@ -193,6 +195,8 @@ pub async fn load_import_tables_for_profile(
         table.type_map = schema.columns.iter().filter(|column| table.columns.contains(&column.name))
             .map(|column| Ok((column.name.clone(), FieldType::parse(&column.field_type)?))).collect::<Result<_>>()?;
         table.cell_kinds = schema.columns.iter().map(|column| Ok((column.name.clone(), common::proto::komp_ac::common::CellKind::try_from(column.cell_kind)?))).collect::<Result<_>>()?;
+        table.currency_columns = schema.columns.iter().filter(|column| !column.currency_column.is_empty())
+            .map(|column| (column.name.clone(), column.currency_column.clone())).collect();
         table.currencies = schema.columns.into_iter().map(|column| (column.name, column.currency)).collect();
         tables.push(table);
     }
@@ -388,6 +392,16 @@ async fn infer_multi_table_header<R: BufRead>(
     )))
 }
 
+/// Whether the file's column at `index` belongs to `table`. A file of one table
+/// may leave the table header empty.
+fn column_belongs_to_table(header: &ImportHeader, index: usize, table: &ImportTable) -> bool {
+    header
+        .table_headers
+        .get(index)
+        .filter(|name| !name.is_empty())
+        .is_none_or(|name| name == &table.name)
+}
+
 pub fn row_to_table_data(
     table: &ImportTable,
     header: &ImportHeader,
@@ -395,12 +409,7 @@ pub fn row_to_table_data(
 ) -> Result<TableDataImportRow> {
     let mut data = HashMap::new();
     for (index, target_column) in header.columns.iter().enumerate() {
-        if header
-            .table_headers
-            .get(index)
-            .filter(|name| !name.is_empty())
-            .is_some_and(|name| name != &table.name)
-        {
+        if !column_belongs_to_table(header, index, table) {
             continue;
         }
         if !table.columns.contains(target_column) {
@@ -410,7 +419,21 @@ pub fn row_to_table_data(
             continue;
         };
         let raw = row.get(index).map(String::as_str).unwrap_or("");
-        let currency = table.currencies.get(target_column).map(String::as_str).unwrap_or("");
+        // An amount with its currency per row is in the currency of that
+        // column of the same line.
+        let currency = match table.currency_columns.get(target_column) {
+            Some(currency_column) => header
+                .columns
+                .iter()
+                .enumerate()
+                .position(|(position, column)| {
+                    column == currency_column && column_belongs_to_table(header, position, table)
+                })
+                .and_then(|position| row.get(position))
+                .map(String::as_str)
+                .unwrap_or(""),
+            None => table.currencies.get(target_column).map(String::as_str).unwrap_or(""),
+        };
         let cell_kind = *table.cell_kinds.get(target_column).ok_or_else(|| anyhow::anyhow!("Missing cell kind for {target_column}"))?;
         let value = common::cell_input::convert_import_value(raw, cell_kind, data_type, currency, common::cell_input::ImportedLinks::IdsOrLabels)
             .map_err(|error| anyhow::anyhow!("Invalid value for '{target_column}': {error}"))?;
@@ -443,6 +466,32 @@ mod tests {
     use super::*;
     use common::proto::komp_ac::common::{CellKind, cell_value::Kind};
     use common::proto::komp_ac::table_structure::ImportFieldDescriptor;
+
+    #[test]
+    fn an_amount_uses_the_currency_column_of_its_own_table() {
+        let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
+            table_name: "b".into(),
+            fields: vec![
+                ImportFieldDescriptor { name: "amount".into(), logical_type: "money".into(), writable: true, ..Default::default() },
+                ImportFieldDescriptor { name: "currency".into(), logical_type: "currency".into(), writable: true, ..Default::default() },
+            ],
+            ..Default::default()
+        }).unwrap();
+        table.cell_kinds.insert("amount".into(), CellKind::Money);
+        table.cell_kinds.insert("currency".into(), CellKind::Text);
+        table.currency_columns.insert("amount".into(), "currency".into());
+        let header = ImportHeader {
+            table_headers: vec!["a".into(), "b".into(), "b".into()],
+            columns: vec!["currency".into(), "currency".into(), "amount".into()],
+        };
+        // In JPY, which has no decimals, this amount would be refused.
+        let row = vec!["JPY".into(), "EUR".into(), "10.50".into()];
+
+        let converted = row_to_table_data(&table, &header, &row).unwrap();
+
+        assert!(converted.data.contains_key("amount"));
+        assert!(converted.data.contains_key("currency"));
+    }
 
     #[test]
     fn import_rows_use_exact_values_and_require_column_kinds() {

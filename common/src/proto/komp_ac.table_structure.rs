@@ -88,6 +88,16 @@ pub struct TableColumn {
     /// columns clients never write.
     #[prost(enumeration = "super::common::CellKind", tag = "13")]
     pub cell_kind: i32,
+    /// Money column: name of the column in this row holding its currency. Empty
+    /// when the currency is fixed in `currency`.
+    #[prost(string, tag = "14")]
+    pub currency_column: ::prost::alloc::string::String,
+    /// Currency column: who decides its value.
+    #[prost(enumeration = "super::common::CurrencyFill", tag = "15")]
+    pub currency_fill: i32,
+    /// Currency column filled from a source: name of the link column it follows.
+    #[prost(string, tag = "16")]
+    pub currency_source_link: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

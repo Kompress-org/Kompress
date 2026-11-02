@@ -881,6 +881,76 @@ impl GrpcClient {
     }
 
     // Existing TablesData methods
+    /// What a row's currency becomes once its link field holds `link`. Going
+    /// back to the stored link restores the stored currency, since a saved row
+    /// does not follow later changes to its source.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn follow_currency_source(
+        &mut self,
+        profile_name: String,
+        table_name: String,
+        currency_column: String,
+        link: &str,
+        is_account_path: bool,
+        stored_link: &str,
+        stored_currency: &str,
+        paired: &str,
+    ) -> Result<common::money_layout::FollowedCurrency> {
+        use common::proto::komp_ac::tables_data::resolve_row_currency_request::Link;
+        let source = if is_account_path {
+            Some(Link::AccountPath(link.to_string()))
+        } else {
+            link.parse().ok().map(Link::LinkId)
+        };
+        let resolved = if link.trim().is_empty() {
+            None
+        } else if link == stored_link && !stored_currency.is_empty() {
+            Some(stored_currency.to_string())
+        } else if let Some(source) = source {
+            let request = self.authenticated_request(
+                common::proto::komp_ac::tables_data::ResolveRowCurrencyRequest {
+                    profile_name,
+                    table_name,
+                    currency_column,
+                    link: Some(source),
+                },
+            )?;
+            match self.tables_data_client.resolve_row_currency(request).await {
+                Ok(response) => Some(response.into_inner().currency),
+                // Only what the link names is unknown; a failed call is an error.
+                Err(status)
+                    if matches!(
+                        status.code(),
+                        tonic::Code::NotFound
+                            | tonic::Code::InvalidArgument
+                            | tonic::Code::FailedPrecondition
+                    ) =>
+                {
+                    None
+                }
+                Err(status) => {
+                    return Err(status).context("gRPC ResolveRowCurrency call failed");
+                }
+            }
+        } else {
+            None
+        };
+        Ok(common::money_layout::follow_source(paired, link, resolved.as_deref()))
+    }
+
+    /// Moves a money column between a fixed currency and a currency per row.
+    pub async fn set_money_column_currency(
+        &mut self,
+        request: common::proto::komp_ac::table_definition::SetMoneyColumnCurrencyRequest,
+    ) -> Result<()> {
+        let request = self.authenticated_request(request)?;
+        self.table_definition_client
+            .set_money_column_currency(request)
+            .await
+            .context("gRPC SetMoneyColumnCurrency call failed")?;
+        Ok(())
+    }
+
     pub async fn get_table_data_count(
         &mut self,
         profile_name: String,

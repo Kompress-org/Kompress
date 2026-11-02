@@ -1,0 +1,360 @@
+//! Where the currency of a table's money columns is shown.
+//!
+//! Every amount is shown with one currency field above it. Clients ask this
+//! module which field that is and which amounts sit under it, so none of them
+//! works it out on its own.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::proto::komp_ac::common::CurrencyFill;
+use crate::proto::komp_ac::table_structure::TableColumn;
+
+/// The currency field shown above a group of amounts.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum CurrencyField {
+    /// Fixed in the column definition. No column holds it, so it is only shown.
+    Fixed { code: String },
+    /// A column of the row.
+    Column { name: String, editable: bool },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MoneyGroup {
+    pub currency: CurrencyField,
+    /// In column order; the currency field goes above the first.
+    pub amounts: Vec<String>,
+    /// The link deciding the currency. Shown first, because the currency stays
+    /// empty until it is chosen.
+    pub source_link: Option<String>,
+}
+
+/// The groups of a table's money columns, in the order they first appear.
+pub fn money_groups(columns: &[TableColumn]) -> Vec<MoneyGroup> {
+    let mut groups: Vec<MoneyGroup> = Vec::new();
+    let mut group_of: HashMap<(bool, &str), usize> = HashMap::new();
+    for column in columns {
+        let per_row = !column.currency_column.is_empty();
+        let key = if per_row {
+            column.currency_column.as_str()
+        } else {
+            column.currency.as_str()
+        };
+        if key.is_empty() {
+            continue;
+        }
+        let index = *group_of.entry((per_row, key)).or_insert_with(|| {
+            let source = columns
+                .iter()
+                .find(|candidate| per_row && candidate.name == key);
+            let fill = source
+                .and_then(|source| CurrencyFill::try_from(source.currency_fill).ok())
+                .unwrap_or(CurrencyFill::Unspecified);
+            groups.push(MoneyGroup {
+                currency: if per_row {
+                    CurrencyField::Column {
+                        name: key.to_string(),
+                        editable: matches!(
+                            fill,
+                            CurrencyFill::Manual | CurrencyFill::DefaultFromSource
+                        ),
+                    }
+                } else {
+                    CurrencyField::Fixed {
+                        code: key.to_string(),
+                    }
+                },
+                amounts: Vec::new(),
+                source_link: source
+                    .map(|source| source.currency_source_link.clone())
+                    .filter(|link| !link.is_empty()),
+            });
+            groups.len() - 1
+        });
+        groups[index].amounts.push(column.name.clone());
+    }
+    groups
+}
+
+/// A position in a table's fields once currencies are placed.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum LaidOutField {
+    Column(String),
+    FixedCurrency(String),
+}
+
+/// `columns` with each group's source link, then its currency, moved directly
+/// above the group's first amount.
+pub fn lay_out_fields(columns: &[String], groups: &[MoneyGroup]) -> Vec<LaidOutField> {
+    let mut moved = HashSet::new();
+    for group in groups {
+        if !columns.iter().any(|column| group.amounts.first() == Some(column)) {
+            continue;
+        }
+        if let CurrencyField::Column { name, .. } = &group.currency {
+            moved.insert(name.as_str());
+        }
+        if let Some(link) = &group.source_link {
+            moved.insert(link.as_str());
+        }
+    }
+    let mut fields = Vec::with_capacity(columns.len() + groups.len());
+    let mut placed_links = HashSet::new();
+    for column in columns {
+        for group in groups {
+            if group.amounts.first() != Some(column) {
+                continue;
+            }
+            if let Some(link) = group
+                .source_link
+                .as_ref()
+                .filter(|link| columns.contains(link) && placed_links.insert(link.as_str()))
+            {
+                fields.push(LaidOutField::Column(link.clone()));
+            }
+            match &group.currency {
+                CurrencyField::Fixed { code } => {
+                    fields.push(LaidOutField::FixedCurrency(code.clone()));
+                }
+                CurrencyField::Column { name, .. } if columns.contains(name) => {
+                    fields.push(LaidOutField::Column(name.clone()));
+                }
+                CurrencyField::Column { .. } => {}
+            }
+        }
+        if !moved.contains(column.as_str()) {
+            fields.push(LaidOutField::Column(column.clone()));
+        }
+    }
+    fields
+}
+
+/// The currency of a money column in a row, given the row's values by column
+/// name. Empty when the row has none yet.
+pub fn row_currency<'a>(column: &'a TableColumn, row: impl Fn(&str) -> Option<&'a str>) -> &'a str {
+    if column.currency_column.is_empty() {
+        &column.currency
+    } else {
+        row(&column.currency_column).unwrap_or("")
+    }
+}
+
+/// What a row's currency becomes once its source link points somewhere else.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct FollowedCurrency {
+    /// The value of the currency field.
+    pub currency: String,
+    /// The currency the row's amounts were entered in. It outlives an empty
+    /// field, so an account being retyped does not lose track of it.
+    pub paired: String,
+    /// The amounts belonged to another currency, so they cannot stay.
+    pub clear_amounts: bool,
+}
+
+/// `paired` is the currency the amounts are in now. `resolved` is the source's
+/// currency, or nothing while `link` names no source, such as a half-typed
+/// account.
+pub fn follow_source(paired: &str, link: &str, resolved: Option<&str>) -> FollowedCurrency {
+    if link.trim().is_empty() {
+        return FollowedCurrency {
+            currency: String::new(),
+            paired: String::new(),
+            clear_amounts: !paired.is_empty(),
+        };
+    }
+    match resolved.filter(|currency| !currency.is_empty()) {
+        Some(currency) => FollowedCurrency {
+            currency: currency.to_string(),
+            paired: currency.to_string(),
+            clear_amounts: !paired.is_empty() && paired != currency,
+        },
+        None => FollowedCurrency {
+            currency: String::new(),
+            paired: paired.to_string(),
+            clear_amounts: false,
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_link_two_currencies_follow_is_placed_once() {
+        let columns = vec![
+            per_row("Cena", "Mena1"),
+            per_row("Zlava", "Mena2"),
+            plain("Zakaznik"),
+            currency("Mena1", CurrencyFill::DefaultFromSource, "Zakaznik"),
+            currency("Mena2", CurrencyFill::DefaultFromSource, "Zakaznik"),
+        ];
+        let names: Vec<String> = columns.iter().map(|column| column.name.clone()).collect();
+
+        let laid_out = lay_out_fields(&names, &money_groups(&columns));
+
+        let column = |name: &str| LaidOutField::Column(name.to_string());
+        assert_eq!(
+            laid_out,
+            [
+                column("Zakaznik"),
+                column("Mena1"),
+                column("Cena"),
+                column("Mena2"),
+                column("Zlava"),
+            ]
+        );
+    }
+
+    #[test]
+    fn another_currency_clears_the_amounts() {
+        let followed = follow_source("EUR", "123/2", Some("CZK"));
+        assert_eq!(followed.currency, "CZK");
+        assert!(followed.clear_amounts);
+        assert!(!follow_source("CZK", "123/3", Some("CZK")).clear_amounts);
+    }
+
+    #[test]
+    fn amounts_typed_before_any_source_stay() {
+        assert!(!follow_source("", "123/2", Some("CZK")).clear_amounts);
+    }
+
+    #[test]
+    fn a_half_typed_account_remembers_the_amounts_currency() {
+        let typing = follow_source("EUR", "123/", None);
+        assert_eq!(typing.currency, "");
+        assert!(!typing.clear_amounts);
+        assert!(follow_source(&typing.paired, "123/2", Some("CZK")).clear_amounts);
+    }
+
+    #[test]
+    fn no_source_means_no_currency_and_no_amounts() {
+        let followed = follow_source("EUR", "", None);
+        assert_eq!(followed.currency, "");
+        assert_eq!(followed.paired, "");
+        assert!(followed.clear_amounts);
+    }
+
+    fn fixed(name: &str, code: &str) -> TableColumn {
+        TableColumn {
+            name: name.into(),
+            currency: code.into(),
+            ..Default::default()
+        }
+    }
+
+    fn per_row(name: &str, currency_column: &str) -> TableColumn {
+        TableColumn {
+            name: name.into(),
+            currency_column: currency_column.into(),
+            ..Default::default()
+        }
+    }
+
+    fn plain(name: &str) -> TableColumn {
+        TableColumn {
+            name: name.into(),
+            ..Default::default()
+        }
+    }
+
+    fn currency(name: &str, fill: CurrencyFill, link: &str) -> TableColumn {
+        TableColumn {
+            name: name.into(),
+            currency_fill: fill as i32,
+            currency_source_link: link.into(),
+            ..Default::default()
+        }
+    }
+
+    fn names(columns: &[TableColumn]) -> Vec<String> {
+        columns.iter().map(|column| column.name.clone()).collect()
+    }
+
+    #[test]
+    fn fixed_amounts_of_one_currency_share_one_shown_field() {
+        let columns = [fixed("MD", "EUR"), fixed("D", "EUR"), fixed("Other", "CZK")];
+        let groups = money_groups(&columns);
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].amounts, ["MD", "D"]);
+        assert_eq!(
+            lay_out_fields(&names(&columns), &groups),
+            [
+                LaidOutField::FixedCurrency("EUR".into()),
+                LaidOutField::Column("MD".into()),
+                LaidOutField::Column("D".into()),
+                LaidOutField::FixedCurrency("CZK".into()),
+                LaidOutField::Column("Other".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_locked_currency_follows_its_link_above_the_amounts() {
+        let columns = [
+            plain("Doc"),
+            per_row("MD", "Mena"),
+            per_row("D", "Mena"),
+            plain("Ucet"),
+            currency("Mena", CurrencyFill::LockedToSource, "Ucet"),
+        ];
+        let groups = money_groups(&columns);
+        assert_eq!(
+            groups[0].currency,
+            CurrencyField::Column {
+                name: "Mena".into(),
+                editable: false
+            }
+        );
+        assert_eq!(
+            lay_out_fields(&names(&columns), &groups),
+            ["Doc", "Ucet", "Mena", "MD", "D"].map(|name| LaidOutField::Column(name.into()))
+        );
+    }
+
+    #[test]
+    fn manual_and_default_currencies_are_editable() {
+        for fill in [CurrencyFill::Manual, CurrencyFill::DefaultFromSource] {
+            let columns = [per_row("Cena", "Mena"), currency("Mena", fill, "")];
+            assert_eq!(
+                money_groups(&columns)[0].currency,
+                CurrencyField::Column {
+                    name: "Mena".into(),
+                    editable: true
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn a_hidden_currency_column_does_not_lose_the_amounts() {
+        let columns = [per_row("Cena", "Mena")];
+        let groups = money_groups(&columns);
+        assert_eq!(
+            lay_out_fields(&names(&columns), &groups),
+            [LaidOutField::Column("Cena".into())]
+        );
+    }
+
+    #[test]
+    fn a_currency_without_visible_amounts_keeps_its_place() {
+        let columns = [
+            plain("Doc"),
+            currency("Mena", CurrencyFill::Manual, ""),
+            plain("Note"),
+        ];
+        assert_eq!(
+            lay_out_fields(&names(&columns), &money_groups(&columns)),
+            ["Doc", "Mena", "Note"].map(|name| LaidOutField::Column(name.into()))
+        );
+    }
+
+    #[test]
+    fn a_row_currency_comes_from_the_row_or_the_column() {
+        let (fixed, row) = (fixed("MD", "EUR"), per_row("Cena", "Mena"));
+        assert_eq!(row_currency(&fixed, |_| Some("CZK")), "EUR");
+        assert_eq!(row_currency(&row, |_| Some("CZK")), "CZK");
+        assert_eq!(row_currency(&row, |_| None), "");
+    }
+}

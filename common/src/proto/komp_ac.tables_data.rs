@@ -284,6 +284,35 @@ pub struct DeleteTableDataResponse {
 }
 /// Fetch a single non-deleted row by id.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ResolveRowCurrencyRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub currency_column: ::prost::alloc::string::String,
+    /// The source the row points at, as its link field holds it.
+    #[prost(oneof = "resolve_row_currency_request::Link", tags = "4, 5")]
+    pub link: ::core::option::Option<resolve_row_currency_request::Link>,
+}
+/// Nested message and enum types in `ResolveRowCurrencyRequest`.
+pub mod resolve_row_currency_request {
+    /// The source the row points at, as its link field holds it.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Link {
+        #[prost(int64, tag = "4")]
+        LinkId(i64),
+        /// An accounting table's account, written as its path.
+        #[prost(string, tag = "5")]
+        AccountPath(::prost::alloc::string::String),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ResolveRowCurrencyResponse {
+    #[prost(string, tag = "1")]
+    pub currency: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetTableDataRequest {
     /// Required. Profile (schema) name.
     #[prost(string, tag = "1")]
@@ -1118,6 +1147,37 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// The currency a currency column takes when its source link points at
+        /// `link_id`. Empty when that source has none.
+        pub async fn resolve_row_currency(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ResolveRowCurrencyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ResolveRowCurrencyResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/ResolveRowCurrency",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.tables_data.TablesData",
+                        "ResolveRowCurrency",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Fetches one exact version of a row.
         pub async fn get_table_data_version(
             &mut self,
@@ -1437,6 +1497,15 @@ pub mod tables_data_server {
             request: tonic::Request<super::GetTableDataRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetTableDataResponse>,
+            tonic::Status,
+        >;
+        /// The currency a currency column takes when its source link points at
+        /// `link_id`. Empty when that source has none.
+        async fn resolve_row_currency(
+            &self,
+            request: tonic::Request<super::ResolveRowCurrencyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ResolveRowCurrencyResponse>,
             tonic::Status,
         >;
         /// Fetches one exact version of a row.
@@ -2161,6 +2230,52 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetTableDataSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/ResolveRowCurrency" => {
+                    #[allow(non_camel_case_types)]
+                    struct ResolveRowCurrencySvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::ResolveRowCurrencyRequest>
+                    for ResolveRowCurrencySvc<T> {
+                        type Response = super::ResolveRowCurrencyResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ResolveRowCurrencyRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::resolve_row_currency(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ResolveRowCurrencySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

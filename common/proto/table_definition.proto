@@ -38,6 +38,9 @@ service TableDefinition {
   // Existing columns, links, and table logic are never changed by this call.
   rpc AddTableColumns(AddTableColumnsRequest) returns (TableDefinitionResponse);
 
+  // Moves one money column between a fixed currency and a currency per row.
+  rpc SetMoneyColumnCurrency(SetMoneyColumnCurrencyRequest) returns (TableDefinitionResponse);
+
   // Atomically removes selected columns and appends new columns to an empty
   // dynamic table. Column identities come from GetProfileDetails. The call is
   // rejected after any row, including a soft-deleted row, has been stored.
@@ -502,6 +505,25 @@ message ColumnDefinition {
   // existing LINK column. field_type and money metadata are inferred from the
   // source column and must not be supplied by the caller.
   optional LinkedValueDefinition linked_value = 8;
+
+  // MONEY only: keep this amount's currency in a column of the row instead of
+  // `currency`. Money columns naming the same column share it.
+  optional RowCurrencyDefinition row_currency = 9;
+}
+
+// Where a per-row money column keeps its currency and who fills it.
+message RowCurrencyDefinition {
+  // Name of the generated currency column. Empty means "currency".
+  string column = 1;
+
+  komp_ac.common.CurrencyFill fill = 2;
+
+  // For a fill from a source: display name of a LINK column in this table.
+  string source_link_column = 3;
+
+  // For a fill from a source: display name of the column in the linked table
+  // holding the currency.
+  string source_column = 4;
 }
 
 message LinkedValueDefinition {
@@ -1083,4 +1105,16 @@ message ListColumnTypesResponse {
   // Every canonical ISO-4217 code accepted by currency-bearing columns and
   // profile accounting settings, ordered alphabetically.
   repeated string currency_codes = 2;
+}
+
+message SetMoneyColumnCurrencyRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  string column = 3;
+  // Set: the column's currency moves to this currency column of each row, and
+  // existing rows keep the currency they were in.
+  RowCurrencyDefinition row_currency = 4;
+  // row_currency unset: the column's one currency. Refused unless every row
+  // already holds this currency.
+  string fixed_currency = 5;
 }

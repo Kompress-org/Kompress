@@ -245,6 +245,9 @@ pub enum FieldType {
     Gtin13,
     Gtin14,
     Money,
+    /// The ISO currency of a row's amounts, generated next to money columns
+    /// whose currency differs per row.
+    Currency,
     Numeric,
     Int,
     BigInt,
@@ -291,6 +294,7 @@ const BARE_TYPES: &[(&str, FieldType)] = &[
     ("gtin_13", FieldType::Gtin13),
     ("gtin_14", FieldType::Gtin14),
     ("money", FieldType::Money),
+    ("currency", FieldType::Currency),
     ("numeric", FieldType::Numeric),
     ("int", FieldType::Int),
     ("bigint", FieldType::BigInt),

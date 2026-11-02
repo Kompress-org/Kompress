@@ -91,6 +91,10 @@ service TablesData {
   // - If the physical table is missing but the definition exists, returns INTERNAL
   rpc GetTableData(GetTableDataRequest) returns (GetTableDataResponse);
 
+  // The currency a currency column takes when its source link points at
+  // `link_id`. Empty when that source has none.
+  rpc ResolveRowCurrency(ResolveRowCurrencyRequest) returns (ResolveRowCurrencyResponse);
+
   // Fetches one exact version of a row.
   rpc GetTableDataVersion(GetTableDataVersionRequest) returns (GetTableDataResponse);
 
@@ -339,6 +343,22 @@ message DeleteTableDataResponse {
 }
 
 // Fetch a single non-deleted row by id.
+message ResolveRowCurrencyRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  string currency_column = 3;
+  // The source the row points at, as its link field holds it.
+  oneof link {
+    int64 link_id = 4;
+    // An accounting table's account, written as its path.
+    string account_path = 5;
+  }
+}
+
+message ResolveRowCurrencyResponse {
+  string currency = 1;
+}
+
 message GetTableDataRequest {
   // Required. Profile (schema) name.
   string profile_name = 1;
