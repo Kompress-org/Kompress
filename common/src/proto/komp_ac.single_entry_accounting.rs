@@ -173,6 +173,10 @@ pub struct Posting {
     pub source: ::core::option::Option<SourceRecord>,
     #[prost(string, tag = "13")]
     pub created_at: ::prost::alloc::string::String,
+    #[prost(int64, tag = "14")]
+    pub conversion_evidence_id: i64,
+    #[prost(int64, tag = "15")]
+    pub conversion_table_definition_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

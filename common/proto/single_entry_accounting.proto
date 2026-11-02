@@ -224,6 +224,8 @@ message Posting {
   string closes_posting_id = 11;
   SourceRecord source = 12;
   string created_at = 13;
+  int64 conversion_evidence_id = 14;
+  int64 conversion_table_definition_id = 15;
 }
 message Obligation {
   string id = 1;
