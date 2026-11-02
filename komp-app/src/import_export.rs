@@ -484,13 +484,14 @@ mod tests {
             table_headers: vec!["a".into(), "b".into(), "b".into()],
             columns: vec!["currency".into(), "currency".into(), "amount".into()],
         };
-        // In JPY, which has no decimals, this amount would be refused.
         let row = vec!["JPY".into(), "EUR".into(), "10.50".into()];
 
         let converted = row_to_table_data(&table, &header, &row).unwrap();
 
-        assert!(converted.data.contains_key("amount"));
-        assert!(converted.data.contains_key("currency"));
+        let Some(Kind::Money(amount)) = &converted.data["amount"].kind else {
+            panic!("the amount is money");
+        };
+        assert_eq!(amount.currency, "EUR");
     }
 
     #[test]
