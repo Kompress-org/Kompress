@@ -519,7 +519,8 @@ message ConversionDefinition {
   // The proof link is named "<this name> conversion".
   string column = 1;
 
-  // Currency to convert to. For now it must be the accounting currency.
+  // Currency to convert to. The amount or this target must be in the
+  // accounting currency, because rates are quoted against it.
   string target_currency = 2;
 
   // Display name of a required DATE column in this table: the date whose rate

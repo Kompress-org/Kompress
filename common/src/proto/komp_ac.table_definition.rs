@@ -518,7 +518,8 @@ pub struct ConversionDefinition {
     /// The proof link is named "<this name> conversion".
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    /// Currency to convert to. For now it must be the accounting currency.
+    /// Currency to convert to. The amount or this target must be in the
+    /// accounting currency, because rates are quoted against it.
     #[prost(string, tag = "2")]
     pub target_currency: ::prost::alloc::string::String,
     /// Display name of a required DATE column in this table: the date whose rate
