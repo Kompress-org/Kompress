@@ -42,7 +42,9 @@
           "name": "Datum",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -52,7 +54,9 @@
           "name": "V/P_cislo",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -62,7 +66,9 @@
           "name": "Pocet_MJ",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -72,7 +78,9 @@
           "name": "Karta",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -82,7 +90,9 @@
           "name": "Sklad_Tovar",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -92,7 +102,9 @@
           "name": "Sarza",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -102,7 +114,9 @@
           "name": "Cena",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         }
       ],
       "indexes_json": [
@@ -127,7 +141,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 2,
@@ -142,7 +159,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 3,
@@ -157,7 +177,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 4,
@@ -172,7 +195,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 5,
@@ -187,7 +213,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 6,
@@ -202,7 +231,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 7,
@@ -217,7 +249,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         }
       ],
       "links": [
@@ -328,7 +363,8 @@
           "locked": false
         }
       ],
-      "scripts": []
+      "scripts": [],
+      "conversions": []
     },
     {
       "name": "Sk_Osnova",
@@ -344,7 +380,9 @@
           "name": "C.Skladu",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -354,7 +392,9 @@
           "name": "Nazov",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         }
       ],
       "indexes_json": [
@@ -378,7 +418,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 2,
@@ -393,7 +436,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         }
       ],
       "links": [],
@@ -428,7 +474,8 @@
           "locked": false
         }
       ],
-      "scripts": []
+      "scripts": [],
+      "conversions": []
     },
     {
       "name": "Skladova_karta",
@@ -444,7 +491,9 @@
           "name": "Datum",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -454,7 +503,9 @@
           "name": "C.Skladu",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -464,7 +515,9 @@
           "name": "Tovar",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -474,7 +527,9 @@
           "name": "C.Karty",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -484,7 +539,9 @@
           "name": "DPH %",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -494,7 +551,9 @@
           "name": "Sarza",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -504,7 +563,9 @@
           "name": "Balenie",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -514,7 +575,9 @@
           "name": "Nakupna_cena",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -524,7 +587,9 @@
           "name": "Pocet MJ",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -534,7 +599,9 @@
           "name": "Hodnota",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -544,7 +611,9 @@
           "name": "PC",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -554,7 +623,9 @@
           "name": "Dodavatel",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         }
       ],
       "indexes_json": [
@@ -580,7 +651,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 2,
@@ -595,7 +669,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 3,
@@ -610,7 +687,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 4,
@@ -625,7 +705,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 5,
@@ -640,7 +723,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 6,
@@ -655,7 +741,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 7,
@@ -670,7 +759,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 8,
@@ -685,7 +777,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 9,
@@ -700,7 +795,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 10,
@@ -715,7 +813,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 11,
@@ -730,7 +831,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 12,
@@ -745,7 +849,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         }
       ],
       "links": [
@@ -931,7 +1038,8 @@
           "locked": false
         }
       ],
-      "scripts": []
+      "scripts": [],
+      "conversions": []
     },
     {
       "name": "Uc_Osnova",
@@ -947,7 +1055,9 @@
           "name": "C.Uctu",
           "quantity_ledger": false,
           "required": true,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -957,7 +1067,9 @@
           "name": "Mena",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -967,7 +1079,9 @@
           "name": "Nazov",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -977,7 +1091,9 @@
           "name": "Strana",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -987,7 +1103,9 @@
           "name": "APNV",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         }
       ],
       "indexes_json": [
@@ -1012,7 +1130,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 2,
@@ -1027,7 +1148,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 3,
@@ -1042,7 +1166,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 4,
@@ -1070,7 +1197,10 @@
               "canonical_value": "either",
               "display_alias": "MD/D"
             }
-          ]
+          ],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 5,
@@ -1085,7 +1215,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         }
       ],
       "links": [],
@@ -1179,7 +1312,8 @@
           "locked": false
         }
       ],
-      "scripts": []
+      "scripts": [],
+      "conversions": []
     },
     {
       "name": "Uctovnictvo",
@@ -1195,7 +1329,9 @@
           "name": "C.Dokladu",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1205,27 +1341,33 @@
           "name": "Datum",
           "quantity_ledger": false,
           "required": true,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
-          "currency": "EUR",
+          "currency": "",
           "field_type": "money",
           "linked_value": null,
           "name": "MD",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 1
+          "rounding": 1,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
-          "currency": "EUR",
+          "currency": "",
           "field_type": "money",
           "linked_value": null,
           "name": "D",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 1
+          "rounding": 1,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1235,7 +1377,9 @@
           "name": "C.Uctu",
           "quantity_ledger": false,
           "required": true,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1245,7 +1389,9 @@
           "name": "C.Faktury",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1255,7 +1401,9 @@
           "name": "Obsah",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1265,7 +1413,9 @@
           "name": "Stredisko",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1275,7 +1425,9 @@
           "name": "Identifikator",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1285,7 +1437,9 @@
           "name": "Poznamka",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1295,7 +1449,21 @@
           "name": "Firma",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "currency",
+          "linked_value": null,
+          "name": "Mena",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         }
       ],
       "indexes_json": [
@@ -1322,7 +1490,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 2,
@@ -1337,7 +1508,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 3,
@@ -1345,14 +1519,18 @@
           "display_name": "MD",
           "field_type": "money",
           "rounding": "half_up",
-          "currency": "EUR",
+          "currency": null,
           "generated_from_physical_column": null,
           "generated_role": null,
           "hidden_from_forms": false,
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "amount",
+            "currency_column": "12"
+          }
         },
         {
           "ordinal": 4,
@@ -1360,14 +1538,18 @@
           "display_name": "D",
           "field_type": "money",
           "rounding": "half_up",
-          "currency": "EUR",
+          "currency": null,
           "generated_from_physical_column": null,
           "generated_role": null,
           "hidden_from_forms": false,
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "amount",
+            "currency_column": "12"
+          }
         },
         {
           "ordinal": 5,
@@ -1382,7 +1564,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 6,
@@ -1397,7 +1582,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 7,
@@ -1412,7 +1600,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 8,
@@ -1427,7 +1618,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 9,
@@ -1442,7 +1636,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 10,
@@ -1457,7 +1654,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 11,
@@ -1472,7 +1672,35 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 12,
+          "physical_name": "12",
+          "display_name": "Mena",
+          "field_type": "currency",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "currency",
+            "fill": {
+              "kind": "locked_to_source",
+              "source": {
+                "link_column": "account_id",
+                "source_column": "denomination_currency"
+              }
+            }
+          }
         }
       ],
       "links": [
@@ -1522,6 +1750,20 @@
           "config": {
             "allowed_values": null,
             "data_key": "11",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "12",
+          "config": {
+            "allowed_values": null,
+            "data_key": "12",
             "external_validation_enabled": false,
             "limits": null,
             "locked": false,
@@ -1651,7 +1893,8 @@
         "debit": "3",
         "name": "1",
         "tax_point_date": "2"
-      }
+      },
+      "conversions": []
     },
     {
       "name": "adresar",
@@ -1667,7 +1910,9 @@
           "name": "Firma",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1677,7 +1922,9 @@
           "name": "KZ",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1687,7 +1934,9 @@
           "name": "DRC",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1697,7 +1946,9 @@
           "name": "vztah",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1707,7 +1958,9 @@
           "name": "Ulica",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1717,7 +1970,9 @@
           "name": "PSC",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1727,7 +1982,9 @@
           "name": "Mesto",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1737,7 +1994,9 @@
           "name": "Stat",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1747,7 +2006,9 @@
           "name": "Banka",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1757,7 +2018,9 @@
           "name": "Ucet",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1767,7 +2030,9 @@
           "name": "SkladM",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1777,7 +2042,9 @@
           "name": "ICO",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1787,7 +2054,9 @@
           "name": "Kontakt",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1797,7 +2066,9 @@
           "name": "tel.",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1807,7 +2078,9 @@
           "name": "SkladU",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         },
         {
           "boolean_ledger": 0,
@@ -1817,7 +2090,9 @@
           "name": "Fax.",
           "quantity_ledger": false,
           "required": false,
-          "rounding": 0
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
         }
       ],
       "indexes_json": [
@@ -1843,7 +2118,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 2,
@@ -1858,7 +2136,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 3,
@@ -1873,7 +2154,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 4,
@@ -1888,7 +2172,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 5,
@@ -1903,7 +2190,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 6,
@@ -1918,7 +2208,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 7,
@@ -1933,7 +2226,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 8,
@@ -1948,7 +2244,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 9,
@@ -1963,7 +2262,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 10,
@@ -1978,7 +2280,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 11,
@@ -1993,7 +2298,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 12,
@@ -2008,7 +2316,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 13,
@@ -2023,7 +2334,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 14,
@@ -2038,7 +2352,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 15,
@@ -2053,7 +2370,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         },
         {
           "ordinal": 16,
@@ -2068,7 +2388,10 @@
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
         }
       ],
       "links": [],
@@ -2299,7 +2622,8 @@
           "locked": false
         }
       ],
-      "scripts": []
+      "scripts": [],
+      "conversions": []
     }
   ],
   "reports": [],
@@ -2916,7 +3240,7 @@
         },
         {
           "physical_name": "denomination_currency",
-          "field_type": "TEXT",
+          "field_type": "currency",
           "alias": "denomination_currency",
           "required_override": null,
           "hidden_from_forms": false,
