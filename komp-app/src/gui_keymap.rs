@@ -168,6 +168,7 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::CommandBackspace
         | F::DeleteEntry
         | F::FindFilePaletteToggle
+        | F::SaveWithRate
         | F::FocusNext
         | F::FocusNextPane
         | F::FocusPrev

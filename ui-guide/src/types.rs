@@ -508,6 +508,7 @@ vocabulary! {
         DeleteEntry => "delete_entry",
         ArchiveEntry => "archive_entry",
         GoToDefinition => "go_to_definition",
+        SaveWithRate => "save_with_rate",
         AccountingRefresh => "accounting_refresh",
         AccountingReopen => "accounting_reopen",
         AccountingClose => "accounting_close",
