@@ -27,6 +27,7 @@ flatpak-dist/
 !/steel_decimal_audit.md
 !/ui-guide/CATALOG_DRIFT.md
 !/fx-journal-cent-gap.md
+!/exchange-rates-pricing-gaps.md
 *.log
 profile_export1/rok_2017_grafy/
 laws/

@@ -2091,7 +2091,7 @@ pub enum ActionId {
     IntroTable7 = 188,
     IntroTable8 = 189,
     IntroTable9 = 190,
-    SaveWithRate = 191,
+    ChooseRate = 191,
 }
 impl ActionId {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2293,7 +2293,7 @@ impl ActionId {
             Self::IntroTable7 => "ACTION_ID_INTRO_TABLE_7",
             Self::IntroTable8 => "ACTION_ID_INTRO_TABLE_8",
             Self::IntroTable9 => "ACTION_ID_INTRO_TABLE_9",
-            Self::SaveWithRate => "ACTION_ID_SAVE_WITH_RATE",
+            Self::ChooseRate => "ACTION_ID_CHOOSE_RATE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2494,7 +2494,7 @@ impl ActionId {
             "ACTION_ID_INTRO_TABLE_7" => Some(Self::IntroTable7),
             "ACTION_ID_INTRO_TABLE_8" => Some(Self::IntroTable8),
             "ACTION_ID_INTRO_TABLE_9" => Some(Self::IntroTable9),
-            "ACTION_ID_SAVE_WITH_RATE" => Some(Self::SaveWithRate),
+            "ACTION_ID_CHOOSE_RATE" => Some(Self::ChooseRate),
             _ => None,
         }
     }

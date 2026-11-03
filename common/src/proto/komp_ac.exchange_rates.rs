@@ -20,6 +20,36 @@ pub struct ExchangeRateSelection {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WaitingConversionsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WaitingConversion {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub record_id: i64,
+    #[prost(string, tag = "3")]
+    pub amount_column_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub amount: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "5")]
+    pub target_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub date: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListWaitingConversionsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub rows: ::prost::alloc::vec::Vec<WaitingConversion>,
+    #[prost(bool, tag = "2")]
+    pub has_more: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RateSourceProvider {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -41,6 +71,10 @@ pub struct PreviewDirectConversionRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "5")]
     pub exchange_rate_selection: ::core::option::Option<ExchangeRateSelection>,
+    /// Set when previewing a converted column: converts into this currency and
+    /// rounds as a row save does. Unset previews an accounting posting.
+    #[prost(string, optional, tag = "6")]
+    pub target_currency: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -420,6 +454,35 @@ pub mod exchange_rate_service_client {
             self.inner = self.inner.max_encoding_message_size(limit);
             self
         }
+        pub async fn list_waiting_conversions(
+            &mut self,
+            request: impl tonic::IntoRequest<super::WaitingConversionsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListWaitingConversionsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.exchange_rates.ExchangeRateService/ListWaitingConversions",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.exchange_rates.ExchangeRateService",
+                        "ListWaitingConversions",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Lists the direct-rate providers compiled into and registered by this
         /// server instance. Clients use these stable IDs when configuring profiles.
         pub async fn list_rate_sources(
@@ -557,6 +620,13 @@ pub mod exchange_rate_service_server {
     /// Generated trait containing gRPC methods that should be implemented for use with ExchangeRateServiceServer.
     #[async_trait]
     pub trait ExchangeRateService: std::marker::Send + std::marker::Sync + 'static {
+        async fn list_waiting_conversions(
+            &self,
+            request: tonic::Request<super::WaitingConversionsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListWaitingConversionsResponse>,
+            tonic::Status,
+        >;
         /// Lists the direct-rate providers compiled into and registered by this
         /// server instance. Clients use these stable IDs when configuring profiles.
         async fn list_rate_sources(
@@ -666,6 +736,55 @@ pub mod exchange_rate_service_server {
         }
         fn call(&mut self, req: http::Request<B>) -> Self::Future {
             match req.uri().path() {
+                "/komp_ac.exchange_rates.ExchangeRateService/ListWaitingConversions" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListWaitingConversionsSvc<T: ExchangeRateService>(pub Arc<T>);
+                    impl<
+                        T: ExchangeRateService,
+                    > tonic::server::UnaryService<super::WaitingConversionsRequest>
+                    for ListWaitingConversionsSvc<T> {
+                        type Response = super::ListWaitingConversionsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::WaitingConversionsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ExchangeRateService>::list_waiting_conversions(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListWaitingConversionsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
                 "/komp_ac.exchange_rates.ExchangeRateService/ListRateSources" => {
                     #[allow(non_camel_case_types)]
                     struct ListRateSourcesSvc<T: ExchangeRateService>(pub Arc<T>);

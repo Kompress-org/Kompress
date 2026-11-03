@@ -1858,6 +1858,14 @@ impl GrpcClient {
             .into_inner())
     }
 
+    pub async fn list_waiting_conversions(
+        &mut self,
+        profile_name: String,
+    ) -> Result<common::proto::komp_ac::exchange_rates::ListWaitingConversionsResponse> {
+        let request = self.authenticated_request(common::proto::komp_ac::exchange_rates::WaitingConversionsRequest { profile_name })?;
+        Ok(self.exchange_rate_client.list_waiting_conversions(request).await?.into_inner())
+    }
+
     pub async fn list_conversion_evidence(
         &mut self,
         request: common::proto::komp_ac::exchange_rates::ListConversionEvidenceRequest,
