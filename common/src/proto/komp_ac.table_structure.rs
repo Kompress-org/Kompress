@@ -98,6 +98,8 @@ pub struct TableColumn {
     /// Currency column filled from a source: name of the link column it follows.
     #[prost(string, tag = "16")]
     pub currency_source_link: ::prost::alloc::string::String,
+    #[prost(enumeration = "CompanionRole", tag = "17")]
+    pub generated_role: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -177,6 +179,69 @@ pub struct GetTableImportDescriptorResponse {
     pub table_revision: i64,
     #[prost(message, repeated, tag = "6")]
     pub fields: ::prost::alloc::vec::Vec<ImportFieldDescriptor>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CompanionRole {
+    Unspecified = 0,
+    Source = 1,
+    Extension = 2,
+    Type = 3,
+    Country = 4,
+    CallingCode = 5,
+    Bban = 6,
+    BankIdentifier = 7,
+    BranchIdentifier = 8,
+    Converted = 9,
+    Conversion = 10,
+    RateMode = 11,
+    RateDate = 12,
+    Rate = 13,
+}
+impl CompanionRole {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COMPANION_ROLE_UNSPECIFIED",
+            Self::Source => "COMPANION_ROLE_SOURCE",
+            Self::Extension => "COMPANION_ROLE_EXTENSION",
+            Self::Type => "COMPANION_ROLE_TYPE",
+            Self::Country => "COMPANION_ROLE_COUNTRY",
+            Self::CallingCode => "COMPANION_ROLE_CALLING_CODE",
+            Self::Bban => "COMPANION_ROLE_BBAN",
+            Self::BankIdentifier => "COMPANION_ROLE_BANK_IDENTIFIER",
+            Self::BranchIdentifier => "COMPANION_ROLE_BRANCH_IDENTIFIER",
+            Self::Converted => "COMPANION_ROLE_CONVERTED",
+            Self::Conversion => "COMPANION_ROLE_CONVERSION",
+            Self::RateMode => "COMPANION_ROLE_RATE_MODE",
+            Self::RateDate => "COMPANION_ROLE_RATE_DATE",
+            Self::Rate => "COMPANION_ROLE_RATE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMPANION_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMPANION_ROLE_SOURCE" => Some(Self::Source),
+            "COMPANION_ROLE_EXTENSION" => Some(Self::Extension),
+            "COMPANION_ROLE_TYPE" => Some(Self::Type),
+            "COMPANION_ROLE_COUNTRY" => Some(Self::Country),
+            "COMPANION_ROLE_CALLING_CODE" => Some(Self::CallingCode),
+            "COMPANION_ROLE_BBAN" => Some(Self::Bban),
+            "COMPANION_ROLE_BANK_IDENTIFIER" => Some(Self::BankIdentifier),
+            "COMPANION_ROLE_BRANCH_IDENTIFIER" => Some(Self::BranchIdentifier),
+            "COMPANION_ROLE_CONVERTED" => Some(Self::Converted),
+            "COMPANION_ROLE_CONVERSION" => Some(Self::Conversion),
+            "COMPANION_ROLE_RATE_MODE" => Some(Self::RateMode),
+            "COMPANION_ROLE_RATE_DATE" => Some(Self::RateDate),
+            "COMPANION_ROLE_RATE" => Some(Self::Rate),
+            _ => None,
+        }
+    }
 }
 /// Generated client implementations.
 pub mod table_structure_service_client {

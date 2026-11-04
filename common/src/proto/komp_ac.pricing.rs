@@ -225,10 +225,6 @@ pub struct PostPricedRecordRequest {
     pub row: ::core::option::Option<super::tables_data::PostTableDataRequest>,
     #[prost(message, repeated, tag = "2")]
     pub choices: ::prost::alloc::vec::Vec<PricingChoice>,
-    #[prost(message, optional, tag = "3")]
-    pub accounting_conversion_options: ::core::option::Option<
-        super::common::CurrencyConversionOptions,
-    >,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutPricedRecordRequest {
@@ -236,13 +232,9 @@ pub struct PutPricedRecordRequest {
     pub row: ::core::option::Option<super::tables_data::PutTableDataRequest>,
     #[prost(message, repeated, tag = "2")]
     pub choices: ::prost::alloc::vec::Vec<PricingChoice>,
-    #[prost(message, optional, tag = "3")]
-    pub accounting_conversion_options: ::core::option::Option<
-        super::common::CurrencyConversionOptions,
-    >,
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag = "3")]
     pub confirmed: bool,
-    #[prost(string, repeated, tag = "5")]
+    #[prost(string, repeated, tag = "4")]
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,

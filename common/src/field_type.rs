@@ -169,6 +169,7 @@ module_field_types! {
     /// Types owned by the exchange rates module.
     ExchangeRatesField {
         Source => "exchange_rate_source",
+        RateMode => "exchange_rate_mode",
         Currency => "exchange_rate_currency",
     }
 }
@@ -714,5 +715,52 @@ mod tests {
         let kind: FieldType = serde_json::from_str("\"Instant(3)\"").unwrap();
         assert_eq!(serde_json::to_string(&kind).unwrap(), "\"instant(3)\"");
         assert!(serde_json::from_str::<FieldType>("\"nope\"").is_err());
+    }
+}
+
+/// The rate inputs carried by a converted row.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum RateMode {
+    #[default]
+    None,
+    Date,
+    Rate,
+    DateAndRate,
+}
+
+impl RateMode {
+    pub fn parse(value: &str) -> Result<Self, &'static str> {
+        match value {
+            "none" => Ok(Self::None),
+            "date" => Ok(Self::Date),
+            "rate" => Ok(Self::Rate),
+            "date_and_rate" => Ok(Self::DateAndRate),
+            _ => Err("Invalid exchange rate mode"),
+        }
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Date => "date",
+            Self::Rate => "rate",
+            Self::DateAndRate => "date_and_rate",
+        }
+    }
+}
+
+#[cfg(test)]
+mod rate_mode_tests {
+    use super::*;
+
+    #[test]
+    fn rate_mode_storage_values_are_typed_and_exact() {
+        for mode in [RateMode::None, RateMode::Date, RateMode::Rate, RateMode::DateAndRate] {
+            assert_eq!(RateMode::parse(mode.as_str()), Ok(mode));
+        }
+        for invalid in ["", "automatic", "None", " date", "manual"] {
+            assert!(RateMode::parse(invalid).is_err());
+        }
+        assert_eq!(FieldType::parse("exchange_rate_mode").unwrap(), FieldType::ExchangeRates(ExchangeRatesField::RateMode));
     }
 }

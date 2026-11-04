@@ -169,12 +169,10 @@ map<string, komp_ac.common.CellValue> data = 3;
 
 message PostAccountingTableDataRequest {
   PostTableDataRequest row = 1;
-  komp_ac.common.CurrencyConversionOptions conversion_options = 2;
 }
 
 message PostConvertedTableDataRequest {
   PostTableDataRequest row = 1;
-  komp_ac.common.CurrencyConversionOptions conversion_options = 2;
 }
 
 // Insert response.
@@ -282,16 +280,14 @@ message PutTableDataRequest {
 
 message PutAccountingTableDataRequest {
   PutTableDataRequest update = 1;
-  komp_ac.common.CurrencyConversionOptions conversion_options = 2;
-  bool confirmed = 3;
-  repeated string expected_affected_profiles = 4;
+  bool confirmed = 2;
+  repeated string expected_affected_profiles = 3;
 }
 
 message PutConvertedTableDataRequest {
   PutTableDataRequest update = 1;
-  komp_ac.common.CurrencyConversionOptions conversion_options = 2;
-  bool confirmed = 3;
-  repeated string expected_affected_profiles = 4;
+  bool confirmed = 2;
+  repeated string expected_affected_profiles = 3;
 }
 
 message PutTableDataConfirmedRequest {

@@ -57,6 +57,23 @@ message TableStructureResponse {
   repeated TableColumn columns = 1;
 }
 
+enum CompanionRole {
+  COMPANION_ROLE_UNSPECIFIED = 0;
+  COMPANION_ROLE_SOURCE = 1;
+  COMPANION_ROLE_EXTENSION = 2;
+  COMPANION_ROLE_TYPE = 3;
+  COMPANION_ROLE_COUNTRY = 4;
+  COMPANION_ROLE_CALLING_CODE = 5;
+  COMPANION_ROLE_BBAN = 6;
+  COMPANION_ROLE_BANK_IDENTIFIER = 7;
+  COMPANION_ROLE_BRANCH_IDENTIFIER = 8;
+  COMPANION_ROLE_CONVERTED = 9;
+  COMPANION_ROLE_CONVERSION = 10;
+  COMPANION_ROLE_RATE_MODE = 11;
+  COMPANION_ROLE_RATE_DATE = 12;
+  COMPANION_ROLE_RATE = 13;
+}
+
 // One physical column entry as reported by information_schema.
 message TableColumn {
   // Public column name. Physical account_id columns are exposed as account.
@@ -117,6 +134,7 @@ message TableColumn {
 
   // Currency column filled from a source: name of the link column it follows.
   string currency_source_link = 16;
+  CompanionRole generated_role = 17;
 }
 
 message GetTableImportDescriptorRequest {

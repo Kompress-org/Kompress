@@ -8,15 +8,19 @@ pub struct ExchangeRateSelection {
     pub source: i32,
     #[prost(string, optional, tag = "3")]
     pub specific_rate_date: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "4")]
-    pub manual_foreign_units: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag = "4")]
     pub reason: ::prost::alloc::string::String,
     /// Omit to use the profile's current default source for the currency.
     /// An explicit different source must be enabled for the same direct pair and
     /// is recorded as an audited per-event override.
-    #[prost(string, optional, tag = "6")]
+    #[prost(string, optional, tag = "5")]
     pub rate_source_id: ::core::option::Option<::prost::alloc::string::String>,
+    /// Select this exact saved custom_rates row, rather than selecting by date.
+    #[prost(int64, optional, tag = "6")]
+    pub custom_rate_record_id: ::core::option::Option<i64>,
+    /// Omit for the current version; row saves use the version pinned by the link.
+    #[prost(int64, optional, tag = "7")]
+    pub custom_rate_version: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -266,7 +270,7 @@ pub struct ProfileExchangeRateSettings {
 /// * "Automatic official rate" uses PREVIOUS_PUBLICATION for an ordinary
 ///   transaction, or ON_OR_BEFORE_DATE for a financial statement.
 /// * "Official rate from another date" uses SPECIFIC_PUBLICATION_DATE together
-///   with source OFFICIAL, a specific_rate_date, and an audit reason.
+///   with source OFFICIAL, a specific_rate_date.
 /// * A saved custom rate still uses one of these rules to determine which dated
 ///   custom-rate record applies.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -279,8 +283,8 @@ pub enum ExchangeRateDateRule {
     PreviousPublication = 1,
     /// Latest valid publication on or before the financial-statement date.
     OnOrBeforeDate = 2,
-    /// An explicitly chosen publication date. Requires specific_rate_date and an
-    /// audit reason; an official date must be a real provider publication date.
+    /// An explicitly chosen publication date. Requires specific_rate_date; an
+    /// official date must be a real provider publication date.
     SpecificPublicationDate = 3,
 }
 impl ExchangeRateDateRule {
@@ -314,7 +318,7 @@ impl ExchangeRateDateRule {
     }
 }
 /// Selects WHERE THE RATE VALUE comes from; date selection is controlled by
-/// ExchangeRateDateRule above. These are not four user-facing choices:
+/// ExchangeRateDateRule above. These are not the row rate-mode choices:
 /// UNSPECIFIED is protobuf's zero-value sentinel and is rejected.
 ///
 /// Current user-facing mapping:
@@ -323,9 +327,6 @@ impl ExchangeRateDateRule {
 ///   OFFICIAL; they differ only in ExchangeRateDateRule.
 /// * "Saved custom rate" is SAVED_CUSTOM: a reusable row already persisted in
 ///   the profile's custom_rates table.
-/// * MANUAL is the current transaction-local, one-off quote path. If the product
-///   supports only persisted manual rates, this value and manual_foreign_units
-///   should be removed and SAVED_CUSTOM should be presented as "Manual rate".
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -336,8 +337,6 @@ pub enum ExchangeRateSource {
     Official = 1,
     /// A reusable user-maintained quote stored in custom_rates.
     SavedCustom = 2,
-    /// A one-off quote carried only by this request and its audit evidence.
-    Manual = 3,
 }
 impl ExchangeRateSource {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -349,7 +348,6 @@ impl ExchangeRateSource {
             Self::Unspecified => "EXCHANGE_RATE_SOURCE_UNSPECIFIED",
             Self::Official => "EXCHANGE_RATE_SOURCE_OFFICIAL",
             Self::SavedCustom => "EXCHANGE_RATE_SOURCE_SAVED_CUSTOM",
-            Self::Manual => "EXCHANGE_RATE_SOURCE_MANUAL",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -358,7 +356,6 @@ impl ExchangeRateSource {
             "EXCHANGE_RATE_SOURCE_UNSPECIFIED" => Some(Self::Unspecified),
             "EXCHANGE_RATE_SOURCE_OFFICIAL" => Some(Self::Official),
             "EXCHANGE_RATE_SOURCE_SAVED_CUSTOM" => Some(Self::SavedCustom),
-            "EXCHANGE_RATE_SOURCE_MANUAL" => Some(Self::Manual),
             _ => None,
         }
     }

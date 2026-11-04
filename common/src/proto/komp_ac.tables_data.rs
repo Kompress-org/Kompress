@@ -44,19 +44,11 @@ pub struct PostTableDataRequest {
 pub struct PostAccountingTableDataRequest {
     #[prost(message, optional, tag = "1")]
     pub row: ::core::option::Option<PostTableDataRequest>,
-    #[prost(message, optional, tag = "2")]
-    pub conversion_options: ::core::option::Option<
-        super::common::CurrencyConversionOptions,
-    >,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PostConvertedTableDataRequest {
     #[prost(message, optional, tag = "1")]
     pub row: ::core::option::Option<PostTableDataRequest>,
-    #[prost(message, optional, tag = "2")]
-    pub conversion_options: ::core::option::Option<
-        super::common::CurrencyConversionOptions,
-    >,
 }
 /// Insert response.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -186,13 +178,9 @@ pub struct PutTableDataRequest {
 pub struct PutAccountingTableDataRequest {
     #[prost(message, optional, tag = "1")]
     pub update: ::core::option::Option<PutTableDataRequest>,
-    #[prost(message, optional, tag = "2")]
-    pub conversion_options: ::core::option::Option<
-        super::common::CurrencyConversionOptions,
-    >,
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag = "2")]
     pub confirmed: bool,
-    #[prost(string, repeated, tag = "4")]
+    #[prost(string, repeated, tag = "3")]
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
@@ -201,13 +189,9 @@ pub struct PutAccountingTableDataRequest {
 pub struct PutConvertedTableDataRequest {
     #[prost(message, optional, tag = "1")]
     pub update: ::core::option::Option<PutTableDataRequest>,
-    #[prost(message, optional, tag = "2")]
-    pub conversion_options: ::core::option::Option<
-        super::common::CurrencyConversionOptions,
-    >,
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag = "2")]
     pub confirmed: bool,
-    #[prost(string, repeated, tag = "4")]
+    #[prost(string, repeated, tag = "3")]
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,

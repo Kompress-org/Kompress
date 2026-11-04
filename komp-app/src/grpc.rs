@@ -1191,11 +1191,10 @@ impl GrpcClient {
     pub async fn post_accounting_table_data(
         &mut self,
         row: PostTableDataRequest,
-        options: common::proto::komp_ac::common::CurrencyConversionOptions,
         operation: PostOperation,
     ) -> Result<PostTableDataResponse> {
         let mut request = self.authenticated_request(common::proto::komp_ac::tables_data::PostAccountingTableDataRequest {
-            row: Some(row), conversion_options: Some(options),
+            row: Some(row),
         })?;
         operation.add_metadata(&mut request)?;
         Ok(self.tables_data_client.post_accounting_table_data(request).await?.into_inner())
@@ -1204,11 +1203,10 @@ impl GrpcClient {
     pub async fn put_accounting_table_data(
         &mut self,
         update: PutTableDataRequest,
-        options: common::proto::komp_ac::common::CurrencyConversionOptions,
         affected_profiles: Option<Vec<String>>,
     ) -> Result<PutTableDataResponse> {
         let request = self.authenticated_request(common::proto::komp_ac::tables_data::PutAccountingTableDataRequest {
-            update: Some(update), conversion_options: Some(options),
+            update: Some(update),
             confirmed: affected_profiles.is_some(), expected_affected_profiles: affected_profiles.unwrap_or_default(),
         })?;
         Ok(self.tables_data_client.put_accounting_table_data(request).await?.into_inner())
@@ -1217,11 +1215,10 @@ impl GrpcClient {
     pub async fn post_converted_table_data(
         &mut self,
         row: PostTableDataRequest,
-        options: common::proto::komp_ac::common::CurrencyConversionOptions,
         operation: PostOperation,
     ) -> Result<PostTableDataResponse> {
         let mut request = self.authenticated_request(common::proto::komp_ac::tables_data::PostConvertedTableDataRequest {
-            row: Some(row), conversion_options: Some(options),
+            row: Some(row),
         })?;
         operation.add_metadata(&mut request)?;
         Ok(self.tables_data_client.post_converted_table_data(request).await?.into_inner())
@@ -1230,11 +1227,10 @@ impl GrpcClient {
     pub async fn put_converted_table_data(
         &mut self,
         update: PutTableDataRequest,
-        options: common::proto::komp_ac::common::CurrencyConversionOptions,
         affected_profiles: Option<Vec<String>>,
     ) -> Result<PutTableDataResponse> {
         let request = self.authenticated_request(common::proto::komp_ac::tables_data::PutConvertedTableDataRequest {
-            update: Some(update), conversion_options: Some(options),
+            update: Some(update),
             confirmed: affected_profiles.is_some(), expected_affected_profiles: affected_profiles.unwrap_or_default(),
         })?;
         Ok(self.tables_data_client.put_converted_table_data(request).await?.into_inner())

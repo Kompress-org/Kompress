@@ -14,7 +14,7 @@ import "common.proto";
 // - "Automatic official rate" uses PREVIOUS_PUBLICATION for an ordinary
 //   transaction, or ON_OR_BEFORE_DATE for a financial statement.
 // - "Official rate from another date" uses SPECIFIC_PUBLICATION_DATE together
-//   with source OFFICIAL, a specific_rate_date, and an audit reason.
+//   with source OFFICIAL, a specific_rate_date.
 // - A saved custom rate still uses one of these rules to determine which dated
 //   custom-rate record applies.
 enum ExchangeRateDateRule {
@@ -27,13 +27,13 @@ enum ExchangeRateDateRule {
   // Latest valid publication on or before the financial-statement date.
   EXCHANGE_RATE_DATE_RULE_ON_OR_BEFORE_DATE = 2;
 
-  // An explicitly chosen publication date. Requires specific_rate_date and an
-  // audit reason; an official date must be a real provider publication date.
+  // An explicitly chosen publication date. Requires specific_rate_date; an
+  // official date must be a real provider publication date.
   EXCHANGE_RATE_DATE_RULE_SPECIFIC_PUBLICATION_DATE = 3;
 }
 
 // Selects WHERE THE RATE VALUE comes from; date selection is controlled by
-// ExchangeRateDateRule above. These are not four user-facing choices:
+// ExchangeRateDateRule above. These are not the row rate-mode choices:
 // UNSPECIFIED is protobuf's zero-value sentinel and is rejected.
 //
 // Current user-facing mapping:
@@ -41,9 +41,6 @@ enum ExchangeRateDateRule {
 //   OFFICIAL; they differ only in ExchangeRateDateRule.
 // - "Saved custom rate" is SAVED_CUSTOM: a reusable row already persisted in
 //   the profile's custom_rates table.
-// - MANUAL is the current transaction-local, one-off quote path. If the product
-//   supports only persisted manual rates, this value and manual_foreign_units
-//   should be removed and SAVED_CUSTOM should be presented as "Manual rate".
 enum ExchangeRateSource {
   // Sentinel for an omitted source; never a selectable business option.
   EXCHANGE_RATE_SOURCE_UNSPECIFIED = 0;
@@ -53,21 +50,21 @@ enum ExchangeRateSource {
 
   // A reusable user-maintained quote stored in custom_rates.
   EXCHANGE_RATE_SOURCE_SAVED_CUSTOM = 2;
-
-  // A one-off quote carried only by this request and its audit evidence.
-  EXCHANGE_RATE_SOURCE_MANUAL = 3;
 }
 
 message ExchangeRateSelection {
   ExchangeRateDateRule date_rule = 1;
   ExchangeRateSource source = 2;
   optional string specific_rate_date = 3;
-  optional string manual_foreign_units = 4;
-  string reason = 5;
+  string reason = 4;
   // Omit to use the profile's current default source for the currency.
   // An explicit different source must be enabled for the same direct pair and
   // is recorded as an audited per-event override.
-  optional string rate_source_id = 6;
+  optional string rate_source_id = 5;
+  // Select this exact saved custom_rates row, rather than selecting by date.
+  optional int64 custom_rate_record_id = 6;
+  // Omit for the current version; row saves use the version pinned by the link.
+  optional int64 custom_rate_version = 7;
 }
 
 message WaitingConversionsRequest {

@@ -176,15 +176,13 @@ message PricingChoice {
 message PostPricedRecordRequest {
   komp_ac.tables_data.PostTableDataRequest row = 1;
   repeated PricingChoice choices = 2;
-  komp_ac.common.CurrencyConversionOptions accounting_conversion_options = 3;
 }
 
 message PutPricedRecordRequest {
   komp_ac.tables_data.PutTableDataRequest row = 1;
   repeated PricingChoice choices = 2;
-  komp_ac.common.CurrencyConversionOptions accounting_conversion_options = 3;
-  bool confirmed = 4;
-  repeated string expected_affected_profiles = 5;
+  bool confirmed = 3;
+  repeated string expected_affected_profiles = 4;
 }
 
 enum PriceOrigin {
