@@ -15,7 +15,7 @@ pub const F_ALL_TEXT: &str = "all_text";
 pub const F_DATA_WORD: &str = "data_word";
 pub const F_DATA_NGRAM: &str = "data_ngram";
 pub const F_DATA_EXACT: &str = "data_exact";
-pub const JOURNAL_TABLE_NAME: &str = "general_ledger";
+pub const JOURNAL_TABLE_NAME: &str = "journal_books";
 pub const ARCHIVED_ROW_KEY_PREFIX: &str = "__archive__:";
 pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v6";
 
