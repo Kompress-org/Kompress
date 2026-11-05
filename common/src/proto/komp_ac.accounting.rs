@@ -660,6 +660,8 @@ pub struct CarryForwardAllocation {
     pub denomination_currency: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "10")]
     pub quantity: ::core::option::Option<super::common::Money>,
+    #[prost(bool, tag = "11")]
+    pub is_counter: bool,
 }
 /// One predecessor account and how much of it the lines take.
 #[derive(serde::Serialize, serde::Deserialize)]
