@@ -83,6 +83,7 @@ service Accounting {
   // zero. This report shows what each destination carries and the checks;
   // none of the checks stops the year from opening.
   rpc ListCarryAccounts(ListCarryAccountsRequest) returns (ListCarryAccountsResponse);
+  rpc CopyCarryAccountsClosingRules(CopyCarryAccountsClosingRulesRequest) returns (CopyCarryAccountsClosingRulesResponse);
   rpc ListCarryForward(ListCarryForwardRequest)
       returns (ListCarryForwardResponse);
 }
@@ -823,6 +824,8 @@ message CarryAccountsSettings {
   string conversion_rate = 6;
   string conversion_reason = 7;
   repeated CarryAccountsRule rules = 8;
+  bool allow_partial_roots = 9;
+  repeated CarryAccountsClosingRule closing_rules = 10;
 }
 message CarryAccountsRule {
   string source_root = 1;
@@ -846,6 +849,10 @@ enum CarryAccountsIssueKind {
   CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH = 4;
   CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO = 5;
   CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS = 6;
+  CARRY_ACCOUNTS_ISSUE_KIND_NOT_COVERED = 7;
+  CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT = 8;
+  CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT = 9;
+  CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES = 10;
 }
 message CarryAccountsIssue {
   CarryAccountsIssueKind kind = 1;
@@ -860,4 +867,57 @@ message ListCarryAccountsResponse {
   repeated CarryAccountsIssue issues = 4;
   repeated int64 closing_journal_ids = 5;
   repeated int64 opening_journal_ids = 6;
+  repeated CarryAccountsSelection accounts = 7;
+  uint32 not_covered_count = 8;
+  komp_ac.common.Money not_covered_total = 9;
+  komp_ac.common.Money closing_account_balance = 10;
+  repeated CarryAccountsPartialRoot partial_roots = 11;
+}
+
+enum CarryAccountsSelectionAction {
+  CARRY_ACCOUNTS_SELECTION_ACTION_UNSPECIFIED = 0;
+  CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE = 1;
+  CARRY_ACCOUNTS_SELECTION_ACTION_LEAVE_OUT = 2;
+}
+enum CarryAccountsAccountType {
+  CARRY_ACCOUNTS_ACCOUNT_TYPE_UNSPECIFIED = 0;
+  CARRY_ACCOUNTS_ACCOUNT_TYPE_A = 1;
+  CARRY_ACCOUNTS_ACCOUNT_TYPE_P = 2;
+  CARRY_ACCOUNTS_ACCOUNT_TYPE_N = 3;
+  CARRY_ACCOUNTS_ACCOUNT_TYPE_V = 4;
+}
+message CarryAccountsClosingRule {
+  int64 id = 1;
+  oneof what {
+    string account_number = 2;
+    CarryAccountsAccountType account_type = 3;
+  }
+  CarryAccountsSelectionAction action = 4;
+}
+enum CarryAccountsSelectionStatus {
+  CARRY_ACCOUNTS_SELECTION_STATUS_UNSPECIFIED = 0;
+  CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED = 1;
+  CARRY_ACCOUNTS_SELECTION_STATUS_LEFT_OUT = 2;
+  CARRY_ACCOUNTS_SELECTION_STATUS_NOT_COVERED = 3;
+  CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS = 4;
+  CARRY_ACCOUNTS_SELECTION_STATUS_CONFLICT = 5;
+}
+message CarryAccountsSelection {
+  string account = 1;
+  string root = 2;
+  komp_ac.common.Money balance = 3;
+  repeated komp_ac.common.Money foreign_quantities = 4;
+  CarryAccountsSelectionStatus status = 5;
+  int64 deciding_rule_id = 6;
+}
+message CarryAccountsPartialRoot {
+  string root = 1;
+  komp_ac.common.Money closed = 2;
+  komp_ac.common.Money kept = 3;
+}
+message CopyCarryAccountsClosingRulesRequest {
+  int64 target_period_id = 1;
+}
+message CopyCarryAccountsClosingRulesResponse {
+  uint32 copied_rules = 1;
 }

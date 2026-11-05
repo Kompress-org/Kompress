@@ -975,6 +975,10 @@ pub struct CarryAccountsSettings {
     pub conversion_reason: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "8")]
     pub rules: ::prost::alloc::vec::Vec<CarryAccountsRule>,
+    #[prost(bool, tag = "9")]
+    pub allow_partial_roots: bool,
+    #[prost(message, repeated, tag = "10")]
+    pub closing_rules: ::prost::alloc::vec::Vec<CarryAccountsClosingRule>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1031,6 +1035,75 @@ pub struct ListCarryAccountsResponse {
     pub closing_journal_ids: ::prost::alloc::vec::Vec<i64>,
     #[prost(int64, repeated, tag = "6")]
     pub opening_journal_ids: ::prost::alloc::vec::Vec<i64>,
+    #[prost(message, repeated, tag = "7")]
+    pub accounts: ::prost::alloc::vec::Vec<CarryAccountsSelection>,
+    #[prost(uint32, tag = "8")]
+    pub not_covered_count: u32,
+    #[prost(message, optional, tag = "9")]
+    pub not_covered_total: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "10")]
+    pub closing_account_balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, repeated, tag = "11")]
+    pub partial_roots: ::prost::alloc::vec::Vec<CarryAccountsPartialRoot>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CarryAccountsClosingRule {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(enumeration = "CarryAccountsSelectionAction", tag = "4")]
+    pub action: i32,
+    #[prost(oneof = "carry_accounts_closing_rule::What", tags = "2, 3")]
+    pub what: ::core::option::Option<carry_accounts_closing_rule::What>,
+}
+/// Nested message and enum types in `CarryAccountsClosingRule`.
+pub mod carry_accounts_closing_rule {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum What {
+        #[prost(string, tag = "2")]
+        AccountNumber(::prost::alloc::string::String),
+        #[prost(enumeration = "super::CarryAccountsAccountType", tag = "3")]
+        AccountType(i32),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CarryAccountsSelection {
+    #[prost(string, tag = "1")]
+    pub account: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub root: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub balance: ::core::option::Option<super::common::Money>,
+    #[prost(message, repeated, tag = "4")]
+    pub foreign_quantities: ::prost::alloc::vec::Vec<super::common::Money>,
+    #[prost(enumeration = "CarryAccountsSelectionStatus", tag = "5")]
+    pub status: i32,
+    #[prost(int64, tag = "6")]
+    pub deciding_rule_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CarryAccountsPartialRoot {
+    #[prost(string, tag = "1")]
+    pub root: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub closed: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub kept: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CopyCarryAccountsClosingRulesRequest {
+    #[prost(int64, tag = "1")]
+    pub target_period_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CopyCarryAccountsClosingRulesResponse {
+    #[prost(uint32, tag = "1")]
+    pub copied_rules: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -1500,6 +1573,10 @@ pub enum CarryAccountsIssueKind {
     InternalMismatch = 4,
     LeftNonzero = 5,
     MissingSettings = 6,
+    NotCovered = 7,
+    Conflict = 8,
+    PartialRoot = 9,
+    NoRules = 10,
 }
 impl CarryAccountsIssueKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1519,6 +1596,10 @@ impl CarryAccountsIssueKind {
             Self::InternalMismatch => "CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH",
             Self::LeftNonzero => "CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO",
             Self::MissingSettings => "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS",
+            Self::NotCovered => "CARRY_ACCOUNTS_ISSUE_KIND_NOT_COVERED",
+            Self::Conflict => "CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT",
+            Self::PartialRoot => "CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT",
+            Self::NoRules => "CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1535,6 +1616,115 @@ impl CarryAccountsIssueKind {
             "CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH" => Some(Self::InternalMismatch),
             "CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO" => Some(Self::LeftNonzero),
             "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS" => Some(Self::MissingSettings),
+            "CARRY_ACCOUNTS_ISSUE_KIND_NOT_COVERED" => Some(Self::NotCovered),
+            "CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT" => Some(Self::Conflict),
+            "CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT" => Some(Self::PartialRoot),
+            "CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES" => Some(Self::NoRules),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CarryAccountsSelectionAction {
+    Unspecified = 0,
+    Include = 1,
+    LeaveOut = 2,
+}
+impl CarryAccountsSelectionAction {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CARRY_ACCOUNTS_SELECTION_ACTION_UNSPECIFIED",
+            Self::Include => "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE",
+            Self::LeaveOut => "CARRY_ACCOUNTS_SELECTION_ACTION_LEAVE_OUT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CARRY_ACCOUNTS_SELECTION_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE" => Some(Self::Include),
+            "CARRY_ACCOUNTS_SELECTION_ACTION_LEAVE_OUT" => Some(Self::LeaveOut),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CarryAccountsAccountType {
+    Unspecified = 0,
+    A = 1,
+    P = 2,
+    N = 3,
+    V = 4,
+}
+impl CarryAccountsAccountType {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CARRY_ACCOUNTS_ACCOUNT_TYPE_UNSPECIFIED",
+            Self::A => "CARRY_ACCOUNTS_ACCOUNT_TYPE_A",
+            Self::P => "CARRY_ACCOUNTS_ACCOUNT_TYPE_P",
+            Self::N => "CARRY_ACCOUNTS_ACCOUNT_TYPE_N",
+            Self::V => "CARRY_ACCOUNTS_ACCOUNT_TYPE_V",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CARRY_ACCOUNTS_ACCOUNT_TYPE_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_ACCOUNTS_ACCOUNT_TYPE_A" => Some(Self::A),
+            "CARRY_ACCOUNTS_ACCOUNT_TYPE_P" => Some(Self::P),
+            "CARRY_ACCOUNTS_ACCOUNT_TYPE_N" => Some(Self::N),
+            "CARRY_ACCOUNTS_ACCOUNT_TYPE_V" => Some(Self::V),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CarryAccountsSelectionStatus {
+    Unspecified = 0,
+    Closed = 1,
+    LeftOut = 2,
+    NotCovered = 3,
+    ProfitLoss = 4,
+    Conflict = 5,
+}
+impl CarryAccountsSelectionStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CARRY_ACCOUNTS_SELECTION_STATUS_UNSPECIFIED",
+            Self::Closed => "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+            Self::LeftOut => "CARRY_ACCOUNTS_SELECTION_STATUS_LEFT_OUT",
+            Self::NotCovered => "CARRY_ACCOUNTS_SELECTION_STATUS_NOT_COVERED",
+            Self::ProfitLoss => "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS",
+            Self::Conflict => "CARRY_ACCOUNTS_SELECTION_STATUS_CONFLICT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CARRY_ACCOUNTS_SELECTION_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED" => Some(Self::Closed),
+            "CARRY_ACCOUNTS_SELECTION_STATUS_LEFT_OUT" => Some(Self::LeftOut),
+            "CARRY_ACCOUNTS_SELECTION_STATUS_NOT_COVERED" => Some(Self::NotCovered),
+            "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS" => Some(Self::ProfitLoss),
+            "CARRY_ACCOUNTS_SELECTION_STATUS_CONFLICT" => Some(Self::Conflict),
             _ => None,
         }
     }
@@ -2251,6 +2441,35 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn copy_carry_accounts_closing_rules(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CopyCarryAccountsClosingRulesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopyCarryAccountsClosingRulesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/CopyCarryAccountsClosingRules",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "CopyCarryAccountsClosingRules",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn list_carry_forward(
             &mut self,
             request: impl tonic::IntoRequest<super::ListCarryForwardRequest>,
@@ -2450,6 +2669,13 @@ pub mod accounting_server {
             request: tonic::Request<super::ListCarryAccountsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListCarryAccountsResponse>,
+            tonic::Status,
+        >;
+        async fn copy_carry_accounts_closing_rules(
+            &self,
+            request: tonic::Request<super::CopyCarryAccountsClosingRulesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopyCarryAccountsClosingRulesResponse>,
             tonic::Status,
         >;
         async fn list_carry_forward(
@@ -3535,6 +3761,58 @@ pub mod accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListCarryAccountsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/CopyCarryAccountsClosingRules" => {
+                    #[allow(non_camel_case_types)]
+                    struct CopyCarryAccountsClosingRulesSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<
+                        super::CopyCarryAccountsClosingRulesRequest,
+                    > for CopyCarryAccountsClosingRulesSvc<T> {
+                        type Response = super::CopyCarryAccountsClosingRulesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::CopyCarryAccountsClosingRulesRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::copy_carry_accounts_closing_rules(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CopyCarryAccountsClosingRulesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
