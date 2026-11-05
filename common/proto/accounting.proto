@@ -560,6 +560,7 @@ message CarryForwardAllocation {
   string denomination_currency = 9;
   komp_ac.common.Money quantity = 10;
   bool is_counter = 11;
+  int64 journal_id = 12;
 }
 
 // One predecessor account and how much of it the lines take.
@@ -608,6 +609,7 @@ enum CarryForwardIssueKind {
   CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO = 6;
   // A line without conditions, or whose conditions match no predecessor account.
   CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING = 7;
+  CARRY_FORWARD_ISSUE_KIND_UNBALANCED = 8;
 }
 
 // A check that failed. Issues never stop a year from opening.
@@ -616,7 +618,7 @@ message CarryForwardIssue {
   int64 transfer_id = 2;
   repeated int64 line_ids = 3;
   string account = 4;
-  // What is left behind, or taken in excess.
+  // What is left behind, taken in excess, or by how much an opening does not balance.
   optional komp_ac.common.Money amount = 5;
   string denomination_currency = 7;
   komp_ac.common.Money quantity = 8;

@@ -662,6 +662,8 @@ pub struct CarryForwardAllocation {
     pub quantity: ::core::option::Option<super::common::Money>,
     #[prost(bool, tag = "11")]
     pub is_counter: bool,
+    #[prost(int64, tag = "12")]
+    pub journal_id: i64,
 }
 /// One predecessor account and how much of it the lines take.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -721,7 +723,7 @@ pub struct CarryForwardIssue {
     pub line_ids: ::prost::alloc::vec::Vec<i64>,
     #[prost(string, tag = "4")]
     pub account: ::prost::alloc::string::String,
-    /// What is left behind, or taken in excess.
+    /// What is left behind, taken in excess, or by how much an opening does not balance.
     #[prost(message, optional, tag = "5")]
     pub amount: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "7")]
@@ -1135,6 +1137,7 @@ pub enum CarryForwardIssueKind {
     FixedFromZero = 6,
     /// A line without conditions, or whose conditions match no predecessor account.
     MatchesNothing = 7,
+    Unbalanced = 8,
 }
 impl CarryForwardIssueKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1151,6 +1154,7 @@ impl CarryForwardIssueKind {
             Self::QuantityNotCarried => "CARRY_FORWARD_ISSUE_KIND_QUANTITY_NOT_CARRIED",
             Self::FixedFromZero => "CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO",
             Self::MatchesNothing => "CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING",
+            Self::Unbalanced => "CARRY_FORWARD_ISSUE_KIND_UNBALANCED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1166,6 +1170,7 @@ impl CarryForwardIssueKind {
             }
             "CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO" => Some(Self::FixedFromZero),
             "CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING" => Some(Self::MatchesNothing),
+            "CARRY_FORWARD_ISSUE_KIND_UNBALANCED" => Some(Self::Unbalanced),
             _ => None,
         }
     }
