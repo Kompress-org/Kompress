@@ -1304,6 +1304,7 @@ pub mod list_column_types_response {
 pub enum ModuleRole {
     Unspecified = 0,
     AccountingEngine = 1,
+    YearCarry = 2,
 }
 impl ModuleRole {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1314,6 +1315,7 @@ impl ModuleRole {
         match self {
             Self::Unspecified => "MODULE_ROLE_UNSPECIFIED",
             Self::AccountingEngine => "MODULE_ROLE_ACCOUNTING_ENGINE",
+            Self::YearCarry => "MODULE_ROLE_YEAR_CARRY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1321,6 +1323,7 @@ impl ModuleRole {
         match value {
             "MODULE_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
             "MODULE_ROLE_ACCOUNTING_ENGINE" => Some(Self::AccountingEngine),
+            "MODULE_ROLE_YEAR_CARRY" => Some(Self::YearCarry),
             _ => None,
         }
     }

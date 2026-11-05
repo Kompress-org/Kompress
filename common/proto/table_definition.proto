@@ -147,6 +147,7 @@ message SetModuleConfigurationRequest {
 enum ModuleRole {
   MODULE_ROLE_UNSPECIFIED = 0;
   MODULE_ROLE_ACCOUNTING_ENGINE = 1;
+  MODULE_ROLE_YEAR_CARRY = 2;
 }
 
 message ModuleFieldType {

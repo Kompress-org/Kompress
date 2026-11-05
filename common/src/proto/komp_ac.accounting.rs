@@ -951,6 +951,88 @@ pub struct ListFinancialReportsResponse {
     pub next_before_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListCarryAccountsRequest {
+    #[prost(int64, tag = "1")]
+    pub target_period_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CarryAccountsSettings {
+    #[prost(int64, tag = "1")]
+    pub target_period_id: i64,
+    #[prost(int64, tag = "2")]
+    pub source_period_id: i64,
+    #[prost(string, tag = "3")]
+    pub closing_account: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub opening_account: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "5")]
+    pub root_level: u32,
+    #[prost(string, tag = "6")]
+    pub conversion_rate: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub conversion_reason: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "8")]
+    pub rules: ::prost::alloc::vec::Vec<CarryAccountsRule>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CarryAccountsRule {
+    #[prost(string, tag = "1")]
+    pub source_root: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub target_root: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CarryAccountsRow {
+    #[prost(string, tag = "1")]
+    pub root: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub account: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub target_account: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub amount: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub opening_amount: ::core::option::Option<super::common::Money>,
+    #[prost(message, repeated, tag = "6")]
+    pub foreign_quantities: ::prost::alloc::vec::Vec<super::common::Money>,
+    #[prost(int64, tag = "7")]
+    pub closing_journal_id: i64,
+    #[prost(int64, tag = "8")]
+    pub opening_journal_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CarryAccountsIssue {
+    #[prost(enumeration = "CarryAccountsIssueKind", tag = "1")]
+    pub kind: i32,
+    #[prost(string, tag = "2")]
+    pub root: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub account: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub amount: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListCarryAccountsResponse {
+    #[prost(message, optional, tag = "1")]
+    pub settings: ::core::option::Option<CarryAccountsSettings>,
+    #[prost(message, repeated, tag = "2")]
+    pub visible_rows: ::prost::alloc::vec::Vec<CarryAccountsRow>,
+    #[prost(message, repeated, tag = "3")]
+    pub internal_rows: ::prost::alloc::vec::Vec<CarryAccountsRow>,
+    #[prost(message, repeated, tag = "4")]
+    pub issues: ::prost::alloc::vec::Vec<CarryAccountsIssue>,
+    #[prost(int64, repeated, tag = "5")]
+    pub closing_journal_ids: ::prost::alloc::vec::Vec<i64>,
+    #[prost(int64, repeated, tag = "6")]
+    pub opening_journal_ids: ::prost::alloc::vec::Vec<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum JournalSide {
@@ -1403,6 +1485,56 @@ impl FinancialReportPeriodState {
                 Some(Self::ReopenedOrChanged)
             }
             "FINANCIAL_REPORT_PERIOD_STATE_REMOVED" => Some(Self::Removed),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CarryAccountsIssueKind {
+    Unspecified = 0,
+    MissingTarget = 1,
+    ClosingAccountBalance = 2,
+    OpeningAccountBalance = 3,
+    InternalMismatch = 4,
+    LeftNonzero = 5,
+    MissingSettings = 6,
+}
+impl CarryAccountsIssueKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CARRY_ACCOUNTS_ISSUE_KIND_UNSPECIFIED",
+            Self::MissingTarget => "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_TARGET",
+            Self::ClosingAccountBalance => {
+                "CARRY_ACCOUNTS_ISSUE_KIND_CLOSING_ACCOUNT_BALANCE"
+            }
+            Self::OpeningAccountBalance => {
+                "CARRY_ACCOUNTS_ISSUE_KIND_OPENING_ACCOUNT_BALANCE"
+            }
+            Self::InternalMismatch => "CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH",
+            Self::LeftNonzero => "CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO",
+            Self::MissingSettings => "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CARRY_ACCOUNTS_ISSUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_TARGET" => Some(Self::MissingTarget),
+            "CARRY_ACCOUNTS_ISSUE_KIND_CLOSING_ACCOUNT_BALANCE" => {
+                Some(Self::ClosingAccountBalance)
+            }
+            "CARRY_ACCOUNTS_ISSUE_KIND_OPENING_ACCOUNT_BALANCE" => {
+                Some(Self::OpeningAccountBalance)
+            }
+            "CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH" => Some(Self::InternalMismatch),
+            "CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO" => Some(Self::LeftNonzero),
+            "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS" => Some(Self::MissingSettings),
             _ => None,
         }
     }
@@ -2093,6 +2225,32 @@ pub mod accounting_client {
         /// edited as ordinary records. An account without a destination opens at
         /// zero. This report shows what each destination carries and the checks;
         /// none of the checks stops the year from opening.
+        pub async fn list_carry_accounts(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListCarryAccountsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListCarryAccountsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ListCarryAccounts",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.accounting.Accounting", "ListCarryAccounts"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn list_carry_forward(
             &mut self,
             request: impl tonic::IntoRequest<super::ListCarryForwardRequest>,
@@ -2287,6 +2445,13 @@ pub mod accounting_server {
         /// edited as ordinary records. An account without a destination opens at
         /// zero. This report shows what each destination carries and the checks;
         /// none of the checks stops the year from opening.
+        async fn list_carry_accounts(
+            &self,
+            request: tonic::Request<super::ListCarryAccountsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListCarryAccountsResponse>,
+            tonic::Status,
+        >;
         async fn list_carry_forward(
             &self,
             request: tonic::Request<super::ListCarryForwardRequest>,
@@ -3324,6 +3489,52 @@ pub mod accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetTrialBalanceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ListCarryAccounts" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListCarryAccountsSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ListCarryAccountsRequest>
+                    for ListCarryAccountsSvc<T> {
+                        type Response = super::ListCarryAccountsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListCarryAccountsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::list_carry_accounts(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListCarryAccountsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

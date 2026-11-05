@@ -82,6 +82,7 @@ service Accounting {
   // edited as ordinary records. An account without a destination opens at
   // zero. This report shows what each destination carries and the checks;
   // none of the checks stops the year from opening.
+  rpc ListCarryAccounts(ListCarryAccountsRequest) returns (ListCarryAccountsResponse);
   rpc ListCarryForward(ListCarryForwardRequest)
       returns (ListCarryForwardResponse);
 }
@@ -808,4 +809,55 @@ message ListFinancialReportsResponse {
   repeated FinancialReportSummary reports = 1;
   // Pass as before_id for the next page; zero when no more rows remain.
   int64 next_before_id = 2;
+}
+
+message ListCarryAccountsRequest {
+  int64 target_period_id = 1;
+}
+message CarryAccountsSettings {
+  int64 target_period_id = 1;
+  int64 source_period_id = 2;
+  string closing_account = 3;
+  string opening_account = 4;
+  uint32 root_level = 5;
+  string conversion_rate = 6;
+  string conversion_reason = 7;
+  repeated CarryAccountsRule rules = 8;
+}
+message CarryAccountsRule {
+  string source_root = 1;
+  string target_root = 2;
+}
+message CarryAccountsRow {
+  string root = 1;
+  string account = 2;
+  string target_account = 3;
+  komp_ac.common.Money amount = 4;
+  komp_ac.common.Money opening_amount = 5;
+  repeated komp_ac.common.Money foreign_quantities = 6;
+  int64 closing_journal_id = 7;
+  int64 opening_journal_id = 8;
+}
+enum CarryAccountsIssueKind {
+  CARRY_ACCOUNTS_ISSUE_KIND_UNSPECIFIED = 0;
+  CARRY_ACCOUNTS_ISSUE_KIND_MISSING_TARGET = 1;
+  CARRY_ACCOUNTS_ISSUE_KIND_CLOSING_ACCOUNT_BALANCE = 2;
+  CARRY_ACCOUNTS_ISSUE_KIND_OPENING_ACCOUNT_BALANCE = 3;
+  CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH = 4;
+  CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO = 5;
+  CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS = 6;
+}
+message CarryAccountsIssue {
+  CarryAccountsIssueKind kind = 1;
+  string root = 2;
+  string account = 3;
+  komp_ac.common.Money amount = 4;
+}
+message ListCarryAccountsResponse {
+  CarryAccountsSettings settings = 1;
+  repeated CarryAccountsRow visible_rows = 2;
+  repeated CarryAccountsRow internal_rows = 3;
+  repeated CarryAccountsIssue issues = 4;
+  repeated int64 closing_journal_ids = 5;
+  repeated int64 opening_journal_ids = 6;
 }
