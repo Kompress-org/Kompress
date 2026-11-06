@@ -840,6 +840,8 @@ message CarryAccountsRow {
   repeated komp_ac.common.Money foreign_quantities = 6;
   int64 closing_journal_id = 7;
   int64 opening_journal_id = 8;
+  // Carried without the control accounts; the group balances on its own.
+  bool direct = 9;
 }
 enum CarryAccountsIssueKind {
   CARRY_ACCOUNTS_ISSUE_KIND_UNSPECIFIED = 0;
@@ -853,6 +855,7 @@ enum CarryAccountsIssueKind {
   CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT = 8;
   CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT = 9;
   CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES = 10;
+  CARRY_ACCOUNTS_ISSUE_KIND_DIRECT_UNBALANCED = 11;
 }
 message CarryAccountsIssue {
   CarryAccountsIssueKind kind = 1;
@@ -878,6 +881,7 @@ enum CarryAccountsSelectionAction {
   CARRY_ACCOUNTS_SELECTION_ACTION_UNSPECIFIED = 0;
   CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE = 1;
   CARRY_ACCOUNTS_SELECTION_ACTION_LEAVE_OUT = 2;
+  CARRY_ACCOUNTS_SELECTION_ACTION_CARRY_DIRECT = 3;
 }
 enum CarryAccountsAccountType {
   CARRY_ACCOUNTS_ACCOUNT_TYPE_UNSPECIFIED = 0;
@@ -901,6 +905,7 @@ enum CarryAccountsSelectionStatus {
   CARRY_ACCOUNTS_SELECTION_STATUS_NOT_COVERED = 3;
   CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS = 4;
   CARRY_ACCOUNTS_SELECTION_STATUS_CONFLICT = 5;
+  CARRY_ACCOUNTS_SELECTION_STATUS_CARRIED_DIRECTLY = 6;
 }
 message CarryAccountsSelection {
   string account = 1;

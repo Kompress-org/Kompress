@@ -1007,6 +1007,9 @@ pub struct CarryAccountsRow {
     pub closing_journal_id: i64,
     #[prost(int64, tag = "8")]
     pub opening_journal_id: i64,
+    /// Carried without the control accounts; the group balances on its own.
+    #[prost(bool, tag = "9")]
+    pub direct: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1577,6 +1580,7 @@ pub enum CarryAccountsIssueKind {
     Conflict = 8,
     PartialRoot = 9,
     NoRules = 10,
+    DirectUnbalanced = 11,
 }
 impl CarryAccountsIssueKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1600,6 +1604,7 @@ impl CarryAccountsIssueKind {
             Self::Conflict => "CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT",
             Self::PartialRoot => "CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT",
             Self::NoRules => "CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES",
+            Self::DirectUnbalanced => "CARRY_ACCOUNTS_ISSUE_KIND_DIRECT_UNBALANCED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1620,6 +1625,7 @@ impl CarryAccountsIssueKind {
             "CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT" => Some(Self::Conflict),
             "CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT" => Some(Self::PartialRoot),
             "CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES" => Some(Self::NoRules),
+            "CARRY_ACCOUNTS_ISSUE_KIND_DIRECT_UNBALANCED" => Some(Self::DirectUnbalanced),
             _ => None,
         }
     }
@@ -1631,6 +1637,7 @@ pub enum CarryAccountsSelectionAction {
     Unspecified = 0,
     Include = 1,
     LeaveOut = 2,
+    CarryDirect = 3,
 }
 impl CarryAccountsSelectionAction {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1642,6 +1649,7 @@ impl CarryAccountsSelectionAction {
             Self::Unspecified => "CARRY_ACCOUNTS_SELECTION_ACTION_UNSPECIFIED",
             Self::Include => "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE",
             Self::LeaveOut => "CARRY_ACCOUNTS_SELECTION_ACTION_LEAVE_OUT",
+            Self::CarryDirect => "CARRY_ACCOUNTS_SELECTION_ACTION_CARRY_DIRECT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1650,6 +1658,7 @@ impl CarryAccountsSelectionAction {
             "CARRY_ACCOUNTS_SELECTION_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
             "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE" => Some(Self::Include),
             "CARRY_ACCOUNTS_SELECTION_ACTION_LEAVE_OUT" => Some(Self::LeaveOut),
+            "CARRY_ACCOUNTS_SELECTION_ACTION_CARRY_DIRECT" => Some(Self::CarryDirect),
             _ => None,
         }
     }
@@ -1700,6 +1709,7 @@ pub enum CarryAccountsSelectionStatus {
     NotCovered = 3,
     ProfitLoss = 4,
     Conflict = 5,
+    CarriedDirectly = 6,
 }
 impl CarryAccountsSelectionStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1714,6 +1724,7 @@ impl CarryAccountsSelectionStatus {
             Self::NotCovered => "CARRY_ACCOUNTS_SELECTION_STATUS_NOT_COVERED",
             Self::ProfitLoss => "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS",
             Self::Conflict => "CARRY_ACCOUNTS_SELECTION_STATUS_CONFLICT",
+            Self::CarriedDirectly => "CARRY_ACCOUNTS_SELECTION_STATUS_CARRIED_DIRECTLY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1725,6 +1736,9 @@ impl CarryAccountsSelectionStatus {
             "CARRY_ACCOUNTS_SELECTION_STATUS_NOT_COVERED" => Some(Self::NotCovered),
             "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS" => Some(Self::ProfitLoss),
             "CARRY_ACCOUNTS_SELECTION_STATUS_CONFLICT" => Some(Self::Conflict),
+            "CARRY_ACCOUNTS_SELECTION_STATUS_CARRIED_DIRECTLY" => {
+                Some(Self::CarriedDirectly)
+            }
             _ => None,
         }
     }
