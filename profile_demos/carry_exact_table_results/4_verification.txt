@@ -1,0 +1,11 @@
+OK   carry preview has no issues
+OK   closing entries dated 2025-12-31
+OK   opening entries dated 2026-01-01
+OK   702 nets to zero
+OK   701 nets to zero
+OK   every analytical balance opens unchanged
+OK   profit after tax opens on 431001
+OK   overpayment 311001 opens as credit 100.00
+OK   no expense or revenue balance left in 2025
+OK   test_carry_exact_2025: 356 closed documents, 1080/1080 source rows; amounts, accounts, dates and source links
+OK   test_carry_exact_2026: 99 closed documents, 285/285 source rows; amounts, accounts, dates and source links

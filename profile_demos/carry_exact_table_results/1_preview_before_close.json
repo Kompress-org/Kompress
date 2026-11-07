@@ -1,0 +1,1046 @@
+{
+ "settings": {
+  "targetPeriodId": "4",
+  "sourcePeriodId": "3",
+  "closingAccount": "702",
+  "openingAccount": "701",
+  "rootLevel": 3,
+  "rules": [
+   {
+    "sourceRoot": "710",
+    "targetRoot": "431001"
+   }
+  ],
+  "closingRules": [
+   {
+    "id": "5",
+    "accountType": "CARRY_ACCOUNTS_ACCOUNT_TYPE_A",
+    "action": "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE"
+   },
+   {
+    "id": "6",
+    "accountType": "CARRY_ACCOUNTS_ACCOUNT_TYPE_P",
+    "action": "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE"
+   },
+   {
+    "id": "7",
+    "accountNumber": "343",
+    "action": "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE"
+   },
+   {
+    "id": "8",
+    "accountNumber": "710",
+    "action": "CARRY_ACCOUNTS_SELECTION_ACTION_INCLUDE"
+   }
+  ]
+ },
+ "visibleRows": [
+  {
+   "root": "022",
+   "account": "702",
+   "targetAccount": "022",
+   "amount": {
+    "amount": "42000.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "42000.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "082",
+   "account": "702",
+   "targetAccount": "082",
+   "amount": {
+    "amount": "-24000.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-24000.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "132",
+   "account": "702",
+   "targetAccount": "132",
+   "amount": {
+    "amount": "5960.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "5960.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "211",
+   "account": "702",
+   "targetAccount": "211",
+   "amount": {
+    "amount": "2678.80",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "2678.80",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "221",
+   "account": "702",
+   "targetAccount": "221",
+   "amount": {
+    "amount": "53808.35",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "53808.35",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "311",
+   "account": "702",
+   "targetAccount": "311",
+   "amount": {
+    "amount": "9143.45",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "9143.45",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "321",
+   "account": "702",
+   "targetAccount": "321",
+   "amount": {
+    "amount": "-2698.62",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-2698.62",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "331",
+   "account": "702",
+   "targetAccount": "331",
+   "amount": {
+    "amount": "-2917.90",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-2917.90",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "336",
+   "account": "702",
+   "targetAccount": "336",
+   "amount": {
+    "amount": "-1934.40",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-1934.40",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "341",
+   "account": "702",
+   "targetAccount": "341",
+   "amount": {
+    "amount": "-4578.08",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-4578.08",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "342",
+   "account": "702",
+   "targetAccount": "342",
+   "amount": {
+    "amount": "-459.50",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-459.50",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "343",
+   "account": "702",
+   "targetAccount": "343",
+   "amount": {
+    "amount": "-1965.58",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-1965.58",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "381",
+   "account": "702",
+   "targetAccount": "381",
+   "amount": {
+    "amount": "600.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "600.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "411",
+   "account": "702",
+   "targetAccount": "411",
+   "amount": {
+    "amount": "-5000.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-5000.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "421",
+   "account": "702",
+   "targetAccount": "421",
+   "amount": {
+    "amount": "-500.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-500.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "428",
+   "account": "702",
+   "targetAccount": "428",
+   "amount": {
+    "amount": "-52914.20",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-52914.20",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "710",
+   "account": "702",
+   "targetAccount": "431001",
+   "amount": {
+    "amount": "-17222.32",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-17222.32",
+    "currency": "EUR"
+   }
+  }
+ ],
+ "internalRows": [
+  {
+   "root": "022",
+   "account": "022001",
+   "targetAccount": "022001",
+   "amount": {
+    "amount": "18000.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "18000.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "022",
+   "account": "022002",
+   "targetAccount": "022002",
+   "amount": {
+    "amount": "24000.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "24000.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "082",
+   "account": "082001",
+   "targetAccount": "082001",
+   "amount": {
+    "amount": "-9600.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-9600.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "082",
+   "account": "082002",
+   "targetAccount": "082002",
+   "amount": {
+    "amount": "-14400.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-14400.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "132",
+   "account": "132001",
+   "targetAccount": "132001",
+   "amount": {
+    "amount": "2696.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "2696.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "132",
+   "account": "132002",
+   "targetAccount": "132002",
+   "amount": {
+    "amount": "3264.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "3264.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "211",
+   "account": "211001",
+   "targetAccount": "211001",
+   "amount": {
+    "amount": "2678.80",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "2678.80",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "221",
+   "account": "221001",
+   "targetAccount": "221001",
+   "amount": {
+    "amount": "43778.35",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "43778.35",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "221",
+   "account": "221002",
+   "targetAccount": "221002",
+   "amount": {
+    "amount": "10030.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "10030.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "311",
+   "account": "311001",
+   "targetAccount": "311001",
+   "amount": {
+    "amount": "-100.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-100.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "311",
+   "account": "311002",
+   "targetAccount": "311002",
+   "amount": {
+    "amount": "1543.65",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "1543.65",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "311",
+   "account": "311003",
+   "targetAccount": "311003",
+   "amount": {
+    "amount": "4883.10",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "4883.10",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "311",
+   "account": "311004",
+   "targetAccount": "311004",
+   "amount": {
+    "amount": "2816.70",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "2816.70",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "321",
+   "account": "321001",
+   "targetAccount": "321001",
+   "amount": {
+    "amount": "-1170.96",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-1170.96",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "321",
+   "account": "321002",
+   "targetAccount": "321002",
+   "amount": {
+    "amount": "-361.62",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-361.62",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "321",
+   "account": "321004",
+   "targetAccount": "321004",
+   "amount": {
+    "amount": "-1166.04",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-1166.04",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "331",
+   "account": "331001",
+   "targetAccount": "331001",
+   "amount": {
+    "amount": "-2917.90",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-2917.90",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "336",
+   "account": "336001",
+   "targetAccount": "336001",
+   "amount": {
+    "amount": "-1349.40",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-1349.40",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "336",
+   "account": "336002",
+   "targetAccount": "336002",
+   "amount": {
+    "amount": "-585.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-585.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "341",
+   "account": "341001",
+   "targetAccount": "341001",
+   "amount": {
+    "amount": "-4578.08",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-4578.08",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "342",
+   "account": "342001",
+   "targetAccount": "342001",
+   "amount": {
+    "amount": "-459.50",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-459.50",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "343",
+   "account": "343003",
+   "targetAccount": "343003",
+   "amount": {
+    "amount": "-1965.58",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-1965.58",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "381",
+   "account": "381001",
+   "targetAccount": "381001",
+   "amount": {
+    "amount": "600.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "600.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "411",
+   "account": "411001",
+   "targetAccount": "411001",
+   "amount": {
+    "amount": "-5000.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-5000.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "421",
+   "account": "421001",
+   "targetAccount": "421001",
+   "amount": {
+    "amount": "-500.00",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-500.00",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "428",
+   "account": "428001",
+   "targetAccount": "428001",
+   "amount": {
+    "amount": "-52914.20",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-52914.20",
+    "currency": "EUR"
+   }
+  },
+  {
+   "root": "710",
+   "account": "710",
+   "targetAccount": "431001",
+   "amount": {
+    "amount": "-17222.32",
+    "currency": "EUR"
+   },
+   "openingAmount": {
+    "amount": "-17222.32",
+    "currency": "EUR"
+   }
+  }
+ ],
+ "accounts": [
+  {
+   "account": "022001",
+   "root": "022",
+   "balance": {
+    "amount": "18000.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "022002",
+   "root": "022",
+   "balance": {
+    "amount": "24000.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "082001",
+   "root": "082",
+   "balance": {
+    "amount": "-9600.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "082002",
+   "root": "082",
+   "balance": {
+    "amount": "-14400.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "132001",
+   "root": "132",
+   "balance": {
+    "amount": "2696.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "132002",
+   "root": "132",
+   "balance": {
+    "amount": "3264.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "211001",
+   "root": "211",
+   "balance": {
+    "amount": "2678.80",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "221001",
+   "root": "221",
+   "balance": {
+    "amount": "43778.35",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "221002",
+   "root": "221",
+   "balance": {
+    "amount": "10030.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "311001",
+   "root": "311",
+   "balance": {
+    "amount": "-100.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "311002",
+   "root": "311",
+   "balance": {
+    "amount": "1543.65",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "311003",
+   "root": "311",
+   "balance": {
+    "amount": "4883.10",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "311004",
+   "root": "311",
+   "balance": {
+    "amount": "2816.70",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "321001",
+   "root": "321",
+   "balance": {
+    "amount": "-1170.96",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "321002",
+   "root": "321",
+   "balance": {
+    "amount": "-361.62",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "321004",
+   "root": "321",
+   "balance": {
+    "amount": "-1166.04",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "331001",
+   "root": "331",
+   "balance": {
+    "amount": "-2917.90",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "336001",
+   "root": "336",
+   "balance": {
+    "amount": "-1349.40",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "336002",
+   "root": "336",
+   "balance": {
+    "amount": "-585.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "341001",
+   "root": "341",
+   "balance": {
+    "amount": "-4578.08",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "342001",
+   "root": "342",
+   "balance": {
+    "amount": "-459.50",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "343003",
+   "root": "343",
+   "balance": {
+    "amount": "-1965.58",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "7"
+  },
+  {
+   "account": "381001",
+   "root": "381",
+   "balance": {
+    "amount": "600.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "5"
+  },
+  {
+   "account": "411001",
+   "root": "411",
+   "balance": {
+    "amount": "-5000.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "421001",
+   "root": "421",
+   "balance": {
+    "amount": "-500.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "428001",
+   "root": "428",
+   "balance": {
+    "amount": "-52914.20",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "6"
+  },
+  {
+   "account": "501001",
+   "root": "501",
+   "balance": {
+    "amount": "11028.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "501002",
+   "root": "501",
+   "balance": {
+    "amount": "1440.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "502001",
+   "root": "502",
+   "balance": {
+    "amount": "3204.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "504001",
+   "root": "504",
+   "balance": {
+    "amount": "7056.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "504002",
+   "root": "504",
+   "balance": {
+    "amount": "3696.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "518001",
+   "root": "518",
+   "balance": {
+    "amount": "13200.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "521001",
+   "root": "521",
+   "balance": {
+    "amount": "46800.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "524001",
+   "root": "524",
+   "balance": {
+    "amount": "16941.60",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "548001",
+   "root": "548",
+   "balance": {
+    "amount": "600.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "551001",
+   "root": "551",
+   "balance": {
+    "amount": "8400.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "568001",
+   "root": "568",
+   "balance": {
+    "amount": "144.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "591001",
+   "root": "591",
+   "balance": {
+    "amount": "4578.08",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "602001",
+   "root": "602",
+   "balance": {
+    "amount": "-47460.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "602002",
+   "root": "602",
+   "balance": {
+    "amount": "-71460.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "604001",
+   "root": "604",
+   "balance": {
+    "amount": "-10080.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "604002",
+   "root": "604",
+   "balance": {
+    "amount": "-5280.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "662001",
+   "root": "662",
+   "balance": {
+    "amount": "-30.00",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_PROFIT_LOSS"
+  },
+  {
+   "account": "710",
+   "root": "710",
+   "balance": {
+    "amount": "-17222.32",
+    "currency": "EUR"
+   },
+   "status": "CARRY_ACCOUNTS_SELECTION_STATUS_CLOSED",
+   "decidingRuleId": "8"
+  }
+ ],
+ "notCoveredTotal": {
+  "amount": "0.00",
+  "currency": "EUR"
+ },
+ "closingAccountBalance": {
+  "amount": "0.00",
+  "currency": "EUR"
+ }
+}
