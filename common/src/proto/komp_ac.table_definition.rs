@@ -405,7 +405,7 @@ pub struct EmptyTableDefinition {
     pub columns: ::prost::alloc::vec::Vec<EmptyTableColumn>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct EmptyTableColumn {
     #[prost(oneof = "empty_table_column::Column", tags = "1, 2")]
     pub column: ::core::option::Option<empty_table_column::Column>,
@@ -413,7 +413,7 @@ pub struct EmptyTableColumn {
 /// Nested message and enum types in `EmptyTableColumn`.
 pub mod empty_table_column {
     #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Column {
         /// Retains identity, configuration and dependencies. Generated companions
         /// must be retained through their parent, not listed separately.
@@ -440,7 +440,7 @@ pub struct PutTableDefinitionResponse {
 /// Describes one user-defined column for a table.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ColumnDefinition {
     /// Public display name for this column; the physical column uses a stable
     /// server-assigned ordinal name. Preserved exactly for display. It may contain
@@ -507,6 +507,8 @@ pub struct ColumnDefinition {
     /// MONEY only: convert this amount on every save. Needs the exchange rates module.
     #[prost(message, optional, tag = "10")]
     pub conversion: ::core::option::Option<ConversionDefinition>,
+    #[prost(message, optional, tag = "11")]
+    pub sourced_value: ::core::option::Option<SourcedValueDefinition>,
 }
 /// Where a per-row money column keeps its currency and who fills it.
 /// Converts a money column on every save. Generates two read-only columns the
@@ -543,6 +545,40 @@ pub struct RowCurrencyDefinition {
     #[prost(string, tag = "4")]
     pub source_column: ::prost::alloc::string::String,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SourcedValueDefinition {
+    #[prost(message, repeated, tag = "1")]
+    pub sources: ::prost::alloc::vec::Vec<ValueSourceDefinition>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ValueSourceDefinition {
+    #[prost(oneof = "value_source_definition::Source", tags = "1, 2")]
+    pub source: ::core::option::Option<value_source_definition::Source>,
+}
+/// Nested message and enum types in `ValueSourceDefinition`.
+pub mod value_source_definition {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Source {
+        #[prost(message, tag = "1")]
+        Table(super::TableValueSource),
+        #[prost(message, tag = "2")]
+        Manual(super::ManualValueSource),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TableValueSource {
+    #[prost(string, tag = "1")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ManualValueSource {}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LinkedValueDefinition {
@@ -947,6 +983,24 @@ pub struct ColumnBehavior {
     /// user aliases. Present only for a generated company_source companion.
     #[prost(message, repeated, tag = "8")]
     pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
+    #[prost(message, repeated, tag = "9")]
+    pub value_source_options: ::prost::alloc::vec::Vec<ValueSourceOption>,
+    #[prost(string, tag = "10")]
+    pub sourced_by: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ValueSourceOption {
+    #[prost(enumeration = "ValueSourceKind", tag = "1")]
+    pub kind: i32,
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub link_column: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1543,6 +1597,36 @@ impl CatalogFeature {
             "CATALOG_FEATURE_INDEXES" => Some(Self::Indexes),
             "CATALOG_FEATURE_DELETE_TABLE" => Some(Self::DeleteTable),
             "CATALOG_FEATURE_RESET_MODULE_DEFAULTS" => Some(Self::ResetModuleDefaults),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ValueSourceKind {
+    Unspecified = 0,
+    Table = 1,
+    Manual = 2,
+}
+impl ValueSourceKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "VALUE_SOURCE_KIND_UNSPECIFIED",
+            Self::Table => "VALUE_SOURCE_KIND_TABLE",
+            Self::Manual => "VALUE_SOURCE_KIND_MANUAL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VALUE_SOURCE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "VALUE_SOURCE_KIND_TABLE" => Some(Self::Table),
+            "VALUE_SOURCE_KIND_MANUAL" => Some(Self::Manual),
             _ => None,
         }
     }

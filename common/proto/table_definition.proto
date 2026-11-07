@@ -510,6 +510,8 @@ message ColumnDefinition {
 
   // MONEY only: convert this amount on every save. Needs the exchange rates module.
   optional ConversionDefinition conversion = 10;
+
+  optional SourcedValueDefinition sourced_value = 11;
 }
 
 // Where a per-row money column keeps its currency and who fills it.
@@ -542,6 +544,24 @@ message RowCurrencyDefinition {
   // holding the currency.
   string source_column = 4;
 }
+
+message SourcedValueDefinition {
+  repeated ValueSourceDefinition sources = 1;
+}
+
+message ValueSourceDefinition {
+  oneof source {
+    TableValueSource table = 1;
+    ManualValueSource manual = 2;
+  }
+}
+
+message TableValueSource {
+  string table = 1;
+  string column = 2;
+}
+
+message ManualValueSource {}
 
 message LinkedValueDefinition {
   // Exact display name of a LINK column in the table being defined.
@@ -861,6 +881,23 @@ message ColumnBehavior {
   // Typed source identities paired with current public option values, including
   // user aliases. Present only for a generated company_source companion.
   repeated CompanySourceOption company_source_options = 8;
+
+  repeated ValueSourceOption value_source_options = 9;
+  string sourced_by = 10;
+}
+
+enum ValueSourceKind {
+  VALUE_SOURCE_KIND_UNSPECIFIED = 0;
+  VALUE_SOURCE_KIND_TABLE = 1;
+  VALUE_SOURCE_KIND_MANUAL = 2;
+}
+
+message ValueSourceOption {
+  ValueSourceKind kind = 1;
+  string value = 2;
+  string table = 3;
+  string column = 4;
+  string link_column = 5;
 }
 
 message CompanySourceOption {
