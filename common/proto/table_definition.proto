@@ -511,6 +511,8 @@ message ColumnDefinition {
   // MONEY only: convert this amount on every save. Needs the exchange rates module.
   optional ConversionDefinition conversion = 10;
 
+  // Where this column's value comes from. The server generates a source
+  // selector companion and one hidden link companion per table source.
   optional SourcedValueDefinition sourced_value = 11;
 }
 
@@ -545,6 +547,7 @@ message RowCurrencyDefinition {
   string source_column = 4;
 }
 
+// Every source is a different way of getting a value of the column's own type.
 message SourcedValueDefinition {
   repeated ValueSourceDefinition sources = 1;
 }
@@ -556,11 +559,16 @@ message ValueSourceDefinition {
   }
 }
 
+// The user picks a row of `table`; the server copies its `column`, which must
+// have exactly the declaring column's type.
 message TableValueSource {
+  // Public table name, resolved like a LINK target.
   string table = 1;
+  // Public column name in that table.
   string column = 2;
 }
 
+// The user types the value.
 message ManualValueSource {}
 
 message LinkedValueDefinition {
@@ -882,7 +890,12 @@ message ColumnBehavior {
   // user aliases. Present only for a generated company_source companion.
   repeated CompanySourceOption company_source_options = 8;
 
+  // The selectable sources, in declaration order. Present only for a
+  // generated value_source selector companion.
   repeated ValueSourceOption value_source_options = 9;
+
+  // Public name of the selector that decides this column's source. Present
+  // only for a sourced column.
   string sourced_by = 10;
 }
 
@@ -894,9 +907,14 @@ enum ValueSourceKind {
 
 message ValueSourceOption {
   ValueSourceKind kind = 1;
+  // Current public option value of the selector, including a user alias.
   string value = 2;
+  // TABLE only: public name of the table rows are picked from.
   string table = 3;
+  // TABLE only: public name of the column copied from that table.
   string column = 4;
+  // TABLE only: public name of the hidden link companion receiving the
+  // picked row id. Clients submit it instead of the sourced value.
   string link_column = 5;
 }
 
