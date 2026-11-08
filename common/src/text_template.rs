@@ -7,6 +7,10 @@
 //! ten, padded with spaces, so the text after it stays in place. A longer
 //! value is written in full.
 //!
+//! Line breaks work like paragraphs: a single line break in the template
+//! joins the lines, an empty line starts a new line, and each further empty
+//! line adds one empty line. Values are never changed.
+//!
 //! The server renders stored templates with this module; clients use the
 //! same parser and renderer to read a template's fields, mark its
 //! placeholders and preview it. Offsets are byte offsets into the source.
@@ -237,13 +241,13 @@ fn parse_nodes(
     let mut nodes = Vec::new();
     while *cursor < source.len() {
         let Some(offset) = source[*cursor..].find("{{") else {
-            nodes.push(Node::Text(source[*cursor..].into()));
+            nodes.push(Node::Text(line_breaks(&source[*cursor..])));
             *cursor = source.len();
             break;
         };
         let start = *cursor + offset;
         if start > *cursor {
-            nodes.push(Node::Text(source[*cursor..start].into()));
+            nodes.push(Node::Text(line_breaks(&source[*cursor..start])));
         }
         let Some(end) = source[start + 2..].find("}}").map(|offset| start + 2 + offset) else {
             return Err(Problem {
@@ -330,6 +334,24 @@ fn parse_nodes(
         });
     }
     Ok(nodes)
+}
+
+/// Drops one line break from every run of them: `\n` joins, `\n\n` is one
+/// line break, `\n\n\n` leaves one empty line.
+fn line_breaks(text: &str) -> String {
+    let mut output = String::with_capacity(text.len());
+    let mut pending: usize = 0;
+    for character in text.chars() {
+        if character == '\n' {
+            pending += 1;
+            continue;
+        }
+        output.extend(std::iter::repeat_n('\n', pending.saturating_sub(1)));
+        pending = 0;
+        output.push(character);
+    }
+    output.extend(std::iter::repeat_n('\n', pending.saturating_sub(1)));
+    output
 }
 
 /// `10` for at least ten characters.
@@ -462,7 +484,7 @@ mod tests {
 
     #[test]
     fn nested_collections_have_stable_binding_paths_and_render_relative_fields() {
-        let source = "Invoice {{invoice.number}}\n{{#invoice.lines}}{{description}}: {{quantity}}\n{{#taxes}}{{name}} {{amount}}\n{{/taxes}}{{/invoice.lines}}Total {{total}}";
+        let source = "Invoice {{invoice.number}}\n\n{{#invoice.lines}}{{description}}: {{quantity}}\n\n{{#taxes}}{{name}} {{amount}}\n\n{{/taxes}}{{/invoice.lines}}Total {{total}}";
         assert_eq!(
             fields(source).unwrap(),
             [
@@ -480,6 +502,15 @@ mod tests {
                 {"description": "Milk", "quantity": 1, "taxes": []}
             ]}, "total": "10.20"
         })).unwrap(), "Invoice 2026-1\nČaj: 2\nVAT 1.20\nMilk: 1\nTotal 10.20");
+    }
+
+    #[test]
+    fn a_line_break_joins_and_each_empty_line_is_one_line_break() {
+        let source = "A\nB\n\nC\n\n\nD {{x}}\n{{#rows}}\n{{y}}\n\n{{/rows}}\n\nE\n\n";
+        assert_eq!(
+            render(source, &json!({"x": "x\ny", "rows": [{"y": 1}, {"y": 2}]})).unwrap(),
+            "AB\nC\n\nD x\ny1\n2\n\nE\n"
+        );
     }
 
     #[test]
