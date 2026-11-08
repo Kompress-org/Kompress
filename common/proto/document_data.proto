@@ -42,12 +42,35 @@ message SaveDocumentRequest {
   string profile_name = 5;
 }
 
+enum PdfPaper {
+  PDF_PAPER_UNSPECIFIED = 0;
+  PDF_PAPER_A4 = 1;
+  PDF_PAPER_LETTER = 2;
+}
+
+enum PdfOrientation {
+  PDF_ORIENTATION_UNSPECIFIED = 0;
+  PDF_ORIENTATION_PORTRAIT = 1;
+  PDF_ORIENTATION_LANDSCAPE = 2;
+}
+
+message TextPdfLayout {
+  uint32 font_size_pt = 1;
+  PdfPaper paper = 2;
+  PdfOrientation orientation = 3;
+  uint32 margin_top_mm = 4;
+  uint32 margin_right_mm = 5;
+  uint32 margin_bottom_mm = 6;
+  uint32 margin_left_mm = 7;
+}
+
 message RegisterDocumentTemplateRequest {
   string template_name = 1;
   string input_table_name = 2;
   string template_source = 3;
   string renderer_version = 4;
   DocumentFormat format = 5;
+  optional TextPdfLayout pdf_layout = 6;
 }
 
 message RegisterDocumentTemplateResponse {
@@ -164,6 +187,7 @@ message DocumentTemplateVersion {
   repeated string field_paths = 10;
   repeated DocumentTemplateFieldBinding field_bindings = 11;
   DocumentFormat format = 12;
+  optional TextPdfLayout pdf_layout = 13;
 }
 
 // One profile-specific source mapping for an enabled template version.

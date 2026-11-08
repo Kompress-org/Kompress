@@ -26,6 +26,24 @@ pub struct SaveDocumentRequest {
     pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TextPdfLayout {
+    #[prost(uint32, tag = "1")]
+    pub font_size_pt: u32,
+    #[prost(enumeration = "PdfPaper", tag = "2")]
+    pub paper: i32,
+    #[prost(enumeration = "PdfOrientation", tag = "3")]
+    pub orientation: i32,
+    #[prost(uint32, tag = "4")]
+    pub margin_top_mm: u32,
+    #[prost(uint32, tag = "5")]
+    pub margin_right_mm: u32,
+    #[prost(uint32, tag = "6")]
+    pub margin_bottom_mm: u32,
+    #[prost(uint32, tag = "7")]
+    pub margin_left_mm: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RegisterDocumentTemplateRequest {
     #[prost(string, tag = "1")]
@@ -38,6 +56,8 @@ pub struct RegisterDocumentTemplateRequest {
     pub renderer_version: ::prost::alloc::string::String,
     #[prost(enumeration = "DocumentFormat", tag = "5")]
     pub format: i32,
+    #[prost(message, optional, tag = "6")]
+    pub pdf_layout: ::core::option::Option<TextPdfLayout>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -226,6 +246,8 @@ pub struct DocumentTemplateVersion {
     pub field_bindings: ::prost::alloc::vec::Vec<DocumentTemplateFieldBinding>,
     #[prost(enumeration = "DocumentFormat", tag = "12")]
     pub format: i32,
+    #[prost(message, optional, tag = "13")]
+    pub pdf_layout: ::core::option::Option<TextPdfLayout>,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -344,6 +366,66 @@ impl DocumentState {
             "DOCUMENT_STATE_UNSPECIFIED" => Some(Self::Unspecified),
             "DOCUMENT_STATE_DRAFT" => Some(Self::Draft),
             "DOCUMENT_STATE_FINALIZED" => Some(Self::Finalized),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PdfPaper {
+    Unspecified = 0,
+    A4 = 1,
+    Letter = 2,
+}
+impl PdfPaper {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PDF_PAPER_UNSPECIFIED",
+            Self::A4 => "PDF_PAPER_A4",
+            Self::Letter => "PDF_PAPER_LETTER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PDF_PAPER_UNSPECIFIED" => Some(Self::Unspecified),
+            "PDF_PAPER_A4" => Some(Self::A4),
+            "PDF_PAPER_LETTER" => Some(Self::Letter),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PdfOrientation {
+    Unspecified = 0,
+    Portrait = 1,
+    Landscape = 2,
+}
+impl PdfOrientation {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PDF_ORIENTATION_UNSPECIFIED",
+            Self::Portrait => "PDF_ORIENTATION_PORTRAIT",
+            Self::Landscape => "PDF_ORIENTATION_LANDSCAPE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PDF_ORIENTATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "PDF_ORIENTATION_PORTRAIT" => Some(Self::Portrait),
+            "PDF_ORIENTATION_LANDSCAPE" => Some(Self::Landscape),
             _ => None,
         }
     }

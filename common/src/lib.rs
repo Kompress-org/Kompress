@@ -22,6 +22,7 @@ pub mod search;
 mod search_core;
 pub mod system_column;
 pub mod text_template;
+pub mod text_pdf;
 pub mod typst_contract;
 
 pub mod ssh_auth;
