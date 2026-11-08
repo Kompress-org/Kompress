@@ -2647,9 +2647,9 @@
           "option_aliases": []
         },
         {
-          "physical_name": "account_segments",
+          "physical_name": "account_number",
           "field_type": "TEXT",
-          "alias": "account_segments",
+          "alias": "account_number",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []
@@ -2712,9 +2712,9 @@
           "option_aliases": []
         },
         {
-          "physical_name": "account_segments",
+          "physical_name": "account_number",
           "field_type": "TEXT",
-          "alias": "account_segments",
+          "alias": "account_number",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []
@@ -2929,7 +2929,7 @@
     },
     {
       "module": "accounting",
-      "table": "general_ledger",
+      "table": "journal_books",
       "columns": [
         {
           "physical_name": "journal_name",
@@ -3078,9 +3078,9 @@
       "table": "journal_lines",
       "columns": [
         {
-          "physical_name": "journal_entry_id",
+          "physical_name": "journal_book_id",
           "field_type": "BIGINT",
-          "alias": "journal_entry_id",
+          "alias": "journal_book_id",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []
@@ -3129,6 +3129,22 @@
           "physical_name": "source_component",
           "field_type": "TEXT",
           "alias": "source_component",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "corrects_line_id",
+          "field_type": "BIGINT",
+          "alias": "corrects_line_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "reverses_line_id",
+          "field_type": "BIGINT",
+          "alias": "reverses_line_id",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []
@@ -3215,25 +3231,9 @@
       "table": "ledger_accounts",
       "columns": [
         {
-          "physical_name": "segment",
+          "physical_name": "number",
           "field_type": "TEXT",
-          "alias": "segment",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "full_path",
-          "field_type": "TEXT",
-          "alias": "full_path",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "parent_account_id",
-          "field_type": "BIGINT",
-          "alias": "parent_account_id",
+          "alias": "number",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []
@@ -3242,70 +3242,6 @@
           "physical_name": "denomination_currency",
           "field_type": "currency",
           "alias": "denomination_currency",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "debit",
-          "field_type": "NUMERIC",
-          "alias": "debit",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "credit",
-          "field_type": "NUMERIC",
-          "alias": "credit",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "subaccount_debit",
-          "field_type": "NUMERIC",
-          "alias": "subaccount_debit",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "subaccount_credit",
-          "field_type": "NUMERIC",
-          "alias": "subaccount_credit",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "closed",
-          "field_type": "NUMERIC",
-          "alias": "closed",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "open",
-          "field_type": "NUMERIC",
-          "alias": "open",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "total",
-          "field_type": "NUMERIC",
-          "alias": "total",
-          "required_override": null,
-          "hidden_from_forms": false,
-          "option_aliases": []
-        },
-        {
-          "physical_name": "denomination_balance",
-          "field_type": "NUMERIC",
-          "alias": "denomination_balance",
           "required_override": null,
           "hidden_from_forms": false,
           "option_aliases": []

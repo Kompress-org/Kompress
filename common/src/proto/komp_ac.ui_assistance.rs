@@ -3208,6 +3208,7 @@ pub enum FieldKind {
     Date = 90,
     Period = 91,
     Link = 92,
+    ValueSource = 93,
 }
 impl FieldKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -3323,6 +3324,7 @@ impl FieldKind {
             Self::Date => "FIELD_KIND_DATE",
             Self::Period => "FIELD_KIND_PERIOD",
             Self::Link => "FIELD_KIND_LINK",
+            Self::ValueSource => "FIELD_KIND_VALUE_SOURCE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -3457,6 +3459,7 @@ impl FieldKind {
             "FIELD_KIND_DATE" => Some(Self::Date),
             "FIELD_KIND_PERIOD" => Some(Self::Period),
             "FIELD_KIND_LINK" => Some(Self::Link),
+            "FIELD_KIND_VALUE_SOURCE" => Some(Self::ValueSource),
             _ => None,
         }
     }

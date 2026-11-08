@@ -507,6 +507,8 @@ pub struct ColumnDefinition {
     /// MONEY only: convert this amount on every save. Needs the exchange rates module.
     #[prost(message, optional, tag = "10")]
     pub conversion: ::core::option::Option<ConversionDefinition>,
+    /// Where this column's value comes from. The server generates a source
+    /// selector companion and one hidden link companion per table source.
     #[prost(message, optional, tag = "11")]
     pub sourced_value: ::core::option::Option<SourcedValueDefinition>,
 }
@@ -545,6 +547,7 @@ pub struct RowCurrencyDefinition {
     #[prost(string, tag = "4")]
     pub source_column: ::prost::alloc::string::String,
 }
+/// Every source is a different way of getting a value of the column's own type.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SourcedValueDefinition {
@@ -568,14 +571,19 @@ pub mod value_source_definition {
         Manual(super::ManualValueSource),
     }
 }
+/// The user picks a row of `table`; the server copies its `column`, which must
+/// have exactly the declaring column's type.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableValueSource {
+    /// Public table name, resolved like a LINK target.
     #[prost(string, tag = "1")]
     pub table: ::prost::alloc::string::String,
+    /// Public column name in that table.
     #[prost(string, tag = "2")]
     pub column: ::prost::alloc::string::String,
 }
+/// The user types the value.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ManualValueSource {}
@@ -983,8 +991,12 @@ pub struct ColumnBehavior {
     /// user aliases. Present only for a generated company_source companion.
     #[prost(message, repeated, tag = "8")]
     pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
+    /// The selectable sources, in declaration order. Present only for a
+    /// generated value_source selector companion.
     #[prost(message, repeated, tag = "9")]
     pub value_source_options: ::prost::alloc::vec::Vec<ValueSourceOption>,
+    /// Public name of the selector that decides this column's source. Present
+    /// only for a sourced column.
     #[prost(string, tag = "10")]
     pub sourced_by: ::prost::alloc::string::String,
 }
@@ -993,12 +1005,17 @@ pub struct ColumnBehavior {
 pub struct ValueSourceOption {
     #[prost(enumeration = "ValueSourceKind", tag = "1")]
     pub kind: i32,
+    /// Current public option value of the selector, including a user alias.
     #[prost(string, tag = "2")]
     pub value: ::prost::alloc::string::String,
+    /// TABLE only: public name of the table rows are picked from.
     #[prost(string, tag = "3")]
     pub table: ::prost::alloc::string::String,
+    /// TABLE only: public name of the column copied from that table.
     #[prost(string, tag = "4")]
     pub column: ::prost::alloc::string::String,
+    /// TABLE only: public name of the hidden link companion receiving the
+    /// picked row id. Clients submit it instead of the sourced value.
     #[prost(string, tag = "5")]
     pub link_column: ::prost::alloc::string::String,
 }
