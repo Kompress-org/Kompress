@@ -3,6 +3,10 @@
 //! paths inside a section relative to the item. Values are literal text,
 //! null renders as empty text, and there is no calculation or scripting.
 //!
+//! A field may give its width in characters: `{{name:10}}` takes at least
+//! ten, padded with spaces, so the text after it stays in place. A longer
+//! value is written in full.
+//!
 //! The server renders stored templates with this module; clients use the
 //! same parser and renderer to read a template's fields, mark its
 //! placeholders and preview it. Offsets are byte offsets into the source.
@@ -17,6 +21,7 @@ const MAX_TEMPLATE_BYTES: usize = 1024 * 1024;
 const MAX_OUTPUT_BYTES: usize = 16 * 1024 * 1024;
 const MAX_DEPTH: usize = 32;
 const MAX_RENDER_STEPS: usize = 1_000_000;
+const MAX_WIDTH: usize = 10_000;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TextTemplateError {
@@ -27,6 +32,7 @@ pub enum TextTemplateError {
     UnclosedCollection,
     ArrayInPath,
     InvalidPath(String),
+    InvalidWidth(String),
     NoFields,
     DataNotObject,
     MissingField(String),
@@ -52,6 +58,10 @@ impl Display for TextTemplateError {
             Self::UnclosedCollection => formatter.write_str("Unclosed text template collection"),
             Self::ArrayInPath => formatter.write_str("Use a collection section to iterate an array"),
             Self::InvalidPath(message) => formatter.write_str(message),
+            Self::InvalidWidth(spec) => write!(
+                formatter,
+                "Invalid text field width ':{spec}'; use e.g. :10 for at least 10 characters"
+            ),
             Self::NoFields => formatter.write_str("A text template must reference at least one field"),
             Self::DataNotObject => formatter.write_str("Document data must be an object"),
             Self::MissingField(path) => write!(formatter, "Missing text template field '{path}'"),
@@ -130,6 +140,8 @@ enum Node {
     Field {
         path: String,
         full: String,
+        /// The least number of characters the value takes.
+        width: Option<usize>,
         offset: usize,
         len: usize,
     },
@@ -145,6 +157,8 @@ pub fn fields(source: &str) -> Result<Vec<String>> {
     let outline = outline(source);
     match outline.problem {
         Some(problem) => Err(problem.error),
+        // A template with nothing to fill in is fine while writing it, not when it is used.
+        None if outline.fields.is_empty() => Err(TextTemplateError::NoFields),
         None => Ok(outline.fields),
     }
 }
@@ -157,19 +171,11 @@ pub fn outline(source: &str) -> Outline {
         Ok(nodes) => {
             let mut fields = Vec::new();
             collect_fields(&nodes, &mut fields, &mut HashSet::new());
-            if fields.is_empty() {
-                Some(Problem {
-                    offset: 0,
-                    len: 0,
-                    error: TextTemplateError::NoFields,
-                })
-            } else {
-                return Outline {
-                    tags,
-                    fields,
-                    problem: None,
-                };
-            }
+            return Outline {
+                tags,
+                fields,
+                problem: None,
+            };
         }
         Err(problem) => Some(problem),
     };
@@ -294,6 +300,10 @@ fn parse_nodes(
                 children,
             });
         } else {
+            let (tag, width) = match tag.split_once(':') {
+                Some((path, spec)) => (path.trim(), Some(parse_width(spec.trim()).map_err(at)?)),
+                None => (tag, None),
+            };
             validate_path(tag).map_err(at)?;
             let full = format!("{prefix}{tag}");
             tags.push(Tag {
@@ -306,6 +316,7 @@ fn parse_nodes(
             nodes.push(Node::Field {
                 path: tag.into(),
                 full,
+                width,
                 offset: start,
                 len,
             });
@@ -319,6 +330,16 @@ fn parse_nodes(
         });
     }
     Ok(nodes)
+}
+
+/// `10` for at least ten characters.
+fn parse_width(spec: &str) -> Result<usize> {
+    spec.bytes()
+        .all(|byte| byte.is_ascii_digit())
+        .then(|| spec.parse::<usize>().ok())
+        .flatten()
+        .filter(|chars| (1..=MAX_WIDTH).contains(chars))
+        .ok_or_else(|| TextTemplateError::InvalidWidth(spec.into()))
 }
 
 fn validate_path(path: &str) -> Result<()> {
@@ -385,6 +406,7 @@ impl Output {
                 Node::Field {
                     path,
                     full,
+                    width,
                     offset,
                     len,
                 } => {
@@ -396,16 +418,23 @@ impl Output {
                             missing,
                         })
                     };
-                    match resolve(data, path) {
-                        None if self.lenient => self.push(String::new(), field(true))?,
-                        None => return Err(TextTemplateError::MissingField(path.clone())),
-                        Some(Value::Null) => self.push(String::new(), field(false))?,
-                        Some(Value::String(text)) => self.push(text.clone(), field(false))?,
-                        Some(value @ (Value::Bool(_) | Value::Number(_))) => {
-                            self.push(value.to_string(), field(false))?
+                    let text = match resolve(data, path) {
+                        None if self.lenient => {
+                            self.push(String::new(), field(true))?;
+                            continue;
                         }
+                        None => return Err(TextTemplateError::MissingField(path.clone())),
+                        Some(Value::Null) => String::new(),
+                        Some(Value::String(text)) => text.clone(),
+                        Some(value @ (Value::Bool(_) | Value::Number(_))) => value.to_string(),
                         Some(_) => return Err(TextTemplateError::FieldNotScalar(path.clone())),
-                    }
+                    };
+                    // Rust pads by characters, so `Č` takes one place.
+                    let text = match width {
+                        Some(width) => format!("{text:<width$}"),
+                        None => text,
+                    };
+                    self.push(text, field(false))?;
                 }
                 Node::Collection { path, children } => {
                     let items = match resolve(data, path) {
@@ -494,6 +523,31 @@ mod tests {
             render(source, &json!({"name": "<A>{{secret}}", "optional": null})).unwrap(),
             "<A>{{secret}} / <A>{{secret}} "
         );
+    }
+
+    #[test]
+    fn widths_pad_short_values_and_keep_long_ones_whole() {
+        let source = "[{{ firma:5 }}][{{ #rows }}{{ x : 3 }}|{{ /rows }}]";
+        assert_eq!(fields(source).unwrap(), ["firma", "rows[].x"]);
+        assert_eq!(
+            render(source, &json!({"firma": "Čaj", "rows": [{"x": "abcd"}, {"x": null}]})).unwrap(),
+            "[Čaj  ][abcd|   |]"
+        );
+        for spec in ["", "0", "x", "<3", "-1", "+3", "10001"] {
+            assert_eq!(
+                fields(&format!("{{{{firma:{spec}}}}}")),
+                Err(TextTemplateError::InvalidWidth(spec.into())),
+                "{spec}"
+            );
+        }
+    }
+
+    #[test]
+    fn plain_text_previews_but_cannot_be_used() {
+        let outline = super::outline("FAKTURA");
+        assert!(outline.problem.is_none());
+        assert!(outline.fields.is_empty());
+        assert_eq!(super::fields("FAKTURA"), Err(TextTemplateError::NoFields));
     }
 
     #[test]
