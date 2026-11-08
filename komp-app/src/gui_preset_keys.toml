@@ -28,7 +28,6 @@ toggle_grid_view = ["ctrl+shift+g"]
 revert_and_previous_entry = ["alt+backspace"]
 
 [vscode.tauri]
-new_entry = ["ctrl+n"]
 record_panel = ["ctrl+j"]
 
 [emacs]
@@ -57,5 +56,4 @@ toggle_grid_view = ["ctrl+x g"]
 revert_and_previous_entry = ["ctrl+x backspace"]
 
 [emacs.tauri]
-new_entry = ["ctrl+x i"]
 record_panel = ["ctrl+x l"]

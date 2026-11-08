@@ -131,7 +131,6 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::Exit
         | F::GoToDefinition
         | F::KeybindingsPicker
-        | F::NewEntry
         | F::NextBuffer
         | F::NextEntry
         | F::PickerToggle
@@ -819,7 +818,6 @@ mod tests {
             ("nor", "next_entry"),
             ("nor", "save_and_next_entry"),
             ("nor", "revert_and_previous_entry"),
-            ("nor", "new_entry"),
             ("nor", "refresh"),
             ("nor", "record_panel"),
             ("nor", "exit"),
@@ -1137,7 +1135,7 @@ mod tests {
         let helix = resolve(DEFAULTS, &mode("helix")).unwrap();
         for (mode, action, source) in [
             ("global", "next_buffer", KeybindingSource::Preset),
-            ("tauri", "new_entry", KeybindingSource::DefaultConfig),
+            ("tauri", "refresh", KeybindingSource::DefaultConfig),
             ("company_completion", "select", KeybindingSource::Builtin),
             ("nor", "move_down", KeybindingSource::Preset),
             ("general", "exit", KeybindingSource::Preset),
