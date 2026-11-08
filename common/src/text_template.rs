@@ -4,7 +4,8 @@
 //! null renders as empty text, and there is no calculation or scripting.
 //!
 //! The server renders stored templates with this module; clients use the
-//! same parser and renderer to read a template's fields and preview it.
+//! same parser and renderer to read a template's fields, mark its
+//! placeholders and preview it. Offsets are byte offsets into the source.
 
 use serde_json::Value;
 use std::collections::HashSet;
@@ -71,53 +72,162 @@ impl Error for TextTemplateError {}
 
 type Result<T> = std::result::Result<T, TextTemplateError>;
 
+/// Where in the source a template error is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Problem {
+    pub offset: usize,
+    pub len: usize,
+    pub error: TextTemplateError,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TagKind {
+    Field,
+    Open,
+    Close,
+}
+
+/// One `{{...}}` in the source. `path` is the full binding path with `[]`
+/// for each enclosing collection (`lines[].name`, or `lines[]` for a
+/// section); `relative` is the path as written.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Tag {
+    pub offset: usize,
+    pub len: usize,
+    pub kind: TagKind,
+    pub path: String,
+    pub relative: String,
+}
+
+/// Every placeholder read before the first problem, the template's fields,
+/// and that problem, if any.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Outline {
+    pub tags: Vec<Tag>,
+    pub fields: Vec<String>,
+    pub problem: Option<Problem>,
+}
+
+/// A piece of rendered output; `field` names the placeholder that produced
+/// it, and `missing` marks a placeholder without data in a lenient preview.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Segment {
+    pub text: String,
+    pub field: Option<SegmentField>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SegmentField {
+    pub path: String,
+    pub offset: usize,
+    pub len: usize,
+    pub missing: bool,
+}
+
 #[derive(Debug)]
 enum Node {
     Text(String),
-    Field(String),
-    Collection { path: String, children: Vec<Node> },
+    Field {
+        path: String,
+        full: String,
+        offset: usize,
+        len: usize,
+    },
+    Collection {
+        path: String,
+        children: Vec<Node>,
+    },
 }
 
 /// The template's field paths in first-use order, with `[]` marking each
 /// collection, e.g. `invoice.lines[].description`.
 pub fn fields(source: &str) -> Result<Vec<String>> {
-    let nodes = parse(source)?;
-    let mut fields = Vec::new();
-    collect_fields(&nodes, "", &mut fields, &mut HashSet::new());
-    if fields.is_empty() {
-        return Err(TextTemplateError::NoFields);
+    let outline = outline(source);
+    match outline.problem {
+        Some(problem) => Err(problem.error),
+        None => Ok(outline.fields),
     }
-    Ok(fields)
+}
+
+/// Reads the template for an editor: it never fails, and reports the first
+/// problem with its position next to what was read before it.
+pub fn outline(source: &str) -> Outline {
+    let mut tags = Vec::new();
+    let problem = match parse(source, &mut tags) {
+        Ok(nodes) => {
+            let mut fields = Vec::new();
+            collect_fields(&nodes, &mut fields, &mut HashSet::new());
+            if fields.is_empty() {
+                Some(Problem {
+                    offset: 0,
+                    len: 0,
+                    error: TextTemplateError::NoFields,
+                })
+            } else {
+                return Outline {
+                    tags,
+                    fields,
+                    problem: None,
+                };
+            }
+        }
+        Err(problem) => Some(problem),
+    };
+    Outline {
+        tags,
+        fields: Vec::new(),
+        problem,
+    }
 }
 
 pub fn render(source: &str, data: &Value) -> Result<String> {
-    let nodes = parse(source)?;
+    Ok(render_segments(source, data, false)?
+        .into_iter()
+        .map(|segment| segment.text)
+        .collect())
+}
+
+/// Renders for a preview: fields without data become empty `missing`
+/// segments and missing collections render no items, instead of failing.
+pub fn preview(source: &str, data: &Value) -> Result<Vec<Segment>> {
+    render_segments(source, data, true)
+}
+
+fn render_segments(source: &str, data: &Value, lenient: bool) -> Result<Vec<Segment>> {
+    let nodes = parse(source, &mut Vec::new()).map_err(|problem| problem.error)?;
     if !data.is_object() {
         return Err(TextTemplateError::DataNotObject);
     }
-    let mut output = String::new();
-    let mut remaining = MAX_RENDER_STEPS;
-    render_nodes(&nodes, data, &mut output, &mut remaining)?;
-    Ok(output)
+    let mut output = Output {
+        segments: Vec::new(),
+        bytes: 0,
+        remaining: MAX_RENDER_STEPS,
+        lenient,
+    };
+    output.render(&nodes, data)?;
+    Ok(output.segments)
 }
 
-fn parse(source: &str) -> Result<Vec<Node>> {
+fn parse(source: &str, tags: &mut Vec<Tag>) -> std::result::Result<Vec<Node>, Problem> {
     if source.len() > MAX_TEMPLATE_BYTES {
-        return Err(TextTemplateError::TemplateTooLarge);
+        return Err(Problem {
+            offset: 0,
+            len: 0,
+            error: TextTemplateError::TemplateTooLarge,
+        });
     }
     let mut cursor = 0;
-    parse_nodes(source, &mut cursor, None, 0)
+    parse_nodes(source, &mut cursor, None, "", 0, tags)
 }
 
 fn parse_nodes(
     source: &str,
     cursor: &mut usize,
-    section: Option<&str>,
+    section: Option<(&str, usize, usize)>,
+    prefix: &str,
     depth: usize,
-) -> Result<Vec<Node>> {
-    if depth > MAX_DEPTH {
-        return Err(TextTemplateError::NestedTooDeeply);
-    }
+    tags: &mut Vec<Tag>,
+) -> std::result::Result<Vec<Node>, Problem> {
     let mut nodes = Vec::new();
     while *cursor < source.len() {
         let Some(offset) = source[*cursor..].find("{{") else {
@@ -129,33 +239,84 @@ fn parse_nodes(
         if start > *cursor {
             nodes.push(Node::Text(source[*cursor..start].into()));
         }
-        let end = source[start + 2..]
-            .find("}}")
-            .map(|offset| start + 2 + offset)
-            .ok_or(TextTemplateError::UnclosedPlaceholder)?;
+        let Some(end) = source[start + 2..].find("}}").map(|offset| start + 2 + offset) else {
+            return Err(Problem {
+                offset: start,
+                len: source.len() - start,
+                error: TextTemplateError::UnclosedPlaceholder,
+            });
+        };
+        let len = end + 2 - start;
+        let at = |error| Problem {
+            offset: start,
+            len,
+            error,
+        };
         let tag = source[start + 2..end].trim();
         *cursor = end + 2;
         if let Some(path) = tag.strip_prefix('/') {
-            if section != Some(path.trim()) {
-                return Err(TextTemplateError::MismatchedClosingTag);
+            let path = path.trim();
+            if section.map(|(open, _, _)| open) != Some(path) {
+                return Err(at(TextTemplateError::MismatchedClosingTag));
             }
+            tags.push(Tag {
+                offset: start,
+                len,
+                kind: TagKind::Close,
+                path: format!("{prefix}{path}[]"),
+                relative: path.into(),
+            });
             return Ok(nodes);
         }
         if let Some(path) = tag.strip_prefix('#') {
             let path = path.trim();
-            validate_path(path)?;
-            let children = parse_nodes(source, cursor, Some(path), depth + 1)?;
+            validate_path(path).map_err(at)?;
+            if depth >= MAX_DEPTH {
+                return Err(at(TextTemplateError::NestedTooDeeply));
+            }
+            tags.push(Tag {
+                offset: start,
+                len,
+                kind: TagKind::Open,
+                path: format!("{prefix}{path}[]"),
+                relative: path.into(),
+            });
+            let children = parse_nodes(
+                source,
+                cursor,
+                Some((path, start, len)),
+                &format!("{prefix}{path}[]."),
+                depth + 1,
+                tags,
+            )?;
             nodes.push(Node::Collection {
                 path: path.into(),
                 children,
             });
         } else {
-            validate_path(tag)?;
-            nodes.push(Node::Field(tag.into()));
+            validate_path(tag).map_err(at)?;
+            let full = format!("{prefix}{tag}");
+            tags.push(Tag {
+                offset: start,
+                len,
+                kind: TagKind::Field,
+                path: full.clone(),
+                relative: tag.into(),
+            });
+            nodes.push(Node::Field {
+                path: tag.into(),
+                full,
+                offset: start,
+                len,
+            });
         }
     }
-    if section.is_some() {
-        return Err(TextTemplateError::UnclosedCollection);
+    if let Some((_, offset, len)) = section {
+        return Err(Problem {
+            offset,
+            len,
+            error: TextTemplateError::UnclosedCollection,
+        });
     }
     Ok(nodes)
 }
@@ -169,69 +330,100 @@ fn validate_path(path: &str) -> Result<()> {
         .map_err(|error| TextTemplateError::InvalidPath(error.to_string()))
 }
 
-fn collect_fields(nodes: &[Node], prefix: &str, fields: &mut Vec<String>, seen: &mut HashSet<String>) {
+fn collect_fields(nodes: &[Node], fields: &mut Vec<String>, seen: &mut HashSet<String>) {
     for node in nodes {
         match node {
             Node::Text(_) => {}
-            Node::Field(path) => {
-                let full = format!("{prefix}{path}");
+            Node::Field { full, .. } => {
                 if seen.insert(full.clone()) {
-                    fields.push(full);
+                    fields.push(full.clone());
                 }
             }
-            Node::Collection { path, children } => {
-                collect_fields(children, &format!("{prefix}{path}[]."), fields, seen);
-            }
+            Node::Collection { children, .. } => collect_fields(children, fields, seen),
         }
     }
 }
 
-fn resolve<'a>(data: &'a Value, path: &str) -> Result<&'a Value> {
+fn resolve<'a>(data: &'a Value, path: &str) -> Option<&'a Value> {
     let mut value = data;
     for segment in path.split('.') {
-        value = value
-            .as_object()
-            .and_then(|object| object.get(segment))
-            .ok_or_else(|| TextTemplateError::MissingField(path.into()))?;
+        value = value.as_object()?.get(segment)?;
     }
-    Ok(value)
+    Some(value)
 }
 
-fn append(output: &mut String, text: &str) -> Result<()> {
-    if text.len() > MAX_OUTPUT_BYTES.saturating_sub(output.len()) {
-        return Err(TextTemplateError::OutputTooLarge);
-    }
-    output.push_str(text);
-    Ok(())
+struct Output {
+    segments: Vec<Segment>,
+    bytes: usize,
+    remaining: usize,
+    lenient: bool,
 }
 
-fn render_nodes(nodes: &[Node], data: &Value, output: &mut String, remaining: &mut usize) -> Result<()> {
-    for node in nodes {
-        *remaining = remaining
+impl Output {
+    fn step(&mut self) -> Result<()> {
+        self.remaining = self
+            .remaining
             .checked_sub(1)
             .ok_or(TextTemplateError::WorkLimitExceeded)?;
-        match node {
-            Node::Text(text) => append(output, text)?,
-            Node::Field(path) => match resolve(data, path)? {
-                Value::Null => {}
-                Value::String(text) => append(output, text)?,
-                value @ (Value::Bool(_) | Value::Number(_)) => append(output, &value.to_string())?,
-                _ => return Err(TextTemplateError::FieldNotScalar(path.clone())),
-            },
-            Node::Collection { path, children } => {
-                let items = resolve(data, path)?
-                    .as_array()
-                    .ok_or_else(|| TextTemplateError::CollectionNotArray(path.clone()))?;
-                for item in items {
-                    *remaining = remaining
-                        .checked_sub(1)
-                        .ok_or(TextTemplateError::WorkLimitExceeded)?;
-                    render_nodes(children, item, output, remaining)?;
+        Ok(())
+    }
+
+    fn push(&mut self, text: String, field: Option<SegmentField>) -> Result<()> {
+        if text.len() > MAX_OUTPUT_BYTES.saturating_sub(self.bytes) {
+            return Err(TextTemplateError::OutputTooLarge);
+        }
+        self.bytes += text.len();
+        self.segments.push(Segment { text, field });
+        Ok(())
+    }
+
+    fn render(&mut self, nodes: &[Node], data: &Value) -> Result<()> {
+        for node in nodes {
+            self.step()?;
+            match node {
+                Node::Text(text) => self.push(text.clone(), None)?,
+                Node::Field {
+                    path,
+                    full,
+                    offset,
+                    len,
+                } => {
+                    let field = |missing| {
+                        Some(SegmentField {
+                            path: full.clone(),
+                            offset: *offset,
+                            len: *len,
+                            missing,
+                        })
+                    };
+                    match resolve(data, path) {
+                        None if self.lenient => self.push(String::new(), field(true))?,
+                        None => return Err(TextTemplateError::MissingField(path.clone())),
+                        Some(Value::Null) => self.push(String::new(), field(false))?,
+                        Some(Value::String(text)) => self.push(text.clone(), field(false))?,
+                        Some(value @ (Value::Bool(_) | Value::Number(_))) => {
+                            self.push(value.to_string(), field(false))?
+                        }
+                        Some(_) => return Err(TextTemplateError::FieldNotScalar(path.clone())),
+                    }
+                }
+                Node::Collection { path, children } => {
+                    let items = match resolve(data, path) {
+                        None if self.lenient => continue,
+                        None => return Err(TextTemplateError::MissingField(path.clone())),
+                        Some(value) => value
+                            .as_array()
+                            .ok_or_else(|| TextTemplateError::CollectionNotArray(path.clone()))?,
+                    };
+                    for item in items {
+                        self.step()?;
+                        self.render(children, item)?;
+                    }
                 }
             }
         }
+        Ok(())
     }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -280,10 +472,18 @@ mod tests {
 
     #[test]
     fn rendering_empty_values_still_has_a_work_limit() {
-        let nodes = parse("{{#items}}{{value}}{{/items}}").unwrap();
+        let nodes = parse("{{#items}}{{value}}{{/items}}", &mut Vec::new()).unwrap();
         let data = json!({"items": [{"value": null}, {"value": null}]});
-        let error = render_nodes(&nodes, &data, &mut String::new(), &mut 3).unwrap_err();
-        assert_eq!(error, TextTemplateError::WorkLimitExceeded);
+        let mut output = Output {
+            segments: Vec::new(),
+            bytes: 0,
+            remaining: 3,
+            lenient: false,
+        };
+        assert_eq!(
+            output.render(&nodes, &data).unwrap_err(),
+            TextTemplateError::WorkLimitExceeded
+        );
     }
 
     #[test]
@@ -294,5 +494,63 @@ mod tests {
             render(source, &json!({"name": "<A>{{secret}}", "optional": null})).unwrap(),
             "<A>{{secret}} / <A>{{secret}} "
         );
+    }
+
+    #[test]
+    fn outline_places_tags_and_the_first_problem() {
+        let source = "A {{cislo}}\n{{#polozky}}{{nazov}}{{/polozka}}";
+        let outline = outline(source);
+        let kinds: Vec<_> = outline
+            .tags
+            .iter()
+            .map(|tag| (tag.kind, tag.path.as_str(), &source[tag.offset..tag.offset + tag.len]))
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                (TagKind::Field, "cislo", "{{cislo}}"),
+                (TagKind::Open, "polozky[]", "{{#polozky}}"),
+                (TagKind::Field, "polozky[].nazov", "{{nazov}}"),
+            ]
+        );
+        let problem = outline.problem.unwrap();
+        assert_eq!(problem.error, TextTemplateError::MismatchedClosingTag);
+        assert_eq!(&source[problem.offset..problem.offset + problem.len], "{{/polozka}}");
+        assert!(outline.fields.is_empty());
+
+        let unclosed = super::outline("x {{#polozky}}{{nazov}}");
+        let problem = unclosed.problem.unwrap();
+        assert_eq!(problem.error, TextTemplateError::UnclosedCollection);
+        assert_eq!(problem.offset, 2);
+    }
+
+    #[test]
+    fn preview_marks_where_each_value_came_from_and_tolerates_missing_data() {
+        let source = "{{cislo}}|{{adresar.Nazov}}|{{#polozky}}{{nazov}};{{/polozky}}";
+        let segments = preview(source, &json!({"cislo": "7", "polozky": [{"nazov": "Čaj"}]})).unwrap();
+        let shown: Vec<_> = segments
+            .iter()
+            .map(|segment| {
+                (
+                    segment.text.as_str(),
+                    segment.field.as_ref().map(|field| (field.path.as_str(), field.missing)),
+                )
+            })
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("7", Some(("cislo", false))),
+                ("|", None),
+                ("", Some(("adresar.Nazov", true))),
+                ("|", None),
+                ("Čaj", Some(("polozky[].nazov", false))),
+                (";", None),
+            ]
+        );
+        let field = segments[0].field.as_ref().unwrap();
+        assert_eq!(&source[field.offset..field.offset + field.len], "{{cislo}}");
+        assert!(preview("{{#polozky}}{{nazov}}{{/polozky}}", &json!({})).unwrap().is_empty());
+        assert!(render(source, &json!({"cislo": "7", "polozky": []})).is_err());
     }
 }
