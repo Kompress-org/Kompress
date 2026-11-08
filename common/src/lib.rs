@@ -21,6 +21,7 @@ pub mod search;
 #[cfg(feature = "tantivy")]
 mod search_core;
 pub mod system_column;
+pub mod text_template;
 pub mod typst_contract;
 
 pub mod ssh_auth;
