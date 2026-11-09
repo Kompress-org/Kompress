@@ -722,13 +722,66 @@ message ExportProfileBlueprintResponse {
 message PlanProfileBlueprintImportRequest {
   string target_profile_name = 1;
   string blueprint_json = 2;
+  // Existing tables the user chose to keep although they differ from the
+  // blueprint. The blueprint's version, validations and scripts of these tables
+  // are not imported; imported tables link to the existing table instead.
+  repeated BlueprintTableRef keep_existing_tables = 3;
+}
+
+message BlueprintTableRef {
+  string name = 1;
+  bool global = 2;
 }
 
 message ProfileBlueprintImportAction {
   // One of create, reuse, add, or conflict.
   string action = 1;
   string resource = 2;
+  // Technical detail. For a table conflict, `differences` says the same in a
+  // form people can read.
   string detail = 3;
+  // Set when an existing table differs from the one in the blueprint.
+  optional BlueprintTableDifferences differences = 4;
+}
+
+// How an existing table differs from the blueprint's. Columns are matched by
+// their display name, so a column in another storage position is still the
+// same column.
+message BlueprintTableDifferences {
+  // Display names of columns only the blueprint has.
+  repeated string only_in_blueprint = 1;
+  // Display names of columns only the stored table has.
+  repeated string only_stored = 2;
+  repeated BlueprintColumnDifference changed_columns = 3;
+  // Columns with the same names sit in different storage positions.
+  bool column_order_differs = 4;
+  // Parts of the table other than its columns that differ.
+  repeated BlueprintTablePart other_parts = 5;
+}
+
+message BlueprintColumnDifference {
+  string column = 1;
+  // Both set when the column type differs, as written in table definitions.
+  optional string blueprint_type = 2;
+  optional string stored_type = 3;
+  // The column's option labels differ.
+  bool options_differ = 4;
+  // Another column setting differs, such as currency or rounding.
+  bool other_settings_differ = 5;
+}
+
+enum BlueprintTablePart {
+  BLUEPRINT_TABLE_PART_UNSPECIFIED = 0;
+  BLUEPRINT_TABLE_PART_LINKS = 1;
+  BLUEPRINT_TABLE_PART_PROJECTIONS = 2;
+  BLUEPRINT_TABLE_PART_VALUE_SOURCES = 3;
+  BLUEPRINT_TABLE_PART_CONVERSIONS = 4;
+  BLUEPRINT_TABLE_PART_VALIDATIONS = 5;
+  BLUEPRINT_TABLE_PART_SCRIPTS = 6;
+  BLUEPRINT_TABLE_PART_INDEXES = 7;
+  BLUEPRINT_TABLE_PART_SETTINGS = 8;
+  // Root table, row display columns, or default currency.
+  BLUEPRINT_TABLE_PART_PRESENTATION = 9;
 }
 
 message PlanProfileBlueprintImportResponse {
@@ -741,6 +794,8 @@ message ImportProfileBlueprintRequest {
   string target_profile_name = 1;
   string blueprint_json = 2;
   string expected_plan_sha256 = 3;
+  // Must repeat the reviewed plan's keep_existing_tables.
+  repeated BlueprintTableRef keep_existing_tables = 4;
 }
 
 message ImportProfileBlueprintResponse {

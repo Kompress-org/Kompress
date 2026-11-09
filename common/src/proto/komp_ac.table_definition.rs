@@ -780,23 +780,79 @@ pub struct ExportProfileBlueprintResponse {
     pub templates: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PlanProfileBlueprintImportRequest {
     #[prost(string, tag = "1")]
     pub target_profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub blueprint_json: ::prost::alloc::string::String,
+    /// Existing tables the user chose to keep although they differ from the
+    /// blueprint. The blueprint's version, validations and scripts of these tables
+    /// are not imported; imported tables link to the existing table instead.
+    #[prost(message, repeated, tag = "3")]
+    pub keep_existing_tables: ::prost::alloc::vec::Vec<BlueprintTableRef>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BlueprintTableRef {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(bool, tag = "2")]
+    pub global: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ProfileBlueprintImportAction {
     /// One of create, reuse, add, or conflict.
     #[prost(string, tag = "1")]
     pub action: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub resource: ::prost::alloc::string::String,
+    /// Technical detail. For a table conflict, `differences` says the same in a
+    /// form people can read.
     #[prost(string, tag = "3")]
     pub detail: ::prost::alloc::string::String,
+    /// Set when an existing table differs from the one in the blueprint.
+    #[prost(message, optional, tag = "4")]
+    pub differences: ::core::option::Option<BlueprintTableDifferences>,
+}
+/// How an existing table differs from the blueprint's. Columns are matched by
+/// their display name, so a column in another storage position is still the
+/// same column.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct BlueprintTableDifferences {
+    /// Display names of columns only the blueprint has.
+    #[prost(string, repeated, tag = "1")]
+    pub only_in_blueprint: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Display names of columns only the stored table has.
+    #[prost(string, repeated, tag = "2")]
+    pub only_stored: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag = "3")]
+    pub changed_columns: ::prost::alloc::vec::Vec<BlueprintColumnDifference>,
+    /// Columns with the same names sit in different storage positions.
+    #[prost(bool, tag = "4")]
+    pub column_order_differs: bool,
+    /// Parts of the table other than its columns that differ.
+    #[prost(enumeration = "BlueprintTablePart", repeated, tag = "5")]
+    pub other_parts: ::prost::alloc::vec::Vec<i32>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BlueprintColumnDifference {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    /// Both set when the column type differs, as written in table definitions.
+    #[prost(string, optional, tag = "2")]
+    pub blueprint_type: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "3")]
+    pub stored_type: ::core::option::Option<::prost::alloc::string::String>,
+    /// The column's option labels differ.
+    #[prost(bool, tag = "4")]
+    pub options_differ: bool,
+    /// Another column setting differs, such as currency or rounding.
+    #[prost(bool, tag = "5")]
+    pub other_settings_differ: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -809,7 +865,7 @@ pub struct PlanProfileBlueprintImportResponse {
     pub actions: ::prost::alloc::vec::Vec<ProfileBlueprintImportAction>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ImportProfileBlueprintRequest {
     #[prost(string, tag = "1")]
     pub target_profile_name: ::prost::alloc::string::String,
@@ -817,6 +873,9 @@ pub struct ImportProfileBlueprintRequest {
     pub blueprint_json: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub expected_plan_sha256: ::prost::alloc::string::String,
+    /// Must repeat the reviewed plan's keep_existing_tables.
+    #[prost(message, repeated, tag = "4")]
+    pub keep_existing_tables: ::prost::alloc::vec::Vec<BlueprintTableRef>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1486,6 +1545,58 @@ impl BooleanLedgerOperator {
             "BOOLEAN_LEDGER_OPERATOR_UNSPECIFIED" => Some(Self::Unspecified),
             "BOOLEAN_LEDGER_OPERATOR_ANY" => Some(Self::Any),
             "BOOLEAN_LEDGER_OPERATOR_ALL" => Some(Self::All),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum BlueprintTablePart {
+    Unspecified = 0,
+    Links = 1,
+    Projections = 2,
+    ValueSources = 3,
+    Conversions = 4,
+    Validations = 5,
+    Scripts = 6,
+    Indexes = 7,
+    Settings = 8,
+    /// Root table, row display columns, or default currency.
+    Presentation = 9,
+}
+impl BlueprintTablePart {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BLUEPRINT_TABLE_PART_UNSPECIFIED",
+            Self::Links => "BLUEPRINT_TABLE_PART_LINKS",
+            Self::Projections => "BLUEPRINT_TABLE_PART_PROJECTIONS",
+            Self::ValueSources => "BLUEPRINT_TABLE_PART_VALUE_SOURCES",
+            Self::Conversions => "BLUEPRINT_TABLE_PART_CONVERSIONS",
+            Self::Validations => "BLUEPRINT_TABLE_PART_VALIDATIONS",
+            Self::Scripts => "BLUEPRINT_TABLE_PART_SCRIPTS",
+            Self::Indexes => "BLUEPRINT_TABLE_PART_INDEXES",
+            Self::Settings => "BLUEPRINT_TABLE_PART_SETTINGS",
+            Self::Presentation => "BLUEPRINT_TABLE_PART_PRESENTATION",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BLUEPRINT_TABLE_PART_UNSPECIFIED" => Some(Self::Unspecified),
+            "BLUEPRINT_TABLE_PART_LINKS" => Some(Self::Links),
+            "BLUEPRINT_TABLE_PART_PROJECTIONS" => Some(Self::Projections),
+            "BLUEPRINT_TABLE_PART_VALUE_SOURCES" => Some(Self::ValueSources),
+            "BLUEPRINT_TABLE_PART_CONVERSIONS" => Some(Self::Conversions),
+            "BLUEPRINT_TABLE_PART_VALIDATIONS" => Some(Self::Validations),
+            "BLUEPRINT_TABLE_PART_SCRIPTS" => Some(Self::Scripts),
+            "BLUEPRINT_TABLE_PART_INDEXES" => Some(Self::Indexes),
+            "BLUEPRINT_TABLE_PART_SETTINGS" => Some(Self::Settings),
+            "BLUEPRINT_TABLE_PART_PRESENTATION" => Some(Self::Presentation),
             _ => None,
         }
     }
