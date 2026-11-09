@@ -51,6 +51,7 @@ pub enum LedgerEffectOperation {
     #[serde(rename = "sub")]
     Subtract,
     Boolean,
+    Enum,
 }
 
 impl LedgerEffectOperation {
@@ -59,6 +60,7 @@ impl LedgerEffectOperation {
             Self::Add => "add",
             Self::Subtract => "sub",
             Self::Boolean => "boolean",
+            Self::Enum => "enum",
         }
     }
 }
@@ -113,6 +115,7 @@ impl From<LedgerEffectOperation> for crate::proto::komp_ac::table_script::Ledger
             LedgerEffectOperation::Add => Self::Add,
             LedgerEffectOperation::Subtract => Self::Subtract,
             LedgerEffectOperation::Boolean => Self::Boolean,
+            LedgerEffectOperation::Enum => Self::Enum,
         }
     }
 }
@@ -126,6 +129,7 @@ impl TryFrom<i32> for LedgerEffectOperation {
             Ok(ProtoOperation::Add) => Ok(Self::Add),
             Ok(ProtoOperation::Subtract) => Ok(Self::Subtract),
             Ok(ProtoOperation::Boolean) => Ok(Self::Boolean),
+            Ok(ProtoOperation::Enum) => Ok(Self::Enum),
             _ => Err(serde::de::Error::custom(format!(
                 "Invalid LedgerEffectOperation: {value}"
             ))),

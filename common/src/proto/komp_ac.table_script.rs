@@ -329,6 +329,7 @@ pub enum LedgerEffectOperation {
     Add = 1,
     Subtract = 2,
     Boolean = 3,
+    Enum = 4,
 }
 impl LedgerEffectOperation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -341,6 +342,7 @@ impl LedgerEffectOperation {
             Self::Add => "LEDGER_EFFECT_OPERATION_ADD",
             Self::Subtract => "LEDGER_EFFECT_OPERATION_SUBTRACT",
             Self::Boolean => "LEDGER_EFFECT_OPERATION_BOOLEAN",
+            Self::Enum => "LEDGER_EFFECT_OPERATION_ENUM",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -350,6 +352,7 @@ impl LedgerEffectOperation {
             "LEDGER_EFFECT_OPERATION_ADD" => Some(Self::Add),
             "LEDGER_EFFECT_OPERATION_SUBTRACT" => Some(Self::Subtract),
             "LEDGER_EFFECT_OPERATION_BOOLEAN" => Some(Self::Boolean),
+            "LEDGER_EFFECT_OPERATION_ENUM" => Some(Self::Enum),
             _ => None,
         }
     }

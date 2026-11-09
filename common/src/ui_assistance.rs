@@ -1970,6 +1970,7 @@ impl From<t::FieldKind> for p::FieldKind {
             t::FieldKind::Date => Self::Date,
             t::FieldKind::Period => Self::Period,
             t::FieldKind::Link => Self::Link,
+            t::FieldKind::EnumLedger => Self::EnumLedger,
         }
     }
 }
@@ -2073,6 +2074,7 @@ impl TryFrom<p::FieldKind> for t::FieldKind {
             p::FieldKind::Date => Ok(Self::Date),
             p::FieldKind::Period => Ok(Self::Period),
             p::FieldKind::Link => Ok(Self::Link),
+            p::FieldKind::EnumLedger => Ok(Self::EnumLedger),
         }
     }
 }

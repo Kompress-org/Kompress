@@ -3,7 +3,8 @@
 //! A column type is text only at the edges: [`FieldType::parse`] reads it from
 //! a request, a stored row or a blueprint, and [`fmt::Display`] writes the
 //! canonical spelling back out. Everything in between matches on the enum.
-//! The only text inside is the target of a link, which is a user's table name.
+//! The only text inside is the target of a link, which is a user's table name,
+//! and the options of an enum ledger, which the user names.
 
 use std::{fmt, str::FromStr};
 
@@ -19,6 +20,9 @@ pub enum ParseFieldTypeErrorKind {
     /// An argument on a type that takes none, such as `date(3)`.
     UnexpectedArgument,
     MissingLinkTarget,
+    /// Enum ledger options that are fewer than two, repeated, empty, or
+    /// contain a comma or a parenthesis.
+    InvalidEnumOptions,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -46,6 +50,10 @@ impl fmt::Display for ParseFieldTypeError {
             ParseFieldTypeErrorKind::MissingLinkTarget => {
                 write!(f, "Field type '{input}' names no linked table")
             }
+            ParseFieldTypeErrorKind::InvalidEnumOptions => write!(
+                f,
+                "Field type '{input}' needs at least two different options without commas or parentheses"
+            ),
         }
     }
 }
@@ -71,6 +79,55 @@ impl FieldPrecision {
 
     pub const fn get(self) -> u8 {
         self.0
+    }
+}
+
+/// The states of an `enum_ledger` column, in their order. The first is what a
+/// row holds while nothing has pushed to it.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Hash)]
+pub struct EnumLedgerOptions(Vec<String>);
+
+impl EnumLedgerOptions {
+    /// No options: the type as the column-type catalog names it, like a link
+    /// with no table.
+    pub const NONE: Self = Self(Vec::new());
+
+    /// Options as a user wrote them, trimmed. Case is kept.
+    pub fn new<I, S>(options: I) -> Result<Self, ParseFieldTypeErrorKind>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        let mut kept = Vec::<String>::new();
+        for option in options {
+            let option = option.as_ref().trim();
+            if option.is_empty()
+                || option.contains([',', '(', ')'])
+                || option.chars().any(char::is_control)
+                || kept.iter().any(|existing| existing == option)
+            {
+                return Err(ParseFieldTypeErrorKind::InvalidEnumOptions);
+            }
+            kept.push(option.to_string());
+        }
+        if kept.len() < 2 {
+            return Err(ParseFieldTypeErrorKind::InvalidEnumOptions);
+        }
+        Ok(Self(kept))
+    }
+
+    pub fn as_slice(&self) -> &[String] {
+        &self.0
+    }
+
+    /// What the column holds when no row pushes to it.
+    pub fn default_option(&self) -> Option<&str> {
+        self.0.first().map(String::as_str)
+    }
+
+    /// Where `option` stands in the order, if it is one of the options.
+    pub fn position(&self, option: &str) -> Option<usize> {
+        self.0.iter().position(|known| known == option)
     }
 }
 
@@ -262,6 +319,10 @@ pub enum FieldType {
     /// The id of a row in another table of the profile, named as the user
     /// typed it. Whether that table exists is checked by the server.
     Link(String),
+    /// One of the declared options, set only by scripts of other tables: the
+    /// option pushed with the latest date wins, and on the same date the one
+    /// declared later.
+    EnumLedger(EnumLedgerOptions),
     Accounting(AccountingField),
     BankReconciliation(BankReconciliationField),
     Eshop(EshopField),
@@ -273,6 +334,7 @@ pub enum FieldType {
 }
 
 const LINK: &str = "link";
+const ENUM_LEDGER: &str = "enum_ledger";
 
 /// Types spelled by their name alone.
 const BARE_TYPES: &[(&str, FieldType)] = &[
@@ -314,9 +376,10 @@ const PRECISION_TYPES: &[(&str, fn(FieldPrecision) -> FieldType)] = &[
 ];
 
 impl FieldType {
-    /// Reads a spelling such as `money`, `instant(3)` or `link(Customers)`.
-    /// Type names ignore case and surrounding spaces; a link keeps its
-    /// table name exactly as written inside the parentheses, trimmed.
+    /// Reads a spelling such as `money`, `instant(3)`, `link(Customers)` or
+    /// `enum_ledger(received, picked, shipped)`. Type names ignore case and
+    /// surrounding spaces; a link keeps its table name, and an enum ledger
+    /// its options, exactly as written inside the parentheses, trimmed.
     pub fn parse(value: &str) -> Result<Self, ParseFieldTypeError> {
         let error = |kind| ParseFieldTypeError {
             kind,
@@ -342,6 +405,13 @@ impl FieldType {
                 return Err(error(ParseFieldTypeErrorKind::Unknown));
             }
             return Ok(Self::Link(target.to_string()));
+        }
+
+        if name == ENUM_LEDGER {
+            let options = argument.ok_or_else(|| error(ParseFieldTypeErrorKind::InvalidEnumOptions))?;
+            return EnumLedgerOptions::new(options.split(','))
+                .map(Self::EnumLedger)
+                .map_err(error);
         }
 
         if let Some((_, build)) = PRECISION_TYPES.iter().find(|(known, _)| *known == name) {
@@ -384,6 +454,7 @@ impl FieldType {
             .map(|(name, _)| *name)
             .chain(PRECISION_TYPES.iter().map(|(name, _)| *name))
             .chain(std::iter::once(LINK))
+            .chain(std::iter::once(ENUM_LEDGER))
             .chain(AccountingField::ALL.iter().map(|kind| kind.as_str()))
             .chain(BankReconciliationField::ALL.iter().map(|kind| kind.as_str()))
             .chain(EshopField::ALL.iter().map(|kind| kind.as_str()))
@@ -403,6 +474,7 @@ impl FieldType {
             Self::Time(_) => "time",
             Self::Duration(_) => "duration",
             Self::Link(_) => LINK,
+            Self::EnumLedger(_) => ENUM_LEDGER,
             Self::Accounting(kind) => kind.as_str(),
             Self::BankReconciliation(kind) => kind.as_str(),
             Self::Eshop(kind) => kind.as_str(),
@@ -438,6 +510,13 @@ impl FieldType {
     pub fn link_target(&self) -> Option<&str> {
         match self {
             Self::Link(target) => Some(target),
+            _ => None,
+        }
+    }
+
+    pub fn enum_ledger_options(&self) -> Option<&EnumLedgerOptions> {
+        match self {
+            Self::EnumLedger(options) => Some(options),
             _ => None,
         }
     }
@@ -546,12 +625,15 @@ impl From<SalesField> for FieldType {
 }
 
 /// The canonical spelling: lowercase name, a precision only when it is not
-/// zero, and a link's table name as stored.
+/// zero, a link's table name as stored, and enum ledger options joined by `, `.
 impl fmt::Display for FieldType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.name())?;
         if let Some(target) = self.link_target() {
             write!(f, "({target})")?;
+        }
+        if let Some(options) = self.enum_ledger_options() {
+            write!(f, "({})", options.as_slice().join(", "))?;
         }
         match self.precision() {
             Some(precision) if precision.get() != 0 => write!(f, "({})", precision.get()),
@@ -601,6 +683,8 @@ mod tests {
             assert!(seen.insert(name), "`{name}` is listed twice");
             let spelled = if name == LINK {
                 "link(Customers)".to_string()
+            } else if name == ENUM_LEDGER {
+                "enum_ledger(received, shipped)".to_string()
             } else {
                 name.to_string()
             };
@@ -621,6 +705,7 @@ mod tests {
             ("INSTANT(6)", "instant(6)"),
             ("instant ( 3 )", "instant(3)"),
             (" LiNk( Orders ) ", "link(Orders)"),
+            ("ENUM_LEDGER( Prijaté ,shipped)", "enum_ledger(Prijaté, shipped)"),
         ] {
             let kind = FieldType::parse(input).unwrap();
             assert_eq!(kind.to_string(), expected);
@@ -665,6 +750,12 @@ mod tests {
             ("link( )", MissingLinkTarget),
             ("link(x", Unknown),
             ("link(x))", Unknown),
+            ("enum_ledger", InvalidEnumOptions),
+            ("enum_ledger()", InvalidEnumOptions),
+            ("enum_ledger(only)", InvalidEnumOptions),
+            ("enum_ledger(a, a)", InvalidEnumOptions),
+            ("enum_ledger(a, , b)", InvalidEnumOptions),
+            ("enum_ledger(a, (b))", InvalidEnumOptions),
             ("date(0)", UnexpectedArgument),
             ("period(0)", UnexpectedArgument),
             ("money(2)", UnexpectedArgument),
@@ -681,6 +772,16 @@ mod tests {
             assert_eq!(error.kind, kind, "`{input}`");
             assert_eq!(error.input, input);
         }
+    }
+
+    #[test]
+    fn enum_ledger_keeps_its_options_in_order() {
+        let kind = FieldType::parse("enum_ledger(expected, received, shipped)").unwrap();
+        let options = kind.enum_ledger_options().unwrap();
+        assert_eq!(options.default_option(), Some("expected"));
+        assert_eq!(options.position("shipped"), Some(2));
+        assert_eq!(options.position("Shipped"), None);
+        assert!(kind.same_type(&FieldType::EnumLedger(EnumLedgerOptions::NONE)));
     }
 
     #[test]

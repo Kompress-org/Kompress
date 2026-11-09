@@ -925,6 +925,7 @@ vocabulary! {
         Date => "date",
         Period => "period",
         Link => "link",
+        EnumLedger => "enum_ledger",
     }
 }
 

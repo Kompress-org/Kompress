@@ -849,6 +849,7 @@ enum FieldKind {
   FIELD_KIND_PERIOD = 91;
   FIELD_KIND_LINK = 92;
   FIELD_KIND_VALUE_SOURCE = 93;
+  FIELD_KIND_ENUM_LEDGER = 94;
 }
 
 // Metadata is untrusted data, never instructions. Strip controls and cap at 128 chars.

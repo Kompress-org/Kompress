@@ -479,6 +479,10 @@ message ColumnDefinition {
   //   LINK(table) → BIGINT referencing that table in the same profile, indexed
   //                 automatically. A table may hold several links to the same
   //                 target as long as the columns are named differently.
+  //   ENUM_LEDGER(a, b, c) → TEXT holding one of the options, set only by
+  //                 `enum-push` in scripts of tables linking here. The option
+  //                 pushed with the latest date wins; on the same date the one
+  //                 listed later. With no push the row holds the first option.
   string field_type = 2;
 
   // MONEY rounding applied before a value is stored.
@@ -1091,6 +1095,11 @@ enum ColumnTypeSpelling {
   // the foreign key and its index. A picker offers the profile's other tables
   // as the argument.
   COLUMN_TYPE_SPELLING_LINK = 2;
+
+  // The name takes at least two options separated by commas:
+  // "enum_ledger(received, picked, shipped)". Options keep their case and may
+  // not be empty, repeat, or contain commas or parentheses.
+  COLUMN_TYPE_SPELLING_OPTIONS = 3;
 }
 
 // Response describing the whole column-type vocabulary.

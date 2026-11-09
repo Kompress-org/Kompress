@@ -277,6 +277,10 @@ fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) 
         "boolean-contribute",
         |_table: String, _column: String, value: bool| value,
     );
+    vm.register_fn(
+        "enum-push",
+        |_table: String, _column: String, option: String, _date: String| option,
+    );
 
     vm.register_fn("has-var?", {
         let ctx = Arc::clone(&context);

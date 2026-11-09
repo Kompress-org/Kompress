@@ -35,6 +35,7 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
     "quantity-add",
     "quantity-subtract",
     "boolean-contribute",
+    "enum-push",
     "money?",
     "money-new",
     "money-add",

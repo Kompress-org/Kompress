@@ -474,6 +474,10 @@ pub struct ColumnDefinition {
     /// LINK(table) → BIGINT referencing that table in the same profile, indexed
     /// automatically. A table may hold several links to the same
     /// target as long as the columns are named differently.
+    /// ENUM_LEDGER(a, b, c) → TEXT holding one of the options, set only by
+    /// `enum-push` in scripts of tables linking here. The option
+    /// pushed with the latest date wins; on the same date the one
+    /// listed later. With no push the row holds the first option.
     #[prost(string, tag = "2")]
     pub field_type: ::prost::alloc::string::String,
     /// MONEY rounding applied before a value is stored.
@@ -1660,6 +1664,10 @@ pub enum ColumnTypeSpelling {
     /// the foreign key and its index. A picker offers the profile's other tables
     /// as the argument.
     Link = 2,
+    /// The name takes at least two options separated by commas:
+    /// "enum_ledger(received, picked, shipped)". Options keep their case and may
+    /// not be empty, repeat, or contain commas or parentheses.
+    Options = 3,
 }
 impl ColumnTypeSpelling {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1670,6 +1678,7 @@ impl ColumnTypeSpelling {
         match self {
             Self::Bare => "COLUMN_TYPE_SPELLING_BARE",
             Self::Link => "COLUMN_TYPE_SPELLING_LINK",
+            Self::Options => "COLUMN_TYPE_SPELLING_OPTIONS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1677,6 +1686,7 @@ impl ColumnTypeSpelling {
         match value {
             "COLUMN_TYPE_SPELLING_BARE" => Some(Self::Bare),
             "COLUMN_TYPE_SPELLING_LINK" => Some(Self::Link),
+            "COLUMN_TYPE_SPELLING_OPTIONS" => Some(Self::Options),
             _ => None,
         }
     }
