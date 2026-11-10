@@ -1050,12 +1050,8 @@ pub struct ColumnBehavior {
     /// alias; the stored value is never disclosed. Public writes use the alias.
     #[prost(message, repeated, tag = "7")]
     pub option_value_aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
-    /// Typed source identities paired with current public option values, including
-    /// user aliases. Present only for a generated company_source companion.
-    #[prost(message, repeated, tag = "8")]
-    pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
     /// The selectable sources, in declaration order. Present only for a
-    /// generated value_source selector companion.
+    /// generated source selector companion.
     #[prost(message, repeated, tag = "9")]
     pub value_source_options: ::prost::alloc::vec::Vec<ValueSourceOption>,
     /// Public name of the selector that decides this column's source. Present
@@ -1081,14 +1077,10 @@ pub struct ValueSourceOption {
     /// picked row id. Clients submit it instead of the sourced value.
     #[prost(string, tag = "5")]
     pub link_column: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CompanySourceOption {
-    #[prost(enumeration = "super::companies::CompanyDirectory", tag = "1")]
+    /// COMPANY only: directory searched by the company picker. The selected
+    /// company is imported and linked through the company module.
+    #[prost(enumeration = "super::companies::CompanyDirectory", tag = "6")]
     pub directory: i32,
-    #[prost(string, tag = "2")]
-    pub value: ::prost::alloc::string::String,
 }
 /// A script that targets a specific column in a table.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1740,6 +1732,7 @@ pub enum ValueSourceKind {
     Unspecified = 0,
     Table = 1,
     Manual = 2,
+    Company = 3,
 }
 impl ValueSourceKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1751,6 +1744,7 @@ impl ValueSourceKind {
             Self::Unspecified => "VALUE_SOURCE_KIND_UNSPECIFIED",
             Self::Table => "VALUE_SOURCE_KIND_TABLE",
             Self::Manual => "VALUE_SOURCE_KIND_MANUAL",
+            Self::Company => "VALUE_SOURCE_KIND_COMPANY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1759,6 +1753,7 @@ impl ValueSourceKind {
             "VALUE_SOURCE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "VALUE_SOURCE_KIND_TABLE" => Some(Self::Table),
             "VALUE_SOURCE_KIND_MANUAL" => Some(Self::Manual),
+            "VALUE_SOURCE_KIND_COMPANY" => Some(Self::Company),
             _ => None,
         }
     }

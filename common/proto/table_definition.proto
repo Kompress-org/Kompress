@@ -945,12 +945,11 @@ message ColumnBehavior {
   // alias; the stored value is never disclosed. Public writes use the alias.
   repeated OptionValueAlias option_value_aliases = 7;
 
-  // Typed source identities paired with current public option values, including
-  // user aliases. Present only for a generated company_source companion.
-  repeated CompanySourceOption company_source_options = 8;
+  reserved 8;
+  reserved "company_source_options";
 
   // The selectable sources, in declaration order. Present only for a
-  // generated value_source selector companion.
+  // generated source selector companion.
   repeated ValueSourceOption value_source_options = 9;
 
   // Public name of the selector that decides this column's source. Present
@@ -962,6 +961,7 @@ enum ValueSourceKind {
   VALUE_SOURCE_KIND_UNSPECIFIED = 0;
   VALUE_SOURCE_KIND_TABLE = 1;
   VALUE_SOURCE_KIND_MANUAL = 2;
+  VALUE_SOURCE_KIND_COMPANY = 3;
 }
 
 message ValueSourceOption {
@@ -975,11 +975,9 @@ message ValueSourceOption {
   // TABLE only: public name of the hidden link companion receiving the
   // picked row id. Clients submit it instead of the sourced value.
   string link_column = 5;
-}
-
-message CompanySourceOption {
-  komp_ac.companies.CompanyDirectory directory = 1;
-  string value = 2;
+  // COMPANY only: directory searched by the company picker. The selected
+  // company is imported and linked through the company module.
+  komp_ac.companies.CompanyDirectory directory = 6;
 }
 
 // A script that targets a specific column in a table.
