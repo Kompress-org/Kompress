@@ -944,9 +944,6 @@ message ColumnBehavior {
   // alias; the stored value is never disclosed. Public writes use the alias.
   repeated OptionValueAlias option_value_aliases = 7;
 
-  reserved 8;
-  reserved "company_source_options";
-
   // The selectable sources, in declaration order. Present only for a
   // generated source selector companion.
   repeated ValueSourceOption value_source_options = 9;

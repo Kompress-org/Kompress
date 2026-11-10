@@ -704,18 +704,6 @@
           "boolean_ledger": 0,
           "conversion": null,
           "currency": "",
-          "field_type": "company_source",
-          "linked_value": null,
-          "name": "Firma source",
-          "quantity_ledger": false,
-          "required": false,
-          "rounding": 0,
-          "row_currency": null
-        },
-        {
-          "boolean_ledger": 0,
-          "conversion": null,
-          "currency": "",
           "field_type": "text",
           "linked_value": null,
           "name": "KZ",
@@ -935,38 +923,25 @@
         {
           "ordinal": 2,
           "physical_name": "2",
-          "display_name": "Firma source",
-          "field_type": "company_source",
+          "display_name": "KZ",
+          "field_type": "text",
           "rounding": "none",
           "currency": null,
           "row_currency": {
             "kind": "none"
           },
-          "generated_from_physical_column": "1",
-          "generated_role": "source",
+          "generated_from_physical_column": null,
+          "generated_role": null,
           "hidden_from_forms": false,
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": [
-            {
-              "canonical_value": "international",
-              "display_alias": "International (GLEIF)"
-            },
-            {
-              "canonical_value": "manual",
-              "display_alias": "Manual entry"
-            },
-            {
-              "canonical_value": "sk_cz",
-              "display_alias": "SK/CZ (RPO / ARES)"
-            }
-          ]
+          "option_aliases": []
         },
         {
           "ordinal": 3,
           "physical_name": "3",
-          "display_name": "KZ",
+          "display_name": "DRC",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -984,7 +959,7 @@
         {
           "ordinal": 4,
           "physical_name": "4",
-          "display_name": "DRC",
+          "display_name": "vztah",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1002,7 +977,7 @@
         {
           "ordinal": 5,
           "physical_name": "5",
-          "display_name": "vztah",
+          "display_name": "Banka",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1020,7 +995,7 @@
         {
           "ordinal": 6,
           "physical_name": "6",
-          "display_name": "Banka",
+          "display_name": "Ucet",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1038,7 +1013,7 @@
         {
           "ordinal": 7,
           "physical_name": "7",
-          "display_name": "Ucet",
+          "display_name": "SkladM",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1056,7 +1031,7 @@
         {
           "ordinal": 8,
           "physical_name": "8",
-          "display_name": "SkladM",
+          "display_name": "Kontakt",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1074,7 +1049,7 @@
         {
           "ordinal": 9,
           "physical_name": "9",
-          "display_name": "Kontakt",
+          "display_name": "tel.",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1092,7 +1067,7 @@
         {
           "ordinal": 10,
           "physical_name": "10",
-          "display_name": "tel.",
+          "display_name": "SkladU",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1110,7 +1085,7 @@
         {
           "ordinal": 11,
           "physical_name": "11",
-          "display_name": "SkladU",
+          "display_name": "Fax.",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1128,7 +1103,7 @@
         {
           "ordinal": 12,
           "physical_name": "12",
-          "display_name": "Fax.",
+          "display_name": "Ulica",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1146,7 +1121,7 @@
         {
           "ordinal": 13,
           "physical_name": "13",
-          "display_name": "Ulica",
+          "display_name": "PSC",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1164,7 +1139,7 @@
         {
           "ordinal": 14,
           "physical_name": "14",
-          "display_name": "PSC",
+          "display_name": "Mesto",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1182,7 +1157,7 @@
         {
           "ordinal": 15,
           "physical_name": "15",
-          "display_name": "Mesto",
+          "display_name": "Stat",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1200,7 +1175,7 @@
         {
           "ordinal": 16,
           "physical_name": "16",
-          "display_name": "Stat",
+          "display_name": "ICO",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1218,24 +1193,6 @@
         {
           "ordinal": 17,
           "physical_name": "17",
-          "display_name": "ICO",
-          "field_type": "text",
-          "rounding": "none",
-          "currency": null,
-          "row_currency": {
-            "kind": "none"
-          },
-          "generated_from_physical_column": null,
-          "generated_role": null,
-          "hidden_from_forms": false,
-          "invoice_template_managed": false,
-          "quantity_ledger": false,
-          "boolean_ledger": 0,
-          "option_aliases": []
-        },
-        {
-          "ordinal": 18,
-          "physical_name": "18",
           "display_name": "Nazov",
           "field_type": "text",
           "rounding": "none",
@@ -1261,32 +1218,32 @@
       ],
       "projections": [
         {
-          "output_physical_column": "13",
+          "output_physical_column": "12",
           "link_physical_column": "1",
           "source_physical_column": "street"
         },
         {
-          "output_physical_column": "14",
+          "output_physical_column": "13",
           "link_physical_column": "1",
           "source_physical_column": "postal_code"
         },
         {
-          "output_physical_column": "15",
+          "output_physical_column": "14",
           "link_physical_column": "1",
           "source_physical_column": "city"
         },
         {
-          "output_physical_column": "16",
+          "output_physical_column": "15",
           "link_physical_column": "1",
           "source_physical_column": "country_code"
         },
         {
-          "output_physical_column": "17",
+          "output_physical_column": "16",
           "link_physical_column": "1",
           "source_physical_column": "registration_number"
         },
         {
-          "output_physical_column": "18",
+          "output_physical_column": "17",
           "link_physical_column": "1",
           "source_physical_column": "name"
         }
@@ -1420,31 +1377,9 @@
           "locked": false
         },
         {
-          "data_key": "18",
-          "config": {
-            "allowed_values": null,
-            "data_key": "18",
-            "external_validation_enabled": false,
-            "limits": null,
-            "locked": false,
-            "mask": null,
-            "pattern": null,
-            "required": false
-          },
-          "locked": false
-        },
-        {
           "data_key": "2",
           "config": {
-            "allowed_values": {
-              "allow_empty": true,
-              "case_insensitive": false,
-              "values": [
-                "sk_cz",
-                "international",
-                "manual"
-              ]
-            },
+            "allowed_values": null,
             "data_key": "2",
             "external_validation_enabled": false,
             "limits": null,
