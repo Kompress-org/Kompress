@@ -299,6 +299,8 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, RecordError> {
     let registration_number = current(&payload, "identifiers")
         .and_then(|v| v.get("value"))
         .and_then(Value::as_str)
+        // RPO writes "Neuvedené" (not stated) for entities without an IČO.
+        .filter(|ico| *ico != "Neuvedené")
         .ok_or(RecordError::NoCurrentIdentity { id })?
         .to_string();
     if registration_number.len() != 8 || !registration_number.bytes().all(|c| c.is_ascii_digit()) {
@@ -552,6 +554,12 @@ mod tests {
         assert_eq!(
             parse_record(serde_json::json!({"fullNames": [{"value": "No id"}]})).unwrap_err(),
             RecordError::NoId
+        );
+        assert_eq!(
+            parse_record(serde_json::json!({"id": 4, "fullNames": [{"value": "Advokátka"}],
+                "identifiers": [{"value": "37939068", "validTo": "2025-03-31"}, {"value": "Neuvedené"}]}))
+            .unwrap_err(),
+            RecordError::NoCurrentIdentity { id: 4 }
         );
         let invalid = |payload, expected| {
             matches!(parse_record(payload), Err(RecordError::Invalid { id, .. }) if id == expected)
