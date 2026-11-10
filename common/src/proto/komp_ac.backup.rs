@@ -173,7 +173,7 @@ pub struct CompanyFeedProgress {
     #[prost(string, tag = "4")]
     pub started_at: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CompanyFeedStatus {
     #[prost(enumeration = "CompanyFeed", tag = "1")]
     pub feed: i32,
@@ -204,6 +204,21 @@ pub struct CompanyFeedStatus {
     pub ambiguous: i64,
     #[prost(message, optional, tag = "13")]
     pub progress: ::core::option::Option<CompanyFeedProgress>,
+    /// RPO records set aside because they could not be read
+    #[prost(int64, tag = "14")]
+    pub unreadable: i64,
+    /// superadmin only, at most 50
+    #[prost(message, repeated, tag = "15")]
+    pub unreadable_records: ::prost::alloc::vec::Vec<CompanyUnreadableRecord>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CompanyUnreadableRecord {
+    #[prost(int64, tag = "1")]
+    pub rpo_id: i64,
+    #[prost(string, tag = "2")]
+    pub exported_on: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub error: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CompanySyncStatus {

@@ -173,6 +173,13 @@ message CompanyFeedStatus {
   int64 invalid = 11;
   int64 ambiguous = 12;
   optional CompanyFeedProgress progress = 13;
+  int64 unreadable = 14; // RPO records set aside because they could not be read
+  repeated CompanyUnreadableRecord unreadable_records = 15; // superadmin only, at most 50
+}
+message CompanyUnreadableRecord {
+  int64 rpo_id = 1;
+  string exported_on = 2;
+  string error = 3;
 }
 message CompanySyncStatus {
   bool healthy = 1;

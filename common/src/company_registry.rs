@@ -266,17 +266,20 @@ pub(crate) fn registry_date(value: Option<&str>) -> Result<String, String> {
 /// Why an RPO record yields no company.
 #[derive(Debug, PartialEq)]
 pub enum RecordError {
+    /// The record has no usable RPO ID, so it cannot be identified at all.
+    NoId,
     /// RPO lists the company without a current name or IČO: there is nothing to suggest.
     NoCurrentIdentity { id: i64 },
     /// The record breaks the expected format.
-    Invalid(String),
+    Invalid { id: i64, error: String },
 }
 
 impl std::fmt::Display for RecordError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::NoId => f.write_str("Registry company has no valid ID"),
             Self::NoCurrentIdentity { id } => write!(f, "Registry company {id} has no current name or IČO"),
-            Self::Invalid(error) => f.write_str(error),
+            Self::Invalid { error, .. } => f.write_str(error),
         }
     }
 }
@@ -286,7 +289,7 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, RecordError> {
         .get("id")
         .and_then(Value::as_i64)
         .filter(|id| *id > 0)
-        .ok_or_else(|| RecordError::Invalid("Registry company has no valid ID".into()))?;
+        .ok_or(RecordError::NoId)?;
     let name = current(&payload, "fullNames")
         .and_then(|v| v.get("value"))
         .and_then(Value::as_str)
@@ -299,7 +302,10 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, RecordError> {
         .ok_or(RecordError::NoCurrentIdentity { id })?
         .to_string();
     if registration_number.len() != 8 || !registration_number.bytes().all(|c| c.is_ascii_digit()) {
-        return Err(RecordError::Invalid(format!("Registry company {id} has an invalid IČO")));
+        return Err(RecordError::Invalid {
+            id,
+            error: format!("Registry company {id} has an invalid IČO"),
+        });
     }
     let mut parts = Vec::new();
     let (mut street_text, mut postal_code, mut city) =
@@ -343,10 +349,11 @@ pub fn parse_record(payload: Value) -> Result<RegistryRecord, RecordError> {
             parts.push(country.to_string());
         }
     }
+    let invalid = |error| RecordError::Invalid { id, error };
     let established_on = registry_date(payload.get("establishment").and_then(Value::as_str))
-        .map_err(RecordError::Invalid)?;
+        .map_err(invalid)?;
     let terminated_on = registry_date(payload.get("termination").and_then(Value::as_str))
-        .map_err(RecordError::Invalid)?;
+        .map_err(invalid)?;
     let status = if terminated_on.is_empty() {
         CompanyStatus::Active
     } else {
@@ -542,12 +549,17 @@ mod tests {
             .unwrap_err(),
             RecordError::NoCurrentIdentity { id: 1 }
         );
-        let invalid = |payload| matches!(parse_record(payload), Err(RecordError::Invalid(_)));
-        assert!(invalid(serde_json::json!({"fullNames": [{"value": "No id"}]})));
+        assert_eq!(
+            parse_record(serde_json::json!({"fullNames": [{"value": "No id"}]})).unwrap_err(),
+            RecordError::NoId
+        );
+        let invalid = |payload, expected| {
+            matches!(parse_record(payload), Err(RecordError::Invalid { id, .. }) if id == expected)
+        };
         assert!(invalid(serde_json::json!({"id": 2, "fullNames": [{"value": "A"}],
-            "identifiers": [{"value": "123"}]})));
+            "identifiers": [{"value": "123"}]}), 2));
         assert!(invalid(serde_json::json!({"id": 3, "fullNames": [{"value": "A"}],
-            "identifiers": [{"value": "12345678"}], "establishment": "not a date"})));
+            "identifiers": [{"value": "12345678"}], "establishment": "not a date"}), 3));
         assert!(validate_query("name\nother").is_err());
         assert!(validate_query(&"x".repeat(121)).is_err());
     }
