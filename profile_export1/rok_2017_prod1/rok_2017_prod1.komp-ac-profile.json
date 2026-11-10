@@ -910,6 +910,18 @@
           "currency": "",
           "field_type": "text",
           "linked_value": null,
+          "name": "DIC",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
           "name": "IC DPH",
           "quantity_ledger": false,
           "required": false,
@@ -1278,7 +1290,7 @@
         {
           "ordinal": 19,
           "physical_name": "19",
-          "display_name": "IC DPH",
+          "display_name": "DIC",
           "field_type": "text",
           "rounding": "none",
           "currency": null,
@@ -1296,6 +1308,24 @@
         {
           "ordinal": 20,
           "physical_name": "20",
+          "display_name": "IC DPH",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 21,
+          "physical_name": "21",
           "display_name": "Pravna forma",
           "field_type": "text",
           "rounding": "none",
@@ -1353,10 +1383,15 @@
         {
           "output_physical_column": "19",
           "link_physical_column": "1",
-          "source_physical_column": "vat_id"
+          "source_physical_column": "tax_id"
         },
         {
           "output_physical_column": "20",
+          "link_physical_column": "1",
+          "source_physical_column": "vat_id"
+        },
+        {
+          "output_physical_column": "21",
           "link_physical_column": "1",
           "source_physical_column": "legal_form"
         }
@@ -1544,6 +1579,20 @@
           "config": {
             "allowed_values": null,
             "data_key": "20",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "21",
+          "config": {
+            "allowed_values": null,
+            "data_key": "21",
             "external_validation_enabled": false,
             "limits": null,
             "locked": false,
