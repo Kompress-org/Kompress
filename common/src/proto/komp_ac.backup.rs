@@ -222,10 +222,16 @@ pub struct CompanyUnreadableRecord {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CompanySyncStatus {
-    #[prost(bool, tag = "1")]
-    pub healthy: bool,
+    #[prost(enumeration = "CompanySyncState", tag = "1")]
+    pub state: i32,
     #[prost(message, repeated, tag = "2")]
     pub feeds: ::prost::alloc::vec::Vec<CompanyFeedStatus>,
+    /// latest progress of a running attempt
+    #[prost(string, optional, tag = "3")]
+    pub last_activity_at: ::core::option::Option<::prost::alloc::string::String>,
+    /// why the failed feed failed; superadmin only
+    #[prost(string, tag = "4")]
+    pub error: ::prost::alloc::string::String,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -386,6 +392,58 @@ impl CompanySyncStep {
             "COMPANY_SYNC_STEP_FULL_EXPORT" => Some(Self::FullExport),
             "COMPANY_SYNC_STEP_DAILY_FILES" => Some(Self::DailyFiles),
             "COMPANY_SYNC_STEP_TAX_LIST" => Some(Self::TaxList),
+            _ => None,
+        }
+    }
+}
+/// What the admin should do about the sync, decided by the server.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CompanySyncState {
+    Unspecified = 0,
+    /// all good
+    Ok = 1,
+    /// running and progressing: wait
+    Working = 2,
+    /// never ran yet; it starts within minutes: wait
+    NotLoaded = 3,
+    /// running, but no progress for 30 minutes
+    Stuck = 4,
+    /// the last attempt failed; it is retried hourly
+    Failed = 5,
+    /// register data older than two days
+    Outdated = 6,
+    /// some register records were set aside
+    Unreadable = 7,
+}
+impl CompanySyncState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COMPANY_SYNC_STATE_UNSPECIFIED",
+            Self::Ok => "COMPANY_SYNC_STATE_OK",
+            Self::Working => "COMPANY_SYNC_STATE_WORKING",
+            Self::NotLoaded => "COMPANY_SYNC_STATE_NOT_LOADED",
+            Self::Stuck => "COMPANY_SYNC_STATE_STUCK",
+            Self::Failed => "COMPANY_SYNC_STATE_FAILED",
+            Self::Outdated => "COMPANY_SYNC_STATE_OUTDATED",
+            Self::Unreadable => "COMPANY_SYNC_STATE_UNREADABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMPANY_SYNC_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMPANY_SYNC_STATE_OK" => Some(Self::Ok),
+            "COMPANY_SYNC_STATE_WORKING" => Some(Self::Working),
+            "COMPANY_SYNC_STATE_NOT_LOADED" => Some(Self::NotLoaded),
+            "COMPANY_SYNC_STATE_STUCK" => Some(Self::Stuck),
+            "COMPANY_SYNC_STATE_FAILED" => Some(Self::Failed),
+            "COMPANY_SYNC_STATE_OUTDATED" => Some(Self::Outdated),
+            "COMPANY_SYNC_STATE_UNREADABLE" => Some(Self::Unreadable),
             _ => None,
         }
     }
