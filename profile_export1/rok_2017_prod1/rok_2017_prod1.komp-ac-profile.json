@@ -903,6 +903,30 @@
           "required": false,
           "rounding": 0,
           "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "IC DPH",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Pravna forma",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
         }
       ],
       "indexes_json": [
@@ -1250,6 +1274,42 @@
           "quantity_ledger": false,
           "boolean_ledger": 0,
           "option_aliases": []
+        },
+        {
+          "ordinal": 19,
+          "physical_name": "19",
+          "display_name": "IC DPH",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 20,
+          "physical_name": "20",
+          "display_name": "Pravna forma",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
         }
       ],
       "links": [
@@ -1289,6 +1349,16 @@
           "output_physical_column": "18",
           "link_physical_column": "1",
           "source_physical_column": "name"
+        },
+        {
+          "output_physical_column": "19",
+          "link_physical_column": "1",
+          "source_physical_column": "vat_id"
+        },
+        {
+          "output_physical_column": "20",
+          "link_physical_column": "1",
+          "source_physical_column": "legal_form"
         }
       ],
       "conversions": [],
@@ -1434,6 +1504,20 @@
           "locked": false
         },
         {
+          "data_key": "19",
+          "config": {
+            "allowed_values": null,
+            "data_key": "19",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
           "data_key": "2",
           "config": {
             "allowed_values": {
@@ -1446,6 +1530,20 @@
               ]
             },
             "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "20",
+          "config": {
+            "allowed_values": null,
+            "data_key": "20",
             "external_validation_enabled": false,
             "limits": null,
             "locked": false,
