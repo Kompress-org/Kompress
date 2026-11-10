@@ -1050,6 +1050,10 @@ pub struct ColumnBehavior {
     /// alias; the stored value is never disclosed. Public writes use the alias.
     #[prost(message, repeated, tag = "7")]
     pub option_value_aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
+    /// Typed source identities paired with current public option values, including
+    /// user aliases. Present only for a generated company_source companion.
+    #[prost(message, repeated, tag = "8")]
+    pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
     /// The selectable sources, in declaration order. Present only for a
     /// generated source selector companion.
     #[prost(message, repeated, tag = "9")]
@@ -1077,6 +1081,14 @@ pub struct ValueSourceOption {
     /// picked row id. Clients submit it instead of the sourced value.
     #[prost(string, tag = "5")]
     pub link_column: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CompanySourceOption {
+    #[prost(enumeration = "super::companies::CompanyDirectory", tag = "1")]
+    pub directory: i32,
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
 }
 /// A script that targets a specific column in a table.
 #[derive(serde::Serialize, serde::Deserialize)]
