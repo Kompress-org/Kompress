@@ -191,6 +191,7 @@ enum CompanySyncState {
   COMPANY_SYNC_STATE_FAILED = 5;      // the last attempt failed; it is retried hourly
   COMPANY_SYNC_STATE_OUTDATED = 6;    // register data older than two days
   COMPANY_SYNC_STATE_UNREADABLE = 7;  // some register records were set aside
+  COMPANY_SYNC_STATE_UNAVAILABLE = 8; // the data database cannot be read
 }
 message CompanySyncStatus {
   CompanySyncState state = 1;

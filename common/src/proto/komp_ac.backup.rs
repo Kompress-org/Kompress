@@ -415,6 +415,8 @@ pub enum CompanySyncState {
     Outdated = 6,
     /// some register records were set aside
     Unreadable = 7,
+    /// the data database cannot be read
+    Unavailable = 8,
 }
 impl CompanySyncState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -431,6 +433,7 @@ impl CompanySyncState {
             Self::Failed => "COMPANY_SYNC_STATE_FAILED",
             Self::Outdated => "COMPANY_SYNC_STATE_OUTDATED",
             Self::Unreadable => "COMPANY_SYNC_STATE_UNREADABLE",
+            Self::Unavailable => "COMPANY_SYNC_STATE_UNAVAILABLE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -444,6 +447,7 @@ impl CompanySyncState {
             "COMPANY_SYNC_STATE_FAILED" => Some(Self::Failed),
             "COMPANY_SYNC_STATE_OUTDATED" => Some(Self::Outdated),
             "COMPANY_SYNC_STATE_UNREADABLE" => Some(Self::Unreadable),
+            "COMPANY_SYNC_STATE_UNAVAILABLE" => Some(Self::Unavailable),
             _ => None,
         }
     }
