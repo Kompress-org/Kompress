@@ -101,7 +101,7 @@ pub struct BackupOperationResponse {
     #[prost(string, tag = "9")]
     pub artifact_sha256: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BackupInfoResponse {
     #[prost(bool, tag = "1")]
     pub success: bool,
@@ -147,6 +147,9 @@ pub struct BackupInfoResponse {
     pub pgbackrest_enabled: bool,
     #[prost(message, optional, tag = "23")]
     pub pgbackrest_settings: ::core::option::Option<PgBackRestSettings>,
+    /// absent when no profile enables companies_sk
+    #[prost(message, optional, tag = "24")]
+    pub sk_companies: ::core::option::Option<CompanySyncStatus>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PgBackRestSettings {
@@ -158,6 +161,56 @@ pub struct PgBackRestSettings {
     pub stanza: ::prost::alloc::string::String,
     #[prost(uint32, tag = "4")]
     pub retention_full: u32,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CompanyFeedProgress {
+    #[prost(enumeration = "CompanySyncStep", tag = "1")]
+    pub step: i32,
+    #[prost(uint32, tag = "2")]
+    pub done: u32,
+    #[prost(uint32, tag = "3")]
+    pub total: u32,
+    #[prost(string, tag = "4")]
+    pub started_at: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CompanyFeedStatus {
+    #[prost(enumeration = "CompanyFeed", tag = "1")]
+    pub feed: i32,
+    /// RPO applied through; tax publication date; empty if never
+    #[prost(string, tag = "2")]
+    pub data_date: ::prost::alloc::string::String,
+    /// RPO only
+    #[prost(string, tag = "3")]
+    pub full_export_on: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "4")]
+    pub succeeded_at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "5")]
+    pub failed_at: ::core::option::Option<::prost::alloc::string::String>,
+    /// superadmin only
+    #[prost(string, tag = "6")]
+    pub error: ::prost::alloc::string::String,
+    #[prost(int64, tag = "7")]
+    pub records: i64,
+    #[prost(int64, tag = "8")]
+    pub lookup_rows: i64,
+    #[prost(int64, tag = "9")]
+    pub removed: i64,
+    #[prost(int64, tag = "10")]
+    pub unnamed: i64,
+    #[prost(int64, tag = "11")]
+    pub invalid: i64,
+    #[prost(int64, tag = "12")]
+    pub ambiguous: i64,
+    #[prost(message, optional, tag = "13")]
+    pub progress: ::core::option::Option<CompanyFeedProgress>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CompanySyncStatus {
+    #[prost(bool, tag = "1")]
+    pub healthy: bool,
+    #[prost(message, repeated, tag = "2")]
+    pub feeds: ::prost::alloc::vec::Vec<CompanyFeedStatus>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -254,6 +307,70 @@ impl OperationStatus {
             "OPERATION_STATUS_RUNNING" => Some(Self::Running),
             "OPERATION_STATUS_SUCCEEDED" => Some(Self::Succeeded),
             "OPERATION_STATUS_FAILED" => Some(Self::Failed),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CompanyFeed {
+    Unspecified = 0,
+    Rpo = 1,
+    Vat = 2,
+    Tax = 3,
+}
+impl CompanyFeed {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COMPANY_FEED_UNSPECIFIED",
+            Self::Rpo => "COMPANY_FEED_RPO",
+            Self::Vat => "COMPANY_FEED_VAT",
+            Self::Tax => "COMPANY_FEED_TAX",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMPANY_FEED_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMPANY_FEED_RPO" => Some(Self::Rpo),
+            "COMPANY_FEED_VAT" => Some(Self::Vat),
+            "COMPANY_FEED_TAX" => Some(Self::Tax),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CompanySyncStep {
+    Unspecified = 0,
+    FullExport = 1,
+    DailyFiles = 2,
+    TaxList = 3,
+}
+impl CompanySyncStep {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COMPANY_SYNC_STEP_UNSPECIFIED",
+            Self::FullExport => "COMPANY_SYNC_STEP_FULL_EXPORT",
+            Self::DailyFiles => "COMPANY_SYNC_STEP_DAILY_FILES",
+            Self::TaxList => "COMPANY_SYNC_STEP_TAX_LIST",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COMPANY_SYNC_STEP_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMPANY_SYNC_STEP_FULL_EXPORT" => Some(Self::FullExport),
+            "COMPANY_SYNC_STEP_DAILY_FILES" => Some(Self::DailyFiles),
+            "COMPANY_SYNC_STEP_TAX_LIST" => Some(Self::TaxList),
             _ => None,
         }
     }

@@ -131,6 +131,7 @@ message BackupInfoResponse {
   string database_default_tablespace = 21;
   bool pgbackrest_enabled = 22;
   PgBackRestSettings pgbackrest_settings = 23;
+  optional CompanySyncStatus sk_companies = 24; // absent when no profile enables companies_sk
 }
 
 message PgBackRestSettings {
@@ -138,4 +139,42 @@ message PgBackRestSettings {
   string repository_path = 2;
   string stanza = 3;
   uint32 retention_full = 4;
+}
+
+enum CompanyFeed {
+  COMPANY_FEED_UNSPECIFIED = 0;
+  COMPANY_FEED_RPO = 1;
+  COMPANY_FEED_VAT = 2;
+  COMPANY_FEED_TAX = 3;
+}
+enum CompanySyncStep {
+  COMPANY_SYNC_STEP_UNSPECIFIED = 0;
+  COMPANY_SYNC_STEP_FULL_EXPORT = 1;
+  COMPANY_SYNC_STEP_DAILY_FILES = 2;
+  COMPANY_SYNC_STEP_TAX_LIST = 3;
+}
+message CompanyFeedProgress {
+  CompanySyncStep step = 1;
+  uint32 done = 2;
+  uint32 total = 3;
+  string started_at = 4;
+}
+message CompanyFeedStatus {
+  CompanyFeed feed = 1;
+  string data_date = 2; // RPO applied through; tax publication date; empty if never
+  string full_export_on = 3; // RPO only
+  optional string succeeded_at = 4;
+  optional string failed_at = 5;
+  string error = 6; // superadmin only
+  int64 records = 7;
+  int64 lookup_rows = 8;
+  int64 removed = 9;
+  int64 unnamed = 10;
+  int64 invalid = 11;
+  int64 ambiguous = 12;
+  optional CompanyFeedProgress progress = 13;
+}
+message CompanySyncStatus {
+  bool healthy = 1;
+  repeated CompanyFeedStatus feeds = 2;
 }
