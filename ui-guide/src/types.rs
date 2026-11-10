@@ -905,7 +905,6 @@ vocabulary! {
         PhoneType => "phone_type",
         PhoneCountry => "phone_country",
         PhoneCallingCode => "phone_calling_code",
-        CompanySource => "company_source",
         ValueSource => "value_source",
         Iban => "iban",
         IbanCountry => "iban_country",

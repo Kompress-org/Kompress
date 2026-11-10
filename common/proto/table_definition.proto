@@ -3,7 +3,6 @@ syntax = "proto3";
 package komp_ac.table_definition;
 
 import "common.proto";
-import "companies.proto";
 
 // The TableDefinition service manages the entire lifecycle of user-defined
 // tables (stored as both metadata and physical PostgreSQL tables) inside
@@ -961,7 +960,6 @@ enum ValueSourceKind {
   VALUE_SOURCE_KIND_UNSPECIFIED = 0;
   VALUE_SOURCE_KIND_TABLE = 1;
   VALUE_SOURCE_KIND_MANUAL = 2;
-  VALUE_SOURCE_KIND_COMPANY = 3;
 }
 
 message ValueSourceOption {
@@ -975,9 +973,6 @@ message ValueSourceOption {
   // TABLE only: public name of the hidden link companion receiving the
   // picked row id. Clients submit it instead of the sourced value.
   string link_column = 5;
-  // COMPANY only: directory searched by the company picker. The selected
-  // company is imported and linked through the company module.
-  komp_ac.companies.CompanyDirectory directory = 6;
 }
 
 // A script that targets a specific column in a table.

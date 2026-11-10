@@ -1077,10 +1077,6 @@ pub struct ValueSourceOption {
     /// picked row id. Clients submit it instead of the sourced value.
     #[prost(string, tag = "5")]
     pub link_column: ::prost::alloc::string::String,
-    /// COMPANY only: directory searched by the company picker. The selected
-    /// company is imported and linked through the company module.
-    #[prost(enumeration = "super::companies::CompanyDirectory", tag = "6")]
-    pub directory: i32,
 }
 /// A script that targets a specific column in a table.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1732,7 +1728,6 @@ pub enum ValueSourceKind {
     Unspecified = 0,
     Table = 1,
     Manual = 2,
-    Company = 3,
 }
 impl ValueSourceKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1744,7 +1739,6 @@ impl ValueSourceKind {
             Self::Unspecified => "VALUE_SOURCE_KIND_UNSPECIFIED",
             Self::Table => "VALUE_SOURCE_KIND_TABLE",
             Self::Manual => "VALUE_SOURCE_KIND_MANUAL",
-            Self::Company => "VALUE_SOURCE_KIND_COMPANY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1753,7 +1747,6 @@ impl ValueSourceKind {
             "VALUE_SOURCE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "VALUE_SOURCE_KIND_TABLE" => Some(Self::Table),
             "VALUE_SOURCE_KIND_MANUAL" => Some(Self::Manual),
-            "VALUE_SOURCE_KIND_COMPANY" => Some(Self::Company),
             _ => None,
         }
     }

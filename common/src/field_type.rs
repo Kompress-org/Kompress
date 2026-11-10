@@ -290,7 +290,6 @@ pub enum FieldType {
     PhoneType,
     PhoneCountry,
     PhoneCallingCode,
-    CompanySource,
     ValueSource,
     Iban,
     IbanCountry,
@@ -345,7 +344,6 @@ const BARE_TYPES: &[(&str, FieldType)] = &[
     ("phone_type", FieldType::PhoneType),
     ("phone_country", FieldType::PhoneCountry),
     ("phone_calling_code", FieldType::PhoneCallingCode),
-    ("company_source", FieldType::CompanySource),
     ("value_source", FieldType::ValueSource),
     ("iban", FieldType::Iban),
     ("iban_country", FieldType::IbanCountry),
@@ -811,6 +809,14 @@ mod tests {
         assert!(FieldType::PhoneExtension.is_generated_phone());
         assert!(FieldType::IbanBban.is_generated_iban());
         assert!(!FieldType::Iban.is_generated_iban());
+    }
+
+    #[test]
+    fn company_links_are_plain_links_and_company_source_is_not_a_type() {
+        assert_eq!(FieldType::parse("link(company_directory)").unwrap(),
+            FieldType::Link("company_directory".into()));
+        assert!(FieldType::parse("company_source").is_err());
+        assert!(serde_json::from_str::<FieldType>("\"company_source\"").is_err());
     }
 
     #[test]
