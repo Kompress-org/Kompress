@@ -131,6 +131,7 @@ message BackupInfoResponse {
   string database_default_tablespace = 21;
   bool pgbackrest_enabled = 22;
   PgBackRestSettings pgbackrest_settings = 23;
+  optional CompanySyncStatus cz_companies = 25; // absent when no profile enables companies_cz
   optional CompanySyncStatus sk_companies = 24; // absent when no profile enables companies_sk
 }
 
@@ -146,12 +147,17 @@ enum CompanyFeed {
   COMPANY_FEED_RPO = 1;
   COMPANY_FEED_VAT = 2;
   COMPANY_FEED_TAX = 3;
+  COMPANY_FEED_CZ_FILE = 4;
+  COMPANY_FEED_CZ_CHANGES = 5;
+  COMPANY_FEED_CZ_LEGAL_FORMS = 6;
 }
 enum CompanySyncStep {
   COMPANY_SYNC_STEP_UNSPECIFIED = 0;
   COMPANY_SYNC_STEP_FULL_EXPORT = 1;
   COMPANY_SYNC_STEP_DAILY_FILES = 2;
   COMPANY_SYNC_STEP_TAX_LIST = 3;
+  COMPANY_SYNC_STEP_CZ_FILE = 4;
+  COMPANY_SYNC_STEP_CZ_CHANGES = 5;
 }
 message CompanyFeedProgress {
   CompanySyncStep step = 1;
@@ -174,6 +180,7 @@ message CompanyFeedStatus {
   int64 ambiguous = 12;
   optional CompanyFeedProgress progress = 13;
   int64 unreadable = 14; // RPO records set aside because they could not be read
+  optional int32 last_batch = 16; // ARES changes only
   repeated CompanyUnreadableRecord unreadable_records = 15; // superadmin only, at most 50
 }
 message CompanyUnreadableRecord {

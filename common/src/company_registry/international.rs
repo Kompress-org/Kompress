@@ -4,35 +4,6 @@ const ARES: &str = "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke
 const GLEIF: &str = "https://api.gleif.org/api/v1/lei-records";
 
 impl RegistryClient {
-    pub(super) async fn search_ares(&self, query: &str) -> Result<Vec<CompanySuggestion>, String> {
-        let filter = if query.bytes().all(|c| c.is_ascii_digit()) {
-            if query.len() != 8 {
-                return Ok(Vec::new());
-            }
-            serde_json::json!({ "ico": [query], "pocet": 20 })
-        } else {
-            serde_json::json!({ "obchodniJmeno": query, "pocet": 20 })
-        };
-        let payload = json(
-            self.0
-                .post(format!("{ARES}/vyhledat"))
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(filter.to_string()),
-        )
-        .await?;
-        let rows = payload
-            .get("ekonomickeSubjekty")
-            .and_then(Value::as_array)
-            .ok_or("ARES search returned an unexpected response")?;
-        // ARES also returns foreign registrations without a Czech IČO; those are not Czech identities.
-        rows.iter()
-            .filter(|row| row.get("ico").and_then(Value::as_str).is_some())
-            .take(10)
-            .cloned()
-            .map(|row| parse_ares(row).map(|record| record.suggestion()))
-            .collect()
-    }
-
     pub(super) async fn detail_ares(&self, id: &str) -> Result<RegistryRecord, String> {
         parse_ares(json(self.0.get(format!("{ARES}/{id}"))).await?)
     }
@@ -77,7 +48,7 @@ fn required(payload: &Value, path: &str) -> Result<String, String> {
         .ok_or_else(|| format!("Company record is missing {path}"))
 }
 
-fn parse_ares(payload: Value) -> Result<RegistryRecord, String> {
+pub fn parse_ares(payload: Value) -> Result<RegistryRecord, String> {
     let id = required(&payload, "/ico")?;
     let key = CompanyKey {
         source: CompanySource::CzechAres.into(),

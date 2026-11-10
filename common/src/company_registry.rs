@@ -17,6 +17,7 @@ pub fn registry_table(source: CompanySource) -> Option<&'static str> {
     }
 }
 mod international;
+pub use international::parse_ares;
 
 impl CompanyDirectory {
     pub const VALUES: &'static [&'static str] = &["sk", "cz", "international", "manual"];
@@ -130,9 +131,8 @@ impl RegistryClient {
             return Ok(SearchCompaniesResponse::default());
         }
         let results = match directory {
-            // Slovak companies are searched only in the server's local copy of RPO.
-            CompanyDirectory::Sk => return Ok(SearchCompaniesResponse::default()),
-            CompanyDirectory::Cz => vec![self.search_ares(query).await],
+            // National registers are searched only in the server's local mirrors.
+            CompanyDirectory::Sk | CompanyDirectory::Cz => return Ok(SearchCompaniesResponse::default()),
             CompanyDirectory::International => vec![self.search_gleif(query).await],
             CompanyDirectory::Manual => return Ok(SearchCompaniesResponse::default()),
             CompanyDirectory::Unspecified => return Err("Choose a company directory".into()),

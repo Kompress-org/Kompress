@@ -147,6 +147,9 @@ pub struct BackupInfoResponse {
     pub pgbackrest_enabled: bool,
     #[prost(message, optional, tag = "23")]
     pub pgbackrest_settings: ::core::option::Option<PgBackRestSettings>,
+    /// absent when no profile enables companies_cz
+    #[prost(message, optional, tag = "25")]
+    pub cz_companies: ::core::option::Option<CompanySyncStatus>,
     /// absent when no profile enables companies_sk
     #[prost(message, optional, tag = "24")]
     pub sk_companies: ::core::option::Option<CompanySyncStatus>,
@@ -207,6 +210,9 @@ pub struct CompanyFeedStatus {
     /// RPO records set aside because they could not be read
     #[prost(int64, tag = "14")]
     pub unreadable: i64,
+    /// ARES changes only
+    #[prost(int32, optional, tag = "16")]
+    pub last_batch: ::core::option::Option<i32>,
     /// superadmin only, at most 50
     #[prost(message, repeated, tag = "15")]
     pub unreadable_records: ::prost::alloc::vec::Vec<CompanyUnreadableRecord>,
@@ -339,6 +345,9 @@ pub enum CompanyFeed {
     Rpo = 1,
     Vat = 2,
     Tax = 3,
+    CzFile = 4,
+    CzChanges = 5,
+    CzLegalForms = 6,
 }
 impl CompanyFeed {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -351,6 +360,9 @@ impl CompanyFeed {
             Self::Rpo => "COMPANY_FEED_RPO",
             Self::Vat => "COMPANY_FEED_VAT",
             Self::Tax => "COMPANY_FEED_TAX",
+            Self::CzFile => "COMPANY_FEED_CZ_FILE",
+            Self::CzChanges => "COMPANY_FEED_CZ_CHANGES",
+            Self::CzLegalForms => "COMPANY_FEED_CZ_LEGAL_FORMS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -360,6 +372,9 @@ impl CompanyFeed {
             "COMPANY_FEED_RPO" => Some(Self::Rpo),
             "COMPANY_FEED_VAT" => Some(Self::Vat),
             "COMPANY_FEED_TAX" => Some(Self::Tax),
+            "COMPANY_FEED_CZ_FILE" => Some(Self::CzFile),
+            "COMPANY_FEED_CZ_CHANGES" => Some(Self::CzChanges),
+            "COMPANY_FEED_CZ_LEGAL_FORMS" => Some(Self::CzLegalForms),
             _ => None,
         }
     }
@@ -371,6 +386,8 @@ pub enum CompanySyncStep {
     FullExport = 1,
     DailyFiles = 2,
     TaxList = 3,
+    CzFile = 4,
+    CzChanges = 5,
 }
 impl CompanySyncStep {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -383,6 +400,8 @@ impl CompanySyncStep {
             Self::FullExport => "COMPANY_SYNC_STEP_FULL_EXPORT",
             Self::DailyFiles => "COMPANY_SYNC_STEP_DAILY_FILES",
             Self::TaxList => "COMPANY_SYNC_STEP_TAX_LIST",
+            Self::CzFile => "COMPANY_SYNC_STEP_CZ_FILE",
+            Self::CzChanges => "COMPANY_SYNC_STEP_CZ_CHANGES",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -392,6 +411,8 @@ impl CompanySyncStep {
             "COMPANY_SYNC_STEP_FULL_EXPORT" => Some(Self::FullExport),
             "COMPANY_SYNC_STEP_DAILY_FILES" => Some(Self::DailyFiles),
             "COMPANY_SYNC_STEP_TAX_LIST" => Some(Self::TaxList),
+            "COMPANY_SYNC_STEP_CZ_FILE" => Some(Self::CzFile),
+            "COMPANY_SYNC_STEP_CZ_CHANGES" => Some(Self::CzChanges),
             _ => None,
         }
     }
