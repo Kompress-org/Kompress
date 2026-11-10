@@ -40,6 +40,9 @@ pub struct CompanyDetails {
     pub headquarters_address: ::prost::alloc::string::String,
     #[prost(string, tag = "14")]
     pub registration_authority: ::prost::alloc::string::String,
+    /// Tax identification number (Slovak DIČ); vat_id holds the VAT number.
+    #[prost(string, tag = "15")]
+    pub tax_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -177,9 +180,10 @@ impl RegistryLookup {
 #[repr(i32)]
 pub enum CompanyDirectory {
     Unspecified = 0,
-    SkCz = 1,
+    Sk = 1,
     International = 2,
     Manual = 3,
+    Cz = 4,
 }
 impl CompanyDirectory {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -189,18 +193,20 @@ impl CompanyDirectory {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "COMPANY_DIRECTORY_UNSPECIFIED",
-            Self::SkCz => "COMPANY_DIRECTORY_SK_CZ",
+            Self::Sk => "COMPANY_DIRECTORY_SK",
             Self::International => "COMPANY_DIRECTORY_INTERNATIONAL",
             Self::Manual => "COMPANY_DIRECTORY_MANUAL",
+            Self::Cz => "COMPANY_DIRECTORY_CZ",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "COMPANY_DIRECTORY_UNSPECIFIED" => Some(Self::Unspecified),
-            "COMPANY_DIRECTORY_SK_CZ" => Some(Self::SkCz),
+            "COMPANY_DIRECTORY_SK" => Some(Self::Sk),
             "COMPANY_DIRECTORY_INTERNATIONAL" => Some(Self::International),
             "COMPANY_DIRECTORY_MANUAL" => Some(Self::Manual),
+            "COMPANY_DIRECTORY_CZ" => Some(Self::Cz),
             _ => None,
         }
     }

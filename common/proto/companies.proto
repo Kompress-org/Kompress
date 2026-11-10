@@ -23,9 +23,10 @@ enum RegistryLookup {
 
 enum CompanyDirectory {
   COMPANY_DIRECTORY_UNSPECIFIED = 0;
-  COMPANY_DIRECTORY_SK_CZ = 1;
+  COMPANY_DIRECTORY_SK = 1;
   COMPANY_DIRECTORY_INTERNATIONAL = 2;
   COMPANY_DIRECTORY_MANUAL = 3;
+  COMPANY_DIRECTORY_CZ = 4;
 }
 
 enum CompanyStatus {
@@ -57,6 +58,8 @@ message CompanyDetails {
   string terminated_on = 12;
   string headquarters_address = 13;
   string registration_authority = 14;
+  // Tax identification number (Slovak DIČ); vat_id holds the VAT number.
+  string tax_id = 15;
 }
 
 message CompanySuggestion {

@@ -10,7 +10,8 @@ pub const DIRECTORY_MODULE: &str = "company_directory";
 
 pub fn registry_table(source: CompanySource) -> Option<&'static str> {
     match source {
-        CompanySource::SlovakRpo | CompanySource::CzechAres => Some("skcz_registry"),
+        CompanySource::SlovakRpo => Some("sk_registry"),
+        CompanySource::CzechAres => Some("cz_registry"),
         CompanySource::Gleif => Some("registry"),
         CompanySource::Manual | CompanySource::Unspecified => None,
     }
@@ -18,11 +19,12 @@ pub fn registry_table(source: CompanySource) -> Option<&'static str> {
 mod international;
 
 impl CompanyDirectory {
-    pub const VALUES: &'static [&'static str] = &["sk_cz", "international", "manual"];
+    pub const VALUES: &'static [&'static str] = &["sk", "cz", "international", "manual"];
 
     pub fn from_value(value: &str) -> Result<Self, String> {
         match value {
-            "sk_cz" => Ok(Self::SkCz),
+            "sk" => Ok(Self::Sk),
+            "cz" => Ok(Self::Cz),
             "international" => Ok(Self::International),
             "manual" => Ok(Self::Manual),
             _ => Err("Choose a valid company source".into()),
@@ -31,7 +33,8 @@ impl CompanyDirectory {
 
     pub fn value(self) -> Option<&'static str> {
         match self {
-            Self::SkCz => Some("sk_cz"),
+            Self::Sk => Some("sk"),
+            Self::Cz => Some("cz"),
             Self::International => Some("international"),
             Self::Manual => Some("manual"),
             Self::Unspecified => None,
@@ -40,7 +43,8 @@ impl CompanyDirectory {
 
     pub fn provider_module(self) -> Option<&'static str> {
         match self {
-            Self::SkCz => Some("companies_sk_cz"),
+            Self::Sk => Some("companies_sk"),
+            Self::Cz => Some("companies_cz"),
             Self::International => Some("companies"),
             Self::Manual => Some(DIRECTORY_MODULE),
             Self::Unspecified => None,
@@ -49,7 +53,8 @@ impl CompanyDirectory {
 
     pub fn from_source(source: CompanySource) -> Option<Self> {
         match source {
-            CompanySource::SlovakRpo | CompanySource::CzechAres => Some(Self::SkCz),
+            CompanySource::SlovakRpo => Some(Self::Sk),
+            CompanySource::CzechAres => Some(Self::Cz),
             CompanySource::Gleif => Some(Self::International),
             CompanySource::Manual => Some(Self::Manual),
             CompanySource::Unspecified => None,
@@ -66,13 +71,10 @@ impl CompanyDirectory {
     pub fn allows(self, source: CompanySource) -> bool {
         matches!(
             (self, source),
-            (
-                Self::SkCz,
-                CompanySource::SlovakRpo | CompanySource::CzechAres
-            ) | (
-                Self::International,
-                CompanySource::Gleif
-            ) | (Self::Manual, CompanySource::Manual)
+            (Self::Sk, CompanySource::SlovakRpo)
+                | (Self::Cz, CompanySource::CzechAres)
+                | (Self::International, CompanySource::Gleif)
+                | (Self::Manual, CompanySource::Manual)
         )
     }
 }
@@ -86,7 +88,6 @@ pub fn attribution(source: CompanySource) -> &'static str {
         CompanySource::Unspecified => "",
     }
 }
-const BASE: &str = "https://api.statistics.sk/rpo/v1";
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 
 #[derive(Clone)]
@@ -129,10 +130,9 @@ impl RegistryClient {
             return Ok(SearchCompaniesResponse::default());
         }
         let results = match directory {
-            CompanyDirectory::SkCz => {
-                let (rpo, ares) = tokio::join!(self.search_rpo(query), self.search_ares(query));
-                vec![rpo, ares]
-            }
+            // Slovak companies are searched only in the server's local copy of RPO.
+            CompanyDirectory::Sk => return Ok(SearchCompaniesResponse::default()),
+            CompanyDirectory::Cz => vec![self.search_ares(query).await],
             CompanyDirectory::International => vec![self.search_gleif(query).await],
             CompanyDirectory::Manual => return Ok(SearchCompaniesResponse::default()),
             CompanyDirectory::Unspecified => return Err("Choose a company directory".into()),
@@ -140,42 +140,13 @@ impl RegistryClient {
         Ok(combine_provider_results(results))
     }
 
-    async fn search_rpo(&self, query: &str) -> Result<Vec<CompanySuggestion>, String> {
-        let query = validate_query(query)?;
-        if query.chars().count() < 2 {
-            return Ok(Vec::new());
-        }
-        let parameter = if query.bytes().all(|c| c.is_ascii_digit()) {
-            "identifier"
-        } else {
-            "fullName"
-        };
-        let request = self
-            .0
-            .get(format!("{BASE}/search"))
-            .query(&[(parameter, query), ("onlyActive", "true")]);
-        let payload = json(request).await?;
-        let rows = payload
-            .get("results")
-            .and_then(Value::as_array)
-            .ok_or("Registry search returned an unexpected response")?;
-        rows.iter()
-            .take(10)
-            .cloned()
-            .map(|row| parse_record(row).map(|record| record.suggestion()))
-            .collect()
-    }
-
     pub async fn detail(&self, key: &CompanyKey) -> Result<RegistryRecord, String> {
         let source = validate_key(key)?;
         let record = match source {
-            CompanySource::SlovakRpo => {
-                parse_record(json(self.0.get(format!("{BASE}/entity/{}", key.id))).await?)?
-            }
             CompanySource::CzechAres => self.detail_ares(&key.id).await?,
             CompanySource::Gleif => self.detail_gleif(&key.id).await?,
-            CompanySource::Manual | CompanySource::Unspecified => {
-                return Err("Not a registry company".into());
+            CompanySource::SlovakRpo | CompanySource::Manual | CompanySource::Unspecified => {
+                return Err("Not a remote registry company".into());
             }
         };
         if record.key != *key {
@@ -451,18 +422,22 @@ mod tests {
 
     #[test]
     fn directories_have_disjoint_source_sets_and_registry_storage() {
-        assert!(CompanyDirectory::SkCz.allows(CompanySource::SlovakRpo));
-        assert!(CompanyDirectory::SkCz.allows(CompanySource::CzechAres));
-        assert!(!CompanyDirectory::SkCz.allows(CompanySource::Gleif));
+        assert!(CompanyDirectory::Sk.allows(CompanySource::SlovakRpo));
+        assert!(!CompanyDirectory::Sk.allows(CompanySource::CzechAres));
+        assert!(CompanyDirectory::Cz.allows(CompanySource::CzechAres));
+        assert!(!CompanyDirectory::Cz.allows(CompanySource::SlovakRpo));
+        assert!(!CompanyDirectory::Sk.allows(CompanySource::Gleif));
         assert!(CompanyDirectory::International.allows(CompanySource::Gleif));
         assert!(!CompanyDirectory::International.allows(CompanySource::SlovakRpo));
         assert!(!CompanyDirectory::International.allows(CompanySource::CzechAres));
         assert!(CompanyDirectory::Manual.allows(CompanySource::Manual));
-        assert!(!CompanyDirectory::SkCz.allows(CompanySource::Manual));
+        assert!(!CompanyDirectory::Sk.allows(CompanySource::Manual));
+        assert!(!CompanyDirectory::Cz.allows(CompanySource::Manual));
         assert!(!CompanyDirectory::International.allows(CompanySource::Manual));
         assert_eq!(registry_table(CompanySource::Manual), None);
         assert_eq!(registry_table(CompanySource::Gleif), Some("registry"));
-        assert_eq!(registry_table(CompanySource::CzechAres), Some("skcz_registry"));
+        assert_eq!(registry_table(CompanySource::CzechAres), Some("cz_registry"));
+        assert_eq!(registry_table(CompanySource::SlovakRpo), Some("sk_registry"));
         assert!(CompanyDirectory::parse(0).is_err());
         assert!(CompanyDirectory::parse(100).is_err());
     }
@@ -470,7 +445,8 @@ mod tests {
     #[test]
     fn companion_source_values_round_trip_without_display_labels() {
         for (value, directory, module) in [
-            ("sk_cz", CompanyDirectory::SkCz, "companies_sk_cz"),
+            ("sk", CompanyDirectory::Sk, "companies_sk"),
+            ("cz", CompanyDirectory::Cz, "companies_cz"),
             ("international", CompanyDirectory::International, "companies"),
             ("manual", CompanyDirectory::Manual, DIRECTORY_MODULE),
         ] {
@@ -478,7 +454,7 @@ mod tests {
             assert_eq!(directory.value(), Some(value));
             assert_eq!(directory.provider_module(), Some(module));
         }
-        for value in ["", "SK/CZ", "International", "Manual", "other"] {
+        for value in ["", "sk_cz", "SK", "International", "Manual", "other"] {
             assert!(CompanyDirectory::from_value(value).is_err());
         }
         assert_eq!(CompanyDirectory::Unspecified.value(), None);

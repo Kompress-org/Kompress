@@ -982,7 +982,7 @@
               "display_alias": "Manual entry"
             },
             {
-              "canonical_value": "sk_cz",
+              "canonical_value": "sk",
               "display_alias": "SK/CZ (RPO / ARES)"
             }
           ]
@@ -1524,7 +1524,7 @@
               "allow_empty": true,
               "case_insensitive": false,
               "values": [
-                "sk_cz",
+                "sk",
                 "international",
                 "manual"
               ]

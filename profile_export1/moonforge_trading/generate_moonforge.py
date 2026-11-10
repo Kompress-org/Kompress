@@ -14,7 +14,7 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "profile_export1" / "moonforge_trading"
 PROFILE = "moonforge_trading"
-MODULES = ["sales", "bank_reconciliation", "companies", "companies_sk_cz", "pricing",
+MODULES = ["sales", "bank_reconciliation", "companies", "companies_sk", "pricing",
            "inventory_valuation", "accounting", "exchange_rates", "documents_typst",
            "financial_reports_basic", "posting_templates"]
 
