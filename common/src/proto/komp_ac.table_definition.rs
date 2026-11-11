@@ -512,10 +512,6 @@ pub struct ColumnDefinition {
     /// MONEY only: convert this amount on every save. Needs the exchange rates module.
     #[prost(message, optional, tag = "10")]
     pub conversion: ::core::option::Option<ConversionDefinition>,
-    /// Where this column's value comes from. The server generates a source
-    /// selector companion and one hidden link companion per table source.
-    #[prost(message, optional, tag = "11")]
-    pub sourced_value: ::core::option::Option<SourcedValueDefinition>,
     /// Posts this column's value into ledger columns of the rows LINK columns of
     /// this table point at, on every save. No script is needed. One column may
     /// post into several ledgers, each link and target pair once.
@@ -580,46 +576,6 @@ pub struct RowCurrencyDefinition {
     #[prost(string, tag = "4")]
     pub source_column: ::prost::alloc::string::String,
 }
-/// Every source is a different way of getting a value of the column's own type.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct SourcedValueDefinition {
-    #[prost(message, repeated, tag = "1")]
-    pub sources: ::prost::alloc::vec::Vec<ValueSourceDefinition>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ValueSourceDefinition {
-    #[prost(oneof = "value_source_definition::Source", tags = "1, 2")]
-    pub source: ::core::option::Option<value_source_definition::Source>,
-}
-/// Nested message and enum types in `ValueSourceDefinition`.
-pub mod value_source_definition {
-    #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Source {
-        #[prost(message, tag = "1")]
-        Table(super::TableValueSource),
-        #[prost(message, tag = "2")]
-        Manual(super::ManualValueSource),
-    }
-}
-/// The user picks a row of `table`; the server copies its `column`, which must
-/// have exactly the declaring column's type.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct TableValueSource {
-    /// Public table name, resolved like a LINK target.
-    #[prost(string, tag = "1")]
-    pub table: ::prost::alloc::string::String,
-    /// Public column name in that table.
-    #[prost(string, tag = "2")]
-    pub column: ::prost::alloc::string::String,
-}
-/// The user types the value.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ManualValueSource {}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LinkedValueDefinition {
@@ -1083,33 +1039,6 @@ pub struct ColumnBehavior {
     /// user aliases. Present only for a generated company_source companion.
     #[prost(message, repeated, tag = "8")]
     pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
-    /// The selectable sources, in declaration order. Present only for a
-    /// generated source selector companion.
-    #[prost(message, repeated, tag = "9")]
-    pub value_source_options: ::prost::alloc::vec::Vec<ValueSourceOption>,
-    /// Public name of the selector that decides this column's source. Present
-    /// only for a sourced column.
-    #[prost(string, tag = "10")]
-    pub sourced_by: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ValueSourceOption {
-    #[prost(enumeration = "ValueSourceKind", tag = "1")]
-    pub kind: i32,
-    /// Current public option value of the selector, including a user alias.
-    #[prost(string, tag = "2")]
-    pub value: ::prost::alloc::string::String,
-    /// TABLE only: public name of the table rows are picked from.
-    #[prost(string, tag = "3")]
-    pub table: ::prost::alloc::string::String,
-    /// TABLE only: public name of the column copied from that table.
-    #[prost(string, tag = "4")]
-    pub column: ::prost::alloc::string::String,
-    /// TABLE only: public name of the hidden link companion receiving the
-    /// picked row id. Clients submit it instead of the sourced value.
-    #[prost(string, tag = "5")]
-    pub link_column: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1585,7 +1514,6 @@ pub enum BlueprintTablePart {
     Unspecified = 0,
     Links = 1,
     Projections = 2,
-    ValueSources = 3,
     Conversions = 4,
     Validations = 5,
     Scripts = 6,
@@ -1605,7 +1533,6 @@ impl BlueprintTablePart {
             Self::Unspecified => "BLUEPRINT_TABLE_PART_UNSPECIFIED",
             Self::Links => "BLUEPRINT_TABLE_PART_LINKS",
             Self::Projections => "BLUEPRINT_TABLE_PART_PROJECTIONS",
-            Self::ValueSources => "BLUEPRINT_TABLE_PART_VALUE_SOURCES",
             Self::Conversions => "BLUEPRINT_TABLE_PART_CONVERSIONS",
             Self::Validations => "BLUEPRINT_TABLE_PART_VALIDATIONS",
             Self::Scripts => "BLUEPRINT_TABLE_PART_SCRIPTS",
@@ -1621,7 +1548,6 @@ impl BlueprintTablePart {
             "BLUEPRINT_TABLE_PART_UNSPECIFIED" => Some(Self::Unspecified),
             "BLUEPRINT_TABLE_PART_LINKS" => Some(Self::Links),
             "BLUEPRINT_TABLE_PART_PROJECTIONS" => Some(Self::Projections),
-            "BLUEPRINT_TABLE_PART_VALUE_SOURCES" => Some(Self::ValueSources),
             "BLUEPRINT_TABLE_PART_CONVERSIONS" => Some(Self::Conversions),
             "BLUEPRINT_TABLE_PART_VALIDATIONS" => Some(Self::Validations),
             "BLUEPRINT_TABLE_PART_SCRIPTS" => Some(Self::Scripts),
@@ -1761,36 +1687,6 @@ impl CatalogFeature {
             "CATALOG_FEATURE_INDEXES" => Some(Self::Indexes),
             "CATALOG_FEATURE_DELETE_TABLE" => Some(Self::DeleteTable),
             "CATALOG_FEATURE_RESET_MODULE_DEFAULTS" => Some(Self::ResetModuleDefaults),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum ValueSourceKind {
-    Unspecified = 0,
-    Table = 1,
-    Manual = 2,
-}
-impl ValueSourceKind {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "VALUE_SOURCE_KIND_UNSPECIFIED",
-            Self::Table => "VALUE_SOURCE_KIND_TABLE",
-            Self::Manual => "VALUE_SOURCE_KIND_MANUAL",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "VALUE_SOURCE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "VALUE_SOURCE_KIND_TABLE" => Some(Self::Table),
-            "VALUE_SOURCE_KIND_MANUAL" => Some(Self::Manual),
             _ => None,
         }
     }

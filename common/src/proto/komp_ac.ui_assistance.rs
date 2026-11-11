@@ -3208,7 +3208,6 @@ pub enum FieldKind {
     Date = 90,
     Period = 91,
     Link = 92,
-    ValueSource = 93,
     EnumLedger = 94,
 }
 impl FieldKind {
@@ -3325,7 +3324,6 @@ impl FieldKind {
             Self::Date => "FIELD_KIND_DATE",
             Self::Period => "FIELD_KIND_PERIOD",
             Self::Link => "FIELD_KIND_LINK",
-            Self::ValueSource => "FIELD_KIND_VALUE_SOURCE",
             Self::EnumLedger => "FIELD_KIND_ENUM_LEDGER",
         }
     }
@@ -3461,7 +3459,6 @@ impl FieldKind {
             "FIELD_KIND_DATE" => Some(Self::Date),
             "FIELD_KIND_PERIOD" => Some(Self::Period),
             "FIELD_KIND_LINK" => Some(Self::Link),
-            "FIELD_KIND_VALUE_SOURCE" => Some(Self::ValueSource),
             "FIELD_KIND_ENUM_LEDGER" => Some(Self::EnumLedger),
             _ => None,
         }
