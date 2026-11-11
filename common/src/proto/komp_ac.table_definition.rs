@@ -516,10 +516,11 @@ pub struct ColumnDefinition {
     /// selector companion and one hidden link companion per table source.
     #[prost(message, optional, tag = "11")]
     pub sourced_value: ::core::option::Option<SourcedValueDefinition>,
-    /// Posts this column's value into a ledger column of the row a LINK column
-    /// of this table points at, on every save. No script is needed.
-    #[prost(message, optional, tag = "12")]
-    pub ledger_posting: ::core::option::Option<LedgerPostingDefinition>,
+    /// Posts this column's value into ledger columns of the rows LINK columns of
+    /// this table point at, on every save. No script is needed. One column may
+    /// post into several ledgers, each link and target pair once.
+    #[prost(message, repeated, tag = "12")]
+    pub ledger_postings: ::prost::alloc::vec::Vec<LedgerPostingDefinition>,
 }
 /// Where a column posts its value. The value decides the ledger:
 /// INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. A positive value

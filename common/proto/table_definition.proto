@@ -520,9 +520,10 @@ message ColumnDefinition {
   // selector companion and one hidden link companion per table source.
   optional SourcedValueDefinition sourced_value = 11;
 
-  // Posts this column's value into a ledger column of the row a LINK column
-  // of this table points at, on every save. No script is needed.
-  optional LedgerPostingDefinition ledger_posting = 12;
+  // Posts this column's value into ledger columns of the rows LINK columns of
+  // this table point at, on every save. No script is needed. One column may
+  // post into several ledgers, each link and target pair once.
+  repeated LedgerPostingDefinition ledger_postings = 12;
 }
 
 // Where a column posts its value. The value decides the ledger:
