@@ -480,7 +480,8 @@ message ColumnDefinition {
   //                 automatically. A table may hold several links to the same
   //                 target as long as the columns are named differently.
   //   ENUM_LEDGER(a, b, c) → TEXT holding one of the options, set only by
-  //                 `enum-push` in scripts of tables linking here. The option
+  //                 `enum-push` in scripts or by ledger postings of tables
+  //                 linking here. The option
   //                 pushed with the latest date wins; on the same date the one
   //                 listed later. With no push the row holds the first option.
   string field_type = 2;
@@ -518,6 +519,31 @@ message ColumnDefinition {
   // Where this column's value comes from. The server generates a source
   // selector companion and one hidden link companion per table source.
   optional SourcedValueDefinition sourced_value = 11;
+
+  // Posts this column's value into a ledger column of the row a LINK column
+  // of this table points at, on every save. No script is needed.
+  optional LedgerPostingDefinition ledger_posting = 12;
+}
+
+// Where a column posts its value. The value decides the ledger:
+//   INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. A positive value
+//                                 adds, a negative one subtracts.
+//   BOOLEAN                     → a Boolean ledger column.
+//   TEXT                        → an ENUM_LEDGER column; the text is the option
+//                                 pushed, dated by `date_column`.
+// An empty value posts nothing. Saving the row again with the same value
+// changes nothing; a changed value replaces what the row posted before.
+message LedgerPostingDefinition {
+  // Display name of a LINK column in this table: the row it points at
+  // receives the value.
+  string link_column = 1;
+
+  // Display name of the ledger column in the linked table.
+  string target_column = 2;
+
+  // ENUM_LEDGER targets only: display name of a required DATE column in this
+  // table, dating each push. Empty for every other target.
+  string date_column = 3;
 }
 
 // Where a per-row money column keeps its currency and who fills it.
@@ -782,6 +808,7 @@ enum BlueprintTablePart {
   BLUEPRINT_TABLE_PART_SETTINGS = 8;
   // Root table, row display columns, or default currency.
   BLUEPRINT_TABLE_PART_PRESENTATION = 9;
+  BLUEPRINT_TABLE_PART_LEDGER_POSTINGS = 10;
 }
 
 message PlanProfileBlueprintImportResponse {

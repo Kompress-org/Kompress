@@ -475,7 +475,8 @@ pub struct ColumnDefinition {
     /// automatically. A table may hold several links to the same
     /// target as long as the columns are named differently.
     /// ENUM_LEDGER(a, b, c) → TEXT holding one of the options, set only by
-    /// `enum-push` in scripts of tables linking here. The option
+    /// `enum-push` in scripts or by ledger postings of tables
+    /// linking here. The option
     /// pushed with the latest date wins; on the same date the one
     /// listed later. With no push the row holds the first option.
     #[prost(string, tag = "2")]
@@ -515,6 +516,33 @@ pub struct ColumnDefinition {
     /// selector companion and one hidden link companion per table source.
     #[prost(message, optional, tag = "11")]
     pub sourced_value: ::core::option::Option<SourcedValueDefinition>,
+    /// Posts this column's value into a ledger column of the row a LINK column
+    /// of this table points at, on every save. No script is needed.
+    #[prost(message, optional, tag = "12")]
+    pub ledger_posting: ::core::option::Option<LedgerPostingDefinition>,
+}
+/// Where a column posts its value. The value decides the ledger:
+/// INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. A positive value
+/// adds, a negative one subtracts.
+/// BOOLEAN                     → a Boolean ledger column.
+/// TEXT                        → an ENUM_LEDGER column; the text is the option
+/// pushed, dated by `date_column`.
+/// An empty value posts nothing. Saving the row again with the same value
+/// changes nothing; a changed value replaces what the row posted before.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerPostingDefinition {
+    /// Display name of a LINK column in this table: the row it points at
+    /// receives the value.
+    #[prost(string, tag = "1")]
+    pub link_column: ::prost::alloc::string::String,
+    /// Display name of the ledger column in the linked table.
+    #[prost(string, tag = "2")]
+    pub target_column: ::prost::alloc::string::String,
+    /// ENUM_LEDGER targets only: display name of a required DATE column in this
+    /// table, dating each push. Empty for every other target.
+    #[prost(string, tag = "3")]
+    pub date_column: ::prost::alloc::string::String,
 }
 /// Where a per-row money column keeps its currency and who fills it.
 /// Converts a money column on every save. Generates two read-only columns the
@@ -1564,6 +1592,7 @@ pub enum BlueprintTablePart {
     Settings = 8,
     /// Root table, row display columns, or default currency.
     Presentation = 9,
+    LedgerPostings = 10,
 }
 impl BlueprintTablePart {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1582,6 +1611,7 @@ impl BlueprintTablePart {
             Self::Indexes => "BLUEPRINT_TABLE_PART_INDEXES",
             Self::Settings => "BLUEPRINT_TABLE_PART_SETTINGS",
             Self::Presentation => "BLUEPRINT_TABLE_PART_PRESENTATION",
+            Self::LedgerPostings => "BLUEPRINT_TABLE_PART_LEDGER_POSTINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1597,6 +1627,7 @@ impl BlueprintTablePart {
             "BLUEPRINT_TABLE_PART_INDEXES" => Some(Self::Indexes),
             "BLUEPRINT_TABLE_PART_SETTINGS" => Some(Self::Settings),
             "BLUEPRINT_TABLE_PART_PRESENTATION" => Some(Self::Presentation),
+            "BLUEPRINT_TABLE_PART_LEDGER_POSTINGS" => Some(Self::LedgerPostings),
             _ => None,
         }
     }
