@@ -74,6 +74,7 @@ pub struct Step {
 
 /// What the tui-canvas `[nor]` presets offer that means something on a record page.
 /// Word and text motions stay out: the GUI's inputs do their own editing.
+/// Left and right move between the record grid's columns.
 const CANVAS_ACTIONS: &[&str] = &[
     "enter_edit_mode_before",
     "enter_edit_mode_after",
@@ -81,6 +82,8 @@ const CANVAS_ACTIONS: &[&str] = &[
     "enter_edit_mode_line_end",
     "move_up",
     "move_down",
+    "move_left",
+    "move_right",
     "move_first_line",
     "move_last_line",
     "next_field",
@@ -812,6 +815,8 @@ mod tests {
             ("nor", "enter_edit_mode_before"),
             ("nor", "move_up"),
             ("nor", "move_down"),
+            ("nor", "move_left"),
+            ("nor", "move_right"),
             ("nor", "toggle_grid_view"),
             ("nor", "go_to_definition"),
             ("nor", "previous_entry"),
