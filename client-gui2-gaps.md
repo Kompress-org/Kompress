@@ -32,7 +32,7 @@ Evidence paths below are relative to `client-gui2/`.
 | GetAliasChangeHistory | PARTIAL | src-tauri/src/commands/design.rs:438; src/pages/DesignPage.tsx:3183 | Hardcodes column aliases only; omits option-alias history, column/value filters, configurable limit. |
 | ResetModuleDefaults | MISSING | none | Cannot clear selected module label, required-setting, or row-display overrides. |
 
-OK: CreateProfile, GetModuleConfiguration, SetModuleConfiguration, ApplyInvoiceTemplateTable, GetProfileTree, GetTableCatalog, ListColumnTypes, GetProfileDetails, CopyProfile, ExportProfileBlueprint, PlanProfileBlueprintImport, ImportProfileBlueprint, SetColumnPresentation, SetRowDisplayColumns, SetTableIndexes, SetColumnRequired, SetColumnOptionAliases, SetColumnFormVisibility, DeleteTable, DeleteProfile.
+OK: CreateProfile, GetModuleConfiguration, SetModuleConfiguration, ApplyInvoiceTemplateTable, GetProfileTree, GetTableCatalog, ListColumnTypes, GetProfileDetails, CopyProfile, ExportProfileBlueprint, PlanProfileBlueprintImport, ImportProfileBlueprint, SetColumnPresentation, SetRowDisplayColumns, SetTableIndexes, SetColumnRequired, SetColumnUnique, SetColumnOptionAliases, SetColumnFormVisibility, DeleteTable, DeleteProfile.
 
 ## TableStructureService
 

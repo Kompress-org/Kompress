@@ -495,6 +495,11 @@ pub struct ColumnDefinition {
     /// When true, the server rejects omitted or explicitly null values.
     #[prost(bool, tag = "6")]
     pub required: bool,
+    /// When true, no two active rows may hold the same value; deleted rows and
+    /// empty values do not count. The column is indexed by this, so it must not
+    /// also be listed in `indexes`. Allowed only where ColumnType.allows_unique.
+    #[prost(bool, tag = "13")]
+    pub unique: bool,
     /// Enables a Boolean ledger on Boolean columns. ANY means
     /// one true contribution wins; ALL means one false contribution wins.
     #[prost(enumeration = "BooleanLedgerOperator", tag = "7")]
@@ -1182,6 +1187,35 @@ pub struct SetColumnRequiredResponse {
     #[prost(int64, tag = "4")]
     pub row_version: i64,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetColumnUniqueRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Stable column identity returned in GetProfileDetails.column_behaviors.
+    #[prost(int64, tag = "3")]
+    pub column_id: i64,
+    #[prost(bool, tag = "4")]
+    pub unique: bool,
+    /// Row version returned by GetProfileDetails when the column was read.
+    #[prost(int64, tag = "5")]
+    pub expected_row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetColumnUniqueResponse {
+    #[prost(bool, tag = "1")]
+    pub success: bool,
+    #[prost(int64, tag = "2")]
+    pub column_id: i64,
+    #[prost(bool, tag = "3")]
+    pub unique: bool,
+    /// New row version after the update, or the current version for a no-op.
+    #[prost(int64, tag = "4")]
+    pub row_version: i64,
+}
 /// One public option name. `value` identifies the option by its current public
 /// alias and `alias` is its desired public alias; stored values remain internal.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1353,6 +1387,9 @@ pub mod list_column_types_response {
         /// Whether ColumnDefinition.boolean_ledger may be set on this type.
         #[prost(bool, tag = "11")]
         pub allows_boolean_ledger: bool,
+        /// Whether ColumnDefinition.unique may be set on this type.
+        #[prost(bool, tag = "12")]
+        pub allows_unique: bool,
         /// Optional name grouping several types a client offers behind one choice —
         /// "temporal" for the date and time types, "gtin" for the GTIN lengths.
         /// Empty when the type stands on its own.
@@ -2504,6 +2541,37 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Changes whether one existing column is unique. Enabling it is rejected
+        /// while two active rows share a value; disabling it is always allowed.
+        pub async fn set_column_unique(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetColumnUniqueRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetColumnUniqueResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetColumnUnique",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetColumnUnique",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Clear selected profile overrides and apply the current module defaults atomically.
         pub async fn reset_module_defaults(
             &mut self,
@@ -2864,6 +2932,15 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetColumnRequiredRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetColumnRequiredResponse>,
+            tonic::Status,
+        >;
+        /// Changes whether one existing column is unique. Enabling it is rejected
+        /// while two active rows share a value; disabling it is always allowed.
+        async fn set_column_unique(
+            &self,
+            request: tonic::Request<super::SetColumnUniqueRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetColumnUniqueResponse>,
             tonic::Status,
         >;
         /// Clear selected profile overrides and apply the current module defaults atomically.
@@ -4040,6 +4117,52 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetColumnRequiredSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetColumnUnique" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetColumnUniqueSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::SetColumnUniqueRequest>
+                    for SetColumnUniqueSvc<T> {
+                        type Response = super::SetColumnUniqueResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetColumnUniqueRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_column_unique(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetColumnUniqueSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

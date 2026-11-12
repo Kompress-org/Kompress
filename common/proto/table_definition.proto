@@ -92,6 +92,10 @@ service TableDefinition {
   // is rejected while an active row has no value for the column.
   rpc SetColumnRequired(SetColumnRequiredRequest) returns (SetColumnRequiredResponse);
 
+  // Changes whether one existing column is unique. Enabling it is rejected
+  // while two active rows share a value; disabling it is always allowed.
+  rpc SetColumnUnique(SetColumnUniqueRequest) returns (SetColumnUniqueResponse);
+
   // Clear selected profile overrides and apply the current module defaults atomically.
   rpc ResetModuleDefaults(ResetModuleDefaultsRequest) returns (ResetModuleDefaultsResponse);
 
@@ -499,6 +503,11 @@ message ColumnDefinition {
 
   // When true, the server rejects omitted or explicitly null values.
   bool required = 6;
+
+  // When true, no two active rows may hold the same value; deleted rows and
+  // empty values do not count. The column is indexed by this, so it must not
+  // also be listed in `indexes`. Allowed only where ColumnType.allows_unique.
+  bool unique = 13;
 
   // Enables a Boolean ledger on Boolean columns. ANY means
   // one true contribution wins; ALL means one false contribution wins.
@@ -1040,6 +1049,24 @@ message SetColumnRequiredResponse {
   int64 row_version = 4;
 }
 
+message SetColumnUniqueRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  // Stable column identity returned in GetProfileDetails.column_behaviors.
+  int64 column_id = 3;
+  bool unique = 4;
+  // Row version returned by GetProfileDetails when the column was read.
+  int64 expected_row_version = 5;
+}
+
+message SetColumnUniqueResponse {
+  bool success = 1;
+  int64 column_id = 2;
+  bool unique = 3;
+  // New row version after the update, or the current version for a no-op.
+  int64 row_version = 4;
+}
+
 // One public option name. `value` identifies the option by its current public
 // alias and `alias` is its desired public alias; stored values remain internal.
 message OptionValueAlias {
@@ -1175,6 +1202,8 @@ message ListColumnTypesResponse {
     bool allows_quantity_ledger = 8;
     // Whether ColumnDefinition.boolean_ledger may be set on this type.
     bool allows_boolean_ledger = 11;
+    // Whether ColumnDefinition.unique may be set on this type.
+    bool allows_unique = 12;
 
     // Optional name grouping several types a client offers behind one choice —
     // "temporal" for the date and time types, "gtin" for the GTIN lengths.
