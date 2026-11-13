@@ -20,6 +20,7 @@ corporate_erp/
 debian-dist/
 flatpak-dist/
 **/*.md
+!/profile_export1/rok_2017_prod2/verification_notes.md
 !/money_temporal_cleanup.md
 !/search_typed_hits.md
 !/client-gui2-gaps.md
