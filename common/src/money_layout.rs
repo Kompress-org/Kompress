@@ -9,6 +9,13 @@ use std::collections::{HashMap, HashSet};
 use crate::proto::komp_ac::common::CurrencyFill;
 use crate::proto::komp_ac::table_structure::TableColumn;
 
+pub fn is_editable_currency(column: &TableColumn) -> bool {
+    !column.read_only && matches!(
+        CurrencyFill::try_from(column.currency_fill),
+        Ok(CurrencyFill::Manual | CurrencyFill::DefaultFromSource)
+    )
+}
+
 /// The currency field shown above a group of amounts.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
