@@ -523,6 +523,10 @@ impl FieldType {
         matches!(self, Self::Money)
     }
 
+    pub fn is_currency(&self) -> bool {
+        matches!(self, Self::Currency | Self::Accounting(AccountingField::AccountCurrency))
+    }
+
     /// Types holding a number: what arithmetic aggregates and the quantity
     /// ledger accept.
     pub fn is_numeric(&self) -> bool {

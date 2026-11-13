@@ -6,14 +6,17 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::field_type::FieldType;
 use crate::proto::komp_ac::common::CurrencyFill;
 use crate::proto::komp_ac::table_structure::TableColumn;
 
 pub fn is_editable_currency(column: &TableColumn) -> bool {
-    !column.read_only && matches!(
-        CurrencyFill::try_from(column.currency_fill),
-        Ok(CurrencyFill::Manual | CurrencyFill::DefaultFromSource)
-    )
+    !column.read_only
+        && FieldType::parse(&column.field_type).is_ok_and(|field_type| field_type.is_currency())
+        && matches!(
+            CurrencyFill::try_from(column.currency_fill),
+            Ok(CurrencyFill::Unspecified | CurrencyFill::Manual | CurrencyFill::DefaultFromSource)
+        )
 }
 
 /// The currency field shown above a group of amounts.
@@ -225,6 +228,35 @@ pub fn follow_source(fill: CurrencyFill, current: &str, amounts_held: bool, pair
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn currency_choices_follow_the_type_and_editing_policy_without_amounts() {
+        for field_type in ["currency", "account_currency"] {
+            let mut column = TableColumn {
+                name: "Renamed currency".into(),
+                field_type: field_type.into(),
+                ..Default::default()
+            };
+            for fill in [CurrencyFill::Unspecified, CurrencyFill::Manual, CurrencyFill::DefaultFromSource] {
+                column.currency_fill = fill as i32;
+                assert!(is_editable_currency(&column));
+                column.read_only = true;
+                assert!(!is_editable_currency(&column));
+                column.read_only = false;
+            }
+            column.currency_fill = CurrencyFill::LockedToSource as i32;
+            assert!(!is_editable_currency(&column));
+            column.currency_fill = 99;
+            assert!(!is_editable_currency(&column));
+        }
+        let column = TableColumn {
+            name: "account_currency".into(),
+            field_type: "text".into(),
+            currency_fill: CurrencyFill::Manual as i32,
+            ..Default::default()
+        };
+        assert!(!is_editable_currency(&column));
+    }
 
     #[test]
     fn a_currency_no_amount_uses_is_still_chosen() {
