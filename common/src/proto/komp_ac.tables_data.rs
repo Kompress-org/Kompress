@@ -91,6 +91,31 @@ pub struct StageTableDataImportRequest {
     #[prost(int64, tag = "4")]
     pub expected_table_revision: i64,
 }
+/// How one link column of an import row names the row it points at when the
+/// file holds text rather than the row's id.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ImportLinkMatch {
+    /// The link column of the table being imported into.
+    #[prost(string, tag = "1")]
+    pub link_column: ::prost::alloc::string::String,
+    /// Required. What the text is looked up in.
+    #[prost(oneof = "import_link_match::By", tags = "2, 3")]
+    pub by: ::core::option::Option<import_link_match::By>,
+}
+/// Nested message and enum types in `ImportLinkMatch`.
+pub mod import_link_match {
+    /// Required. What the text is looked up in.
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum By {
+        /// The linked table's whole row display value.
+        #[prost(message, tag = "2")]
+        DisplayValue(super::super::common::Empty),
+        /// One column of the linked table, by name. Takes read access to the
+        /// linked table.
+        #[prost(string, tag = "3")]
+        TargetColumn(::prost::alloc::string::String),
+    }
+}
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TableDataImportRow {
     /// Required. Data payload for one staged row.
@@ -99,11 +124,11 @@ pub struct TableDataImportRow {
         ::prost::alloc::string::String,
         super::common::CellValue,
     >,
-    /// Link columns whose text must be resolved against the target table's exact
-    /// row display value, including text made only of digits. Unlisted columns
-    /// retain the normal table-write link semantics.
-    #[prost(string, repeated, tag = "2")]
-    pub link_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Link columns whose text names the linked row, including text made only of
+    /// digits. The text must equal the looked-up value exactly and belong to one
+    /// row. Unlisted columns retain the normal table-write link semantics.
+    #[prost(message, repeated, tag = "2")]
+    pub link_matches: ::prost::alloc::vec::Vec<ImportLinkMatch>,
     #[prost(enumeration = "ImportReferenceMatch", tag = "3")]
     pub reference_match: i32,
 }

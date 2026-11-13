@@ -213,13 +213,28 @@ enum ImportReferenceMatch {
   IMPORT_REFERENCE_MATCH_ID = 1;
 }
 
+// How one link column of an import row names the row it points at when the
+// file holds text rather than the row's id.
+message ImportLinkMatch {
+  // The link column of the table being imported into.
+  string link_column = 1;
+  // Required. What the text is looked up in.
+  oneof by {
+    // The linked table's whole row display value.
+    komp_ac.common.Empty display_value = 2;
+    // One column of the linked table, by name. Takes read access to the
+    // linked table.
+    string target_column = 3;
+  }
+}
+
 message TableDataImportRow {
   // Required. Data payload for one staged row.
   map<string, komp_ac.common.CellValue> data = 1;
-  // Link columns whose text must be resolved against the target table's exact
-  // row display value, including text made only of digits. Unlisted columns
-  // retain the normal table-write link semantics.
-  repeated string link_display_columns = 2;
+  // Link columns whose text names the linked row, including text made only of
+  // digits. The text must equal the looked-up value exactly and belong to one
+  // row. Unlisted columns retain the normal table-write link semantics.
+  repeated ImportLinkMatch link_matches = 2;
   ImportReferenceMatch reference_match = 3;
 }
 

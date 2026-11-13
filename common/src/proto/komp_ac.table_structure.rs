@@ -122,6 +122,10 @@ pub struct ImportLinkDescriptor {
     pub target_row_display_columns: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    /// Columns of the linked table an import may match this link by. Empty when
+    /// the caller may not read the linked table.
+    #[prost(string, repeated, tag = "5")]
+    pub target_match_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -154,8 +158,8 @@ pub struct ImportFieldDescriptor {
     pub link: ::core::option::Option<ImportLinkDescriptor>,
     /// CellValue kinds this field takes; an empty value is allowed when
     /// accepts_null is set. A link also takes text: a label matched against the
-    /// linked rows' display value, digits included when the link is listed in
-    /// link_display_columns. A module reference takes only text, which the
+    /// linked rows' display value, or looked up the way the row's link_matches
+    /// says, digits included. A module reference takes only text, which the
     /// module reads as a path or an id by the row's reference_match.
     #[prost(enumeration = "super::common::CellKind", repeated, tag = "13")]
     pub accepted_kinds: ::prost::alloc::vec::Vec<i32>,

@@ -442,7 +442,7 @@ pub fn row_to_table_data(
     Ok(TableDataImportRow {
         data,
         reference_match: common::proto::komp_ac::tables_data::ImportReferenceMatch::Key as i32,
-        link_display_columns: Vec::new(),
+        link_matches: Vec::new(),
     })
 }
 
