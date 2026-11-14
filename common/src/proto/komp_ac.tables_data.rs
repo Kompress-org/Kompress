@@ -137,7 +137,7 @@ pub struct TableDataImportRow {
 /// the binary metadata `komp-ac-import-row-problem-bin`, next to
 /// `komp-ac-import-failed-row-index`. The status message stays a complete
 /// sentence for clients that do not read it.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ImportRowProblem {
     /// Short statement of the problem, e.g. "linked record not found".
     #[prost(string, tag = "1")]
@@ -159,6 +159,58 @@ pub struct ImportRowProblem {
     /// What the user can do about it; empty when there is no single fix.
     #[prost(string, tag = "5")]
     pub help: ::prost::alloc::string::String,
+    /// Database side: the one stored row of another table the database value
+    /// comes from, e.g. the Zakazka row whose Odberatel a linked value copies.
+    /// Absent when no single stored row is involved.
+    #[prost(message, optional, tag = "6")]
+    pub database_row: ::core::option::Option<ImportRowReference>,
+    /// Calculated value problems: the column's script in public names, as the
+    /// logic page shows it. Empty for other problems.
+    #[prost(string, tag = "7")]
+    pub script: ::prost::alloc::string::String,
+    /// Calculated value problems: every value the script read, in reading order.
+    #[prost(message, repeated, tag = "8")]
+    pub script_inputs: ::prost::alloc::vec::Vec<ImportScriptInput>,
+}
+/// A stored row a reader can open.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ImportRowReference {
+    /// Profile owning the table; differs from the import's profile for a global table.
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    /// Public table name.
+    #[prost(string, tag = "2")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub row_id: i64,
+    /// The row's display value; empty when the table has no display columns.
+    #[prost(string, tag = "4")]
+    pub label: ::prost::alloc::string::String,
+    /// Public name of the column of that row that matters; empty for the row as a whole.
+    #[prost(string, tag = "5")]
+    pub column: ::prost::alloc::string::String,
+}
+/// One value a script read while computing a column.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ImportScriptInput {
+    /// Public table and column names, as the script reads them.
+    #[prost(string, tag = "1")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+    /// The value read, as column text; empty text is an empty value.
+    #[prost(string, tag = "3")]
+    pub value: ::prost::alloc::string::String,
+    /// The stored row read; absent when the script read the row being imported.
+    #[prost(message, optional, tag = "4")]
+    pub row: ::core::option::Option<ImportRowReference>,
+    /// For aggregates over related rows: the operation as the script names it,
+    /// e.g. "sum"; `value` is then its result. Empty for a plain column read.
+    #[prost(string, tag = "5")]
+    pub aggregate: ::prost::alloc::string::String,
+    /// For aggregates: how many related rows the operation saw.
+    #[prost(int64, tag = "6")]
+    pub aggregated_rows: i64,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct StageTableDataImportResponse {

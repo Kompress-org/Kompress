@@ -259,6 +259,44 @@ message ImportRowProblem {
   string database = 4;
   // What the user can do about it; empty when there is no single fix.
   string help = 5;
+  // Database side: the one stored row of another table the database value
+  // comes from, e.g. the Zakazka row whose Odberatel a linked value copies.
+  // Absent when no single stored row is involved.
+  optional ImportRowReference database_row = 6;
+  // Calculated value problems: the column's script in public names, as the
+  // logic page shows it. Empty for other problems.
+  string script = 7;
+  // Calculated value problems: every value the script read, in reading order.
+  repeated ImportScriptInput script_inputs = 8;
+}
+
+// A stored row a reader can open.
+message ImportRowReference {
+  // Profile owning the table; differs from the import's profile for a global table.
+  string profile_name = 1;
+  // Public table name.
+  string table = 2;
+  int64 row_id = 3;
+  // The row's display value; empty when the table has no display columns.
+  string label = 4;
+  // Public name of the column of that row that matters; empty for the row as a whole.
+  string column = 5;
+}
+
+// One value a script read while computing a column.
+message ImportScriptInput {
+  // Public table and column names, as the script reads them.
+  string table = 1;
+  string column = 2;
+  // The value read, as column text; empty text is an empty value.
+  string value = 3;
+  // The stored row read; absent when the script read the row being imported.
+  optional ImportRowReference row = 4;
+  // For aggregates over related rows: the operation as the script names it,
+  // e.g. "sum"; `value` is then its result. Empty for a plain column read.
+  string aggregate = 5;
+  // For aggregates: how many related rows the operation saw.
+  int64 aggregated_rows = 6;
 }
 
 message StageTableDataImportResponse {
