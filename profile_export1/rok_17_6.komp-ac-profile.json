@@ -1209,7 +1209,7 @@
         },
         {
           "boolean_ledger": 0,
-          "currency": "EUR",
+          "currency": "",
           "field_type": "money",
           "linked_value": null,
           "name": "MD",
@@ -1219,7 +1219,7 @@
         },
         {
           "boolean_ledger": 0,
-          "currency": "EUR",
+          "currency": "",
           "field_type": "money",
           "linked_value": null,
           "name": "D",
@@ -1345,14 +1345,22 @@
           "display_name": "MD",
           "field_type": "money",
           "rounding": "half_up",
-          "currency": "EUR",
+          "currency": null,
           "generated_from_physical_column": null,
           "generated_role": null,
           "hidden_from_forms": false,
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "source_amount",
+            "field": "Mena",
+            "source": {
+              "link_column": "account_id",
+              "source_column": "denomination_currency"
+            }
+          }
         },
         {
           "ordinal": 4,
@@ -1360,14 +1368,22 @@
           "display_name": "D",
           "field_type": "money",
           "rounding": "half_up",
-          "currency": "EUR",
+          "currency": null,
           "generated_from_physical_column": null,
           "generated_role": null,
           "hidden_from_forms": false,
           "invoice_template_managed": false,
           "quantity_ledger": false,
           "boolean_ledger": 0,
-          "option_aliases": []
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "source_amount",
+            "field": "Mena",
+            "source": {
+              "link_column": "account_id",
+              "source_column": "denomination_currency"
+            }
+          }
         },
         {
           "ordinal": 5,

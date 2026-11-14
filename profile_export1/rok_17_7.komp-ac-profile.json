@@ -1452,18 +1452,6 @@
           "rounding": 0,
           "row_currency": null,
           "conversion": null
-        },
-        {
-          "boolean_ledger": 0,
-          "currency": "",
-          "field_type": "currency",
-          "linked_value": null,
-          "name": "Mena",
-          "quantity_ledger": false,
-          "required": false,
-          "rounding": 0,
-          "row_currency": null,
-          "conversion": null
         }
       ],
       "indexes_json": [
@@ -1528,8 +1516,12 @@
           "boolean_ledger": 0,
           "option_aliases": [],
           "row_currency": {
-            "kind": "amount",
-            "currency_column": "12"
+            "kind": "source_amount",
+            "field": "Mena",
+            "source": {
+              "link_column": "account_id",
+              "source_column": "denomination_currency"
+            }
           }
         },
         {
@@ -1547,8 +1539,12 @@
           "boolean_ledger": 0,
           "option_aliases": [],
           "row_currency": {
-            "kind": "amount",
-            "currency_column": "12"
+            "kind": "source_amount",
+            "field": "Mena",
+            "source": {
+              "link_column": "account_id",
+              "source_column": "denomination_currency"
+            }
           }
         },
         {
@@ -1676,31 +1672,6 @@
           "row_currency": {
             "kind": "none"
           }
-        },
-        {
-          "ordinal": 12,
-          "physical_name": "12",
-          "display_name": "Mena",
-          "field_type": "currency",
-          "rounding": "none",
-          "currency": null,
-          "generated_from_physical_column": null,
-          "generated_role": null,
-          "hidden_from_forms": false,
-          "invoice_template_managed": false,
-          "quantity_ledger": false,
-          "boolean_ledger": 0,
-          "option_aliases": [],
-          "row_currency": {
-            "kind": "currency",
-            "fill": {
-              "kind": "locked_to_source",
-              "source": {
-                "link_column": "account_id",
-                "source_column": "denomination_currency"
-              }
-            }
-          }
         }
       ],
       "links": [
@@ -1750,20 +1721,6 @@
           "config": {
             "allowed_values": null,
             "data_key": "11",
-            "external_validation_enabled": false,
-            "limits": null,
-            "locked": false,
-            "mask": null,
-            "pattern": null,
-            "required": false
-          },
-          "locked": false
-        },
-        {
-          "data_key": "12",
-          "config": {
-            "allowed_values": null,
-            "data_key": "12",
             "external_validation_enabled": false,
             "limits": null,
             "locked": false,
