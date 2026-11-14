@@ -132,6 +132,34 @@ pub struct TableDataImportRow {
     #[prost(enumeration = "ImportReferenceMatch", tag = "3")]
     pub reference_match: i32,
 }
+/// What is wrong with one imported row, laid out for a reader in the style of
+/// a compiler diagnostic. A failed Stage or Commit may carry it, encoded, in
+/// the binary metadata `komp-ac-import-row-problem-bin`, next to
+/// `komp-ac-import-failed-row-index`. The status message stays a complete
+/// sentence for clients that do not read it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ImportRowProblem {
+    /// Short statement of the problem, e.g. "linked record not found".
+    #[prost(string, tag = "1")]
+    pub title: ::prost::alloc::string::String,
+    /// File side: public name of the column at fault; empty when the problem is
+    /// the row as a whole.
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+    /// File side: the value the file gave, when the problem is about it. Empty
+    /// text is an empty cell.
+    #[prost(string, optional, tag = "3")]
+    pub received: ::core::option::Option<::prost::alloc::string::String>,
+    /// Database side: where the server looked and what it has there, as one
+    /// phrase in public names, e.g. `Zakazka "1003" → Odberatel = "Firma s.r.o."`
+    /// or `table Zakazka, column C.Zakazky: no row has "1003"`. Empty when the
+    /// problem involves no stored data.
+    #[prost(string, tag = "4")]
+    pub database: ::prost::alloc::string::String,
+    /// What the user can do about it; empty when there is no single fix.
+    #[prost(string, tag = "5")]
+    pub help: ::prost::alloc::string::String,
+}
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct StageTableDataImportResponse {
     #[prost(int64, tag = "1")]

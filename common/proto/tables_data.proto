@@ -238,6 +238,29 @@ message TableDataImportRow {
   ImportReferenceMatch reference_match = 3;
 }
 
+// What is wrong with one imported row, laid out for a reader in the style of
+// a compiler diagnostic. A failed Stage or Commit may carry it, encoded, in
+// the binary metadata `komp-ac-import-row-problem-bin`, next to
+// `komp-ac-import-failed-row-index`. The status message stays a complete
+// sentence for clients that do not read it.
+message ImportRowProblem {
+  // Short statement of the problem, e.g. "linked record not found".
+  string title = 1;
+  // File side: public name of the column at fault; empty when the problem is
+  // the row as a whole.
+  string column = 2;
+  // File side: the value the file gave, when the problem is about it. Empty
+  // text is an empty cell.
+  optional string received = 3;
+  // Database side: where the server looked and what it has there, as one
+  // phrase in public names, e.g. `Zakazka "1003" → Odberatel = "Firma s.r.o."`
+  // or `table Zakazka, column C.Zakazky: no row has "1003"`. Empty when the
+  // problem involves no stored data.
+  string database = 4;
+  // What the user can do about it; empty when there is no single fix.
+  string help = 5;
+}
+
 message StageTableDataImportResponse {
   int64 staged_rows = 1;
   int64 total_staged_rows = 2;
