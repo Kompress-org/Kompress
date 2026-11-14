@@ -49,6 +49,439 @@
   },
   "tables": [
     {
+      "name": "Prijem_Vydaj",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "date",
+          "linked_value": null,
+          "name": "Datum",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "V/P_cislo",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "numeric",
+          "linked_value": null,
+          "name": "Pocet_MJ",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "link(Skladova_karta)",
+          "linked_value": null,
+          "name": "Karta",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Sklad_Tovar",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Sarza",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "EUR",
+          "field_type": "money",
+          "linked_value": null,
+          "name": "Cena",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "EUR",
+          "field_type": "money",
+          "linked_value": null,
+          "name": "Spolu",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 1,
+          "row_currency": null
+        },
+        {
+          "boolean_ledger": 0,
+          "conversion": null,
+          "currency": "",
+          "field_type": "numeric",
+          "linked_value": null,
+          "name": "Pohyb",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null
+        }
+      ],
+      "indexes_json": [
+        "V/P_cislo",
+        "Pocet_MJ"
+      ],
+      "row_display_columns": [
+        "V/P_cislo"
+      ],
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "Datum",
+          "field_type": "date",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "V/P_cislo",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "3",
+          "display_name": "Pocet_MJ",
+          "field_type": "numeric",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "4",
+          "display_name": "Karta",
+          "field_type": "link(Skladova_karta)",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "8",
+          "display_name": "Sklad_Tovar",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "9",
+          "display_name": "Sarza",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "5",
+          "display_name": "Cena",
+          "field_type": "money",
+          "rounding": "none",
+          "currency": "EUR",
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 8,
+          "physical_name": "10",
+          "display_name": "Spolu",
+          "field_type": "money",
+          "rounding": "half_up",
+          "currency": "EUR",
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 9,
+          "physical_name": "11",
+          "display_name": "Pohyb",
+          "field_type": "numeric",
+          "rounding": "none",
+          "currency": null,
+          "row_currency": {
+            "kind": "none"
+          },
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        }
+      ],
+      "links": [
+        {
+          "physical_column": "4",
+          "target_global": false,
+          "target_table": "Skladova_karta"
+        }
+      ],
+      "projections": [],
+      "conversions": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "10",
+          "config": {
+            "allowed_values": null,
+            "data_key": "10",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "11",
+          "config": {
+            "allowed_values": null,
+            "data_key": "11",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": null,
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "5",
+          "config": {
+            "allowed_values": null,
+            "data_key": "5",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "8",
+          "config": {
+            "allowed_values": null,
+            "data_key": "8",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "9",
+          "config": {
+            "allowed_values": null,
+            "data_key": "9",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [
+        {
+          "target_column": "10",
+          "target_column_type": "money",
+          "script": "(if (and (money? (steel_get_column \"Prijem_Vydaj\" \"5\")) (decimal? (steel_get_column \"Prijem_Vydaj\" \"3\"))) (money-mul (steel_get_column \"Prijem_Vydaj\" \"5\") (steel_get_column \"Prijem_Vydaj\" \"3\")) (money-new \"EUR\" 0))",
+          "description": "Počet MJ × cena"
+        }
+      ]
+    },
+    {
       "name": "Sk_Osnova",
       "global": false,
       "create": true,
