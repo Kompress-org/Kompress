@@ -149,18 +149,6 @@
           "required": false,
           "rounding": 1,
           "row_currency": null
-        },
-        {
-          "boolean_ledger": 0,
-          "conversion": null,
-          "currency": "",
-          "field_type": "numeric",
-          "linked_value": null,
-          "name": "Pohyb",
-          "quantity_ledger": false,
-          "required": false,
-          "rounding": 0,
-          "row_currency": null
         }
       ],
       "indexes_json": [
@@ -315,24 +303,6 @@
           "quantity_ledger": false,
           "boolean_ledger": 0,
           "option_aliases": []
-        },
-        {
-          "ordinal": 9,
-          "physical_name": "11",
-          "display_name": "Pohyb",
-          "field_type": "numeric",
-          "rounding": "none",
-          "currency": null,
-          "row_currency": {
-            "kind": "none"
-          },
-          "generated_from_physical_column": null,
-          "generated_role": null,
-          "hidden_from_forms": false,
-          "invoice_template_managed": false,
-          "quantity_ledger": false,
-          "boolean_ledger": 0,
-          "option_aliases": []
         }
       ],
       "links": [
@@ -364,20 +334,6 @@
           "config": {
             "allowed_values": null,
             "data_key": "10",
-            "external_validation_enabled": false,
-            "limits": null,
-            "locked": false,
-            "mask": null,
-            "pattern": null,
-            "required": false
-          },
-          "locked": false
-        },
-        {
-          "data_key": "11",
-          "config": {
-            "allowed_values": null,
-            "data_key": "11",
             "external_validation_enabled": false,
             "limits": null,
             "locked": false,
