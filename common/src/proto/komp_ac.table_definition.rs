@@ -1299,6 +1299,65 @@ pub struct DeleteTableRequest {
     /// Executes DROP TABLE "profile"."table" CASCADE and then removes metadata.
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
+    /// Required. TableDeletionPlan.table_revision of the plan the user reviewed.
+    /// A table whose definition changed since then is not deleted.
+    #[prost(int64, tag = "3")]
+    pub expected_table_revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetTableDeletionPlanRequest {
+    /// Profile (schema) name owning the table.
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+}
+/// Something that belongs to the table alone and is deleted with it.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TableDeletionRemoval {
+    #[prost(enumeration = "TableDeletionRemovalKind", tag = "1")]
+    pub kind: i32,
+    /// Public name of the table's column it belongs to.
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+    /// Scripts only: the script's description; may be empty.
+    #[prost(string, tag = "3")]
+    pub description: ::prost::alloc::string::String,
+}
+/// Something outside the table that depends on it and must be removed first.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TableDeletionBlocker {
+    #[prost(enumeration = "TableDeletionBlockerKind", tag = "1")]
+    pub kind: i32,
+    /// Profile of the dependent table; differs from the table's own profile when
+    /// the table is global.
+    #[prost(string, tag = "2")]
+    pub profile_name: ::prost::alloc::string::String,
+    /// Public name of the dependent table; empty for HAS_ROWS, ROW_HISTORY, MODULE.
+    #[prost(string, tag = "3")]
+    pub table: ::prost::alloc::string::String,
+    /// Public name of the dependent column; empty when the kind names no column.
+    #[prost(string, tag = "4")]
+    pub column: ::prost::alloc::string::String,
+    /// MODULE only: the module's readable reason.
+    #[prost(string, tag = "5")]
+    pub message: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct TableDeletionPlan {
+    /// What goes with the table, in column order.
+    #[prost(message, repeated, tag = "1")]
+    pub removals: ::prost::alloc::vec::Vec<TableDeletionRemoval>,
+    /// Why the table cannot be deleted now; empty when it can.
+    #[prost(message, repeated, tag = "2")]
+    pub blockers: ::prost::alloc::vec::Vec<TableDeletionBlocker>,
+    /// Revision of the table definition this plan describes; pass it to DeleteTable.
+    #[prost(int64, tag = "3")]
+    pub table_revision: i64,
 }
 /// Response after table deletion.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1726,6 +1785,96 @@ impl CatalogFeature {
             "CATALOG_FEATURE_INDEXES" => Some(Self::Indexes),
             "CATALOG_FEATURE_DELETE_TABLE" => Some(Self::DeleteTable),
             "CATALOG_FEATURE_RESET_MODULE_DEFAULTS" => Some(Self::ResetModuleDefaults),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TableDeletionRemovalKind {
+    Unspecified = 0,
+    /// A script computing one of the table's columns.
+    Script = 1,
+    /// A validation rule on one of the table's columns.
+    ValidationRule = 2,
+}
+impl TableDeletionRemovalKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TABLE_DELETION_REMOVAL_KIND_UNSPECIFIED",
+            Self::Script => "TABLE_DELETION_REMOVAL_KIND_SCRIPT",
+            Self::ValidationRule => "TABLE_DELETION_REMOVAL_KIND_VALIDATION_RULE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TABLE_DELETION_REMOVAL_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "TABLE_DELETION_REMOVAL_KIND_SCRIPT" => Some(Self::Script),
+            "TABLE_DELETION_REMOVAL_KIND_VALIDATION_RULE" => Some(Self::ValidationRule),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TableDeletionBlockerKind {
+    Unspecified = 0,
+    /// The table holds rows, including soft-deleted ones.
+    HasRows = 1,
+    /// Saved earlier versions of the table's rows exist.
+    RowHistory = 2,
+    /// `table`.`column` is a link to this table.
+    IncomingLink = 3,
+    /// `table`.`column` is a linked value copied from this table.
+    LinkedValueSource = 4,
+    /// The script computing `table`.`column` reads this table.
+    ScriptReads = 5,
+    /// A ledger posting of `table`.`column` writes into this table.
+    LedgerPosting = 6,
+    /// `table` is carried from this table.
+    CarriedTable = 7,
+    /// An enabled module uses the table; `message` says how.
+    Module = 8,
+}
+impl TableDeletionBlockerKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TABLE_DELETION_BLOCKER_KIND_UNSPECIFIED",
+            Self::HasRows => "TABLE_DELETION_BLOCKER_KIND_HAS_ROWS",
+            Self::RowHistory => "TABLE_DELETION_BLOCKER_KIND_ROW_HISTORY",
+            Self::IncomingLink => "TABLE_DELETION_BLOCKER_KIND_INCOMING_LINK",
+            Self::LinkedValueSource => "TABLE_DELETION_BLOCKER_KIND_LINKED_VALUE_SOURCE",
+            Self::ScriptReads => "TABLE_DELETION_BLOCKER_KIND_SCRIPT_READS",
+            Self::LedgerPosting => "TABLE_DELETION_BLOCKER_KIND_LEDGER_POSTING",
+            Self::CarriedTable => "TABLE_DELETION_BLOCKER_KIND_CARRIED_TABLE",
+            Self::Module => "TABLE_DELETION_BLOCKER_KIND_MODULE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TABLE_DELETION_BLOCKER_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "TABLE_DELETION_BLOCKER_KIND_HAS_ROWS" => Some(Self::HasRows),
+            "TABLE_DELETION_BLOCKER_KIND_ROW_HISTORY" => Some(Self::RowHistory),
+            "TABLE_DELETION_BLOCKER_KIND_INCOMING_LINK" => Some(Self::IncomingLink),
+            "TABLE_DELETION_BLOCKER_KIND_LINKED_VALUE_SOURCE" => {
+                Some(Self::LinkedValueSource)
+            }
+            "TABLE_DELETION_BLOCKER_KIND_SCRIPT_READS" => Some(Self::ScriptReads),
+            "TABLE_DELETION_BLOCKER_KIND_LEDGER_POSTING" => Some(Self::LedgerPosting),
+            "TABLE_DELETION_BLOCKER_KIND_CARRIED_TABLE" => Some(Self::CarriedTable),
+            "TABLE_DELETION_BLOCKER_KIND_MODULE" => Some(Self::Module),
             _ => None,
         }
     }
@@ -2667,7 +2816,40 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Reports what deleting a table would remove with it and what blocks the
+        /// deletion. Changes nothing.
+        pub async fn get_table_deletion_plan(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetTableDeletionPlanRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::TableDeletionPlan>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/GetTableDeletionPlan",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "GetTableDeletionPlan",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Drops a table and its metadata, then deletes the profile if it becomes empty.
+        /// Carries out the table's current deletion plan and refuses while the plan
+        /// has blockers or the table changed since the plan was read.
         pub async fn delete_table(
             &mut self,
             request: impl tonic::IntoRequest<super::DeleteTableRequest>,
@@ -2972,7 +3154,18 @@ pub mod table_definition_server {
             tonic::Response<super::SetColumnFormVisibilityResponse>,
             tonic::Status,
         >;
+        /// Reports what deleting a table would remove with it and what blocks the
+        /// deletion. Changes nothing.
+        async fn get_table_deletion_plan(
+            &self,
+            request: tonic::Request<super::GetTableDeletionPlanRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::TableDeletionPlan>,
+            tonic::Status,
+        >;
         /// Drops a table and its metadata, then deletes the profile if it becomes empty.
+        /// Carries out the table's current deletion plan and refuses while the plan
+        /// has blockers or the table changed since the plan was read.
         async fn delete_table(
             &self,
             request: tonic::Request<super::DeleteTableRequest>,
@@ -4314,6 +4507,55 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetColumnFormVisibilitySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/GetTableDeletionPlan" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetTableDeletionPlanSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::GetTableDeletionPlanRequest>
+                    for GetTableDeletionPlanSvc<T> {
+                        type Response = super::TableDeletionPlan;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetTableDeletionPlanRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::get_table_deletion_plan(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetTableDeletionPlanSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

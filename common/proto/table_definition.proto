@@ -108,7 +108,13 @@ service TableDefinition {
   // backend calculations.
   rpc SetColumnFormVisibility(SetColumnFormVisibilityRequest) returns (SetColumnFormVisibilityResponse);
 
+  // Reports what deleting a table would remove with it and what blocks the
+  // deletion. Changes nothing.
+  rpc GetTableDeletionPlan(GetTableDeletionPlanRequest) returns (TableDeletionPlan);
+
   // Drops a table and its metadata, then deletes the profile if it becomes empty.
+  // Carries out the table's current deletion plan and refuses while the plan
+  // has blockers or the table changed since the plan was read.
   rpc DeleteTable(DeleteTableRequest) returns (DeleteTableResponse);
 
   // Deletes an entire profile only when none of its user or backend-managed
@@ -1120,6 +1126,76 @@ message DeleteTableRequest {
   // Table to drop (must exist in the profile).
   // Executes DROP TABLE "profile"."table" CASCADE and then removes metadata.
   string table_name = 2;
+
+  // Required. TableDeletionPlan.table_revision of the plan the user reviewed.
+  // A table whose definition changed since then is not deleted.
+  int64 expected_table_revision = 3;
+}
+
+message GetTableDeletionPlanRequest {
+  // Profile (schema) name owning the table.
+  string profile_name = 1;
+  string table_name = 2;
+}
+
+enum TableDeletionRemovalKind {
+  TABLE_DELETION_REMOVAL_KIND_UNSPECIFIED = 0;
+  // A script computing one of the table's columns.
+  TABLE_DELETION_REMOVAL_KIND_SCRIPT = 1;
+  // A validation rule on one of the table's columns.
+  TABLE_DELETION_REMOVAL_KIND_VALIDATION_RULE = 2;
+}
+
+// Something that belongs to the table alone and is deleted with it.
+message TableDeletionRemoval {
+  TableDeletionRemovalKind kind = 1;
+  // Public name of the table's column it belongs to.
+  string column = 2;
+  // Scripts only: the script's description; may be empty.
+  string description = 3;
+}
+
+enum TableDeletionBlockerKind {
+  TABLE_DELETION_BLOCKER_KIND_UNSPECIFIED = 0;
+  // The table holds rows, including soft-deleted ones.
+  TABLE_DELETION_BLOCKER_KIND_HAS_ROWS = 1;
+  // Saved earlier versions of the table's rows exist.
+  TABLE_DELETION_BLOCKER_KIND_ROW_HISTORY = 2;
+  // `table`.`column` is a link to this table.
+  TABLE_DELETION_BLOCKER_KIND_INCOMING_LINK = 3;
+  // `table`.`column` is a linked value copied from this table.
+  TABLE_DELETION_BLOCKER_KIND_LINKED_VALUE_SOURCE = 4;
+  // The script computing `table`.`column` reads this table.
+  TABLE_DELETION_BLOCKER_KIND_SCRIPT_READS = 5;
+  // A ledger posting of `table`.`column` writes into this table.
+  TABLE_DELETION_BLOCKER_KIND_LEDGER_POSTING = 6;
+  // `table` is carried from this table.
+  TABLE_DELETION_BLOCKER_KIND_CARRIED_TABLE = 7;
+  // An enabled module uses the table; `message` says how.
+  TABLE_DELETION_BLOCKER_KIND_MODULE = 8;
+}
+
+// Something outside the table that depends on it and must be removed first.
+message TableDeletionBlocker {
+  TableDeletionBlockerKind kind = 1;
+  // Profile of the dependent table; differs from the table's own profile when
+  // the table is global.
+  string profile_name = 2;
+  // Public name of the dependent table; empty for HAS_ROWS, ROW_HISTORY, MODULE.
+  string table = 3;
+  // Public name of the dependent column; empty when the kind names no column.
+  string column = 4;
+  // MODULE only: the module's readable reason.
+  string message = 5;
+}
+
+message TableDeletionPlan {
+  // What goes with the table, in column order.
+  repeated TableDeletionRemoval removals = 1;
+  // Why the table cannot be deleted now; empty when it can.
+  repeated TableDeletionBlocker blockers = 2;
+  // Revision of the table definition this plan describes; pass it to DeleteTable.
+  int64 table_revision = 3;
 }
 
 // Response after table deletion.

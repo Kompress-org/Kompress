@@ -1697,6 +1697,19 @@ impl GrpcClient {
             .into_inner())
     }
 
+    pub async fn get_table_deletion_plan(
+        &mut self,
+        request: common::proto::komp_ac::table_definition::GetTableDeletionPlanRequest,
+    ) -> Result<common::proto::komp_ac::table_definition::TableDeletionPlan> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .table_definition_client
+            .get_table_deletion_plan(request)
+            .await
+            .context("gRPC GetTableDeletionPlan call failed")?
+            .into_inner())
+    }
+
     pub async fn delete_table(
         &mut self,
         request: common::proto::komp_ac::table_definition::DeleteTableRequest,
