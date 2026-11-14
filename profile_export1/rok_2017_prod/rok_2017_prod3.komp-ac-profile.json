@@ -2797,11 +2797,6 @@
           "source_physical_column": "6"
         },
         {
-          "output_physical_column": "12",
-          "link_physical_column": "4",
-          "source_physical_column": "5"
-        },
-        {
           "output_physical_column": "13",
           "link_physical_column": "4",
           "source_physical_column": "2"
