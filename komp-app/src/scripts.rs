@@ -164,7 +164,7 @@ pub fn prepare_client_script_context(
     for dependency in &script.dependencies {
         match &dependency.kind {
             ScriptDependencyKind::ColumnAccess { column } => {
-                let value = if dependency.target_table == current_table {
+                let value = if dependency.link_column.is_empty() {
                     let field_type = table_column_types
                         .get(&dependency.target_table)
                         .and_then(|columns| columns.get(column))
@@ -177,12 +177,7 @@ pub fn prepare_client_script_context(
                     if common::steel::client_runtime::is_prohibited_type(field_type) {
                         return Err(format!("Script input '{}.{}' has a prohibited type", dependency.target_table, column));
                     }
-                    let raw = row_data.get(column).cloned().ok_or_else(|| {
-                            format!(
-                                "Declared script input '{}.{}' is missing from the row snapshot",
-                                dependency.target_table, column
-                            )
-                        })?;
+                    let raw = row_data.get(column).cloned().unwrap_or_default();
                     common::steel::ScriptValue::from_input(
                         &raw, field_type,
                         table_column_currencies
@@ -192,18 +187,13 @@ pub fn prepare_client_script_context(
                     )?
                 } else {
                     let foreign_key = dependency.link_column.clone();
-                    let row_id = row_data
-                        .get(&foreign_key)
-                        .ok_or_else(|| {
-                            format!(
-                                "Declared script input '{}.{}' requires missing foreign key '{}'",
-                                dependency.target_table, column, foreign_key
-                            )
-                        })?
-                        .parse::<i64>()
-                        .map_err(|_| {
-                            format!("Foreign key '{}' is not a valid row id", foreign_key)
-                        })?;
+                    let raw_link = row_data.get(&foreign_key).map(String::as_str).unwrap_or("");
+                    if raw_link.is_empty() {
+                        column_values.insert((dependency.name_in_script.clone(), column.clone()), common::steel::ScriptValue::Empty);
+                        continue;
+                    }
+                    let row_id = raw_link.parse::<i64>()
+                        .map_err(|_| format!("Foreign key '{}' is not a valid row id", foreign_key))?;
                     let hydrated = dependency_cache
                         .column_values
                         .get(&(dependency.target_table.clone(), row_id, column.clone()))
@@ -294,7 +284,7 @@ pub fn prepare_client_script_context(
         row_data.keys().cloned().collect(),
         script.target_column_type.clone(),
         target_currency,
-    ))
+    ).with_target_column(current_table, &script.target_column))
 }
 
 impl ScriptDependencyCache {

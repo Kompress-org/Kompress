@@ -3,6 +3,7 @@ pub mod source_edit;
 pub mod whitelist;
 pub mod client_runtime;
 mod references;
+pub mod presence;
 
 use crate::field_type::FieldType;
 use crate::proto::komp_ac::common::{CellKind, CellValue};

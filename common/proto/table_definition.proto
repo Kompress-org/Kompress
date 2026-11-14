@@ -964,6 +964,8 @@ message ColumnBehavior {
   // Typed source identities paired with current public option values, including
   // user aliases. Present only for a generated company_source companion.
   repeated CompanySourceOption company_source_options = 8;
+
+  repeated string required_by = 9;
 }
 
 message CompanySourceOption {

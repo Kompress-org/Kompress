@@ -1046,6 +1046,8 @@ pub struct ColumnBehavior {
     /// user aliases. Present only for a generated company_source companion.
     #[prost(message, repeated, tag = "8")]
     pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
+    #[prost(string, repeated, tag = "9")]
+    pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

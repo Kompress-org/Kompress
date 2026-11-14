@@ -38,6 +38,8 @@ pub struct Column {
     pub calculated: bool,
     #[prost(string, tag = "7")]
     pub currency: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "8")]
+    pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

@@ -473,4 +473,37 @@ mod tests {
         assert_ne!(run("(decimal-div 10 3)").as_deref(), Some("3.33"));
     }
 
+    #[test]
+    fn derived_presence_skips_script_even_when_empty_read_is_in_unused_branch() {
+        let context = context(
+            HashMap::from([(("orders".into(), "amount".into()), ScriptValue::Empty)]),
+            HashMap::new(), &[], None,
+        );
+        assert_eq!(execute_client_script_typed(
+            r#"(if #false (steel_get_column "orders" "amount") (quantity-add "stock" "quantity" -1))"#,
+            "orders", context,
+        ).unwrap(), Some(String::new()));
+    }
+
+    #[test]
+    fn derived_presence_excludes_target_and_aggregates_and_keeps_false_and_zero() {
+        let context = context(
+            HashMap::from([
+                (("orders".into(), "target".into()), ScriptValue::Empty),
+                (("orders".into(), "amount".into()), ScriptValue::Decimal(0.into())),
+                (("orders".into(), "flag".into()), ScriptValue::Boolean(false)),
+            ]),
+            HashMap::from([((AggregateOperation::Min, "items".into(), "amount".into(), "orders".into()), ScriptValue::Empty)]),
+            &[], None,
+        ).with_target_column("orders", "target");
+        assert_eq!(execute_client_script_typed(r#""ran""#, "orders", context).unwrap(), Some("ran".into()));
+    }
+    #[test]
+    fn derived_presence_empty_money_result_stays_empty() {
+        assert_eq!(process_string_results(
+            vec![SteelVal::Void], Some("EUR"), MoneyRounding::None,
+            Some(&(FieldType::Money, Some("EUR".into()))),
+        ).unwrap(), vec![String::new()]);
+    }
+
 }

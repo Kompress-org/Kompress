@@ -925,6 +925,7 @@ message FieldExplanation {
   bool required = 2;
   FormatHint format_hint = 3;
   FieldMeaning meaning = 4;
+  repeated string required_by = 5;
 }
 message ErrorExplanation {
   bool known = 1;
@@ -966,6 +967,7 @@ message SchemaColumn {
   FieldType field_type = 2;
   bool required = 3;
   bool hidden = 4;
+  repeated string required_by = 5;
 }
 message SchemaLink {
   UserText column = 1;

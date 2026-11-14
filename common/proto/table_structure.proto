@@ -182,6 +182,7 @@ message ImportFieldDescriptor {
   bool module_reference = 14;
   // The column has a table script: omit it to calculate, send it to check.
   bool calculated = 15;
+  repeated string required_by = 16;
 }
 
 message GetTableImportDescriptorResponse {

@@ -178,7 +178,7 @@ pub struct FieldType {
     pub precision: ::core::option::Option<u32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FieldExplanation {
     #[prost(message, optional, tag = "1")]
     pub field_type: ::core::option::Option<FieldType>,
@@ -188,6 +188,8 @@ pub struct FieldExplanation {
     pub format_hint: i32,
     #[prost(enumeration = "FieldMeaning", tag = "4")]
     pub meaning: i32,
+    #[prost(string, repeated, tag = "5")]
+    pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -270,6 +272,8 @@ pub struct SchemaColumn {
     pub required: bool,
     #[prost(bool, tag = "4")]
     pub hidden: bool,
+    #[prost(string, repeated, tag = "5")]
+    pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

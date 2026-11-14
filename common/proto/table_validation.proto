@@ -51,6 +51,7 @@ message FieldValidation {
 
   // Field must be provided / treated as required by clients and server enforcement layers.
   bool required = 4;
+  repeated string required_by = 16;
 
   // Once locked, this field's validation config cannot be changed.
   bool locked = 15;

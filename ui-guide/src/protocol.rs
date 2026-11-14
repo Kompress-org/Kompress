@@ -214,6 +214,7 @@ output!(FieldType { kind: FieldKind, precision: Option<u32> });
 output!(FieldExplanation {
     field_type: FieldType,
     required: bool,
+    required_by: Vec<String>,
     format_hint: FormatHint,
     meaning: FieldMeaning
 });
@@ -235,6 +236,7 @@ output!(SchemaColumn {
     name: UserText,
     field_type: FieldType,
     required: bool,
+    required_by: Vec<String>,
     hidden: bool
 });
 output!(SchemaLink {

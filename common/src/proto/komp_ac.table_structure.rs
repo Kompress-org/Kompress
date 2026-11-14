@@ -173,6 +173,8 @@ pub struct ImportFieldDescriptor {
     /// The column has a table script: omit it to calculate, send it to check.
     #[prost(bool, tag = "15")]
     pub calculated: bool,
+    #[prost(string, repeated, tag = "16")]
+    pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

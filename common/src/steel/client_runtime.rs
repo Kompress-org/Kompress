@@ -22,6 +22,7 @@ pub struct ClientSteelContext {
     /// The type and currency of the column the result is for.
     target: Option<(FieldType, Option<String>)>,
     target_money_rounding: MoneyRounding,
+    target_column: Option<(String, String)>,
 }
 
 pub use super::ScriptValue;
@@ -81,7 +82,13 @@ impl ClientSteelContext {
             present_variables,
             target: Some((target_type, target_currency)),
             target_money_rounding: MoneyRounding::None,
+            target_column: None,
         }
+    }
+
+    pub fn with_target_column(mut self, table: &str, column: &str) -> Self {
+        self.target_column = Some((table.to_owned(), column.to_owned()));
+        self
     }
 
     pub fn with_money_rounding(mut self, rounding: MoneyRounding) -> Self {
@@ -158,6 +165,13 @@ impl ClientSteelRuntime {
         current_table: &str,
         context: ClientSteelContext,
     ) -> Result<Option<String>, String> {
+        if super::presence::derivation_decision(context.column_values.iter()
+            .filter(|(key, _)| context.target_column.as_ref() != Some(*key))
+            .map(|(_, value)| !matches!(value, ScriptValue::Empty) && !matches!(value, ScriptValue::Text(text) if text.is_empty())))
+            == super::presence::DerivationDecision::Empty
+        {
+            return Ok(Some(String::new()));
+        }
         let script = expand_script_reference_shorthand(script, current_table);
         whitelist::validate_script_against_whitelist(&mut self.vm, &script)
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
@@ -319,7 +333,9 @@ fn process_string_results(
 ) -> Result<Vec<String>, String> {
     let mut strings = Vec::new();
     for result in results {
-        let value = if let Some(expected_currency) = target_money_currency {
+        let value = if matches!(result, SteelVal::Void) {
+            ScriptValue::Empty
+        } else if let Some(expected_currency) = target_money_currency {
             let money = ScriptMoney::from_steelval(&result)
                 .map_err(|_| format!("Money target requires a money result, got {result:?}"))?;
             if money.inner().currency().iso_alpha_code != expected_currency {
@@ -336,7 +352,6 @@ fn process_string_results(
             ScriptValue::Money(*money.inner())
         } else {
             match result {
-                SteelVal::Void => ScriptValue::Empty,
                 SteelVal::StringV(s) => ScriptValue::Text(s.to_string()),
                 SteelVal::NumV(n) => return Err(format!("Inexact numeric script result: {n:?}")),
                 // Whole-number arithmetic gives a Steel integer.

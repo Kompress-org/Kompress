@@ -2473,6 +2473,7 @@ impl From<g::FieldExplanation> for p::FieldExplanation {
         Self {
             field_type: Some(v.field_type.into()),
             required: v.required,
+            required_by: v.required_by,
             format_hint: p::FormatHint::from(v.format_hint).into(),
             meaning: p::FieldMeaning::from(v.meaning).into(),
         }
@@ -2484,6 +2485,7 @@ impl TryFrom<p::FieldExplanation> for g::FieldExplanation {
         let result = Self {
             field_type: v.field_type.ok_or(InvalidGuideValue)?.try_into()?,
             required: v.required,
+            required_by: v.required_by,
             format_hint: ProtoEnum(v.format_hint).try_into()?,
             meaning: ProtoEnum(v.meaning).try_into()?,
         };
@@ -2670,6 +2672,7 @@ impl From<g::SchemaColumn> for p::SchemaColumn {
             name: Some(v.name.into()),
             field_type: Some(v.field_type.into()),
             required: v.required,
+            required_by: v.required_by,
             hidden: v.hidden,
         }
     }
@@ -2681,6 +2684,7 @@ impl TryFrom<p::SchemaColumn> for g::SchemaColumn {
             name: v.name.ok_or(InvalidGuideValue)?.try_into()?,
             field_type: v.field_type.ok_or(InvalidGuideValue)?.try_into()?,
             required: v.required,
+            required_by: v.required_by,
             hidden: v.hidden,
         };
         Ok(result)
@@ -3146,6 +3150,7 @@ mod ui_assistance_tests {
                     precision: None,
                 },
                 required: true,
+                required_by: Vec::new(),
                 hidden: false,
             }],
             links: vec![],
