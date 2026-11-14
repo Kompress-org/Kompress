@@ -568,7 +568,9 @@ pub struct ConversionDefinition {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowCurrencyDefinition {
-    /// Name of the generated currency column. Empty means "currency".
+    /// Name of the generated currency column. Empty means "currency". With the
+    /// fill LOCKED_TO_SOURCE no column is generated: this is the name the row's
+    /// read-only currency is returned under.
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
     #[prost(enumeration = "super::common::CurrencyFill", tag = "2")]

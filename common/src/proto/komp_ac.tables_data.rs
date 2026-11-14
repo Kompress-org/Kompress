@@ -322,6 +322,8 @@ pub struct ResolveRowCurrencyRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
+    /// A currency column filled from a source, or the name money locked to a
+    /// source reads its currency under.
     #[prost(string, tag = "3")]
     pub currency_column: ::prost::alloc::string::String,
     /// The source the row points at, as its link field holds it.

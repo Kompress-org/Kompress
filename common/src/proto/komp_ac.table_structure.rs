@@ -88,14 +88,19 @@ pub struct TableColumn {
     /// columns clients never write.
     #[prost(enumeration = "super::common::CellKind", tag = "13")]
     pub cell_kind: i32,
-    /// Money column: name of the column in this row holding its currency. Empty
-    /// when the currency is fixed in `currency`.
+    /// Money column: name of the field of this row holding its currency. Empty
+    /// when the currency is fixed in `currency`. The field is a column of the
+    /// table, except for money with `currency_fill` LOCKED_TO_SOURCE: that field
+    /// is no column. The server sends it with each row and it is never written.
     #[prost(string, tag = "14")]
     pub currency_column: ::prost::alloc::string::String,
-    /// Currency column: who decides its value.
+    /// Currency column: who decides its value. Money column: LOCKED_TO_SOURCE
+    /// when its currency is always the one of the row `currency_source_link`
+    /// points at.
     #[prost(enumeration = "super::common::CurrencyFill", tag = "15")]
     pub currency_fill: i32,
-    /// Currency column filled from a source: name of the link column it follows.
+    /// Currency column filled from a source, or money locked to one: name of the
+    /// link column it follows.
     #[prost(string, tag = "16")]
     pub currency_source_link: ::prost::alloc::string::String,
     #[prost(enumeration = "CompanionRole", tag = "17")]

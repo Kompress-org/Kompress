@@ -103,7 +103,8 @@ pub enum CurrencyFill {
     Manual = 1,
     /// Starts from the linked source row; the user may change it.
     DefaultFromSource = 2,
-    /// Always the linked source row's currency; never editable.
+    /// Always the linked source row's currency. Nothing is stored on the row and
+    /// no column is created: the currency is read through the link.
     LockedToSource = 3,
 }
 impl CurrencyFill {

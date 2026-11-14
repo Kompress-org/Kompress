@@ -39,7 +39,8 @@ enum CurrencyFill {
   CURRENCY_FILL_MANUAL = 1;
   // Starts from the linked source row; the user may change it.
   CURRENCY_FILL_DEFAULT_FROM_SOURCE = 2;
-  // Always the linked source row's currency; never editable.
+  // Always the linked source row's currency. Nothing is stored on the row and
+  // no column is created: the currency is read through the link.
   CURRENCY_FILL_LOCKED_TO_SOURCE = 3;
 }
 

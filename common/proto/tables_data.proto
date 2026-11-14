@@ -378,6 +378,8 @@ message DeleteTableDataResponse {
 message ResolveRowCurrencyRequest {
   string profile_name = 1;
   string table_name = 2;
+  // A currency column filled from a source, or the name money locked to a
+  // source reads its currency under.
   string currency_column = 3;
   // The source the row points at, as its link field holds it.
   oneof link {

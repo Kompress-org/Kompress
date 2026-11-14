@@ -27,6 +27,9 @@ pub enum CurrencyField {
     Fixed { code: String },
     /// A column of the row.
     Column { name: String, editable: bool },
+    /// The currency of the row the source link points at. The server sends it
+    /// with each row under `name`; no column holds it, so it is only shown.
+    Source { name: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -55,6 +58,19 @@ pub fn money_groups(columns: &[TableColumn]) -> Vec<MoneyGroup> {
             continue;
         }
         let index = *group_of.entry((per_row, key)).or_insert_with(|| {
+            // An amount always in its source's currency says so itself.
+            if per_row && column.currency_fill == CurrencyFill::LockedToSource as i32 {
+                groups.push(MoneyGroup {
+                    currency: CurrencyField::Source {
+                        name: key.to_string(),
+                    },
+                    amounts: Vec::new(),
+                    fill: CurrencyFill::LockedToSource,
+                    source_link: Some(column.currency_source_link.clone())
+                        .filter(|link| !link.is_empty()),
+                });
+                return groups.len() - 1;
+            }
             let source = columns
                 .iter()
                 .find(|candidate| per_row && candidate.name == key);
@@ -111,6 +127,8 @@ pub fn money_groups(columns: &[TableColumn]) -> Vec<MoneyGroup> {
 pub enum LaidOutField {
     Column(String),
     FixedCurrency(String),
+    /// The read-only currency of a source, by the name a row carries it under.
+    SourceCurrency(String),
 }
 
 /// `columns` with each group's source link, then its currency, moved directly
@@ -150,6 +168,9 @@ pub fn lay_out_fields(columns: &[String], groups: &[MoneyGroup]) -> Vec<LaidOutF
                     fields.push(LaidOutField::Column(name.clone()));
                 }
                 CurrencyField::Column { .. } => {}
+                CurrencyField::Source { name } => {
+                    fields.push(LaidOutField::SourceCurrency(name.clone()));
+                }
             }
         }
         if !moved.contains(column.as_str()) {
@@ -414,25 +435,28 @@ mod tests {
     }
 
     #[test]
-    fn a_locked_currency_follows_its_link_above_the_amounts() {
-        let columns = [
-            plain("Doc"),
-            per_row("MD", "Mena"),
-            per_row("D", "Mena"),
-            plain("Ucet"),
-            currency("Mena", CurrencyFill::LockedToSource, "Ucet"),
-        ];
+    fn a_source_currency_is_shown_under_its_link_without_being_a_column() {
+        let amount = |name: &str| TableColumn {
+            currency_fill: CurrencyFill::LockedToSource as i32,
+            currency_source_link: "Ucet".into(),
+            ..per_row(name, "Mena")
+        };
+        let columns = [plain("Doc"), amount("MD"), amount("D"), plain("Ucet")];
         let groups = money_groups(&columns);
-        assert_eq!(
-            groups[0].currency,
-            CurrencyField::Column {
-                name: "Mena".into(),
-                editable: false
-            }
-        );
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].currency, CurrencyField::Source { name: "Mena".into() });
+        assert_eq!(groups[0].fill, CurrencyFill::LockedToSource);
+        assert_eq!(groups[0].source_link.as_deref(), Some("Ucet"));
+        assert_eq!(groups[0].amounts, ["MD", "D"]);
         assert_eq!(
             lay_out_fields(&names(&columns), &groups),
-            ["Doc", "Ucet", "Mena", "MD", "D"].map(|name| LaidOutField::Column(name.into()))
+            [
+                LaidOutField::Column("Doc".into()),
+                LaidOutField::Column("Ucet".into()),
+                LaidOutField::SourceCurrency("Mena".into()),
+                LaidOutField::Column("MD".into()),
+                LaidOutField::Column("D".into()),
+            ]
         );
     }
 
