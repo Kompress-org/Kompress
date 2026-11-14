@@ -268,6 +268,11 @@ message ImportRowProblem {
   string script = 7;
   // Calculated value problems: every value the script read, in reading order.
   repeated ImportScriptInput script_inputs = 8;
+  // Database side: where the database value comes from, as one phrase in
+  // public names naming rows the way `Table:id` opens them, e.g.
+  // `Skladova_karta:842 shown as "1053" → Nakupna_cena, via C.Karty`, or why
+  // there is no such row. Empty when the value comes from no other row.
+  string database_source = 9;
 }
 
 // A stored row a reader can open.

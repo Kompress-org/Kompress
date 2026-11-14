@@ -171,6 +171,12 @@ pub struct ImportRowProblem {
     /// Calculated value problems: every value the script read, in reading order.
     #[prost(message, repeated, tag = "8")]
     pub script_inputs: ::prost::alloc::vec::Vec<ImportScriptInput>,
+    /// Database side: where the database value comes from, as one phrase in
+    /// public names naming rows the way `Table:id` opens them, e.g.
+    /// `Skladova_karta:842 shown as "1053" → Nakupna_cena, via C.Karty`, or why
+    /// there is no such row. Empty when the value comes from no other row.
+    #[prost(string, tag = "9")]
+    pub database_source: ::prost::alloc::string::String,
 }
 /// A stored row a reader can open.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

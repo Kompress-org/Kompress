@@ -2825,11 +2825,6 @@
           "output_physical_column": "5",
           "link_physical_column": "4",
           "source_physical_column": "7"
-        },
-        {
-          "output_physical_column": "9",
-          "link_physical_column": "4",
-          "source_physical_column": "4"
         }
       ],
       "conversions": [],
