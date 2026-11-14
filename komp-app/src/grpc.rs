@@ -7,8 +7,8 @@ use crate::transport::{
 };
 use anyhow::{Context, Result, anyhow};
 use common::proto::komp_ac::accounting::{
-    Account, AccountingPeriod, AccountingStatus, ApproveProfileRequest,
-    CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest, EnsureAccountRequest,
+    AccountingPeriod, AccountingStatus, ApproveProfileRequest,
+    CloseAccountingPeriodRequest, ConfigureAccountingPeriodRequest,
     GetAccountingStatusRequest, GetJournalRequest, GetProfileApprovalRequest,
     GetTrialBalanceRequest, GetTrialBalanceResponse, Journal, ListAccountingPeriodsRequest,
     ListAccountingPeriodsResponse, ListCarryForwardRequest, ListCarryForwardResponse,
@@ -250,24 +250,6 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn ensure_account(
-        &mut self,
-        profile_name: String,
-        account: String,
-        denomination_currency: String,
-    ) -> Result<Account> {
-        let request = self.authenticated_request(EnsureAccountRequest {
-            profile_name,
-            account,
-            denomination_currency,
-        })?;
-        let response = self
-            .accounting_client
-            .ensure_account(request)
-            .await
-            .context("gRPC EnsureAccount call failed")?;
-        Ok(response.into_inner())
-    }
 
     pub async fn search_journals(
         &mut self,
@@ -908,7 +890,7 @@ impl GrpcClient {
         table_name: String,
         currency_column: String,
         link: &str,
-        is_account_path: bool,
+        is_account_number: bool,
         stored_link: &str,
         stored_currency: &str,
         paired: &str,
@@ -917,8 +899,8 @@ impl GrpcClient {
         amounts_held: bool,
     ) -> Result<common::money_layout::FollowedCurrency> {
         use common::proto::komp_ac::tables_data::resolve_row_currency_request::Link;
-        let source = if is_account_path {
-            Some(Link::AccountPath(link.to_string()))
+        let source = if is_account_number {
+            Some(Link::AccountNumber(link.to_string()))
         } else {
             link.parse().ok().map(Link::LinkId)
         };

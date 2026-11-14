@@ -122,7 +122,7 @@ pub enum PostingTemplateInputKind {
     Text = 3,
     /// ISO 8601 calendar date (YYYY-MM-DD).
     Date = 4,
-    /// Account path in the accounting table's account format, for example 518 or 321/001.
+    /// Account number, ASCII digits only, for example 518 or 321001.
     Account = 5,
     /// Row ID of the table linked by the input's target column.
     Record = 6,

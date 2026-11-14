@@ -8,7 +8,7 @@ use common::proto::komp_ac::table_structure::{
 use common::proto::komp_ac::tables_data::TableDataImportRow;
 use common::field_type::FieldType;
 use sanitise_file_name::{Options, sanitise_with_options};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
 use std::path::Path;
 
@@ -27,6 +27,8 @@ pub struct ImportTable {
     pub cell_kinds: HashMap<String, common::proto::komp_ac::common::CellKind>,
     pub currencies: HashMap<String, String>,
     pub currency_columns: HashMap<String, String>,
+    /// Columns holding an account number, sent to the server as digits only.
+    pub account_columns: HashSet<String>,
     pub revision: i64,
 }
 
@@ -37,16 +39,29 @@ impl ImportTable {
             .into_iter()
             .filter(|field| field.writable)
             .collect::<Vec<_>>();
+        let type_map = writable
+            .iter()
+            .map(|field| Ok((field.name.clone(), FieldType::parse(&field.logical_type)?)))
+            .collect::<Result<Vec<_>>>()?;
         Ok(Self {
             name: descriptor.table_name,
             cell_kinds: HashMap::new(),
             currencies: HashMap::new(),
             currency_columns: HashMap::new(),
             columns: writable.iter().map(|field| field.name.clone()).collect(),
-            type_map: writable
+            // A linked account is matched by the link; every other account
+            // column, reference or definition, holds the account's number.
+            account_columns: type_map
                 .iter()
-                .map(|field| Ok((field.name.clone(), FieldType::parse(&field.logical_type)?)))
-                .collect::<Result<_>>()?,
+                .zip(&writable)
+                .filter(|((_, field_type), field)| {
+                    field.module_reference
+                        || (field.link.is_none()
+                            && common::account_number::is_account_number_column(field_type, &field.generated_from))
+                })
+                .map(|((name, _), _)| name.clone())
+                .collect(),
+            type_map: type_map.into_iter().collect(),
             revision: descriptor.table_revision,
         })
     }
@@ -435,6 +450,14 @@ pub fn row_to_table_data(
             None => table.currencies.get(target_column).map(String::as_str).unwrap_or(""),
         };
         let cell_kind = *table.cell_kinds.get(target_column).ok_or_else(|| anyhow::anyhow!("Missing cell kind for {target_column}"))?;
+        let account_number;
+        let raw = if table.account_columns.contains(target_column) && !raw.is_empty() {
+            account_number = common::account_number::normalize_account_number(raw)
+                .map_err(|error| anyhow::anyhow!("Invalid value for '{target_column}': {error}"))?;
+            account_number.as_str()
+        } else {
+            raw
+        };
         let value = common::cell_input::convert_import_value(raw, cell_kind, data_type, currency, common::cell_input::ImportedLinks::IdsOrLabels)
             .map_err(|error| anyhow::anyhow!("Invalid value for '{target_column}': {error}"))?;
         data.insert(target_column.clone(), value);
@@ -509,6 +532,27 @@ mod tests {
         table.cell_kinds.insert("quantity".into(), CellKind::Decimal);
         assert_eq!(row_to_table_data(&table, &header, &row).unwrap().data["quantity"].kind,
             Some(Kind::Decimal("9007199254740993.125".into())));
+    }
+
+    #[test]
+    fn account_numbers_are_sent_as_digits() {
+        let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
+            table_name: "accounts".into(),
+            fields: vec![
+                ImportFieldDescriptor { name: "number".into(), logical_type: "account".into(), writable: true, ..Default::default() },
+                ImportFieldDescriptor { name: "name".into(), logical_type: "text".into(), writable: true, ..Default::default() },
+            ],
+            ..Default::default()
+        }).unwrap();
+        table.cell_kinds.insert("number".into(), CellKind::Text);
+        table.cell_kinds.insert("name".into(), CellKind::Text);
+        let header = ImportHeader { table_headers: vec!["accounts".into(), "accounts".into()], columns: vec!["number".into(), "name".into()] };
+
+        let converted = row_to_table_data(&table, &header, &["311/40/2".to_string(), "A/B".to_string()]).unwrap();
+
+        assert_eq!(converted.data["number"].kind, Some(Kind::Text("311402".into())));
+        assert_eq!(converted.data["name"].kind, Some(Kind::Text("A/B".into())));
+        assert!(row_to_table_data(&table, &header, &["311a".to_string(), "A".to_string()]).is_err());
     }
 
     #[test]

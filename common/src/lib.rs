@@ -1,6 +1,7 @@
 // common/src/lib.rs
 
 pub mod ui_assistance;
+pub mod account_number;
 pub mod alias;
 pub mod catalog_storage;
 pub mod cell_input;

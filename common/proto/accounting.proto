@@ -9,9 +9,6 @@ import "common.proto";
 // sums without replacing the live accounts projection. The range is independent
 // of when records are entered. Approved profiles cannot be reopened.
 service Accounting {
-  // Resolve or atomically create every node in a parsed account path.
-  rpc EnsureAccount(EnsureAccountRequest) returns (Account);
-
   // Create a journal with its first lines when journal_id is absent, or append
   // all supplied lines atomically when journal_id identifies an existing one.
   rpc PostJournal(PostJournalRequest) returns (Journal);
@@ -88,25 +85,6 @@ service Accounting {
       returns (ListCarryForwardResponse);
 }
 
-message EnsureAccountRequest {
-  string profile_name = 1;
-  // Slash-delimited root-to-leaf account path, for example "123/12/1".
-  string account = 2;
-  // Currency accepted by source postings to the leaf account. Empty uses the
-  // profile accounting currency. Missing ancestors are created in the profile
-  // accounting currency.
-  string denomination_currency = 3;
-}
-
-message Account {
-  int64 id = 1;
-  optional int64 parent_account_id = 2;
-  string segment = 3;
-  // Slash-delimited root-to-leaf account path.
-  string account = 4;
-  string denomination_currency = 5;
-}
-
 enum JournalSide {
   JOURNAL_SIDE_UNSPECIFIED = 0;
   JOURNAL_SIDE_DEBIT = 1;
@@ -169,7 +147,7 @@ message PostJournalRequest {
 
 message JournalLineInput {
   JournalSide side = 1;
-  // Slash-delimited root-to-leaf account path.
+  // Account number: ASCII digits only.
   string account = 2;
   komp_ac.common.Money amount = 3;
   string description = 4;
@@ -222,8 +200,9 @@ message SearchJournalsRequest {
   string period_from = 6;
   string period_to = 7;
 
-  // Slash-delimited account path. Only journals with an active line on this
-  // account or below it are returned. Empty applies no account filter.
+  // Account number, ASCII digits only. Only journals with an active line on
+  // an account whose number starts with it are returned. Empty applies no
+  // account filter.
   string account = 8;
 
   // Pages in descending id order, newest first, instead of ascending.
@@ -342,7 +321,7 @@ message JournalLine {
   int64 id = 1;
   int32 line_number = 2;
   JournalSide side = 3;
-  // Slash-delimited root-to-leaf path of the posted account.
+  // Number of the posted account.
   string account = 4;
   komp_ac.common.Money amount = 5;
   string description = 6;
@@ -462,7 +441,7 @@ message ListPeriodBalancesRequest {
 
 message PeriodBalance {
   int64 period_id = 1;
-  // Slash-delimited root-to-leaf path of this frozen balance's account.
+  // Number of this frozen balance's account.
   string account = 2;
   string currency = 3;
   // Signed nets use debit-positive convention.
@@ -499,8 +478,9 @@ message GetTrialBalanceRequest {
 }
 
 message TrialBalanceRow {
-  // Slash-delimited root-to-leaf account path. Rows include both posting
-  // accounts and consolidated ancestors from the frozen period snapshot.
+  // Account number. Rows include both posting accounts and consolidated
+  // ancestors, the shorter numbers theirs start with, from the frozen period
+  // snapshot.
   string account = 1;
   uint32 depth = 2;
   bool is_summary = 3;

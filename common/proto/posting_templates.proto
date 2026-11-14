@@ -22,7 +22,7 @@ enum PostingTemplateInputKind {
   POSTING_TEMPLATE_INPUT_KIND_TEXT = 3;
   // ISO 8601 calendar date (YYYY-MM-DD).
   POSTING_TEMPLATE_INPUT_KIND_DATE = 4;
-  // Account path in the accounting table's account format, for example 518 or 321/001.
+  // Account number, ASCII digits only, for example 518 or 321001.
   POSTING_TEMPLATE_INPUT_KIND_ACCOUNT = 5;
   // Row ID of the table linked by the input's target column.
   POSTING_TEMPLATE_INPUT_KIND_RECORD = 6;

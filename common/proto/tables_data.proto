@@ -150,7 +150,7 @@ message PostTableDataRequest {
   // - System/FK columns:
   //    • "deleted" (BOOLEAN), optional; default FALSE if not provided
   //    • one BIGINT per link, named by whoever declared it
-  //    • "account" (required, non-null slash-delimited account string) on
+  //    • "account" (required, non-null account number of ASCII digits) on
   //      ACCOUNTING-enabled tables
   //
   // Each value uses the CellValue kind of its column's type; see CellValue.
@@ -382,8 +382,8 @@ message ResolveRowCurrencyRequest {
   // The source the row points at, as its link field holds it.
   oneof link {
     int64 link_id = 4;
-    // An accounting table's account, written as its path.
-    string account_path = 5;
+    // An accounting table's account, written as its number.
+    string account_number = 5;
   }
 }
 

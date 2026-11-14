@@ -18,7 +18,7 @@ pub struct PostTableDataRequest {
     /// * System/FK columns:
     ///   • "deleted" (BOOLEAN), optional; default FALSE if not provided
     ///   • one BIGINT per link, named by whoever declared it
-    ///   • "account" (required, non-null slash-delimited account string) on
+    ///   • "account" (required, non-null account number of ASCII digits) on
     ///   ACCOUNTING-enabled tables
     ///
     /// Each value uses the CellValue kind of its column's type; see CellValue.
@@ -335,9 +335,9 @@ pub mod resolve_row_currency_request {
     pub enum Link {
         #[prost(int64, tag = "4")]
         LinkId(i64),
-        /// An accounting table's account, written as its path.
+        /// An accounting table's account, written as its number.
         #[prost(string, tag = "5")]
-        AccountPath(::prost::alloc::string::String),
+        AccountNumber(::prost::alloc::string::String),
     }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
