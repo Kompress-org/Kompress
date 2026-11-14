@@ -180,6 +180,8 @@ message ImportFieldDescriptor {
   // module reads as a path or an id by the row's reference_match.
   repeated komp_ac.common.CellKind accepted_kinds = 13;
   bool module_reference = 14;
+  // The column has a table script: omit it to calculate, send it to check.
+  bool calculated = 15;
 }
 
 message GetTableImportDescriptorResponse {

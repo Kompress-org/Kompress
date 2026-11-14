@@ -170,6 +170,9 @@ pub struct ImportFieldDescriptor {
     pub accepted_kinds: ::prost::alloc::vec::Vec<i32>,
     #[prost(bool, tag = "14")]
     pub module_reference: bool,
+    /// The column has a table script: omit it to calculate, send it to check.
+    #[prost(bool, tag = "15")]
+    pub calculated: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
