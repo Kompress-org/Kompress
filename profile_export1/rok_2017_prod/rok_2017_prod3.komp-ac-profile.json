@@ -3127,18 +3127,6 @@
           "currency": "",
           "field_type": "text",
           "linked_value": null,
-          "name": "DRC",
-          "quantity_ledger": false,
-          "required": false,
-          "rounding": 0,
-          "row_currency": null
-        },
-        {
-          "boolean_ledger": 0,
-          "conversion": null,
-          "currency": "",
-          "field_type": "text",
-          "linked_value": null,
           "name": "vztah",
           "quantity_ledger": false,
           "required": false,
@@ -3416,24 +3404,6 @@
         },
         {
           "ordinal": 4,
-          "physical_name": "4",
-          "display_name": "DRC",
-          "field_type": "text",
-          "rounding": "none",
-          "currency": null,
-          "row_currency": {
-            "kind": "none"
-          },
-          "generated_from_physical_column": null,
-          "generated_role": null,
-          "hidden_from_forms": false,
-          "invoice_template_managed": false,
-          "quantity_ledger": false,
-          "boolean_ledger": 0,
-          "option_aliases": []
-        },
-        {
-          "ordinal": 5,
           "physical_name": "5",
           "display_name": "vztah",
           "field_type": "text",
@@ -3451,7 +3421,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 6,
+          "ordinal": 5,
           "physical_name": "6",
           "display_name": "Banka",
           "field_type": "text",
@@ -3469,7 +3439,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 7,
+          "ordinal": 6,
           "physical_name": "7",
           "display_name": "Ucet",
           "field_type": "text",
@@ -3487,7 +3457,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 8,
+          "ordinal": 7,
           "physical_name": "8",
           "display_name": "SkladM",
           "field_type": "text",
@@ -3505,7 +3475,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 9,
+          "ordinal": 8,
           "physical_name": "9",
           "display_name": "Kontakt",
           "field_type": "text",
@@ -3523,7 +3493,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 10,
+          "ordinal": 9,
           "physical_name": "10",
           "display_name": "tel.",
           "field_type": "text",
@@ -3541,7 +3511,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 11,
+          "ordinal": 10,
           "physical_name": "11",
           "display_name": "SkladU",
           "field_type": "text",
@@ -3559,7 +3529,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 12,
+          "ordinal": 11,
           "physical_name": "12",
           "display_name": "Fax.",
           "field_type": "text",
@@ -3577,7 +3547,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 13,
+          "ordinal": 12,
           "physical_name": "13",
           "display_name": "Ulica",
           "field_type": "text",
@@ -3595,7 +3565,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 14,
+          "ordinal": 13,
           "physical_name": "14",
           "display_name": "PSC",
           "field_type": "text",
@@ -3613,7 +3583,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 15,
+          "ordinal": 14,
           "physical_name": "15",
           "display_name": "Mesto",
           "field_type": "text",
@@ -3631,7 +3601,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 16,
+          "ordinal": 15,
           "physical_name": "16",
           "display_name": "Stat",
           "field_type": "text",
@@ -3649,7 +3619,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 17,
+          "ordinal": 16,
           "physical_name": "17",
           "display_name": "ICO",
           "field_type": "text",
@@ -3667,7 +3637,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 18,
+          "ordinal": 17,
           "physical_name": "18",
           "display_name": "Nazov",
           "field_type": "text",
@@ -3685,7 +3655,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 19,
+          "ordinal": 18,
           "physical_name": "19",
           "display_name": "DIC",
           "field_type": "text",
@@ -3703,7 +3673,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 20,
+          "ordinal": 19,
           "physical_name": "20",
           "display_name": "IC DPH",
           "field_type": "text",
@@ -3721,7 +3691,7 @@
           "option_aliases": []
         },
         {
-          "ordinal": 21,
+          "ordinal": 20,
           "physical_name": "21",
           "display_name": "Pravna forma",
           "field_type": "text",
@@ -4004,20 +3974,6 @@
           "config": {
             "allowed_values": null,
             "data_key": "3",
-            "external_validation_enabled": false,
-            "limits": null,
-            "locked": false,
-            "mask": null,
-            "pattern": null,
-            "required": false
-          },
-          "locked": false
-        },
-        {
-          "data_key": "4",
-          "config": {
-            "allowed_values": null,
-            "data_key": "4",
             "external_validation_enabled": false,
             "limits": null,
             "locked": false,
