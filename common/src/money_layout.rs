@@ -105,7 +105,9 @@ pub fn money_groups(columns: &[TableColumn]) -> Vec<MoneyGroup> {
     // billed in, is still chosen the same way.
     for column in columns {
         let fill = CurrencyFill::try_from(column.currency_fill).unwrap_or(CurrencyFill::Unspecified);
-        if fill == CurrencyFill::Unspecified || group_of.contains_key(&(true, column.name.as_str())) {
+        if !column.currency_column.is_empty()
+            || fill == CurrencyFill::Unspecified
+            || group_of.contains_key(&(true, column.name.as_str())) {
             continue;
         }
         groups.push(MoneyGroup {
@@ -472,6 +474,33 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn manual_currency_without_a_link_keeps_its_column_beside_source_money() {
+        let columns = [
+            per_row("Price", "Currency"),
+            currency("Currency", CurrencyFill::Manual, ""),
+            TableColumn {
+                currency_fill: CurrencyFill::LockedToSource as i32,
+                currency_source_link: "Account".into(),
+                ..per_row("Debit", "Account currency")
+            },
+            plain("Account"),
+        ];
+        let groups = money_groups(&columns);
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].currency, CurrencyField::Column { name: "Currency".into(), editable: true });
+        assert_eq!(groups[0].source_link, None);
+        assert_eq!(groups[0].amounts, ["Price"]);
+        assert_eq!(groups[1].amounts, ["Debit"]);
+        assert_eq!(lay_out_fields(&names(&columns), &groups), [
+            LaidOutField::Column("Currency".into()),
+            LaidOutField::Column("Price".into()),
+            LaidOutField::Column("Account".into()),
+            LaidOutField::SourceCurrency("Account currency".into()),
+            LaidOutField::Column("Debit".into()),
+        ]);
     }
 
     #[test]
