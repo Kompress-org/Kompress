@@ -21,15 +21,36 @@ process_csv() {
     }
 
     NR == 1 {
-        print
-        next
+        $14 = "PC"
     }
 
-    {
+    NR > 1 {
         if ($6 == "-  -") {
             $6 = ""
         }
 
+        price = "0.00"
+        price_count = 0
+        for (i = 14; i <= 16; i++) {
+            if ($i != "0.00") {
+                price = $i
+                price_count++
+            }
+        }
+
+        if (price_count > 1) {
+            printf "CSV row %d: multiple nonzero PC values\n", NR > "/dev/stderr"
+            exit 1
+        }
+
+        $14 = price
+    }
+
+    {
+        for (i = 17; i <= NF; i++) {
+            $(i - 2) = $i
+        }
+        NF -= 2
         print
     }
 ' "$input"
