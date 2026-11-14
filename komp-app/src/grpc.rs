@@ -879,6 +879,22 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
+    pub async fn resolve_import_currency(
+        &mut self,
+        profile_name: &str,
+        table_name: &str,
+        currency_column: &str,
+        link: common::proto::komp_ac::tables_data::resolve_row_currency_request::Link,
+    ) -> Result<String> {
+        let request = self.authenticated_request(common::proto::komp_ac::tables_data::ResolveRowCurrencyRequest {
+            profile_name: profile_name.to_string(),
+            table_name: table_name.to_string(),
+            currency_column: currency_column.to_string(),
+            link: Some(link),
+        })?;
+        Ok(self.tables_data_client.resolve_row_currency(request).await?.into_inner().currency)
+    }
+
     // Existing TablesData methods
     /// What a row's currency becomes once its link field holds `link`. Going
     /// back to the stored link restores the stored currency, since a saved row

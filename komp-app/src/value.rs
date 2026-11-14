@@ -14,7 +14,10 @@ pub fn convert_and_validate_data(
     data: &HashMap<String, String>,
     schema: &TableStructureResponse,
 ) -> Result<HashMap<String, CellValue>, String> {
-    data.iter().map(|(field, raw)| {
+    data.iter().filter(|(field, _)| !schema.columns.iter().any(|column| {
+        column.currency_fill == common::proto::komp_ac::common::CurrencyFill::LockedToSource as i32
+            && column.currency_column == **field
+    })).map(|(field, raw)| {
         let column = schema.columns.iter().find(|column| column.name == *field)
             .ok_or_else(|| format!("Unknown column '{field}'"))?;
         let field_type = FieldType::parse(&column.field_type).map_err(|error| error.to_string())?;
@@ -73,6 +76,24 @@ mod tests {
         assert!(convert_and_validate_data(&data, &schema).is_err());
         schema.columns.remove(0);
         assert!(convert_and_validate_data(&data, &schema).is_err());
+    }
+
+    #[test]
+    fn source_currency_is_read_for_amounts_and_omitted_from_writes() {
+        let schema = TableStructureResponse { columns: vec![
+            TableColumn {
+                name: "amount".into(), field_type: "money".into(), cell_kind: CellKind::Money as i32,
+                currency_column: "Mena".into(),
+                currency_fill: common::proto::komp_ac::common::CurrencyFill::LockedToSource as i32,
+                currency_source_link: "account".into(), ..Default::default()
+            },
+        ] };
+        let data = HashMap::from([("amount".into(), "10.50".into()), ("Mena".into(), "EUR".into())]);
+        let row = convert_and_validate_data(&data, &schema).unwrap();
+        assert_eq!(row.len(), 1);
+        let Some(Kind::Money(money)) = &row["amount"].kind else { panic!("money expected") };
+        assert_eq!(money.currency, "EUR");
+        assert_eq!(convert_hydration_data(&data, &schema).unwrap(), row);
     }
 
     #[test]
