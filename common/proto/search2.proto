@@ -42,6 +42,14 @@ message Search2Response {
     optional string match_info = 3; // Info about which columns matched
     repeated string row_display_values = 4; // Configured human-readable values for this row
     repeated string row_display_columns = 5;
+    // The row each link column points at, by link column. A link with no
+    // entry shows its id.
+    map<string, LinkedRow> linked_rows = 6;
+  }
+  message LinkedRow {
+    // What the linked row is called, in its table's display order. A part
+    // that is itself a link holds that row's name.
+    repeated string row_display_values = 1;
   }
   repeated Hit hits = 1;
   int32 total_count = 2; // Total matching records (for pagination)

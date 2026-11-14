@@ -43,7 +43,7 @@ pub struct Search2Response {
 /// Nested message and enum types in `Search2Response`.
 pub mod search2_response {
     #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    #[derive(Clone, PartialEq, ::prost::Message)]
     pub struct Hit {
         #[prost(int64, tag = "1")]
         pub id: i64,
@@ -60,6 +60,21 @@ pub mod search2_response {
         pub row_display_columns: ::prost::alloc::vec::Vec<
             ::prost::alloc::string::String,
         >,
+        /// The row each link column points at, by link column. A link with no
+        /// entry shows its id.
+        #[prost(map = "string, message", tag = "6")]
+        pub linked_rows: ::std::collections::HashMap<
+            ::prost::alloc::string::String,
+            LinkedRow,
+        >,
+    }
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+    pub struct LinkedRow {
+        /// What the linked row is called, in its table's display order. A part
+        /// that is itself a link holds that row's name.
+        #[prost(string, repeated, tag = "1")]
+        pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]

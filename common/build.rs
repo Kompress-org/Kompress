@@ -127,6 +127,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[serde(default)]",
         )
         .field_attribute(
+            ".komp_ac.table_validation.FieldValidation.required_by",
+            "#[serde(default)]",
+        )
+        .field_attribute(
             ".komp_ac.table_validation.UpdateFieldValidationRequest.update_mask",
             "#[serde(skip)]",
         )

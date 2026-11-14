@@ -42,6 +42,7 @@ pub struct FieldValidation {
     #[prost(bool, tag = "4")]
     pub required: bool,
     #[prost(string, repeated, tag = "16")]
+    #[serde(default)]
     pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Once locked, this field's validation config cannot be changed.
     #[prost(bool, tag = "15")]
