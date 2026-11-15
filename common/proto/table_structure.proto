@@ -3,6 +3,7 @@ syntax = "proto3";
 package komp_ac.table_structure;
 
 import "common.proto";
+import "table_definition.proto";
 
 // Introspects the physical PostgreSQL tables for one or more logical tables
 // (defined in table_definitions) and returns their column structures.
@@ -140,6 +141,8 @@ message TableColumn {
   // link column it follows.
   string currency_source_link = 16;
   CompanionRole generated_role = 17;
+  // How this LINK column reads its target; LOOKUP for other columns.
+  komp_ac.table_definition.LinkMode link_mode = 18;
 }
 
 message GetTableImportDescriptorRequest {

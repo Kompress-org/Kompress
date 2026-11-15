@@ -456,6 +456,14 @@ enum MoneyRounding {
   MONEY_ROUNDING_HALF_UP = 1;
 }
 
+// How a LINK column reads the row it points at.
+enum LinkMode {
+  // The row as it is now. The default.
+  LINK_MODE_LOOKUP = 0;
+  // The row as it was when the link was picked. Rows behind it are frozen too.
+  LINK_MODE_COPIED = 1;
+}
+
 // Describes one user-defined column for a table.
 message ColumnDefinition {
   // Public display name for this column; the physical column uses a stable
@@ -515,6 +523,10 @@ message ColumnDefinition {
   // empty values do not count. The column is indexed by this, so it must not
   // also be listed in `indexes`. Allowed only where ColumnType.allows_unique.
   bool unique = 13;
+
+  // Only LINK columns may be COPIED; all other columns must leave LOOKUP/0,
+  // otherwise the server returns InvalidArgument.
+  LinkMode link_mode = 14;
 
   // Enables a Boolean ledger on Boolean columns. ANY means
   // one true contribution wins; ALL means one false contribution wins.

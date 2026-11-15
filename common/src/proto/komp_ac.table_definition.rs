@@ -501,6 +501,10 @@ pub struct ColumnDefinition {
     /// also be listed in `indexes`. Allowed only where ColumnType.allows_unique.
     #[prost(bool, tag = "13")]
     pub unique: bool,
+    /// Only LINK columns may be COPIED; all other columns must leave LOOKUP/0,
+    /// otherwise the server returns InvalidArgument.
+    #[prost(enumeration = "LinkMode", tag = "14")]
+    pub link_mode: i32,
     /// Enables a Boolean ledger on Boolean columns. ANY means
     /// one true contribution wins; ALL means one false contribution wins.
     #[prost(enumeration = "BooleanLedgerOperator", tag = "7")]
@@ -1574,6 +1578,36 @@ impl MoneyRounding {
         match value {
             "MONEY_ROUNDING_NONE" => Some(Self::None),
             "MONEY_ROUNDING_HALF_UP" => Some(Self::HalfUp),
+            _ => None,
+        }
+    }
+}
+/// How a LINK column reads the row it points at.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LinkMode {
+    /// The row as it is now. The default.
+    Lookup = 0,
+    /// The row as it was when the link was picked. Rows behind it are frozen too.
+    Copied = 1,
+}
+impl LinkMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Lookup => "LINK_MODE_LOOKUP",
+            Self::Copied => "LINK_MODE_COPIED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "LINK_MODE_LOOKUP" => Some(Self::Lookup),
+            "LINK_MODE_COPIED" => Some(Self::Copied),
             _ => None,
         }
     }

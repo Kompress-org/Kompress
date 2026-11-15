@@ -105,6 +105,9 @@ pub struct TableColumn {
     pub currency_source_link: ::prost::alloc::string::String,
     #[prost(enumeration = "CompanionRole", tag = "17")]
     pub generated_role: i32,
+    /// How this LINK column reads its target; LOOKUP for other columns.
+    #[prost(enumeration = "super::table_definition::LinkMode", tag = "18")]
+    pub link_mode: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
