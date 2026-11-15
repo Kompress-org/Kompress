@@ -8,6 +8,7 @@ pub mod cell_input;
 pub mod company_registry;
 pub mod decimal;
 pub mod field_type;
+pub mod fx_rule;
 pub mod grpc_error;
 pub mod http_body;
 pub mod money;
