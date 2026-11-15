@@ -88,6 +88,19 @@ message ColumnConstraint {
   MatchMode mode = 3;
 }
 
+// A row whose link column points at a row of the linked table that matches `query`.
+message LinkedConstraint {
+  string link_column = 1;
+  string query = 2;
+}
+
+// A row that some row of `child_table`, pointing at it through `link_column`, matches `query`.
+message ChildConstraint {
+  string child_table = 1;
+  string link_column = 2;
+  string query = 3;
+}
+
 message SearchRequest {
   string profile_name = 1;
   optional string table_name = 2;
@@ -100,6 +113,8 @@ message SearchRequest {
   // select historical records. Callers may explicitly search immutable row
   // archives as well.
   SearchVersionScope version_scope = 8;
+  repeated LinkedConstraint linked = 9;
+  repeated ChildConstraint children = 10;
 }
 
 enum SearchVersionScope {

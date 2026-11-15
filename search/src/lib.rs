@@ -132,6 +132,10 @@ impl SearcherService {
         .await?;
 
         let profile = profile_index(&self.profiles, &normalized.profile_name, &index_path)?;
+        let allowed_ids = related_allowed_ids(&self.pool, &profile, &normalized).await?;
+        if allowed_ids.as_ref().is_some_and(HashSet::is_empty) {
+            return Ok(Vec::new());
+        }
         let mut hits = run_search(
             &self.pool,
             &profile,
@@ -143,6 +147,7 @@ impl SearcherService {
             normalized.offset,
             normalized.order.as_ref(),
             normalized.version_scope,
+            allowed_ids.as_ref(),
         )
         .await?;
 
@@ -165,6 +170,28 @@ impl SearcherService {
         );
 
         Ok(hits)
+    }
+
+    /// The tables `request`'s linked and child conditions search, so callers can check access to them.
+    pub async fn related_tables(&self, request: &SearchRequest) -> Result<Vec<String>, Status> {
+        if request.linked.is_empty() && request.children.is_empty() {
+            return Ok(Vec::new());
+        }
+        let Some(table_name) = request.table_name.as_deref() else {
+            return Ok(Vec::new());
+        };
+        let Some(table) = visible_table_name(&self.pool, &request.profile_name, table_name.trim()).await? else {
+            return Ok(Vec::new());
+        };
+        let mut tables = Vec::new();
+        for constraint in &request.linked {
+            let (_, target) = resolve_link(&self.pool, &request.profile_name, &table, constraint.link_column.trim()).await?;
+            tables.push(target);
+        }
+        tables.extend(request.children.iter().map(|constraint| constraint.child_table.trim().to_string()));
+        tables.sort();
+        tables.dedup();
+        Ok(tables)
     }
 
     /// How many rows match `request` in its one table.
@@ -205,6 +232,10 @@ impl SearcherService {
         )
         .await?;
         let profile = profile_index(&self.profiles, &normalized.profile_name, &index_path)?;
+        let allowed_ids = related_allowed_ids(&self.pool, &profile, &normalized).await?;
+        if allowed_ids.as_ref().is_some_and(HashSet::is_empty) {
+            return Ok(0);
+        }
         let query = build_master_query(
             &profile.index,
             &profile.fields,
@@ -212,6 +243,7 @@ impl SearcherService {
             &constraints,
             Some(table_name),
             normalized.version_scope,
+            allowed_ids.as_ref(),
         )?;
         count_authoritative_matches(
             &self.pool,
@@ -224,6 +256,116 @@ impl SearcherService {
     }
 }
 
+fn intersect_allowed_ids(allowed: &mut Option<HashSet<i64>>, next: HashSet<i64>) {
+    match allowed {
+        Some(ids) => ids.retain(|id| next.contains(id)),
+        None => *allowed = Some(next),
+    }
+}
+
+async fn resolve_link(
+    pool: &PgPool,
+    profile_name: &str,
+    table_name: &str,
+    column: &str,
+) -> Result<(String, String), Status> {
+    let rows = sqlx::query_as::<_, (String, String, String)>(
+        r#"SELECT column_def.display_name, column_def.physical_name, target.table_name
+           FROM table_definition_columns column_def
+           JOIN table_definition_links link ON link.column_id = column_def.id
+           JOIN table_definitions target ON target.id = link.linked_table_id
+           JOIN schemas target_owner ON target_owner.id = target.schema_id
+           WHERE column_def.table_definition_id = (
+               SELECT definition.id FROM table_definitions definition
+               JOIN schemas owner ON owner.id = definition.schema_id
+               WHERE definition.table_name = $2 AND definition.deleted = FALSE
+                 AND (owner.name = $1 OR definition.is_global = TRUE)
+               ORDER BY definition.is_global ASC LIMIT 1
+           )
+             AND target.deleted = FALSE
+             AND (target_owner.name = $1 OR target.is_global = TRUE)
+             AND target.id = (
+                 SELECT visible.id FROM table_definitions visible
+                 JOIN schemas owner ON owner.id = visible.schema_id
+                 WHERE visible.canonical_table_name = target.canonical_table_name
+                   AND visible.deleted = FALSE
+                   AND (owner.name = $1 OR visible.is_global = TRUE)
+                 ORDER BY visible.is_global ASC LIMIT 1
+             )"#,
+    )
+    .bind(profile_name)
+    .bind(table_name)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| Status::internal(format!("Search link lookup failed: {error}")))?;
+    rows.into_iter()
+        .find(|(display, _, _)| canonical_alias(display) == canonical_alias(column))
+        .map(|(_, physical, target)| (physical, target))
+        .ok_or_else(|| Status::invalid_argument(format!("Link column '{column}' was not found in '{table_name}'")))
+}
+
+async fn matching_current_ids(
+    pool: &PgPool,
+    profile: &ProfileIndex,
+    profile_name: &str,
+    table_name: &str,
+    text: &str,
+) -> Result<Vec<i64>, Status> {
+    let query = build_master_query(
+        &profile.index, &profile.fields, text, &[], Some(table_name),
+        SearchVersionScope::Current, None,
+    )?;
+    let (current, _) = collect_matching_candidates(profile, &*query)?;
+    Ok(validated_current_ids(pool, profile_name, table_name, &current)
+        .await?.into_iter().collect())
+}
+
+async fn related_allowed_ids(
+    pool: &PgPool,
+    profile: &ProfileIndex,
+    request: &NormalizedSearchRequest,
+) -> Result<Option<HashSet<i64>>, Status> {
+    let mut allowed = None;
+    let Some(table) = request.table_name.as_deref() else {
+        return Ok(None);
+    };
+    for constraint in &request.linked {
+        let (column, target) = resolve_link(pool, &request.profile_name, table, &constraint.link_column).await?;
+        let ids = matching_current_ids(pool, profile, &request.profile_name, &target, &constraint.query).await?;
+        let qualified = qualified_visible_table(pool, &request.profile_name, table).await?;
+        let column = quote_identifier(&column);
+        let ids = sqlx::query_scalar::<_, i64>(AssertSqlSafe(format!(
+            "SELECT id FROM {qualified} WHERE deleted = FALSE AND {column} = ANY($1)"
+        )))
+        .bind(&ids)
+        .fetch_all(pool)
+        .await
+        .map_err(|error| Status::internal(format!("Linked search failed: {error}")))?;
+        intersect_allowed_ids(&mut allowed, ids.into_iter().collect());
+    }
+    for constraint in &request.children {
+        let child = visible_table_name(pool, &request.profile_name, &constraint.child_table).await?
+            .ok_or_else(|| Status::invalid_argument("Child table was not found"))?;
+        let (column, target) = resolve_link(pool, &request.profile_name, &child, &constraint.link_column).await?;
+        if target != table {
+            return Err(Status::invalid_argument("Child link must point at the searched table"));
+        }
+        let ids = matching_current_ids(pool, profile, &request.profile_name, &child, &constraint.query).await?;
+        let qualified = qualified_visible_table(pool, &request.profile_name, &child).await?;
+        let column = quote_identifier(&column);
+        let ids = sqlx::query_scalar::<_, i64>(AssertSqlSafe(format!(
+            "SELECT DISTINCT {column} FROM {qualified} \
+             WHERE deleted = FALSE AND id = ANY($1) AND {column} IS NOT NULL"
+        )))
+        .bind(&ids)
+        .fetch_all(pool)
+        .await
+        .map_err(|error| Status::internal(format!("Child search failed: {error}")))?;
+        intersect_allowed_ids(&mut allowed, ids.into_iter().collect());
+    }
+    Ok(allowed)
+}
+
 async fn count_authoritative_matches(
     pool: &PgPool,
     profile: &ProfileIndex,
@@ -231,6 +373,14 @@ async fn count_authoritative_matches(
     table_name: &str,
     query: &dyn Query,
 ) -> Result<u64, Status> {
+    let (current_rows, archives) = collect_matching_candidates(profile, query)?;
+    count_validated_candidates(pool, profile_name, table_name, &current_rows, &archives).await
+}
+
+fn collect_matching_candidates(
+    profile: &ProfileIndex,
+    query: &dyn Query,
+) -> Result<(Vec<(i64, i64)>, Vec<(i64, i64, i64)>), Status> {
     let searcher = profile.reader.searcher();
     let documents = top_documents_for_count(&searcher, query)?;
     let best_score = documents
@@ -310,7 +460,7 @@ async fn count_authoritative_matches(
     archives.sort_unstable();
     archives.dedup();
 
-    count_validated_candidates(pool, profile_name, table_name, &current_rows, &archives).await
+    Ok((current_rows, archives))
 }
 
 fn top_documents_for_count(
@@ -337,28 +487,7 @@ async fn count_validated_candidates(
     current_rows: &[(i64, i64)],
     archives: &[(i64, i64, i64)],
 ) -> Result<u64, Status> {
-    let current_count = if current_rows.is_empty() {
-        0
-    } else {
-        let qualified_table = qualified_visible_table(pool, profile_name, table_name).await?;
-        let current_ids = current_rows.iter().map(|item| item.0).collect::<Vec<_>>();
-        let current_revisions = current_rows.iter().map(|item| item.1).collect::<Vec<_>>();
-        sqlx::query_scalar::<_, i64>(AssertSqlSafe(format!(
-            "SELECT COUNT(*) FROM {qualified_table} current_row \
-             JOIN UNNEST($1::BIGINT[], $2::BIGINT[]) \
-                  AS candidate(id, row_revision) \
-               ON candidate.id = current_row.id \
-              AND candidate.row_revision = current_row.row_revision \
-             WHERE current_row.deleted = FALSE"
-        )))
-        .bind(&current_ids)
-        .bind(&current_revisions)
-        .fetch_one(pool)
-        .await
-        .map_err(|error| {
-            Status::internal(format!("Current search count validation failed: {error}"))
-        })?
-    };
+    let current_count = validated_current_ids(pool, profile_name, table_name, current_rows).await?.len() as i64;
     let archive_count = if archives.is_empty() {
         0
     } else {
@@ -392,6 +521,32 @@ async fn count_validated_candidates(
     };
     u64::try_from(current_count.saturating_add(archive_count))
         .map_err(|_| Status::internal("Search count was negative"))
+}
+
+async fn validated_current_ids(
+    pool: &PgPool,
+    profile_name: &str,
+    table_name: &str,
+    current_rows: &[(i64, i64)],
+) -> Result<HashSet<i64>, Status> {
+    if current_rows.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let qualified_table = qualified_visible_table(pool, profile_name, table_name).await?;
+    let ids = current_rows.iter().map(|item| item.0).collect::<Vec<_>>();
+    let revisions = current_rows.iter().map(|item| item.1).collect::<Vec<_>>();
+    let ids = sqlx::query_scalar::<_, i64>(AssertSqlSafe(format!(
+        "SELECT current_row.id FROM {qualified_table} current_row \
+         JOIN UNNEST($1::BIGINT[], $2::BIGINT[]) AS candidate(id, row_revision) \
+           ON candidate.id = current_row.id AND candidate.row_revision = current_row.row_revision \
+         WHERE current_row.deleted = FALSE"
+    )))
+    .bind(&ids)
+    .bind(&revisions)
+    .fetch_all(pool)
+    .await
+    .map_err(|error| Status::internal(format!("Current search validation failed: {error}")))?;
+    Ok(ids.into_iter().collect())
 }
 
 struct ProfileIndex {
@@ -432,6 +587,8 @@ struct NormalizedSearchRequest {
     table_name: Option<String>,
     free_query: String,
     must: Vec<NormalizedColumnConstraint>,
+    linked: Vec<NormalizedLinkedConstraint>,
+    children: Vec<NormalizedChildConstraint>,
     limit: Option<usize>,
     offset: usize,
     order: Option<NormalizedSearchOrder>,
@@ -449,6 +606,19 @@ struct NormalizedColumnConstraint {
     column: String,
     query: String,
     mode: ConstraintMode,
+}
+
+#[derive(Debug)]
+struct NormalizedLinkedConstraint {
+    link_column: String,
+    query: String,
+}
+
+#[derive(Debug)]
+struct NormalizedChildConstraint {
+    child_table: String,
+    link_column: String,
+    query: String,
 }
 
 fn normalize_constraint_value(query: &str, field_type: &common::field_type::FieldType) -> Result<String, Status> {
@@ -596,6 +766,7 @@ fn search_candidates_from_documents(
 impl NormalizedSearchRequest {
     fn has_input(&self) -> bool {
         !self.free_query.is_empty() || !self.must.is_empty()
+            || !self.linked.is_empty() || !self.children.is_empty()
     }
 }
 
@@ -671,8 +842,12 @@ fn validate_search_column(value: &str) -> Result<(), Status> {
     Ok(())
 }
 
+fn quote_identifier(value: &str) -> String {
+    format!("\"{}\"", value.replace('"', "\"\""))
+}
+
 fn qualify_profile_table(profile_name: &str, table_name: &str) -> String {
-    format!("\"{}\".\"{}\"", profile_name, table_name)
+    format!("{}.{}", quote_identifier(profile_name), quote_identifier(table_name))
 }
 
 async fn profile_exists(pool: &PgPool, profile_name: &str) -> Result<bool, Status> {
@@ -778,6 +953,39 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
         });
     }
 
+    let mut linked = Vec::new();
+    for constraint in req.linked {
+        let link_column = constraint.link_column.trim();
+        validate_search_column(link_column)?;
+        let query = constraint.query.trim();
+        if query.is_empty() {
+            return Err(Status::invalid_argument("linked.query must not be empty"));
+        }
+        linked.push(NormalizedLinkedConstraint {
+            link_column: link_column.to_string(),
+            query: query.to_string(),
+        });
+    }
+    let mut children = Vec::new();
+    for constraint in req.children {
+        let child_table = constraint.child_table.trim();
+        validate_table_name(child_table)?;
+        let link_column = constraint.link_column.trim();
+        validate_search_column(link_column)?;
+        let query = constraint.query.trim();
+        if query.is_empty() {
+            return Err(Status::invalid_argument("children.query must not be empty"));
+        }
+        children.push(NormalizedChildConstraint {
+            child_table: child_table.to_string(),
+            link_column: link_column.to_string(),
+            query: query.to_string(),
+        });
+    }
+    if (!linked.is_empty() || !children.is_empty()) && table_name.is_none() {
+        return Err(Status::invalid_argument("table_name is required for related constraints"));
+    }
+
     let limit = req
         .limit
         .map(|value| (value as usize).min(HARD_RESULT_LIMIT));
@@ -823,6 +1031,8 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
         table_name,
         free_query,
         must,
+        linked,
+        children,
         limit,
         offset,
         order,
@@ -1345,6 +1555,7 @@ async fn run_search(
     offset: usize,
     order: Option<&NormalizedSearchOrder>,
     version_scope: SearchVersionScope,
+    allowed_ids: Option<&HashSet<i64>>,
 ) -> Result<Vec<FoundRow>, Status> {
     let master_query = build_master_query(
         &profile.index,
@@ -1353,6 +1564,7 @@ async fn run_search(
         must,
         table_filter,
         version_scope,
+        allowed_ids,
     )?;
 
     let searcher = profile.reader.searcher();
@@ -1595,6 +1807,64 @@ mod tests {
     use common::proto::komp_ac::search::{SearchOrder, SearchOrderDirection};
     use common::search::create_search_schema;
     use tantivy::query::AllQuery;
+
+    fn request(order: Option<SearchOrder>, table: Option<&str>) -> SearchRequest {
+        SearchRequest {
+            profile_name: "test_profile".to_string(),
+            table_name: table.map(str::to_string),
+            order,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn related_constraints_normalize_and_require_nonempty_fields_and_table() {
+        use common::proto::komp_ac::search::{ChildConstraint, LinkedConstraint};
+
+        let mut req = request(None, Some("invoices"));
+        req.linked.push(LinkedConstraint {
+            link_column: " customer ".to_string(),
+            query: " Alice ".to_string(),
+        });
+        req.children.push(ChildConstraint {
+            child_table: " lines ".to_string(),
+            link_column: " invoice ".to_string(),
+            query: " widget ".to_string(),
+        });
+        let normalized = normalize_request(req.clone()).unwrap();
+        assert!(normalized.has_input());
+        assert_eq!(normalized.linked[0].link_column, "customer");
+        assert_eq!(normalized.linked[0].query, "Alice");
+        assert_eq!(normalized.children[0].child_table, "lines");
+        assert_eq!(normalized.children[0].link_column, "invoice");
+        assert_eq!(normalized.children[0].query, "widget");
+
+        for field in 0..7 {
+            let mut invalid = req.clone();
+            match field {
+                0 => invalid.linked[0].link_column = " ".to_string(),
+                1 => invalid.linked[0].query = " ".to_string(),
+                2 => invalid.children[0].child_table = " ".to_string(),
+                3 => invalid.children[0].link_column = " ".to_string(),
+                4 => invalid.children[0].query = " ".to_string(),
+                5 => { invalid.table_name = None; invalid.children.clear(); }
+                _ => { invalid.table_name = None; invalid.linked.clear(); }
+            }
+            assert_eq!(normalize_request(invalid).unwrap_err().code(), tonic::Code::InvalidArgument);
+        }
+    }
+
+    #[test]
+    fn related_constraints_intersect_independent_row_sets() {
+        let mut allowed = None;
+        intersect_allowed_ids(&mut allowed, HashSet::from([1, 2, 3]));
+        intersect_allowed_ids(&mut allowed, HashSet::from([2, 3, 4]));
+        assert_eq!(allowed, Some(HashSet::from([2, 3])));
+        intersect_allowed_ids(&mut allowed, HashSet::from([5]));
+        assert_eq!(allowed, Some(HashSet::new()));
+        intersect_allowed_ids(&mut allowed, HashSet::from([2]));
+        assert_eq!(allowed, Some(HashSet::new()));
+    }
 
     #[test]
     fn count_collector_returns_zero_documents_for_an_empty_index() {

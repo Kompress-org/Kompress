@@ -33,7 +33,7 @@ use common::proto::komp_ac::exchange_rates::{
     exchange_rate_service_client::ExchangeRateServiceClient,
 };
 use common::proto::komp_ac::search::{
-    ColumnConstraint, MatchMode, SearchOrder, SearchRequest, SearchResponse,
+    ChildConstraint, ColumnConstraint, LinkedConstraint, MatchMode, SearchOrder, SearchRequest, SearchResponse,
 };
 use common::proto::komp_ac::posting_templates::{
     self as posting_templates, posting_templates_client::PostingTemplatesClient,
@@ -1553,6 +1553,8 @@ impl GrpcClient {
         table_name: Option<String>,
         free_query: String,
         must: Vec<ColumnConstraint>,
+        linked: Vec<LinkedConstraint>,
+        children: Vec<ChildConstraint>,
         limit: Option<u32>,
         offset: Option<u32>,
         order: Option<SearchOrder>,
@@ -1562,6 +1564,8 @@ impl GrpcClient {
             table_name,
             free_query,
             must,
+            linked,
+            children,
             limit,
             offset,
             order,
@@ -1576,6 +1580,8 @@ impl GrpcClient {
         table_name: String,
         free_query: String,
         must: Vec<ColumnConstraint>,
+        linked: Vec<LinkedConstraint>,
+        children: Vec<ChildConstraint>,
         offset: u32,
         order: Option<SearchOrder>,
     ) -> Result<GetTableDataResponse> {
@@ -1584,6 +1590,8 @@ impl GrpcClient {
             table_name: Some(table_name),
             free_query,
             must,
+            linked,
+            children,
             limit: Some(1),
             offset: Some(offset),
             order,
@@ -1612,6 +1620,8 @@ impl GrpcClient {
                                     query: value.clone(),
                                     mode: MatchMode::Exact as i32,
                                 }],
+                                linked: Vec::new(),
+                                children: Vec::new(),
                                 ..Default::default()
                             })
                             .collect(),
@@ -1644,6 +1654,8 @@ impl GrpcClient {
                 query: value,
                 mode: MatchMode::Exact as i32,
             }],
+            Vec::new(),
+            Vec::new(),
         )
         .await
     }
@@ -1654,12 +1666,16 @@ impl GrpcClient {
         table_name: String,
         free_query: String,
         constraints: Vec<ColumnConstraint>,
+        linked: Vec<LinkedConstraint>,
+        children: Vec<ChildConstraint>,
     ) -> Result<u64> {
         let request = self.authenticated_request(SearchRequest {
             profile_name,
             table_name: Some(table_name),
             free_query,
             must: constraints,
+            linked,
+            children,
             limit: None,
             offset: None,
             order: None,
@@ -1953,6 +1969,8 @@ impl GrpcClient {
             table_name,
             free_query,
             must: Vec::new(),
+            linked: Vec::new(),
+            children: Vec::new(),
             limit,
             offset,
             order: None,

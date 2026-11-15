@@ -6,7 +6,7 @@ use common::search::{
 use tantivy::Index;
 use tantivy::query::{
     BooleanQuery, BoostQuery, EmptyQuery, FuzzyTermQuery, Occur, PhraseQuery, Query, QueryParser,
-    TermQuery,
+    TermQuery, TermSetQuery,
 };
 use tantivy::schema::{IndexRecordOption, Term};
 use tonic::Status;
@@ -37,9 +37,17 @@ pub fn build_master_query(
     must: &[SearchConstraint],
     table_filter: Option<&str>,
     version_scope: SearchVersionScope,
+    allowed_ids: Option<&std::collections::HashSet<i64>>,
 ) -> Result<Box<dyn Query>, Status> {
     let mut clauses: Vec<(Occur, Box<dyn Query>)> = Vec::new();
     let mut has_search_clause = false;
+
+    if let Some(ids) = allowed_ids {
+        clauses.push((Occur::Must, Box::new(TermSetQuery::new(
+            ids.iter().map(|id| Term::from_field_u64(fields.pg_id, *id as u64)),
+        ))));
+        has_search_clause = true;
+    }
 
     for constraint in must {
         let predicate = constraint_predicate(fields, constraint)?;
@@ -399,6 +407,27 @@ mod tests {
     }
 
     #[test]
+    fn related_ids_alone_match_and_preserve_version_scope() {
+        let (index, fields) = index_versions();
+        let ids = std::collections::HashSet::from([7]);
+        for (scope, expected) in [
+            (SearchVersionScope::Current, 1),
+            (SearchVersionScope::Archived, 1),
+            (SearchVersionScope::All, 2),
+        ] {
+            let query = build_master_query(
+                &index, &fields, "", &[], Some("customers"), scope, Some(&ids),
+            ).unwrap();
+            assert_eq!(count(&index, &*query), expected);
+        }
+        let empty = std::collections::HashSet::new();
+        let query = build_master_query(
+            &index, &fields, "", &[], Some("customers"), SearchVersionScope::All, Some(&empty),
+        ).unwrap();
+        assert_eq!(count(&index, &*query), 0);
+    }
+
+    #[test]
     fn version_scope_separates_current_and_archived_documents() {
         let (index, fields) = index_versions();
         let constraint = SearchConstraint {
@@ -417,6 +446,7 @@ mod tests {
             std::slice::from_ref(&constraint),
             Some("customers"),
             SearchVersionScope::Current,
+            None,
         )
         .expect("current query should build");
         let archived = build_master_query(
@@ -426,6 +456,7 @@ mod tests {
             &[constraint],
             Some("customers"),
             SearchVersionScope::Archived,
+            None,
         )
         .expect("archive query should build");
 
@@ -456,6 +487,7 @@ mod tests {
                 }],
                 Some("customers"),
                 SearchVersionScope::Current,
+                None,
             )
             .expect("renamed alias should resolve to the same physical query");
             assert_eq!(count(&index, &*query), 1, "alias {public_alias}");
@@ -509,6 +541,7 @@ mod tests {
             &constraints,
             Some("customers"),
             SearchVersionScope::Current,
+            None,
         )
         .expect("exact query should build");
 
@@ -546,6 +579,7 @@ mod tests {
             &[constraint("2")],
             Some("customers"),
             SearchVersionScope::Current,
+            None,
         )
         .expect("fuzzy address query should build");
         let name_query = build_master_query(
@@ -555,6 +589,7 @@ mod tests {
             &[constraint("1")],
             Some("customers"),
             SearchVersionScope::Current,
+            None,
         )
         .expect("fuzzy name query should build");
 
@@ -585,6 +620,7 @@ mod tests {
             &[],
             Some("customers"),
             SearchVersionScope::Current,
+            None,
         )
         .expect("free-text query should build");
 

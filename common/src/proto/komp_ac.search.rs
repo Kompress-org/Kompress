@@ -81,6 +81,26 @@ pub struct ColumnConstraint {
     #[prost(enumeration = "MatchMode", tag = "3")]
     pub mode: i32,
 }
+/// A row whose link column points at a row of the linked table that matches `query`.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkedConstraint {
+    #[prost(string, tag = "1")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub query: ::prost::alloc::string::String,
+}
+/// A row that some row of `child_table`, pointing at it through `link_column`, matches `query`.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChildConstraint {
+    #[prost(string, tag = "1")]
+    pub child_table: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub query: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SearchRequest {
@@ -103,6 +123,10 @@ pub struct SearchRequest {
     /// archives as well.
     #[prost(enumeration = "SearchVersionScope", tag = "8")]
     pub version_scope: i32,
+    #[prost(message, repeated, tag = "9")]
+    pub linked: ::prost::alloc::vec::Vec<LinkedConstraint>,
+    #[prost(message, repeated, tag = "10")]
+    pub children: ::prost::alloc::vec::Vec<ChildConstraint>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
