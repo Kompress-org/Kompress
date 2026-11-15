@@ -7,9 +7,6 @@ cancel_form_search = ["ctrl+g"]
 [intro]
 intro_table_backspace = ["backspace"]
 
-[global]
-form_search = ["space+d+p"]
-
 [command]
 command_backspace = ["backspace"]
 

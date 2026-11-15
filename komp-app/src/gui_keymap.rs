@@ -147,6 +147,7 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::Save
         | F::SaveAndNextEntry
         | F::ToggleGridView
+        | F::ToggleFilter
         | F::ToggleSidebar => Dispatched,
         F::NavUp | F::NavDown | F::NavLeft | F::NavRight => Native,
         F::Select => Read(SELECT_MODES),
@@ -154,13 +155,13 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
             Read(LIST_MODES)
         }
         F::ConfirmYes | F::ConfirmNo => Read(&["confirm"]),
+        F::CancelFormSearch => Read(&["form_search"]),
         F::EditField => Read(&["tauri"]),
         F::AccountingClose
         | F::AccountingPeriods
         | F::AccountingRefresh
         | F::AccountingReopen
         | F::ArchiveEntry
-        | F::CancelFormSearch
         | F::CarryDeleteRule
         | F::CarryNextAction
         | F::CarryPreviousAction
@@ -177,7 +178,6 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::FocusPrevPane
         | F::ForceQuit
         | F::FormFilter
-        | F::FormSearch
         | F::IntroTableBackspace
         | F::IntroTableDigit(_)
         | F::KeysSearch
