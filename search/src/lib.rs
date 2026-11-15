@@ -172,23 +172,19 @@ impl SearcherService {
         Ok(hits)
     }
 
-    /// The tables `request`'s linked and child conditions search, so callers can check access to them.
+    /// The tables child conditions search, so callers can check access to them.
     pub async fn related_tables(&self, request: &SearchRequest) -> Result<Vec<String>, Status> {
-        if request.linked.is_empty() && request.children.is_empty() {
+        if request.children.is_empty() {
             return Ok(Vec::new());
         }
         let Some(table_name) = request.table_name.as_deref() else {
             return Ok(Vec::new());
         };
-        let Some(table) = visible_table_name(&self.pool, &request.profile_name, table_name.trim()).await? else {
+        if visible_table_name(&self.pool, &request.profile_name, table_name.trim()).await?.is_none() {
             return Ok(Vec::new());
-        };
-        let mut tables = Vec::new();
-        for constraint in &request.linked {
-            let (_, target) = resolve_link(&self.pool, &request.profile_name, &table, constraint.link_column.trim()).await?;
-            tables.push(target);
         }
-        tables.extend(request.children.iter().map(|constraint| constraint.child_table.trim().to_string()));
+        let mut tables = request.children.iter()
+            .map(|constraint| constraint.child_table.trim().to_string()).collect::<Vec<_>>();
         tables.sort();
         tables.dedup();
         Ok(tables)
@@ -329,20 +325,6 @@ async fn related_allowed_ids(
     let Some(table) = request.table_name.as_deref() else {
         return Ok(None);
     };
-    for constraint in &request.linked {
-        let (column, target) = resolve_link(pool, &request.profile_name, table, &constraint.link_column).await?;
-        let ids = matching_current_ids(pool, profile, &request.profile_name, &target, &constraint.query).await?;
-        let qualified = qualified_visible_table(pool, &request.profile_name, table).await?;
-        let column = quote_identifier(&column);
-        let ids = sqlx::query_scalar::<_, i64>(AssertSqlSafe(format!(
-            "SELECT id FROM {qualified} WHERE deleted = FALSE AND {column} = ANY($1)"
-        )))
-        .bind(&ids)
-        .fetch_all(pool)
-        .await
-        .map_err(|error| Status::internal(format!("Linked search failed: {error}")))?;
-        intersect_allowed_ids(&mut allowed, ids.into_iter().collect());
-    }
     for constraint in &request.children {
         let child = visible_table_name(pool, &request.profile_name, &constraint.child_table).await?
             .ok_or_else(|| Status::invalid_argument("Child table was not found"))?;
@@ -587,7 +569,6 @@ struct NormalizedSearchRequest {
     table_name: Option<String>,
     free_query: String,
     must: Vec<NormalizedColumnConstraint>,
-    linked: Vec<NormalizedLinkedConstraint>,
     children: Vec<NormalizedChildConstraint>,
     limit: Option<usize>,
     offset: usize,
@@ -606,12 +587,6 @@ struct NormalizedColumnConstraint {
     column: String,
     query: String,
     mode: ConstraintMode,
-}
-
-#[derive(Debug)]
-struct NormalizedLinkedConstraint {
-    link_column: String,
-    query: String,
 }
 
 #[derive(Debug)]
@@ -766,7 +741,7 @@ fn search_candidates_from_documents(
 impl NormalizedSearchRequest {
     fn has_input(&self) -> bool {
         !self.free_query.is_empty() || !self.must.is_empty()
-            || !self.linked.is_empty() || !self.children.is_empty()
+            || !self.children.is_empty()
     }
 }
 
@@ -953,7 +928,7 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
         });
     }
 
-    let mut linked = Vec::new();
+    let has_linked = !req.linked.is_empty();
     for constraint in req.linked {
         let link_column = constraint.link_column.trim();
         validate_search_column(link_column)?;
@@ -961,8 +936,9 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
         if query.is_empty() {
             return Err(Status::invalid_argument("linked.query must not be empty"));
         }
-        linked.push(NormalizedLinkedConstraint {
-            link_column: link_column.to_string(),
+        must.push(NormalizedColumnConstraint {
+            mode: ConstraintMode::Fuzzy,
+            column: link_column.to_string(),
             query: query.to_string(),
         });
     }
@@ -982,7 +958,7 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
             query: query.to_string(),
         });
     }
-    if (!linked.is_empty() || !children.is_empty()) && table_name.is_none() {
+    if (has_linked || !children.is_empty()) && table_name.is_none() {
         return Err(Status::invalid_argument("table_name is required for related constraints"));
     }
 
@@ -1031,7 +1007,6 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
         table_name,
         free_query,
         must,
-        linked,
         children,
         limit,
         offset,
@@ -1189,6 +1164,9 @@ async fn resolve_constraint_targets(
             .try_get("field_type")
             .map_err(|e| Status::internal(format!("Column mapping type read failed: {e}")))?;
         let field_type: common::field_type::FieldType = field_type.parse().map_err(|error| Status::internal(format!("Invalid stored field type: {error}")))?;
+        let field_type = if matches!(field_type, common::field_type::FieldType::Link(_)) {
+            common::field_type::FieldType::Text
+        } else { field_type };
         let key = (table_name.clone(), physical_name.clone());
         if seen.insert(key) {
             targets.push(SearchConstraintTarget {
@@ -1833,8 +1811,8 @@ mod tests {
         });
         let normalized = normalize_request(req.clone()).unwrap();
         assert!(normalized.has_input());
-        assert_eq!(normalized.linked[0].link_column, "customer");
-        assert_eq!(normalized.linked[0].query, "Alice");
+        assert_eq!(normalized.must[0].column, "customer");
+        assert_eq!(normalized.must[0].query, "Alice");
         assert_eq!(normalized.children[0].child_table, "lines");
         assert_eq!(normalized.children[0].link_column, "invoice");
         assert_eq!(normalized.children[0].query, "widget");
