@@ -385,7 +385,7 @@ message AddTableColumnsRequest {
   string table_name = 2;
 
   // New user-defined columns only. Existing columns cannot be changed here.
-  // Stored linked values use ColumnDefinition.linked_value.
+  // Linked values use ColumnDefinition.linked_value.
   repeated ColumnDefinition columns = 3;
 
   // Optional indexes for the new columns only.
@@ -521,8 +521,8 @@ message ColumnDefinition {
   BooleanLedgerOperator boolean_ledger = 7;
 
   // Defines a read-only value reached through an existing LINK column.
-  // The kind selects a lookup or a stored copy. field_type and money metadata
-  // are inferred from the source column and must not be supplied by the caller.
+  // The value is virtual. field_type and money metadata are inferred from the
+  // source column and must not be supplied by the caller.
   optional LinkedValueDefinition linked_value = 8;
 
   // MONEY only: keep this amount's currency in a column of the row instead of
@@ -598,15 +598,6 @@ message LinkedValueDefinition {
 
   // Exact display name of a stored source column in the linked table.
   string source_column = 2;
-
-  // Both kinds follow the LINK's saved version. A lookup has no value column
-  // in the owning physical table; a copy is written when the link is saved.
-  LinkedValueKind kind = 3;
-}
-
-enum LinkedValueKind {
-  LINKED_VALUE_KIND_COPIED = 0;
-  LINKED_VALUE_KIND_LOOKUP = 1;
 }
 
 enum BooleanLedgerOperator {
@@ -1175,7 +1166,7 @@ enum TableDeletionBlockerKind {
   TABLE_DELETION_BLOCKER_KIND_ROW_HISTORY = 2;
   // `table`.`column` is a link to this table.
   TABLE_DELETION_BLOCKER_KIND_INCOMING_LINK = 3;
-  // `table`.`column` is a linked value copied from this table.
+  // `table`.`column` is a linked value sourced from this table.
   TABLE_DELETION_BLOCKER_KIND_LINKED_VALUE_SOURCE = 4;
   // The script computing `table`.`column` reads this table.
   TABLE_DELETION_BLOCKER_KIND_SCRIPT_READS = 5;

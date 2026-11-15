@@ -241,7 +241,6 @@ fn projected_invoice() -> TableDetail {
                     common::proto::komp_ac::table_definition::LinkedValueDefinition {
                         link_column: "product".into(),
                         source_column: "price".into(),
-                        kind: 0,
                     },
                 ),
                 row_currency: None,

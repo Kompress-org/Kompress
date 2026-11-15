@@ -350,7 +350,7 @@ pub struct AddTableColumnsRequest {
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
     /// New user-defined columns only. Existing columns cannot be changed here.
-    /// Stored linked values use ColumnDefinition.linked_value.
+    /// Linked values use ColumnDefinition.linked_value.
     #[prost(message, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<ColumnDefinition>,
     /// Optional indexes for the new columns only.
@@ -507,8 +507,8 @@ pub struct ColumnDefinition {
     #[serde(default)]
     pub boolean_ledger: i32,
     /// Defines a read-only value reached through an existing LINK column.
-    /// The kind selects a lookup or a stored copy. field_type and money metadata
-    /// are inferred from the source column and must not be supplied by the caller.
+    /// The value is virtual. field_type and money metadata are inferred from the
+    /// source column and must not be supplied by the caller.
     #[prost(message, optional, tag = "8")]
     pub linked_value: ::core::option::Option<LinkedValueDefinition>,
     /// MONEY only: keep this amount's currency in a column of the row instead of
@@ -593,11 +593,6 @@ pub struct LinkedValueDefinition {
     /// Exact display name of a stored source column in the linked table.
     #[prost(string, tag = "2")]
     pub source_column: ::prost::alloc::string::String,
-    /// Both kinds follow the LINK's saved version. A lookup has no value column
-    /// in the owning physical table; a copy is written when the link is saved.
-    #[prost(enumeration = "LinkedValueKind", tag = "3")]
-    #[serde(default)]
-    pub kind: i32,
 }
 /// Response after table creation (success + DDL preview).
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1586,33 +1581,6 @@ impl MoneyRounding {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum LinkedValueKind {
-    Copied = 0,
-    Lookup = 1,
-}
-impl LinkedValueKind {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Copied => "LINKED_VALUE_KIND_COPIED",
-            Self::Lookup => "LINKED_VALUE_KIND_LOOKUP",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "LINKED_VALUE_KIND_COPIED" => Some(Self::Copied),
-            "LINKED_VALUE_KIND_LOOKUP" => Some(Self::Lookup),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
 pub enum BooleanLedgerOperator {
     Unspecified = 0,
     Any = 1,
@@ -1867,7 +1835,7 @@ pub enum TableDeletionBlockerKind {
     RowHistory = 2,
     /// `table`.`column` is a link to this table.
     IncomingLink = 3,
-    /// `table`.`column` is a linked value copied from this table.
+    /// `table`.`column` is a linked value sourced from this table.
     LinkedValueSource = 4,
     /// The script computing `table`.`column` reads this table.
     ScriptReads = 5,

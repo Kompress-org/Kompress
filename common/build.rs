@@ -100,7 +100,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.search", serde)
         .type_attribute(".komp_ac.search2", serde)
         .type_attribute(".komp_ac.table_definition", serde)
-        .field_attribute(".komp_ac.table_definition.LinkedValueDefinition.kind", "#[serde(default)]")
         .type_attribute(
             ".komp_ac.table_definition.ColumnDefinition",
             "#[serde(default)]",
