@@ -168,8 +168,8 @@ pub struct PostTableDefinitionRequest {
     /// allowed.
     #[prost(string, tag = "1")]
     pub table_name: ::prost::alloc::string::String,
-    /// The table's columns, including its links and stored linked values.
-    /// A linked value uses ColumnDefinition.linked_value; its physical type and
+    /// The table's columns, including its links and linked values.
+    /// A linked value uses ColumnDefinition.linked_value; its scalar type and
     /// money metadata are inferred from the linked source column.
     #[prost(message, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<ColumnDefinition>,
@@ -361,7 +361,8 @@ pub struct AddTableColumnsRequest {
     #[prost(message, repeated, tag = "5")]
     pub generated_aliases: ::prost::alloc::vec::Vec<GeneratedColumnAlias>,
 }
-/// One atomic structural edit to an existing empty table.
+/// One atomic structural edit to an existing table. Populated tables allow
+/// removing lookup fields only; other structural edits require an empty table.
 ///
 /// Removals use stable column IDs rather than aliases. Generated companion
 /// columns must be removed together with their generating column. New columns
@@ -505,9 +506,9 @@ pub struct ColumnDefinition {
     #[prost(enumeration = "BooleanLedgerOperator", tag = "7")]
     #[serde(default)]
     pub boolean_ledger: i32,
-    /// Defines this named column as a stored, read-only value copied through an
-    /// existing LINK column. field_type and money metadata are inferred from the
-    /// source column and must not be supplied by the caller.
+    /// Defines a read-only value reached through an existing LINK column.
+    /// The kind selects a lookup or a stored copy. field_type and money metadata
+    /// are inferred from the source column and must not be supplied by the caller.
     #[prost(message, optional, tag = "8")]
     pub linked_value: ::core::option::Option<LinkedValueDefinition>,
     /// MONEY only: keep this amount's currency in a column of the row instead of
@@ -589,9 +590,11 @@ pub struct LinkedValueDefinition {
     /// Exact display name of a LINK column in the table being defined.
     #[prost(string, tag = "1")]
     pub link_column: ::prost::alloc::string::String,
-    /// Exact display name of an atomic column in the linked table.
+    /// Exact display name of a stored source column in the linked table.
     #[prost(string, tag = "2")]
     pub source_column: ::prost::alloc::string::String,
+    /// Both kinds follow the LINK's saved version. A lookup has no value column
+    /// in the owning physical table; a copy is written when the link is saved.
     #[prost(enumeration = "LinkedValueKind", tag = "3")]
     #[serde(default)]
     pub kind: i32,

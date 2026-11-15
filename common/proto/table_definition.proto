@@ -236,8 +236,8 @@ message PostTableDefinitionRequest {
   // allowed.
   string table_name = 1;
 
-  // The table's columns, including its links and stored linked values.
-  // A linked value uses ColumnDefinition.linked_value; its physical type and
+  // The table's columns, including its links and linked values.
+  // A linked value uses ColumnDefinition.linked_value; its scalar type and
   // money metadata are inferred from the linked source column.
   repeated ColumnDefinition columns = 3;
 
@@ -397,7 +397,8 @@ message AddTableColumnsRequest {
 
 }
 
-// One atomic structural edit to an existing empty table.
+// One atomic structural edit to an existing table. Populated tables allow
+// removing lookup fields only; other structural edits require an empty table.
 //
 // Removals use stable column IDs rather than aliases. Generated companion
 // columns must be removed together with their generating column. New columns
@@ -519,9 +520,9 @@ message ColumnDefinition {
   // one true contribution wins; ALL means one false contribution wins.
   BooleanLedgerOperator boolean_ledger = 7;
 
-  // Defines this named column as a stored, read-only value copied through an
-  // existing LINK column. field_type and money metadata are inferred from the
-  // source column and must not be supplied by the caller.
+  // Defines a read-only value reached through an existing LINK column.
+  // The kind selects a lookup or a stored copy. field_type and money metadata
+  // are inferred from the source column and must not be supplied by the caller.
   optional LinkedValueDefinition linked_value = 8;
 
   // MONEY only: keep this amount's currency in a column of the row instead of
@@ -595,9 +596,11 @@ message LinkedValueDefinition {
   // Exact display name of a LINK column in the table being defined.
   string link_column = 1;
 
-  // Exact display name of an atomic column in the linked table.
+  // Exact display name of a stored source column in the linked table.
   string source_column = 2;
 
+  // Both kinds follow the LINK's saved version. A lookup has no value column
+  // in the owning physical table; a copy is written when the link is saved.
   LinkedValueKind kind = 3;
 }
 
