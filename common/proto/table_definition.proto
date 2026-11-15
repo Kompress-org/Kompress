@@ -597,6 +597,13 @@ message LinkedValueDefinition {
 
   // Exact display name of an atomic column in the linked table.
   string source_column = 2;
+
+  LinkedValueKind kind = 3;
+}
+
+enum LinkedValueKind {
+  LINKED_VALUE_KIND_COPIED = 0;
+  LINKED_VALUE_KIND_LOOKUP = 1;
 }
 
 enum BooleanLedgerOperator {
