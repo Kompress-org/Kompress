@@ -16,6 +16,7 @@ pub mod import_export;
 pub mod keybindings;
 pub mod logic;
 pub mod navigation;
+pub mod picker_query;
 pub mod scripts;
 mod search;
 pub mod session;

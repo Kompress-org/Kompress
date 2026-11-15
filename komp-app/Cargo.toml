@@ -17,7 +17,7 @@ serde.workspace = true
 toml.workspace = true
 tonic = { workspace = true, features = ["tls-webpki-roots"] }
 ux-config = { path = "../tui-pages/ux-config" }
-tui-pages = { path = "../tui-pages", default-features = false, features = ["keybindings"] }
+tui-pages = { path = "../tui-pages", default-features = false, features = ["keybindings", "picker-query"] }
 tracing.workspace = true
 ui-guide = { path = "../ui-guide", features = ["host"] }
 uuid = { version = "1.23.3", features = ["v4", "v5", "serde"] }
