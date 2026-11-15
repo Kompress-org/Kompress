@@ -168,6 +168,11 @@ impl StorageSpec {
     }
 
     pub fn read_sql(&self, schema_id: i64) -> String {
+        self.read_sql_from(schema_id, &format!("{}.{}", quote(&self.schema), quote(&self.relation)))
+    }
+
+    /// The same projection read from `relation`, e.g. a subquery adding linked values.
+    pub fn read_sql_from(&self, schema_id: i64, relation: &str) -> String {
         let storage = self;
         let mut columns = vec!["id".to_string()];
         columns.extend(storage.columns.iter().map(|column| {
@@ -208,7 +213,6 @@ impl StorageSpec {
                 format!(" WHERE {} = {}", quote(column), schema_id)
             }
         };
-        let relation = format!("{}.{}", quote(&storage.schema), quote(&storage.relation));
         format!("(SELECT {} FROM {relation}{predicate})", columns.join(", "))
     }
 }
