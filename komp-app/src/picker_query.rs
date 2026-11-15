@@ -8,6 +8,19 @@ use tui_pages::picker::{
     parse_picker_command_query_with_specs,
 };
 
+/// One search-form field turned into a column condition; blank values search nothing.
+pub fn search_field_constraint(column: &str, value: &str, exact: bool) -> Option<ColumnConstraint> {
+    let value = value.trim();
+    if value.is_empty() {
+        return None;
+    }
+    Some(ColumnConstraint {
+        column: column.to_owned(),
+        query: value.to_owned(),
+        mode: if exact { MatchMode::Exact } else { MatchMode::Fuzzy } as i32,
+    })
+}
+
 pub const PICKER_IGNORED_KEYS: &[&str] = &["id", "deleted", "created_at"];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
