@@ -98,7 +98,7 @@
           "conversion": null,
           "currency": "",
           "field_type": "link(Skladova_karta)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "Karta",
           "quantity_ledger": false,
@@ -315,7 +315,7 @@
       ],
       "links": [
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "4",
           "target_global": false,
           "target_table": "Skladova_karta"
@@ -1551,7 +1551,7 @@
           "boolean_ledger": 0,
           "currency": "",
           "field_type": "link(ledger_accounts)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "C.Uctu",
           "quantity_ledger": false,
@@ -1629,7 +1629,7 @@
           "boolean_ledger": 0,
           "currency": "",
           "field_type": "link(adresar)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "Firma",
           "quantity_ledger": false,
@@ -1861,13 +1861,13 @@
       ],
       "links": [
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "11",
           "target_global": true,
           "target_table": "adresar"
         },
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "account_id",
           "target_global": false,
           "target_table": "ledger_accounts"
@@ -2783,7 +2783,7 @@
           "conversion": null,
           "currency": "",
           "field_type": "link(Zakazka)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "C.Zakazky",
           "quantity_ledger": false,
@@ -2822,7 +2822,7 @@
           "conversion": null,
           "currency": "",
           "field_type": "link(Skladova_karta)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "C.Karty",
           "quantity_ledger": false,
@@ -2939,7 +2939,7 @@
           "conversion": null,
           "currency": "",
           "field_type": "link(Sk_Osnova)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "Sklad",
           "quantity_ledger": false,
@@ -2952,7 +2952,7 @@
           "conversion": null,
           "currency": "",
           "field_type": "link(adresar)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "Dodavatel",
           "quantity_ledger": false,
@@ -2978,7 +2978,7 @@
           "conversion": null,
           "currency": "",
           "field_type": "link(adresar)",
-          "link_mode": 1,
+          "link_mode": 0,
           "linked_value": null,
           "name": "Odberatel",
           "quantity_ledger": false,
@@ -3284,31 +3284,31 @@
       ],
       "links": [
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "1",
           "target_global": false,
           "target_table": "Zakazka"
         },
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "13",
           "target_global": false,
           "target_table": "Sk_Osnova"
         },
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "14",
           "target_global": true,
           "target_table": "adresar"
         },
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "16",
           "target_global": true,
           "target_table": "adresar"
         },
         {
-          "mode": "Copied",
+          "mode": "Lookup",
           "physical_column": "4",
           "target_global": false,
           "target_table": "Skladova_karta"
