@@ -3,6 +3,7 @@
 pub mod ui_assistance;
 pub mod account_number;
 pub mod alias;
+pub mod blueprint;
 pub mod catalog_storage;
 pub mod cell_input;
 pub mod company_registry;
@@ -18,6 +19,7 @@ pub mod link_mode;
 pub mod steel;
 pub mod relationship;
 pub mod reporting;
+pub mod row_currency;
 pub mod script_operations;
 #[cfg_attr(not(feature = "tantivy"), path = "search_core.rs")]
 pub mod search;
