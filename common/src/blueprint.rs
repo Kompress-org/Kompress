@@ -94,27 +94,6 @@ pub struct TableDeclaration {
     pub validations: Vec<ValidationDeclaration>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scripts: Vec<ScriptDeclaration>,
-    /// The columns creating this table makes, in order, as the importing
-    /// server expands the declaration. Filled by the server once the
-    /// blueprint's modules are known; never part of the file.
-    #[serde(skip)]
-    pub expanded: Vec<ExpandedColumn>,
-}
-
-/// One column a declaration expands into.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct ExpandedColumn {
-    pub name: String,
-    /// A linked value has its source column's type, `None` when that column
-    /// lies outside the blueprint.
-    pub field_type: Option<FieldType>,
-    pub required: bool,
-    pub generated: bool,
-    /// A money column's currency where the blueprint decides it; otherwise
-    /// creation gives it the profile's.
-    pub currency: Option<String>,
-    /// A money column whose currency differs per row.
-    pub row_money: bool,
 }
 
 impl TableDeclaration {
@@ -142,14 +121,6 @@ impl TableDeclaration {
                 .collect(),
             ..Default::default()
         }
-    }
-
-    /// A column the table will have, declared or generated, by display name.
-    pub fn column(&self, name: &str) -> Option<&ExpandedColumn> {
-        let name = crate::alias::canonical_alias(name);
-        self.expanded
-            .iter()
-            .find(|column| crate::alias::canonical_alias(&column.name) == name)
     }
 
     /// The tables this declaration links to, by name. A linked value travels
