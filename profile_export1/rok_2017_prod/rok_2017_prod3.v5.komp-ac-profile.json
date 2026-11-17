@@ -1,0 +1,630 @@
+{
+  "format": "komp-ac-profile-blueprint",
+  "version": 5,
+  "source_profile": "rok_2017_prod3",
+  "profile": {
+    "description": "Rok 2017: pôvodné účtovníctvo a sklad, navyše predaj (ponuky, objednávky, faktúry), cenníky, nákup, banka, pokladňa a majetok.",
+    "is_active": true,
+    "accounting_currency": "EUR",
+    "documents_typst": {
+      "templates": [],
+      "enabled_templates": [],
+      "invoice_bindings": []
+    },
+    "pricing": {
+      "version": 1,
+      "sources": [],
+      "policies": [
+        {
+          "key": 1,
+          "name": "Odberateľ, potom množstvo",
+          "policy": {
+            "selection": "customer_then_quantity",
+            "missing": "allow_manual",
+            "manual": "allowed",
+            "require_manual_reason": true,
+            "rounding": "half_up"
+          }
+        }
+      ],
+      "lists": [],
+      "bindings": []
+    },
+    "sales_rules": []
+  },
+  "reports": [],
+  "modules": [
+    "sales",
+    "bank_reconciliation",
+    "pricing",
+    "accounting",
+    "documents_typst",
+    "financial_reports_basic",
+    "posting_templates",
+    "carry_exact"
+  ],
+  "tables": [
+    {
+      "name": "Prijem_Vydaj",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "Datum",
+          "field_type": "date"
+        },
+        {
+          "name": "V/P_cislo",
+          "field_type": "text"
+        },
+        {
+          "name": "Pocet_MJ",
+          "field_type": "numeric"
+        },
+        {
+          "name": "Karta",
+          "field_type": "link(Skladova_karta)"
+        },
+        {
+          "name": "Sklad_Tovar",
+          "field_type": "text"
+        },
+        {
+          "name": "Sarza",
+          "field_type": "text"
+        },
+        {
+          "name": "Cena",
+          "field_type": "money",
+          "currency": "EUR"
+        },
+        {
+          "name": "Spolu",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
+        }
+      ],
+      "indexes": [
+        "V/P_cislo",
+        "Pocet_MJ"
+      ],
+      "row_display_columns": [
+        "V/P_cislo"
+      ],
+      "scripts": [
+        {
+          "column": "Spolu",
+          "script": "(if (and (money? (steel_get_column \"Prijem_Vydaj\" \"Cena\")) (decimal? (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\"))) (money-mul (steel_get_column \"Prijem_Vydaj\" \"Cena\") (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\")) (money-new \"EUR\" 0))",
+          "description": "Počet MJ × cena"
+        }
+      ]
+    },
+    {
+      "name": "Sk_Osnova",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "C.Skladu",
+          "field_type": "int"
+        },
+        {
+          "name": "Nazov",
+          "field_type": "text"
+        }
+      ],
+      "indexes": [
+        "C.Skladu"
+      ],
+      "row_display_columns": [
+        "C.Skladu"
+      ]
+    },
+    {
+      "name": "Skladova_karta",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "Datum",
+          "field_type": "date"
+        },
+        {
+          "name": "C.Skladu",
+          "field_type": "link(Sk_Osnova)"
+        },
+        {
+          "name": "Tovar",
+          "field_type": "text"
+        },
+        {
+          "name": "C.Karty",
+          "field_type": "text"
+        },
+        {
+          "name": "DPH %",
+          "field_type": "numeric"
+        },
+        {
+          "name": "Sarza",
+          "field_type": "text"
+        },
+        {
+          "name": "Balenie",
+          "field_type": "text"
+        },
+        {
+          "name": "Nakupna_cena",
+          "field_type": "money",
+          "currency": "EUR"
+        },
+        {
+          "name": "Pocet MJ",
+          "field_type": "numeric"
+        },
+        {
+          "name": "Hodnota",
+          "field_type": "numeric"
+        },
+        {
+          "name": "PC",
+          "field_type": "money",
+          "currency": "EUR"
+        },
+        {
+          "name": "Dodavatel",
+          "field_type": "link(adresar)"
+        },
+        {
+          "name": "Na sklade",
+          "field_type": "numeric",
+          "quantity_ledger": true
+        }
+      ],
+      "indexes": [
+        "Datum",
+        "C.Karty",
+        "Sarza"
+      ],
+      "row_display_columns": [
+        "C.Karty"
+      ]
+    },
+    {
+      "name": "Uc_Osnova",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "C.Uctu",
+          "field_type": "account",
+          "required": true
+        },
+        {
+          "name": "Nazov",
+          "field_type": "text"
+        },
+        {
+          "name": "Strana",
+          "field_type": "account_balance_side"
+        },
+        {
+          "name": "APNV",
+          "field_type": "account_statement_class"
+        }
+      ],
+      "indexes": [
+        "Nazov",
+        "Strana"
+      ],
+      "row_display_columns": [
+        "C.Uctu"
+      ],
+      "option_aliases": {
+        "Strana": [
+          {
+            "canonical_value": "credit",
+            "display_alias": "D"
+          },
+          {
+            "canonical_value": "debit",
+            "display_alias": "MD"
+          },
+          {
+            "canonical_value": "either",
+            "display_alias": "MD/D"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Uctovnictvo",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "accounting",
+          "field_type": "accounting",
+          "rounding": "half_up"
+        },
+        {
+          "name": "C.Faktury",
+          "field_type": "text"
+        },
+        {
+          "name": "Obsah",
+          "field_type": "text"
+        },
+        {
+          "name": "Stredisko",
+          "field_type": "text"
+        },
+        {
+          "name": "Identifikator",
+          "field_type": "text"
+        },
+        {
+          "name": "Poznamka",
+          "field_type": "text"
+        },
+        {
+          "name": "Firma",
+          "field_type": "link(adresar)"
+        }
+      ],
+      "generated_aliases": {
+        "account": "C.Uctu",
+        "credit": "D",
+        "debit": "MD",
+        "name": "C.Dokladu",
+        "tax_point_date": "Datum"
+      },
+      "indexes": [
+        "C.Faktury",
+        "Stredisko",
+        "Identifikator",
+        "C.Dokladu"
+      ],
+      "row_display_columns": [
+        "C.Dokladu"
+      ],
+      "validations": [
+        {
+          "column": "Datum",
+          "changes": {
+            "required": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "Zakazka",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "C.Zakazky",
+          "field_type": "text",
+          "required": true
+        },
+        {
+          "name": "Datum",
+          "field_type": "date"
+        },
+        {
+          "name": "C.Faktury",
+          "field_type": "text"
+        },
+        {
+          "name": "0 alebo 2",
+          "field_type": "text"
+        },
+        {
+          "name": "1,10=sDPH",
+          "field_type": "numeric"
+        },
+        {
+          "name": "1,20=sDPH",
+          "field_type": "numeric"
+        },
+        {
+          "name": "Obsah",
+          "field_type": "text"
+        },
+        {
+          "name": "Obj",
+          "field_type": "text"
+        },
+        {
+          "name": "ObjObj",
+          "field_type": "text"
+        },
+        {
+          "name": "Parita",
+          "field_type": "text"
+        },
+        {
+          "name": "C.DL",
+          "field_type": "text"
+        },
+        {
+          "name": "Sofer",
+          "field_type": "text"
+        },
+        {
+          "name": "SPZ",
+          "field_type": "text"
+        },
+        {
+          "name": "c.OP",
+          "field_type": "text"
+        },
+        {
+          "name": "Odberatel",
+          "field_type": "link(adresar)"
+        }
+      ],
+      "indexes": [
+        "C.Zakazky",
+        "C.Faktury"
+      ],
+      "row_display_columns": [
+        "C.Zakazky"
+      ]
+    },
+    {
+      "name": "Tovar",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "C.Zakazky",
+          "field_type": "link(Zakazka)",
+          "required": true
+        },
+        {
+          "name": "Tovar",
+          "field_type": "text"
+        },
+        {
+          "name": "C.Karty",
+          "field_type": "link(Skladova_karta)",
+          "required": true
+        },
+        {
+          "name": "PocetMJ",
+          "field_type": "numeric"
+        },
+        {
+          "name": "NC",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
+        },
+        {
+          "name": "JPC",
+          "field_type": "money",
+          "currency": "EUR"
+        },
+        {
+          "name": "DPH %",
+          "field_type": "numeric"
+        },
+        {
+          "name": "PC",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
+        },
+        {
+          "name": "Sarza",
+          "field_type": "text"
+        },
+        {
+          "name": "Stav",
+          "field_type": "text"
+        },
+        {
+          "name": "Datum",
+          "linked_value": {
+            "link_column": "C.Zakazky",
+            "source_column": "Datum"
+          }
+        },
+        {
+          "name": "JNC",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Nakupna_cena",
+            "mode": "Copied"
+          }
+        },
+        {
+          "name": "Ks v Kart",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Balenie"
+          }
+        },
+        {
+          "name": "Sklad",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "C.Skladu"
+          }
+        },
+        {
+          "name": "Dodavatel",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Dodavatel"
+          }
+        },
+        {
+          "name": "Odberatel",
+          "linked_value": {
+            "link_column": "C.Zakazky",
+            "source_column": "Odberatel"
+          }
+        }
+      ],
+      "row_display_columns": [
+        "Tovar"
+      ],
+      "scripts": [
+        {
+          "column": "PC",
+          "script": "(money-mul (steel_get_column \"Tovar\" \"JPC\") (steel_get_column \"Tovar\" \"PocetMJ\"))",
+          "description": "JPC × PocetMJ"
+        },
+        {
+          "column": "NC",
+          "script": "(money-mul (steel_get_column \"Tovar\" \"JNC\") (steel_get_column \"Tovar\" \"PocetMJ\"))",
+          "description": "JNC × PocetMJ"
+        }
+      ]
+    },
+    {
+      "name": "adresar",
+      "global": true,
+      "create": false,
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "Firma",
+          "field_type": "link(company_directory)",
+          "required": true
+        },
+        {
+          "name": "KZ",
+          "field_type": "text"
+        },
+        {
+          "name": "vztah",
+          "field_type": "text"
+        },
+        {
+          "name": "Banka",
+          "field_type": "text"
+        },
+        {
+          "name": "Ucet",
+          "field_type": "text"
+        },
+        {
+          "name": "SkladM",
+          "field_type": "text"
+        },
+        {
+          "name": "Kontakt",
+          "field_type": "text"
+        },
+        {
+          "name": "tel.",
+          "field_type": "text"
+        },
+        {
+          "name": "SkladU",
+          "field_type": "text"
+        },
+        {
+          "name": "Fax.",
+          "field_type": "text"
+        },
+        {
+          "name": "Ulica",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "street"
+          }
+        },
+        {
+          "name": "PSC",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "postal_code"
+          }
+        },
+        {
+          "name": "Mesto",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "city"
+          }
+        },
+        {
+          "name": "Stat",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "country_code"
+          }
+        },
+        {
+          "name": "ICO",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "registration_number"
+          }
+        },
+        {
+          "name": "Nazov",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "name"
+          }
+        },
+        {
+          "name": "DIC",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "tax_id"
+          }
+        },
+        {
+          "name": "IC DPH",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "vat_id"
+          }
+        },
+        {
+          "name": "Pravna forma",
+          "linked_value": {
+            "link_column": "Firma",
+            "source_column": "legal_form"
+          }
+        }
+      ],
+      "row_display_columns": [
+        "Nazov"
+      ],
+      "option_aliases": {
+        "Firma source": [
+          {
+            "canonical_value": "international",
+            "display_alias": "International (GLEIF)"
+          },
+          {
+            "canonical_value": "manual",
+            "display_alias": "Manual entry"
+          },
+          {
+            "canonical_value": "sk",
+            "display_alias": "SK/CZ (RPO / ARES)"
+          }
+        ]
+      },
+      "validations": [
+        {
+          "column": "Firma source",
+          "changes": {
+            "allowed_values": {
+              "allow_empty": true,
+              "case_insensitive": false,
+              "values": [
+                "sk",
+                "international",
+                "manual"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "module_tables": []
+}
