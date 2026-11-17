@@ -207,6 +207,52 @@ impl ColumnDeclaration {
         }
     }
 
+    pub fn from_definition(definition: &ColumnDefinition) -> Result<Self, String> {
+        let field_type = if definition.field_type.is_empty() {
+            if definition.linked_value.is_none() {
+                return Err("A column without a type must be a linked value".into());
+            }
+            None
+        } else {
+            Some(FieldType::parse(&definition.field_type).map_err(|error| error.to_string())?)
+        };
+        BooleanLedgerOperator::try_from(definition.boolean_ledger)
+            .map_err(|error| error.to_string())?;
+        Ok(Self {
+            name: definition.name.clone(),
+            field_type,
+            link_mode: LinkMode::try_from(definition.link_mode).map_err(|error| error.to_string())?,
+            linked_value: definition
+                .linked_value
+                .as_ref()
+                .map(|linked| {
+                    Ok::<_, String>(LinkedValueDeclaration {
+                        link_column: linked.link_column.clone(),
+                        source_column: linked.source_column.clone(),
+                        mode: LinkMode::try_from(linked.mode).map_err(|error| error.to_string())?,
+                    })
+                })
+                .transpose()?,
+            required: definition.required,
+            unique: definition.unique,
+            rounding: MoneyRounding::try_from(definition.rounding).map_err(|error| error.to_string())?,
+            currency: (!definition.currency.is_empty()).then(|| definition.currency.clone()),
+            row_currency: definition
+                .row_currency
+                .as_ref()
+                .map(RowCurrencyDeclaration::from_definition)
+                .transpose()?,
+            conversion: definition.conversion.as_ref().map(ConversionDeclaration::from_definition),
+            quantity_ledger: definition.quantity_ledger,
+            boolean_ledger: BooleanLedger::from_proto(definition.boolean_ledger),
+            ledger_postings: definition
+                .ledger_postings
+                .iter()
+                .map(LedgerPostingDeclaration::from_definition)
+                .collect(),
+        })
+    }
+
     pub fn to_definition(&self) -> ColumnDefinition {
         ColumnDefinition {
             name: self.name.clone(),
@@ -305,6 +351,23 @@ pub enum CurrencyFillDeclaration {
 }
 
 impl RowCurrencyDeclaration {
+    pub fn from_definition(definition: &RowCurrencyDefinition) -> Result<Self, String> {
+        let source = CurrencySource {
+            link_column: definition.source_link_column.clone(),
+            source_column: definition.source_column.clone(),
+        };
+        let fill = match CurrencyFill::try_from(definition.fill).map_err(|error| error.to_string())? {
+            CurrencyFill::Unspecified => return Err("Unspecified currency fill".into()),
+            CurrencyFill::Manual => CurrencyFillDeclaration::Manual,
+            CurrencyFill::DefaultFromSource => CurrencyFillDeclaration::DefaultFromSource { source },
+            CurrencyFill::LockedToSource => CurrencyFillDeclaration::LockedToSource { source },
+        };
+        Ok(Self {
+            column: definition.column.clone(),
+            fill,
+        })
+    }
+
     pub fn to_definition(&self) -> RowCurrencyDefinition {
         let (fill, source) = match &self.fill {
             CurrencyFillDeclaration::Manual => (CurrencyFill::Manual, None),
@@ -344,6 +407,26 @@ pub struct LedgerPostingDeclaration {
     /// The DATE column dating each push, for ENUM_LEDGER targets only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub date_column: Option<String>,
+}
+
+impl ConversionDeclaration {
+    pub fn from_definition(definition: &ConversionDefinition) -> Self {
+        Self {
+            column: definition.column.clone(),
+            target_currency: definition.target_currency.clone(),
+            date_column: definition.date_column.clone(),
+        }
+    }
+}
+
+impl LedgerPostingDeclaration {
+    pub fn from_definition(definition: &LedgerPostingDefinition) -> Self {
+        Self {
+            link_column: definition.link_column.clone(),
+            target_column: definition.target_column.clone(),
+            date_column: (!definition.date_column.is_empty()).then(|| definition.date_column.clone()),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Ord, PartialOrd, Serialize)]
@@ -559,6 +642,74 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn column_declarations_round_trip_through_definitions() {
+        let mut plain = ColumnDeclaration::new("Name", FieldType::Text);
+        plain.required = true;
+        plain.unique = true;
+        let mut manual = ColumnDeclaration::new("Amount", FieldType::Money);
+        manual.rounding = MoneyRounding::HalfUp;
+        manual.row_currency = Some(RowCurrencyDeclaration {
+            column: "Currency".into(),
+            fill: CurrencyFillDeclaration::Manual,
+        });
+        let mut locked = manual.clone();
+        locked.row_currency = Some(RowCurrencyDeclaration {
+            column: String::new(),
+            fill: CurrencyFillDeclaration::LockedToSource {
+                source: CurrencySource { link_column: "Account".into(), source_column: "Currency".into() },
+            },
+        });
+        let mut defaulted = manual.clone();
+        defaulted.row_currency.as_mut().unwrap().fill = CurrencyFillDeclaration::DefaultFromSource {
+            source: CurrencySource { link_column: "Account".into(), source_column: "Currency".into() },
+        };
+        let mut conversion = ColumnDeclaration::new("Net", FieldType::Money);
+        conversion.currency = Some("EUR".into());
+        conversion.conversion = Some(ConversionDeclaration {
+            column: "Converted".into(), target_currency: "USD".into(), date_column: "Date".into(),
+        });
+        let mut posting = ColumnDeclaration::new("Posted", FieldType::Boolean);
+        posting.boolean_ledger = Some(BooleanLedger::All);
+        posting.ledger_postings = vec![LedgerPostingDeclaration {
+            link_column: "Account".into(), target_column: "Balance".into(), date_column: Some("Date".into()),
+        }, LedgerPostingDeclaration {
+            link_column: "Account".into(), target_column: "Total".into(), date_column: None,
+        }];
+        let mut linked = ColumnDeclaration::new("Account name", FieldType::Text);
+        linked.field_type = None;
+        linked.linked_value = Some(LinkedValueDeclaration {
+            link_column: "Account".into(), source_column: "Name".into(), mode: LinkMode::Copied,
+        });
+        let mut link = ColumnDeclaration::new("Account", FieldType::Link("Accounts".into()));
+        link.link_mode = LinkMode::Copied;
+        for column in [plain, manual, locked, defaulted, conversion, posting, linked, link] {
+            assert_eq!(ColumnDeclaration::from_definition(&column.to_definition()), Ok(column));
+        }
+    }
+
+    #[test]
+    fn definitions_reject_unknown_enums_and_missing_types() {
+        let valid = ColumnDeclaration::new("Name", FieldType::Text).to_definition();
+        for invalid in [
+            ColumnDefinition { link_mode: 99, ..valid.clone() },
+            ColumnDefinition { rounding: 99, ..valid.clone() },
+            ColumnDefinition { boolean_ledger: 99, ..valid.clone() },
+            ColumnDefinition { field_type: String::new(), ..valid.clone() },
+            ColumnDefinition { field_type: "unknown".into(), ..valid.clone() },
+            ColumnDefinition {
+                linked_value: Some(LinkedValueDefinition { mode: 99, ..Default::default() }),
+                ..valid.clone()
+            },
+            ColumnDefinition {
+                row_currency: Some(RowCurrencyDefinition { fill: 99, ..Default::default() }),
+                ..valid
+            },
+        ] {
+            assert!(ColumnDeclaration::from_definition(&invalid).is_err());
+        }
+    }
 
     fn minimal() -> Value {
         serde_json::json!({
