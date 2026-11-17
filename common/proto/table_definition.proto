@@ -610,6 +610,10 @@ message LinkedValueDefinition {
 
   // Exact display name of a stored source column in the linked table.
   string source_column = 2;
+
+  // LOOKUP reads the value the way its link reads. COPIED reads it at the
+  // version the link saved when it was picked, even through a LOOKUP link.
+  LinkMode mode = 3;
 }
 
 enum BooleanLedgerOperator {

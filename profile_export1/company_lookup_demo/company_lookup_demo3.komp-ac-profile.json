@@ -283,32 +283,38 @@
         {
           "output_physical_column": "3",
           "link_physical_column": "1",
-          "source_physical_column": "name"
+          "source_physical_column": "name",
+          "mode": "Lookup"
         },
         {
           "output_physical_column": "4",
           "link_physical_column": "1",
-          "source_physical_column": "registration_number"
+          "source_physical_column": "registration_number",
+          "mode": "Lookup"
         },
         {
           "output_physical_column": "5",
           "link_physical_column": "1",
-          "source_physical_column": "country_code"
+          "source_physical_column": "country_code",
+          "mode": "Lookup"
         },
         {
           "output_physical_column": "6",
           "link_physical_column": "1",
-          "source_physical_column": "address"
+          "source_physical_column": "address",
+          "mode": "Lookup"
         },
         {
           "output_physical_column": "7",
           "link_physical_column": "1",
-          "source_physical_column": "vat_id"
+          "source_physical_column": "vat_id",
+          "mode": "Lookup"
         },
         {
           "output_physical_column": "8",
           "link_physical_column": "1",
-          "source_physical_column": "legal_form"
+          "source_physical_column": "legal_form",
+          "mode": "Lookup"
         }
       ],
       "validations": [

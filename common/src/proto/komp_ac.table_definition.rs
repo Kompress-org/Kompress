@@ -597,6 +597,10 @@ pub struct LinkedValueDefinition {
     /// Exact display name of a stored source column in the linked table.
     #[prost(string, tag = "2")]
     pub source_column: ::prost::alloc::string::String,
+    /// LOOKUP reads the value the way its link reads. COPIED reads it at the
+    /// version the link saved when it was picked, even through a LOOKUP link.
+    #[prost(enumeration = "LinkMode", tag = "3")]
+    pub mode: i32,
 }
 /// Response after table creation (success + DDL preview).
 #[derive(serde::Serialize, serde::Deserialize)]
