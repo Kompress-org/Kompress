@@ -1,5 +1,11 @@
-//! The profile blueprint file: a profile's tables, reports, modules and
-//! settings, saved so another profile can be built from them.
+//! The profile blueprint file: what a superadmin declared to build a profile,
+//! saved so another profile can be built from it.
+//!
+//! A blueprint holds declarations only: each table as the create-table request
+//! that makes it, in display names, plus the settings applied to it
+//! afterwards. Physical names, generated companions, default validation and
+//! module bookkeeping are never stored; the importing server derives them
+//! again through the same creation path the builder uses.
 //!
 //! The server and the clients read a blueprint with [`parse`]. It checks only
 //! the file itself; whether the blueprint fits a destination is the server's
@@ -14,17 +20,22 @@ use uuid::Uuid;
 use crate::field_type::FieldType;
 use crate::money::MoneyRounding;
 use crate::proto::komp_ac::analytics::ReportDefinition;
-use crate::proto::komp_ac::table_definition::LinkMode;
-use crate::row_currency::RowCurrency;
+use crate::proto::komp_ac::common::CurrencyFill;
+use crate::proto::komp_ac::table_definition::{
+    BooleanLedgerOperator, ColumnDefinition, ConversionDefinition, GeneratedColumnAlias,
+    LedgerPostingDefinition, LinkMode, LinkedValueDefinition, PostTableDefinitionRequest,
+    RowCurrencyDefinition,
+};
+use crate::row_currency::CurrencySource;
 
 pub const FORMAT: &str = "komp-ac-profile-blueprint";
 /// The current, and only accepted, profile blueprint contract.
-pub const VERSION: u32 = 4;
+pub const VERSION: u32 = 5;
 /// The largest blueprint file accepted, in bytes.
 pub const MAX_SIZE: usize = 16 * 1024 * 1024;
 
-/// Settings a module adds to a profile or a table, by name. Only the module
-/// reading them knows their shape.
+/// Settings a module adds to a profile, by name. Only the module reading them
+/// knows their shape.
 pub type BlueprintSettings = BTreeMap<String, Value>;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -34,10 +45,10 @@ pub struct Blueprint {
     pub version: u32,
     pub source_profile: String,
     pub profile: ProfileContract,
-    pub tables: Vec<TableContract>,
+    pub tables: Vec<TableDeclaration>,
     pub reports: Vec<ReportContract>,
     pub modules: Vec<String>,
-    pub module_tables: Vec<ModuleTableConfiguration>,
+    pub module_tables: Vec<ModuleTableCustomization>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -48,47 +59,320 @@ pub struct ProfileContract {
     pub settings: BlueprintSettings,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-pub struct TableContract {
+/// One table as the superadmin declared it: the request that creates it and
+/// the settings they applied to it afterwards, all in display names.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableDeclaration {
     pub name: String,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub global: bool,
+    /// False for a table the blueprint needs but does not create: a local
+    /// dependency the destination must already have, or a shared global
+    /// table that is created only where it is missing.
+    #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub create: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub root_table: Option<String>,
-    pub columns_json: Value,
-    pub indexes_json: Value,
-    pub row_display_columns: Vec<String>,
+    /// The currency money columns without their own currency take.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_currency: Option<String>,
-    pub columns: Vec<ColumnContract>,
-    pub links: Vec<LinkContract>,
-    pub projections: Vec<ProjectionContract>,
-    pub conversions: Vec<ConversionContract>,
+    pub columns: Vec<ColumnDeclaration>,
+    /// Names for generated columns, keyed by the name the server would give
+    /// them, exactly as the builder sends them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub generated_aliases: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub ledger_postings: Vec<LedgerPostingContract>,
-    pub validations: Vec<ValidationContract>,
-    pub scripts: Vec<ScriptContract>,
-    #[serde(flatten, deserialize_with = "deserialize_blueprint_settings")]
-    pub settings: BlueprintSettings,
+    pub indexes: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub row_display_columns: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden_from_forms: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub option_aliases: BTreeMap<String, Vec<OptionAliasContract>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub validations: Vec<ValidationDeclaration>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scripts: Vec<ScriptDeclaration>,
+    /// The columns creating this table makes, in order, as the importing
+    /// server expands the declaration. Filled by the server once the
+    /// blueprint's modules are known; never part of the file.
+    #[serde(skip)]
+    pub expanded: Vec<ExpandedColumn>,
 }
 
+/// One column a declaration expands into.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExpandedColumn {
+    pub name: String,
+    /// A linked value has its source column's type, `None` when that column
+    /// lies outside the blueprint.
+    pub field_type: Option<FieldType>,
+    pub required: bool,
+    pub generated: bool,
+    /// A money column's currency where the blueprint decides it; otherwise
+    /// creation gives it the profile's.
+    pub currency: Option<String>,
+    /// A money column whose currency differs per row.
+    pub row_money: bool,
+}
+
+impl TableDeclaration {
+    /// The create-table request this declaration stands for.
+    pub fn to_request(&self, profile_name: &str) -> PostTableDefinitionRequest {
+        PostTableDefinitionRequest {
+            table_name: self.name.clone(),
+            columns: self.columns.iter().map(ColumnDeclaration::to_definition).collect(),
+            indexes: self.indexes.clone(),
+            profile_name: if self.global {
+                String::new()
+            } else {
+                profile_name.to_owned()
+            },
+            row_display_columns: self.row_display_columns.clone(),
+            accounting_currency: self.default_currency.clone().unwrap_or_default(),
+            global: self.global,
+            generated_aliases: self
+                .generated_aliases
+                .iter()
+                .map(|(generated_name, alias)| GeneratedColumnAlias {
+                    generated_name: generated_name.clone(),
+                    alias: alias.clone(),
+                })
+                .collect(),
+            ..Default::default()
+        }
+    }
+
+    /// A column the table will have, declared or generated, by display name.
+    pub fn column(&self, name: &str) -> Option<&ExpandedColumn> {
+        let name = crate::alias::canonical_alias(name);
+        self.expanded
+            .iter()
+            .find(|column| crate::alias::canonical_alias(&column.name) == name)
+    }
+
+    /// The tables this declaration links to, by name. A linked value travels
+    /// one of these links, so it adds none of its own.
+    pub fn link_targets(&self) -> impl Iterator<Item = &str> + '_ {
+        self.columns
+            .iter()
+            .filter_map(|column| column.field_type.as_ref()?.link_target())
+    }
+
+    /// Whether a declared column has this type, arguments aside.
+    pub fn has_column_type(&self, field_type: &FieldType) -> bool {
+        self.columns.iter().any(|column| {
+            column
+                .field_type
+                .as_ref()
+                .is_some_and(|declared| declared.same_type(field_type))
+        })
+    }
+
+    /// The name a generated column carries: its alias, or the server's name.
+    pub fn generated_name<'a>(&'a self, generated: &'a str) -> &'a str {
+        self.generated_aliases
+            .get(generated)
+            .map(String::as_str)
+            .unwrap_or(generated)
+    }
+}
+
+/// One column of the create-table request.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ColumnDeclaration {
+    pub name: String,
+    /// `None` only for a linked value, whose type comes from its source.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub field_type: Option<FieldType>,
+    /// How a LINK column keeps the row it points at.
+    #[serde(default = "lookup", skip_serializing_if = "is_lookup")]
+    pub link_mode: LinkMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linked_value: Option<LinkedValueDeclaration>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub required: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unique: bool,
+    #[serde(
+        default = "no_rounding",
+        with = "crate::money::rounding_serde",
+        skip_serializing_if = "is_no_rounding"
+    )]
+    pub rounding: MoneyRounding,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub currency: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row_currency: Option<RowCurrencyDeclaration>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversion: Option<ConversionDeclaration>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub quantity_ledger: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub boolean_ledger: Option<BooleanLedger>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ledger_postings: Vec<LedgerPostingDeclaration>,
+}
+
+impl ColumnDeclaration {
+    /// A plain column of this type, everything else left at its default.
+    pub fn new(name: impl Into<String>, field_type: FieldType) -> Self {
+        Self {
+            name: name.into(),
+            field_type: Some(field_type),
+            link_mode: LinkMode::Lookup,
+            linked_value: None,
+            required: false,
+            unique: false,
+            rounding: MoneyRounding::None,
+            currency: None,
+            row_currency: None,
+            conversion: None,
+            quantity_ledger: false,
+            boolean_ledger: None,
+            ledger_postings: Vec::new(),
+        }
+    }
+
+    pub fn to_definition(&self) -> ColumnDefinition {
+        ColumnDefinition {
+            name: self.name.clone(),
+            field_type: self
+                .field_type
+                .as_ref()
+                .map(ToString::to_string)
+                .unwrap_or_default(),
+            link_mode: self.link_mode as i32,
+            rounding: self.rounding as i32,
+            quantity_ledger: self.quantity_ledger,
+            currency: self.currency.clone().unwrap_or_default(),
+            required: self.required,
+            unique: self.unique,
+            boolean_ledger: BooleanLedger::to_proto(self.boolean_ledger),
+            linked_value: self
+                .linked_value
+                .as_ref()
+                .map(|linked| LinkedValueDefinition {
+                    link_column: linked.link_column.clone(),
+                    source_column: linked.source_column.clone(),
+                    mode: linked.mode as i32,
+                }),
+            row_currency: self.row_currency.as_ref().map(RowCurrencyDeclaration::to_definition),
+            conversion: self.conversion.as_ref().map(|conversion| ConversionDefinition {
+                column: conversion.column.clone(),
+                target_currency: conversion.target_currency.clone(),
+                date_column: conversion.date_column.clone(),
+            }),
+            ledger_postings: self
+                .ledger_postings
+                .iter()
+                .map(|posting| LedgerPostingDefinition {
+                    link_column: posting.link_column.clone(),
+                    target_column: posting.target_column.clone(),
+                    date_column: posting.date_column.clone().unwrap_or_default(),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// A column showing a value of the row a LINK column points at.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ColumnContract {
-    pub ordinal: i32,
-    pub physical_name: String,
-    pub display_name: String,
-    pub field_type: FieldType,
-    #[serde(with = "crate::money::rounding_serde")]
-    pub rounding: MoneyRounding,
-    pub currency: Option<String>,
-    #[serde(default)]
-    pub row_currency: RowCurrency,
-    pub generated_from_physical_column: Option<String>,
-    pub generated_role: Option<String>,
-    pub hidden_from_forms: bool,
-    pub invoice_template_managed: bool,
-    pub quantity_ledger: bool,
-    pub boolean_ledger: i32,
-    pub option_aliases: Vec<OptionAliasContract>,
+pub struct LinkedValueDeclaration {
+    pub link_column: String,
+    pub source_column: String,
+    /// COPIED reads the value at the version its link saved.
+    #[serde(default = "lookup", skip_serializing_if = "is_lookup")]
+    pub mode: LinkMode,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BooleanLedger {
+    Any,
+    All,
+}
+
+impl BooleanLedger {
+    pub fn from_proto(value: i32) -> Option<Self> {
+        match BooleanLedgerOperator::try_from(value).ok()? {
+            BooleanLedgerOperator::Any => Some(Self::Any),
+            BooleanLedgerOperator::All => Some(Self::All),
+            BooleanLedgerOperator::Unspecified => None,
+        }
+    }
+
+    pub fn to_proto(value: Option<Self>) -> i32 {
+        match value {
+            Some(Self::Any) => BooleanLedgerOperator::Any as i32,
+            Some(Self::All) => BooleanLedgerOperator::All as i32,
+            None => BooleanLedgerOperator::Unspecified as i32,
+        }
+    }
+}
+
+/// A money column whose currency differs per row.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RowCurrencyDeclaration {
+    /// The name of the generated currency column; empty for the server's.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub column: String,
+    pub fill: CurrencyFillDeclaration,
+}
+
+/// Who fills a row's currency. Sources are named by display names.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum CurrencyFillDeclaration {
+    Manual,
+    DefaultFromSource { source: CurrencySource },
+    LockedToSource { source: CurrencySource },
+}
+
+impl RowCurrencyDeclaration {
+    pub fn to_definition(&self) -> RowCurrencyDefinition {
+        let (fill, source) = match &self.fill {
+            CurrencyFillDeclaration::Manual => (CurrencyFill::Manual, None),
+            CurrencyFillDeclaration::DefaultFromSource { source } => {
+                (CurrencyFill::DefaultFromSource, Some(source))
+            }
+            CurrencyFillDeclaration::LockedToSource { source } => {
+                (CurrencyFill::LockedToSource, Some(source))
+            }
+        };
+        RowCurrencyDefinition {
+            column: self.column.clone(),
+            fill: fill as i32,
+            source_link_column: source.map(|source| source.link_column.clone()).unwrap_or_default(),
+            source_column: source.map(|source| source.source_column.clone()).unwrap_or_default(),
+        }
+    }
+}
+
+/// A money column converted on every save into another currency.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConversionDeclaration {
+    /// The name of the converted amount column; empty for the server's.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub column: String,
+    pub target_currency: String,
+    pub date_column: String,
+}
+
+/// A column posting into a ledger column of the table a LINK column points at.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct LedgerPostingDeclaration {
+    pub link_column: String,
+    pub target_column: String,
+    /// The DATE column dating each push, for ENUM_LEDGER targets only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_column: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Ord, PartialOrd, Serialize)]
@@ -98,58 +382,26 @@ pub struct OptionAliasContract {
     pub display_alias: String,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Ord, PartialOrd, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct LinkContract {
-    pub mode: LinkMode,
-    pub physical_column: String,
-    pub target_global: bool,
-    pub target_table: String,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Ord, PartialOrd, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ProjectionContract {
-    pub output_physical_column: String,
-    pub link_physical_column: String,
-    pub source_physical_column: String,
-    pub mode: LinkMode,
-}
-
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Ord, PartialOrd, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConversionContract {
-    pub amount_physical_column: String,
-    pub converted_physical_column: String,
-    pub link_physical_column: String,
-    pub date_physical_column: String,
-}
-
-/// A column posting into a ledger column of the table one of its links
-/// points at. The target is named physically within that table.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Ord, PartialOrd, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct LedgerPostingContract {
-    pub source_physical_column: String,
-    pub link_physical_column: String,
-    pub target_physical_column: String,
-    pub date_physical_column: Option<String>,
-}
-
+/// What the superadmin changed in a column's validation: the fields of its
+/// validation document that differ from the one the server creates with the
+/// column. Everything else stays the importing server's default.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ValidationContract {
-    pub data_key: String,
-    pub config: Value,
+pub struct ValidationDeclaration {
+    pub column: String,
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub changes: serde_json::Map<String, Value>,
+    #[serde(default, skip_serializing_if = "is_false")]
     pub locked: bool,
 }
 
+/// A Steel script in the aliases its author writes.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ScriptContract {
-    pub target_column: String,
-    pub target_column_type: FieldType,
+pub struct ScriptDeclaration {
+    pub column: String,
     pub script: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 }
 
@@ -160,27 +412,66 @@ pub struct ReportContract {
     pub definition: ReportDefinition,
 }
 
-/// How a profile presents and processes a table a module owns.
+/// What the superadmin changed in a table a module owns, relative to what the
+/// module declares. Columns are keyed by the module's physical names, which
+/// are the module's own contract; anything not listed keeps whatever default
+/// the installed module gives it.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ModuleTableConfiguration {
+pub struct ModuleTableCustomization {
     pub module: String,
     pub table: String,
-    pub columns: Vec<ModuleColumnConfiguration>,
-    pub row_display_override: Option<Vec<String>>,
-    pub validations: Vec<ValidationContract>,
-    pub scripts: Vec<ScriptContract>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub columns: BTreeMap<String, ModuleColumnCustomization>,
+    /// Physical names, replacing the module's row display columns.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub row_display_columns: Option<Vec<String>>,
+    /// Validation changes, by physical column.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub validations: Vec<ValidationDeclaration>,
+    /// Scripts in display names, by physical target column.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scripts: Vec<ScriptDeclaration>,
 }
 
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ModuleColumnConfiguration {
-    pub physical_name: String,
-    pub field_type: FieldType,
-    pub alias: String,
-    pub required_override: Option<bool>,
-    pub hidden_from_forms: bool,
+pub struct ModuleColumnCustomization {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alias: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required: Option<bool>,
+    /// Whether forms hide the column, where that differs from the module's
+    /// default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden_from_forms: Option<bool>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub option_aliases: Vec<OptionAliasContract>,
+}
+
+impl ModuleColumnCustomization {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+impl ModuleTableCustomization {
+    pub fn is_empty(&self) -> bool {
+        self.columns.is_empty()
+            && self.row_display_columns.is_none()
+            && self.validations.is_empty()
+            && self.scripts.is_empty()
+    }
+
+    /// Every physical column this customization names.
+    pub fn physical_columns(&self) -> impl Iterator<Item = &str> {
+        self.columns
+            .keys()
+            .map(String::as_str)
+            .chain(self.row_display_columns.iter().flatten().map(String::as_str))
+            .chain(self.validations.iter().map(|item| item.column.as_str()))
+            .chain(self.scripts.iter().map(|item| item.column.as_str()))
+    }
 }
 
 /// Why a file is not a blueprint this version reads.
@@ -216,43 +507,51 @@ pub fn parse(json: &str) -> Result<Blueprint, ParseError> {
     let blueprint: Blueprint =
         serde_json::from_str(json).map_err(|error| ParseError::Invalid(error.to_string()))?;
     for table in &blueprint.tables {
-        check_column_declarations(table)?;
+        check_column_types(table)?;
     }
     Ok(blueprint)
 }
 
-/// Checks that `columns_json` declares the table's columns in the order of
-/// `columns`: one declaration per column, with its name and link mode.
-fn check_column_declarations(table: &TableContract) -> Result<(), ParseError> {
-    #[derive(Deserialize)]
-    struct Declaration {
-        name: String,
-        link_mode: i32,
-    }
-    let mismatch = || {
-        ParseError::Invalid(format!(
-            "table '{}': columns_json does not match columns",
-            table.name
-        ))
-    };
-    let declarations =
-        Vec::<Declaration>::deserialize(&table.columns_json).map_err(|_| mismatch())?;
-    if declarations.len() != table.columns.len() {
-        return Err(mismatch());
-    }
-    for (declaration, column) in declarations.iter().zip(&table.columns) {
-        let mode = table
-            .links
-            .iter()
-            .find(|link| link.physical_column == column.physical_name)
-            .map_or(LinkMode::Lookup, |link| link.mode);
-        if declaration.name != column.display_name
-            || LinkMode::try_from(declaration.link_mode).ok() != Some(mode)
-        {
-            return Err(mismatch());
+/// Checks that every declared column has a type, except a linked value, which
+/// takes its source's.
+fn check_column_types(table: &TableDeclaration) -> Result<(), ParseError> {
+    for column in &table.columns {
+        if column.field_type.is_some() == column.linked_value.is_some() {
+            return Err(ParseError::Invalid(format!(
+                "table '{}', column '{}': a column has a type unless it is a linked value",
+                table.name, column.name
+            )));
         }
     }
     Ok(())
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+fn is_true(value: &bool) -> bool {
+    *value
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn lookup() -> LinkMode {
+    LinkMode::Lookup
+}
+
+fn is_lookup(mode: &LinkMode) -> bool {
+    *mode == LinkMode::Lookup
+}
+
+fn no_rounding() -> MoneyRounding {
+    MoneyRounding::None
+}
+
+fn is_no_rounding(value: &MoneyRounding) -> bool {
+    *value == MoneyRounding::None
 }
 
 /// Reads flattened settings, refusing a name given twice.
@@ -303,6 +602,12 @@ mod tests {
         })
     }
 
+    fn with_tables(tables: Value) -> Result<Blueprint, ParseError> {
+        let mut blueprint = minimal();
+        blueprint["tables"] = tables;
+        parse(&blueprint.to_string())
+    }
+
     #[test]
     fn a_blueprint_round_trips() {
         let blueprint = parse(&minimal().to_string()).unwrap();
@@ -310,13 +615,79 @@ mod tests {
     }
 
     #[test]
-    fn a_real_export_round_trips() {
-        let json = include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../profile_export1/company_lookup_demo/company_lookup_demo3.komp-ac-profile.json"
-        ));
-        let blueprint = parse(json).unwrap();
-        assert_eq!(parse(&serde_json::to_string(&blueprint).unwrap()).unwrap(), blueprint);
+    fn declarations_round_trip_leaving_defaults_out() {
+        let tables = serde_json::json!([{
+            "name": "orders",
+            "columns": [
+                { "name": "Customer", "field_type": "link(customers)", "link_mode": "Copied",
+                  "required": true },
+                { "name": "City", "linked_value": {
+                    "link_column": "Customer", "source_column": "City", "mode": "Copied" } },
+                { "name": "Code", "field_type": "text", "unique": true },
+                { "name": "Ordered", "field_type": "date" },
+                { "name": "Total", "field_type": "money", "rounding": "half_up",
+                  "row_currency": { "fill": { "kind": "default_from_source", "source": {
+                      "link_column": "Customer", "source_column": "Currency" } } },
+                  "conversion": { "target_currency": "EUR", "date_column": "Ordered" } },
+                { "name": "Pieces", "field_type": "int", "ledger_postings": [
+                    { "link_column": "Customer", "target_column": "Ordered pieces" }] },
+                { "name": "Paid", "field_type": "boolean", "boolean_ledger": "all" },
+            ],
+            "generated_aliases": { "currency": "Order currency" },
+            "hidden_from_forms": ["Code"],
+            "validations": [{ "column": "Code", "changes": { "required": true }, "locked": true }],
+            "scripts": [{ "column": "Total", "script": "(+ 1 1)" }],
+        }]);
+        let blueprint = with_tables(tables.clone()).unwrap();
+        let table = &blueprint.tables[0];
+        assert!(table.create && !table.global);
+        assert_eq!(table.columns[0].link_mode, LinkMode::Copied);
+        assert_eq!(table.columns[1].field_type, None);
+        assert_eq!(table.link_targets().collect::<Vec<_>>(), ["customers"]);
+        assert!(table.has_column_type(&FieldType::Money));
+        assert_eq!(table.generated_name("currency"), "Order currency");
+        assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
+    }
+
+    #[test]
+    fn a_declaration_is_the_request_that_creates_it() {
+        let blueprint = with_tables(serde_json::json!([{
+            "name": "orders",
+            "default_currency": "EUR",
+            "columns": [
+                { "name": "Customer", "field_type": "link(customers)", "link_mode": "Copied" },
+                { "name": "City", "linked_value": {
+                    "link_column": "Customer", "source_column": "City" } },
+                { "name": "Total", "field_type": "money", "row_currency": {
+                    "column": "Cur", "fill": { "kind": "manual" } } },
+            ],
+        }]))
+        .unwrap();
+        let request = blueprint.tables[0].to_request("dev");
+        assert_eq!(request.profile_name, "dev");
+        assert_eq!(request.accounting_currency, "EUR");
+        let [customer, city, total] = request.columns.as_slice() else {
+            panic!("three columns");
+        };
+        assert_eq!(customer.field_type, "link(customers)");
+        assert_eq!(customer.link_mode, LinkMode::Copied as i32);
+        assert_eq!(city.field_type, "");
+        assert_eq!(city.linked_value.as_ref().unwrap().mode, LinkMode::Lookup as i32);
+        let row_currency = total.row_currency.as_ref().unwrap();
+        assert_eq!(row_currency.fill, CurrencyFill::Manual as i32);
+        assert_eq!(row_currency.column, "Cur");
+    }
+
+    #[test]
+    fn a_column_has_a_type_unless_it_is_a_linked_value() {
+        for column in [
+            serde_json::json!({ "name": "Nothing" }),
+            serde_json::json!({ "name": "Both", "field_type": "text", "linked_value": {
+                "link_column": "Customer", "source_column": "City" } }),
+        ] {
+            let tables = serde_json::json!([{ "name": "orders", "columns": [column] }]);
+            assert!(matches!(with_tables(tables), Err(ParseError::Invalid(_))));
+        }
     }
 
     #[test]
@@ -335,20 +706,18 @@ mod tests {
     }
 
     #[test]
-    fn unknown_fields_are_refused() {
+    fn unknown_fields_and_types_are_refused() {
         let mut extra = minimal();
         extra["extra"] = true.into();
         assert!(matches!(parse(&extra.to_string()), Err(ParseError::Invalid(_))));
-        let mut link = minimal();
-        link["tables"] = serde_json::json!([{
-            "name": "orders", "global": false, "create": true, "root_table": null,
-            "columns_json": [], "indexes_json": [], "row_display_columns": [],
-            "default_currency": null, "columns": [], "projections": [], "conversions": [],
-            "validations": [], "scripts": [],
-            "links": [{ "mode": "Lookup", "physical_column": "1", "target_global": false,
-                "target_table": "customers", "extra": 1 }],
-        }]);
-        assert!(matches!(parse(&link.to_string()), Err(ParseError::Invalid(_))));
+        for column in [
+            serde_json::json!({ "name": "A", "field_type": "text", "extra": 1 }),
+            serde_json::json!({ "name": "A", "field_type": "nope" }),
+            serde_json::json!({ "name": "A", "field_type": "text", "link_mode": "Sometimes" }),
+        ] {
+            let tables = serde_json::json!([{ "name": "orders", "columns": [column] }]);
+            assert!(matches!(with_tables(tables), Err(ParseError::Invalid(_))));
+        }
     }
 
     #[test]
@@ -365,57 +734,7 @@ mod tests {
     }
 
     #[test]
-    fn column_declarations_must_match_columns() {
-        let table = |declarations: Value| {
-            let mut blueprint = minimal();
-            blueprint["tables"] = serde_json::json!([{
-                "name": "orders", "global": false, "create": true, "root_table": null,
-                "columns_json": declarations, "indexes_json": [], "row_display_columns": [],
-                "default_currency": null, "projections": [], "conversions": [],
-                "validations": [], "scripts": [],
-                "columns": [{
-                    "ordinal": 1, "physical_name": "1", "display_name": "Customer",
-                    "field_type": "link(customers)", "rounding": "none", "currency": null,
-                    "generated_from_physical_column": null, "generated_role": null,
-                    "hidden_from_forms": false, "invoice_template_managed": false,
-                    "quantity_ledger": false, "boolean_ledger": 0, "option_aliases": [],
-                }],
-                "links": [{ "mode": "Copied", "physical_column": "1", "target_global": false,
-                    "target_table": "customers" }],
-            }]);
-            parse(&blueprint.to_string())
-        };
-        let declaration = |name: &str, link_mode: Value| {
-            serde_json::json!({ "name": name, "link_mode": link_mode })
-        };
-        assert!(table(serde_json::json!([declaration("Customer", 1.into())])).is_ok());
-        for declarations in [
-            serde_json::json!([]),
-            serde_json::json!([declaration("Customer", 1.into()), declaration("Customer", 1.into())]),
-            serde_json::json!([declaration("Client", 1.into())]),
-            serde_json::json!([declaration("Customer", 0.into())]),
-            serde_json::json!([declaration("Customer", 7.into())]),
-            serde_json::json!([declaration("Customer", Value::Null)]),
-        ] {
-            let Err(ParseError::Invalid(detail)) = table(declarations.clone()) else {
-                panic!("{declarations} was read");
-            };
-            assert!(detail.contains("columns_json does not match columns"), "{detail}");
-        }
-    }
-
-    #[test]
     fn oversized_files_are_refused() {
         assert_eq!(parse(&" ".repeat(MAX_SIZE + 1)), Err(ParseError::TooLarge));
-    }
-
-    #[test]
-    fn projections_round_trip_with_their_mode() {
-        let value = serde_json::json!({
-            "output_physical_column": "3", "link_physical_column": "2", "source_physical_column": "1",
-            "mode": "Copied",
-        });
-        let projection: ProjectionContract = serde_json::from_value(value.clone()).unwrap();
-        assert_eq!(serde_json::to_value(projection).unwrap(), value);
     }
 }
