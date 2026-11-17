@@ -611,8 +611,9 @@ message LinkedValueDefinition {
   // Exact display name of a stored source column in the linked table.
   string source_column = 2;
 
-  // LOOKUP reads the value the way its link reads. COPIED reads it at the
-  // version the link saved when it was picked, even through a LOOKUP link.
+  // LOOKUP reads the row as it is now. COPIED reads it at the version the
+  // link saved when it was picked, even through a LOOKUP link. A COPIED link
+  // carries only COPIED values; LOOKUP there returns InvalidArgument.
   LinkMode mode = 3;
 }
 

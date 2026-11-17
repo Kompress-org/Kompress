@@ -14,6 +14,7 @@ pub mod http_body;
 pub mod money;
 pub mod money_layout;
 pub mod iso_money;
+pub mod link_mode;
 pub mod steel;
 pub mod relationship;
 pub mod reporting;

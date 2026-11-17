@@ -597,8 +597,9 @@ pub struct LinkedValueDefinition {
     /// Exact display name of a stored source column in the linked table.
     #[prost(string, tag = "2")]
     pub source_column: ::prost::alloc::string::String,
-    /// LOOKUP reads the value the way its link reads. COPIED reads it at the
-    /// version the link saved when it was picked, even through a LOOKUP link.
+    /// LOOKUP reads the row as it is now. COPIED reads it at the version the
+    /// link saved when it was picked, even through a LOOKUP link. A COPIED link
+    /// carries only COPIED values; LOOKUP there returns InvalidArgument.
     #[prost(enumeration = "LinkMode", tag = "3")]
     pub mode: i32,
 }
