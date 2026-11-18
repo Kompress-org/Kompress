@@ -171,6 +171,8 @@ pub fn validate(lines: &[Line]) -> (r: Result<Totals, PostingError>)
             && value(t.credit) == side_total(lines@, Side::Credit)),
         lines@.len() == 0 ==> r matches Err(PostingError::Empty),
         lines@.len() > 0 && !moves_something(lines@) ==> r matches Err(PostingError::NothingMoves),
+        lines@.len() > 0 && moves_something(lines@) && all_in(lines@, currency(lines@[0].spec_money()))
+            && sums_fit(lines@, currency(lines@[0].spec_money())) ==> r is Ok,
 {
     if lines.len() == 0 {
         return Err(PostingError::Empty);

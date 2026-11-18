@@ -8,12 +8,10 @@
 //! - `money`: what this crate assumes about rusty-money and rust_decimal.
 //!   Nothing in it is proven; Verus takes it on trust.
 //! - `posting`: journal lines, totals and balance.
-//! - `conversion`: converting lines into another currency.
 //!
 //! `cargo verus verify -p ledger-core`, run inside `nix develop .#verus`,
 //! checks every proof.
 
-pub mod conversion;
 pub mod money;
 pub mod posting;
 
