@@ -1,5 +1,5 @@
 [workspace]
-members = ["client", "server", "common", "ui-guide", "komp-app", "search", "tui-canvas", "tui-canvas/tui-canvas-validation-core", "tui-pages", "tui-pages/ux-config" ]
+members = ["client", "server", "common", "ledger-core", "ui-guide", "komp-app", "search", "tui-canvas", "tui-canvas/tui-canvas-validation-core", "tui-pages", "tui-pages/ux-config" ]
 resolver = "3"
 
 [workspace.package]

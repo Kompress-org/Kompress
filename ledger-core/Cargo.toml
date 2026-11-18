@@ -1,0 +1,20 @@
+[package]
+name = "ledger-core"
+description = "Double-entry posting rules, proven with Verus."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+# Must come from the same Verus revision as the `verus-src` input in flake.nix.
+vstd = "=0.0.0-2026-09-06-0133"
+rust_decimal = { workspace = true }
+rusty-money = { workspace = true }
+
+# `nix develop .#verus -c cargo verus verify -p ledger-core` checks the proofs.
+[package.metadata.verus]
+verify = true
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(verus_only)', 'cfg(verus_keep_ghost)'] }
