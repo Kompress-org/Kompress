@@ -22,6 +22,7 @@ pub mod picker_query;
 pub mod scripts;
 mod search;
 pub mod session;
+pub mod short_date;
 pub mod transport;
 pub mod typst;
 pub mod ui_guide;
