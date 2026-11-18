@@ -63,7 +63,7 @@ impl Preset {
     }
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 pub struct Step {
     pub key: String,
     pub ctrl: bool,
@@ -308,6 +308,45 @@ fn step(stroke: KeyStroke) -> Step {
         shift,
         meta: false,
     }
+}
+
+pub fn stroke_from_step(step: &Step) -> Option<KeyStroke> {
+    if step.meta {
+        return None;
+    }
+
+    let key = match step.key.as_str() {
+        "space" => Key::Char(' '),
+        "enter" => Key::Enter,
+        "tab" if step.shift => Key::BackTab,
+        "tab" => Key::Tab,
+        "esc" => Key::Esc,
+        "backspace" => Key::Backspace,
+        "up" => Key::Up,
+        "down" => Key::Down,
+        "left" => Key::Left,
+        "right" => Key::Right,
+        "home" => Key::Home,
+        "end" => Key::End,
+        "pageup" => Key::PageUp,
+        "pagedown" => Key::PageDown,
+        "delete" => Key::Delete,
+        "insert" => Key::Insert,
+        name => {
+            let mut chars = name.chars();
+            match (chars.next()?, chars.next()) {
+                (character, None) => Key::Char(character),
+                ('f', Some(_)) => Key::F(name[1..].parse().ok()?),
+                _ => return None,
+            }
+        }
+    };
+    Some(KeyStroke {
+        key,
+        ctrl: step.ctrl,
+        alt: step.alt,
+        shift: step.shift && key != Key::BackTab,
+    })
 }
 
 /// Parse a binding the way the TUI does, into the steps the browser reports.
@@ -633,6 +672,28 @@ pub fn resolve(client_defaults: &str, user: &str) -> Result<Keymap, String> {
 mod tests {
     use super::*;
     const DEFAULTS: &str = include_str!("../../client-gui2/default_config.toml");
+
+    #[test]
+    fn browser_steps_round_trip_all_key_variants() {
+        for binding in [
+            "g", "G", "ctrl+shift+g", "alt+é", "space", "shift+space", "enter", "tab",
+            "shift+tab", "esc", "backspace", "up", "down", "left", "right", "home", "end",
+            "pageup", "pagedown", "delete", "insert", "f1", "shift+f12",
+        ] {
+            let original = tui_pages::parse_key_stroke(binding).unwrap();
+            let browser = step(original);
+            let restored = stroke_from_step(&browser).unwrap();
+            if matches!(original.key, Key::Char('g')) && original.shift && !original.ctrl {
+                assert_eq!(restored.key, Key::Char('G'));
+                assert!(!restored.shift);
+            } else {
+                assert_eq!(restored, original);
+            }
+            assert_eq!(step(restored), browser);
+            assert_eq!(stroke_from_step(&Step { meta: true, ..browser }), None);
+        }
+    }
+
     fn sequences(map: &Keymap, action: &str) -> Vec<Vec<Step>> {
         ["global", "general", "nor", "tauri", "common"].into_iter()
             .flat_map(|mode| map.modes.get(mode).into_iter().flatten())
