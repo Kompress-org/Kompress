@@ -23,6 +23,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/backup.proto",
         "proto/search.proto",
         "proto/search2.proto",
+        "proto/carry_rules.proto",
         "proto/table_definition.proto",
         "proto/table_script.proto",
         "proto/table_structure.proto",
@@ -100,6 +101,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.search", serde)
         .type_attribute(".komp_ac.search2", serde)
         .type_attribute(".komp_ac.table_definition", serde)
+        .type_attribute(".komp_ac.carry_rules", serde)
         .type_attribute(
             ".komp_ac.table_definition.ColumnDefinition",
             "#[serde(default)]",

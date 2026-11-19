@@ -4,6 +4,7 @@ package komp_ac.table_definition;
 
 import "common.proto";
 import "companies.proto";
+import "carry_rules.proto";
 
 // The TableDefinition service manages the entire lifecycle of user-defined
 // tables (stored as both metadata and physical PostgreSQL tables) inside
@@ -107,6 +108,10 @@ service TableDefinition {
   // metadata only: hidden columns remain available to data APIs, scripts and
   // backend calculations.
   rpc SetColumnFormVisibility(SetColumnFormVisibilityRequest) returns (SetColumnFormVisibilityResponse);
+
+  // Replaces every carry rule of one table: what the fields of a new record
+  // are filled with when it is opened from a record of this table.
+  rpc SetCarryRules(komp_ac.carry_rules.SetCarryRulesRequest) returns (komp_ac.carry_rules.SetCarryRulesResponse);
 
   // Reports what deleting a table would remove with it and what blocks the
   // deletion. Changes nothing.
@@ -916,6 +921,10 @@ message TableDetail {
   // particular request is valid. Column restrictions, locks, existing data and
   // optimistic concurrency checks still apply. Unknown values must be ignored.
   repeated CatalogFeature catalog_features = 15;
+
+  // What the fields of a new record are filled with when it is opened from a
+  // record of this table; destinations in order, each once.
+  repeated komp_ac.carry_rules.CarryTransfer carry_rules = 16;
 }
 
 enum CatalogFeature {

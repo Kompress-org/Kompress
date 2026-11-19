@@ -17,6 +17,7 @@ use common::proto::komp_ac::accounting::{
     SearchJournalsRequest, SearchJournalsResponse, accounting_client::AccountingClient,
 };
 use common::proto::komp_ac::analytics::analytics_service_client::AnalyticsServiceClient;
+use common::proto::komp_ac::carry_rules::{SetCarryRulesRequest, SetCarryRulesResponse};
 use common::proto::komp_ac::common::Empty;
 use common::proto::komp_ac::document_data::{
     GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
@@ -846,6 +847,19 @@ impl GrpcClient {
             .set_column_form_visibility(tonic_request)
             .await
             .context("gRPC SetColumnFormVisibility call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn set_carry_rules(
+        &mut self,
+        request: SetCarryRulesRequest,
+    ) -> Result<SetCarryRulesResponse> {
+        let tonic_request = self.authenticated_request(request)?;
+        let response = self
+            .table_definition_client
+            .set_carry_rules(tonic_request)
+            .await
+            .context("gRPC SetCarryRules call failed")?;
         Ok(response.into_inner())
     }
 

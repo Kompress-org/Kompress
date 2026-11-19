@@ -997,6 +997,10 @@ pub struct TableDetail {
     /// optimistic concurrency checks still apply. Unknown values must be ignored.
     #[prost(enumeration = "CatalogFeature", repeated, tag = "15")]
     pub catalog_features: ::prost::alloc::vec::Vec<i32>,
+    /// What the fields of a new record are filled with when it is opened from a
+    /// record of this table; destinations in order, each once.
+    #[prost(message, repeated, tag = "16")]
+    pub carry_rules: ::prost::alloc::vec::Vec<super::carry_rules::CarryTransfer>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2858,6 +2862,39 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Replaces every carry rule of one table: what the fields of a new record
+        /// are filled with when it is opened from a record of this table.
+        pub async fn set_carry_rules(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::super::carry_rules::SetCarryRulesRequest,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<super::super::carry_rules::SetCarryRulesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetCarryRules",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetCarryRules",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Reports what deleting a table would remove with it and what blocks the
         /// deletion. Changes nothing.
         pub async fn get_table_deletion_plan(
@@ -3194,6 +3231,15 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetColumnFormVisibilityRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetColumnFormVisibilityResponse>,
+            tonic::Status,
+        >;
+        /// Replaces every carry rule of one table: what the fields of a new record
+        /// are filled with when it is opened from a record of this table.
+        async fn set_carry_rules(
+            &self,
+            request: tonic::Request<super::super::carry_rules::SetCarryRulesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::carry_rules::SetCarryRulesResponse>,
             tonic::Status,
         >;
         /// Reports what deleting a table would remove with it and what blocks the
@@ -4549,6 +4595,55 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetColumnFormVisibilitySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetCarryRules" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetCarryRulesSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<
+                        super::super::carry_rules::SetCarryRulesRequest,
+                    > for SetCarryRulesSvc<T> {
+                        type Response = super::super::carry_rules::SetCarryRulesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::super::carry_rules::SetCarryRulesRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_carry_rules(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetCarryRulesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

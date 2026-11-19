@@ -1,0 +1,68 @@
+// common/proto/carry_rules.proto
+syntax = "proto3";
+package komp_ac.carry_rules;
+
+import "common.proto";
+
+// Carry rules: what the fields of a new record are filled with when it is
+// opened from the record you are on. common::carry is their typed form.
+// Tables and fields are display names. A table's rules are read from
+// TableDetail.carry_rules and saved with TableDefinition.SetCarryRules.
+
+enum CarryRuleKind {
+  CARRY_RULE_KIND_UNSPECIFIED = 0;
+  CARRY_RULE_KIND_COPY = 1;
+  CARRY_RULE_KIND_INCREMENT = 2;
+  CARRY_RULE_KIND_STICKY = 3;
+  CARRY_RULE_KIND_TODAY = 4;
+  CARRY_RULE_KIND_CLEAR = 5;
+}
+
+// A new record in another table whose link column points back at the record
+// you are on.
+message CarryChild {
+  string table = 1;
+  string link_column = 2;
+}
+
+// A new record in the table this record's link column points to.
+message CarryParent {
+  string link_column = 1;
+}
+
+// Where the new record is opened, seen from the record you are on.
+message CarryDestination {
+  oneof kind {
+    // A new record in the same table.
+    komp_ac.common.Empty this_table = 1;
+    CarryChild child = 2;
+    CarryParent parent = 3;
+  }
+}
+
+message CarryFieldRule {
+  // Field of the new record.
+  string field = 1;
+  CarryRuleKind rule = 2;
+  // Field of the record you are on. Set only for COPY and INCREMENT.
+  string source = 3;
+}
+
+message CarryTransfer {
+  CarryDestination destination = 1;
+  repeated CarryFieldRule fields = 2;
+}
+
+message SetCarryRulesRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  // Every rule the table keeps; destinations in order, each once.
+  repeated CarryTransfer transfers = 3;
+  // Row version returned by GetProfileDetails when the rules were read.
+  int64 expected_row_version = 4;
+}
+
+message SetCarryRulesResponse {
+  // New row version after the update.
+  int64 row_version = 1;
+}

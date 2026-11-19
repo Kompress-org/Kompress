@@ -5,6 +5,7 @@ pub mod account_number;
 pub mod alias;
 pub mod blueprint;
 pub mod catalog_storage;
+pub mod carry;
 pub mod cell_input;
 pub mod company_registry;
 pub mod decimal;
@@ -70,6 +71,9 @@ pub mod proto {
         }
         pub mod companies {
             include!("proto/komp_ac.companies.rs");
+        }
+        pub mod carry_rules {
+            include!("proto/komp_ac.carry_rules.rs");
         }
         pub mod accounting {
             include!("proto/komp_ac.accounting.rs");

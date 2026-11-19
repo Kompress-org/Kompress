@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
+use crate::carry::CarryTransfer;
 use crate::field_type::FieldType;
 use crate::money::MoneyRounding;
 use crate::proto::komp_ac::analytics::ReportDefinition;
@@ -94,6 +95,10 @@ pub struct TableDeclaration {
     pub validations: Vec<ValidationDeclaration>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scripts: Vec<ScriptDeclaration>,
+    /// What the fields of a new record are filled with when it is opened
+    /// from a record of this table.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carry: Vec<CarryTransfer>,
 }
 
 impl TableDeclaration {
@@ -562,6 +567,9 @@ pub fn parse(json: &str) -> Result<Blueprint, ParseError> {
         serde_json::from_str(json).map_err(|error| ParseError::Invalid(error.to_string()))?;
     for table in &blueprint.tables {
         check_column_types(table)?;
+        crate::carry::validate(&table.carry).map_err(|error| {
+            ParseError::Invalid(format!("table '{}': {error}", table.name))
+        })?;
     }
     Ok(blueprint)
 }
@@ -759,6 +767,13 @@ mod tests {
             "hidden_from_forms": ["Code"],
             "validations": [{ "column": "Code", "changes": { "required": true }, "locked": true }],
             "scripts": [{ "column": "Total", "script": "(+ 1 1)" }],
+            "carry": [
+                { "destination": { "kind": "this" },
+                  "fields": { "Code": { "rule": "increment", "source": "Code" },
+                              "Ordered": { "rule": "today" } } },
+                { "destination": { "kind": "parent", "link_column": "Customer" },
+                  "fields": { "City": { "rule": "copy", "source": "City" } } },
+            ],
         }]);
         let blueprint = with_tables(tables.clone()).unwrap();
         let table = &blueprint.tables[0];
@@ -769,6 +784,21 @@ mod tests {
         assert!(table.has_column_type(&FieldType::Money));
         assert_eq!(table.generated_name("currency"), "Order currency");
         assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
+    }
+
+    #[test]
+    fn carry_rules_out_of_order_are_refused() {
+        let tables = serde_json::json!([{
+            "name": "orders",
+            "columns": [{ "name": "Code", "field_type": "text" }],
+            "carry": [
+                { "destination": { "kind": "parent", "link_column": "Customer" },
+                  "fields": { "Code": { "rule": "clear" } } },
+                { "destination": { "kind": "this" },
+                  "fields": { "Code": { "rule": "clear" } } },
+            ],
+        }]);
+        assert!(matches!(with_tables(tables), Err(ParseError::Invalid(_))));
     }
 
     #[test]
