@@ -5,6 +5,7 @@
 //! owns client behavior that must not drift between them.
 
 pub mod analytics;
+pub mod availability;
 pub mod auth;
 pub mod builtin_keys;
 pub mod connection_management;
