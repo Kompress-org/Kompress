@@ -1,5 +1,7 @@
 ## Hover hints: explanations kept out of the visible UI and shown from an info icon.
 accounting-balances-help = Válasszon számlát a naplótételeinek megtekintéséhez.
+accounting-snapshot-final = A lezárt időszak végleges egyenlegei. A tételek megtekintéséhez válasszon számlát.
+accounting-snapshot-preview = Ideiglenes jelentés, csak lezárt naplókból. A nyitott naplók nem szerepelnek benne.
 accounting-carry-start-help = Az összes mérlegszámlát ugyanarra a számlára viszi át. Az eredményszámlák nulláról indulnak. Később módosíthatod.
 accounting-carry-streams-help = Minden doboz az új év egy számlája, és mindent mutat, ami rá érkezik.
 accounting-carry-to-account-help = Ugyanaz a szám változatlanul viszi át a számlát.
@@ -221,6 +223,8 @@ ui-message-fd84ee69c266 = Az érzékeny műveletekre vonatkozó szabályai érv�
 accounting-approval-help = A jóváhagyás véglegessé teszi a profil pénzügyi beszámolóját. Jóváhagyott időszakok nem nyithatók újra.
 accounting-close-step-confirm-help = A zárás rögzíti az egyenlegeket, és zárolja a könyvelési tevékenységet az időszak végéig. A devizakorrekciók megerősítés előtt megjelennek.
 accounting-profile-dates-help = Ebbe a tartományba dátumozott tranzakciókat könyveljen. Később is rögzítheti őket, amíg a könyvek nyitva vannak.
+accounting-approved-period-help = Ezek a könyvek jóváhagyottak és véglegesek. A könyvelés nem módosítható, és nem nyitható újra.
+accounting-closed-period-help = Ezek a könyvek könyvelésre le vannak zárva. A Zárás résznél vizsgálhatja meg az újranyitás lehetőségét.
 blueprint-detail-reports-hint = Az aktív jelentések piszkozatként, adatkészlet-definícióikkal együtt kerülnek bele. Importálás után a Jelentések oldalon tekintse át a táblákat és tegye közzé őket. Archivált jelentések és személyes nézetek nem kerülnek bele.
 blueprint-plan-no-rows = Sorok nem másolódnak.
 blueprint-plan-review-hint = Az áttekintés nem módosít semmit. Ha készen áll, alkalmazza az áttekintett importálást.

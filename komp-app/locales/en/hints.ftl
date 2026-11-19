@@ -1,5 +1,7 @@
 ## Hover hints: explanations kept out of the visible UI and shown from an info icon.
 accounting-balances-help = Select an account to inspect its journal entries.
+accounting-snapshot-final = Final balances from the closed period. Select an account to inspect its entries.
+accounting-snapshot-preview = Provisional report from closed journals only. Open journals are not included.
 accounting-carry-start-help = Carries all balance sheet accounts to the same accounts. Profit and loss accounts start at zero. You can change this afterwards.
 accounting-carry-streams-help = Each box is one account of the new year and shows everything that flows into it.
 accounting-carry-to-account-help = The same number carries the account over unchanged.
@@ -221,6 +223,8 @@ ui-message-fd84ee69c266 = Your sensitive-action rules apply. Verify the required
 accounting-approval-help = Approval makes this profile’s financial statement final. Approved periods cannot be reopened.
 accounting-close-step-confirm-help = Closing freezes balances and locks accounting activity through the period’s end. Currency adjustments are shown before you confirm.
 accounting-profile-dates-help = Post transactions dated within this range. You can enter them later while these books remain open.
+accounting-approved-period-help = These books are approved and final. Posting changes and reopening are unavailable.
+accounting-closed-period-help = These books are closed for posting. Use the Close tab to review whether they can be reopened.
 blueprint-detail-reports-hint = Active reports are included as drafts with their dataset definitions. After import, open Reports to review the tables and publish. Archived reports and personal views are excluded.
 blueprint-plan-no-rows = Rows are not copied.
 blueprint-plan-review-hint = Review makes no changes. Apply the reviewed import when you are ready.

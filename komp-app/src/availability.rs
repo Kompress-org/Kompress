@@ -77,9 +77,9 @@ pub fn accounting_sections(facts: AccountingFacts) -> Vec<SectionAvailability> {
         other => other,
     };
     [
+        (AccountingSection::Journal, dates),
         (AccountingSection::Balances, dates),
         (AccountingSection::Reports, dates),
-        (AccountingSection::Journal, dates),
         (AccountingSection::Opening, dates),
         (AccountingSection::YearClosing, year_closing),
         (AccountingSection::Periods, dates),

@@ -1,5 +1,7 @@
 ## Hover hints: explanations kept out of the visible UI and shown from an info icon.
 accounting-balances-help = Výberom účtu zobrazíte jeho účtovné zápisy.
+accounting-snapshot-final = Konečné zostatky uzavretého obdobia. Výberom účtu zobrazíte jeho zápisy.
+accounting-snapshot-preview = Priebežný výkaz iba z uzavretých dokladov. Otvorené doklady nie sú zahrnuté.
 accounting-carry-start-help = Prenesie všetky súvahové účty na rovnaké účty. Výsledkové účty začnú na nule. Neskôr to môžeš zmeniť.
 accounting-carry-streams-help = Každý rámček je jeden účet nového roka a ukazuje všetko, čo doň prichádza.
 accounting-carry-to-account-help = Rovnaké číslo prenesie účet bez zmeny.
@@ -221,6 +223,8 @@ ui-message-fd84ee69c266 = Platia vaše pravidlá citlivých akcií. Overte poža
 accounting-approval-help = Schválením sa účtovná závierka profilu stáva konečnou. Schválené obdobia nemožno znova otvoriť.
 accounting-close-step-confirm-help = Uzavretie zafixuje zostatky a uzamkne účtovné zápisy do konca obdobia. Pred potvrdením sa zobrazia kurzové úpravy.
 accounting-profile-dates-help = Účtujte prípady s dátumom v tomto rozsahu. Kým sú knihy otvorené, záznamy môžete zadávať aj neskôr.
+accounting-approved-period-help = Tieto knihy sú schválené a konečné. Účtovné zápisy ani opätovné otvorenie už nie sú dostupné.
+accounting-closed-period-help = Tieto knihy sú uzavreté na účtovanie. Možnosť opätovného otvorenia skontrolujte v časti Uzávierka.
 blueprint-detail-reports-hint = Aktívne prehľady sú zahrnuté ako koncepty s definíciami dátových sád. Po importe otvorte Prehľady, skontrolujte tabuľky a publikujte. Archivované prehľady a osobné zobrazenia sa neprenášajú.
 blueprint-plan-no-rows = Riadky sa nekopírujú.
 blueprint-plan-review-hint = Kontrola nevykonáva žiadne zmeny. Keď budete pripravení, potvrďte skontrolovaný import.
