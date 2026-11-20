@@ -57,7 +57,16 @@
           "field_type": "text"
         },
         {
+          "name": "P/V",
+          "field_type": "text",
+          "required": true
+        },
+        {
           "name": "Pocet_MJ",
+          "field_type": "numeric"
+        },
+        {
+          "name": "Pohyb",
           "field_type": "numeric",
           "ledger_postings": [
             {
@@ -104,7 +113,27 @@
       "row_display_columns": [
         "V/P_cislo"
       ],
+      "validations": [
+        {
+          "column": "P/V",
+          "changes": {
+            "allowed_values": {
+              "allow_empty": false,
+              "case_insensitive": false,
+              "values": [
+                "P",
+                "V"
+              ]
+            }
+          }
+        }
+      ],
       "scripts": [
+        {
+          "column": "Pohyb",
+          "script": "(let ((smer (steel_get_column \"Prijem_Vydaj\" \"P/V\")) (mnozstvo (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\"))) (if (string=? smer \"P\") mnozstvo (decimal-sub 0 mnozstvo)))",
+          "description": "P: zadané množstvo, V: množstvo s opačným znamienkom"
+        },
         {
           "column": "Spolu",
           "script": "(if (and (money? (steel_get_column \"Prijem_Vydaj\" \"Cena\")) (decimal? (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\"))) (money-mul (steel_get_column \"Prijem_Vydaj\" \"Cena\") (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\")) (money-new \"EUR\" 0))",
