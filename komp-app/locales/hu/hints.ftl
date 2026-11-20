@@ -29,6 +29,7 @@ blueprint-summary-hint = Importálás előtt tekintse át a szerkezetet és beá
 builder-columns-order-hint = Az oszlopok ebben a sorrendben jönnek létre. A nyilakkal mozgathatja őket.
 builder-create-description = Határozza meg a táblát, adja hozzá az oszlopait, és állítsa be a rekordok megjelenítését.
 builder-rename-generated-hint2 = Ezek az oszlopok a fenti definíciós sorokból származnak. Adjon nekik saját nevet, vagy hagyja üresen a mezőt a megjelenített név megtartásához.
+carry-default-changes-hint = Hasonlítsa össze az alapértelmezett szabályokat a legutóbb látottakkal. Az Alapértelmezések használata törli saját szabályait. A Saját szabályok megtartása megőrzi őket, és tudomásul veszi a változásokat.
 cash-rounding-accounts-hint = A nyereség- és veszteségszámlák automatikusan a profil készpénzes kerekítési beállításaiból származnak.
 cash-rounding-description = Válassza ki a fizetett összeg oszlopát, és kapcsolja az esedékes összeghez és a fizetési módhoz. Táblánként egy beállítás adható meg.
 cash-rounding-posting-hint = Azokra a készpénzes fizetésekre vonatkozik, amelyek pontosan megegyeznek a kerekített esedékes összeggel. Az eredeti könyvelésnek az esedékes összeget kell tartalmaznia egy követelés- vagy kötelezettségszámlán. A beállítások mentése nem könyveli újra a meglévő rekordokat.

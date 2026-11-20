@@ -109,9 +109,17 @@ service TableDefinition {
   // backend calculations.
   rpc SetColumnFormVisibility(SetColumnFormVisibilityRequest) returns (SetColumnFormVisibilityResponse);
 
-  // Replaces every carry rule of one table: what the fields of a new record
-  // are filled with when it is opened from a record of this table.
+  // Replaces every default carry rule of one table: what the fields of a new
+  // record are filled with when it is opened from a record of this table.
+  // Superadmin only.
   rpc SetCarryRules(komp_ac.carry_rules.SetCarryRulesRequest) returns (komp_ac.carry_rules.SetCarryRulesResponse);
+
+  // Replaces the caller's own carry rules for one table, which apply to the
+  // caller instead of the defaults.
+  rpc SetMyCarryRules(komp_ac.carry_rules.SetMyCarryRulesRequest) returns (komp_ac.common.Empty);
+
+  // Drops the caller's own carry rules for one table.
+  rpc ResetMyCarryRules(komp_ac.carry_rules.ResetMyCarryRulesRequest) returns (komp_ac.common.Empty);
 
   // Reports what deleting a table would remove with it and what blocks the
   // deletion. Changes nothing.
@@ -923,8 +931,8 @@ message TableDetail {
   repeated CatalogFeature catalog_features = 15;
 
   // What the fields of a new record are filled with when it is opened from a
-  // record of this table; destinations in order, each once.
-  repeated komp_ac.carry_rules.CarryTransfer carry_rules = 16;
+  // record of this table, as the caller sees them.
+  komp_ac.carry_rules.CarryRules carry_rules = 16;
 }
 
 enum CatalogFeature {

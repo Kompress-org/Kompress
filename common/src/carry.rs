@@ -285,6 +285,75 @@ impl TryFrom<proto::CarryTransfer> for CarryTransfer {
     }
 }
 
+/// A table's carry rules as one user sees them.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarryRules {
+    /// Rules the superadmin set for everyone.
+    pub defaults: Vec<CarryTransfer>,
+    /// The user's own rules, which apply instead of the defaults.
+    pub mine: Option<MyCarryRules>,
+}
+
+/// A user's own rules for one table.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MyCarryRules {
+    /// Empty means the user keeps no rules at all.
+    pub transfers: Vec<CarryTransfer>,
+    /// The defaults as they were when the user last saved these rules.
+    pub seen_defaults: Vec<CarryTransfer>,
+}
+
+impl CarryRules {
+    /// The rules that fill the user's new records.
+    pub fn effective(&self) -> &[CarryTransfer] {
+        self.mine.as_ref().map_or(&self.defaults, |mine| &mine.transfers)
+    }
+
+    /// Whether the defaults changed after the user last saved their own rules.
+    pub fn defaults_changed(&self) -> bool {
+        self.mine.as_ref().is_some_and(|mine| mine.seen_defaults != self.defaults)
+    }
+}
+
+fn transfers_to_proto(transfers: &[CarryTransfer]) -> Vec<proto::CarryTransfer> {
+    transfers.iter().map(proto::CarryTransfer::from).collect()
+}
+
+fn transfers_from_proto(transfers: Vec<proto::CarryTransfer>) -> Result<Vec<CarryTransfer>, String> {
+    transfers.into_iter().map(CarryTransfer::try_from).collect()
+}
+
+impl From<&CarryRules> for proto::CarryRules {
+    fn from(rules: &CarryRules) -> Self {
+        Self {
+            defaults: transfers_to_proto(&rules.defaults),
+            mine: rules.mine.as_ref().map(|mine| proto::MyCarryRules {
+                transfers: transfers_to_proto(&mine.transfers),
+                seen_defaults: transfers_to_proto(&mine.seen_defaults),
+            }),
+        }
+    }
+}
+
+impl TryFrom<proto::CarryRules> for CarryRules {
+    type Error = String;
+
+    fn try_from(rules: proto::CarryRules) -> Result<Self, String> {
+        Ok(Self {
+            defaults: transfers_from_proto(rules.defaults)?,
+            mine: rules
+                .mine
+                .map(|mine| {
+                    Ok::<_, String>(MyCarryRules {
+                        transfers: transfers_from_proto(mine.transfers)?,
+                        seen_defaults: transfers_from_proto(mine.seen_defaults)?,
+                    })
+                })
+                .transpose()?,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -380,5 +449,23 @@ mod tests {
         let mut stray = wire;
         stray.fields[1].source = "Number".into();
         assert!(CarryTransfer::try_from(stray).is_err());
+    }
+
+    #[test]
+    fn own_rules_apply_instead_of_defaults_and_note_changed_defaults() {
+        let today = transfer(CarryDestination::This, &[("Date", CarryRule::Today)]);
+        let clear = transfer(CarryDestination::This, &[("Date", CarryRule::Clear)]);
+        let mut rules = CarryRules { defaults: vec![today.clone()], mine: None };
+        assert_eq!(rules.effective(), [today.clone()]);
+        assert!(!rules.defaults_changed());
+
+        rules.mine = Some(MyCarryRules { transfers: Vec::new(), seen_defaults: vec![today.clone()] });
+        assert!(rules.effective().is_empty());
+        assert!(!rules.defaults_changed());
+
+        rules.defaults = vec![clear];
+        assert!(rules.defaults_changed());
+        let wire = proto::CarryRules::from(&rules);
+        assert_eq!(CarryRules::try_from(wire).unwrap(), rules);
     }
 }

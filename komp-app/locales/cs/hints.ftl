@@ -29,6 +29,7 @@ blueprint-summary-hint = Před importem zkontrolujte strukturu a nastavení. Ř�
 builder-columns-order-hint = Sloupce se vytvářejí v tomto pořadí. Šipkami můžete jeden přesunout.
 builder-create-description = Definujte tabulku, přidejte sloupce a vyberte způsob zobrazení záznamů.
 builder-rename-generated-hint2 = Tyto sloupce pocházejí z definičních řádků výše. Dejte některému vlastní název, nebo ho nechte prázdný, aby zůstal zobrazený název.
+carry-default-changes-hint = Porovnejte výchozí pravidla s těmi, která jste viděli naposledy. Volbou Použít výchozí pravidla odstraníte osobní pravidla. Volbou Ponechat moje pravidla je zachováte a vezmete změny na vědomí.
 cash-rounding-accounts-hint = Účty výnosů a nákladů se automaticky přebírají z nastavení zaokrouhlování hotovosti v tomto profilu.
 cash-rounding-description = Vyberte sloupec zaplacené částky a propojte jej s dlužnou částkou a způsobem platby. Pro tabulku je dostupné jedno nastavení.
 cash-rounding-posting-hint = Platí pro hotovostní platby, které se přesně rovnají zaokrouhlené dlužné částce. Původní účtování musí odpovídat dlužné částce na účtu pohledávek nebo závazků. Uložení nastavení nepřeúčtuje existující záznamy.

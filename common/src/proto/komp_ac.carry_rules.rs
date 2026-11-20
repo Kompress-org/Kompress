@@ -78,6 +78,53 @@ pub struct SetCarryRulesResponse {
     #[prost(int64, tag = "1")]
     pub row_version: i64,
 }
+/// A table's carry rules as the caller sees them. The caller's own rules, when
+/// present, apply instead of the defaults.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CarryRules {
+    /// Rules the superadmin set for everyone; destinations in order, each once.
+    #[prost(message, repeated, tag = "1")]
+    pub defaults: ::prost::alloc::vec::Vec<CarryTransfer>,
+    /// Set when the caller keeps rules of their own for this table.
+    #[prost(message, optional, tag = "2")]
+    pub mine: ::core::option::Option<MyCarryRules>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MyCarryRules {
+    /// The caller's own rules; empty means the caller keeps no rules at all.
+    #[prost(message, repeated, tag = "1")]
+    pub transfers: ::prost::alloc::vec::Vec<CarryTransfer>,
+    /// The defaults as they were when the caller last saved their own rules, so
+    /// a client can show what the defaults changed since.
+    #[prost(message, repeated, tag = "2")]
+    pub seen_defaults: ::prost::alloc::vec::Vec<CarryTransfer>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetMyCarryRulesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Every rule the caller keeps for the table; destinations in order, each
+    /// once. The current defaults become the caller's seen defaults.
+    #[prost(message, repeated, tag = "3")]
+    pub transfers: ::prost::alloc::vec::Vec<CarryTransfer>,
+    /// Row version returned by GetProfileDetails when the rules were read.
+    #[prost(int64, tag = "4")]
+    pub expected_row_version: i64,
+}
+/// Drops the caller's own rules for a table; the defaults apply again.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ResetMyCarryRulesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

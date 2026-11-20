@@ -7,7 +7,9 @@ import "common.proto";
 // Carry rules: what the fields of a new record are filled with when it is
 // opened from the record you are on. common::carry is their typed form.
 // Tables and fields are display names. A table's rules are read from
-// TableDetail.carry_rules and saved with TableDefinition.SetCarryRules.
+// TableDetail.carry_rules. The superadmin saves the defaults for everyone with
+// TableDefinition.SetCarryRules; any user may keep rules of their own instead,
+// saved with SetMyCarryRules and dropped with ResetMyCarryRules.
 
 enum CarryRuleKind {
   CARRY_RULE_KIND_UNSPECIFIED = 0;
@@ -65,4 +67,37 @@ message SetCarryRulesRequest {
 message SetCarryRulesResponse {
   // New row version after the update.
   int64 row_version = 1;
+}
+
+// A table's carry rules as the caller sees them. The caller's own rules, when
+// present, apply instead of the defaults.
+message CarryRules {
+  // Rules the superadmin set for everyone; destinations in order, each once.
+  repeated CarryTransfer defaults = 1;
+  // Set when the caller keeps rules of their own for this table.
+  MyCarryRules mine = 2;
+}
+
+message MyCarryRules {
+  // The caller's own rules; empty means the caller keeps no rules at all.
+  repeated CarryTransfer transfers = 1;
+  // The defaults as they were when the caller last saved their own rules, so
+  // a client can show what the defaults changed since.
+  repeated CarryTransfer seen_defaults = 2;
+}
+
+message SetMyCarryRulesRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  // Every rule the caller keeps for the table; destinations in order, each
+  // once. The current defaults become the caller's seen defaults.
+  repeated CarryTransfer transfers = 3;
+  // Row version returned by GetProfileDetails when the rules were read.
+  int64 expected_row_version = 4;
+}
+
+// Drops the caller's own rules for a table; the defaults apply again.
+message ResetMyCarryRulesRequest {
+  string profile_name = 1;
+  string table_name = 2;
 }

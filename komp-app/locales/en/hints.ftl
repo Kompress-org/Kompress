@@ -29,6 +29,7 @@ blueprint-summary-hint = Review the structure and settings before importing. Tab
 builder-columns-order-hint = Columns are created in this order. Use the arrows to move one.
 builder-create-description = Define the table, add its columns, and choose how records are displayed.
 builder-rename-generated-hint2 = These columns come from the definition rows above. Give one a name of your own, or leave it empty to keep the name shown.
+carry-default-changes-hint = Compare these defaults with the ones you last saw. Choose Use defaults to drop your personal rules, or Keep mine to keep your personal rules and acknowledge these changes.
 cash-rounding-accounts-hint = Gain and loss accounts are taken automatically from this profile's cash-rounding accounts.
 cash-rounding-description = Select the amount paid column and connect it to the amount due and payment method. One binding is available per table.
 cash-rounding-posting-hint = Applies to cash payments that exactly match the rounded amount due. The original posting must equal the amount due on a receivable or payable account. Saving these settings does not repost existing records.

@@ -998,9 +998,9 @@ pub struct TableDetail {
     #[prost(enumeration = "CatalogFeature", repeated, tag = "15")]
     pub catalog_features: ::prost::alloc::vec::Vec<i32>,
     /// What the fields of a new record are filled with when it is opened from a
-    /// record of this table; destinations in order, each once.
-    #[prost(message, repeated, tag = "16")]
-    pub carry_rules: ::prost::alloc::vec::Vec<super::carry_rules::CarryTransfer>,
+    /// record of this table, as the caller sees them.
+    #[prost(message, optional, tag = "16")]
+    pub carry_rules: ::core::option::Option<super::carry_rules::CarryRules>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2862,8 +2862,9 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Replaces every carry rule of one table: what the fields of a new record
-        /// are filled with when it is opened from a record of this table.
+        /// Replaces every default carry rule of one table: what the fields of a new
+        /// record are filled with when it is opened from a record of this table.
+        /// Superadmin only.
         pub async fn set_carry_rules(
             &mut self,
             request: impl tonic::IntoRequest<
@@ -2891,6 +2892,71 @@ pub mod table_definition_client {
                     GrpcMethod::new(
                         "komp_ac.table_definition.TableDefinition",
                         "SetCarryRules",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Replaces the caller's own carry rules for one table, which apply to the
+        /// caller instead of the defaults.
+        pub async fn set_my_carry_rules(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::super::carry_rules::SetMyCarryRulesRequest,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetMyCarryRules",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetMyCarryRules",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Drops the caller's own carry rules for one table.
+        pub async fn reset_my_carry_rules(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::super::carry_rules::ResetMyCarryRulesRequest,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/ResetMyCarryRules",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "ResetMyCarryRules",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -3233,13 +3299,31 @@ pub mod table_definition_server {
             tonic::Response<super::SetColumnFormVisibilityResponse>,
             tonic::Status,
         >;
-        /// Replaces every carry rule of one table: what the fields of a new record
-        /// are filled with when it is opened from a record of this table.
+        /// Replaces every default carry rule of one table: what the fields of a new
+        /// record are filled with when it is opened from a record of this table.
+        /// Superadmin only.
         async fn set_carry_rules(
             &self,
             request: tonic::Request<super::super::carry_rules::SetCarryRulesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::super::carry_rules::SetCarryRulesResponse>,
+            tonic::Status,
+        >;
+        /// Replaces the caller's own carry rules for one table, which apply to the
+        /// caller instead of the defaults.
+        async fn set_my_carry_rules(
+            &self,
+            request: tonic::Request<super::super::carry_rules::SetMyCarryRulesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
+            tonic::Status,
+        >;
+        /// Drops the caller's own carry rules for one table.
+        async fn reset_my_carry_rules(
+            &self,
+            request: tonic::Request<super::super::carry_rules::ResetMyCarryRulesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
             tonic::Status,
         >;
         /// Reports what deleting a table would remove with it and what blocks the
@@ -4644,6 +4728,107 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetCarryRulesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetMyCarryRules" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetMyCarryRulesSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<
+                        super::super::carry_rules::SetMyCarryRulesRequest,
+                    > for SetMyCarryRulesSvc<T> {
+                        type Response = super::super::common::Empty;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::super::carry_rules::SetMyCarryRulesRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_my_carry_rules(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetMyCarryRulesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/ResetMyCarryRules" => {
+                    #[allow(non_camel_case_types)]
+                    struct ResetMyCarryRulesSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<
+                        super::super::carry_rules::ResetMyCarryRulesRequest,
+                    > for ResetMyCarryRulesSvc<T> {
+                        type Response = super::super::common::Empty;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::super::carry_rules::ResetMyCarryRulesRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::reset_my_carry_rules(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ResetMyCarryRulesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

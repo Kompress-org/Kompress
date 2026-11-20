@@ -17,7 +17,9 @@ use common::proto::komp_ac::accounting::{
     SearchJournalsRequest, SearchJournalsResponse, accounting_client::AccountingClient,
 };
 use common::proto::komp_ac::analytics::analytics_service_client::AnalyticsServiceClient;
-use common::proto::komp_ac::carry_rules::{SetCarryRulesRequest, SetCarryRulesResponse};
+use common::proto::komp_ac::carry_rules::{
+    ResetMyCarryRulesRequest, SetCarryRulesRequest, SetCarryRulesResponse, SetMyCarryRulesRequest,
+};
 use common::proto::komp_ac::common::Empty;
 use common::proto::komp_ac::document_data::{
     GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
@@ -861,6 +863,24 @@ impl GrpcClient {
             .await
             .context("gRPC SetCarryRules call failed")?;
         Ok(response.into_inner())
+    }
+
+    pub async fn set_my_carry_rules(&mut self, request: SetMyCarryRulesRequest) -> Result<()> {
+        let tonic_request = self.authenticated_request(request)?;
+        self.table_definition_client
+            .set_my_carry_rules(tonic_request)
+            .await
+            .context("gRPC SetMyCarryRules call failed")?;
+        Ok(())
+    }
+
+    pub async fn reset_my_carry_rules(&mut self, request: ResetMyCarryRulesRequest) -> Result<()> {
+        let tonic_request = self.authenticated_request(request)?;
+        self.table_definition_client
+            .reset_my_carry_rules(tonic_request)
+            .await
+            .context("gRPC ResetMyCarryRules call failed")?;
+        Ok(())
     }
 
     pub async fn post_table_script(
