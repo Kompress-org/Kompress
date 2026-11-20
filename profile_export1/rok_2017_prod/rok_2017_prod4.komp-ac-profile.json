@@ -58,7 +58,13 @@
         },
         {
           "name": "Pocet_MJ",
-          "field_type": "numeric"
+          "field_type": "numeric",
+          "ledger_postings": [
+            {
+              "link_column": "Karta",
+              "target_column": "Na sklade"
+            }
+          ]
         },
         {
           "name": "Karta",
