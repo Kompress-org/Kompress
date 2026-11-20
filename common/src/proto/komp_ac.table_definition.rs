@@ -1206,6 +1206,32 @@ pub struct SetColumnRequiredResponse {
     pub row_version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetColumnLedgerPostingsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub column_id: i64,
+    /// Every posting the column keeps; each link and target pair once.
+    #[prost(message, repeated, tag = "4")]
+    pub ledger_postings: ::prost::alloc::vec::Vec<LedgerPostingDefinition>,
+    /// Row version returned by GetProfileDetails when the postings were read.
+    #[prost(int64, tag = "5")]
+    pub expected_row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetColumnLedgerPostingsResponse {
+    /// New row version of the table definition.
+    #[prost(int64, tag = "1")]
+    pub row_version: i64,
+    /// Rows of the table posted again under the new postings.
+    #[prost(int64, tag = "2")]
+    pub reposted_rows: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetColumnUniqueRequest {
     #[prost(string, tag = "1")]
@@ -2738,6 +2764,38 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Replaces the ledger postings of one existing column and posts every row
+        /// of its table again under them, in one transaction. Empty postings remove
+        /// the column's postings and reverse what its rows posted.
+        pub async fn set_column_ledger_postings(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetColumnLedgerPostingsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetColumnLedgerPostingsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetColumnLedgerPostings",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetColumnLedgerPostings",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Changes whether one existing column is unique. Enabling it is rejected
         /// while two active rows share a value; disabling it is always allowed.
         pub async fn set_column_unique(
@@ -3261,6 +3319,16 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetColumnRequiredRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetColumnRequiredResponse>,
+            tonic::Status,
+        >;
+        /// Replaces the ledger postings of one existing column and posts every row
+        /// of its table again under them, in one transaction. Empty postings remove
+        /// the column's postings and reverse what its rows posted.
+        async fn set_column_ledger_postings(
+            &self,
+            request: tonic::Request<super::SetColumnLedgerPostingsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetColumnLedgerPostingsResponse>,
             tonic::Status,
         >;
         /// Changes whether one existing column is unique. Enabling it is rejected
@@ -4484,6 +4552,57 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetColumnRequiredSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetColumnLedgerPostings" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetColumnLedgerPostingsSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::SetColumnLedgerPostingsRequest>
+                    for SetColumnLedgerPostingsSvc<T> {
+                        type Response = super::SetColumnLedgerPostingsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::SetColumnLedgerPostingsRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_column_ledger_postings(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetColumnLedgerPostingsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

@@ -93,6 +93,11 @@ service TableDefinition {
   // is rejected while an active row has no value for the column.
   rpc SetColumnRequired(SetColumnRequiredRequest) returns (SetColumnRequiredResponse);
 
+  // Replaces the ledger postings of one existing column and posts every row
+  // of its table again under them, in one transaction. Empty postings remove
+  // the column's postings and reverse what its rows posted.
+  rpc SetColumnLedgerPostings(SetColumnLedgerPostingsRequest) returns (SetColumnLedgerPostingsResponse);
+
   // Changes whether one existing column is unique. Enabling it is rejected
   // while two active rows share a value; disabling it is always allowed.
   rpc SetColumnUnique(SetColumnUniqueRequest) returns (SetColumnUniqueResponse);
@@ -1092,6 +1097,23 @@ message SetColumnRequiredResponse {
   bool required = 3;
   // New row version after the update, or the current version for a no-op.
   int64 row_version = 4;
+}
+
+message SetColumnLedgerPostingsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 column_id = 3;
+  // Every posting the column keeps; each link and target pair once.
+  repeated LedgerPostingDefinition ledger_postings = 4;
+  // Row version returned by GetProfileDetails when the postings were read.
+  int64 expected_row_version = 5;
+}
+
+message SetColumnLedgerPostingsResponse {
+  // New row version of the table definition.
+  int64 row_version = 1;
+  // Rows of the table posted again under the new postings.
+  int64 reposted_rows = 2;
 }
 
 message SetColumnUniqueRequest {
