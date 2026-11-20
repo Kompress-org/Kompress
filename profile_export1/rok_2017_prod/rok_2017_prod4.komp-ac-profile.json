@@ -87,7 +87,7 @@
           "name": "Tovar",
           "linked_value": {
             "link_column": "C.Tovaru",
-            "source_column": "Nazov"
+            "source_column": "Tovar"
           }
         }
       ],
@@ -111,19 +111,19 @@
       "default_currency": "EUR",
       "columns": [
         {
-          "name": "C.Skladu",
+          "name": "C.Tovaru",
           "field_type": "int"
         },
         {
-          "name": "Nazov",
+          "name": "Tovar",
           "field_type": "text"
         }
       ],
       "indexes": [
-        "C.Skladu"
+        "C.Tovaru"
       ],
       "row_display_columns": [
-        "C.Skladu"
+        "C.Tovaru"
       ]
     },
     {
@@ -185,7 +185,7 @@
           "name": "Tovar",
           "linked_value": {
             "link_column": "C.Tovaru",
-            "source_column": "Nazov"
+            "source_column": "Tovar"
           }
         }
       ],
