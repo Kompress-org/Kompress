@@ -529,14 +529,16 @@ pub struct ColumnDefinition {
     pub ledger_postings: ::prost::alloc::vec::Vec<LedgerPostingDefinition>,
 }
 /// Where a column posts its value. The value decides the ledger:
-/// INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. A positive value
-/// adds, a negative one subtracts.
+/// INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. `direction` chooses
+/// whether the value is added as given or
+/// sign-flipped before adding.
 /// BOOLEAN                     → a Boolean ledger column.
 /// TEXT                        → an ENUM_LEDGER column; the text is the option
 /// pushed, dated by `date_column`.
 /// An empty value posts nothing. Saving the row again with the same value
 /// changes nothing; a changed value replaces what the row posted before.
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LedgerPostingDefinition {
     /// Display name of a LINK column in this table: the row it points at
@@ -550,6 +552,10 @@ pub struct LedgerPostingDefinition {
     /// table, dating each push. Empty for every other target.
     #[prost(string, tag = "3")]
     pub date_column: ::prost::alloc::string::String,
+    /// Quantity ledger targets only: ADD (default) adds x, SUBTRACT adds -x.
+    /// Must be ADD/0 for Boolean and enum ledger targets.
+    #[prost(enumeration = "LedgerPostingDirection", tag = "4")]
+    pub direction: i32,
 }
 /// Where a per-row money column keeps its currency and who fills it.
 /// Converts a money column on every save. Generates two read-only columns the
@@ -1643,6 +1649,36 @@ impl LinkMode {
         match value {
             "LINK_MODE_LOOKUP" => Some(Self::Lookup),
             "LINK_MODE_COPIED" => Some(Self::Copied),
+            _ => None,
+        }
+    }
+}
+/// How a numeric or money column posts into a quantity ledger.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum LedgerPostingDirection {
+    /// Add the value as given: positive adds, negative subtracts. The default.
+    Add = 0,
+    /// Flip the value's sign before adding: positive subtracts, negative adds.
+    Subtract = 1,
+}
+impl LedgerPostingDirection {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Add => "LEDGER_POSTING_DIRECTION_ADD",
+            Self::Subtract => "LEDGER_POSTING_DIRECTION_SUBTRACT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "LEDGER_POSTING_DIRECTION_ADD" => Some(Self::Add),
+            "LEDGER_POSTING_DIRECTION_SUBTRACT" => Some(Self::Subtract),
             _ => None,
         }
     }

@@ -83,7 +83,13 @@
           "name": "Spolu",
           "field_type": "money",
           "currency": "EUR",
-          "rounding": "half_up"
+          "rounding": "half_up",
+          "ledger_postings": [
+            {
+              "link_column": "Karta",
+              "target_column": "Hodnota"
+            }
+          ]
         },
         {
           "name": "C.Tovaru",
@@ -130,7 +136,8 @@
           "ledger_postings": [
             {
               "link_column": "Karta",
-              "target_column": "Pocet_MJ"
+              "target_column": "Pocet_MJ",
+              "direction": "subtract"
             }
           ]
         },
@@ -151,7 +158,14 @@
           "name": "Spolu",
           "field_type": "money",
           "currency": "EUR",
-          "rounding": "half_up"
+          "rounding": "half_up",
+          "ledger_postings": [
+            {
+              "link_column": "Karta",
+              "target_column": "Hodnota",
+              "direction": "subtract"
+            }
+          ]
         },
         {
           "name": "C.Tovaru",
@@ -237,7 +251,8 @@
         {
           "name": "Hodnota",
           "field_type": "money",
-          "currency": "EUR"
+          "currency": "EUR",
+          "quantity_ledger": true
         },
         {
           "name": "PC",
@@ -267,6 +282,13 @@
       ],
       "row_display_columns": [
         "C.Karty"
+      ],
+      "scripts": [
+        {
+          "column": "Nakupna_cena",
+          "script": "(if (decimal-eq (steel_get_column \"Skladova_karta\" \"Pocet_MJ\") 0) (money-new \"EUR\" 0) (money-div (steel_get_column \"Skladova_karta\" \"Hodnota\") (steel_get_column \"Skladova_karta\" \"Pocet_MJ\")))",
+          "description": "Hodnota / Počet MJ"
+        }
       ]
     },
     {

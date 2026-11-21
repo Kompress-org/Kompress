@@ -106,6 +106,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".komp_ac.table_definition.ColumnDefinition",
             "#[serde(default)]",
         )
+        .type_attribute(
+            ".komp_ac.table_definition.LedgerPostingDefinition",
+            "#[serde(default)]",
+        )
         .type_attribute(".komp_ac.table_script", serde)
         .type_attribute(".komp_ac.table_structure", serde)
         .type_attribute(".komp_ac.table_validation", serde)

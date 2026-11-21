@@ -24,8 +24,8 @@ use crate::proto::komp_ac::analytics::ReportDefinition;
 use crate::proto::komp_ac::common::CurrencyFill;
 use crate::proto::komp_ac::table_definition::{
     BooleanLedgerOperator, ColumnDefinition, ConversionDefinition, GeneratedColumnAlias,
-    LedgerPostingDefinition, LinkMode, LinkedValueDefinition, PostTableDefinitionRequest,
-    RowCurrencyDefinition,
+    LedgerPostingDefinition, LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode,
+    LinkedValueDefinition, PostTableDefinitionRequest, RowCurrencyDefinition,
 };
 use crate::row_currency::CurrencySource;
 
@@ -254,7 +254,7 @@ impl ColumnDeclaration {
                 .ledger_postings
                 .iter()
                 .map(LedgerPostingDeclaration::from_definition)
-                .collect(),
+                .collect::<Result<Vec<_>, _>>()?,
         })
     }
 
@@ -294,6 +294,7 @@ impl ColumnDeclaration {
                     link_column: posting.link_column.clone(),
                     target_column: posting.target_column.clone(),
                     date_column: posting.date_column.clone().unwrap_or_default(),
+                    direction: posting.direction.to_proto(),
                 })
                 .collect(),
         }
@@ -403,6 +404,52 @@ pub struct ConversionDeclaration {
     pub date_column: String,
 }
 
+/// How a quantity or money column posts into a quantity ledger: `add` posts
+/// `x` as given, `subtract` flips the sign and posts `-x`.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LedgerPostingDirection {
+    #[default]
+    Add,
+    Subtract,
+}
+
+impl LedgerPostingDirection {
+    pub fn is_add(&self) -> bool {
+        matches!(self, Self::Add)
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Add => "add",
+            Self::Subtract => "subtract",
+        }
+    }
+
+    pub fn parse_str(value: &str) -> Result<Self, String> {
+        match value {
+            "add" => Ok(Self::Add),
+            "subtract" => Ok(Self::Subtract),
+            other => Err(format!("Unknown ledger posting direction '{other}'")),
+        }
+    }
+
+    pub fn from_proto(value: i32) -> Result<Self, String> {
+        match ProtoLedgerPostingDirection::try_from(value) {
+            Ok(ProtoLedgerPostingDirection::Add) => Ok(Self::Add),
+            Ok(ProtoLedgerPostingDirection::Subtract) => Ok(Self::Subtract),
+            Err(_) => Err(format!("Unknown ledger posting direction {value}")),
+        }
+    }
+
+    pub fn to_proto(self) -> i32 {
+        match self {
+            Self::Add => ProtoLedgerPostingDirection::Add as i32,
+            Self::Subtract => ProtoLedgerPostingDirection::Subtract as i32,
+        }
+    }
+}
+
 /// A column posting into a ledger column of the table a LINK column points at.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -412,6 +459,9 @@ pub struct LedgerPostingDeclaration {
     /// The DATE column dating each push, for ENUM_LEDGER targets only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub date_column: Option<String>,
+    /// Quantity ledger targets only: `add` (default) adds `x`, `subtract` adds `-x`.
+    #[serde(default, skip_serializing_if = "LedgerPostingDirection::is_add")]
+    pub direction: LedgerPostingDirection,
 }
 
 impl ConversionDeclaration {
@@ -425,12 +475,13 @@ impl ConversionDeclaration {
 }
 
 impl LedgerPostingDeclaration {
-    pub fn from_definition(definition: &LedgerPostingDefinition) -> Self {
-        Self {
+    pub fn from_definition(definition: &LedgerPostingDefinition) -> Result<Self, String> {
+        Ok(Self {
             link_column: definition.link_column.clone(),
             target_column: definition.target_column.clone(),
             date_column: (!definition.date_column.is_empty()).then(|| definition.date_column.clone()),
-        }
+            direction: LedgerPostingDirection::from_proto(definition.direction)?,
+        })
     }
 }
 
@@ -682,8 +733,10 @@ mod tests {
         posting.boolean_ledger = Some(BooleanLedger::All);
         posting.ledger_postings = vec![LedgerPostingDeclaration {
             link_column: "Account".into(), target_column: "Balance".into(), date_column: Some("Date".into()),
+            direction: LedgerPostingDirection::Add,
         }, LedgerPostingDeclaration {
             link_column: "Account".into(), target_column: "Total".into(), date_column: None,
+            direction: LedgerPostingDirection::Subtract,
         }];
         let mut linked = ColumnDeclaration::new("Account name", FieldType::Text);
         linked.field_type = None;
@@ -712,6 +765,12 @@ mod tests {
             },
             ColumnDefinition {
                 row_currency: Some(RowCurrencyDefinition { fill: 99, ..Default::default() }),
+                ..valid.clone()
+            },
+            ColumnDefinition {
+                ledger_postings: vec![LedgerPostingDefinition {
+                    link_column: "Account".into(), target_column: "Total".into(), date_column: String::new(), direction: 99,
+                }],
                 ..valid
             },
         ] {

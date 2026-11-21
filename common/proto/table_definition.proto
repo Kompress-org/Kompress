@@ -568,9 +568,18 @@ message ColumnDefinition {
   repeated LedgerPostingDefinition ledger_postings = 12;
 }
 
+// How a numeric or money column posts into a quantity ledger.
+enum LedgerPostingDirection {
+  // Add the value as given: positive adds, negative subtracts. The default.
+  LEDGER_POSTING_DIRECTION_ADD = 0;
+  // Flip the value's sign before adding: positive subtracts, negative adds.
+  LEDGER_POSTING_DIRECTION_SUBTRACT = 1;
+}
+
 // Where a column posts its value. The value decides the ledger:
-//   INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. A positive value
-//                                 adds, a negative one subtracts.
+//   INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. `direction` chooses
+//                                 whether the value is added as given or
+//                                 sign-flipped before adding.
 //   BOOLEAN                     → a Boolean ledger column.
 //   TEXT                        → an ENUM_LEDGER column; the text is the option
 //                                 pushed, dated by `date_column`.
@@ -587,6 +596,10 @@ message LedgerPostingDefinition {
   // ENUM_LEDGER targets only: display name of a required DATE column in this
   // table, dating each push. Empty for every other target.
   string date_column = 3;
+
+  // Quantity ledger targets only: ADD (default) adds x, SUBTRACT adds -x.
+  // Must be ADD/0 for Boolean and enum ledger targets.
+  LedgerPostingDirection direction = 4;
 }
 
 // Where a per-row money column keeps its currency and who fills it.
