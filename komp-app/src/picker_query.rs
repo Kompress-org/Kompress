@@ -457,7 +457,7 @@ pub fn column_options_from_schema(
     schema
         .columns
         .iter()
-        .filter(|column| !PICKER_IGNORED_KEYS.contains(&column.name.as_str()))
+        .filter(|column| column.child_reference.is_none() && !PICKER_IGNORED_KEYS.contains(&column.name.as_str()))
         .map(|column| FormPickerColumnOption {
             display_name: column.name.clone(),
             search_name: column.name.clone(),

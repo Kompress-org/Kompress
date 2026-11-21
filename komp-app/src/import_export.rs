@@ -541,6 +541,7 @@ pub fn exportable_columns(schema: &TableStructureResponse) -> Vec<String> {
         .iter()
         .filter(|column| {
             !column.is_primary_key
+                && column.child_reference.is_none()
                 && column.name != "id"
                 && column.name != "deleted"
                 && column.name != "created_at"

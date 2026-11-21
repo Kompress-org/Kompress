@@ -108,6 +108,11 @@ pub struct TableColumn {
     /// How this LINK column reads its target; LOOKUP for other columns.
     #[prost(enumeration = "super::table_definition::LinkMode", tag = "18")]
     pub link_mode: i32,
+    /// Present only for server-managed `child_reference` columns.
+    #[prost(message, optional, tag = "19")]
+    pub child_reference: ::core::option::Option<
+        super::table_definition::ChildReferenceDefinition,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
