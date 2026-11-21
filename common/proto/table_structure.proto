@@ -143,6 +143,8 @@ message TableColumn {
   CompanionRole generated_role = 17;
   // How this LINK column reads its target; LOOKUP for other columns.
   komp_ac.table_definition.LinkMode link_mode = 18;
+  // Present only for server-managed `child_reference` columns.
+  optional komp_ac.table_definition.ChildReferenceDefinition child_reference = 19;
 }
 
 message GetTableImportDescriptorRequest {

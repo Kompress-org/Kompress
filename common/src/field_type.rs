@@ -322,6 +322,11 @@ pub enum FieldType {
     /// option pushed with the latest date wins, and on the same date the one
     /// declared later.
     EnumLedger(EnumLedgerOptions),
+    /// A read-only reverse link the server keeps on a table while another
+    /// table holds a LINK to it. The child table and its link column live
+    /// in metadata, never in the spelling, so renaming them leaves the
+    /// stored type valid.
+    ChildReference,
     Accounting(AccountingField),
     BankReconciliation(BankReconciliationField),
     Eshop(EshopField),
@@ -363,6 +368,7 @@ const BARE_TYPES: &[(&str, FieldType)] = &[
     ("bigint", FieldType::BigInt),
     ("date", FieldType::Date),
     ("period", FieldType::Period),
+    ("child_reference", FieldType::ChildReference),
 ];
 
 /// Types that take an optional precision: `instant`, `instant(3)`.
@@ -517,6 +523,10 @@ impl FieldType {
             Self::EnumLedger(options) => Some(options),
             _ => None,
         }
+    }
+
+    pub fn is_child_reference(&self) -> bool {
+        matches!(self, Self::ChildReference)
     }
 
     pub fn is_money(&self) -> bool {

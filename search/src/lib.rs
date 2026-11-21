@@ -1073,6 +1073,7 @@ async fn resolve_constraint_targets(
                 ORDER BY visible.is_global ASC
                 LIMIT 1
             )
+              AND tdc.child_link_column_id IS NULL
             "#,
         )
         .bind(profile_name)
@@ -1088,6 +1089,7 @@ async fn resolve_constraint_targets(
             JOIN table_definition_columns tdc ON tdc.table_definition_id = td.id
             WHERE (s.name = $1 OR td.is_global = TRUE)
               AND td.deleted = FALSE
+              AND tdc.child_link_column_id IS NULL
             "#,
         )
         .bind(profile_name)
@@ -1209,6 +1211,7 @@ async fn table_physical_to_display_map(
             ORDER BY visible.is_global ASC
             LIMIT 1
         )
+          AND tdc.child_link_column_id IS NULL
         "#,
     )
     .bind(profile_name)

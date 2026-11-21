@@ -527,6 +527,27 @@ pub struct ColumnDefinition {
     /// post into several ledgers, each link and target pair once.
     #[prost(message, repeated, tag = "12")]
     pub ledger_postings: ::prost::alloc::vec::Vec<LedgerPostingDefinition>,
+    /// Read-only reverse-link column automatically managed by the server when a
+    /// child table holds a LINK to this table. Returned by GetProfileDetails;
+    /// callers must not supply it when creating or modifying columns.
+    #[prost(message, optional, tag = "15")]
+    pub child_reference: ::core::option::Option<ChildReferenceDefinition>,
+}
+/// Identifies the child table and link column behind a generated
+/// `child_reference` column on a parent table.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChildReferenceDefinition {
+    /// Profile the child table is counted and opened in: the requested
+    /// profile, from which a global child table resolves as well.
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    /// Current public display name of the child table.
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Current public display name of the child's LINK column.
+    #[prost(string, tag = "3")]
+    pub link_column: ::prost::alloc::string::String,
 }
 /// Where a column posts its value. The value decides the ledger:
 /// INT, BIGINT, NUMERIC, MONEY → a quantity ledger column. `direction` chooses

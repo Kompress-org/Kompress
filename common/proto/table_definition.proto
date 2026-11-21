@@ -566,6 +566,23 @@ message ColumnDefinition {
   // this table point at, on every save. No script is needed. One column may
   // post into several ledgers, each link and target pair once.
   repeated LedgerPostingDefinition ledger_postings = 12;
+
+  // Read-only reverse-link column automatically managed by the server when a
+  // child table holds a LINK to this table. Returned by GetProfileDetails;
+  // callers must not supply it when creating or modifying columns.
+  optional ChildReferenceDefinition child_reference = 15;
+}
+
+// Identifies the child table and link column behind a generated
+// `child_reference` column on a parent table.
+message ChildReferenceDefinition {
+  // Profile the child table is counted and opened in: the requested
+  // profile, from which a global child table resolves as well.
+  string profile_name = 1;
+  // Current public display name of the child table.
+  string table_name = 2;
+  // Current public display name of the child's LINK column.
+  string link_column = 3;
 }
 
 // How a numeric or money column posts into a quantity ledger.

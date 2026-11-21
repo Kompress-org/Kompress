@@ -214,6 +214,9 @@ impl ColumnDeclaration {
     }
 
     pub fn from_definition(definition: &ColumnDefinition) -> Result<Self, String> {
+        if definition.child_reference.is_some() {
+            return Err("Child reference columns are made by the server".into());
+        }
         let field_type = if definition.field_type.is_empty() {
             if definition.linked_value.is_none() {
                 return Err("A column without a type must be a linked value".into());
@@ -298,6 +301,7 @@ impl ColumnDeclaration {
                     direction: posting.direction.to_proto(),
                 })
                 .collect(),
+            child_reference: None,
         }
     }
 }
@@ -692,6 +696,16 @@ fn check_column_types(table: &TableDeclaration) -> Result<(), ParseError> {
         if column.field_type.is_some() == column.linked_value.is_some() {
             return Err(ParseError::Invalid(format!(
                 "table '{}', column '{}': a column has a type unless it is a linked value",
+                table.name, column.name
+            )));
+        }
+        if column
+            .field_type
+            .as_ref()
+            .is_some_and(FieldType::is_child_reference)
+        {
+            return Err(ParseError::Invalid(format!(
+                "table '{}', column '{}': child reference columns are made by the server",
                 table.name, column.name
             )));
         }
