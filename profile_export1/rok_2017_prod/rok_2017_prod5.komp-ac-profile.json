@@ -511,8 +511,11 @@
         },
         {
           "name": "JPC",
-          "field_type": "money",
-          "currency": "EUR"
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "PC",
+            "mode": "Copied"
+          }
         },
         {
           "name": "DPH %",
@@ -593,12 +596,6 @@
           "column": "NC",
           "script": "(money-mul (steel_get_column \"Tovar\" \"JNC\") (steel_get_column \"Tovar\" \"PocetMJ\"))",
           "description": "JNC × PocetMJ"
-        },
-        {
-          "column": "JPC",
-          "script": "(steel_get_column \"C.Karty\" \"PC\")",
-          "description": "Predajná cena zo skladovej karty",
-          "enforcement": "overridable"
         }
       ]
     },
