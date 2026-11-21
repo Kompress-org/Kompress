@@ -1,5 +1,5 @@
-use common::blueprint::ScriptEnforcement;
 use anyhow::{Context, Result};
+use common::blueprint::ScriptEnforcement;
 use common::field_type::FieldType;
 use common::proto::komp_ac::table_definition::MoneyRounding;
 use common::proto::komp_ac::table_script::{
@@ -384,6 +384,12 @@ pub async fn populate_script_values(
         &accepted_links,
     )
     .await?;
+    let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
+    for (column, value) in &linked_values {
+        if stored_row.get(column) != Some(value) {
+            touched_columns.insert(column.clone());
+        }
+    }
     row_data.extend(linked_values);
     for column in &schema.columns {
         row_data.entry(column.name.clone()).or_default();
@@ -392,67 +398,18 @@ pub async fn populate_script_values(
         row_data.entry(script.target_column.clone()).or_default();
     }
 
-    let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
-    let mut keep = vec![false; scripts.len()];
-    loop {
-        let mut progressed = false;
-        for (index, script) in scripts.iter().enumerate() {
-            if keep[index] {
-                continue;
-            }
-            let include = if script.enforcement.is_strict() {
-                true
-            } else if request.data.contains_key(&script.target_column) {
-                false
-            } else if row_id.is_none() {
-                true
-            } else {
-                script.dependencies.iter().any(|dependency| match &dependency.kind {
-                    ScriptDependencyKind::ColumnAccess { column }
-                        if dependency.target_table == request.table_name
-                            && dependency.link_column.is_empty() =>
-                    {
-                        touched_columns.contains(column)
-                    }
-                    ScriptDependencyKind::ColumnAccess { .. }
-                    | ScriptDependencyKind::LedgerEffect { .. } => {
-                        !dependency.link_column.is_empty()
-                            && touched_columns.contains(&dependency.link_column)
-                    }
-                    ScriptDependencyKind::RelatedAggregate { .. } => false,
-                })
-            };
-            if include {
-                keep[index] = true;
-                touched_columns.insert(script.target_column.clone());
-                progressed = true;
-            }
-        }
-        if !progressed {
-            break;
-        }
-    }
-    let scripts = scripts
-        .into_iter()
-        .zip(keep)
-        .filter_map(|(script, include)| include.then_some(script))
-        .collect::<Vec<_>>();
+    let scripts = select_scripts_for_write(
+        scripts,
+        &request.table_name,
+        row_id,
+        &request.data,
+        &mut touched_columns,
+    );
     if scripts.is_empty() {
         return Ok(());
     }
 
-    let needs_hydration =
-        scripts
-            .iter()
-            .flat_map(|script| &script.dependencies)
-            .any(|dependency| {
-                matches!(
-                    dependency.kind,
-                    ScriptDependencyKind::RelatedAggregate { .. }
-                ) || matches!(dependency.kind, ScriptDependencyKind::ColumnAccess { .. })
-                    && dependency.target_table != request.table_name
-            });
-    let cache = if needs_hydration {
+    let cache = if scripts_need_hydration(&scripts) {
         ScriptDependencyCache::from_response(
             client
                 .hydrate_script_dependencies(
@@ -643,6 +600,137 @@ fn cell_value_text(value: &common::proto::komp_ac::common::CellValue) -> Result<
     })
 }
 
+fn scripts_need_hydration(scripts: &[TableScript]) -> bool {
+    scripts
+        .iter()
+        .flat_map(|script| &script.dependencies)
+        .any(|dependency| {
+            matches!(dependency.kind, ScriptDependencyKind::RelatedAggregate { .. })
+                || matches!(dependency.kind, ScriptDependencyKind::ColumnAccess { .. })
+                    && !dependency.link_column.is_empty()
+        })
+}
+
+fn script_reads_touched(
+    script: &TableScript,
+    table_name: &str,
+    touched_columns: &HashSet<String>,
+) -> bool {
+    script.dependencies.iter().any(|dependency| match &dependency.kind {
+        ScriptDependencyKind::ColumnAccess { column }
+            if dependency.target_table == table_name && dependency.link_column.is_empty() =>
+        {
+            touched_columns.contains(column)
+        }
+        ScriptDependencyKind::ColumnAccess { .. } | ScriptDependencyKind::LedgerEffect { .. } => {
+            !dependency.link_column.is_empty() && touched_columns.contains(&dependency.link_column)
+        }
+        ScriptDependencyKind::RelatedAggregate { .. } => false,
+    })
+}
+
+fn select_scripts_for_write(
+    scripts: Vec<TableScript>,
+    table_name: &str,
+    row_id: Option<i64>,
+    submitted: &HashMap<String, common::proto::komp_ac::common::CellValue>,
+    touched_columns: &mut HashSet<String>,
+) -> Vec<TableScript> {
+    let mut keep = vec![false; scripts.len()];
+    loop {
+        let mut progressed = false;
+        for (index, script) in scripts.iter().enumerate() {
+            let inputs_touched = row_id.is_none()
+                || script_reads_touched(script, table_name, touched_columns);
+            if !keep[index] {
+                let include = if script.enforcement.is_strict() {
+                    true
+                } else if submitted.contains_key(&script.target_column) {
+                    false
+                } else {
+                    inputs_touched
+                };
+                if include {
+                    keep[index] = true;
+                    progressed = true;
+                }
+            }
+            if keep[index] && inputs_touched && touched_columns.insert(script.target_column.clone()) {
+                progressed = true;
+            }
+        }
+        if !progressed {
+            break;
+        }
+    }
+    scripts
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(script, include)| include.then_some(script))
+        .collect()
+}
+
+struct ScriptTableMetadata {
+    types: HashMap<String, HashMap<String, FieldType>>,
+    currencies: HashMap<String, HashMap<String, String>>,
+    rounding: HashMap<String, MoneyRounding>,
+}
+
+impl ScriptTableMetadata {
+    fn from_tables(
+        table_name: &str,
+        tables: &[common::proto::komp_ac::table_definition::TableDetail],
+    ) -> Result<Self> {
+        let types: HashMap<_, _> = tables
+            .iter()
+            .map(|table| {
+                Ok((
+                    table.name.clone(),
+                    table
+                        .columns
+                        .iter()
+                        .map(|column| {
+                            Ok((column.name.clone(), FieldType::parse(&column.field_type)?))
+                        })
+                        .collect::<Result<HashMap<_, _>>>()?,
+                ))
+            })
+            .collect::<Result<_>>()?;
+        let currencies = tables
+            .iter()
+            .map(|table| {
+                (
+                    table.name.clone(),
+                    table
+                        .columns
+                        .iter()
+                        .filter(|column| !column.currency.is_empty())
+                        .map(|column| (column.name.clone(), column.currency.clone()))
+                        .collect(),
+                )
+            })
+            .collect();
+        let table = tables
+            .iter()
+            .find(|table| table.name == table_name)
+            .ok_or_else(|| anyhow::anyhow!("No column metadata for scripted table '{table_name}'"))?;
+        let rounding = table
+            .columns
+            .iter()
+            .map(|column| {
+                MoneyRounding::try_from(column.rounding)
+                    .map(|rounding| (column.name.clone(), rounding))
+                    .map_err(anyhow::Error::from)
+            })
+            .collect::<Result<HashMap<_, _>>>()?;
+        Ok(Self {
+            types,
+            currencies,
+            rounding,
+        })
+    }
+}
+
 fn calculate_script_values(
     table_name: &str,
     scripts: &[TableScript],
@@ -650,50 +738,15 @@ fn calculate_script_values(
     cache: &ScriptDependencyCache,
     tables: &[common::proto::komp_ac::table_definition::TableDetail],
 ) -> Result<HashMap<String, String>> {
-    let types: HashMap<_, _> = tables
-        .iter()
-        .map(|table| {
-            Ok((
-                table.name.clone(),
-                table
-                    .columns
-                    .iter()
-                    .map(|column| {
-                        Ok((column.name.clone(), FieldType::parse(&column.field_type)?))
-                    })
-                    .collect::<Result<HashMap<_, _>>>()?,
-            ))
-        })
-        .collect::<Result<_>>()?;
-    let currencies = tables
-        .iter()
-        .map(|table| {
-            (
-                table.name.clone(),
-                table
-                    .columns
-                    .iter()
-                    .filter(|column| !column.currency.is_empty())
-                    .map(|column| (column.name.clone(), column.currency.clone()))
-                    .collect(),
-            )
-        })
-        .collect();
-    let table = tables
-        .iter()
-        .find(|table| table.name == table_name)
-        .ok_or_else(|| anyhow::anyhow!("No column metadata for scripted table '{table_name}'"))?;
-    let rounding = table
-        .columns
-        .iter()
-        .map(|column| {
-            MoneyRounding::try_from(column.rounding)
-                .map(|rounding| (column.name.clone(), rounding))
-                .map_err(anyhow::Error::from)
-        })
-        .collect::<Result<HashMap<_, _>>>()?;
+    let metadata = ScriptTableMetadata::from_tables(table_name, tables)?;
     calculate_script_field_updates(
-        table_name, scripts, row_data, cache, &types, &currencies, &rounding,
+        table_name,
+        scripts,
+        row_data,
+        cache,
+        &metadata.types,
+        &metadata.currencies,
+        &metadata.rounding,
     )
 }
 
@@ -795,14 +848,7 @@ pub async fn load_script_preview(
         .get_table_scripts(profile_name.clone(), table_name.clone())
         .await?;
     let parsed = scripts_from_response(scripts.clone())?;
-    let needs_hydration = parsed
-        .iter()
-        .flat_map(|script| &script.dependencies)
-        .any(|dependency| {
-            matches!(dependency.kind, ScriptDependencyKind::RelatedAggregate { .. })
-                || matches!(dependency.kind, ScriptDependencyKind::ColumnAccess { .. })
-                    && dependency.target_table != table_name
-        });
+    let needs_hydration = scripts_need_hydration(&parsed);
     let tables = if parsed.is_empty() {
         Vec::new()
     } else {
@@ -852,18 +898,35 @@ pub fn evaluate_script_preview_with_overrides(
         return Ok(HashMap::new());
     }
     let cache = ScriptDependencyCache::from_response(snapshot.dependencies)?;
+    let metadata = ScriptTableMetadata::from_tables(&snapshot.table_name, &snapshot.tables)?;
     let mut complete_row = snapshot.row_data;
     complete_row.extend(row_data);
     let (pinned, active): (Vec<_>, Vec<_>) = scripts.into_iter().partition(|script| {
         !script.enforcement.is_strict() && overridden.contains(&script.target_column)
     });
-    let mut updates = calculate_script_values(
-        &snapshot.table_name, &active, complete_row.clone(), &cache, &snapshot.tables,
-    )?;
+    let mut updates = if active.is_empty() {
+        HashMap::new()
+    } else {
+        calculate_script_field_updates(
+            &snapshot.table_name,
+            &active,
+            complete_row.clone(),
+            &cache,
+            &metadata.types,
+            &metadata.currencies,
+            &metadata.rounding,
+        )?
+    };
     complete_row.extend(updates.clone());
     for script in pinned {
-        updates.extend(calculate_script_values(
-            &snapshot.table_name, &[script], complete_row.clone(), &cache, &snapshot.tables,
+        updates.extend(calculate_script_field_updates(
+            &snapshot.table_name,
+            &[script],
+            complete_row.clone(),
+            &cache,
+            &metadata.types,
+            &metadata.currencies,
+            &metadata.rounding,
         )?);
     }
     Ok(updates)

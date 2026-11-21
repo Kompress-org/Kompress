@@ -378,3 +378,73 @@ fn preview_reports_the_expected_value_without_replacing_the_pin_in_dependents() 
     assert_eq!(result["unit"], "10");
     assert_eq!(result["total"], "14");
 }
+
+#[test]
+fn self_referencing_link_dependencies_require_hydration() {
+    let self_link = TableScript::try_from(script(
+        "inherited",
+        "text",
+        r#"(steel_get_column "parent" "name")"#,
+        vec![dependency("categories", "parent", "parent", "name")],
+    ))
+    .unwrap();
+    let own_column = TableScript::try_from(script(
+        "label",
+        "text",
+        r#"(steel_get_column "categories" "name")"#,
+        vec![dependency("categories", "categories", "", "name")],
+    ))
+    .unwrap();
+    assert!(scripts_need_hydration(&[self_link]));
+    assert!(!scripts_need_hydration(&[own_column]));
+}
+
+#[test]
+fn write_selection_respects_touched_chains_without_recomputing_untouched_overridables() {
+    let strict_nc = TableScript::try_from(script(
+        "nc",
+        "int",
+        "(decimal-mul @jnc @qty)",
+        vec![
+            dependency("tovar", "tovar", "", "jnc"),
+            dependency("tovar", "tovar", "", "qty"),
+        ],
+    ))
+    .unwrap();
+    let mut margin_proto = script(
+        "margin",
+        "int",
+        "@nc",
+        vec![dependency("tovar", "tovar", "", "nc")],
+    );
+    margin_proto.enforcement = common::blueprint::ScriptEnforcement::Overridable.to_proto();
+    let overridable_margin = TableScript::try_from(margin_proto).unwrap();
+
+    // Unrelated edit ("note"): strict `nc` still runs, but untouched `margin` does not.
+    let mut touched = HashSet::from(["note".to_string()]);
+    let selected = select_scripts_for_write(
+        vec![strict_nc.clone(), overridable_margin.clone()],
+        "tovar",
+        Some(42),
+        &HashMap::new(),
+        &mut touched,
+    );
+    assert_eq!(
+        selected.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
+        vec!["nc"]
+    );
+
+    // Changing copied linked value `jnc` flows through strict `nc` into overridable `margin`.
+    let mut touched = HashSet::from(["jnc".to_string()]);
+    let selected = select_scripts_for_write(
+        vec![overridable_margin, strict_nc],
+        "tovar",
+        Some(42),
+        &HashMap::new(),
+        &mut touched,
+    );
+    assert_eq!(
+        selected.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
+        vec!["margin", "nc"]
+    );
+}
