@@ -182,7 +182,7 @@ pub fn round_result(
     if money::ScriptMoney::from_steelval(&value).is_ok() {
         return Ok(value);
     }
-    precision.apply(value)
+    precision.apply(value).map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

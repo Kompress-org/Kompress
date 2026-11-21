@@ -278,7 +278,7 @@ pub fn validate_script_against_whitelist(engine: &mut Engine, script: &str) -> R
     }
 
     // Also finds a float in quoted data, which the walk leaves alone.
-    steel_decimal::check_script(script)
+    steel_decimal::check_script(script).map_err(|error| error.to_string())
 }
 
 /// A float literal, which no decimal function takes.

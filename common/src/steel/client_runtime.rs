@@ -190,7 +190,7 @@ impl ClientSteelRuntime {
             .and_then(|_| self.vm.compile_and_run_raw_program(script))
             .map_err(|error| error.to_string())
             .and_then(|values| {
-                let precision = Precision::of(&self.vm)?;
+                let precision = Precision::of(&self.vm).map_err(|error| error.to_string())?;
                 values.into_iter().map(|value| super::round_result(precision, value)).collect()
             });
 
