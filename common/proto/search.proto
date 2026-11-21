@@ -147,6 +147,8 @@ message SearchResponse {
     // rows always return a positive version.
     int64 version_number = 8;
     bool archived = 9;
+    // Active script overrides on the current row; empty for archived hits.
+    repeated komp_ac.tables_data.ScriptOverrideWarning script_overrides = 10;
   }
   repeated Hit hits = 1;
 }

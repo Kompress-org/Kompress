@@ -171,6 +171,11 @@ pub mod search_response {
         pub version_number: i64,
         #[prost(bool, tag = "9")]
         pub archived: bool,
+        /// Active script overrides on the current row; empty for archived hits.
+        #[prost(message, repeated, tag = "10")]
+        pub script_overrides: ::prost::alloc::vec::Vec<
+            super::super::tables_data::ScriptOverrideWarning,
+        >,
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]

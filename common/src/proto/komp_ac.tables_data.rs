@@ -68,6 +68,26 @@ pub struct PostTableDataResponse {
     pub row_revision: i64,
     #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
+    /// Overridable script values that differ from what the script computes.
+    #[prost(message, repeated, tag = "6")]
+    pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
+}
+/// A stored row value that differs from what its overridable script computes.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ScriptOverrideWarning {
+    /// Display name of the overridden column.
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    /// Value the script computes.
+    #[prost(string, tag = "2")]
+    pub expected_value: ::prost::alloc::string::String,
+    /// Value the row keeps.
+    #[prost(string, tag = "3")]
+    pub actual_value: ::prost::alloc::string::String,
+    /// When the override was recorded (RFC 3339 timestamp).
+    #[prost(string, tag = "4")]
+    pub overridden_at: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BeginTableDataImportRequest {
@@ -334,6 +354,9 @@ pub struct PutTableDataResponse {
     pub row_revision: i64,
     #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
+    /// Every active override of this row.
+    #[prost(message, repeated, tag = "6")]
+    pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableUpdateImpactRequest {
@@ -541,6 +564,9 @@ pub struct GetTableDataResponse {
     /// its numbering bounds come from the same server operation.
     #[prost(message, optional, tag = "7")]
     pub navigation: ::core::option::Option<RowNavigation>,
+    /// Every active override of this row.
+    #[prost(message, repeated, tag = "8")]
+    pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
 }
 /// Count non-deleted rows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

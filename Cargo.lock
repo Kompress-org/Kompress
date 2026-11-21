@@ -1420,7 +1420,7 @@ dependencies = [
  "serde_json",
  "ssh-key 0.6.7",
  "steel-core",
- "steel-decimal 2.0.0",
+ "steel-decimal",
  "tantivy",
  "tokio",
  "tonic",
@@ -8093,7 +8093,7 @@ dependencies = [
  "sqlx",
  "ssh-key 0.6.7",
  "steel-core",
- "steel-decimal 2.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "steel-decimal",
  "steel-derive",
  "subtle",
  "tantivy",
@@ -8793,15 +8793,6 @@ dependencies = [
  "weak-table",
  "which",
  "xdg",
-]
-
-[[package]]
-name = "steel-decimal"
-version = "2.0.0"
-dependencies = [
- "parking_lot 0.13.0",
- "rust_decimal",
- "steel-core",
 ]
 
 [[package]]

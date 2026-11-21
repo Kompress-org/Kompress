@@ -190,6 +190,21 @@ message PostTableDataResponse {
   int64 row_revision = 4;
 
   repeated komp_ac.common.ModuleRecordReference module_records = 5;
+
+  // Overridable script values that differ from what the script computes.
+  repeated ScriptOverrideWarning script_overrides = 6;
+}
+
+// A stored row value that differs from what its overridable script computes.
+message ScriptOverrideWarning {
+  // Display name of the overridden column.
+  string column = 1;
+  // Value the script computes.
+  string expected_value = 2;
+  // Value the row keeps.
+  string actual_value = 3;
+  // When the override was recorded (RFC 3339 timestamp).
+  string overridden_at = 4;
 }
 
 message BeginTableDataImportRequest {
@@ -391,6 +406,9 @@ message PutTableDataResponse {
   int64 row_revision = 4;
 
   repeated komp_ac.common.ModuleRecordReference module_records = 5;
+
+  // Every active override of this row.
+  repeated ScriptOverrideWarning script_overrides = 6;
 }
 
 message TableUpdateImpactRequest {
@@ -544,6 +562,9 @@ message GetTableDataResponse {
   // Present when the row was loaded through a form-navigation RPC. The row and
   // its numbering bounds come from the same server operation.
   RowNavigation navigation = 7;
+
+  // Every active override of this row.
+  repeated ScriptOverrideWarning script_overrides = 8;
 }
 
 // Count non-deleted rows.

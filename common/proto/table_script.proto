@@ -134,6 +134,14 @@ message PostTableScriptRequest {
   // Optional. Free-text description stored alongside the script (no functional effect).
   string description = 4;
 
+  // Strict scripts reject a submitted value that differs from the computed
+  // one. Overridable scripts accept it and record a per-row override warning.
+  ScriptEnforcement enforcement = 5;
+}
+
+enum ScriptEnforcement {
+  SCRIPT_ENFORCEMENT_STRICT = 0;
+  SCRIPT_ENFORCEMENT_OVERRIDABLE = 1;
 }
 
 // Response after creating or updating a script.
@@ -174,6 +182,7 @@ message StoredTableScript {
   string description = 5;
   // Complete allowlist of data inputs that may be exposed to this script.
   repeated ScriptDependency dependencies = 6;
+  ScriptEnforcement enforcement = 7;
 }
 
 enum ScriptDependencyKind {

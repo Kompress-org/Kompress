@@ -27,6 +27,7 @@ use crate::proto::komp_ac::table_definition::{
     LedgerPostingDefinition, LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode,
     LinkedValueDefinition, PostTableDefinitionRequest, RowCurrencyDefinition,
 };
+use crate::proto::komp_ac::table_script::ScriptEnforcement as ProtoScriptEnforcement;
 use crate::row_currency::CurrencySource;
 
 pub const FORMAT: &str = "komp-ac-profile-blueprint";
@@ -513,6 +514,65 @@ pub struct ScriptDeclaration {
     pub script: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "ScriptEnforcement::is_strict")]
+    pub enforcement: ScriptEnforcement,
+}
+
+/// Whether a row may keep a value that differs from what its script computes.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScriptEnforcement {
+    /// A differing value is rejected.
+    #[default]
+    Strict,
+    /// A differing value is kept and recorded as an override.
+    Overridable,
+}
+
+impl ScriptEnforcement {
+    pub fn is_strict(&self) -> bool {
+        *self == Self::Strict
+    }
+
+    pub fn from_proto(value: i32) -> Option<Self> {
+        match ProtoScriptEnforcement::try_from(value).ok()? {
+            ProtoScriptEnforcement::Strict => Some(Self::Strict),
+            ProtoScriptEnforcement::Overridable => Some(Self::Overridable),
+        }
+    }
+
+    pub fn to_proto(self) -> i32 {
+        match self {
+            Self::Strict => ProtoScriptEnforcement::Strict as i32,
+            Self::Overridable => ProtoScriptEnforcement::Overridable as i32,
+        }
+    }
+
+    /// The name stored in `table_scripts.enforcement`.
+    pub fn as_db(self) -> &'static str {
+        match self {
+            Self::Strict => "strict",
+            Self::Overridable => "overridable",
+        }
+    }
+
+    pub fn from_db(value: &str) -> Option<Self> {
+        match value {
+            "strict" => Some(Self::Strict),
+            "overridable" => Some(Self::Overridable),
+            _ => None,
+        }
+    }
+}
+
+impl TryFrom<String> for ScriptEnforcement {
+    type Error = serde::de::value::Error;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        Self::from_db(&value).ok_or_else(|| {
+            <Self::Error as serde::de::Error>::custom(format!("unknown script enforcement {value:?}"))
+        })
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -825,7 +885,10 @@ mod tests {
             "generated_aliases": { "currency": "Order currency" },
             "hidden_from_forms": ["Code"],
             "validations": [{ "column": "Code", "changes": { "required": true }, "locked": true }],
-            "scripts": [{ "column": "Total", "script": "(+ 1 1)" }],
+            "scripts": [
+                { "column": "Total", "script": "(+ 1 1)" },
+                { "column": "Pieces", "script": "(+ 2 2)", "enforcement": "overridable" },
+            ],
             "carry": [
                 { "destination": { "kind": "this" },
                   "fields": { "Code": { "rule": "increment", "source": "Code" },
@@ -842,7 +905,19 @@ mod tests {
         assert_eq!(table.link_targets().collect::<Vec<_>>(), ["customers"]);
         assert!(table.has_column_type(&FieldType::Money));
         assert_eq!(table.generated_name("currency"), "Order currency");
+        assert_eq!(table.scripts[0].enforcement, ScriptEnforcement::Strict);
+        assert_eq!(table.scripts[1].enforcement, ScriptEnforcement::Overridable);
         assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
+    }
+
+    #[test]
+    fn script_enforcement_round_trips_through_proto_and_db() {
+        for enforcement in [ScriptEnforcement::Strict, ScriptEnforcement::Overridable] {
+            assert_eq!(ScriptEnforcement::from_proto(enforcement.to_proto()), Some(enforcement));
+            assert_eq!(ScriptEnforcement::from_db(enforcement.as_db()), Some(enforcement));
+        }
+        assert_eq!(ScriptEnforcement::from_proto(99), None);
+        assert_eq!(ScriptEnforcement::from_db("loose"), None);
     }
 
     #[test]

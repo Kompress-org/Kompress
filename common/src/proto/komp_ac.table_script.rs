@@ -63,6 +63,10 @@ pub struct PostTableScriptRequest {
     /// Optional. Free-text description stored alongside the script (no functional effect).
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
+    /// Strict scripts reject a submitted value that differs from the computed
+    /// one. Overridable scripts accept it and record a per-row override warning.
+    #[prost(enumeration = "ScriptEnforcement", tag = "5")]
+    pub enforcement: i32,
 }
 /// Response after creating or updating a script.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -117,6 +121,8 @@ pub struct StoredTableScript {
     /// Complete allowlist of data inputs that may be exposed to this script.
     #[prost(message, repeated, tag = "6")]
     pub dependencies: ::prost::alloc::vec::Vec<ScriptDependency>,
+    #[prost(enumeration = "ScriptEnforcement", tag = "7")]
+    pub enforcement: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -236,6 +242,33 @@ pub struct HydrateScriptDependenciesResponse {
     /// Exact related aggregate inputs declared by stored scripts.
     #[prost(message, repeated, tag = "2")]
     pub aggregates: ::prost::alloc::vec::Vec<HydratedAggregateValue>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ScriptEnforcement {
+    Strict = 0,
+    Overridable = 1,
+}
+impl ScriptEnforcement {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Strict => "SCRIPT_ENFORCEMENT_STRICT",
+            Self::Overridable => "SCRIPT_ENFORCEMENT_OVERRIDABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SCRIPT_ENFORCEMENT_STRICT" => Some(Self::Strict),
+            "SCRIPT_ENFORCEMENT_OVERRIDABLE" => Some(Self::Overridable),
+            _ => None,
+        }
+    }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
