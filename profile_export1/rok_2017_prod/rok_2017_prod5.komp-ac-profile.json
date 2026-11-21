@@ -45,7 +45,7 @@
   ],
   "tables": [
     {
-      "name": "Prijem_Vydaj",
+      "name": "Prijem",
       "default_currency": "EUR",
       "columns": [
         {
@@ -57,16 +57,7 @@
           "field_type": "text"
         },
         {
-          "name": "P/V",
-          "field_type": "text",
-          "required": true
-        },
-        {
           "name": "Pocet_MJ",
-          "field_type": "numeric"
-        },
-        {
-          "name": "Pohyb",
           "field_type": "numeric",
           "ledger_postings": [
             {
@@ -113,30 +104,78 @@
       "row_display_columns": [
         "V/P_cislo"
       ],
-      "validations": [
+      "scripts": [
         {
-          "column": "P/V",
-          "changes": {
-            "allowed_values": {
-              "allow_empty": false,
-              "case_insensitive": false,
-              "values": [
-                "P",
-                "V"
-              ]
+          "column": "Spolu",
+          "script": "(money-mul (steel_get_column \"Prijem\" \"Cena\") (steel_get_column \"Prijem\" \"Pocet_MJ\"))",
+          "description": "Počet MJ × cena"
+        }
+      ]
+    },
+    {
+      "name": "Vydaj",
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "name": "Datum",
+          "field_type": "date"
+        },
+        {
+          "name": "V/P_cislo",
+          "field_type": "text"
+        },
+        {
+          "name": "Pocet_MJ",
+          "field_type": "numeric",
+          "ledger_postings": [
+            {
+              "link_column": "Karta",
+              "target_column": "Na sklade"
             }
+          ]
+        },
+        {
+          "name": "Karta",
+          "field_type": "link(Skladova_karta)"
+        },
+        {
+          "name": "Sarza",
+          "field_type": "text"
+        },
+        {
+          "name": "Cena",
+          "field_type": "money",
+          "currency": "EUR"
+        },
+        {
+          "name": "Spolu",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
+        },
+        {
+          "name": "C.Tovaru",
+          "field_type": "link(Sk_Osnova)"
+        },
+        {
+          "name": "Tovar",
+          "linked_value": {
+            "link_column": "C.Tovaru",
+            "source_column": "Tovar"
           }
         }
       ],
+      "indexes": [
+        "V/P_cislo",
+        "Pocet_MJ"
+      ],
+      "row_display_columns": [
+        "V/P_cislo"
+      ],
       "scripts": [
         {
-          "column": "Pohyb",
-          "script": "(let ((smer (steel_get_column \"Prijem_Vydaj\" \"P/V\")) (mnozstvo (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\"))) (if (string=? smer \"P\") mnozstvo (decimal-sub 0 mnozstvo)))",
-          "description": "P: zadané množstvo, V: množstvo s opačným znamienkom"
-        },
-        {
           "column": "Spolu",
-          "script": "(if (and (money? (steel_get_column \"Prijem_Vydaj\" \"Cena\")) (decimal? (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\"))) (money-mul (steel_get_column \"Prijem_Vydaj\" \"Cena\") (steel_get_column \"Prijem_Vydaj\" \"Pocet_MJ\")) (money-new \"EUR\" 0))",
+          "script": "(money-mul (steel_get_column \"Vydaj\" \"Cena\") (steel_get_column \"Vydaj\" \"Pocet_MJ\"))",
           "description": "Počet MJ × cena"
         }
       ]
