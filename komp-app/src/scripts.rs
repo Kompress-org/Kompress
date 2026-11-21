@@ -1,3 +1,4 @@
+use common::blueprint::ScriptEnforcement;
 use anyhow::{Context, Result};
 use common::field_type::FieldType;
 use common::proto::komp_ac::table_definition::MoneyRounding;
@@ -16,6 +17,7 @@ pub struct TableScript {
     pub description: String,
     pub dependencies: Vec<ScriptDependency>,
     pub client_evaluable: bool,
+    pub enforcement: ScriptEnforcement,
 }
 
 #[derive(Debug, Clone)]
@@ -94,6 +96,8 @@ impl TryFrom<StoredTableScript> for TableScript {
             description: value.description,
             dependencies,
             client_evaluable,
+            enforcement: ScriptEnforcement::from_proto(value.enforcement)
+                .context("Invalid table script enforcement")?,
         })
     }
 }
@@ -386,6 +390,55 @@ pub async fn populate_script_values(
     }
     for script in &scripts {
         row_data.entry(script.target_column.clone()).or_default();
+    }
+
+    let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
+    let mut keep = vec![false; scripts.len()];
+    loop {
+        let mut progressed = false;
+        for (index, script) in scripts.iter().enumerate() {
+            if keep[index] {
+                continue;
+            }
+            let include = if script.enforcement.is_strict() {
+                true
+            } else if request.data.contains_key(&script.target_column) {
+                false
+            } else if row_id.is_none() {
+                true
+            } else {
+                script.dependencies.iter().any(|dependency| match &dependency.kind {
+                    ScriptDependencyKind::ColumnAccess { column }
+                        if dependency.target_table == request.table_name
+                            && dependency.link_column.is_empty() =>
+                    {
+                        touched_columns.contains(column)
+                    }
+                    ScriptDependencyKind::ColumnAccess { .. }
+                    | ScriptDependencyKind::LedgerEffect { .. } => {
+                        !dependency.link_column.is_empty()
+                            && touched_columns.contains(&dependency.link_column)
+                    }
+                    ScriptDependencyKind::RelatedAggregate { .. } => false,
+                })
+            };
+            if include {
+                keep[index] = true;
+                touched_columns.insert(script.target_column.clone());
+                progressed = true;
+            }
+        }
+        if !progressed {
+            break;
+        }
+    }
+    let scripts = scripts
+        .into_iter()
+        .zip(keep)
+        .filter_map(|(script, include)| include.then_some(script))
+        .collect::<Vec<_>>();
+    if scripts.is_empty() {
+        return Ok(());
     }
 
     let needs_hydration =
@@ -786,6 +839,14 @@ pub fn evaluate_script_preview(
     snapshot: ScriptPreviewSnapshot,
     row_data: HashMap<String, String>,
 ) -> Result<HashMap<String, String>> {
+    evaluate_script_preview_with_overrides(snapshot, row_data, &HashSet::new())
+}
+
+pub fn evaluate_script_preview_with_overrides(
+    snapshot: ScriptPreviewSnapshot,
+    row_data: HashMap<String, String>,
+    overridden: &HashSet<String>,
+) -> Result<HashMap<String, String>> {
     let scripts = scripts_from_response(snapshot.scripts)?;
     if scripts.is_empty() {
         return Ok(HashMap::new());
@@ -793,9 +854,19 @@ pub fn evaluate_script_preview(
     let cache = ScriptDependencyCache::from_response(snapshot.dependencies)?;
     let mut complete_row = snapshot.row_data;
     complete_row.extend(row_data);
-    calculate_script_values(
-        &snapshot.table_name, &scripts, complete_row, &cache, &snapshot.tables,
-    )
+    let (pinned, active): (Vec<_>, Vec<_>) = scripts.into_iter().partition(|script| {
+        !script.enforcement.is_strict() && overridden.contains(&script.target_column)
+    });
+    let mut updates = calculate_script_values(
+        &snapshot.table_name, &active, complete_row.clone(), &cache, &snapshot.tables,
+    )?;
+    complete_row.extend(updates.clone());
+    for script in pinned {
+        updates.extend(calculate_script_values(
+            &snapshot.table_name, &[script], complete_row.clone(), &cache, &snapshot.tables,
+        )?);
+    }
+    Ok(updates)
 }
 
 #[cfg(test)]

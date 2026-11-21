@@ -356,3 +356,25 @@ fn hydration_keeps_the_server_value_kind_and_requires_a_value() {
     missing.columns[0].value = None;
     assert!(ScriptDependencyCache::from_response(missing).is_err());
 }
+
+#[test]
+fn preview_reports_the_expected_value_without_replacing_the_pin_in_dependents() {
+    let mut unit = script(
+        "unit", "int", "@price", vec![dependency("invoice", "invoice", "", "price")],
+    );
+    unit.enforcement = common::blueprint::ScriptEnforcement::Overridable.to_proto();
+    let snapshot = snapshot(
+        vec![column("price", "int"), column("unit", "int"), column("total", "int")],
+        vec![unit, script(
+            "total", "int", "(decimal-mul @unit 2)",
+            vec![dependency("invoice", "invoice", "", "unit")],
+        )],
+    );
+    let result = evaluate_script_preview_with_overrides(
+        snapshot,
+        HashMap::from([("price".into(), "10".into()), ("unit".into(), "7".into())]),
+        &HashSet::from(["unit".into()]),
+    ).unwrap();
+    assert_eq!(result["unit"], "10");
+    assert_eq!(result["total"], "14");
+}
