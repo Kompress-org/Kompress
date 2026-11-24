@@ -30,12 +30,21 @@ def run_hook(command: str, cwd: Path = ROOT) -> dict:
 
 
 class BlockFmtHookTests(unittest.TestCase):
+    def setUp(self):
+        self.new_a = ROOT / "server/src/__block_fmt_hook_test_a.rs"
+        self.new_b = ROOT / "server/src/__block_fmt_hook_test_b.rs"
+        self.new_a.write_text("// temporary untracked test file\n")
+        self.new_b.write_text("// temporary untracked test file\n")
+
+    def tearDown(self):
+        self.new_a.unlink(missing_ok=True)
+        self.new_b.unlink(missing_ok=True)
+
     def test_allows_rustfmt_on_newly_created_files_with_skip_children(self):
-        # server/src/catalog/repo/mod.rs is newly created (absent from server HEAD).
         allowed = [
-            "rustfmt --edition 2024 --config skip_children=true server/src/catalog/repo/mod.rs",
-            "rustfmt --edition=2024 --config=skip_children=true server/src/catalog/repo/mod.rs server/src/catalog/repo/profiles.rs",
-            "cd server && rustfmt --edition 2024 --config skip_children=true src/catalog/repo/mod.rs",
+            "rustfmt --edition 2024 --config skip_children=true server/src/__block_fmt_hook_test_a.rs",
+            "rustfmt --edition=2024 --config=skip_children=true server/src/__block_fmt_hook_test_a.rs server/src/__block_fmt_hook_test_b.rs",
+            "cd server && rustfmt --edition 2024 --config skip_children=true src/__block_fmt_hook_test_a.rs",
             "git -C server diff --check",
             "rg rustfmt AGENTS.md",
         ]
@@ -48,10 +57,10 @@ class BlockFmtHookTests(unittest.TestCase):
         # server/src/catalog/mod.rs exists in server HEAD.
         blocked = [
             "rustfmt --edition 2024 --config skip_children=true server/src/catalog/mod.rs",
-            "rustfmt --edition 2024 --config skip_children=true server/src/catalog/repo/mod.rs server/src/catalog/mod.rs",
-            "rustfmt --edition 2024 server/src/catalog/repo/mod.rs",
-            "rustfmt --edition 2024 --config skip_children=true server/src/catalog/repo/*.rs",
-            "echo server/src/catalog/repo/mod.rs | xargs rustfmt --edition 2024 --config skip_children=true",
+            "rustfmt --edition 2024 --config skip_children=true server/src/__block_fmt_hook_test_a.rs server/src/catalog/mod.rs",
+            "rustfmt --edition 2024 server/src/__block_fmt_hook_test_a.rs",
+            "rustfmt --edition 2024 --config skip_children=true server/src/*.rs",
+            "echo server/src/__block_fmt_hook_test_a.rs | xargs rustfmt --edition 2024 --config skip_children=true",
             "rustfmt --edition 2024 --config skip_children=true",
             "cargo fmt",
             "cd server && cargo fmt",
