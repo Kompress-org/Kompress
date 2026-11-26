@@ -168,23 +168,43 @@ impl StorageSpec {
     }
 
     pub fn read_sql(&self, schema_id: i64) -> String {
-        self.read_sql_from(schema_id, &format!("{}.{}", quote(&self.schema), quote(&self.relation)))
+        self.read_sql_inner(
+            schema_id,
+            &format!("{}.{}", quote(&self.schema), quote(&self.relation)),
+            false,
+        )
     }
 
     /// The same projection read from `relation`, e.g. a subquery adding linked values.
     pub fn read_sql_from(&self, schema_id: i64, relation: &str) -> String {
+        self.read_sql_inner(schema_id, relation, true)
+    }
+
+    fn read_sql_inner(&self, schema_id: i64, relation: &str, include_projections: bool) -> String {
         let storage = self;
         let mut columns = vec!["id".to_string()];
-        columns.extend(storage.columns.iter().map(|column| {
-            let name = quote(&column.physical_name);
-            if column.column_type.text_representation() {
-                format!("{name}::TEXT AS {name}")
-            } else if column.column_type == ColumnType::SmallInt {
-                format!("{name}::INTEGER AS {name}")
-            } else {
-                name
-            }
-        }));
+        columns.extend(
+            storage
+                .columns
+                .iter()
+                .filter(|column| {
+                    include_projections
+                        || !storage
+                            .projections
+                            .iter()
+                            .any(|projection| projection.output_column == column.physical_name)
+                })
+                .map(|column| {
+                    let name = quote(&column.physical_name);
+                    if column.column_type.text_representation() {
+                        format!("{name}::TEXT AS {name}")
+                    } else if column.column_type == ColumnType::SmallInt {
+                        format!("{name}::INTEGER AS {name}")
+                    } else {
+                        name
+                    }
+                }),
+        );
         columns.extend(storage.links.iter().map(|link| quote(&link.version_column)));
         columns.push(match storage.deletion {
             DeletionPolicy::None => "FALSE AS deleted".into(),
