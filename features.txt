@@ -55,7 +55,7 @@ Record navigation
   Browse records by position, move between adjacent records, and retrieve counts and the latest record.
 
 Record version history
-  Archive records and retrieve saved historical versions.
+  Save and retrieve historical versions of records.
 
 Concurrent-edit protection
   Reject stale updates instead of silently overwriting another user's changes.

@@ -6,7 +6,7 @@ use crate::field_type::FieldType;
 
 pub const F_PG_ID: &str = "pg_id";
 pub const F_ROW_REVISION: &str = "row_revision";
-pub const F_IS_ARCHIVED: &str = "is_archived";
+pub const F_IS_SAVED_VERSION: &str = "is_saved_version";
 pub const F_TABLE_DEFINITION_ID: &str = "table_definition_id";
 pub const F_VERSION_NUMBER: &str = "version_number";
 pub const F_TABLE_NAME: &str = "table_name";
@@ -16,26 +16,26 @@ pub const F_DATA_WORD: &str = "data_word";
 pub const F_DATA_NGRAM: &str = "data_ngram";
 pub const F_DATA_EXACT: &str = "data_exact";
 pub const JOURNAL_TABLE_NAME: &str = "journal_books";
-pub const ARCHIVED_ROW_KEY_PREFIX: &str = "__archive__:";
-pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v6";
+pub const SAVED_VERSION_ROW_KEY_PREFIX: &str = "__version__:";
+pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v7";
 
 /// Returns the unique index key for one table row inside a profile index.
 pub fn search_row_key(table_name: &str, row_id: i64) -> String {
     format!("{}:{}", table_name, row_id)
 }
 
-/// Returns the unique index key for an immutable archived row version.
-pub fn archived_search_row_key(
+/// Returns the unique index key for an immutable saved row version.
+pub fn saved_version_search_row_key(
     table_definition_id: i64,
     row_id: i64,
     version_number: i64,
 ) -> String {
-    format!("{ARCHIVED_ROW_KEY_PREFIX}{table_definition_id}:{row_id}:{version_number}")
+    format!("{SAVED_VERSION_ROW_KEY_PREFIX}{table_definition_id}:{row_id}:{version_number}")
 }
 
-/// Decodes an archived index key into (table definition, row, version).
-pub fn parse_archived_search_row_key(row_key: &str) -> Option<(i64, i64, i64)> {
-    let encoded = row_key.strip_prefix(ARCHIVED_ROW_KEY_PREFIX)?;
+/// Decodes a saved-version index key into (table definition, row, version).
+pub fn parse_saved_version_search_row_key(row_key: &str) -> Option<(i64, i64, i64)> {
+    let encoded = row_key.strip_prefix(SAVED_VERSION_ROW_KEY_PREFIX)?;
     let mut parts = encoded.split(':');
     let table_definition_id = parts.next()?.parse().ok()?;
     let row_id = parts.next()?.parse().ok()?;
@@ -108,16 +108,16 @@ pub fn normalize_column_name(column: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        FieldType, archived_search_row_key, canonical_exact_search_value, canonical_fuzzy_search_value,
-        canonical_search_decimal, canonical_search_text, parse_archived_search_row_key,
+        FieldType, saved_version_search_row_key, canonical_exact_search_value, canonical_fuzzy_search_value,
+        canonical_search_decimal, canonical_search_text, parse_saved_version_search_row_key,
     };
 
     #[test]
-    fn archived_row_key_round_trips_stable_identity() {
-        let key = archived_search_row_key(42, 7, 3);
-        assert_eq!(parse_archived_search_row_key(&key), Some((42, 7, 3)));
-        assert_eq!(parse_archived_search_row_key("customers:7"), None);
-        assert_eq!(parse_archived_search_row_key("__archive__:42:7"), None);
+    fn saved_version_row_key_round_trips_stable_identity() {
+        let key = saved_version_search_row_key(42, 7, 3);
+        assert_eq!(parse_saved_version_search_row_key(&key), Some((42, 7, 3)));
+        assert_eq!(parse_saved_version_search_row_key("customers:7"), None);
+        assert_eq!(parse_saved_version_search_row_key("__version__:42:7"), None);
     }
 
     #[test]

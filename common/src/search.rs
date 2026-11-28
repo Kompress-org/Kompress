@@ -52,7 +52,7 @@ pub fn create_search_schema() -> Schema {
 
     schema_builder.add_u64_field(F_PG_ID, INDEXED | STORED | FAST);
     schema_builder.add_u64_field(F_ROW_REVISION, STORED | FAST);
-    schema_builder.add_u64_field(F_IS_ARCHIVED, INDEXED | STORED | FAST);
+    schema_builder.add_u64_field(F_IS_SAVED_VERSION, INDEXED | STORED | FAST);
     schema_builder.add_u64_field(F_TABLE_DEFINITION_ID, STORED | FAST);
     schema_builder.add_u64_field(F_VERSION_NUMBER, STORED | FAST);
     schema_builder.add_text_field(F_TABLE_NAME, STRING | STORED | FAST);
@@ -159,7 +159,7 @@ pub fn json_path_term(field: Field, column: &str, text: &str) -> Term {
 pub struct SchemaFields {
     pub pg_id: Field,
     pub row_revision: Field,
-    pub is_archived: Field,
+    pub is_saved_version: Field,
     pub table_definition_id: Field,
     pub version_number: Field,
     pub table_name: Field,
@@ -175,7 +175,7 @@ impl SchemaFields {
         Ok(Self {
             pg_id: get_field(schema, F_PG_ID)?,
             row_revision: get_field(schema, F_ROW_REVISION)?,
-            is_archived: get_field(schema, F_IS_ARCHIVED)?,
+            is_saved_version: get_field(schema, F_IS_SAVED_VERSION)?,
             table_definition_id: get_field(schema, F_TABLE_DEFINITION_ID)?,
             version_number: get_field(schema, F_VERSION_NUMBER)?,
             table_name: get_field(schema, F_TABLE_NAME)?,

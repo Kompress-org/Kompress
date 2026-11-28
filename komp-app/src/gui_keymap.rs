@@ -161,7 +161,7 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::AccountingPeriods
         | F::AccountingRefresh
         | F::AccountingReopen
-        | F::ArchiveEntry
+        | F::SaveVersion
         | F::CarryDeleteRule
         | F::CarryNextAction
         | F::CarryPreviousAction

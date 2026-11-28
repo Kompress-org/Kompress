@@ -88,6 +88,8 @@ service TableDefinition {
   // Replaces the user-managed indexes of an existing dynamic table. Physical
   // indexes are created or dropped even when rows have already been stored.
   rpc SetTableIndexes(SetTableIndexesRequest) returns (SetTableIndexesResponse);
+  rpc GetTableLifecyclePolicy(GetTableLifecyclePolicyRequest) returns (GetTableLifecyclePolicyResponse);
+  rpc SetTableLifecyclePolicy(SetTableLifecyclePolicyRequest) returns (SetTableLifecyclePolicyResponse);
 
   // Changes whether one existing column is required. Enabling the requirement
   // is rejected while an active row has no value for the column.
@@ -974,7 +976,7 @@ enum CatalogFeature {
   CATALOG_FEATURE_UNSPECIFIED = 0;
   CATALOG_FEATURE_WRITE_ROWS = 1;
   CATALOG_FEATURE_DELETE_ROWS = 2;
-  CATALOG_FEATURE_ARCHIVE_ROWS = 3;
+  CATALOG_FEATURE_SAVE_ROW_VERSIONS = 3;
   CATALOG_FEATURE_COLUMN_PRESENTATION = 4;
   CATALOG_FEATURE_COLUMN_REQUIRED = 5;
   CATALOG_FEATURE_COLUMN_FORM_VISIBILITY = 6;
@@ -1109,6 +1111,73 @@ message SetTableIndexesResponse {
   repeated string indexes = 2;
   // New row version after the update, or the current version for a no-op.
   int64 row_version = 3;
+}
+
+enum TableVersioningMode {
+  TABLE_VERSIONING_MODE_UNSPECIFIED = 0;
+  TABLE_VERSIONING_MODE_MANUAL = 1;
+  TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT = 2;
+  TABLE_VERSIONING_MODE_AUTO_ON_EVERY_EDIT = 3;
+}
+
+enum TableFreezeMode {
+  TABLE_FREEZE_MODE_UNSPECIFIED = 0;
+  TABLE_FREEZE_MODE_NONE = 1;
+  TABLE_FREEZE_MODE_MANUAL = 2;
+  TABLE_FREEZE_MODE_WORKFLOW_OR_MODULE = 3;
+  TABLE_FREEZE_MODE_ON_INSERT = 4;
+}
+
+enum TableUnfreezePolicy {
+  TABLE_UNFREEZE_POLICY_UNSPECIFIED = 0;
+  TABLE_UNFREEZE_POLICY_ALLOWED = 1;
+  TABLE_UNFREEZE_POLICY_AUDITED_WITH_REASON = 2;
+  TABLE_UNFREEZE_POLICY_FORBIDDEN = 3;
+}
+
+enum TableRetirementPolicy {
+  TABLE_RETIREMENT_POLICY_UNSPECIFIED = 0;
+  TABLE_RETIREMENT_POLICY_ENABLED = 1;
+  TABLE_RETIREMENT_POLICY_DISABLED = 2;
+}
+
+enum TableProfileApprovalPolicy {
+  TABLE_PROFILE_APPROVAL_POLICY_UNSPECIFIED = 0;
+  TABLE_PROFILE_APPROVAL_POLICY_SEAL_ALL_ROWS = 1;
+  TABLE_PROFILE_APPROVAL_POLICY_KEEP_OPEN = 2;
+}
+
+message TableLifecyclePolicy {
+  TableVersioningMode versioning_mode = 1;
+  TableFreezeMode freeze_mode = 2;
+  TableUnfreezePolicy unfreeze_policy = 3;
+  bool allow_ledger_projections_when_frozen = 4;
+  // Public alias of the column linking to the parent row.
+  optional string parent_freeze_link_column = 5;
+  TableRetirementPolicy retirement = 6;
+  TableProfileApprovalPolicy on_profile_approval = 7;
+}
+
+message GetTableLifecyclePolicyRequest {
+  string profile_name = 1;
+  string table_name = 2;
+}
+
+message GetTableLifecyclePolicyResponse {
+  TableLifecyclePolicy policy = 1;
+  int64 table_revision = 2;
+}
+
+message SetTableLifecyclePolicyRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  TableLifecyclePolicy policy = 3;
+  int64 expected_row_version = 4;
+}
+
+message SetTableLifecyclePolicyResponse {
+  TableLifecyclePolicy policy = 1;
+  int64 table_revision = 2;
 }
 
 message SetColumnRequiredRequest {

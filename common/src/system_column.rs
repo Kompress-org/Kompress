@@ -49,9 +49,21 @@ pub const ROW_VERSION_COLUMN: &str = "version";
 /// Records the user who closed an accounting journal. It is exposed only by
 /// the dedicated accounting API, never by the generic table API.
 pub const CLOSED_BY_USER_ID_COLUMN: &str = "closed_by_user_id";
+/// Physical column mirroring a row's effective lifecycle lock state (`open`, `frozen`, `sealed`).
+pub const ROW_FREEZE_STATE_COLUMN: &str = "freeze_state";
+/// Timestamp recording when a row was retired from active lookups.
+pub const ROW_RETIRED_AT_COLUMN: &str = "retired_at";
+/// User UUID recording who retired a row.
+pub const ROW_RETIRED_BY_COLUMN: &str = "retired_by";
 
 /// Fixed server-owned columns that generic table APIs must omit entirely.
-pub const INTERNAL_COLUMN_NAMES: [&str; 2] = [ROW_VERSION_COLUMN, CLOSED_BY_USER_ID_COLUMN];
+pub const INTERNAL_COLUMN_NAMES: [&str; 5] = [
+    ROW_VERSION_COLUMN,
+    CLOSED_BY_USER_ID_COLUMN,
+    ROW_FREEZE_STATE_COLUMN,
+    ROW_RETIRED_AT_COLUMN,
+    ROW_RETIRED_BY_COLUMN,
+];
 
 /// The longest name any system column carries physically.
 ///
@@ -138,7 +150,8 @@ pub fn system_column_name_list() -> String {
 mod tests {
     use super::{
         ACCOUNT_API_COLUMN, ACCOUNT_REFERENCE_COLUMN, CLOSED_BY_USER_ID_COLUMN,
-        LONGEST_SYSTEM_COLUMN_NAME, ROW_VERSION_COLUMN, is_internal_column, is_system_column,
+        LONGEST_SYSTEM_COLUMN_NAME, ROW_FREEZE_STATE_COLUMN, ROW_RETIRED_AT_COLUMN,
+        ROW_RETIRED_BY_COLUMN, ROW_VERSION_COLUMN, is_internal_column, is_system_column,
         system_column_name_list, system_column_names,
     };
 
@@ -157,7 +170,13 @@ mod tests {
 
     #[test]
     fn internal_columns_are_reserved_but_not_public() {
-        for name in [ROW_VERSION_COLUMN, CLOSED_BY_USER_ID_COLUMN] {
+        for name in [
+            ROW_VERSION_COLUMN,
+            CLOSED_BY_USER_ID_COLUMN,
+            ROW_FREEZE_STATE_COLUMN,
+            ROW_RETIRED_AT_COLUMN,
+            ROW_RETIRED_BY_COLUMN,
+        ] {
             assert!(is_system_column(name));
             assert!(is_internal_column(name));
         }
@@ -188,7 +207,7 @@ mod tests {
     fn the_name_list_reads_as_a_sentence_fragment() {
         assert_eq!(
             system_column_name_list(),
-            "'id', 'deleted', 'row_revision', 'created_at', 'account_id', 'version', 'closed_by_user_id', 'account'"
+            "'id', 'deleted', 'row_revision', 'created_at', 'account_id', 'version', 'closed_by_user_id', 'freeze_state', 'retired_at', 'retired_by', 'account'"
         );
     }
 }

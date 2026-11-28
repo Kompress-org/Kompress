@@ -19,6 +19,7 @@ use uuid::Uuid;
 
 use crate::carry::CarryTransfer;
 use crate::field_type::FieldType;
+use crate::lifecycle_policy::TableLifecyclePolicy;
 use crate::money::MoneyRounding;
 use crate::proto::komp_ac::analytics::ReportDefinition;
 use crate::proto::komp_ac::common::CurrencyFill;
@@ -100,6 +101,10 @@ pub struct TableDeclaration {
     /// from a record of this table.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub carry: Vec<CarryTransfer>,
+    /// How the table's rows are versioned, frozen, sealed, and retired.
+    /// `parent_freeze_link_column` names the link column by display alias.
+    #[serde(default, skip_serializing_if = "TableLifecyclePolicy::is_default")]
+    pub lifecycle_policy: TableLifecyclePolicy,
 }
 
 impl TableDeclaration {
@@ -922,6 +927,41 @@ mod tests {
         assert_eq!(table.scripts[0].enforcement, ScriptEnforcement::Strict);
         assert_eq!(table.scripts[1].enforcement, ScriptEnforcement::Overridable);
         assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
+        assert!(table.lifecycle_policy.is_default());
+    }
+
+    #[test]
+    fn lifecycle_policy_round_trips_and_omits_default_record_policy() {
+        let legacy = serde_json::json!([{
+            "name": "notes",
+            "columns": [{ "name": "Body", "field_type": "text" }],
+        }]);
+        let parsed_legacy = with_tables(legacy.clone()).unwrap();
+        assert!(parsed_legacy.tables[0].lifecycle_policy.is_default());
+        assert_eq!(serde_json::to_value(&parsed_legacy).unwrap()["tables"], legacy);
+
+        let with_policy = serde_json::json!([{
+            "name": "invoices",
+            "columns": [
+                { "name": "Customer", "field_type": "link(customers)" },
+                { "name": "Total", "field_type": "money" },
+            ],
+            "lifecycle_policy": {
+                "versioning_mode": "auto_on_every_edit",
+                "freeze_mode": "workflow_or_module",
+                "unfreeze_policy": "forbidden",
+                "allow_ledger_projections_when_frozen": true,
+                "parent_freeze_link_column": "Customer",
+                "retirement": "enabled",
+                "on_profile_approval": "seal_all_rows",
+            },
+        }]);
+        let parsed = with_tables(with_policy.clone()).unwrap();
+        assert_eq!(
+            parsed.tables[0].lifecycle_policy.parent_freeze_link_column.as_deref(),
+            Some("Customer")
+        );
+        assert_eq!(serde_json::to_value(&parsed).unwrap()["tables"], with_policy);
     }
 
     #[test]

@@ -75,9 +75,16 @@ service TablesData {
   // Lists profiles whose rows currently point at this row version.
   rpc GetTableUpdateImpact(TableUpdateImpactRequest) returns (TableUpdateImpactResponse);
 
-  // Snapshots the current version of a row and advances its version.
+  // Saves the current version of a row and advances its version.
   // Existing references remain immutable; new references use the new version.
-  rpc ArchiveTableData(ArchiveTableDataRequest) returns (ArchiveTableDataResponse);
+  rpc SaveRowVersion(SaveRowVersionRequest) returns (SaveRowVersionResponse);
+  rpc FreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc UnfreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc SealRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc RetireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc UnretireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
+  rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
 
   // Soft-delete a single record (sets deleted = true) if it exists and is not already deleted.
   //
@@ -421,20 +428,88 @@ message TableUpdateImpactResponse {
   repeated string affected_profiles = 1;
 }
 
-message ArchiveTableDataRequest {
+message SaveRowVersionRequest {
   string profile_name = 1;
   string table_name = 2;
   int64 id = 3;
   int64 expected_revision = 4;
 }
 
-message ArchiveTableDataResponse {
+message SaveRowVersionResponse {
   bool success = 1;
-  int64 archived_version = 2;
-  string archived_at = 3;
+  int64 saved_version = 2;
+  string saved_at = 3;
   repeated string affected_profiles = 4;
   int64 current_version = 5;
   int64 row_revision = 6;
+}
+
+enum RowFreezeState {
+  ROW_FREEZE_STATE_UNSPECIFIED = 0;
+  ROW_FREEZE_STATE_OPEN = 1;
+  ROW_FREEZE_STATE_FROZEN = 2;
+  ROW_FREEZE_STATE_SEALED = 3;
+}
+
+message RowLifecycleActionRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 expected_revision = 4;
+  string reason = 5;
+}
+
+message RowLifecycleActionResponse {
+  int64 row_revision = 1;
+  RowFreezeState freeze_state = 2;
+  // RFC 3339 timestamp, absent for an active row.
+  optional string retired_at = 3;
+}
+
+enum RowAuditEventKind {
+  ROW_AUDIT_EVENT_KIND_UNSPECIFIED = 0;
+  ROW_AUDIT_EVENT_KIND_VERSION_SAVED = 1;
+  ROW_AUDIT_EVENT_KIND_ROW_FROZEN = 2;
+  ROW_AUDIT_EVENT_KIND_ROW_UNFROZEN = 3;
+  ROW_AUDIT_EVENT_KIND_ROW_SEALED = 4;
+  ROW_AUDIT_EVENT_KIND_ROW_RETIRED = 5;
+  ROW_AUDIT_EVENT_KIND_ROW_UNRETIRED = 6;
+  ROW_AUDIT_EVENT_KIND_ROW_SOFT_DELETED = 7;
+  ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
+  ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
+  ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
+}
+
+message ListRowAuditEventsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  // Defaults to 200 when zero and is capped at 1000.
+  uint32 limit = 4;
+}
+
+message ListSchemaAuditEventsRequest {
+  string profile_name = 1;
+  RowAuditEventKind event_kind = 2;
+  // Defaults to 200 when zero and is capped at 1000.
+  uint32 limit = 3;
+}
+
+message RowAuditEvent {
+  int64 id = 1;
+  optional int64 table_definition_id = 2;
+  optional int64 row_id = 3;
+  RowAuditEventKind event_kind = 4;
+  optional string actor_id = 5;
+  string occurred_at = 6;
+  optional int64 row_revision = 7;
+  optional int64 version_number = 8;
+  string reason = 9;
+  string details_json = 10;
+}
+
+message ListAuditEventsResponse {
+  repeated RowAuditEvent events = 1;
 }
 
 // Soft-delete a single row.

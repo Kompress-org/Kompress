@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex};
 use common::alias::canonical_alias;
 use common::proto::komp_ac::search::{SearchOrderDirection, SearchRequest, SearchVersionScope};
 use common::search::{
-    F_IS_ARCHIVED, F_PG_ID, F_ROW_REVISION, F_TABLE_DEFINITION_ID, F_TABLE_NAME, F_VERSION_NUMBER,
+    F_IS_SAVED_VERSION, F_PG_ID, F_ROW_REVISION, F_TABLE_DEFINITION_ID, F_TABLE_NAME, F_VERSION_NUMBER,
     SchemaFields, canonical_exact_search_value, canonical_fuzzy_search_value,
-    parse_archived_search_row_key, register_tokenizers, search_index_path, search_row_key,
+    parse_saved_version_search_row_key, register_tokenizers, search_index_path, search_row_key,
 };
 use common::system_column::{is_internal_column, is_system_column};
 use query_builder::{ConstraintMode, SearchConstraint, SearchConstraintTarget, build_master_query};
@@ -32,11 +32,11 @@ const SEARCH_SCORE_GROUP_WIDTH: f32 = 0.25;
 pub struct FoundRow {
     pub table_name: String,
     pub id: i64,
-    /// The row version that matched: the current one, or an archived one.
+    /// The row version that matched: the current one, or a saved one.
     pub version: i64,
     pub score: f32,
     pub position: Option<u64>,
-    pub archived: bool,
+    pub is_saved_version: bool,
 }
 
 pub struct SearcherService {
@@ -92,7 +92,7 @@ impl SearcherService {
         if !normalized.has_input() {
             if normalized.version_scope != SearchVersionScope::Current {
                 return Err(Status::invalid_argument(
-                    "archived searches require text or a column constraint",
+                    "searches for saved versions require text or a column constraint",
                 ));
             }
             let Some(table_name) = normalized.table_name.as_deref() else {
@@ -355,8 +355,8 @@ async fn count_authoritative_matches(
     table_name: &str,
     query: &dyn Query,
 ) -> Result<u64, Status> {
-    let (current_rows, archives) = collect_matching_candidates(profile, query)?;
-    count_validated_candidates(pool, profile_name, table_name, &current_rows, &archives).await
+    let (current_rows, saved_versions) = collect_matching_candidates(profile, query)?;
+    count_validated_candidates(pool, profile_name, table_name, &current_rows, &saved_versions).await
 }
 
 fn collect_matching_candidates(
@@ -384,7 +384,7 @@ fn collect_matching_candidates(
         }
     }
     let mut current_rows = Vec::new();
-    let mut archives = Vec::new();
+    let mut saved_versions = Vec::new();
     for (segment_ord, segment_documents) in documents_by_segment {
         let segment = searcher.segment_reader(segment_ord);
         let fast_fields = segment.fast_fields();
@@ -393,9 +393,9 @@ fn collect_matching_candidates(
                 "Search count fast field '{F_PG_ID}' failed: {error}"
             ))
         })?;
-        let archived_flags = fast_fields.u64(F_IS_ARCHIVED).map_err(|error| {
+        let saved_version_flags = fast_fields.u64(F_IS_SAVED_VERSION).map_err(|error| {
             Status::internal(format!(
-                "Search count fast field '{F_IS_ARCHIVED}' failed: {error}"
+                "Search count fast field '{F_IS_SAVED_VERSION}' failed: {error}"
             ))
         })?;
         let revisions = fast_fields.u64(F_ROW_REVISION).map_err(|error| {
@@ -426,8 +426,8 @@ fn collect_matching_candidates(
         };
         for doc_id in segment_documents {
             let row_id = read(&pg_ids, doc_id, F_PG_ID)?;
-            if read(&archived_flags, doc_id, F_IS_ARCHIVED)? != 0 {
-                archives.push((
+            if read(&saved_version_flags, doc_id, F_IS_SAVED_VERSION)? != 0 {
+                saved_versions.push((
                     read(&definition_ids, doc_id, F_TABLE_DEFINITION_ID)?,
                     row_id,
                     read(&versions, doc_id, F_VERSION_NUMBER)?,
@@ -439,10 +439,10 @@ fn collect_matching_candidates(
     }
     current_rows.sort_unstable();
     current_rows.dedup();
-    archives.sort_unstable();
-    archives.dedup();
+    saved_versions.sort_unstable();
+    saved_versions.dedup();
 
-    Ok((current_rows, archives))
+    Ok((current_rows, saved_versions))
 }
 
 fn top_documents_for_count(
@@ -467,24 +467,24 @@ async fn count_validated_candidates(
     profile_name: &str,
     table_name: &str,
     current_rows: &[(i64, i64)],
-    archives: &[(i64, i64, i64)],
+    saved_versions: &[(i64, i64, i64)],
 ) -> Result<u64, Status> {
     let current_count = validated_current_ids(pool, profile_name, table_name, current_rows).await?.len() as i64;
-    let archive_count = if archives.is_empty() {
+    let saved_version_count = if saved_versions.is_empty() {
         0
     } else {
-        let definition_ids = archives.iter().map(|item| item.0).collect::<Vec<_>>();
-        let row_ids = archives.iter().map(|item| item.1).collect::<Vec<_>>();
-        let versions = archives.iter().map(|item| item.2).collect::<Vec<_>>();
+        let definition_ids = saved_versions.iter().map(|item| item.0).collect::<Vec<_>>();
+        let row_ids = saved_versions.iter().map(|item| item.1).collect::<Vec<_>>();
+        let versions = saved_versions.iter().map(|item| item.2).collect::<Vec<_>>();
         sqlx::query_scalar::<_, i64>(
             r#"SELECT COUNT(*)
                FROM UNNEST($1::BIGINT[], $2::BIGINT[], $3::BIGINT[])
                     AS requested(table_definition_id, source_row_id, version_number)
-               JOIN table_row_archives archive
-                 ON archive.table_definition_id = requested.table_definition_id
-                AND archive.source_row_id = requested.source_row_id
-                AND archive.version_number = requested.version_number
-               JOIN table_definitions definition ON definition.id = archive.table_definition_id
+               JOIN table_row_versions version
+                 ON version.table_definition_id = requested.table_definition_id
+                AND version.source_row_id = requested.source_row_id
+                AND version.version_number = requested.version_number
+               JOIN table_definitions definition ON definition.id = version.table_definition_id
                JOIN schemas owner ON owner.id = definition.schema_id
                WHERE definition.table_name = $4
                  AND definition.deleted = FALSE
@@ -498,10 +498,10 @@ async fn count_validated_candidates(
         .fetch_one(pool)
         .await
         .map_err(|error| {
-            Status::internal(format!("Archived search count validation failed: {error}"))
+            Status::internal(format!("Saved-version search count validation failed: {error}"))
         })?
     };
-    u64::try_from(current_count.saturating_add(archive_count))
+    u64::try_from(current_count.saturating_add(saved_version_count))
         .map_err(|_| Status::internal("Search count was negative"))
 }
 
@@ -619,7 +619,7 @@ struct SearchCandidate {
 
 impl SearchCandidate {
     fn validation_key(&self) -> (String, Option<i64>) {
-        if parse_archived_search_row_key(&self.row_key).is_some() {
+        if parse_saved_version_search_row_key(&self.row_key).is_some() {
             (self.row_key.clone(), None)
         } else {
             (self.row_key.clone(), Some(self.row_revision))
@@ -630,7 +630,7 @@ impl SearchCandidate {
 struct CandidateSegmentFields {
     pg_ids: tantivy::columnar::Column<u64>,
     revisions: tantivy::columnar::Column<u64>,
-    archived_flags: tantivy::columnar::Column<u64>,
+    saved_version_flags: tantivy::columnar::Column<u64>,
     definition_ids: tantivy::columnar::Column<u64>,
     versions: tantivy::columnar::Column<u64>,
     table_names: tantivy::columnar::StrColumn,
@@ -664,7 +664,7 @@ fn candidate_segment_fields(
     Ok(CandidateSegmentFields {
         pg_ids: u64_column(F_PG_ID)?,
         revisions: u64_column(F_ROW_REVISION)?,
-        archived_flags: u64_column(F_IS_ARCHIVED)?,
+        saved_version_flags: u64_column(F_IS_SAVED_VERSION)?,
         definition_ids: u64_column(F_TABLE_DEFINITION_ID)?,
         versions: u64_column(F_VERSION_NUMBER)?,
         table_names,
@@ -699,7 +699,7 @@ fn search_candidates_from_documents(
             .map_err(|_| Status::internal("Search candidate row id is out of range"))?;
         let row_revision = i64::try_from(read_u64(&fields.revisions, F_ROW_REVISION)?)
             .map_err(|_| Status::internal("Search candidate revision is out of range"))?;
-        let archived = read_u64(&fields.archived_flags, F_IS_ARCHIVED)? != 0;
+        let is_saved_version = read_u64(&fields.saved_version_flags, F_IS_SAVED_VERSION)? != 0;
         let table_name_ord = fields
             .table_names
             .ords()
@@ -717,13 +717,13 @@ fn search_candidates_from_documents(
                 "Search candidate table name dictionary entry is missing",
             ));
         }
-        let row_key = if archived {
+        let row_key = if is_saved_version {
             let definition_id =
                 i64::try_from(read_u64(&fields.definition_ids, F_TABLE_DEFINITION_ID)?)
                     .map_err(|_| Status::internal("Search candidate table id is out of range"))?;
             let version = i64::try_from(read_u64(&fields.versions, F_VERSION_NUMBER)?)
                 .map_err(|_| Status::internal("Search candidate version is out of range"))?;
-            common::search::archived_search_row_key(definition_id, row_id, version)
+            common::search::saved_version_search_row_key(definition_id, row_id, version)
         } else {
             search_row_key(&table_name, row_id)
         };
@@ -998,7 +998,7 @@ fn normalize_request(req: SearchRequest) -> Result<NormalizedSearchRequest, Stat
     }
     if order.is_some() && version_scope != SearchVersionScope::Current {
         return Err(Status::invalid_argument(
-            "ordering archived search results is not supported",
+            "ordering saved-version search results is not supported",
         ));
     }
 
@@ -1411,7 +1411,7 @@ async fn fetch_ordered_rows(
                 version,
                 score: 0.0,
                 position: u64::try_from(position).ok(),
-                archived: false,
+                is_saved_version: false,
             })
         })
         .collect()
@@ -1424,14 +1424,14 @@ async fn validate_search_candidates(
 ) -> Result<HashSet<(String, Option<i64>)>, Status> {
     let mut valid_keys = HashSet::new();
     let mut current_by_table: HashMap<&str, Vec<(i64, i64)>> = HashMap::new();
-    let mut archives_by_table: HashMap<&str, Vec<(i64, i64, i64)>> = HashMap::new();
+    let mut saved_versions_by_table: HashMap<&str, Vec<(i64, i64, i64)>> = HashMap::new();
 
     for candidate in candidates {
-        if let Some(archive) = parse_archived_search_row_key(&candidate.row_key) {
-            archives_by_table
+        if let Some(saved_version) = parse_saved_version_search_row_key(&candidate.row_key) {
+            saved_versions_by_table
                 .entry(&candidate.table_name)
                 .or_default()
-                .push(archive);
+                .push(saved_version);
         } else {
             current_by_table
                 .entry(&candidate.table_name)
@@ -1474,20 +1474,20 @@ async fn validate_search_candidates(
         }
     }
 
-    for (table_name, archives) in archives_by_table {
-        let definition_ids = archives.iter().map(|item| item.0).collect::<Vec<_>>();
-        let row_ids = archives.iter().map(|item| item.1).collect::<Vec<_>>();
-        let versions = archives.iter().map(|item| item.2).collect::<Vec<_>>();
+    for (table_name, saved_versions) in saved_versions_by_table {
+        let definition_ids = saved_versions.iter().map(|item| item.0).collect::<Vec<_>>();
+        let row_ids = saved_versions.iter().map(|item| item.1).collect::<Vec<_>>();
+        let versions = saved_versions.iter().map(|item| item.2).collect::<Vec<_>>();
         let rows = sqlx::query(
-            r#"SELECT archive.table_definition_id, archive.source_row_id,
-                      archive.version_number
+            r#"SELECT version.table_definition_id, version.source_row_id,
+                      version.version_number
                FROM UNNEST($1::BIGINT[], $2::BIGINT[], $3::BIGINT[])
                     AS requested(table_definition_id, source_row_id, version_number)
-               JOIN table_row_archives archive
-                 ON archive.table_definition_id = requested.table_definition_id
-                AND archive.source_row_id = requested.source_row_id
-                AND archive.version_number = requested.version_number
-               JOIN table_definitions definition ON definition.id = archive.table_definition_id
+               JOIN table_row_versions version
+                 ON version.table_definition_id = requested.table_definition_id
+                AND version.source_row_id = requested.source_row_id
+                AND version.version_number = requested.version_number
+               JOIN table_definitions definition ON definition.id = version.table_definition_id
                JOIN schemas owner ON owner.id = definition.schema_id
                WHERE definition.table_name = $4
                  AND definition.deleted = FALSE
@@ -1502,21 +1502,21 @@ async fn validate_search_candidates(
         .await
         .map_err(|error| {
             Status::internal(format!(
-                "Archived search candidate validation failed: {error}"
+                "Saved-version search candidate validation failed: {error}"
             ))
         })?;
         for row in rows {
             let definition_id: i64 = row.try_get("table_definition_id").map_err(|error| {
-                Status::internal(format!("Archived table id read failed: {error}"))
+                Status::internal(format!("Saved-version table id read failed: {error}"))
             })?;
             let row_id: i64 = row.try_get("source_row_id").map_err(|error| {
-                Status::internal(format!("Archived row id read failed: {error}"))
+                Status::internal(format!("Saved-version row id read failed: {error}"))
             })?;
             let version: i64 = row.try_get("version_number").map_err(|error| {
-                Status::internal(format!("Archived version read failed: {error}"))
+                Status::internal(format!("Saved version number read failed: {error}"))
             })?;
             valid_keys.insert((
-                common::search::archived_search_row_key(definition_id, row_id, version),
+                common::search::saved_version_search_row_key(definition_id, row_id, version),
                 None,
             ));
         }
@@ -1635,7 +1635,7 @@ async fn run_search(
     // revision the index matched, or it changed since and is left out.
     let mut rows_by_table: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
     for candidate in &candidates {
-        if parse_archived_search_row_key(&candidate.row_key).is_some() {
+        if parse_saved_version_search_row_key(&candidate.row_key).is_some() {
             continue;
         }
         rows_by_table
@@ -1678,8 +1678,8 @@ async fn run_search(
     let found = candidates
         .into_iter()
         .filter_map(|candidate| {
-            let (version, archived) =
-                match parse_archived_search_row_key(&candidate.row_key) {
+            let (version, is_saved_version) =
+                match parse_saved_version_search_row_key(&candidate.row_key) {
                     Some((_, _, version)) => (version, true),
                     None => (*current_versions.get(&candidate.row_key)?, false),
                 };
@@ -1689,7 +1689,7 @@ async fn run_search(
                 version,
                 score: candidate.score,
                 position: None,
-                archived,
+                is_saved_version,
             })
         })
         .collect::<Vec<_>>();
@@ -1776,7 +1776,7 @@ async fn fetch_ordered_candidate_rows(
                 version,
                 score,
                 position: u64::try_from(position).ok(),
-                archived: false,
+                is_saved_version: false,
             })
         })
         .collect()

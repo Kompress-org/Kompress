@@ -1205,6 +1205,63 @@ pub struct SetTableIndexesResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TableLifecyclePolicy {
+    #[prost(enumeration = "TableVersioningMode", tag = "1")]
+    pub versioning_mode: i32,
+    #[prost(enumeration = "TableFreezeMode", tag = "2")]
+    pub freeze_mode: i32,
+    #[prost(enumeration = "TableUnfreezePolicy", tag = "3")]
+    pub unfreeze_policy: i32,
+    #[prost(bool, tag = "4")]
+    pub allow_ledger_projections_when_frozen: bool,
+    /// Public alias of the column linking to the parent row.
+    #[prost(string, optional, tag = "5")]
+    pub parent_freeze_link_column: ::core::option::Option<
+        ::prost::alloc::string::String,
+    >,
+    #[prost(enumeration = "TableRetirementPolicy", tag = "6")]
+    pub retirement: i32,
+    #[prost(enumeration = "TableProfileApprovalPolicy", tag = "7")]
+    pub on_profile_approval: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetTableLifecyclePolicyRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetTableLifecyclePolicyResponse {
+    #[prost(message, optional, tag = "1")]
+    pub policy: ::core::option::Option<TableLifecyclePolicy>,
+    #[prost(int64, tag = "2")]
+    pub table_revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetTableLifecyclePolicyRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub policy: ::core::option::Option<TableLifecyclePolicy>,
+    #[prost(int64, tag = "4")]
+    pub expected_row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetTableLifecyclePolicyResponse {
+    #[prost(message, optional, tag = "1")]
+    pub policy: ::core::option::Option<TableLifecyclePolicy>,
+    #[prost(int64, tag = "2")]
+    pub table_revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetColumnRequiredRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -1856,7 +1913,7 @@ pub enum CatalogFeature {
     Unspecified = 0,
     WriteRows = 1,
     DeleteRows = 2,
-    ArchiveRows = 3,
+    SaveRowVersions = 3,
     ColumnPresentation = 4,
     ColumnRequired = 5,
     ColumnFormVisibility = 6,
@@ -1880,7 +1937,7 @@ impl CatalogFeature {
             Self::Unspecified => "CATALOG_FEATURE_UNSPECIFIED",
             Self::WriteRows => "CATALOG_FEATURE_WRITE_ROWS",
             Self::DeleteRows => "CATALOG_FEATURE_DELETE_ROWS",
-            Self::ArchiveRows => "CATALOG_FEATURE_ARCHIVE_ROWS",
+            Self::SaveRowVersions => "CATALOG_FEATURE_SAVE_ROW_VERSIONS",
             Self::ColumnPresentation => "CATALOG_FEATURE_COLUMN_PRESENTATION",
             Self::ColumnRequired => "CATALOG_FEATURE_COLUMN_REQUIRED",
             Self::ColumnFormVisibility => "CATALOG_FEATURE_COLUMN_FORM_VISIBILITY",
@@ -1901,7 +1958,7 @@ impl CatalogFeature {
             "CATALOG_FEATURE_UNSPECIFIED" => Some(Self::Unspecified),
             "CATALOG_FEATURE_WRITE_ROWS" => Some(Self::WriteRows),
             "CATALOG_FEATURE_DELETE_ROWS" => Some(Self::DeleteRows),
-            "CATALOG_FEATURE_ARCHIVE_ROWS" => Some(Self::ArchiveRows),
+            "CATALOG_FEATURE_SAVE_ROW_VERSIONS" => Some(Self::SaveRowVersions),
             "CATALOG_FEATURE_COLUMN_PRESENTATION" => Some(Self::ColumnPresentation),
             "CATALOG_FEATURE_COLUMN_REQUIRED" => Some(Self::ColumnRequired),
             "CATALOG_FEATURE_COLUMN_FORM_VISIBILITY" => Some(Self::ColumnFormVisibility),
@@ -1914,6 +1971,170 @@ impl CatalogFeature {
             "CATALOG_FEATURE_INDEXES" => Some(Self::Indexes),
             "CATALOG_FEATURE_DELETE_TABLE" => Some(Self::DeleteTable),
             "CATALOG_FEATURE_RESET_MODULE_DEFAULTS" => Some(Self::ResetModuleDefaults),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TableVersioningMode {
+    Unspecified = 0,
+    Manual = 1,
+    AutoOnCopiedImpact = 2,
+    AutoOnEveryEdit = 3,
+}
+impl TableVersioningMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TABLE_VERSIONING_MODE_UNSPECIFIED",
+            Self::Manual => "TABLE_VERSIONING_MODE_MANUAL",
+            Self::AutoOnCopiedImpact => "TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT",
+            Self::AutoOnEveryEdit => "TABLE_VERSIONING_MODE_AUTO_ON_EVERY_EDIT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TABLE_VERSIONING_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "TABLE_VERSIONING_MODE_MANUAL" => Some(Self::Manual),
+            "TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT" => {
+                Some(Self::AutoOnCopiedImpact)
+            }
+            "TABLE_VERSIONING_MODE_AUTO_ON_EVERY_EDIT" => Some(Self::AutoOnEveryEdit),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TableFreezeMode {
+    Unspecified = 0,
+    None = 1,
+    Manual = 2,
+    WorkflowOrModule = 3,
+    OnInsert = 4,
+}
+impl TableFreezeMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TABLE_FREEZE_MODE_UNSPECIFIED",
+            Self::None => "TABLE_FREEZE_MODE_NONE",
+            Self::Manual => "TABLE_FREEZE_MODE_MANUAL",
+            Self::WorkflowOrModule => "TABLE_FREEZE_MODE_WORKFLOW_OR_MODULE",
+            Self::OnInsert => "TABLE_FREEZE_MODE_ON_INSERT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TABLE_FREEZE_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "TABLE_FREEZE_MODE_NONE" => Some(Self::None),
+            "TABLE_FREEZE_MODE_MANUAL" => Some(Self::Manual),
+            "TABLE_FREEZE_MODE_WORKFLOW_OR_MODULE" => Some(Self::WorkflowOrModule),
+            "TABLE_FREEZE_MODE_ON_INSERT" => Some(Self::OnInsert),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TableUnfreezePolicy {
+    Unspecified = 0,
+    Allowed = 1,
+    AuditedWithReason = 2,
+    Forbidden = 3,
+}
+impl TableUnfreezePolicy {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TABLE_UNFREEZE_POLICY_UNSPECIFIED",
+            Self::Allowed => "TABLE_UNFREEZE_POLICY_ALLOWED",
+            Self::AuditedWithReason => "TABLE_UNFREEZE_POLICY_AUDITED_WITH_REASON",
+            Self::Forbidden => "TABLE_UNFREEZE_POLICY_FORBIDDEN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TABLE_UNFREEZE_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
+            "TABLE_UNFREEZE_POLICY_ALLOWED" => Some(Self::Allowed),
+            "TABLE_UNFREEZE_POLICY_AUDITED_WITH_REASON" => Some(Self::AuditedWithReason),
+            "TABLE_UNFREEZE_POLICY_FORBIDDEN" => Some(Self::Forbidden),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TableRetirementPolicy {
+    Unspecified = 0,
+    Enabled = 1,
+    Disabled = 2,
+}
+impl TableRetirementPolicy {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TABLE_RETIREMENT_POLICY_UNSPECIFIED",
+            Self::Enabled => "TABLE_RETIREMENT_POLICY_ENABLED",
+            Self::Disabled => "TABLE_RETIREMENT_POLICY_DISABLED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TABLE_RETIREMENT_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
+            "TABLE_RETIREMENT_POLICY_ENABLED" => Some(Self::Enabled),
+            "TABLE_RETIREMENT_POLICY_DISABLED" => Some(Self::Disabled),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum TableProfileApprovalPolicy {
+    Unspecified = 0,
+    SealAllRows = 1,
+    KeepOpen = 2,
+}
+impl TableProfileApprovalPolicy {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "TABLE_PROFILE_APPROVAL_POLICY_UNSPECIFIED",
+            Self::SealAllRows => "TABLE_PROFILE_APPROVAL_POLICY_SEAL_ALL_ROWS",
+            Self::KeepOpen => "TABLE_PROFILE_APPROVAL_POLICY_KEEP_OPEN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "TABLE_PROFILE_APPROVAL_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
+            "TABLE_PROFILE_APPROVAL_POLICY_SEAL_ALL_ROWS" => Some(Self::SealAllRows),
+            "TABLE_PROFILE_APPROVAL_POLICY_KEEP_OPEN" => Some(Self::KeepOpen),
             _ => None,
         }
     }
@@ -2790,6 +3011,64 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_table_lifecycle_policy(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetTableLifecyclePolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetTableLifecyclePolicyResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/GetTableLifecyclePolicy",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "GetTableLifecyclePolicy",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn set_table_lifecycle_policy(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetTableLifecyclePolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableLifecyclePolicyResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetTableLifecyclePolicy",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetTableLifecyclePolicy",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Changes whether one existing column is required. Enabling the requirement
         /// is rejected while an active row has no value for the column.
         pub async fn set_column_required(
@@ -3367,6 +3646,20 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetTableIndexesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetTableIndexesResponse>,
+            tonic::Status,
+        >;
+        async fn get_table_lifecycle_policy(
+            &self,
+            request: tonic::Request<super::GetTableLifecyclePolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetTableLifecyclePolicyResponse>,
+            tonic::Status,
+        >;
+        async fn set_table_lifecycle_policy(
+            &self,
+            request: tonic::Request<super::SetTableLifecyclePolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableLifecyclePolicyResponse>,
             tonic::Status,
         >;
         /// Changes whether one existing column is required. Enabling the requirement
@@ -4563,6 +4856,108 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetTableIndexesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/GetTableLifecyclePolicy" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetTableLifecyclePolicySvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::GetTableLifecyclePolicyRequest>
+                    for GetTableLifecyclePolicySvc<T> {
+                        type Response = super::GetTableLifecyclePolicyResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::GetTableLifecyclePolicyRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::get_table_lifecycle_policy(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetTableLifecyclePolicySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetTableLifecyclePolicy" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetTableLifecyclePolicySvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::SetTableLifecyclePolicyRequest>
+                    for SetTableLifecyclePolicySvc<T> {
+                        type Response = super::SetTableLifecyclePolicyResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::SetTableLifecyclePolicyRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_table_lifecycle_policy(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetTableLifecyclePolicySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

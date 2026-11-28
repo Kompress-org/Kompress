@@ -71,7 +71,7 @@ Hydration is reached indirectly through `src-tauri/src/commands/record_scripts.r
 | StageTableDataImport | PARTIAL | src-tauri/src/commands/import_workflow.rs:953; src/pages/ImportPage.tsx:270 | UI stages one destination table per import; server can stage multiple tables into one atomic import. |
 | AbortTableDataImport | PARTIAL | src-tauri/src/commands/import_workflow.rs:988 | Automatic failure cleanup only; no user cancellation of an active staged import. |
 
-OK: PostTableData, PostAccountingTableData, BeginTableDataImport, CommitTableDataImport, PutTableData, PutAccountingTableData, PutTableDataConfirmed, GetTableUpdateImpact, ArchiveTableData, DeleteTableData, GetTableData, GetTableDataVersion, GetTableDataCount, GetLastTableData, GetAdjacentTableData, GetTableDataByPosition.
+OK: PostTableData, PostAccountingTableData, BeginTableDataImport, CommitTableDataImport, PutTableData, PutAccountingTableData, PutTableDataConfirmed, GetTableUpdateImpact, SaveRowVersion, DeleteTableData, GetTableData, GetTableDataVersion, GetTableDataCount, GetLastTableData, GetAdjacentTableData, GetTableDataByPosition.
 
 ## Searcher
 

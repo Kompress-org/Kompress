@@ -374,7 +374,7 @@ pub struct TableUpdateImpactResponse {
     pub affected_profiles: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ArchiveTableDataRequest {
+pub struct SaveRowVersionRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
@@ -386,19 +386,95 @@ pub struct ArchiveTableDataRequest {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ArchiveTableDataResponse {
+pub struct SaveRowVersionResponse {
     #[prost(bool, tag = "1")]
     pub success: bool,
     #[prost(int64, tag = "2")]
-    pub archived_version: i64,
+    pub saved_version: i64,
     #[prost(string, tag = "3")]
-    pub archived_at: ::prost::alloc::string::String,
+    pub saved_at: ::prost::alloc::string::String,
     #[prost(string, repeated, tag = "4")]
     pub affected_profiles: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(int64, tag = "5")]
     pub current_version: i64,
     #[prost(int64, tag = "6")]
     pub row_revision: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowLifecycleActionRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(int64, tag = "4")]
+    pub expected_revision: i64,
+    #[prost(string, tag = "5")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowLifecycleActionResponse {
+    #[prost(int64, tag = "1")]
+    pub row_revision: i64,
+    #[prost(enumeration = "RowFreezeState", tag = "2")]
+    pub freeze_state: i32,
+    /// RFC 3339 timestamp, absent for an active row.
+    #[prost(string, optional, tag = "3")]
+    pub retired_at: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListRowAuditEventsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    /// Defaults to 200 when zero and is capped at 1000.
+    #[prost(uint32, tag = "4")]
+    pub limit: u32,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListSchemaAuditEventsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(enumeration = "RowAuditEventKind", tag = "2")]
+    pub event_kind: i32,
+    /// Defaults to 200 when zero and is capped at 1000.
+    #[prost(uint32, tag = "3")]
+    pub limit: u32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowAuditEvent {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(int64, optional, tag = "2")]
+    pub table_definition_id: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "3")]
+    pub row_id: ::core::option::Option<i64>,
+    #[prost(enumeration = "RowAuditEventKind", tag = "4")]
+    pub event_kind: i32,
+    #[prost(string, optional, tag = "5")]
+    pub actor_id: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag = "6")]
+    pub occurred_at: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "7")]
+    pub row_revision: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "8")]
+    pub version_number: ::core::option::Option<i64>,
+    #[prost(string, tag = "9")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub details_json: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListAuditEventsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub events: ::prost::alloc::vec::Vec<RowAuditEvent>,
 }
 /// Soft-delete a single row.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -681,6 +757,93 @@ impl ImportReferenceMatch {
         match value {
             "IMPORT_REFERENCE_MATCH_KEY" => Some(Self::Key),
             "IMPORT_REFERENCE_MATCH_ID" => Some(Self::Id),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RowFreezeState {
+    Unspecified = 0,
+    Open = 1,
+    Frozen = 2,
+    Sealed = 3,
+}
+impl RowFreezeState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ROW_FREEZE_STATE_UNSPECIFIED",
+            Self::Open => "ROW_FREEZE_STATE_OPEN",
+            Self::Frozen => "ROW_FREEZE_STATE_FROZEN",
+            Self::Sealed => "ROW_FREEZE_STATE_SEALED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ROW_FREEZE_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "ROW_FREEZE_STATE_OPEN" => Some(Self::Open),
+            "ROW_FREEZE_STATE_FROZEN" => Some(Self::Frozen),
+            "ROW_FREEZE_STATE_SEALED" => Some(Self::Sealed),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RowAuditEventKind {
+    Unspecified = 0,
+    VersionSaved = 1,
+    RowFrozen = 2,
+    RowUnfrozen = 3,
+    RowSealed = 4,
+    RowRetired = 5,
+    RowUnretired = 6,
+    RowSoftDeleted = 7,
+    PeriodClosed = 8,
+    PeriodReopened = 9,
+    ProfileApproved = 10,
+}
+impl RowAuditEventKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ROW_AUDIT_EVENT_KIND_UNSPECIFIED",
+            Self::VersionSaved => "ROW_AUDIT_EVENT_KIND_VERSION_SAVED",
+            Self::RowFrozen => "ROW_AUDIT_EVENT_KIND_ROW_FROZEN",
+            Self::RowUnfrozen => "ROW_AUDIT_EVENT_KIND_ROW_UNFROZEN",
+            Self::RowSealed => "ROW_AUDIT_EVENT_KIND_ROW_SEALED",
+            Self::RowRetired => "ROW_AUDIT_EVENT_KIND_ROW_RETIRED",
+            Self::RowUnretired => "ROW_AUDIT_EVENT_KIND_ROW_UNRETIRED",
+            Self::RowSoftDeleted => "ROW_AUDIT_EVENT_KIND_ROW_SOFT_DELETED",
+            Self::PeriodClosed => "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED",
+            Self::PeriodReopened => "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED",
+            Self::ProfileApproved => "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ROW_AUDIT_EVENT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "ROW_AUDIT_EVENT_KIND_VERSION_SAVED" => Some(Self::VersionSaved),
+            "ROW_AUDIT_EVENT_KIND_ROW_FROZEN" => Some(Self::RowFrozen),
+            "ROW_AUDIT_EVENT_KIND_ROW_UNFROZEN" => Some(Self::RowUnfrozen),
+            "ROW_AUDIT_EVENT_KIND_ROW_SEALED" => Some(Self::RowSealed),
+            "ROW_AUDIT_EVENT_KIND_ROW_RETIRED" => Some(Self::RowRetired),
+            "ROW_AUDIT_EVENT_KIND_ROW_UNRETIRED" => Some(Self::RowUnretired),
+            "ROW_AUDIT_EVENT_KIND_ROW_SOFT_DELETED" => Some(Self::RowSoftDeleted),
+            "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED" => Some(Self::PeriodClosed),
+            "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
+            "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
             _ => None,
         }
     }
@@ -1256,13 +1419,13 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Snapshots the current version of a row and advances its version.
+        /// Saves the current version of a row and advances its version.
         /// Existing references remain immutable; new references use the new version.
-        pub async fn archive_table_data(
+        pub async fn save_row_version(
             &mut self,
-            request: impl tonic::IntoRequest<super::ArchiveTableDataRequest>,
+            request: impl tonic::IntoRequest<super::SaveRowVersionRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ArchiveTableDataResponse>,
+            tonic::Response<super::SaveRowVersionResponse>,
             tonic::Status,
         > {
             self.inner
@@ -1275,12 +1438,194 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/komp_ac.tables_data.TablesData/ArchiveTableData",
+                "/komp_ac.tables_data.TablesData/SaveRowVersion",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("komp_ac.tables_data.TablesData", "ArchiveTableData"),
+                    GrpcMethod::new("komp_ac.tables_data.TablesData", "SaveRowVersion"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn freeze_row(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/FreezeRow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.tables_data.TablesData", "FreezeRow"));
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn unfreeze_row(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/UnfreezeRow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.tables_data.TablesData", "UnfreezeRow"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn seal_row(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/SealRow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.tables_data.TablesData", "SealRow"));
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn retire_row(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/RetireRow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("komp_ac.tables_data.TablesData", "RetireRow"));
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn unretire_row(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/UnretireRow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.tables_data.TablesData", "UnretireRow"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_row_audit_events(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListRowAuditEventsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAuditEventsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/ListRowAuditEvents",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.tables_data.TablesData",
+                        "ListRowAuditEvents",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_schema_audit_events(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListSchemaAuditEventsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAuditEventsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.tables_data.TablesData/ListSchemaAuditEvents",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.tables_data.TablesData",
+                        "ListSchemaAuditEvents",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -1682,13 +2027,62 @@ pub mod tables_data_server {
             tonic::Response<super::TableUpdateImpactResponse>,
             tonic::Status,
         >;
-        /// Snapshots the current version of a row and advances its version.
+        /// Saves the current version of a row and advances its version.
         /// Existing references remain immutable; new references use the new version.
-        async fn archive_table_data(
+        async fn save_row_version(
             &self,
-            request: tonic::Request<super::ArchiveTableDataRequest>,
+            request: tonic::Request<super::SaveRowVersionRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ArchiveTableDataResponse>,
+            tonic::Response<super::SaveRowVersionResponse>,
+            tonic::Status,
+        >;
+        async fn freeze_row(
+            &self,
+            request: tonic::Request<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        >;
+        async fn unfreeze_row(
+            &self,
+            request: tonic::Request<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        >;
+        async fn seal_row(
+            &self,
+            request: tonic::Request<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        >;
+        async fn retire_row(
+            &self,
+            request: tonic::Request<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        >;
+        async fn unretire_row(
+            &self,
+            request: tonic::Request<super::RowLifecycleActionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        >;
+        async fn list_row_audit_events(
+            &self,
+            request: tonic::Request<super::ListRowAuditEventsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAuditEventsResponse>,
+            tonic::Status,
+        >;
+        async fn list_schema_audit_events(
+            &self,
+            request: tonic::Request<super::ListSchemaAuditEventsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListAuditEventsResponse>,
             tonic::Status,
         >;
         /// Soft-delete a single record (sets deleted = true) if it exists and is not already deleted.
@@ -2430,25 +2824,25 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/komp_ac.tables_data.TablesData/ArchiveTableData" => {
+                "/komp_ac.tables_data.TablesData/SaveRowVersion" => {
                     #[allow(non_camel_case_types)]
-                    struct ArchiveTableDataSvc<T: TablesData>(pub Arc<T>);
+                    struct SaveRowVersionSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
-                    > tonic::server::UnaryService<super::ArchiveTableDataRequest>
-                    for ArchiveTableDataSvc<T> {
-                        type Response = super::ArchiveTableDataResponse;
+                    > tonic::server::UnaryService<super::SaveRowVersionRequest>
+                    for SaveRowVersionSvc<T> {
+                        type Response = super::SaveRowVersionResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ArchiveTableDataRequest>,
+                            request: tonic::Request<super::SaveRowVersionRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::archive_table_data(&inner, request).await
+                                <T as TablesData>::save_row_version(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -2459,7 +2853,324 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = ArchiveTableDataSvc(inner);
+                        let method = SaveRowVersionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/FreezeRow" => {
+                    #[allow(non_camel_case_types)]
+                    struct FreezeRowSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RowLifecycleActionRequest>
+                    for FreezeRowSvc<T> {
+                        type Response = super::RowLifecycleActionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RowLifecycleActionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::freeze_row(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = FreezeRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/UnfreezeRow" => {
+                    #[allow(non_camel_case_types)]
+                    struct UnfreezeRowSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RowLifecycleActionRequest>
+                    for UnfreezeRowSvc<T> {
+                        type Response = super::RowLifecycleActionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RowLifecycleActionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::unfreeze_row(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = UnfreezeRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/SealRow" => {
+                    #[allow(non_camel_case_types)]
+                    struct SealRowSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RowLifecycleActionRequest>
+                    for SealRowSvc<T> {
+                        type Response = super::RowLifecycleActionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RowLifecycleActionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::seal_row(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SealRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/RetireRow" => {
+                    #[allow(non_camel_case_types)]
+                    struct RetireRowSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RowLifecycleActionRequest>
+                    for RetireRowSvc<T> {
+                        type Response = super::RowLifecycleActionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RowLifecycleActionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::retire_row(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RetireRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/UnretireRow" => {
+                    #[allow(non_camel_case_types)]
+                    struct UnretireRowSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RowLifecycleActionRequest>
+                    for UnretireRowSvc<T> {
+                        type Response = super::RowLifecycleActionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RowLifecycleActionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::unretire_row(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = UnretireRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/ListRowAuditEvents" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListRowAuditEventsSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::ListRowAuditEventsRequest>
+                    for ListRowAuditEventsSvc<T> {
+                        type Response = super::ListAuditEventsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListRowAuditEventsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::list_row_audit_events(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListRowAuditEventsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.tables_data.TablesData/ListSchemaAuditEvents" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListSchemaAuditEventsSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::ListSchemaAuditEventsRequest>
+                    for ListSchemaAuditEventsSvc<T> {
+                        type Response = super::ListAuditEventsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListSchemaAuditEventsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::list_schema_audit_events(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListSchemaAuditEventsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

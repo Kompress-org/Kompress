@@ -110,8 +110,8 @@ message SearchRequest {
   optional uint32 offset = 6;
   optional SearchOrder order = 7;
   // Current rows are the default so pickers and relationship counts never
-  // select historical records. Callers may explicitly search immutable row
-  // archives as well.
+  // select historical records. Callers may explicitly search immutable saved
+  // row versions as well.
   SearchVersionScope version_scope = 8;
   repeated LinkedConstraint linked = 9;
   repeated ChildConstraint children = 10;
@@ -119,7 +119,7 @@ message SearchRequest {
 
 enum SearchVersionScope {
   SEARCH_VERSION_SCOPE_CURRENT = 0;
-  SEARCH_VERSION_SCOPE_ARCHIVED = 1;
+  SEARCH_VERSION_SCOPE_SAVED_VERSIONS = 1;
   SEARCH_VERSION_SCOPE_ALL = 2;
 }
 
@@ -146,8 +146,8 @@ message SearchResponse {
     // Version 0 means the source predates managed row versioning. New managed
     // rows always return a positive version.
     int64 version_number = 8;
-    bool archived = 9;
-    // Active script overrides on the current row; empty for archived hits.
+    bool is_saved_version = 9;
+    // Active script overrides on the current row; empty for saved-version hits.
     repeated komp_ac.tables_data.ScriptOverrideWarning script_overrides = 10;
   }
   repeated Hit hits = 1;

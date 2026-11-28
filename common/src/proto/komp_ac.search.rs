@@ -119,8 +119,8 @@ pub struct SearchRequest {
     #[prost(message, optional, tag = "7")]
     pub order: ::core::option::Option<SearchOrder>,
     /// Current rows are the default so pickers and relationship counts never
-    /// select historical records. Callers may explicitly search immutable row
-    /// archives as well.
+    /// select historical records. Callers may explicitly search immutable saved
+    /// row versions as well.
     #[prost(enumeration = "SearchVersionScope", tag = "8")]
     pub version_scope: i32,
     #[prost(message, repeated, tag = "9")]
@@ -170,8 +170,8 @@ pub mod search_response {
         #[prost(int64, tag = "8")]
         pub version_number: i64,
         #[prost(bool, tag = "9")]
-        pub archived: bool,
-        /// Active script overrides on the current row; empty for archived hits.
+        pub is_saved_version: bool,
+        /// Active script overrides on the current row; empty for saved-version hits.
         #[prost(message, repeated, tag = "10")]
         pub script_overrides: ::prost::alloc::vec::Vec<
             super::super::tables_data::ScriptOverrideWarning,
@@ -272,7 +272,7 @@ impl MatchMode {
 #[repr(i32)]
 pub enum SearchVersionScope {
     Current = 0,
-    Archived = 1,
+    SavedVersions = 1,
     All = 2,
 }
 impl SearchVersionScope {
@@ -283,7 +283,7 @@ impl SearchVersionScope {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Current => "SEARCH_VERSION_SCOPE_CURRENT",
-            Self::Archived => "SEARCH_VERSION_SCOPE_ARCHIVED",
+            Self::SavedVersions => "SEARCH_VERSION_SCOPE_SAVED_VERSIONS",
             Self::All => "SEARCH_VERSION_SCOPE_ALL",
         }
     }
@@ -291,7 +291,7 @@ impl SearchVersionScope {
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "SEARCH_VERSION_SCOPE_CURRENT" => Some(Self::Current),
-            "SEARCH_VERSION_SCOPE_ARCHIVED" => Some(Self::Archived),
+            "SEARCH_VERSION_SCOPE_SAVED_VERSIONS" => Some(Self::SavedVersions),
             "SEARCH_VERSION_SCOPE_ALL" => Some(Self::All),
             _ => None,
         }

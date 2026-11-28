@@ -73,8 +73,8 @@ use common::proto::komp_ac::table_validation::{
     table_validation_service_client::TableValidationServiceClient,
 };
 use common::proto::komp_ac::tables_data::{
-    AbortTableDataImportRequest, AbortTableDataImportResponse, ArchiveTableDataRequest,
-    ArchiveTableDataResponse, BeginTableDataImportRequest, BeginTableDataImportResponse,
+    AbortTableDataImportRequest, AbortTableDataImportResponse, BeginTableDataImportRequest,
+    BeginTableDataImportResponse, SaveRowVersionRequest, SaveRowVersionResponse,
     CommitTableDataImportRequest, CommitTableDataImportResponse, DeleteTableDataRequest,
     DeleteTableDataResponse, GetAdjacentTableDataRequest, GetAdjacentTableDataResponse,
     GetLastTableDataRequest, GetLastTableDataResponse, GetTableDataByPositionRequest,
@@ -1418,16 +1418,16 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn archive_table_data(
+    pub async fn save_row_version(
         &mut self,
-        request: ArchiveTableDataRequest,
-    ) -> Result<ArchiveTableDataResponse> {
+        request: SaveRowVersionRequest,
+    ) -> Result<SaveRowVersionResponse> {
         let request = self.authenticated_request(request)?;
         Ok(self
             .tables_data_client
-            .archive_table_data(request)
+            .save_row_version(request)
             .await
-            .context("gRPC row archive call failed")?
+            .context("gRPC save row version call failed")?
             .into_inner())
     }
 

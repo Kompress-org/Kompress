@@ -86,15 +86,15 @@ pub fn build_master_query(
         ));
     }
 
-    let archived_rows = |archived| {
+    let saved_version_filter = |is_saved_version| {
         Box::new(TermQuery::new(
-            Term::from_field_u64(fields.is_archived, u64::from(archived)),
+            Term::from_field_u64(fields.is_saved_version, u64::from(is_saved_version)),
             IndexRecordOption::Basic,
         )) as Box<dyn Query>
     };
     match version_scope {
-        SearchVersionScope::Current => clauses.push((Occur::Must, archived_rows(false))),
-        SearchVersionScope::Archived => clauses.push((Occur::Must, archived_rows(true))),
+        SearchVersionScope::Current => clauses.push((Occur::Must, saved_version_filter(false))),
+        SearchVersionScope::SavedVersions => clauses.push((Occur::Must, saved_version_filter(true))),
         SearchVersionScope::All => {}
     }
 
@@ -329,7 +329,7 @@ fn fuzzy_distance(word_len: usize) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use common::search::{archived_search_row_key, create_search_schema, register_tokenizers};
+    use common::search::{saved_version_search_row_key, create_search_schema, register_tokenizers};
     use tantivy::TantivyDocument;
     use tantivy::collector::Count;
     use tantivy::schema::OwnedValue;
@@ -352,15 +352,15 @@ mod tests {
             let mut document = TantivyDocument::default();
             document.add_u64(fields.pg_id, source.row_id);
             document.add_u64(fields.row_revision, 1);
-            let archive = common::search::parse_archived_search_row_key(&source.row_key);
-            document.add_u64(fields.is_archived, u64::from(archive.is_some()));
+            let saved_version = common::search::parse_saved_version_search_row_key(&source.row_key);
+            document.add_u64(fields.is_saved_version, u64::from(saved_version.is_some()));
             document.add_u64(
                 fields.table_definition_id,
-                archive.map(|item| item.0 as u64).unwrap_or_default(),
+                saved_version.map(|item| item.0 as u64).unwrap_or_default(),
             );
             document.add_u64(
                 fields.version_number,
-                archive.map(|item| item.2 as u64).unwrap_or_default(),
+                saved_version.map(|item| item.2 as u64).unwrap_or_default(),
             );
             document.add_text(fields.table_name, source.table_name);
             document.add_text(fields.row_key, &source.row_key);
@@ -389,7 +389,7 @@ mod tests {
                 values: &[("1", "new")],
             },
             TestDocument {
-                row_key: archived_search_row_key(40, 7, 1),
+                row_key: saved_version_search_row_key(40, 7, 1),
                 row_id: 7,
                 table_name: "customers",
                 values: &[("1", "old")],
@@ -412,7 +412,7 @@ mod tests {
         let ids = std::collections::HashSet::from([7]);
         for (scope, expected) in [
             (SearchVersionScope::Current, 1),
-            (SearchVersionScope::Archived, 1),
+            (SearchVersionScope::SavedVersions, 1),
             (SearchVersionScope::All, 2),
         ] {
             let query = build_master_query(
@@ -428,7 +428,7 @@ mod tests {
     }
 
     #[test]
-    fn version_scope_separates_current_and_archived_documents() {
+    fn version_scope_separates_current_and_saved_version_documents() {
         let (index, fields) = index_versions();
         let constraint = SearchConstraint {
             targets: vec![SearchConstraintTarget {
@@ -449,19 +449,19 @@ mod tests {
             None,
         )
         .expect("current query should build");
-        let archived = build_master_query(
+        let saved_versions = build_master_query(
             &index,
             &fields,
             "",
             &[constraint],
             Some("customers"),
-            SearchVersionScope::Archived,
+            SearchVersionScope::SavedVersions,
             None,
         )
-        .expect("archive query should build");
+        .expect("saved-version query should build");
 
         assert_eq!(count(&index, &*current), 0);
-        assert_eq!(count(&index, &*archived), 1);
+        assert_eq!(count(&index, &*saved_versions), 1);
     }
 
     #[test]

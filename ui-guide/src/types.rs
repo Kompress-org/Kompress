@@ -506,7 +506,7 @@ vocabulary! {
         PreviousEntry => "previous_entry",
         NextEntry => "next_entry",
         DeleteEntry => "delete_entry",
-        ArchiveEntry => "archive_entry",
+        SaveVersion => "save_version",
         GoToDefinition => "go_to_definition",
         ChooseRate => "choose_rate",
         AccountingRefresh => "accounting_refresh",
