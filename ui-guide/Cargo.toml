@@ -7,7 +7,8 @@ license.workspace = true
 [features]
 default = []
 host = ["dep:tokio", "dep:libc"]
-mcp = ["host", "dep:rmcp", "dep:schemars"]
+schemas = ["dep:schemars"]
+mcp = ["host", "schemas", "dep:rmcp"]
 
 [dependencies]
 serde = { workspace = true }

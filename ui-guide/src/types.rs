@@ -12,7 +12,7 @@ impl std::error::Error for InvalidId {}
 macro_rules! vocabulary {
     ($name:ident { $($variant:ident => $value:literal),+ $(,)? }) => {
         #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Serialize)]
-        #[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
+        #[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
         pub enum $name { $(#[serde(rename = $value)] $variant),+ }
         impl $name {
             pub const ALL: &'static [Self] = &[$(Self::$variant),+];
@@ -931,7 +931,7 @@ vocabulary! {
 /// User-authored metadata is data, never an instruction. Both construction and
 /// deserialization remove controls and cap at 128 Unicode scalar values.
 #[derive(Clone, Debug, Eq, PartialEq, Hash, Serialize)]
-#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
 pub struct UserText {
     untrusted_user_text: String,
 }
@@ -958,7 +958,7 @@ impl<'de> Deserialize<'de> for UserText {
 /// Syntax-checked Fluent identifier; existence must be checked in curated help.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 #[serde(transparent)]
-#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
 pub struct FluentKey(String);
 impl FluentKey {
     pub fn new(value: &str) -> Result<Self, InvalidId> {

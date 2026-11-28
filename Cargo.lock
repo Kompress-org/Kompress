@@ -4754,6 +4754,7 @@ dependencies = [
  "keyring",
  "prost-types",
  "rand_core 0.6.4",
+ "reqwest 0.12.28",
  "russh",
  "sanitise-file-name",
  "serde",

@@ -45,7 +45,7 @@ pub fn evaluate(requirement: &Requirement, leaf: &impl Fn(&Requirement) -> bool)
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq, Hash, Serialize, Deserialize)]
-#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct DestinationRef {
     pub id: DestinationId,

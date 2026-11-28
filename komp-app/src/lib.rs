@@ -4,6 +4,7 @@
 //! a browser UI. Frontends own presentation and platform storage; this crate
 //! owns client behavior that must not drift between them.
 
+pub mod ai_helper;
 pub mod analytics;
 pub mod availability;
 pub mod auth;
