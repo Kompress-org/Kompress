@@ -19,12 +19,13 @@ tonic = { workspace = true, features = ["tls-webpki-roots"] }
 ux-config = { path = "../tui-pages/ux-config" }
 tui-pages = { path = "../tui-pages", default-features = false, features = ["keybindings", "picker-query"] }
 tracing.workspace = true
-ui-guide = { path = "../ui-guide", features = ["host"] }
+ui-guide = { path = "../ui-guide", features = ["host", "schemas"] }
 uuid = { version = "1.23.3", features = ["v4", "v5", "serde"] }
 
 serde_json.workspace = true
 tokio = { workspace = true, features = ["sync", "time", "rt", "macros"] }
 url = "2.5.8"
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 fs2 = "0.4.3"
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
 

@@ -6,6 +6,8 @@ pub mod host;
 pub mod mcp;
 pub mod protocol;
 pub mod snapshot;
+#[cfg(feature = "schemas")]
+pub mod tools;
 pub mod types;
 
 use std::{future::Future, pin::Pin};

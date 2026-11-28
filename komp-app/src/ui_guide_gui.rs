@@ -67,6 +67,20 @@ impl GuiGuideInputs {
         })
     }
 
+    /// For the in-app helper, which needs snapshots whether or not the socket is on.
+    /// A user config it cannot read falls back to the defaults and English.
+    pub fn read_for_in_process(client_defaults: &str, user: &str) -> Self {
+        let settings: GuideSettings = toml::from_str(user).unwrap_or_default();
+        let keymap = gui_keymap::resolve(client_defaults, user)
+            .or_else(|_| gui_keymap::resolve(client_defaults, ""))
+            .ok();
+        Self {
+            config: settings.ui_guide,
+            keys: keymap.as_ref().map(key_rows).unwrap_or_default(),
+            language: Language::from_str(&settings.i18n.language).unwrap_or(Language::English),
+        }
+    }
+
     pub fn action_keys(&self) -> Vec<ActionKeys> {
         action_keys(&self.keys)
     }
@@ -352,6 +366,20 @@ mod ui_guide_tests {
         assert!(GuiGuideInputs::read(DEFAULTS, "").is_none());
         assert!(GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = false\n").is_none());
         assert!(GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").is_some());
+    }
+
+    /// The in-app helper sees the screen even with the socket off or a broken config.
+    #[test]
+    fn ui_guide_in_process_inputs_ignore_the_switch() {
+        for user in ["", "[ui_guide]\nenabled = false\n", "not = [toml"] {
+            let inputs = GuiGuideInputs::read_for_in_process(DEFAULTS, user);
+            assert!(!inputs.action_keys().is_empty(), "{user:?}");
+            let snapshot = inputs.snapshot("/home", true, None, &GuiSurface::default());
+            assert_eq!(snapshot.language, Language::English);
+        }
+        let slovak = GuiGuideInputs::read_for_in_process(DEFAULTS, "[i18n]\nlanguage = \"sk\"\n");
+        let snapshot = slovak.snapshot("/home", true, None, &GuiSurface::default());
+        assert_eq!(snapshot.language, Language::Slovak);
     }
 
     #[test]

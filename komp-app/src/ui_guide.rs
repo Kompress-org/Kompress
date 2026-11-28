@@ -59,6 +59,10 @@ impl GuidePublisher {
         }
     }
 
+    pub fn current_snapshot(&self) -> Option<UiSnapshot> {
+        self.0.read().ok().and_then(|published| published.snapshot.clone())
+    }
+
     fn read(&self) -> Result<Published, GuideError> {
         let published = self.0.read().map_err(|_| GuideError::Internal)?;
         if published.snapshot.is_none() {
@@ -80,6 +84,11 @@ pub fn start(config: &UiGuideConfig, client: ClientKind, publisher: GuidePublish
             tracing::warn!(kind = ?error.kind(), "UI guide socket stopped");
         }
     })))
+}
+
+/// The same host the socket serves, for callers inside this process. Opens no socket.
+pub fn in_process_host(publisher: GuidePublisher) -> Arc<dyn GuideHost> {
+    Arc::new(Host { publisher })
 }
 
 pub struct GuideTask(Option<tokio::task::JoinHandle<()>>);

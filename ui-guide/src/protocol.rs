@@ -9,13 +9,13 @@ use serde::{Deserialize, Serialize};
 macro_rules! message {
     ($name:ident { $($field:ident : $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Serialize, Deserialize)]
-        #[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
+        #[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
         #[serde(deny_unknown_fields)]
         pub struct $name { $(pub $field: $ty),* }
     };
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "mcp", derive(schemars::JsonSchema))]
+#[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
 #[serde(
     tag = "kind",
     content = "id",
