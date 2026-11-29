@@ -218,6 +218,12 @@
           "enforcement": "overridable"
         },
         {
+          "column": "Cena",
+          "script": "(steel_get_column \"Karta\" \"PC\")",
+          "description": "Predajná cena zo skladovej karty (možno prepísať)",
+          "enforcement": "overridable"
+        },
+        {
           "column": "Spolu",
           "script": "(money-mul (steel_get_column \"Vydaj\" \"Cena\") (steel_get_column \"Vydaj\" \"Pocet_MJ\"))",
           "description": "Počet MJ × cena"
