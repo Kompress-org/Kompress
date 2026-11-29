@@ -447,7 +447,15 @@ fn script_inputs_and_used_by() {
         note.inputs,
         vec![
             ScriptInputKind::ThisRow {
-                column: "total".to_string()
+                column: "total".to_string(),
+                source_script: Some(SourceScriptInfo {
+                    table: "invoices".to_string(),
+                    column: "total".to_string(),
+                    script: "(* price quantity)".to_string(),
+                    readable_formula: "price × quantity".to_string(),
+                    formula_preview: "price × quantity".to_string(),
+                    description: "Line total".to_string(),
+                }),
             },
             ScriptInputKind::LinkedColumn {
                 link_column: "customer".to_string(),
@@ -479,12 +487,12 @@ fn script_inputs_and_used_by() {
 fn stored_display_equation_replaces_the_script_reading() {
     let mut total = total_script();
     total.display_equation = "  price × quantity × (1 + VAT)  ".to_string();
-    let info = column_script_info(&total, "invoices", &[]);
+    let info = column_script_info(&total, "invoices", &[], &[]);
     assert_eq!(info.readable_formula, "price × quantity × (1 + VAT)");
     assert_eq!(info.formula_preview, "price × quantity × (1 + VAT)");
 
     total.display_equation = "x".repeat(65);
-    let info = column_script_info(&total, "invoices", &[]);
+    let info = column_script_info(&total, "invoices", &[], &[]);
     assert_eq!(info.readable_formula, "x".repeat(65));
     assert_eq!(info.formula_preview, "");
 }
@@ -500,6 +508,7 @@ fn linked_target_formulas_attach_to_links_linked_values_and_inputs() {
             script: r#"(+ (steel_get_column "customers" "first") (steel_get_column "customers" "last"))"#
                 .to_string(),
             description: "Full customer name".to_string(),
+            display_equation: "First + Last (custom)".to_string(),
         },
         ScriptInfo {
             script_id: 11,
@@ -507,6 +516,7 @@ fn linked_target_formulas_attach_to_links_linked_values_and_inputs() {
             target_column_type: "text".to_string(),
             script: r#"(decimal-mul (steel_get_column "customers" "rate") 2)"#.to_string(),
             description: String::new(),
+            display_equation: String::new(),
         },
     ];
     let scripts = [script(
@@ -520,8 +530,8 @@ fn linked_target_formulas_attach_to_links_linked_values_and_inputs() {
         table: "customers".to_string(),
         column: "name".to_string(),
         script: tables[1].scripts[0].script.clone(),
-        readable_formula: "first + last".to_string(),
-        formula_preview: "first + last".to_string(),
+        readable_formula: "First + Last (custom)".to_string(),
+        formula_preview: "First + Last (custom)".to_string(),
         description: "Full customer name".to_string(),
     };
     let expected_city_script = SourceScriptInfo {
@@ -718,11 +728,12 @@ fn serde_round_trip() {
     assert_eq!(value["declared_type"], "link(customers)");
     let input = serde_json::to_value(ScriptInputKind::ThisRow {
         column: "a".to_string(),
+        source_script: None,
     })
     .unwrap();
     assert_eq!(
         input,
-        serde_json::json!({ "kind": "this_row", "column": "a" })
+        serde_json::json!({ "kind": "this_row", "column": "a", "source_script": null })
     );
     let carry = serde_json::to_value(ColumnCarryRule::Copy {
         source_column: None,

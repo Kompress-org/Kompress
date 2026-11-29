@@ -1052,6 +1052,7 @@ message ScriptInfo {
   string target_column_type = 3;
   string script = 4;
   string description = 5;
+  string display_equation = 6;
 }
 
 // One column's desired public presentation. Its position in the containing

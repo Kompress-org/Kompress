@@ -148,7 +148,11 @@ pub struct ChildReferenceInfo {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ScriptInputKind {
     /// A column of the same row.
-    ThisRow { column: String },
+    ThisRow {
+        column: String,
+        /// The formula calculating `column` on this table, when it is computed.
+        source_script: Option<SourceScriptInfo>,
+    },
     /// A column of the row a link of this row points at.
     LinkedColumn {
         link_column: String,

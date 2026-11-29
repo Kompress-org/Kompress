@@ -75,6 +75,18 @@ pub fn downstream_script_targets(
     targets
 }
 
+fn formula_pair(display_equation: &str, script: &str, table_name: &str) -> (String, String) {
+    let equation = display_equation.trim();
+    if equation.is_empty() {
+        (
+            readable_formula(script, table_name),
+            formula_preview(script, table_name),
+        )
+    } else {
+        (equation.to_string(), preview_equation(equation))
+    }
+}
+
 fn source_script_info(
     tables: &[TableDetail],
     target_table: &str,
@@ -85,11 +97,35 @@ fn source_script_info(
         .scripts
         .iter()
         .find(|script| script.target_column == target_column)?;
+    let (readable, preview) = formula_pair(&script.display_equation, &script.script, target_table);
     Some(SourceScriptInfo {
         table: target_table.to_string(),
         column: target_column.to_string(),
-        readable_formula: readable_formula(&script.script, target_table),
-        formula_preview: formula_preview(&script.script, target_table),
+        readable_formula: readable,
+        formula_preview: preview,
+        script: script.script.clone(),
+        description: script.description.clone(),
+    })
+}
+
+fn same_table_source_script(
+    table_name: &str,
+    target_column: &str,
+    owner_column: &str,
+    scripts: &[TableScript],
+) -> Option<SourceScriptInfo> {
+    if target_column == owner_column {
+        return None;
+    }
+    let script = scripts
+        .iter()
+        .find(|script| script.target_column == target_column)?;
+    let (readable, preview) = formula_pair(&script.display_equation, &script.script, table_name);
+    Some(SourceScriptInfo {
+        table: table_name.to_string(),
+        column: target_column.to_string(),
+        readable_formula: readable,
+        formula_preview: preview,
         script: script.script.clone(),
         description: script.description.clone(),
     })
@@ -101,11 +137,18 @@ fn link_display_script(tables: &[TableDetail], target_table: &str) -> Option<Sou
     source_script_info(tables, target_table, primary_display)
 }
 
-fn script_input(dep: &ScriptDependency, tables: &[TableDetail]) -> ScriptInputKind {
+fn script_input(
+    dep: &ScriptDependency,
+    table_name: &str,
+    owner_column: &str,
+    tables: &[TableDetail],
+    scripts: &[TableScript],
+) -> ScriptInputKind {
     match &dep.kind {
         ScriptDependencyKind::ColumnAccess { column } if dep.link_column.is_empty() => {
             ScriptInputKind::ThisRow {
                 column: column.clone(),
+                source_script: same_table_source_script(table_name, column, owner_column, scripts),
             }
         }
         ScriptDependencyKind::ColumnAccess { column } => ScriptInputKind::LinkedColumn {
@@ -137,18 +180,11 @@ pub(super) fn column_script_info(
     script: &TableScript,
     table_name: &str,
     tables: &[TableDetail],
+    scripts: &[TableScript],
 ) -> ColumnScriptInfo {
     // The equation stored with the script, or, for one stored without, the
     // script read as math here.
-    let equation = script.display_equation.trim();
-    let (readable, preview) = if equation.is_empty() {
-        (
-            readable_formula(&script.script, table_name),
-            formula_preview(&script.script, table_name),
-        )
-    } else {
-        (equation.to_string(), preview_equation(equation))
-    };
+    let (readable, preview) = formula_pair(&script.display_equation, &script.script, table_name);
     ColumnScriptInfo {
         id: script.id,
         script: script.script.clone(),
@@ -160,7 +196,7 @@ pub(super) fn column_script_info(
         inputs: script
             .dependencies
             .iter()
-            .map(|dep| script_input(dep, tables))
+            .map(|dep| script_input(dep, table_name, &script.target_column, tables, scripts))
             .collect(),
     }
 }
@@ -454,7 +490,8 @@ pub fn build_table_column_info(
                 .and_then(|target| link_display_script(tables, target)),
             coupled_linked_columns: Vec::new(),
             linked_value,
-            script: table_script.map(|script| column_script_info(script, table_name, tables)),
+            script: table_script
+                .map(|script| column_script_info(script, table_name, tables, scripts)),
             used_by: downstream_script_targets(name, table_name, scripts),
             child_reference,
             unique: definition.is_some_and(|definition| definition.unique),

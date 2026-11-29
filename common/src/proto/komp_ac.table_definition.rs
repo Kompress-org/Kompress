@@ -1112,6 +1112,8 @@ pub struct ScriptInfo {
     pub script: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub description: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub display_equation: ::prost::alloc::string::String,
 }
 /// One column's desired public presentation. Its position in the containing
 /// repeated field is its presentation order.

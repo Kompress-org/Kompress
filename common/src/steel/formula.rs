@@ -148,8 +148,9 @@ const PREC_NOT: u8 = 3;
 const PREC_COMPARE: u8 = 4;
 const PREC_ADD: u8 = 5;
 const PREC_MUL: u8 = 6;
-const PREC_NEG: u8 = 7;
-const PREC_ATOM: u8 = 8;
+const PREC_POW: u8 = 7;
+const PREC_NEG: u8 = 8;
+const PREC_ATOM: u8 = 9;
 
 struct Rendered {
     text: String,
@@ -283,6 +284,47 @@ impl FormulaFormatter<'_> {
                     return None;
                 };
                 Some(atom(format!("abs({})", self.render(operand).text)))
+            }
+            "decimal-sqrt" => {
+                let [operand] = args else {
+                    return None;
+                };
+                Some(atom(format!("sqrt({})", self.render(operand).text)))
+            }
+            "decimal-round" => match args {
+                [value] => Some(atom(format!("round({})", self.render(value).text))),
+                [value, digits] => Some(atom(format!(
+                    "round({}, {})",
+                    self.render(value).text,
+                    self.render(digits).text
+                ))),
+                _ => None,
+            },
+            "decimal-min" | "decimal-max" => {
+                if args.is_empty() {
+                    return None;
+                }
+                let name = head.strip_prefix("decimal-").unwrap_or(head);
+                let rendered = args
+                    .iter()
+                    .map(|arg| self.render(arg).text)
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                Some(atom(format!("{name}({rendered})")))
+            }
+            "decimal-pow" => {
+                let [base, exponent] = args else {
+                    return None;
+                };
+                Some(Rendered {
+                    text: format!(
+                        "{} ^ {}",
+                        self.operand(base, PREC_POW, true),
+                        self.operand(exponent, PREC_POW, false)
+                    ),
+                    prec: PREC_POW,
+                    raw: false,
+                })
             }
             "decimal-add" | "money-add" | "+" => self.infix(args, "+", PREC_ADD, true),
             "decimal-sub" | "-" if args.len() == 1 => Some(self.negate(&args[0])),
@@ -569,12 +611,12 @@ mod tests {
 
     #[test]
     fn unknown_forms_stay_as_compact_script() {
-        let rounded = "(decimal-round (* a\n b) 2)";
-        assert_eq!(readable_formula(rounded, "t"), "(decimal-round (* a b) 2)");
-        assert_eq!(formula_preview(rounded, "t"), "");
-        let inner = "(+ (decimal-round a 2) b)";
-        assert_eq!(readable_formula(inner, "t"), "(decimal-round a 2) + b");
-        assert_eq!(formula_preview(inner, "t"), "(decimal-round a 2) + b");
+        let custom = "(custom-fn (* a\n b) 2)";
+        assert_eq!(readable_formula(custom, "t"), "(custom-fn (* a b) 2)");
+        assert_eq!(formula_preview(custom, "t"), "");
+        let inner = "(+ (custom-fn a 2) b)";
+        assert_eq!(readable_formula(inner, "t"), "(custom-fn a 2) + b");
+        assert_eq!(formula_preview(inner, "t"), "(custom-fn a 2) + b");
         assert_eq!(readable_formula("(+ a\n b", "t"), "(+ a b");
         assert_eq!(formula_preview("(+ a\n b", "t"), "");
     }
@@ -611,12 +653,21 @@ mod tests {
             preview_equation(&suggested_equation("(let ((x (* a 2))) (+ x 1))", "t")),
             formula_preview("(let ((x (* a 2))) (+ x 1))", "t")
         );
-        assert_eq!(suggested_equation("(decimal-round (* a b) 2)", "t"), "");
+        assert_eq!(suggested_equation("(custom-fn (* a b) 2)", "t"), "");
         assert_eq!(suggested_equation("(+ a b", "t"), "");
     }
 
     #[test]
     fn money_and_decimal_forms_render_as_readable_math() {
+        assert_eq!(
+            suggested_equation("(decimal-round (* a b) 2)", "t"),
+            "round(a × b, 2)"
+        );
+        assert_eq!(readable_formula("(decimal-min a b)", "t"), "min(a, b)");
+        assert_eq!(readable_formula("(decimal-max a b c)", "t"), "max(a, b, c)");
+        assert_eq!(readable_formula("(decimal-sqrt (+ a b))", "t"), "sqrt(a + b)");
+        assert_eq!(readable_formula("(decimal-pow (+ a b) 2)", "t"), "(a + b) ^ 2");
+        assert_eq!(readable_formula("(* a (decimal-pow b 2))", "t"), "a × b ^ 2");
         let with_vat = r#"(money-mul (steel_get_column "invoice" "price") (decimal-add 1 (decimal "0.23")))"#;
         assert_eq!(suggested_equation(with_vat, "invoice"), "price × (1 + 0.23)");
         assert_eq!(formula_preview(with_vat, "invoice"), "price × (1 + 0.23)");
