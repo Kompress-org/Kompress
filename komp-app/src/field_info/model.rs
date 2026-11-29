@@ -108,6 +108,18 @@ impl ColumnLinkMode {
     }
 }
 
+/// A formula calculating a column on a linked table, as `TableDetail::scripts`
+/// describes it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceScriptInfo {
+    pub table: String,
+    pub column: String,
+    pub script: String,
+    pub readable_formula: String,
+    pub formula_preview: String,
+    pub description: String,
+}
+
 /// The link a read-only linked column reads through, and the column it shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinkedValueSource {
@@ -118,6 +130,9 @@ pub struct LinkedValueSource {
     /// The linked value's own mode. `None` for a link's extra row display
     /// columns, which read the way their link does.
     pub mode: Option<ColumnLinkMode>,
+    /// The formula calculating `source_column` on `source_table`, when it is
+    /// computed.
+    pub source_script: Option<SourceScriptInfo>,
 }
 
 /// The child table whose rows a child-reference column counts.
@@ -139,6 +154,9 @@ pub enum ScriptInputKind {
         link_column: String,
         target_table: String,
         column: String,
+        /// The formula calculating `column` on `target_table`, when it is
+        /// computed.
+        source_script: Option<SourceScriptInfo>,
     },
     /// An aggregate over the rows of `via_table` linking here. `column` is
     /// `None` for the operations that count rows.
@@ -322,6 +340,9 @@ pub struct ColumnInfo {
     /// Link columns: the table the link points at.
     pub link_target: Option<String>,
     pub link_mode: Option<ColumnLinkMode>,
+    /// Link columns: the formula calculating the target table's primary display
+    /// column, when that column is computed.
+    pub link_display_script: Option<SourceScriptInfo>,
     /// Link columns: the linked-value columns read through this link, which
     /// change whenever it does.
     pub coupled_linked_columns: Vec<String>,

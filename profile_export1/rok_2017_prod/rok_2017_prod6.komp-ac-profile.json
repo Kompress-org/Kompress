@@ -77,7 +77,23 @@
         {
           "name": "Cena",
           "field_type": "money",
-          "currency": "EUR"
+          "currency": "EUR",
+          "ledger_postings": [
+            {
+              "link_column": "C.Tovaru",
+              "target_column": "Sucet_prijmovych_cien"
+            }
+          ]
+        },
+        {
+          "name": "Ocenene_prijmy",
+          "field_type": "numeric",
+          "ledger_postings": [
+            {
+              "link_column": "C.Tovaru",
+              "target_column": "Pocet_ocenenych_prijmov"
+            }
+          ]
         },
         {
           "name": "Spolu",
@@ -110,7 +126,15 @@
       "row_display_columns": [
         "V/P_cislo"
       ],
+      "hidden_from_forms": [
+        "Ocenene_prijmy"
+      ],
       "scripts": [
+        {
+          "column": "Ocenene_prijmy",
+          "script": "(if (money? (steel_get_column \"Prijem\" \"Cena\")) 1 0)",
+          "description": "Príjem s jednotkovou cenou"
+        },
         {
           "column": "Spolu",
           "script": "(money-mul (steel_get_column \"Prijem\" \"Cena\") (steel_get_column \"Prijem\" \"Pocet_MJ\"))",
@@ -205,6 +229,23 @@
         {
           "name": "Tovar",
           "field_type": "text"
+        },
+        {
+          "name": "Sucet_prijmovych_cien",
+          "field_type": "money",
+          "currency": "EUR",
+          "quantity_ledger": true
+        },
+        {
+          "name": "Pocet_ocenenych_prijmov",
+          "field_type": "numeric",
+          "quantity_ledger": true
+        },
+        {
+          "name": "Nakupna_cena",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
         }
       ],
       "indexes": [
@@ -212,6 +253,17 @@
       ],
       "row_display_columns": [
         "C.Tovaru"
+      ],
+      "hidden_from_forms": [
+        "Sucet_prijmovych_cien",
+        "Pocet_ocenenych_prijmov"
+      ],
+      "scripts": [
+        {
+          "column": "Nakupna_cena",
+          "script": "(if (decimal-eq (steel_get_column \"Sk_Osnova\" \"Pocet_ocenenych_prijmov\") 0) (money-new \"EUR\" 0) (money-div (steel_get_column \"Sk_Osnova\" \"Sucet_prijmovych_cien\") (steel_get_column \"Sk_Osnova\" \"Pocet_ocenenych_prijmov\")))",
+          "description": "Súčet jednotkových cien z príjmov / počet ocenených príjmov"
+        }
       ]
     },
     {
@@ -240,8 +292,10 @@
         },
         {
           "name": "Nakupna_cena",
-          "field_type": "money",
-          "currency": "EUR"
+          "linked_value": {
+            "link_column": "C.Tovaru",
+            "source_column": "Nakupna_cena"
+          }
         },
         {
           "name": "Pocet_MJ",
@@ -282,13 +336,6 @@
       ],
       "row_display_columns": [
         "C.Karty"
-      ],
-      "scripts": [
-        {
-          "column": "Nakupna_cena",
-          "script": "(if (decimal-eq (steel_get_column \"Skladova_karta\" \"Pocet_MJ\") 0) (money-new \"EUR\" 0) (money-div (steel_get_column \"Skladova_karta\" \"Hodnota\") (steel_get_column \"Skladova_karta\" \"Pocet_MJ\")))",
-          "description": "Hodnota / Počet MJ"
-        }
       ]
     },
     {

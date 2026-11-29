@@ -7,7 +7,7 @@ use common::proto::komp_ac::carry_rules as carry_proto;
 use common::proto::komp_ac::table_definition::{
     BooleanLedgerOperator as ProtoBooleanLedgerOperator, ChildReferenceDefinition, ColumnBehavior,
     ColumnDefinition, ConversionDefinition, LinkMode, LinkedValueDefinition, MoneyRounding,
-    TableDetail,
+    ScriptInfo, TableDetail,
 };
 use common::proto::komp_ac::table_structure::{CompanionRole, TableColumn, TableStructureResponse};
 use common::proto::komp_ac::table_validation::{
@@ -364,6 +364,7 @@ fn link_display_columns_and_coupled_values() {
             source_column: "city".to_string(),
             source_table: Some("customers".to_string()),
             mode: None,
+            source_script: None,
         })
     );
     assert_eq!(
@@ -373,6 +374,7 @@ fn link_display_columns_and_coupled_values() {
             source_column: "name".to_string(),
             source_table: Some("customers".to_string()),
             mode: Some(ColumnLinkMode::Copied),
+            source_script: None,
         })
     );
 }
@@ -451,6 +453,7 @@ fn script_inputs_and_used_by() {
                 link_column: "customer".to_string(),
                 target_table: "customers".to_string(),
                 column: "city".to_string(),
+                source_script: None,
             },
             ScriptInputKind::RelatedAggregate {
                 operation: AggregateOperation::CountRows,
@@ -476,14 +479,87 @@ fn script_inputs_and_used_by() {
 fn stored_display_equation_replaces_the_script_reading() {
     let mut total = total_script();
     total.display_equation = "  price × quantity × (1 + VAT)  ".to_string();
-    let info = column_script_info(&total, "invoices");
+    let info = column_script_info(&total, "invoices", &[]);
     assert_eq!(info.readable_formula, "price × quantity × (1 + VAT)");
     assert_eq!(info.formula_preview, "price × quantity × (1 + VAT)");
 
     total.display_equation = "x".repeat(65);
-    let info = column_script_info(&total, "invoices");
+    let info = column_script_info(&total, "invoices", &[]);
     assert_eq!(info.readable_formula, "x".repeat(65));
     assert_eq!(info.formula_preview, "");
+}
+
+#[test]
+fn linked_target_formulas_attach_to_links_linked_values_and_inputs() {
+    let (structure, mut tables) = invoices();
+    tables[1].scripts = vec![
+        ScriptInfo {
+            script_id: 10,
+            target_column: "name".to_string(),
+            target_column_type: "text".to_string(),
+            script: r#"(+ (steel_get_column "customers" "first") (steel_get_column "customers" "last"))"#
+                .to_string(),
+            description: "Full customer name".to_string(),
+        },
+        ScriptInfo {
+            script_id: 11,
+            target_column: "city".to_string(),
+            target_column_type: "text".to_string(),
+            script: r#"(decimal-mul (steel_get_column "customers" "rate") 2)"#.to_string(),
+            description: String::new(),
+        },
+    ];
+    let scripts = [script(
+        "note",
+        ScriptEnforcement::Strict,
+        vec![through_link("customer", "customers", "city")],
+    )];
+    let infos = build_table_column_info("invoices", &structure, &tables, &scripts, &[]).unwrap();
+
+    let expected_name_script = SourceScriptInfo {
+        table: "customers".to_string(),
+        column: "name".to_string(),
+        script: tables[1].scripts[0].script.clone(),
+        readable_formula: "first + last".to_string(),
+        formula_preview: "first + last".to_string(),
+        description: "Full customer name".to_string(),
+    };
+    let expected_city_script = SourceScriptInfo {
+        table: "customers".to_string(),
+        column: "city".to_string(),
+        script: tables[1].scripts[1].script.clone(),
+        readable_formula: "rate × 2".to_string(),
+        formula_preview: "rate × 2".to_string(),
+        description: String::new(),
+    };
+
+    assert_eq!(
+        info(&infos, "customer").link_display_script.as_ref(),
+        Some(&expected_name_script)
+    );
+    assert_eq!(
+        info(&infos, "customer_name")
+            .linked_value
+            .as_ref()
+            .and_then(|v| v.source_script.as_ref()),
+        Some(&expected_name_script)
+    );
+    assert_eq!(
+        info(&infos, "__link_display_customer_1")
+            .linked_value
+            .as_ref()
+            .and_then(|v| v.source_script.as_ref()),
+        Some(&expected_city_script)
+    );
+    assert_eq!(
+        info(&infos, "note").script.as_ref().unwrap().inputs,
+        vec![ScriptInputKind::LinkedColumn {
+            link_column: "customer".to_string(),
+            target_table: "customers".to_string(),
+            column: "city".to_string(),
+            source_script: Some(expected_city_script),
+        }]
+    );
 }
 
 #[test]

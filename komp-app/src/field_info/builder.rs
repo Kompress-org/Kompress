@@ -19,7 +19,7 @@ use crate::scripts::{ScriptDependency, ScriptDependencyKind, TableScript};
 use super::model::{
     BooleanLedgerOperator, ChildReferenceInfo, ColumnCarryRule, ColumnInfo, ColumnLinkMode,
     ColumnScriptInfo, ColumnValidationRules, FieldEditability, FieldOriginKind, LinkedValueSource,
-    ScriptInputKind,
+    ScriptInputKind, SourceScriptInfo,
 };
 
 const LINK_DISPLAY_PREFIX: &str = "__link_display_";
@@ -75,7 +75,33 @@ pub fn downstream_script_targets(
     targets
 }
 
-fn script_input(dep: &ScriptDependency) -> ScriptInputKind {
+fn source_script_info(
+    tables: &[TableDetail],
+    target_table: &str,
+    target_column: &str,
+) -> Option<SourceScriptInfo> {
+    let table = tables.iter().find(|table| table.name == target_table)?;
+    let script = table
+        .scripts
+        .iter()
+        .find(|script| script.target_column == target_column)?;
+    Some(SourceScriptInfo {
+        table: target_table.to_string(),
+        column: target_column.to_string(),
+        readable_formula: readable_formula(&script.script, target_table),
+        formula_preview: formula_preview(&script.script, target_table),
+        script: script.script.clone(),
+        description: script.description.clone(),
+    })
+}
+
+fn link_display_script(tables: &[TableDetail], target_table: &str) -> Option<SourceScriptInfo> {
+    let table = tables.iter().find(|table| table.name == target_table)?;
+    let primary_display = table.row_display_columns.first()?;
+    source_script_info(tables, target_table, primary_display)
+}
+
+fn script_input(dep: &ScriptDependency, tables: &[TableDetail]) -> ScriptInputKind {
     match &dep.kind {
         ScriptDependencyKind::ColumnAccess { column } if dep.link_column.is_empty() => {
             ScriptInputKind::ThisRow {
@@ -86,6 +112,7 @@ fn script_input(dep: &ScriptDependency) -> ScriptInputKind {
             link_column: dep.link_column.clone(),
             target_table: dep.target_table.clone(),
             column: column.clone(),
+            source_script: source_script_info(tables, &dep.target_table, column),
         },
         ScriptDependencyKind::RelatedAggregate {
             operation,
@@ -106,7 +133,11 @@ fn script_input(dep: &ScriptDependency) -> ScriptInputKind {
     }
 }
 
-pub(super) fn column_script_info(script: &TableScript, table_name: &str) -> ColumnScriptInfo {
+pub(super) fn column_script_info(
+    script: &TableScript,
+    table_name: &str,
+    tables: &[TableDetail],
+) -> ColumnScriptInfo {
     // The equation stored with the script, or, for one stored without, the
     // script read as math here.
     let equation = script.display_equation.trim();
@@ -126,7 +157,11 @@ pub(super) fn column_script_info(script: &TableScript, table_name: &str) -> Colu
         description: script.description.clone(),
         client_evaluable: script.client_evaluable,
         overridable: script.enforcement == ScriptEnforcement::Overridable,
-        inputs: script.dependencies.iter().map(script_input).collect(),
+        inputs: script
+            .dependencies
+            .iter()
+            .map(|dep| script_input(dep, tables))
+            .collect(),
     }
 }
 
@@ -281,14 +316,21 @@ pub fn build_table_column_info(
         };
         let linked_value =
             match definition.and_then(|definition| definition.linked_value.as_ref()) {
-                Some(linked) => Some(LinkedValueSource {
-                    link_column: linked.link_column.clone(),
-                    source_column: linked.source_column.clone(),
-                    source_table: link_target_of(&linked.link_column),
-                    mode: Some(ColumnLinkMode::from_proto(linked.mode).with_context(|| {
-                        format!("Invalid linked value mode for column '{name}'")
-                    })?),
-                }),
+                Some(linked) => {
+                    let source_table = link_target_of(&linked.link_column);
+                    let source_script = source_table
+                        .as_deref()
+                        .and_then(|table| source_script_info(tables, table, &linked.source_column));
+                    Some(LinkedValueSource {
+                        link_column: linked.link_column.clone(),
+                        source_column: linked.source_column.clone(),
+                        source_table,
+                        mode: Some(ColumnLinkMode::from_proto(linked.mode).with_context(|| {
+                            format!("Invalid linked value mode for column '{name}'")
+                        })?),
+                        source_script,
+                    })
+                }
                 None => None,
             };
         let child_reference = column
@@ -407,9 +449,12 @@ pub fn build_table_column_info(
             editability,
             link_target: link_target.clone(),
             link_mode,
+            link_display_script: link_target
+                .as_deref()
+                .and_then(|target| link_display_script(tables, target)),
             coupled_linked_columns: Vec::new(),
             linked_value,
-            script: table_script.map(|script| column_script_info(script, table_name)),
+            script: table_script.map(|script| column_script_info(script, table_name, tables)),
             used_by: downstream_script_targets(name, table_name, scripts),
             child_reference,
             unique: definition.is_some_and(|definition| definition.unique),
@@ -488,12 +533,14 @@ fn link_display_columns(
                 editability: FieldEditability::ReadOnly,
                 link_target: None,
                 link_mode: None,
+                link_display_script: None,
                 coupled_linked_columns: Vec::new(),
                 linked_value: Some(LinkedValueSource {
                     link_column: link_column.to_string(),
                     source_column: display_column.clone(),
                     source_table: Some(target.to_string()),
                     mode: None,
+                    source_script: source_script_info(tables, target, display_column),
                 }),
                 script: None,
                 used_by: Vec::new(),
