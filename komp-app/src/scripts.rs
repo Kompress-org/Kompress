@@ -15,6 +15,8 @@ pub struct TableScript {
     pub target_column_type: FieldType,
     pub script: String,
     pub description: String,
+    /// The equation shown for the script; empty for one stored without.
+    pub display_equation: String,
     pub dependencies: Vec<ScriptDependency>,
     pub client_evaluable: bool,
     pub enforcement: ScriptEnforcement,
@@ -94,6 +96,7 @@ impl TryFrom<StoredTableScript> for TableScript {
             target_column_type: FieldType::parse(&value.target_column_type)?,
             script: value.script,
             description: value.description,
+            display_equation: value.display_equation,
             dependencies,
             client_evaluable,
             enforcement: ScriptEnforcement::from_proto(value.enforcement)
