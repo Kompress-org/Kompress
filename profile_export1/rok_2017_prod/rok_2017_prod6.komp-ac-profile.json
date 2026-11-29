@@ -68,7 +68,8 @@
         },
         {
           "name": "Karta",
-          "field_type": "link(Skladova_karta)"
+          "field_type": "link(Skladova_karta)",
+          "link_mode": "Copied"
         },
         {
           "name": "Sarza",
@@ -109,7 +110,11 @@
         },
         {
           "name": "C.Tovaru",
-          "field_type": "link(Sk_Osnova)"
+          "linked_value": {
+            "link_column": "Karta",
+            "source_column": "C.Tovaru",
+            "mode": "Copied"
+          }
         },
         {
           "name": "Tovar",
@@ -134,6 +139,12 @@
           "column": "Ocenene_prijmy",
           "script": "(if (money? (steel_get_column \"Prijem\" \"Cena\")) 1 0)",
           "description": "Príjem s jednotkovou cenou"
+        },
+        {
+          "column": "Sarza",
+          "script": "(steel_get_column \"Karta\" \"Sarza\")",
+          "description": "Šarža zo skladovej karty (možno prepísať)",
+          "enforcement": "overridable"
         },
         {
           "column": "Spolu",
@@ -167,7 +178,8 @@
         },
         {
           "name": "Karta",
-          "field_type": "link(Skladova_karta)"
+          "field_type": "link(Skladova_karta)",
+          "link_mode": "Copied"
         },
         {
           "name": "Sarza",
@@ -193,7 +205,11 @@
         },
         {
           "name": "C.Tovaru",
-          "field_type": "link(Sk_Osnova)"
+          "linked_value": {
+            "link_column": "Karta",
+            "source_column": "C.Tovaru",
+            "mode": "Copied"
+          }
         },
         {
           "name": "Tovar",
@@ -211,6 +227,12 @@
         "V/P_cislo"
       ],
       "scripts": [
+        {
+          "column": "Sarza",
+          "script": "(steel_get_column \"Karta\" \"Sarza\")",
+          "description": "Šarža zo skladovej karty (možno prepísať)",
+          "enforcement": "overridable"
+        },
         {
           "column": "Spolu",
           "script": "(money-mul (steel_get_column \"Vydaj\" \"Cena\") (steel_get_column \"Vydaj\" \"Pocet_MJ\"))",
