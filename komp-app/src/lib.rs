@@ -13,6 +13,7 @@ pub mod connection_management;
 pub mod csv;
 pub mod date_words;
 pub mod field_behaviour;
+pub mod field_info;
 pub mod grpc;
 pub mod key_functions;
 pub mod gui_keymap;
