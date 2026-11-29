@@ -7,6 +7,7 @@
 - Preserve existing formatting. Make only the smallest hand-edited changes required for the task.
 - Do not run builds, checks, linters, or pre-existing tests. Only run tests that an agent wrote or modified as part of the current task; if the agent did not write or modify any tests, run no tests.
 - Check if what you are doing is running. Server can be running, tauri app might be running. No need to turn on redundant systems.
+- Create Git worktrees for this repository and any of its submodules, including nested submodules, as direct children of `/mnt/disk-b/programming/komp_ac_dev`.
 
 ## Merging
 
