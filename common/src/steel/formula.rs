@@ -5,7 +5,65 @@
 //! without one. [`preview_equation`] and [`formula_preview`] fit an equation
 //! on the one line a column summary has room for.
 
+use crate::script_operations::LedgerEffectOperation;
+use crate::steel::references::expand_script_reference_shorthand;
+
 const FORMULA_PREVIEW_LENGTH: usize = 64;
+
+/// One ledger-effect call found in a Steel script (`quantity-add`,
+/// `quantity-subtract`, `boolean-contribute`, `enum-push`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScriptLedgerEffectRef {
+    pub operation: LedgerEffectOperation,
+    pub link_column: String,
+    pub target_column: String,
+}
+
+/// Lists every ledger-effect call inside `script`, expanding shorthand first.
+pub fn script_ledger_effects(script: &str, current_table: &str) -> Vec<ScriptLedgerEffectRef> {
+    let expanded = expand_script_reference_shorthand(script, current_table);
+    let Some(forms) = parse_forms(&expanded) else {
+        return Vec::new();
+    };
+    let mut effects = Vec::new();
+    for form in &forms {
+        collect_ledger_effects(form, &mut effects);
+    }
+    effects
+}
+
+fn collect_ledger_effects(sexp: &Sexp, into: &mut Vec<ScriptLedgerEffectRef>) {
+    let Sexp::List { items, .. } = sexp else {
+        return;
+    };
+    if let [Sexp::Atom(head), Sexp::Str { value: link, .. }, Sexp::Str { value: column, .. }, ..] =
+        items.as_slice()
+    {
+        let operation = match head.as_str() {
+            "quantity-add" => Some(LedgerEffectOperation::Add),
+            "quantity-subtract" => Some(LedgerEffectOperation::Subtract),
+            "boolean-contribute" => Some(LedgerEffectOperation::Boolean),
+            "enum-push" => Some(LedgerEffectOperation::Enum),
+            _ => None,
+        };
+        if let Some(operation) = operation
+            && !link.is_empty()
+            && !column.is_empty()
+        {
+            let effect = ScriptLedgerEffectRef {
+                operation,
+                link_column: link.clone(),
+                target_column: column.clone(),
+            };
+            if !into.contains(&effect) {
+                into.push(effect);
+            }
+        }
+    }
+    for item in items {
+        collect_ledger_effects(item, into);
+    }
+}
 
 /// `script`, calculated on `current_table`, as readable math: column reads
 /// become column names, arithmetic and comparisons become infix, and `if` and
@@ -700,6 +758,52 @@ mod tests {
         assert_eq!(
             readable_formula(r#"(and (money-gte a b) (money-lte c d))"#, "t"),
             "a ≥ b and c ≤ d"
+        );
+    }
+
+    #[test]
+    fn script_ledger_effects_extracts_all_ledger_calls() {
+        let script = r#"(if (>= qty 0) (quantity-add "Karta" "Hodnota" qty) (quantity-subtract "Karta" "Hodnota" (abs qty)))"#;
+        assert_eq!(
+            script_ledger_effects(script, "Prijem"),
+            vec![
+                ScriptLedgerEffectRef {
+                    operation: LedgerEffectOperation::Add,
+                    link_column: "Karta".to_string(),
+                    target_column: "Hodnota".to_string(),
+                },
+                ScriptLedgerEffectRef {
+                    operation: LedgerEffectOperation::Subtract,
+                    link_column: "Karta".to_string(),
+                    target_column: "Hodnota".to_string(),
+                },
+            ]
+        );
+        assert_eq!(
+            script_ledger_effects(r#"@add(Karta.Pocet_MJ 1)"#, "Prijem"),
+            vec![ScriptLedgerEffectRef {
+                operation: LedgerEffectOperation::Add,
+                link_column: "Karta".to_string(),
+                target_column: "Pocet_MJ".to_string(),
+            }]
+        );
+        assert_eq!(
+            script_ledger_effects(
+                r#"(begin (boolean-contribute "Order" "Paid" #true) (enum-push "Order" "Status" "done" "2026-01-01"))"#,
+                "Payments"
+            ),
+            vec![
+                ScriptLedgerEffectRef {
+                    operation: LedgerEffectOperation::Boolean,
+                    link_column: "Order".to_string(),
+                    target_column: "Paid".to_string(),
+                },
+                ScriptLedgerEffectRef {
+                    operation: LedgerEffectOperation::Enum,
+                    link_column: "Order".to_string(),
+                    target_column: "Status".to_string(),
+                },
+            ]
         );
     }
 }

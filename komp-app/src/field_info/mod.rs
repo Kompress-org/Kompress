@@ -18,7 +18,8 @@ pub use common::steel::formula::{formula_preview, preview_equation, readable_for
 pub use model::{
     BooleanLedgerOperator, ChildReferenceInfo, ColumnCarryRule, ColumnInfo, ColumnLinkMode,
     ColumnScriptInfo, ColumnValidationRules, FieldEditability, FieldFilterCategory,
-    FieldOriginKind, LinkedValueSource, ScriptInputKind, SourceScriptInfo,
+    FieldOriginKind, LedgerSourceInfo, LedgerTargetInfo, LinkedValueSource, ScriptInputKind,
+    SourceScriptInfo,
 };
 
 #[cfg(test)]

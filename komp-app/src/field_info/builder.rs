@@ -1,25 +1,28 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail};
 use common::account_number::is_account_number_column;
-use common::blueprint::ScriptEnforcement;
+use common::blueprint::{LedgerPostingDirection, ScriptEnforcement};
 use common::carry::{CarryDestination, CarryRules};
 use common::field_type::{AccountingField, ExchangeRatesField, FieldType};
 use common::money_layout::is_editable_currency;
 use common::proto::komp_ac::table_definition::{
-    ChildReferenceDefinition, ColumnDefinition, MoneyRounding, TableDetail,
+    ChildReferenceDefinition, ColumnDefinition, LedgerPostingDefinition, MoneyRounding, TableDetail,
 };
 use common::proto::komp_ac::table_structure::{CompanionRole, TableColumn, TableStructureResponse};
 use common::proto::komp_ac::table_validation::FieldValidation;
-use common::steel::formula::{formula_preview, preview_equation, readable_formula};
+use common::script_operations::LedgerEffectOperation;
+use common::steel::formula::{
+    formula_preview, preview_equation, readable_formula, script_ledger_effects,
+};
 use common::system_column::{LEADING_SYSTEM_COLUMNS, TRAILING_SYSTEM_COLUMNS};
 
 use crate::scripts::{ScriptDependency, ScriptDependencyKind, TableScript};
 
 use super::model::{
     BooleanLedgerOperator, ChildReferenceInfo, ColumnCarryRule, ColumnInfo, ColumnLinkMode,
-    ColumnScriptInfo, ColumnValidationRules, FieldEditability, FieldOriginKind, LinkedValueSource,
-    ScriptInputKind, SourceScriptInfo,
+    ColumnScriptInfo, ColumnValidationRules, FieldEditability, FieldOriginKind, LedgerSourceInfo,
+    LedgerTargetInfo, LinkedValueSource, ScriptInputKind, SourceScriptInfo,
 };
 
 const LINK_DISPLAY_PREFIX: &str = "__link_display_";
@@ -137,6 +140,195 @@ fn link_display_script(tables: &[TableDetail], target_table: &str) -> Option<Sou
     source_script_info(tables, target_table, primary_display)
 }
 
+/// Resolves which table `link_column` on `table_name` points at, following
+/// projected `linked_value` links as well as direct `link(...)` columns.
+fn resolve_link_target(
+    tables: &[TableDetail],
+    table_name: &str,
+    link_column: &str,
+) -> Option<String> {
+    let mut visited = HashSet::new();
+    resolve_link_target_inner(tables, table_name, link_column, &mut visited)
+}
+
+fn resolve_link_target_inner(
+    tables: &[TableDetail],
+    table_name: &str,
+    column_name: &str,
+    visited: &mut HashSet<(String, String)>,
+) -> Option<String> {
+    if !visited.insert((table_name.to_string(), column_name.to_string())) {
+        return None;
+    }
+    let table = tables.iter().find(|table| table.name == table_name)?;
+    let column = table.columns.iter().find(|col| col.name == column_name)?;
+    let generated_from = table
+        .column_behaviors
+        .get(column_name)
+        .map(|behavior| behavior.generated_from.as_str())
+        .unwrap_or_default();
+    if let Ok(field_type) = FieldType::parse(&column.field_type)
+        && !is_account_number_column(&field_type, generated_from)
+        && let Some(target) = field_type.link_target()
+    {
+        return Some(target.to_string());
+    }
+    let linked = column.linked_value.as_ref()?;
+    let next_table =
+        resolve_link_target_inner(tables, table_name, &linked.link_column, visited)?;
+    resolve_link_target_inner(tables, &next_table, &linked.source_column, visited)
+}
+
+fn posting_operation(
+    source_column: &ColumnDefinition,
+    posting: &LedgerPostingDefinition,
+) -> LedgerEffectOperation {
+    match FieldType::parse(&source_column.field_type) {
+        Ok(FieldType::Boolean) => LedgerEffectOperation::Boolean,
+        Ok(FieldType::Text) => LedgerEffectOperation::Enum,
+        _ => match LedgerPostingDirection::from_proto(posting.direction) {
+            Ok(LedgerPostingDirection::Subtract) => LedgerEffectOperation::Subtract,
+            _ => LedgerEffectOperation::Add,
+        },
+    }
+}
+
+fn push_ledger_source(into: &mut Vec<LedgerSourceInfo>, entry: LedgerSourceInfo) {
+    let duplicate = into.iter().any(|existing| {
+        existing.operation == entry.operation
+            && existing.table == entry.table
+            && existing.column == entry.column
+            && existing.link_column == entry.link_column
+    });
+    if !duplicate {
+        into.push(entry);
+    }
+}
+
+/// Every column or script on any table in `tables` that posts into
+/// `target_table.target_column`.
+fn ledger_sources(
+    tables: &[TableDetail],
+    target_table: &str,
+    target_column: &str,
+) -> Vec<LedgerSourceInfo> {
+    let mut sources = Vec::new();
+    for table in tables {
+        for column in &table.columns {
+            for posting in &column.ledger_postings {
+                if posting.target_column != target_column {
+                    continue;
+                }
+                let Some(resolved) = resolve_link_target(tables, &table.name, &posting.link_column)
+                else {
+                    continue;
+                };
+                if resolved != target_table {
+                    continue;
+                }
+                push_ledger_source(
+                    &mut sources,
+                    LedgerSourceInfo {
+                        operation: posting_operation(column, posting),
+                        table: table.name.clone(),
+                        column: column.name.clone(),
+                        link_column: posting.link_column.clone(),
+                        date_column: (!posting.date_column.is_empty())
+                            .then(|| posting.date_column.clone()),
+                        source_script: source_script_info(tables, &table.name, &column.name),
+                    },
+                );
+            }
+        }
+        for script in &table.scripts {
+            for effect in script_ledger_effects(&script.script, &table.name) {
+                if effect.target_column != target_column {
+                    continue;
+                }
+                let resolved = resolve_link_target(tables, &table.name, &effect.link_column)
+                    .or_else(|| {
+                        (effect.link_column == target_table).then(|| target_table.to_string())
+                    });
+                if resolved.as_deref() != Some(target_table) {
+                    continue;
+                }
+                push_ledger_source(
+                    &mut sources,
+                    LedgerSourceInfo {
+                        operation: effect.operation,
+                        table: table.name.clone(),
+                        column: script.target_column.clone(),
+                        link_column: effect.link_column,
+                        date_column: None,
+                        source_script: source_script_info(tables, &table.name, &script.target_column),
+                    },
+                );
+            }
+        }
+    }
+    sources
+}
+
+fn push_ledger_target(into: &mut Vec<LedgerTargetInfo>, entry: LedgerTargetInfo) {
+    let duplicate = into.iter().any(|existing| {
+        existing.operation == entry.operation
+            && existing.target_table == entry.target_table
+            && existing.target_column == entry.target_column
+            && existing.link_column == entry.link_column
+    });
+    if !duplicate {
+        into.push(entry);
+    }
+}
+
+/// Every ledger column on another table that `source_column` (or its script)
+/// posts into.
+fn ledger_targets(
+    tables: &[TableDetail],
+    source_table: &str,
+    definition: Option<&ColumnDefinition>,
+    table_script: Option<&TableScript>,
+) -> Vec<LedgerTargetInfo> {
+    let mut targets = Vec::new();
+    if let Some(column) = definition {
+        for posting in &column.ledger_postings {
+            let Some(target_table) =
+                resolve_link_target(tables, source_table, &posting.link_column)
+            else {
+                continue;
+            };
+            push_ledger_target(
+                &mut targets,
+                LedgerTargetInfo {
+                    operation: posting_operation(column, posting),
+                    target_table,
+                    target_column: posting.target_column.clone(),
+                    link_column: posting.link_column.clone(),
+                    date_column: (!posting.date_column.is_empty())
+                        .then(|| posting.date_column.clone()),
+                },
+            );
+        }
+    }
+    if let Some(script) = table_script {
+        for dep in &script.dependencies {
+            if let ScriptDependencyKind::LedgerEffect { operation, column } = &dep.kind {
+                push_ledger_target(
+                    &mut targets,
+                    LedgerTargetInfo {
+                        operation: *operation,
+                        target_table: dep.target_table.clone(),
+                        target_column: column.clone(),
+                        link_column: dep.link_column.clone(),
+                        date_column: None,
+                    },
+                );
+            }
+        }
+    }
+    targets
+}
+
 fn script_input(
     dep: &ScriptDependency,
     table_name: &str,
@@ -149,6 +341,7 @@ fn script_input(
             ScriptInputKind::ThisRow {
                 column: column.clone(),
                 source_script: same_table_source_script(table_name, column, owner_column, scripts),
+                source_ledger: ledger_sources(tables, table_name, column),
             }
         }
         ScriptDependencyKind::ColumnAccess { column } => ScriptInputKind::LinkedColumn {
@@ -156,6 +349,7 @@ fn script_input(
             target_table: dep.target_table.clone(),
             column: column.clone(),
             source_script: source_script_info(tables, &dep.target_table, column),
+            source_ledger: ledger_sources(tables, &dep.target_table, column),
         },
         ScriptDependencyKind::RelatedAggregate {
             operation,
@@ -498,6 +692,12 @@ pub fn build_table_column_info(
             rounded,
             quantity_ledger,
             boolean_ledger,
+            ledger_sources: if origin == FieldOriginKind::Ledger {
+                ledger_sources(tables, table_name, name)
+            } else {
+                Vec::new()
+            },
+            ledger_targets: ledger_targets(tables, table_name, definition, table_script),
             fixed_currency: (column.currency_column.is_empty() && !column.currency.is_empty())
                 .then(|| column.currency.clone()),
             conversion_inputs,
@@ -586,6 +786,8 @@ fn link_display_columns(
                 rounded: false,
                 quantity_ledger: false,
                 boolean_ledger: None,
+                ledger_sources: Vec::new(),
+                ledger_targets: Vec::new(),
                 fixed_currency: None,
                 conversion_inputs: Vec::new(),
                 validation: None,

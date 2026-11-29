@@ -6,8 +6,8 @@ use common::field_type::FieldType;
 use common::proto::komp_ac::carry_rules as carry_proto;
 use common::proto::komp_ac::table_definition::{
     BooleanLedgerOperator as ProtoBooleanLedgerOperator, ChildReferenceDefinition, ColumnBehavior,
-    ColumnDefinition, ConversionDefinition, LinkMode, LinkedValueDefinition, MoneyRounding,
-    ScriptInfo, TableDetail,
+    ColumnDefinition, ConversionDefinition, LedgerPostingDefinition, LedgerPostingDirection,
+    LinkMode, LinkedValueDefinition, MoneyRounding, ScriptInfo, TableDetail,
 };
 use common::proto::komp_ac::table_structure::{CompanionRole, TableColumn, TableStructureResponse};
 use common::proto::komp_ac::table_validation::{
@@ -456,12 +456,14 @@ fn script_inputs_and_used_by() {
                     formula_preview: "price × quantity".to_string(),
                     description: "Line total".to_string(),
                 }),
+                source_ledger: Vec::new(),
             },
             ScriptInputKind::LinkedColumn {
                 link_column: "customer".to_string(),
                 target_table: "customers".to_string(),
                 column: "city".to_string(),
                 source_script: None,
+                source_ledger: Vec::new(),
             },
             ScriptInputKind::RelatedAggregate {
                 operation: AggregateOperation::CountRows,
@@ -568,6 +570,7 @@ fn linked_target_formulas_attach_to_links_linked_values_and_inputs() {
             target_table: "customers".to_string(),
             column: "city".to_string(),
             source_script: Some(expected_city_script),
+            source_ledger: Vec::new(),
         }]
     );
 }
@@ -729,11 +732,12 @@ fn serde_round_trip() {
     let input = serde_json::to_value(ScriptInputKind::ThisRow {
         column: "a".to_string(),
         source_script: None,
+        source_ledger: Vec::new(),
     })
     .unwrap();
     assert_eq!(
         input,
-        serde_json::json!({ "kind": "this_row", "column": "a", "source_script": null })
+        serde_json::json!({ "kind": "this_row", "column": "a", "source_script": null, "source_ledger": [] })
     );
     let carry = serde_json::to_value(ColumnCarryRule::Copy {
         source_column: None,
@@ -742,5 +746,191 @@ fn serde_round_trip() {
     assert_eq!(
         carry,
         serde_json::json!({ "rule": "copy", "source_column": null })
+    );
+}
+
+#[test]
+fn ledger_sources_targets_and_formula_ledger_inputs() {
+    let mut hodnota = definition("Hodnota", "money");
+    hodnota.quantity_ledger = true;
+    let mut prijem_hodnota = definition("Prijem_hodnota", "money");
+    prijem_hodnota.quantity_ledger = true;
+    let card_table = table(
+        "Skladova_karta",
+        vec![
+            hodnota,
+            prijem_hodnota,
+            definition("Nakupna_cena", "money"),
+        ],
+    );
+
+    let mut prijem_spolu = definition("Spolu", "money");
+    prijem_spolu.ledger_postings = vec![
+        LedgerPostingDefinition {
+            link_column: "Karta".to_string(),
+            target_column: "Hodnota".to_string(),
+            date_column: String::new(),
+            direction: LedgerPostingDirection::Add as i32,
+        },
+        LedgerPostingDefinition {
+            link_column: "Karta".to_string(),
+            target_column: "Prijem_hodnota".to_string(),
+            date_column: String::new(),
+            direction: LedgerPostingDirection::Add as i32,
+        },
+    ];
+    let mut prijem_table = table(
+        "Prijem",
+        vec![
+            definition("Karta", "link(Skladova_karta)"),
+            definition("Cena", "money"),
+            definition("Pocet_MJ", "numeric"),
+            prijem_spolu,
+        ],
+    );
+    prijem_table.scripts.push(ScriptInfo {
+        script_id: 10,
+        target_column: "Spolu".to_string(),
+        target_column_type: "money".to_string(),
+        script: r#"(money-mul (steel_get_column "Prijem" "Cena") (steel_get_column "Prijem" "Pocet_MJ"))"#
+            .to_string(),
+        description: "Hodnota príjmu".to_string(),
+        display_equation: String::new(),
+    });
+
+    let mut vydaj_spolu = definition("Spolu", "money");
+    vydaj_spolu.ledger_postings = vec![LedgerPostingDefinition {
+        link_column: "Karta".to_string(),
+        target_column: "Hodnota".to_string(),
+        date_column: String::new(),
+        direction: LedgerPostingDirection::Subtract as i32,
+    }];
+    let vydaj_table = table(
+        "Vydaj",
+        vec![definition("Karta", "link(Skladova_karta)"), vydaj_spolu],
+    );
+
+    let mut projected_link = definition("Karta_proj", "link(Skladova_karta)");
+    projected_link.field_type = String::new();
+    projected_link.linked_value = Some(LinkedValueDefinition {
+        link_column: "Prijem_ref".to_string(),
+        source_column: "Karta".to_string(),
+        mode: LinkMode::Copied as i32,
+    });
+    let mut oprava_suma = definition("Suma", "money");
+    oprava_suma.ledger_postings = vec![LedgerPostingDefinition {
+        link_column: "Karta_proj".to_string(),
+        target_column: "Hodnota".to_string(),
+        date_column: String::new(),
+        direction: LedgerPostingDirection::Add as i32,
+    }];
+    let oprava_table = table(
+        "Oprava",
+        vec![
+            definition("Prijem_ref", "link(Prijem)"),
+            projected_link,
+            oprava_suma,
+        ],
+    );
+
+    let tables = vec![card_table, prijem_table, vydaj_table, oprava_table];
+
+    let mut hodnota_col = structure_column("Hodnota", "money");
+    hodnota_col.quantity_ledger = true;
+    hodnota_col.read_only = true;
+    let mut prijem_hodnota_col = structure_column("Prijem_hodnota", "money");
+    prijem_hodnota_col.quantity_ledger = true;
+    prijem_hodnota_col.read_only = true;
+    let card_structure = TableStructureResponse {
+        columns: vec![
+            hodnota_col,
+            prijem_hodnota_col,
+            structure_column("Nakupna_cena", "money"),
+        ],
+        ..Default::default()
+    };
+    let avg_script = TableScript {
+        id: 20,
+        target_column: "Nakupna_cena".to_string(),
+        target_column_type: FieldType::Money,
+        script: r#"(steel_get_column "Skladova_karta" "Prijem_hodnota")"#.to_string(),
+        description: String::new(),
+        display_equation: String::new(),
+        dependencies: vec![this_row("Skladova_karta", "Prijem_hodnota")],
+        client_evaluable: true,
+        enforcement: ScriptEnforcement::Strict,
+    };
+
+    let card_infos = build_table_column_info(
+        "Skladova_karta",
+        &card_structure,
+        &tables,
+        &[avg_script],
+        &[],
+    )
+    .unwrap();
+
+    let hodnota_info = info(&card_infos, "Hodnota");
+    assert_eq!(hodnota_info.ledger_sources.len(), 3);
+    assert_eq!(hodnota_info.ledger_sources[0].operation, LedgerEffectOperation::Add);
+    assert_eq!(hodnota_info.ledger_sources[0].table, "Prijem");
+    assert_eq!(hodnota_info.ledger_sources[0].column, "Spolu");
+    assert_eq!(hodnota_info.ledger_sources[0].link_column, "Karta");
+    assert_eq!(
+        hodnota_info.ledger_sources[0]
+            .source_script
+            .as_ref()
+            .map(|s| s.readable_formula.as_str()),
+        Some("Cena × Pocet_MJ")
+    );
+    assert_eq!(hodnota_info.ledger_sources[1].operation, LedgerEffectOperation::Subtract);
+    assert_eq!(hodnota_info.ledger_sources[1].table, "Vydaj");
+    assert_eq!(hodnota_info.ledger_sources[1].column, "Spolu");
+    assert_eq!(hodnota_info.ledger_sources[2].operation, LedgerEffectOperation::Add);
+    assert_eq!(hodnota_info.ledger_sources[2].table, "Oprava");
+    assert_eq!(hodnota_info.ledger_sources[2].link_column, "Karta_proj");
+
+    let nakupna_inputs = &info(&card_infos, "Nakupna_cena").script.as_ref().unwrap().inputs;
+    match &nakupna_inputs[0] {
+        ScriptInputKind::ThisRow {
+            column,
+            source_ledger,
+            ..
+        } => {
+            assert_eq!(column, "Prijem_hodnota");
+            assert_eq!(source_ledger.len(), 1);
+            assert_eq!(source_ledger[0].table, "Prijem");
+            assert_eq!(source_ledger[0].column, "Spolu");
+        }
+        other => panic!("unexpected input: {other:?}"),
+    }
+
+    let prijem_structure = TableStructureResponse {
+        columns: vec![
+            structure_column("Karta", "link(Skladova_karta)"),
+            structure_column("Spolu", "money"),
+        ],
+        ..Default::default()
+    };
+    let prijem_infos =
+        build_table_column_info("Prijem", &prijem_structure, &tables, &[], &[]).unwrap();
+    assert_eq!(
+        info(&prijem_infos, "Spolu").ledger_targets,
+        vec![
+            LedgerTargetInfo {
+                operation: LedgerEffectOperation::Add,
+                target_table: "Skladova_karta".to_string(),
+                target_column: "Hodnota".to_string(),
+                link_column: "Karta".to_string(),
+                date_column: None,
+            },
+            LedgerTargetInfo {
+                operation: LedgerEffectOperation::Add,
+                target_table: "Skladova_karta".to_string(),
+                target_column: "Prijem_hodnota".to_string(),
+                link_column: "Karta".to_string(),
+                date_column: None,
+            },
+        ]
     );
 }

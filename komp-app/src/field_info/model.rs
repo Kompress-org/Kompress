@@ -120,6 +120,34 @@ pub struct SourceScriptInfo {
     pub description: String,
 }
 
+/// One column (or script) on another table that posts values into a ledger
+/// column.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LedgerSourceInfo {
+    pub operation: LedgerEffectOperation,
+    pub table: String,
+    pub column: String,
+    pub link_column: String,
+    /// Optional date column used by enum ledger postings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_column: Option<String>,
+    /// The formula calculating `column` on `table`, when it is computed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_script: Option<SourceScriptInfo>,
+}
+
+/// One ledger column on another table that this column posts values into.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LedgerTargetInfo {
+    pub operation: LedgerEffectOperation,
+    pub target_table: String,
+    pub target_column: String,
+    pub link_column: String,
+    /// Optional date column used by enum ledger postings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date_column: Option<String>,
+}
+
 /// The link a read-only linked column reads through, and the column it shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinkedValueSource {
@@ -152,6 +180,9 @@ pub enum ScriptInputKind {
         column: String,
         /// The formula calculating `column` on this table, when it is computed.
         source_script: Option<SourceScriptInfo>,
+        /// Ledger postings feeding `column`, when it is a ledger.
+        #[serde(default)]
+        source_ledger: Vec<LedgerSourceInfo>,
     },
     /// A column of the row a link of this row points at.
     LinkedColumn {
@@ -161,6 +192,10 @@ pub enum ScriptInputKind {
         /// The formula calculating `column` on `target_table`, when it is
         /// computed.
         source_script: Option<SourceScriptInfo>,
+        /// Ledger postings feeding `column` on `target_table`, when it is a
+        /// ledger.
+        #[serde(default)]
+        source_ledger: Vec<LedgerSourceInfo>,
     },
     /// An aggregate over the rows of `via_table` linking here. `column` is
     /// `None` for the operations that count rows.
@@ -360,6 +395,12 @@ pub struct ColumnInfo {
     pub rounded: bool,
     pub quantity_ledger: bool,
     pub boolean_ledger: Option<BooleanLedgerOperator>,
+    /// Columns on other tables that post into this ledger column.
+    #[serde(default)]
+    pub ledger_sources: Vec<LedgerSourceInfo>,
+    /// Ledger columns on other tables that this column posts into.
+    #[serde(default)]
+    pub ledger_targets: Vec<LedgerTargetInfo>,
     /// Money columns: the currency fixed in the column definition.
     pub fixed_currency: Option<String>,
     /// Columns that decide how this column is converted or posted: the
