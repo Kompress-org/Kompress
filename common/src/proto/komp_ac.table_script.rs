@@ -67,6 +67,11 @@ pub struct PostTableScriptRequest {
     /// one. Overridable scripts accept it and record a per-row override warning.
     #[prost(enumeration = "ScriptEnforcement", tag = "5")]
     pub enforcement: i32,
+    /// Optional. The script as the human-readable math equation clients show for
+    /// the column (no functional effect). When empty, the server suggests one
+    /// read from "script"; a script that does not read as math stores none.
+    #[prost(string, tag = "6")]
+    pub display_equation: ::prost::alloc::string::String,
 }
 /// Response after creating or updating a script.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -123,6 +128,11 @@ pub struct StoredTableScript {
     pub dependencies: ::prost::alloc::vec::Vec<ScriptDependency>,
     #[prost(enumeration = "ScriptEnforcement", tag = "7")]
     pub enforcement: i32,
+    /// Human-readable math equation shown for the column: the one its author
+    /// wrote, or the one the server suggested. Empty when there is none, and the
+    /// client then reads "script" itself.
+    #[prost(string, tag = "8")]
+    pub display_equation: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

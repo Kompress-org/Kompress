@@ -523,8 +523,23 @@ pub struct ScriptDeclaration {
     pub script: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// The equation shown for the script. Absent when it is the one the
+    /// server suggests from the script, which importing suggests again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_equation: Option<String>,
     #[serde(default, skip_serializing_if = "ScriptEnforcement::is_strict")]
     pub enforcement: ScriptEnforcement,
+}
+
+impl ScriptDeclaration {
+    /// The display equation a blueprint records for `script`, written in
+    /// aliases and calculated on `table`: `equation` trimmed, or none when it
+    /// is empty or the one the server would suggest anyway.
+    pub fn declared_equation(equation: Option<&str>, script: &str, table: &str) -> Option<String> {
+        let equation = equation.map(str::trim).filter(|equation| !equation.is_empty())?;
+        (equation != crate::steel::formula::suggested_equation(script, table))
+            .then(|| equation.to_string())
+    }
 }
 
 /// Whether a row may keep a value that differs from what its script computes.
@@ -928,6 +943,40 @@ mod tests {
         assert_eq!(table.scripts[1].enforcement, ScriptEnforcement::Overridable);
         assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
         assert!(table.lifecycle_policy.is_default());
+    }
+
+    #[test]
+    fn script_display_equations_round_trip_and_stay_optional() {
+        let tables = serde_json::json!([{
+            "name": "orders",
+            "columns": [
+                { "name": "Total", "field_type": "int" },
+                { "name": "Pieces", "field_type": "int" },
+            ],
+            "scripts": [
+                { "column": "Total", "script": "(+ 1 1)" },
+                { "column": "Pieces", "script": "(+ 2 2)", "display_equation": "two pairs" },
+            ],
+        }]);
+        let blueprint = with_tables(tables.clone()).unwrap();
+        assert_eq!(blueprint.tables[0].scripts[0].display_equation, None);
+        assert_eq!(
+            blueprint.tables[0].scripts[1].display_equation.as_deref(),
+            Some("two pairs")
+        );
+        assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
+
+        let script = r#"(decimal-mul (steel_get_column "orders" "Price") 2)"#;
+        assert_eq!(ScriptDeclaration::declared_equation(None, script, "orders"), None);
+        assert_eq!(ScriptDeclaration::declared_equation(Some("  "), script, "orders"), None);
+        assert_eq!(
+            ScriptDeclaration::declared_equation(Some(" Price × 2 "), script, "orders"),
+            None
+        );
+        assert_eq!(
+            ScriptDeclaration::declared_equation(Some(" Price doubled "), script, "orders"),
+            Some("Price doubled".to_string())
+        );
     }
 
     #[test]

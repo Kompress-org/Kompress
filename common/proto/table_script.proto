@@ -137,6 +137,11 @@ message PostTableScriptRequest {
   // Strict scripts reject a submitted value that differs from the computed
   // one. Overridable scripts accept it and record a per-row override warning.
   ScriptEnforcement enforcement = 5;
+
+  // Optional. The script as the human-readable math equation clients show for
+  // the column (no functional effect). When empty, the server suggests one
+  // read from "script"; a script that does not read as math stores none.
+  string display_equation = 6;
 }
 
 enum ScriptEnforcement {
@@ -183,6 +188,10 @@ message StoredTableScript {
   // Complete allowlist of data inputs that may be exposed to this script.
   repeated ScriptDependency dependencies = 6;
   ScriptEnforcement enforcement = 7;
+  // Human-readable math equation shown for the column: the one its author
+  // wrote, or the one the server suggested. Empty when there is none, and the
+  // client then reads "script" itself.
+  string display_equation = 8;
 }
 
 enum ScriptDependencyKind {
