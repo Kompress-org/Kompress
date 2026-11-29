@@ -63,6 +63,10 @@
             {
               "link_column": "Karta",
               "target_column": "Pocet_MJ"
+            },
+            {
+              "link_column": "Karta",
+              "target_column": "Prijem_pocet_MJ"
             }
           ]
         },
@@ -78,23 +82,7 @@
         {
           "name": "Cena",
           "field_type": "money",
-          "currency": "EUR",
-          "ledger_postings": [
-            {
-              "link_column": "C.Tovaru",
-              "target_column": "Sucet_prijmovych_cien"
-            }
-          ]
-        },
-        {
-          "name": "Ocenene_prijmy",
-          "field_type": "numeric",
-          "ledger_postings": [
-            {
-              "link_column": "C.Tovaru",
-              "target_column": "Pocet_ocenenych_prijmov"
-            }
-          ]
+          "currency": "EUR"
         },
         {
           "name": "Spolu",
@@ -105,6 +93,10 @@
             {
               "link_column": "Karta",
               "target_column": "Hodnota"
+            },
+            {
+              "link_column": "Karta",
+              "target_column": "Prijem_hodnota"
             }
           ]
         },
@@ -131,15 +123,7 @@
       "row_display_columns": [
         "V/P_cislo"
       ],
-      "hidden_from_forms": [
-        "Ocenene_prijmy"
-      ],
       "scripts": [
-        {
-          "column": "Ocenene_prijmy",
-          "script": "(if (money? (steel_get_column \"Prijem\" \"Cena\")) 1 0)",
-          "description": "Príjem s jednotkovou cenou"
-        },
         {
           "column": "Sarza",
           "script": "(steel_get_column \"Karta\" \"Sarza\")",
@@ -251,23 +235,6 @@
         {
           "name": "Tovar",
           "field_type": "text"
-        },
-        {
-          "name": "Sucet_prijmovych_cien",
-          "field_type": "money",
-          "currency": "EUR",
-          "quantity_ledger": true
-        },
-        {
-          "name": "Pocet_ocenenych_prijmov",
-          "field_type": "numeric",
-          "quantity_ledger": true
-        },
-        {
-          "name": "Nakupna_cena",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up"
         }
       ],
       "indexes": [
@@ -275,17 +242,6 @@
       ],
       "row_display_columns": [
         "C.Tovaru"
-      ],
-      "hidden_from_forms": [
-        "Sucet_prijmovych_cien",
-        "Pocet_ocenenych_prijmov"
-      ],
-      "scripts": [
-        {
-          "column": "Nakupna_cena",
-          "script": "(if (decimal-eq (steel_get_column \"Sk_Osnova\" \"Pocet_ocenenych_prijmov\") 0) (money-new \"EUR\" 0) (money-div (steel_get_column \"Sk_Osnova\" \"Sucet_prijmovych_cien\") (steel_get_column \"Sk_Osnova\" \"Pocet_ocenenych_prijmov\")))",
-          "description": "Súčet jednotkových cien z príjmov / počet ocenených príjmov"
-        }
       ]
     },
     {
@@ -314,10 +270,8 @@
         },
         {
           "name": "Nakupna_cena",
-          "linked_value": {
-            "link_column": "C.Tovaru",
-            "source_column": "Nakupna_cena"
-          }
+          "field_type": "money",
+          "currency": "EUR"
         },
         {
           "name": "Pocet_MJ",
@@ -326,6 +280,17 @@
         },
         {
           "name": "Hodnota",
+          "field_type": "money",
+          "currency": "EUR",
+          "quantity_ledger": true
+        },
+        {
+          "name": "Prijem_pocet_MJ",
+          "field_type": "numeric",
+          "quantity_ledger": true
+        },
+        {
+          "name": "Prijem_hodnota",
           "field_type": "money",
           "currency": "EUR",
           "quantity_ledger": true
@@ -358,6 +323,17 @@
       ],
       "row_display_columns": [
         "C.Karty"
+      ],
+      "hidden_from_forms": [
+        "Prijem_pocet_MJ",
+        "Prijem_hodnota"
+      ],
+      "scripts": [
+        {
+          "column": "Nakupna_cena",
+          "script": "(if (decimal-eq (steel_get_column \"Skladova_karta\" \"Prijem_pocet_MJ\") 0) (money-new \"EUR\" 0) (money-div (steel_get_column \"Skladova_karta\" \"Prijem_hodnota\") (steel_get_column \"Skladova_karta\" \"Prijem_pocet_MJ\")))",
+          "description": "Vážený priemer nákupnej ceny z príjmov (Súčet Spolu / Súčet Počet MJ)"
+        }
       ]
     },
     {
