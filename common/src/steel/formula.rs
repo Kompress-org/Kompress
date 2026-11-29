@@ -253,16 +253,53 @@ impl FormulaFormatter<'_> {
                 Some(atom(format!("count({})", string_arg(args.first()?)?)))
             }
             "steel_related_exists" => Some(atom(format!("exists({})", string_arg(args.first()?)?))),
-            "decimal-add" | "+" => self.infix(args, "+", PREC_ADD, true),
+            "decimal" => {
+                let [value] = args else {
+                    return None;
+                };
+                Some(match string_arg(value) {
+                    Some(number) if !number.is_empty() => atom(number.to_string()),
+                    _ => self.render(value),
+                })
+            }
+            "money-new" => {
+                let [currency, amount] = args else {
+                    return None;
+                };
+                let currency = string_arg(currency)?;
+                Some(atom(format!(
+                    "{} {currency}",
+                    self.operand(amount, PREC_NEG, false)
+                )))
+            }
+            "money-amount" => {
+                let [money, _currency] = args else {
+                    return None;
+                };
+                Some(self.render(money))
+            }
+            "decimal-abs" | "money-abs" => {
+                let [operand] = args else {
+                    return None;
+                };
+                Some(atom(format!("abs({})", self.render(operand).text)))
+            }
+            "decimal-add" | "money-add" | "+" => self.infix(args, "+", PREC_ADD, true),
             "decimal-sub" | "-" if args.len() == 1 => Some(self.negate(&args[0])),
-            "decimal-sub" | "-" => self.infix(args, "-", PREC_ADD, false),
-            "decimal-mul" | "*" => self.infix(args, "×", PREC_MUL, true),
-            "decimal-div" | "/" => self.infix(args, "/", PREC_MUL, false),
-            "decimal-eq" | "=" | "equal?" => self.infix(args, "=", PREC_COMPARE, false),
-            "decimal-lt" | "<" => self.infix(args, "<", PREC_COMPARE, false),
-            "decimal-gt" | ">" => self.infix(args, ">", PREC_COMPARE, false),
-            "decimal-le" | "<=" => self.infix(args, "≤", PREC_COMPARE, false),
-            "decimal-ge" | ">=" => self.infix(args, "≥", PREC_COMPARE, false),
+            "decimal-sub" | "money-sub" | "-" => self.infix(args, "-", PREC_ADD, false),
+            "decimal-mul" | "money-mul" | "*" => self.infix(args, "×", PREC_MUL, true),
+            "decimal-div" | "money-div" | "/" => self.infix(args, "/", PREC_MUL, false),
+            "decimal-eq" | "money-eq" | "=" | "equal?" => {
+                self.infix(args, "=", PREC_COMPARE, false)
+            }
+            "decimal-lt" | "money-lt" | "<" => self.infix(args, "<", PREC_COMPARE, false),
+            "decimal-gt" | "money-gt" | ">" => self.infix(args, ">", PREC_COMPARE, false),
+            "decimal-le" | "decimal-lte" | "money-lte" | "<=" => {
+                self.infix(args, "≤", PREC_COMPARE, false)
+            }
+            "decimal-ge" | "decimal-gte" | "money-gte" | ">=" => {
+                self.infix(args, "≥", PREC_COMPARE, false)
+            }
             "and" => self.infix(args, "and", PREC_AND, true),
             "or" => self.infix(args, "or", PREC_OR, true),
             "decimal-neg" => {
@@ -576,5 +613,42 @@ mod tests {
         );
         assert_eq!(suggested_equation("(decimal-round (* a b) 2)", "t"), "");
         assert_eq!(suggested_equation("(+ a b", "t"), "");
+    }
+
+    #[test]
+    fn money_and_decimal_forms_render_as_readable_math() {
+        let with_vat = r#"(money-mul (steel_get_column "invoice" "price") (decimal-add 1 (decimal "0.23")))"#;
+        assert_eq!(suggested_equation(with_vat, "invoice"), "price × (1 + 0.23)");
+        assert_eq!(formula_preview(with_vat, "invoice"), "price × (1 + 0.23)");
+
+        let average = r#"(if (decimal-eq (steel_get_column "card" "qty") 0) (money-new "EUR" 0) (money-div (steel_get_column "card" "value") (steel_get_column "card" "qty")))"#;
+        assert_eq!(
+            suggested_equation(average, "card"),
+            "if qty = 0 then 0 EUR else value / qty"
+        );
+
+        assert_eq!(
+            readable_formula(r#"(money-new "EUR" (decimal-add 1 2))"#, "t"),
+            "(1 + 2) EUR"
+        );
+        assert_eq!(
+            readable_formula(r#"(money-new "EUR" (decimal-neg x))"#, "t"),
+            "-x EUR"
+        );
+        assert_eq!(
+            readable_formula(
+                r#"(decimal-add (money-amount (steel_get_column "invoice" "price") "EUR") (decimal "2.5"))"#,
+                "invoice"
+            ),
+            "price + 2.5"
+        );
+        assert_eq!(
+            readable_formula(r#"(money-abs (money-sub a b))"#, "t"),
+            "abs(a - b)"
+        );
+        assert_eq!(
+            readable_formula(r#"(and (money-gte a b) (money-lte c d))"#, "t"),
+            "a ≥ b and c ≤ d"
+        );
     }
 }
