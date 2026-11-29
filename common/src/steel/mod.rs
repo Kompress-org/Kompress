@@ -2,6 +2,7 @@ pub mod money;
 pub mod source_edit;
 pub mod whitelist;
 pub mod client_runtime;
+pub mod formula;
 mod references;
 pub mod presence;
 

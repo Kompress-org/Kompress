@@ -1,0 +1,659 @@
+use std::collections::BTreeMap;
+
+use common::blueprint::ScriptEnforcement;
+use common::carry::{CarryDestination, CarryRule, CarryRules, CarryTransfer};
+use common::field_type::FieldType;
+use common::proto::komp_ac::carry_rules as carry_proto;
+use common::proto::komp_ac::table_definition::{
+    BooleanLedgerOperator as ProtoBooleanLedgerOperator, ChildReferenceDefinition, ColumnBehavior,
+    ColumnDefinition, ConversionDefinition, LinkMode, LinkedValueDefinition, MoneyRounding,
+    TableDetail,
+};
+use common::proto::komp_ac::table_structure::{CompanionRole, TableColumn, TableStructureResponse};
+use common::proto::komp_ac::table_validation::{
+    AllowedValues, CharacterLimits, DisplayMask, FieldValidation, PatternRule, PatternRules,
+};
+use common::script_operations::{AggregateOperation, LedgerEffectOperation};
+
+use crate::scripts::{ScriptDependency, ScriptDependencyKind, TableScript};
+
+use super::builder::column_script_info;
+use super::*;
+
+fn structure_column(name: &str, field_type: &str) -> TableColumn {
+    TableColumn {
+        name: name.to_string(),
+        data_type: "TEXT".to_string(),
+        field_type: field_type.to_string(),
+        ..Default::default()
+    }
+}
+
+fn definition(name: &str, field_type: &str) -> ColumnDefinition {
+    ColumnDefinition {
+        name: name.to_string(),
+        field_type: field_type.to_string(),
+        ..Default::default()
+    }
+}
+
+fn table(name: &str, columns: Vec<ColumnDefinition>) -> TableDetail {
+    TableDetail {
+        name: name.to_string(),
+        columns,
+        ..Default::default()
+    }
+}
+
+fn script(
+    target: &str,
+    enforcement: ScriptEnforcement,
+    dependencies: Vec<ScriptDependency>,
+) -> TableScript {
+    TableScript {
+        id: 7,
+        target_column: target.to_string(),
+        target_column_type: FieldType::Money,
+        script: "(* price quantity)".to_string(),
+        description: "Line total".to_string(),
+        display_equation: String::new(),
+        dependencies,
+        client_evaluable: true,
+        enforcement,
+    }
+}
+
+fn this_row(table: &str, column: &str) -> ScriptDependency {
+    ScriptDependency {
+        target_table: table.to_string(),
+        link_column: String::new(),
+        name_in_script: column.to_string(),
+        kind: ScriptDependencyKind::ColumnAccess {
+            column: column.to_string(),
+        },
+    }
+}
+
+fn through_link(link: &str, target: &str, column: &str) -> ScriptDependency {
+    ScriptDependency {
+        target_table: target.to_string(),
+        link_column: link.to_string(),
+        name_in_script: format!("{target}.{column}"),
+        kind: ScriptDependencyKind::ColumnAccess {
+            column: column.to_string(),
+        },
+    }
+}
+
+fn info<'a>(infos: &'a [ColumnInfo], name: &str) -> &'a ColumnInfo {
+    infos
+        .iter()
+        .find(|info| info.name == name)
+        .unwrap_or_else(|| panic!("no column {name}"))
+}
+
+/// An invoices table linking to customers, with a linked value, a
+/// scripted total and a child reference.
+fn invoices() -> (TableStructureResponse, Vec<TableDetail>) {
+    let mut customer = structure_column("customer", "link(customers)");
+    customer.data_type = "BIGINT".to_string();
+    customer.link_mode = LinkMode::Copied as i32;
+    let mut customer_name = structure_column("customer_name", "text");
+    customer_name.read_only = true;
+    let mut lines = structure_column("lines", "child_reference");
+    lines.child_reference = Some(ChildReferenceDefinition {
+        profile_name: "shop".to_string(),
+        table_name: "invoice_lines".to_string(),
+        link_column: "invoice".to_string(),
+    });
+    let mut status = structure_column("status", "text");
+    status.read_only = true;
+    let structure = TableStructureResponse {
+        columns: vec![
+            TableColumn {
+                is_primary_key: true,
+                ..structure_column("id", "")
+            },
+            structure_column("deleted", "boolean"),
+            structure_column("price", "money"),
+            structure_column("quantity", "int"),
+            structure_column("total", "money"),
+            customer,
+            customer_name,
+            lines,
+            status,
+            structure_column("note", "text"),
+            structure_column("created_at", "instant"),
+        ],
+    };
+    let mut name_definition = definition("customer_name", "text");
+    name_definition.linked_value = Some(LinkedValueDefinition {
+        link_column: "customer".to_string(),
+        source_column: "name".to_string(),
+        mode: LinkMode::Copied as i32,
+    });
+    let mut price = definition("price", "money");
+    price.rounding = MoneyRounding::HalfUp as i32;
+    let mut note = definition("note", "text");
+    note.unique = true;
+    let mut invoices = table(
+        "invoices",
+        vec![
+            price,
+            definition("quantity", "int"),
+            definition("total", "money"),
+            definition("customer", "link(customers)"),
+            name_definition,
+            note,
+        ],
+    );
+    invoices.column_behaviors.insert(
+        "quantity".to_string(),
+        ColumnBehavior {
+            required_by: vec!["price".to_string()],
+            ..Default::default()
+        },
+    );
+    let mut customers = table(
+        "customers",
+        vec![definition("name", "text"), definition("city", "text")],
+    );
+    customers.row_display_columns = vec!["name".to_string(), "city".to_string()];
+    (structure, vec![invoices, customers])
+}
+
+fn total_script() -> TableScript {
+    script(
+        "total",
+        ScriptEnforcement::Strict,
+        vec![
+            this_row("invoices", "price"),
+            this_row("invoices", "quantity"),
+        ],
+    )
+}
+
+#[test]
+fn classifies_every_origin() {
+    let (structure, tables) = invoices();
+    let infos =
+        build_table_column_info("invoices", &structure, &tables, &[total_script()], &[]).unwrap();
+    let origins: Vec<(&str, FieldOriginKind)> = infos
+        .iter()
+        .map(|info| (info.name.as_str(), info.origin))
+        .collect();
+    assert_eq!(
+        origins,
+        vec![
+            ("price", FieldOriginKind::Plain),
+            ("quantity", FieldOriginKind::Plain),
+            ("total", FieldOriginKind::ScriptStrict),
+            ("customer", FieldOriginKind::LinkCopied),
+            ("__link_display_customer_1", FieldOriginKind::LinkedValue),
+            ("customer_name", FieldOriginKind::LinkedValue),
+            ("lines", FieldOriginKind::ChildReference),
+            ("status", FieldOriginKind::ReadOnly),
+            ("note", FieldOriginKind::Plain),
+        ]
+    );
+    assert_eq!(
+        info(&infos, "total").editability,
+        FieldEditability::ReadOnly
+    );
+    assert_eq!(
+        info(&infos, "total").filter_category,
+        FieldFilterCategory::Formulas
+    );
+    assert_eq!(
+        info(&infos, "customer").editability,
+        FieldEditability::Editable
+    );
+    assert_eq!(
+        info(&infos, "customer").link_target.as_deref(),
+        Some("customers")
+    );
+    assert_eq!(
+        info(&infos, "customer").link_mode,
+        Some(ColumnLinkMode::Copied)
+    );
+    assert_eq!(
+        info(&infos, "customer").filter_category,
+        FieldFilterCategory::Links
+    );
+    assert_eq!(
+        info(&infos, "customer_name").editability,
+        FieldEditability::ReadOnly
+    );
+    assert_eq!(
+        info(&infos, "lines").child_reference,
+        Some(ChildReferenceInfo {
+            profile: "shop".to_string(),
+            table: "invoice_lines".to_string(),
+            link_column: "invoice".to_string(),
+        })
+    );
+    assert_eq!(
+        info(&infos, "status").filter_category,
+        FieldFilterCategory::System
+    );
+    assert!(info(&infos, "price").rounded);
+    assert!(info(&infos, "note").unique);
+    assert_eq!(info(&infos, "price").storage_type.as_deref(), Some("TEXT"));
+}
+
+#[test]
+fn overridable_script_is_auto_editable() {
+    let (structure, tables) = invoices();
+    let scripts = [script(
+        "total",
+        ScriptEnforcement::Overridable,
+        vec![this_row("invoices", "price")],
+    )];
+    let infos = build_table_column_info("invoices", &structure, &tables, &scripts, &[]).unwrap();
+    let total = info(&infos, "total");
+    assert_eq!(total.origin, FieldOriginKind::ScriptOverridable);
+    assert_eq!(total.editability, FieldEditability::AutoEditable);
+    assert!(total.script.as_ref().unwrap().overridable);
+}
+
+#[test]
+fn ledger_and_fx_columns() {
+    let mut stock = structure_column("stock", "int");
+    stock.quantity_ledger = true;
+    stock.read_only = true;
+    let mut debit = structure_column("debit", "money");
+    debit.read_only = true;
+    debit.generated_from = "accounting".to_string();
+    let mut account = structure_column("account", "link(ledger_accounts)");
+    account.generated_from = "accounting".to_string();
+    let mut rate = structure_column("rate", "numeric");
+    rate.read_only = true;
+    rate.generated_role = CompanionRole::Rate as i32;
+    let mut currency = structure_column("currency", "currency");
+    currency.currency_source_link = "customer".to_string();
+    currency.currency_fill = common::proto::komp_ac::common::CurrencyFill::LockedToSource as i32;
+    let mut paid = definition("paid", "boolean");
+    paid.boolean_ledger = ProtoBooleanLedgerOperator::All as i32;
+    let structure = TableStructureResponse {
+        columns: vec![
+            stock,
+            debit,
+            account,
+            rate,
+            currency,
+            structure_column("paid", "boolean"),
+        ],
+    };
+    let tables = [table("t", vec![paid])];
+    let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
+    assert_eq!(info(&infos, "stock").origin, FieldOriginKind::Ledger);
+    assert!(info(&infos, "stock").quantity_ledger);
+    assert_eq!(info(&infos, "debit").origin, FieldOriginKind::Ledger);
+    assert_eq!(
+        info(&infos, "debit").conversion_inputs,
+        vec!["account".to_string()]
+    );
+    // An account number is no link.
+    assert_eq!(info(&infos, "account").origin, FieldOriginKind::Plain);
+    assert_eq!(info(&infos, "account").link_target, None);
+    assert_eq!(info(&infos, "rate").origin, FieldOriginKind::Fx);
+    assert_eq!(info(&infos, "currency").origin, FieldOriginKind::Fx);
+    assert_eq!(
+        info(&infos, "currency").editability,
+        FieldEditability::ReadOnly
+    );
+    assert_eq!(info(&infos, "paid").origin, FieldOriginKind::Ledger);
+    assert_eq!(
+        info(&infos, "paid").boolean_ledger,
+        Some(BooleanLedgerOperator::All)
+    );
+}
+
+#[test]
+fn money_currency_and_conversion_inputs() {
+    let mut fixed = structure_column("fee", "money");
+    fixed.currency = "EUR".to_string();
+    let mut amount = structure_column("amount", "money");
+    amount.currency_column = "currency".to_string();
+    let mut currency = structure_column("currency", "currency");
+    currency.currency_source_link = "supplier".to_string();
+    currency.currency_fill = common::proto::komp_ac::common::CurrencyFill::DefaultFromSource as i32;
+    let mut amount_definition = definition("amount", "money");
+    amount_definition.conversion = Some(ConversionDefinition {
+        column: "amount_eur".to_string(),
+        target_currency: "EUR".to_string(),
+        date_column: "issued".to_string(),
+    });
+    let structure = TableStructureResponse {
+        columns: vec![fixed, amount, currency],
+    };
+    let tables = [table("t", vec![amount_definition])];
+    let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
+    assert_eq!(info(&infos, "fee").fixed_currency.as_deref(), Some("EUR"));
+    assert_eq!(info(&infos, "amount").fixed_currency, None);
+    assert_eq!(
+        info(&infos, "amount").conversion_inputs,
+        vec![
+            "issued".to_string(),
+            "currency".to_string(),
+            "supplier".to_string()
+        ]
+    );
+    let currency = info(&infos, "currency");
+    assert_eq!(currency.origin, FieldOriginKind::Fx);
+    assert_eq!(currency.editability, FieldEditability::Editable);
+}
+
+#[test]
+fn link_display_columns_and_coupled_values() {
+    let (structure, tables) = invoices();
+    let infos = build_table_column_info("invoices", &structure, &tables, &[], &[]).unwrap();
+    assert_eq!(
+        info(&infos, "customer").coupled_linked_columns,
+        vec!["customer_name".to_string()]
+    );
+    assert!(info(&infos, "price").coupled_linked_columns.is_empty());
+    let display = info(&infos, "__link_display_customer_1");
+    assert_eq!(display.storage_type, None);
+    assert_eq!(display.declared_type, FieldType::Text);
+    assert_eq!(display.editability, FieldEditability::ReadOnly);
+    assert_eq!(
+        display.linked_value,
+        Some(LinkedValueSource {
+            link_column: "customer".to_string(),
+            source_column: "city".to_string(),
+            source_table: Some("customers".to_string()),
+            mode: None,
+        })
+    );
+    assert_eq!(
+        info(&infos, "customer_name").linked_value,
+        Some(LinkedValueSource {
+            link_column: "customer".to_string(),
+            source_column: "name".to_string(),
+            source_table: Some("customers".to_string()),
+            mode: Some(ColumnLinkMode::Copied),
+        })
+    );
+}
+
+#[test]
+fn link_display_keys_round_trip() {
+    assert_eq!(
+        link_display_key("Customer_Link", 2),
+        "__link_display_Customer_Link_2"
+    );
+    assert_eq!(
+        parse_link_display_key("__link_display_Customer_Link_2"),
+        Some(("Customer_Link", 2))
+    );
+    assert_eq!(parse_link_display_key("__link_display__2"), None);
+    assert_eq!(parse_link_display_key("customer_2"), None);
+    assert_eq!(parse_link_display_key("__link_display_customer_x"), None);
+}
+
+#[test]
+fn script_inputs_and_used_by() {
+    let (structure, tables) = invoices();
+    let aggregate = ScriptDependency {
+        target_table: "invoice_lines".to_string(),
+        link_column: String::new(),
+        name_in_script: "lines".to_string(),
+        kind: ScriptDependencyKind::RelatedAggregate {
+            operation: AggregateOperation::CountRows,
+            column: None,
+            via_table: "invoice_lines".to_string(),
+        },
+    };
+    let effect = ScriptDependency {
+        target_table: "stock".to_string(),
+        link_column: "customer".to_string(),
+        name_in_script: "stock.qty".to_string(),
+        kind: ScriptDependencyKind::LedgerEffect {
+            operation: LedgerEffectOperation::Subtract,
+            column: "qty".to_string(),
+        },
+    };
+    let scripts = [
+        total_script(),
+        script(
+            "note",
+            ScriptEnforcement::Strict,
+            vec![
+                this_row("invoices", "total"),
+                through_link("customer", "customers", "city"),
+                aggregate,
+                effect,
+            ],
+        ),
+        script(
+            "status",
+            ScriptEnforcement::Strict,
+            vec![this_row("invoices", "price")],
+        ),
+    ];
+    let infos = build_table_column_info("invoices", &structure, &tables, &scripts, &[]).unwrap();
+    assert_eq!(
+        info(&infos, "price").used_by,
+        vec!["total".to_string(), "status".to_string()]
+    );
+    assert_eq!(info(&infos, "total").used_by, vec!["note".to_string()]);
+    assert_eq!(info(&infos, "customer").used_by, vec!["note".to_string()]);
+    assert!(info(&infos, "note").used_by.is_empty());
+    let note = info(&infos, "note").script.as_ref().unwrap();
+    assert_eq!(
+        note.inputs,
+        vec![
+            ScriptInputKind::ThisRow {
+                column: "total".to_string()
+            },
+            ScriptInputKind::LinkedColumn {
+                link_column: "customer".to_string(),
+                target_table: "customers".to_string(),
+                column: "city".to_string(),
+            },
+            ScriptInputKind::RelatedAggregate {
+                operation: AggregateOperation::CountRows,
+                via_table: "invoice_lines".to_string(),
+                column: None,
+            },
+            ScriptInputKind::QuantityEffect {
+                operation: LedgerEffectOperation::Subtract,
+                target_table: "stock".to_string(),
+                column: "qty".to_string(),
+            },
+        ]
+    );
+    let total = info(&infos, "total").script.as_ref().unwrap();
+    assert_eq!(total.id, 7);
+    assert_eq!(total.readable_formula, "price × quantity");
+    assert_eq!(total.formula_preview, "price × quantity");
+    assert!(total.client_evaluable);
+    assert!(!total.overridable);
+}
+
+#[test]
+fn stored_display_equation_replaces_the_script_reading() {
+    let mut total = total_script();
+    total.display_equation = "  price × quantity × (1 + VAT)  ".to_string();
+    let info = column_script_info(&total, "invoices");
+    assert_eq!(info.readable_formula, "price × quantity × (1 + VAT)");
+    assert_eq!(info.formula_preview, "price × quantity × (1 + VAT)");
+
+    total.display_equation = "x".repeat(65);
+    let info = column_script_info(&total, "invoices");
+    assert_eq!(info.readable_formula, "x".repeat(65));
+    assert_eq!(info.formula_preview, "");
+}
+
+#[test]
+fn validation_rules() {
+    let (structure, tables) = invoices();
+    let validations = [
+        FieldValidation {
+            data_key: "note".to_string(),
+            required: true,
+            limits: Some(CharacterLimits {
+                min: 2,
+                max: 10,
+                ..Default::default()
+            }),
+            pattern: Some(PatternRules {
+                rules: vec![PatternRule::default()],
+                description: None,
+            }),
+            allowed_values: Some(AllowedValues {
+                values: vec!["a".to_string(), "b".to_string()],
+                ..Default::default()
+            }),
+            mask: Some(DisplayMask {
+                pattern: "##-##".to_string(),
+                ..Default::default()
+            }),
+            external_validation_enabled: true,
+            ..Default::default()
+        },
+        FieldValidation {
+            data_key: "price".to_string(),
+            locked: true,
+            ..Default::default()
+        },
+    ];
+    let infos =
+        build_table_column_info("invoices", &structure, &tables, &[], &validations).unwrap();
+    let note = info(&infos, "note").validation.as_ref().unwrap();
+    assert!(note.required && note.is_validated());
+    assert_eq!((note.min_length, note.max_length), (Some(2), Some(10)));
+    assert!(note.has_pattern);
+    assert_eq!(note.pattern_description, None);
+    assert_eq!(note.allowed_values, vec!["a".to_string(), "b".to_string()]);
+    assert_eq!(note.mask_pattern.as_deref(), Some("##-##"));
+    assert!(note.external_validation);
+
+    let price = info(&infos, "price");
+    assert!(price.validation.as_ref().unwrap().locked);
+    assert!(!price.validation.as_ref().unwrap().is_validated());
+    assert_eq!(price.editability, FieldEditability::Locked);
+
+    let quantity = info(&infos, "quantity").validation.as_ref().unwrap();
+    assert_eq!(quantity.required_by, vec!["price".to_string()]);
+    assert!(!quantity.required);
+    assert_eq!(info(&infos, "total").validation, None);
+}
+
+#[test]
+fn carry_rules_for_new_rows_of_this_table() {
+    let (structure, mut tables) = invoices();
+    let rules = CarryRules {
+        defaults: vec![
+            CarryTransfer {
+                destination: CarryDestination::This,
+                fields: BTreeMap::from([
+                    (
+                        "price".to_string(),
+                        CarryRule::Copy {
+                            source: "price".to_string(),
+                        },
+                    ),
+                    (
+                        "quantity".to_string(),
+                        CarryRule::Increment {
+                            source: "note".to_string(),
+                        },
+                    ),
+                    ("note".to_string(), CarryRule::Sticky),
+                    ("status".to_string(), CarryRule::Clear),
+                ]),
+            },
+            CarryTransfer {
+                destination: CarryDestination::Parent {
+                    link_column: "customer".to_string(),
+                },
+                fields: BTreeMap::from([("total".to_string(), CarryRule::Today)]),
+            },
+        ],
+        mine: None,
+    };
+    tables[0].carry_rules = Some(carry_proto::CarryRules::from(&rules));
+    let infos = build_table_column_info("invoices", &structure, &tables, &[], &[]).unwrap();
+    assert_eq!(
+        info(&infos, "price").carry,
+        Some(ColumnCarryRule::Copy {
+            source_column: None
+        })
+    );
+    assert_eq!(
+        info(&infos, "quantity").carry,
+        Some(ColumnCarryRule::Increment {
+            source_column: Some("note".to_string())
+        })
+    );
+    assert_eq!(info(&infos, "note").carry, Some(ColumnCarryRule::Sticky));
+    assert_eq!(info(&infos, "status").carry, Some(ColumnCarryRule::Clear));
+    assert_eq!(info(&infos, "total").carry, None);
+}
+
+#[test]
+fn rejects_unknown_proto_values() {
+    let (mut structure, tables) = invoices();
+    let customer = structure
+        .columns
+        .iter_mut()
+        .find(|column| column.name == "customer")
+        .unwrap();
+    customer.link_mode = 99;
+    assert!(build_table_column_info("invoices", &structure, &tables, &[], &[]).is_err());
+    assert!(BooleanLedgerOperator::from_proto(99).is_err());
+    assert_eq!(BooleanLedgerOperator::from_proto(0).unwrap(), None);
+    assert!(ColumnLinkMode::from_proto(5).is_err());
+}
+
+#[test]
+fn filter_categories() {
+    use FieldFilterCategory as C;
+    use FieldOriginKind as O;
+    let expected = [
+        (O::Plain, C::Editable),
+        (O::LinkLookup, C::Links),
+        (O::LinkCopied, C::Links),
+        (O::LinkedValue, C::Links),
+        (O::ScriptStrict, C::Formulas),
+        (O::ScriptOverridable, C::Formulas),
+        (O::ChildReference, C::System),
+        (O::Ledger, C::System),
+        (O::Fx, C::System),
+        (O::ReadOnly, C::System),
+    ];
+    for (origin, category) in expected {
+        assert_eq!(origin.filter_category(), category);
+    }
+}
+
+#[test]
+fn serde_round_trip() {
+    let (structure, tables) = invoices();
+    let infos =
+        build_table_column_info("invoices", &structure, &tables, &[total_script()], &[]).unwrap();
+    let json = serde_json::to_string(&infos).unwrap();
+    let back: Vec<ColumnInfo> = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, infos);
+    let value = serde_json::to_value(info(&infos, "customer")).unwrap();
+    assert_eq!(value["origin"], "link_copied");
+    assert_eq!(value["declared_type"], "link(customers)");
+    let input = serde_json::to_value(ScriptInputKind::ThisRow {
+        column: "a".to_string(),
+    })
+    .unwrap();
+    assert_eq!(
+        input,
+        serde_json::json!({ "kind": "this_row", "column": "a" })
+    );
+    let carry = serde_json::to_value(ColumnCarryRule::Copy {
+        source_column: None,
+    })
+    .unwrap();
+    assert_eq!(
+        carry,
+        serde_json::json!({ "rule": "copy", "source_column": null })
+    );
+}

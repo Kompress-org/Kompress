@@ -22,7 +22,6 @@ pub mod steel;
 pub mod relationship;
 pub mod reporting;
 pub mod row_currency;
-pub mod script_formula;
 pub mod script_operations;
 #[cfg_attr(not(feature = "tantivy"), path = "search_core.rs")]
 pub mod search;

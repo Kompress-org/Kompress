@@ -537,7 +537,7 @@ impl ScriptDeclaration {
     /// is empty or the one the server would suggest anyway.
     pub fn declared_equation(equation: Option<&str>, script: &str, table: &str) -> Option<String> {
         let equation = equation.map(str::trim).filter(|equation| !equation.is_empty())?;
-        (equation != crate::script_formula::suggested_equation(script, table))
+        (equation != crate::steel::formula::suggested_equation(script, table))
             .then(|| equation.to_string())
     }
 }
