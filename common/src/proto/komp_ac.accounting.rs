@@ -433,6 +433,20 @@ pub struct ProfileApproval {
     pub approved_by_user_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArchiveProfileApprovalRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArchiveProfileApprovalResponse {
+    #[prost(int64, tag = "1")]
+    pub archive_id: i64,
+    #[prost(bool, tag = "2")]
+    pub already_archived: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetAccountingPeriodRequest {
     #[prost(int64, tag = "1")]
@@ -2196,6 +2210,37 @@ pub mod accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Archives the profile approval certificate into the legal archive when
+        /// legal_archive was enabled after approval; idempotent if already archived.
+        pub async fn archive_profile_approval(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ArchiveProfileApprovalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ArchiveProfileApprovalResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.accounting.Accounting/ArchiveProfileApproval",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.accounting.Accounting",
+                        "ArchiveProfileApproval",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn get_accounting_period(
             &mut self,
             request: impl tonic::IntoRequest<super::GetAccountingPeriodRequest>,
@@ -2569,6 +2614,15 @@ pub mod accounting_server {
             &self,
             request: tonic::Request<super::GetProfileApprovalRequest>,
         ) -> std::result::Result<tonic::Response<super::ProfileApproval>, tonic::Status>;
+        /// Archives the profile approval certificate into the legal archive when
+        /// legal_archive was enabled after approval; idempotent if already archived.
+        async fn archive_profile_approval(
+            &self,
+            request: tonic::Request<super::ArchiveProfileApprovalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ArchiveProfileApprovalResponse>,
+            tonic::Status,
+        >;
         async fn get_accounting_period(
             &self,
             request: tonic::Request<super::GetAccountingPeriodRequest>,
@@ -3353,6 +3407,52 @@ pub mod accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetProfileApprovalSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.accounting.Accounting/ArchiveProfileApproval" => {
+                    #[allow(non_camel_case_types)]
+                    struct ArchiveProfileApprovalSvc<T: Accounting>(pub Arc<T>);
+                    impl<
+                        T: Accounting,
+                    > tonic::server::UnaryService<super::ArchiveProfileApprovalRequest>
+                    for ArchiveProfileApprovalSvc<T> {
+                        type Response = super::ArchiveProfileApprovalResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ArchiveProfileApprovalRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Accounting>::archive_profile_approval(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ArchiveProfileApprovalSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
