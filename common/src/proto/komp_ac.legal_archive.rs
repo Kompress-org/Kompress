@@ -40,6 +40,10 @@ pub struct Entry {
     pub archived_by: ::prost::alloc::string::String,
     #[prost(string, tag = "13")]
     pub archived_at: ::prost::alloc::string::String,
+    /// ISO date (YYYY-MM-DD) the entry must be kept until; empty if unset.
+    #[prost(string, tag = "14")]
+    #[serde(default)]
+    pub retain_until: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -59,6 +63,11 @@ pub struct StoreFileRequest {
     pub source: ::core::option::Option<SourceRecord>,
     #[prost(string, tag = "7")]
     pub metadata_json: ::prost::alloc::string::String,
+    /// ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when
+    /// empty.
+    #[prost(string, tag = "8")]
+    #[serde(default)]
+    pub retain_until: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -77,6 +86,11 @@ pub struct StoreDocumentRequest {
     pub renderer_version: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub title: ::prost::alloc::string::String,
+    /// ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when
+    /// empty.
+    #[prost(string, tag = "7")]
+    #[serde(default)]
+    pub retain_until: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -89,6 +103,11 @@ pub struct StoreXmlRequest {
     pub record_id: i64,
     #[prost(string, tag = "4")]
     pub title: ::prost::alloc::string::String,
+    /// ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when
+    /// empty.
+    #[prost(string, tag = "5")]
+    #[serde(default)]
+    pub retain_until: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -119,6 +138,24 @@ pub struct ListEntriesRequest {
 pub struct ListEntriesResponse {
     #[prost(message, repeated, tag = "1")]
     pub entries: ::prost::alloc::vec::Vec<Entry>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct VerifyChainRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct VerifyChainResponse {
+    #[prost(bool, tag = "1")]
+    pub valid: bool,
+    #[prost(int64, tag = "2")]
+    pub verified_count: i64,
+    #[prost(int64, optional, tag = "3")]
+    pub broken_entry_id: ::core::option::Option<i64>,
+    #[prost(string, tag = "4")]
+    pub detail: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -376,6 +413,33 @@ pub mod legal_archive_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Verifies the profile's hash chain from genesis to the latest entry.
+        pub async fn verify_chain(
+            &mut self,
+            request: impl tonic::IntoRequest<super::VerifyChainRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::VerifyChainResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.legal_archive.LegalArchive/VerifyChain",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.legal_archive.LegalArchive", "VerifyChain"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -419,6 +483,14 @@ pub mod legal_archive_server {
             request: tonic::Request<super::ListEntriesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListEntriesResponse>,
+            tonic::Status,
+        >;
+        /// Verifies the profile's hash chain from genesis to the latest entry.
+        async fn verify_chain(
+            &self,
+            request: tonic::Request<super::VerifyChainRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::VerifyChainResponse>,
             tonic::Status,
         >;
     }
@@ -712,6 +784,51 @@ pub mod legal_archive_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListEntriesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.legal_archive.LegalArchive/VerifyChain" => {
+                    #[allow(non_camel_case_types)]
+                    struct VerifyChainSvc<T: LegalArchive>(pub Arc<T>);
+                    impl<
+                        T: LegalArchive,
+                    > tonic::server::UnaryService<super::VerifyChainRequest>
+                    for VerifyChainSvc<T> {
+                        type Response = super::VerifyChainResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::VerifyChainRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as LegalArchive>::verify_chain(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = VerifyChainSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
