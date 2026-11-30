@@ -82,6 +82,9 @@ message StoreDocumentRequest {
   // ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when
   // empty.
   string retain_until = 7;
+  // Text indexed for archive search; for Typst documents extracted from the
+  // snapshot JSON when empty.
+  string search_text = 8;
 }
 
 message StoreXmlRequest {
@@ -107,10 +110,15 @@ message ListEntriesRequest {
   EntryKind kind = 3;
   int32 limit = 4;
   int64 before_id = 5;
+  // Case-insensitive substring filter on title and search text when set.
+  string query = 6;
 }
 
 message ListEntriesResponse {
   repeated Entry entries = 1;
+  bool has_more = 2;
+  // Exclusive before_id cursor for the next page when has_more; 0 otherwise.
+  int64 next_before_id = 3;
 }
 
 message VerifyChainRequest {
