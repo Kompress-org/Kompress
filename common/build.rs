@@ -68,6 +68,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".komp_ac.legal_archive.StoreXmlRequest.retain_until",
             "#[serde(default)]",
         )
+        .field_attribute(
+            ".komp_ac.legal_archive.StoreDocumentRequest.search_text",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.legal_archive.ListEntriesRequest.query",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.legal_archive.ListEntriesResponse.has_more",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.legal_archive.ListEntriesResponse.next_before_id",
+            "#[serde(default)]",
+        )
         .type_attribute(".komp_ac.analytics", serde)
         .field_attribute(
             ".komp_ac.analytics.ReportDashboardFilter.primary",
@@ -108,6 +124,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.pricing.PricingDecision", serde)
         .type_attribute(".komp_ac.pricing.PricingHistory", serde)
         .type_attribute(".komp_ac.document_data", serde)
+        .field_attribute(
+            ".komp_ac.document_data.Document.archive_entry_id",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.document_data.Document.archived_at",
+            "#[serde(default)]",
+        )
         .type_attribute(
             ".komp_ac.document_data.DocumentTemplateVersion",
             "#[derive(Eq)]",

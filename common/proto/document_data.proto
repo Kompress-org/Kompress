@@ -143,6 +143,10 @@ message Document {
   DocumentState state = 13;
   // RFC 3339; empty while the document is a draft.
   string finalized_at = 14;
+  // Legal archive entry id when archived and readable by the caller.
+  optional int64 archive_entry_id = 15;
+  // RFC 3339; empty unless archived.
+  string archived_at = 16;
 }
 
 message GetDocumentsResponse {

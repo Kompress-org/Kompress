@@ -171,6 +171,14 @@ pub struct Document {
     /// RFC 3339; empty while the document is a draft.
     #[prost(string, tag = "14")]
     pub finalized_at: ::prost::alloc::string::String,
+    /// Legal archive entry id when archived and readable by the caller.
+    #[prost(int64, optional, tag = "15")]
+    #[serde(default)]
+    pub archive_entry_id: ::core::option::Option<i64>,
+    /// RFC 3339; empty unless archived.
+    #[prost(string, tag = "16")]
+    #[serde(default)]
+    pub archived_at: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

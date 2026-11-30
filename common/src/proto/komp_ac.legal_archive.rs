@@ -91,6 +91,11 @@ pub struct StoreDocumentRequest {
     #[prost(string, tag = "7")]
     #[serde(default)]
     pub retain_until: ::prost::alloc::string::String,
+    /// Text indexed for archive search; for Typst documents extracted from the
+    /// snapshot JSON when empty.
+    #[prost(string, tag = "8")]
+    #[serde(default)]
+    pub search_text: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -132,12 +137,23 @@ pub struct ListEntriesRequest {
     pub limit: i32,
     #[prost(int64, tag = "5")]
     pub before_id: i64,
+    /// Case-insensitive substring filter on title and search text when set.
+    #[prost(string, tag = "6")]
+    #[serde(default)]
+    pub query: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListEntriesResponse {
     #[prost(message, repeated, tag = "1")]
     pub entries: ::prost::alloc::vec::Vec<Entry>,
+    #[prost(bool, tag = "2")]
+    #[serde(default)]
+    pub has_more: bool,
+    /// Exclusive before_id cursor for the next page when has_more; 0 otherwise.
+    #[prost(int64, tag = "3")]
+    #[serde(default)]
+    pub next_before_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
