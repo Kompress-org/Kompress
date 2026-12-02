@@ -22,6 +22,10 @@ pub struct GuiSurface {
     pub dialog: bool,
     /// A menu or list holds focus: the dispatcher ignores shortcuts here too.
     pub list: bool,
+    /// Action names with a live registered handler on the current screen.
+    /// When present, `active_keys` only reports actions in this set.
+    #[serde(default)]
+    pub actions: Option<Vec<String>>,
 }
 
 struct KeyRow {
@@ -296,8 +300,8 @@ fn works_while_typing(key: &str) -> bool {
             .is_some_and(|number| (1..=12).contains(&number))
 }
 
-/// What the dispatcher would run now, so a key that is hidden or ignored is not offered.
-/// An action with no handler on this page still shows: the guide cannot see handlers.
+/// What the dispatcher would run now, so a key that is hidden, ignored, or has no
+/// live handler on this screen is not offered.
 fn active_keys(rows: &[KeyRow], surface: &GuiSurface) -> Vec<ActiveKey> {
     if surface.dialog || surface.list {
         return Vec::new();
@@ -309,6 +313,12 @@ fn active_keys(rows: &[KeyRow], surface: &GuiSurface) -> Vec<ActiveKey> {
     let bindings: Vec<ModeBinding> = rows
         .iter()
         .zip(&descriptions)
+        .filter(|(row, _)| {
+            surface
+                .actions
+                .as_ref()
+                .is_none_or(|actions| actions.iter().any(|name| name == row.action.as_str()))
+        })
         .flat_map(|(row, description)| {
             row.keys.iter().map(move |key| ModeBinding {
                 mode: &row.mode,
@@ -441,6 +451,16 @@ mod ui_guide_tests {
         let list = of(GuiSurface { list: true, ..GuiSurface::default() });
         assert_eq!(list.overlay, OverlayKind::Picker);
         assert!(list.active_keys.is_empty());
+
+        let filtered = of(GuiSurface {
+            actions: Some(vec!["picker_toggle".into()]),
+            ..GuiSurface::default()
+        });
+        assert_eq!(filtered.active_keys.len(), 1);
+        assert!(matches!(
+            filtered.active_keys[0].action,
+            ui_guide::snapshot::ActiveAction::Action(ActionId::PickerToggle)
+        ));
     }
 
     #[test]
