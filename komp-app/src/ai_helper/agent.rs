@@ -16,6 +16,7 @@ const NOT_OFFERED: &str =
     "unknown_tool: this tool is not available here. Use only the tools listed.";
 const NO_ANSWER: &str = "I could not finish the answer. Please ask again, more specifically.";
 const WRAP_UP_INSTRUCTION: &str = "You have reached the tool call limit for this turn. Do not call any more tools. Answer the user directly now using only the tool results already gathered above.";
+const KEYBINDING_GUIDANCE: &str = "Keybinding rules: only suggest keyboard shortcuts that appear in the active keybindings below or in a route step's `keys` / `open.palette_keys` fields, and only for the exact action they are bound to. In `open`, `sidebar_keys` only shows or hides the sidebar panel — it never opens the page itself; tell the user to click `sidebar_label` in the sidebar (mention `sidebar_keys` only as how to reveal the sidebar if hidden). When `picker_toggle` is in active keybindings, prefer it as the fastest way to jump straight to a table.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurnOutput {
@@ -376,6 +377,8 @@ fn language_instruction(language: Language) -> &'static str {
 fn system_prompt(language: Language, snapshot: Option<&UiSnapshot>) -> String {
     let mut prompt = String::from(tools::GUIDANCE);
     prompt.push_str("\n\n");
+    prompt.push_str(KEYBINDING_GUIDANCE);
+    prompt.push_str("\n\n");
     prompt.push_str(language_instruction(language));
     let location = snapshot
         .and_then(|snapshot| answer_local(snapshot, &GuideRequest::WhereAmI(Empty {})))
@@ -383,6 +386,13 @@ fn system_prompt(language: Language, snapshot: Option<&UiSnapshot>) -> String {
     if let Some(location) = location {
         prompt.push_str("\n\nCurrent screen context (already fetched from where_am_i): ");
         prompt.push_str(&location);
+    }
+    let keys = snapshot
+        .and_then(|snapshot| answer_local(snapshot, &GuideRequest::ActiveKeys(Empty {})))
+        .and_then(|keys| serde_json::to_string(&keys).ok());
+    if let Some(keys) = keys {
+        prompt.push_str("\n\nActive keybindings on this screen (already fetched from active_keys): ");
+        prompt.push_str(&keys);
     }
     prompt
 }
@@ -708,15 +718,28 @@ mod tests {
 
     #[test]
     fn the_screen_is_known_before_any_tool_call() {
-        let prompt = system_prompt(Language::Slovak, Some(&snapshot()));
+        let mut snap = snapshot();
+        snap.active_keys.push(ui_guide::snapshot::ActiveKey {
+            keys: vec!["space+f".into()],
+            action: ui_guide::snapshot::ActiveAction::Action(ui_guide::types::ActionId::PickerToggle),
+            description: "picker toggle".into(),
+        });
+        let prompt = system_prompt(Language::Slovak, Some(&snap));
         assert!(prompt.starts_with(tools::GUIDANCE));
+        assert!(prompt.contains("sidebar_keys"));
         assert!(prompt.contains("Answer in Slovak"));
         let (_, context) = prompt
             .split_once("Current screen context (already fetched from where_am_i): ")
             .unwrap();
-        let location: Value = serde_json::from_str(context).unwrap();
+        let location: Value = serde_json::from_str(context.lines().next().unwrap()).unwrap();
         assert_eq!(location["result"]["page"], "accounting");
+        let (_, active) = prompt
+            .split_once("Active keybindings on this screen (already fetched from active_keys): ")
+            .unwrap();
+        let keys: Value = serde_json::from_str(active.lines().next().unwrap()).unwrap();
+        assert_eq!(keys["result"]["active_keys"][0]["keys"][0], "space+f");
         assert!(!system_prompt(Language::Czech, None).contains("Current screen context"));
+        assert!(!system_prompt(Language::Czech, None).contains("Active keybindings on this screen"));
     }
 
     #[test]
