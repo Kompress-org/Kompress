@@ -51,6 +51,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.posting_templates", serde)
         .type_attribute(".komp_ac.xml", serde)
         .type_attribute(".komp_ac.einvoicing", serde)
+        .field_attribute(
+            ".komp_ac.einvoicing.Delivery.archive_id",
+            "#[serde(default)]",
+        )
         .type_attribute(".komp_ac.legal_archive", serde)
         .field_attribute(
             ".komp_ac.legal_archive.Entry.retain_until",

@@ -25,6 +25,8 @@ service Einvoicing {
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+  // Archives the stored XML of an already-accepted outbound delivery.
+  rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
 
   // Signs in to the channel's endpoint without sending anything.
   rpc TestChannel(TestChannelRequest) returns (TestChannelResponse);
@@ -35,6 +37,8 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  // Archives the stored XML of a settled inbound inbox entry.
+  rpc ArchiveInboxEntry(ArchiveInboxEntryRequest) returns (ArchiveInboxEntryResponse);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
@@ -174,6 +178,8 @@ enum DeliveryStatus {
   // The endpoint answered with success but did not confirm it took the
   // document. It may have; find out from the provider before resending.
   DELIVERY_STATUS_UNCONFIRMED = 4;
+  // Recorded with the exact outbound XML before it is sent to the endpoint.
+  DELIVERY_STATUS_PENDING = 5;
 }
 
 message Delivery {
@@ -188,6 +194,8 @@ message Delivery {
   string created_at = 8;
   // The id the endpoint gave the document, when it gives one.
   string provider_document_id = 9;
+  // The legal archive entry of the sent document, once it is archived.
+  optional int64 archive_id = 10;
 }
 
 message SendDocumentResponse {
@@ -205,6 +213,16 @@ message ListDeliveriesRequest {
 }
 
 message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
+
+message ArchiveDeliveryRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+}
+
+message ArchiveDeliveryResponse {
+  int64 archive_id = 1;
+  bool already_archived = 2;
+}
 
 message ListPresetsRequest {}
 
@@ -304,6 +322,16 @@ message GetReceivedDocumentRequest {
 message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
   string xml = 2;
+}
+
+message ArchiveInboxEntryRequest {
+  string profile_name = 1;
+  int64 inbox_id = 2;
+}
+
+message ArchiveInboxEntryResponse {
+  int64 archive_id = 1;
+  bool already_archived = 2;
 }
 
 message ListProvidersRequest {}

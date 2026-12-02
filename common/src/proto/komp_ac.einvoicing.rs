@@ -221,6 +221,10 @@ pub struct Delivery {
     /// The id the endpoint gave the document, when it gives one.
     #[prost(string, tag = "9")]
     pub provider_document_id: ::prost::alloc::string::String,
+    /// The legal archive entry of the sent document, once it is archived.
+    #[prost(int64, optional, tag = "10")]
+    #[serde(default)]
+    pub archive_id: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -249,6 +253,22 @@ pub struct ListDeliveriesRequest {
 pub struct ListDeliveriesResponse {
     #[prost(message, repeated, tag = "1")]
     pub deliveries: ::prost::alloc::vec::Vec<Delivery>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArchiveDeliveryRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub delivery_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArchiveDeliveryResponse {
+    #[prost(int64, tag = "1")]
+    pub archive_id: i64,
+    #[prost(bool, tag = "2")]
+    pub already_archived: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -409,6 +429,22 @@ pub struct GetReceivedDocumentResponse {
     pub xml: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArchiveInboxEntryRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub inbox_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArchiveInboxEntryResponse {
+    #[prost(int64, tag = "1")]
+    pub archive_id: i64,
+    #[prost(bool, tag = "2")]
+    pub already_archived: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListProvidersRequest {}
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -520,6 +556,8 @@ pub enum DeliveryStatus {
     /// The endpoint answered with success but did not confirm it took the
     /// document. It may have; find out from the provider before resending.
     Unconfirmed = 4,
+    /// Recorded with the exact outbound XML before it is sent to the endpoint.
+    Pending = 5,
 }
 impl DeliveryStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -533,6 +571,7 @@ impl DeliveryStatus {
             Self::Rejected => "DELIVERY_STATUS_REJECTED",
             Self::Failed => "DELIVERY_STATUS_FAILED",
             Self::Unconfirmed => "DELIVERY_STATUS_UNCONFIRMED",
+            Self::Pending => "DELIVERY_STATUS_PENDING",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -543,6 +582,7 @@ impl DeliveryStatus {
             "DELIVERY_STATUS_REJECTED" => Some(Self::Rejected),
             "DELIVERY_STATUS_FAILED" => Some(Self::Failed),
             "DELIVERY_STATUS_UNCONFIRMED" => Some(Self::Unconfirmed),
+            "DELIVERY_STATUS_PENDING" => Some(Self::Pending),
             _ => None,
         }
     }
@@ -893,6 +933,33 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Archives the stored XML of an already-accepted outbound delivery.
+        pub async fn archive_delivery(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ArchiveDeliveryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ArchiveDeliveryResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.einvoicing.Einvoicing/ArchiveDelivery",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.einvoicing.Einvoicing", "ArchiveDelivery"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Signs in to the channel's endpoint without sending anything.
         pub async fn test_channel(
             &mut self,
@@ -1003,6 +1070,33 @@ pub mod einvoicing_client {
                         "komp_ac.einvoicing.Einvoicing",
                         "GetReceivedDocument",
                     ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Archives the stored XML of a settled inbound inbox entry.
+        pub async fn archive_inbox_entry(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ArchiveInboxEntryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ArchiveInboxEntryResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.einvoicing.Einvoicing/ArchiveInboxEntry",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("komp_ac.einvoicing.Einvoicing", "ArchiveInboxEntry"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -1136,6 +1230,14 @@ pub mod einvoicing_server {
             tonic::Response<super::ListDeliveriesResponse>,
             tonic::Status,
         >;
+        /// Archives the stored XML of an already-accepted outbound delivery.
+        async fn archive_delivery(
+            &self,
+            request: tonic::Request<super::ArchiveDeliveryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ArchiveDeliveryResponse>,
+            tonic::Status,
+        >;
         /// Signs in to the channel's endpoint without sending anything.
         async fn test_channel(
             &self,
@@ -1167,6 +1269,14 @@ pub mod einvoicing_server {
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetReceivedDocumentResponse>,
+            tonic::Status,
+        >;
+        /// Archives the stored XML of a settled inbound inbox entry.
+        async fn archive_inbox_entry(
+            &self,
+            request: tonic::Request<super::ArchiveInboxEntryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ArchiveInboxEntryResponse>,
             tonic::Status,
         >;
         /// Access points known to speak a protocol, to fill a channel from.
@@ -1722,6 +1832,51 @@ pub mod einvoicing_server {
                     };
                     Box::pin(fut)
                 }
+                "/komp_ac.einvoicing.Einvoicing/ArchiveDelivery" => {
+                    #[allow(non_camel_case_types)]
+                    struct ArchiveDeliverySvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ArchiveDeliveryRequest>
+                    for ArchiveDeliverySvc<T> {
+                        type Response = super::ArchiveDeliveryResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ArchiveDeliveryRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::archive_delivery(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ArchiveDeliverySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
                 "/komp_ac.einvoicing.Einvoicing/TestChannel" => {
                     #[allow(non_camel_case_types)]
                     struct TestChannelSvc<T: Einvoicing>(pub Arc<T>);
@@ -1889,6 +2044,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetReceivedDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.einvoicing.Einvoicing/ArchiveInboxEntry" => {
+                    #[allow(non_camel_case_types)]
+                    struct ArchiveInboxEntrySvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ArchiveInboxEntryRequest>
+                    for ArchiveInboxEntrySvc<T> {
+                        type Response = super::ArchiveInboxEntryResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ArchiveInboxEntryRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::archive_inbox_entry(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ArchiveInboxEntrySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

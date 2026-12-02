@@ -56,6 +56,9 @@ service Accounting {
   // The profile must be closed first and cannot be reopened afterwards.
   rpc ApproveProfile(ApproveProfileRequest) returns (ProfileApproval);
   rpc GetProfileApproval(GetProfileApprovalRequest) returns (ProfileApproval);
+  // Archives the profile approval certificate into the legal archive when
+  // legal_archive was enabled after approval; idempotent if already archived.
+  rpc ArchiveProfileApproval(ArchiveProfileApprovalRequest) returns (ArchiveProfileApprovalResponse);
 
   rpc GetAccountingPeriod(GetAccountingPeriodRequest) returns (AccountingPeriod);
   rpc ListAccountingPeriods(ListAccountingPeriodsRequest)
@@ -408,6 +411,15 @@ message ProfileApproval {
   // Empty while the profile is unapproved.
   string approved_at = 3;
   string approved_by_user_id = 4;
+}
+
+message ArchiveProfileApprovalRequest {
+  string profile_name = 1;
+}
+
+message ArchiveProfileApprovalResponse {
+  int64 archive_id = 1;
+  bool already_archived = 2;
 }
 
 message GetAccountingPeriodRequest {
