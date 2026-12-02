@@ -17,6 +17,7 @@ const NOT_OFFERED: &str =
 const NO_ANSWER: &str = "I could not finish the answer. Please ask again, more specifically.";
 const WRAP_UP_INSTRUCTION: &str = "You have reached the tool call limit for this turn. Do not call any more tools. Answer the user directly now using only the tool results already gathered above.";
 const KEYBINDING_GUIDANCE: &str = "Keybinding rules: only suggest keyboard shortcuts that appear in the active keybindings below or in a route step's `keys` / `open.palette_keys` fields, and only for the exact action they are bound to. In `open`, `sidebar_keys` only shows or hides the sidebar panel — it never opens the page itself; tell the user to click `sidebar_label` in the sidebar (mention `sidebar_keys` only as how to reveal the sidebar if hidden). When `picker_toggle` is in active keybindings, prefer it as the fastest way to jump straight to a table.";
+const STYLE_GUIDANCE: &str = "Be concise. Answer directly in a few short sentences or a brief numbered list (3-5 steps max). Skip background notes, caveats, and follow-up offers unless they directly block what the user asked.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TurnOutput {
@@ -379,6 +380,8 @@ fn system_prompt(language: Language, snapshot: Option<&UiSnapshot>) -> String {
     prompt.push_str("\n\n");
     prompt.push_str(KEYBINDING_GUIDANCE);
     prompt.push_str("\n\n");
+    prompt.push_str(STYLE_GUIDANCE);
+    prompt.push_str("\n\n");
     prompt.push_str(language_instruction(language));
     let location = snapshot
         .and_then(|snapshot| answer_local(snapshot, &GuideRequest::WhereAmI(Empty {})))
@@ -727,6 +730,7 @@ mod tests {
         let prompt = system_prompt(Language::Slovak, Some(&snap));
         assert!(prompt.starts_with(tools::GUIDANCE));
         assert!(prompt.contains("sidebar_keys"));
+        assert!(prompt.contains("Be concise."));
         assert!(prompt.contains("Answer in Slovak"));
         let (_, context) = prompt
             .split_once("Current screen context (already fetched from where_am_i): ")
