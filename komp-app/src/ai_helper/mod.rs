@@ -5,7 +5,9 @@ pub mod config;
 pub mod providers;
 pub mod secrets;
 
-pub use agent::{ChatMessage, ChatRole, ChatStreamEvent, ToolTrace, TurnRequest, run_turn};
+pub use agent::{
+    ChatMessage, ChatRole, ChatStreamEvent, ToolTrace, TurnOutput, TurnRequest, run_turn,
+};
 pub use config::{
     AiHelperConfig, AiProviderKind, AiProviderPreset, WireProtocol, preset_for, presets,
 };

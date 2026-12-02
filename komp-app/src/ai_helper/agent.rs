@@ -11,9 +11,19 @@ use ui_guide::tools::{self, ToolSpec};
 use ui_guide::types::Language;
 
 const MAX_HISTORY: usize = 20;
+const MAX_FALLBACK_TOOL_LOG_BYTES: usize = 24 * 1024;
 const NOT_OFFERED: &str =
     "unknown_tool: this tool is not available here. Use only the tools listed.";
 const NO_ANSWER: &str = "I could not finish the answer. Please ask again, more specifically.";
+const WRAP_UP_INSTRUCTION: &str = "You have reached the tool call limit for this turn. Do not call any more tools. Answer the user directly now using only the tool results already gathered above.";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TurnOutput {
+    pub reply: String,
+    pub tools: Vec<ToolTrace>,
+    /// False when the model produced no text and `reply` is the static fallback.
+    pub answered: bool,
+}
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -72,7 +82,7 @@ pub async fn run_turn<F>(
     snapshot: Option<UiSnapshot>,
     request: TurnRequest,
     mut emit: F,
-) -> Result<(String, Vec<ToolTrace>), String>
+) -> Result<TurnOutput, String>
 where
     F: FnMut(ChatStreamEvent) + Send,
 {
@@ -90,7 +100,7 @@ async fn turn<F>(
     snapshot: Option<UiSnapshot>,
     request: TurnRequest,
     emit: &mut F,
-) -> Result<(String, Vec<ToolTrace>), String>
+) -> Result<TurnOutput, String>
 where
     F: FnMut(ChatStreamEvent) + Send,
 {
@@ -115,6 +125,7 @@ where
     let mut messages = provider_history(&history);
     messages.push(ProviderMessage::User(user_message.to_string()));
     let mut traces = Vec::new();
+    let mut tool_log: Vec<(String, bool, String)> = Vec::new();
     let mut streamed_before = false;
 
     for _ in 0..config.clamped_max_tool_rounds() {
@@ -141,12 +152,30 @@ where
         )
         .await?;
         if output.tool_calls.is_empty() {
-            return Ok(finish(output.text, traces, emit));
+            if !output.text.trim().is_empty() || tool_log.is_empty() {
+                return Ok(finish(output.text, traces, emit));
+            }
+            // The model stopped calling tools but returned no user-facing text after
+            // gathering tool results (e.g. reasoning-only turn): ask once without tools.
+            let wrap_up_system = format!("{system}\n\n{WRAP_UP_INSTRUCTION}");
+            let fallback = tool_free_wrap_up(
+                &config,
+                api_key,
+                &wrap_up_system,
+                &history,
+                user_message,
+                &tool_log,
+                &mut streamed_before,
+                emit,
+            )
+            .await?;
+            return Ok(finish(fallback.text, traces, emit));
         }
         let calls = output.tool_calls.clone();
         messages.push(ProviderMessage::Assistant {
             text: output.text,
             tool_calls: output.tool_calls,
+            reasoning_content: output.reasoning_content,
         });
         for call in calls {
             emit(ChatStreamEvent::ToolStarted {
@@ -170,6 +199,7 @@ where
                 name: call.name.clone(),
                 ok,
             });
+            tool_log.push((call.name.clone(), ok, content.clone()));
             emit(ChatStreamEvent::ToolFinished {
                 name: call.name.clone(),
                 ok,
@@ -185,11 +215,12 @@ where
 
     // Out of rounds: one last answer from what the tools returned, with no more calls.
     // The tools stay declared because the conversation already holds their calls.
+    let wrap_up_system = format!("{system}\n\n{WRAP_UP_INSTRUCTION}");
     let mut need_separator = streamed_before;
     let output = providers::stream_turn(
         &config,
         api_key,
-        &system,
+        &wrap_up_system,
         &messages,
         &tools,
         ToolChoice::None,
@@ -200,29 +231,132 @@ where
                 });
                 need_separator = false;
             }
+            streamed_before = true;
             emit(ChatStreamEvent::TextDelta {
                 delta: delta.to_string(),
             })
         },
     )
     .await?;
-    Ok(finish(output.text, traces, emit))
+    if !output.text.trim().is_empty() {
+        return Ok(finish(output.text, traces, emit));
+    }
+    // Some OpenAI-compatible gateways (such as Z.AI / GLM) ignore `tool_choice: "none"`
+    // and emit another tool call with empty content. Retry once with no tools declared
+    // and the collected results flattened into plain messages so a text answer is forced.
+    let fallback = tool_free_wrap_up(
+        &config,
+        api_key,
+        &wrap_up_system,
+        &history,
+        user_message,
+        &tool_log,
+        &mut streamed_before,
+        emit,
+    )
+    .await?;
+    Ok(finish(fallback.text, traces, emit))
 }
 
-fn finish<F>(reply: String, traces: Vec<ToolTrace>, emit: &mut F) -> (String, Vec<ToolTrace>)
+#[allow(clippy::too_many_arguments)]
+async fn tool_free_wrap_up<F>(
+    config: &AiHelperConfig,
+    api_key: Option<&str>,
+    wrap_up_system: &str,
+    history: &[ChatMessage],
+    user_message: &str,
+    tool_log: &[(String, bool, String)],
+    streamed_before: &mut bool,
+    emit: &mut F,
+) -> Result<providers::ProviderTurnOutput, String>
+where
+    F: FnMut(ChatStreamEvent) + Send,
+{
+    let fallback_msgs = fallback_messages(history, user_message, tool_log);
+    let mut need_separator = *streamed_before;
+    providers::stream_turn(
+        config,
+        api_key,
+        wrap_up_system,
+        &fallback_msgs,
+        &[],
+        ToolChoice::Auto,
+        |delta| {
+            if need_separator {
+                emit(ChatStreamEvent::TextDelta {
+                    delta: "\n\n".to_string(),
+                });
+                need_separator = false;
+            }
+            *streamed_before = true;
+            emit(ChatStreamEvent::TextDelta {
+                delta: delta.to_string(),
+            })
+        },
+    )
+    .await
+}
+
+fn fallback_messages(
+    history: &[ChatMessage],
+    user_message: &str,
+    tool_log: &[(String, bool, String)],
+) -> Vec<ProviderMessage> {
+    let mut messages = provider_history(history);
+    let mut combined = String::from(user_message);
+    if !tool_log.is_empty() {
+        combined.push_str(
+            "\n\nGuide tool results already collected for this turn (tools are disabled; answer directly from these):",
+        );
+        let mut budget = MAX_FALLBACK_TOOL_LOG_BYTES;
+        for (name, ok, content) in tool_log {
+            if budget == 0 {
+                break;
+            }
+            let status = if *ok { "ok" } else { "error" };
+            let prefix = format!("\n- {name} ({status}): ");
+            if prefix.len() >= budget {
+                break;
+            }
+            budget -= prefix.len();
+            combined.push_str(&prefix);
+            if content.len() <= budget {
+                combined.push_str(content);
+                budget -= content.len();
+            } else {
+                let mut end = budget;
+                while end > 0 && !content.is_char_boundary(end) {
+                    end -= 1;
+                }
+                combined.push_str(&content[..end]);
+                combined.push('…');
+                break;
+            }
+        }
+    }
+    messages.push(ProviderMessage::User(combined));
+    messages
+}
+
+fn finish<F>(reply: String, traces: Vec<ToolTrace>, emit: &mut F) -> TurnOutput
 where
     F: FnMut(ChatStreamEvent),
 {
-    let reply = if reply.trim().is_empty() {
-        NO_ANSWER.to_string()
-    } else {
+    let answered = !reply.trim().is_empty();
+    let reply = if answered {
         reply
+    } else {
+        NO_ANSWER.to_string()
     };
     emit(ChatStreamEvent::Done {
         reply: reply.clone(),
         tools: traces.clone(),
     });
-    (reply, traces)
+    TurnOutput {
+        reply,
+        tools: traces,
+        answered,
+    }
 }
 
 fn language_instruction(language: Language) -> &'static str {
@@ -272,6 +406,7 @@ fn provider_history(history: &[ChatMessage]) -> Vec<ProviderMessage> {
             ChatRole::Assistant => ProviderMessage::Assistant {
                 text: message.content.clone(),
                 tool_calls: Vec::new(),
+                reasoning_content: None,
             },
         })
         .collect()
@@ -393,13 +528,19 @@ mod tests {
             (
                 200,
                 STREAM,
-                tool_calls(&[("c1", "where_am_i"), ("c2", "list_tables")]),
+                sse(&[
+                    json!({"choices": [{"delta": {"reasoning_content": "Skontrolujem obrazovku."}}]}),
+                    json!({"choices": [{"delta": {"tool_calls": [
+                        {"index": 0, "id": "c1", "function": {"name": "where_am_i", "arguments": "{}"}},
+                        {"index": 1, "id": "c2", "function": {"name": "list_tables", "arguments": "{}"}}
+                    ]}}]}),
+                ]),
             ),
             (200, STREAM, text(&["Si v ", "účtovníctve."])),
         ]);
         let host = host();
         let mut events = Vec::new();
-        let (reply, traces) = run_turn(
+        let output = run_turn(
             host.clone(),
             Some(snapshot()),
             request(base_url, 6),
@@ -408,9 +549,10 @@ mod tests {
         .await
         .unwrap();
 
-        assert_eq!(reply, "Si v účtovníctve.");
+        assert!(output.answered);
+        assert_eq!(output.reply, "Si v účtovníctve.");
         assert_eq!(
-            traces,
+            output.tools,
             [
                 ToolTrace {
                     name: "where_am_i".into(),
@@ -459,6 +601,7 @@ mod tests {
         // system, history from the first question on, the question, the calls, two results.
         assert_eq!(messages[1]["content"], "Ahoj");
         assert_eq!(messages[3]["content"], "Kde som?");
+        assert_eq!(messages[4]["reasoning_content"], "Skontrolujem obrazovku.");
         assert_eq!(messages[4]["tool_calls"][1]["id"], "c2");
         assert_eq!(messages[5]["tool_call_id"], "c1");
         assert!(
@@ -481,14 +624,62 @@ mod tests {
             (200, STREAM, tool_calls(&[("c1", "where_am_i")])),
             (200, STREAM, text(&["Hotovo."])),
         ]);
-        let (reply, traces) = run_turn(host(), None, request(base_url, 1), |_| {})
+        let output = run_turn(host(), None, request(base_url, 1), |_| {})
             .await
             .unwrap();
-        assert_eq!(reply, "Hotovo.");
-        assert_eq!(traces.len(), 1);
+        assert!(output.answered);
+        assert_eq!(output.reply, "Hotovo.");
+        assert_eq!(output.tools.len(), 1);
         let requests = seen.lock().unwrap().clone();
         let last: Value = serde_json::from_str(&requests[1].1).unwrap();
         assert_eq!(last["tool_choice"], "none");
+        assert!(
+            last["messages"][0]["content"]
+                .as_str()
+                .unwrap()
+                .contains("Do not call any more tools")
+        );
+    }
+
+    #[tokio::test]
+    async fn ignored_tool_choice_none_recovers_with_tool_free_retry() {
+        // Provider ignores `tool_choice: "none"` on round 2 and returns another tool call
+        // with empty text (like Z.AI / GLM). The agent retries without `tools` and gets text.
+        let (base_url, seen) = serve(vec![
+            (200, STREAM, tool_calls(&[("c1", "where_am_i")])),
+            (200, STREAM, tool_calls(&[("c2", "active_keys")])),
+            (200, STREAM, text(&["Si na stránke Účtovníctvo."])),
+        ]);
+        let output = run_turn(host(), None, request(base_url, 1), |_| {})
+            .await
+            .unwrap();
+        assert!(output.answered);
+        assert_eq!(output.reply, "Si na stránke Účtovníctvo.");
+        assert_eq!(output.tools.len(), 1);
+        let requests = seen.lock().unwrap().clone();
+        assert_eq!(requests.len(), 3);
+        let fallback: Value = serde_json::from_str(&requests[2].1).unwrap();
+        assert!(fallback.get("tools").is_none());
+        assert!(fallback.get("tool_choice").is_none());
+        let last_msg = fallback["messages"]
+            .as_array()
+            .unwrap()
+            .last()
+            .unwrap()["content"]
+            .as_str()
+            .unwrap();
+        assert!(last_msg.contains("where_am_i"));
+        assert!(last_msg.contains("accounting"));
+    }
+
+    #[tokio::test]
+    async fn empty_reply_marks_turn_unanswered() {
+        let (base_url, _) = serve(vec![(200, STREAM, sse(&[]))]);
+        let output = run_turn(host(), None, request(base_url, 1), |_| {})
+            .await
+            .unwrap();
+        assert!(!output.answered);
+        assert_eq!(output.reply, NO_ANSWER);
     }
 
     #[tokio::test]
@@ -498,10 +689,10 @@ mod tests {
             (200, STREAM, text(&["Nemôžem."])),
         ]);
         let host = host();
-        let (_, traces) = run_turn(host.clone(), None, request(base_url, 6), |_| {})
+        let output = run_turn(host.clone(), None, request(base_url, 6), |_| {})
             .await
             .unwrap();
-        assert!(!traces[0].ok);
+        assert!(!output.tools[0].ok);
         assert!(host.seen.lock().unwrap().is_empty());
     }
 

@@ -56,7 +56,7 @@ pub fn tool_specs() -> Vec<ToolSpec> {
         ),
         spec::<RouteToRequest>(
             "route_to",
-            "Steps from the user's current page to a destination, with their own keys. Not reachable means no known route, or they may not open it.",
+            "Steps from the user's current page to a destination, with their own keys. Pass a destination object from find_destination (for a table: {\"id\": \"table\", \"table\": {\"untrusted_user_text\": \"<name>\"}}). Not reachable means no known route, or they may not open it.",
             false,
         ),
         spec::<HowToRequest>(

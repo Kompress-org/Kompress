@@ -46,6 +46,9 @@ pub enum ProviderMessage {
     Assistant {
         text: String,
         tool_calls: Vec<ProviderToolCall>,
+        /// OpenAI-compatible reasoning models (e.g. GLM, DeepSeek): preserve
+        /// across tool rounds within one turn so chain-of-thought is not lost.
+        reasoning_content: Option<String>,
     },
     ToolResult {
         call_id: String,
@@ -59,6 +62,7 @@ pub enum ProviderMessage {
 pub struct ProviderTurnOutput {
     pub text: String,
     pub tool_calls: Vec<ProviderToolCall>,
+    pub reasoning_content: Option<String>,
 }
 
 /// Whether the model may call the tools it is shown on this turn.
@@ -416,6 +420,7 @@ fn emit_text(text: &mut String, delta: &str, on_delta: OnDelta<'_, '_>) {
 #[derive(Default)]
 struct OpenAiStream {
     text: String,
+    reasoning_content: String,
     calls: BTreeMap<u64, PartialCall>,
 }
 
@@ -435,6 +440,9 @@ impl OpenAiStream {
         if let Some(content) = delta.get("content").and_then(Value::as_str) {
             emit_text(&mut self.text, content, on_delta);
         }
+        if let Some(reasoning) = delta.get("reasoning_content").and_then(Value::as_str) {
+            self.reasoning_content.push_str(reasoning);
+        }
         for (position, call) in delta
             .get("tool_calls")
             .and_then(Value::as_array)
@@ -442,14 +450,26 @@ impl OpenAiStream {
             .flatten()
             .enumerate()
         {
-            let index = call
+            let incoming_id = call
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty());
+            let mut index = call
                 .get("index")
                 .and_then(Value::as_u64)
                 .unwrap_or(position as u64);
-            let partial = self.calls.entry(index).or_default();
-            if let Some(id) = call.get("id").and_then(Value::as_str)
-                && !id.is_empty()
+            // Some OpenAI-compatible servers omit or reuse `index` across distinct
+            // streamed tool calls; never merge two different call ids into one slot.
+            if let Some(id) = incoming_id
+                && self
+                    .calls
+                    .get(&index)
+                    .is_some_and(|existing| !existing.id.is_empty() && existing.id != id)
             {
+                index = self.calls.keys().next_back().map_or(0, |last| last + 1);
+            }
+            let partial = self.calls.entry(index).or_default();
+            if let Some(id) = incoming_id {
                 partial.id = id.to_string();
             }
             let Some(function) = call.get("function") else {
@@ -477,6 +497,8 @@ impl OpenAiStream {
                 .into_iter()
                 .filter_map(|(index, call)| call.finish(format!("call_{index}")))
                 .collect(),
+            reasoning_content: (!self.reasoning_content.is_empty())
+                .then_some(self.reasoning_content),
         }
     }
 }
@@ -489,6 +511,13 @@ fn openai_message(value: &Value, on_delta: OnDelta<'_, '_>) -> ProviderTurnOutpu
     };
     if let Some(content) = message.get("content").and_then(Value::as_str) {
         emit_text(&mut output.text, content, on_delta);
+    }
+    if let Some(reasoning) = message
+        .get("reasoning_content")
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+    {
+        output.reasoning_content = Some(reasoning.to_string());
     }
     for (index, call) in message
         .get("tool_calls")
@@ -520,10 +549,81 @@ fn openai_message(value: &Value, on_delta: OnDelta<'_, '_>) -> ProviderTurnOutpu
     output
 }
 
-/// The top-level `$schema` is only a label; some servers reject it.
+fn inline_schema_refs(value: Value, defs: &Map<String, Value>, depth: usize) -> Value {
+    let mut map = match value {
+        Value::Object(map) => map,
+        Value::Array(items) => {
+            return Value::Array(
+                items
+                    .into_iter()
+                    .map(|item| inline_schema_refs(item, defs, depth + 1))
+                    .collect(),
+            );
+        }
+        other => return other,
+    };
+    if depth > MAX_SCHEMA_DEPTH {
+        return Value::Object(map);
+    }
+    if let Some(reference) = map.remove("$ref") {
+        let target = reference
+            .as_str()
+            .and_then(|reference| {
+                reference
+                    .strip_prefix("#/$defs/")
+                    .or_else(|| reference.strip_prefix("#/definitions/"))
+            })
+            .and_then(|name| defs.get(name))
+            .and_then(Value::as_object);
+        if let Some(target) = target {
+            let mut resolved = target.clone();
+            // Siblings such as a description win over the definition's own.
+            resolved.extend(map);
+            return inline_schema_refs(Value::Object(resolved), defs, depth + 1);
+        }
+    }
+    map.remove("$schema");
+    map.remove("$defs");
+    map.remove("definitions");
+    map.into_iter()
+        .map(|(key, child)| {
+            let child = match (key.as_str(), child) {
+                // Property names are names, not keywords: keep every one.
+                ("properties", Value::Object(properties)) => Value::Object(
+                    properties
+                        .into_iter()
+                        .map(|(name, schema)| {
+                            (name, inline_schema_refs(schema, defs, depth + 1))
+                        })
+                        .collect(),
+                ),
+                ("items" | "anyOf" | "oneOf" | "allOf", child) => {
+                    inline_schema_refs(child, defs, depth + 1)
+                }
+                ("additionalProperties", child @ Value::Object(_)) => {
+                    inline_schema_refs(child, defs, depth + 1)
+                }
+                (_, child) => child,
+            };
+            (key, child)
+        })
+        .collect::<Map<String, Value>>()
+        .into()
+}
+
+/// Strips `$schema` and inlines local `$defs`/`definitions` so providers whose
+/// tool templates do not resolve `$ref` still see every nested property and enum.
 fn plain_schema(parameters: &Map<String, Value>) -> Value {
-    let mut schema = parameters.clone();
-    schema.remove("$schema");
+    let defs = parameters
+        .get("$defs")
+        .or_else(|| parameters.get("definitions"))
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let mut schema = match inline_schema_refs(Value::Object(parameters.clone()), &defs, 0) {
+        Value::Object(map) => map,
+        _ => Map::new(),
+    };
     schema
         .entry("properties")
         .or_insert_with(|| Value::Object(Map::new()));
@@ -541,7 +641,11 @@ fn openai_body(
     for message in messages {
         wire.push(match message {
             ProviderMessage::User(text) => json!({"role": "user", "content": text}),
-            ProviderMessage::Assistant { text, tool_calls } => {
+            ProviderMessage::Assistant {
+                text,
+                tool_calls,
+                reasoning_content,
+            } => {
                 let mut message = json!({
                     "role": "assistant",
                     "content": if text.is_empty() && !tool_calls.is_empty() {
@@ -550,6 +654,11 @@ fn openai_body(
                         Value::String(text.clone())
                     },
                 });
+                if let Some(reasoning) = reasoning_content
+                    && !reasoning.is_empty()
+                {
+                    message["reasoning_content"] = Value::String(reasoning.clone());
+                }
                 if !tool_calls.is_empty() {
                     message["tool_calls"] = tool_calls
                         .iter()
@@ -686,6 +795,7 @@ impl AnthropicStream {
         ProviderTurnOutput {
             text: self.text,
             tool_calls: self.calls,
+            reasoning_content: None,
         }
     }
 }
@@ -724,7 +834,9 @@ fn anthropic_body(
                 flush(&mut wire, &mut results);
                 wire.push(json!({"role": "user", "content": text}));
             }
-            ProviderMessage::Assistant { text, tool_calls } => {
+            ProviderMessage::Assistant {
+                text, tool_calls, ..
+            } => {
                 flush(&mut wire, &mut results);
                 let mut content = Vec::new();
                 if !text.is_empty() {
@@ -825,6 +937,7 @@ impl GeminiStream {
         ProviderTurnOutput {
             text: self.text,
             tool_calls: self.calls,
+            reasoning_content: None,
         }
     }
 }
@@ -1000,7 +1113,9 @@ fn gemini_body(
                 flush(&mut contents, &mut results);
                 contents.push(json!({"role": "user", "parts": [{"text": text}]}));
             }
-            ProviderMessage::Assistant { text, tool_calls } => {
+            ProviderMessage::Assistant {
+                text, tool_calls, ..
+            } => {
                 flush(&mut contents, &mut results);
                 let mut parts = Vec::new();
                 if !text.is_empty() {
@@ -1597,6 +1712,7 @@ pub(crate) mod tests {
             ProviderMessage::Assistant {
                 text: String::new(),
                 tool_calls: vec![call("a", "where_am_i"), call("b", "active_keys")],
+                reasoning_content: Some("Need to inspect screen first.".into()),
             },
             result("a", "where_am_i", false),
             result("b", "active_keys", true),
@@ -1650,6 +1766,10 @@ pub(crate) mod tests {
         let body = openai_body("m", "sys", &conversation(), &tools, ToolChoice::None);
         assert_eq!(body["messages"][0]["role"], "system");
         assert_eq!(
+            body["messages"][2]["reasoning_content"],
+            "Need to inspect screen first."
+        );
+        assert_eq!(
             body["messages"][2]["tool_calls"][0]["function"]["arguments"],
             "{}"
         );
@@ -1664,6 +1784,58 @@ pub(crate) mod tests {
         assert_eq!(body["tool_choice"], "none");
         let bare = openai_body("m", "sys", &[], &[], ToolChoice::None);
         assert!(bare.get("tools").is_none() && bare.get("tool_choice").is_none());
+    }
+
+    #[test]
+    fn every_guide_tool_plain_schema_inlines_refs() {
+        for tool in ui_guide::tools::tool_specs() {
+            let schema = plain_schema(&tool.parameters);
+            let text = schema.to_string();
+            assert!(
+                !text.contains("$ref") && !text.contains("$defs") && !text.contains("$schema"),
+                "{}: {text}",
+                tool.name
+            );
+            if tool.name == "route_to" {
+                assert!(
+                    text.contains("untrusted_user_text"),
+                    "route_to should inline UserText: {text}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn openai_stream_preserves_reasoning_and_distinct_call_ids() {
+        let text = concat!(
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"Step 1. \"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"Call tools.\"}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_1\",\"function\":{\"name\":\"find_destination\",\"arguments\":\"{\\\"query\\\":\\\"firmy\\\"}\"}}]}}]}\n\n",
+            "data: {\"choices\":[{\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_2\",\"function\":{\"name\":\"list_tables\",\"arguments\":\"{}\"}}]}}]}\n\n",
+            "data: [DONE]\n\n",
+        );
+        let mut deltas = Vec::new();
+        let mut stream = OpenAiStream::default();
+        feed(&mut stream, &bytes(text), |stream, event| {
+            stream
+                .data(&event.data, &mut |delta: &str| deltas.push(delta.to_string()))
+                .unwrap()
+        });
+        let output = stream.finish();
+        assert!(deltas.is_empty(), "reasoning must not stream into reply text");
+        assert_eq!(
+            output.reasoning_content.as_deref(),
+            Some("Step 1. Call tools.")
+        );
+        assert_eq!(output.tool_calls.len(), 2);
+        assert_eq!(output.tool_calls[0].id, "call_1");
+        assert_eq!(output.tool_calls[0].name, "find_destination");
+        assert_eq!(
+            output.tool_calls[0].arguments.as_ref().unwrap()["query"],
+            "firmy"
+        );
+        assert_eq!(output.tool_calls[1].id, "call_2");
+        assert_eq!(output.tool_calls[1].name, "list_tables");
     }
 
     #[test]
