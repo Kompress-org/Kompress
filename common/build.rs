@@ -52,6 +52,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".komp_ac.xml", serde)
         .type_attribute(".komp_ac.einvoicing", serde)
         .type_attribute(".komp_ac.legal_archive", serde)
+        .field_attribute(
+            ".komp_ac.legal_archive.Entry.retain_until",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.legal_archive.StoreFileRequest.retain_until",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.legal_archive.StoreDocumentRequest.retain_until",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".komp_ac.legal_archive.StoreXmlRequest.retain_until",
+            "#[serde(default)]",
+        )
         .type_attribute(".komp_ac.analytics", serde)
         .field_attribute(
             ".komp_ac.analytics.ReportDashboardFilter.primary",
