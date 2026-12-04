@@ -21,8 +21,8 @@ fn require_secure_transport(endpoint: &str) -> Result<()> {
         None => false,
     };
     ensure!(
-        url.scheme() == "https" || loopback,
-        "Remote sign-in requires an HTTPS server address; HTTP is allowed only on loopback"
+        url.scheme() == "https" || url.scheme() == "ssh" || loopback,
+        "Remote sign-in requires an HTTPS or SSH server address; HTTP is allowed only on loopback"
     );
     Ok(())
 }
@@ -30,6 +30,9 @@ fn require_secure_transport(endpoint: &str) -> Result<()> {
 pub async fn connect_channel(endpoint_url: &str) -> Result<Channel> {
     let endpoint_url = normalize_endpoint(endpoint_url)?;
     require_secure_transport(&endpoint_url)?;
+    if crate::ssh_tunnel::is_ssh_endpoint(&endpoint_url) {
+        return crate::ssh_tunnel::connect_channel(&endpoint_url).await;
+    }
     let endpoint = Endpoint::new(endpoint_url)
         .context("Endpoint is not a valid URI")?
         .connect_timeout(Duration::from_secs(5))
@@ -120,6 +123,8 @@ mod tests {
             "https://erp.example:50051",
             "http://127.0.0.1:50051",
             "http://[::1]:50051",
+            "ssh://user@erp.example",
+            "ssh://user@erp.example:2222/127.0.0.1:50052",
         ] {
             assert!(require_secure_transport(endpoint).is_ok());
         }

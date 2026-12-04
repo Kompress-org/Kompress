@@ -33,4 +33,5 @@ pub mod ui_guide_gui;
 pub mod value;
 
 pub mod ssh_auth;
+pub mod ssh_tunnel;
 pub mod two_factor;
