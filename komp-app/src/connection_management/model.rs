@@ -121,6 +121,9 @@ impl Connection {
 }
 
 pub fn normalize_endpoint(value: &str) -> Result<String> {
+    if crate::ssh_tunnel::is_ssh_endpoint(value) {
+        return crate::ssh_tunnel::normalize_ssh_endpoint(value);
+    }
     let mut url = url::Url::parse(value.trim())
         .map_err(|_| anyhow::anyhow!("Enter an HTTP or HTTPS server address"))?;
     ensure!(
@@ -303,12 +306,24 @@ mod tests {
             normalize_endpoint(" HTTP://[::1]:50051/ ").unwrap(),
             "http://[::1]:50051"
         );
+        assert_eq!(
+            normalize_endpoint(" SSH://alice@ERP.Example:22/127.0.0.1:50051 ").unwrap(),
+            "ssh://alice@erp.example"
+        );
+        assert_eq!(
+            normalize_endpoint("ssh://alice@[::1]:2222/[::1]:50052").unwrap(),
+            "ssh://alice@[::1]:2222/[::1]:50052"
+        );
         for value in [
             "file:///etc/passwd",
             "https://user:password@office",
             "https://office/?token=secret",
             "https://office/path",
             "http://office:0",
+            "ssh://user:password@office",
+            "ssh://office",
+            "ssh://user@office:0",
+            "ssh://user@office/bad/path",
         ] {
             assert!(normalize_endpoint(value).is_err());
         }
