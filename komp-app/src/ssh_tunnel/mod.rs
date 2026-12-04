@@ -16,12 +16,12 @@ use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
+use hyper_util::rt::TokioIo;
 use russh::keys::PublicKeyOrCertificate;
-use tokio::net::TcpListener;
 use tokio::sync::Mutex as AsyncMutex;
-use tokio::task::JoinHandle;
 use tokio::time::timeout;
-use tonic::transport::{Channel, Endpoint};
+use tonic::transport::{Channel, Endpoint, Uri};
+use tower::service_fn;
 use uuid::Uuid;
 
 pub use auth::{
@@ -41,7 +41,6 @@ static CONNECT_LOCKS: OnceLock<Mutex<HashMap<String, Arc<AsyncMutex<()>>>>> = On
 
 struct PooledTunnel {
     handle: Arc<russh::client::Handle<TunnelHandler>>,
-    forwarder: JoinHandle<()>,
     channel: Channel,
 }
 
@@ -176,12 +175,10 @@ fn pool_get_healthy(normalized_endpoint: &str) -> Option<Channel> {
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     if let Some(entry) = guard.get(normalized_endpoint) {
-        if !entry.handle.is_closed() && !entry.forwarder.is_finished() {
+        if !entry.handle.is_closed() {
             return Some(entry.channel.clone());
         }
-        if let Some(stale) = guard.remove(normalized_endpoint) {
-            stale.forwarder.abort();
-        }
+        guard.remove(normalized_endpoint);
     }
     None
 }
@@ -190,9 +187,7 @@ fn pool_insert(normalized_endpoint: String, tunnel: PooledTunnel) {
     let mut guard = pool()
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(old) = guard.insert(normalized_endpoint, tunnel) {
-        old.forwarder.abort();
-    }
+    guard.insert(normalized_endpoint, tunnel);
 }
 
 /// Synchronously close and remove any pooled SSH tunnel for the given endpoint.
@@ -201,9 +196,7 @@ pub fn invalidate_tunnel_sync(endpoint: &str) {
     let mut guard = pool()
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some(old) = guard.remove(&key) {
-        old.forwarder.abort();
-    }
+    guard.remove(&key);
 }
 
 pub(crate) fn invalidate_tunnels_for_host(host: &str, port: u16) {
@@ -216,9 +209,7 @@ pub(crate) fn invalidate_tunnels_for_host(host: &str, port: u16) {
         .cloned()
         .collect();
     for key in matching_keys {
-        if let Some(old) = guard.remove(&key) {
-            old.forwarder.abort();
-        }
+        guard.remove(&key);
     }
 }
 
@@ -253,8 +244,8 @@ pub async fn connect_channel(endpoint_url: &str) -> Result<Channel> {
         mismatch: Arc::clone(&mismatch),
     };
     let config = Arc::new(russh::client::Config {
-        keepalive_interval: Some(Duration::from_secs(15)),
-        keepalive_max: 3,
+        keepalive_interval: Some(Duration::from_secs(10)),
+        keepalive_max: 2,
         nodelay: true,
         ..Default::default()
     });
@@ -296,79 +287,40 @@ pub async fn connect_channel(endpoint_url: &str) -> Result<Channel> {
     authenticate_ssh_session(&mut handle, &ep, auth).await?;
 
     let handle = Arc::new(handle);
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .await
-        .context("Failed to bind local loopback port for SSH tunnel")?;
-    let local_port = listener
-        .local_addr()
-        .context("Failed to inspect local loopback port for SSH tunnel")?
-        .port();
-
-    let forward_handle = Arc::clone(&handle);
-    let remote_host = ep.remote_host.clone();
-    let remote_port = ep.remote_port as u32;
-    let forwarder = tokio::spawn(async move {
-        loop {
-            let Ok((mut tcp, peer_addr)) = listener.accept().await else {
-                break;
-            };
-            if forward_handle.is_closed() {
-                break;
-            }
-            let _ = tcp.set_nodelay(true);
-            let session = Arc::clone(&forward_handle);
-            let target_host = remote_host.clone();
-            let originator_port = peer_addr.port() as u32;
-            tokio::spawn(async move {
-                let Ok(ssh_channel) = session
-                    .channel_open_direct_tcpip(
-                        target_host,
-                        remote_port,
-                        "127.0.0.1",
-                        originator_port,
-                    )
-                    .await
-                else {
-                    return;
-                };
-                let mut ssh_stream = ssh_channel.into_stream();
-                let _ = tokio::io::copy_bidirectional(&mut tcp, &mut ssh_stream).await;
-            });
+    let connector_handle = Arc::clone(&handle);
+    let target_host = ep.remote_host.clone();
+    let target_port = ep.remote_port as u32;
+    let connector = service_fn(move |_: Uri| {
+        let session = Arc::clone(&connector_handle);
+        let host = target_host.clone();
+        async move {
+            let ssh_channel = session
+                .channel_open_direct_tcpip(host, target_port, "127.0.0.1", 0)
+                .await
+                .map_err(std::io::Error::other)?;
+            Ok::<_, std::io::Error>(TokioIo::new(ssh_channel.into_stream()))
         }
     });
 
-    let endpoint = match Endpoint::new(format!("http://127.0.0.1:{local_port}")) {
-        Ok(endpoint) => endpoint
-            .connect_timeout(Duration::from_secs(5))
-            .tcp_keepalive(Some(Duration::from_secs(30)))
-            .keep_alive_while_idle(true)
-            .http2_keep_alive_interval(Duration::from_secs(15))
-            .keep_alive_timeout(Duration::from_secs(5)),
-        Err(err) => {
-            forwarder.abort();
-            return Err(anyhow::Error::new(err))
-                .context("Local SSH tunnel endpoint is not a valid URI");
-        }
-    };
-
-    let channel = match endpoint.connect().await {
-        Ok(channel) => channel,
-        Err(err) => {
-            forwarder.abort();
-            return Err(anyhow::Error::new(err)).with_context(|| {
-                format!(
-                    "Failed to connect to gRPC server {}:{} over SSH tunnel {}@{}:{}",
-                    ep.remote_host, ep.remote_port, ep.username, ep.host, ep.port
-                )
-            });
-        }
-    };
+    // The static URI supplies HTTP/2 authority metadata only; traffic flows in-memory over `connector`.
+    let channel = Endpoint::from_static("http://127.0.0.1:50051")
+        .connect_timeout(Duration::from_secs(5))
+        .keep_alive_while_idle(true)
+        .http2_keep_alive_interval(Duration::from_secs(10))
+        .keep_alive_timeout(Duration::from_secs(5))
+        .connect_with_connector(connector)
+        .await
+        .with_context(|| {
+            format!(
+                "Failed to connect to gRPC server {}:{} over SSH tunnel {}@{}:{}",
+                ep.remote_host, ep.remote_port, ep.username, ep.host, ep.port
+            )
+        })?;
 
     pool_insert(
         normalized,
         PooledTunnel {
             handle,
-            forwarder,
             channel: channel.clone(),
         },
     );
