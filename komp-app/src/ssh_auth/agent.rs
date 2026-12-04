@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use tokio::time::timeout;
 
-type Client = AgentClient<Box<dyn AgentStream + Send + Unpin>>;
+pub(crate) type Client = AgentClient<Box<dyn AgentStream + Send + Unpin>>;
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -26,7 +26,7 @@ pub struct AgentKeys {
     pub keys: Vec<AgentKey>,
 }
 
-async fn connect(options: &AgentOptions) -> Result<(Client, String)> {
+pub(crate) async fn connect(options: &AgentOptions) -> Result<(Client, String)> {
     let socket = options.socket.as_deref().filter(|s| !s.is_empty());
     #[cfg(unix)]
     let connection = async {

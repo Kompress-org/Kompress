@@ -24,7 +24,11 @@ uuid = { version = "1.23.3", features = ["v4", "v5", "serde"] }
 
 serde_json.workspace = true
 tokio = { workspace = true, features = ["sync", "time", "rt", "macros"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
 url = "2.5.8"
+percent-encoding = "2"
+dirs = "6"
 reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 fs2 = "0.4.3"
 keyring = { version = "3.6.3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
