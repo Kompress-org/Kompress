@@ -1,0 +1,155 @@
+name: Client GUI2 (Tests & Android Release)
+
+# Gitea-only CI/CD pipeline for client-gui2 (GitLab ignores .gitea/workflows/).
+# Lives in the root komp_ac repo because client-gui2/src-tauri depends on
+# parent workspace crates (../../common, ../../komp-app, ../../ui-guide,
+# ../../tui-pages, ../../tui-canvas) and ../../client/runtime/themes/.
+#
+# Per-push control:
+#   - Plain `git push gitea`                      -> runs nothing
+#   - `./scripts/gpush.sh android`                -> pushes to Gitea, runs tests, builds aarch64 release APK
+#   - `./scripts/gpush.sh android all`            -> pushes to Gitea, runs tests, builds universal release APK (all ABIs)
+#   - `./scripts/gpush.sh android x86_64`         -> pushes to Gitea, runs tests, builds x86_64 release APK
+#   - `git push gitea android-vX.Y.Z`             -> runs tests + builds aarch64 release APK automatically
+#   - Gitea Web UI -> Actions -> Run workflow     -> choose target ABI
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Android ABI target to build"
+        required: true
+        default: "aarch64"
+        type: choice
+        options:
+          - aarch64
+          - all
+          - x86_64
+  push:
+    tags:
+      - "android-v*"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Client GUI2 Tests (TS + Rust)
+    runs-on: nixos
+    steps:
+      - name: Checkout repository and submodules from Gitea
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
+        env:
+          # Rewrite GitLab submodule URLs to local Gitea without touching .gitmodules.
+          GIT_CONFIG_COUNT: "2"
+          GIT_CONFIG_KEY_0: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
+          GIT_CONFIG_VALUE_0: git@gitlab.com:filipriec/
+          GIT_CONFIG_KEY_1: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
+          GIT_CONFIG_VALUE_1: https://gitlab.com/filipriec/
+
+      - name: Frontend type-check, unit tests, and Vite build
+        run: |
+          nix develop ./client-gui2 --command bash -euo pipefail -c '
+            cd client-gui2
+            yarn install --frozen-lockfile --prefer-offline
+            yarn run check
+            yarn run test:temporal
+            yarn run test:connections
+            yarn run test:forms
+            yarn run test:i18n
+            yarn run build
+          '
+
+      - name: Tauri Rust unit tests
+        env:
+          SQLX_OFFLINE: "true"
+        run: |
+          nix develop ./client-gui2 --command bash -euo pipefail -c '
+            cargo test --manifest-path client-gui2/src-tauri/Cargo.toml
+          '
+
+  android-release:
+    name: Build Android Release APK (${{ inputs.target || 'aarch64' }})
+    needs: test
+    runs-on: nixos
+    steps:
+      - name: Checkout repository and submodules from Gitea
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
+        env:
+          # Rewrite GitLab submodule URLs to local Gitea without touching .gitmodules.
+          GIT_CONFIG_COUNT: "2"
+          GIT_CONFIG_KEY_0: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
+          GIT_CONFIG_VALUE_0: git@gitlab.com:filipriec/
+          GIT_CONFIG_KEY_1: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
+          GIT_CONFIG_VALUE_1: https://gitlab.com/filipriec/
+
+      - name: Build Android release APK
+        env:
+          ANDROID_TARGET: ${{ inputs.target || 'aarch64' }}
+          SQLX_OFFLINE: "true"
+        run: |
+          # Avoid creating a ~1 GB emulator AVD in flake.nix shellHook during headless APK builds.
+          AVD_STUB_DIR="$(mktemp -d)"
+          mkdir -p "$AVD_STUB_DIR/komp_ac.avd"
+          trap 'rm -rf "$AVD_STUB_DIR"' EXIT
+
+          ANDROID_AVD_HOME="$AVD_STUB_DIR" nix develop ./client-gui2#android --command bash -euo pipefail -c '
+            cd client-gui2
+            cleanup_gradle() {
+              if [ -x src-tauri/gen/android/gradlew ]; then
+                (cd src-tauri/gen/android && ./gradlew --stop >/dev/null 2>&1) || true
+              fi
+            }
+            trap cleanup_gradle EXIT
+
+            yarn install --frozen-lockfile --prefer-offline
+
+            if [ "$ANDROID_TARGET" = "all" ]; then
+              yarn tauri android build --apk
+            else
+              yarn tauri android build --apk --target "$ANDROID_TARGET"
+            fi
+          '
+
+      - name: Collect APK artifacts and checksums
+        env:
+          ANDROID_TARGET: ${{ inputs.target || 'aarch64' }}
+        run: |
+          VERSION="$(jq -r '.version' client-gui2/src-tauri/tauri.conf.json)"
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          OUT_DIR="dist-android"
+          rm -rf "$OUT_DIR"
+          mkdir -p "$OUT_DIR"
+
+          mapfile -t APKS < <(find client-gui2/src-tauri/gen/android/app/build/outputs/apk -type f -path '*/release/*.apk' | sort)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "Error: no release APK found under client-gui2/src-tauri/gen/android/app/build/outputs/apk" >&2
+            exit 1
+          fi
+
+          for apk in "${APKS[@]}"; do
+            base="$(basename "$apk")"
+            if [ "${#APKS[@]}" -eq 1 ]; then
+              cp "$apk" "${OUT_DIR}/komp_ac-${VERSION}-android-${ANDROID_TARGET}-${SHORT_SHA}.apk"
+            else
+              cp "$apk" "${OUT_DIR}/komp_ac-${VERSION}-${SHORT_SHA}-${base}"
+            fi
+          done
+
+          (cd "$OUT_DIR" && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh "$OUT_DIR"
+          cat "${OUT_DIR}/SHA256SUMS.txt"
+
+      - name: Upload Android release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: komp_ac-android-${{ inputs.target || 'aarch64' }}-${{ github.run_number }}
+          path: dist-android/
+          retention-days: 30

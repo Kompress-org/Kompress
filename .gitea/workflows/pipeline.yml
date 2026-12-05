@@ -1,0 +1,111 @@
+name: Komp AC Pipeline
+
+# Gitea-only CI/CD pipeline (GitLab ignores .gitea/workflows/).
+#
+# Per-push control:
+#   - Plain `git push gitea`           -> runs nothing
+#   - `./scripts/gpush.sh ci`          -> pushes to Gitea and runs CI only
+#   - `./scripts/gpush.sh cd`          -> pushes to Gitea and runs CI + CD
+#   - `git push gitea vX.Y.Z`          -> runs CI + CD automatically
+#   - Gitea Web UI -> Actions -> Run   -> choose `ci` or `ci-cd`
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Pipeline mode: CI only, or CI followed by CD"
+        required: true
+        default: "ci"
+        type: choice
+        options:
+          - ci
+          - ci-cd
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: CI (Checks & Tests)
+    runs-on: nixos
+    steps:
+      - name: Checkout repository and submodules from Gitea
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
+        env:
+          # Rewrite GitLab submodule URLs to local Gitea without touching .gitmodules.
+          GIT_CONFIG_COUNT: "2"
+          GIT_CONFIG_KEY_0: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
+          GIT_CONFIG_VALUE_0: git@gitlab.com:filipriec/
+          GIT_CONFIG_KEY_1: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
+          GIT_CONFIG_VALUE_1: https://gitlab.com/filipriec/
+
+      - name: Python repository guards
+        run: |
+          python3 -m unittest server/tests/money_architecture.py
+          python3 -m unittest packaging/flatpak/test_resume.py
+
+      - name: Workspace Rust compile check
+        env:
+          SQLX_OFFLINE: "true"
+        run: |
+          nix develop . --command cargo check --workspace --all-targets
+
+      - name: GUI TypeScript, unit tests, and Tauri check
+        env:
+          SQLX_OFFLINE: "true"
+        run: |
+          nix develop ./client-gui2 --command bash -euo pipefail -c '
+            cargo check --manifest-path client-gui2/src-tauri/Cargo.toml --all-targets
+            cd client-gui2
+            yarn install --frozen-lockfile --prefer-offline
+            yarn run check
+            yarn run test:temporal
+            yarn run test:connections
+            yarn run test:forms
+            yarn run test:i18n
+            yarn run build
+          '
+
+      - name: Workspace & server integration tests (ephemeral PostgreSQL)
+        env:
+          SQLX_OFFLINE: "true"
+        run: |
+          nix develop . --command bash -euo pipefail -c '
+            PG_TMP="$(mktemp -d /tmp/komp-ac-ci-pg.XXXXXX)"
+            PG_PORT=55432
+            cleanup() {
+              pg_ctl -D "$PG_TMP/data" -m immediate stop >/dev/null 2>&1 || true
+              rm -rf "$PG_TMP"
+            }
+            trap cleanup EXIT
+
+            initdb -D "$PG_TMP/data" --username=postgres --auth=trust --encoding=UTF8 >/dev/null
+            pg_ctl -D "$PG_TMP/data" -l "$PG_TMP/postgres.log" \
+              -o "-p $PG_PORT -k $PG_TMP -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=200" \
+              start
+
+            export TEST_DATABASE_URL="postgres://postgres@127.0.0.1:${PG_PORT}/postgres"
+            cargo test --workspace
+          '
+
+  cd:
+    name: CD (Prod placeholder — not enabled yet)
+    needs: ci
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode == 'ci-cd') || startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: nixos
+    steps:
+      - name: CD placeholder
+        run: |
+          echo "CI passed for ${GITHUB_REF} (${GITHUB_SHA})."
+          echo "CD is intentionally a placeholder right now (prod deployment deferred)."
+          # Future prod steps to enable later:
+          #   1. nix build '.?submodules=1#portable-server'
+          #   2. packaging/appimage/build.sh ./KompAC.AppImage
+          #   3. Upload artifacts to Gitea Releases and/or deploy server behind komp.farmeris.sk
