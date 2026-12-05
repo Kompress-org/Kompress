@@ -5,7 +5,8 @@ name: Client GUI2 (Tests & Android Release)
 # crates (../../common, ../../komp-app, ../../ui-guide, ../../tui-pages, ../../tui-canvas)
 # and ../../client/runtime/themes/.
 #
-# Trigger via Gitea Web UI (Actions -> Run workflow) or by pushing a `v*` / `android-v*` tag.
+# Trigger automatically on pushes to `main` when `client-gui2` changes (add `[skip ci]`
+# to the commit message to skip), on `v*` / `android-v*` tags, or manually in Gitea UI.
 
 on:
   workflow_dispatch:
@@ -20,9 +21,15 @@ on:
           - all
           - x86_64
   push:
+    branches:
+      - main
     tags:
       - "v*"
       - "android-v*"
+    paths:
+      - "client-gui2"
+      - "client-gui2/**"
+      - ".gitea/workflows/client-gui2-android.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,7 +53,7 @@ jobs:
           GIT_CONFIG_KEY_1: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
           GIT_CONFIG_VALUE_1: https://gitlab.com/filipriec/
 
-      - name: Frontend type-check, unit tests, and Vite build
+      - name: Frontend type-check and unit tests
         run: |
           nix develop ./client-gui2 --command bash -euo pipefail -c '
             cd client-gui2
@@ -56,7 +63,6 @@ jobs:
             yarn run test:connections
             yarn run test:forms
             yarn run test:i18n
-            yarn run build
           '
 
       - name: Tauri Rust unit tests
