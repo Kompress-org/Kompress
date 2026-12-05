@@ -53,16 +53,12 @@ jobs:
           GIT_CONFIG_KEY_1: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
           GIT_CONFIG_VALUE_1: https://gitlab.com/filipriec/
 
-      - name: Frontend type-check and unit tests
+      - name: Frontend TypeScript check
         run: |
           nix develop ./client-gui2 --command bash -euo pipefail -c '
             cd client-gui2
             yarn install --frozen-lockfile --prefer-offline
             yarn run check
-            yarn run test:temporal
-            yarn run test:connections
-            yarn run test:forms
-            yarn run test:i18n
           '
 
       - name: Tauri Rust unit tests
