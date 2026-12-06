@@ -1,4 +1,4 @@
-//! The 18 MCP tools are read-only guidance. No credentials or network client.
+//! The 14 MCP tools are read-only guidance. No credentials or network client.
 use crate::{host, protocol::*, types::*};
 use rmcp::{ErrorData, RoleServer, ServerHandler, model::*, service::RequestContext};
 use serde_json::{Map, Value};
@@ -33,26 +33,14 @@ impl GuideMcp {
         name: &str,
         arguments: Option<Map<String, Value>>,
     ) -> Result<GuideResponse, GuideError> {
-        let request = match parse_call(name, arguments) {
-            Ok(request) => request,
-            // Unknown IDs still fail strict parsing and never cross the socket.
-            // Normalize the public workflow answer to the same shape as denial.
-            Err(_) if name == "how_to" => {
-                return Ok(GuideResponse::HowTo(WorkflowHelp::unavailable()));
-            }
-            Err(error) => return Err(error),
-        };
+        let request = parse_call(name, arguments)?;
         let path = match &self.socket {
             Some(path) => path.clone(),
             None => host::discover(self.client)
                 .await
                 .map_err(|_| GuideError::Unavailable)?,
         };
-        let result = host::request(&path, request).await;
-        if name == "how_to" && matches!(&result, Err(GuideError::Denied | GuideError::Unknown)) {
-            return Ok(GuideResponse::HowTo(WorkflowHelp::unavailable()));
-        }
-        result
+        host::request(&path, request).await
     }
 }
 impl ServerHandler for GuideMcp {

@@ -1,7 +1,10 @@
-//! Explicit allowlist. Client builders must exhaustively match their page enum;
-//! never serialize a page, buffer, form, or Debug representation into this type.
+//! Explicit allowlist. Never serialize a page, buffer, form, or Debug representation
+//! into this type.
 use crate::types::*;
 use serde::{Deserialize, Serialize};
+
+/// Page identifier for an open table record form.
+pub const TABLE_FORM_PAGE: &str = "table_form";
 
 /// Macro bodies and alias history have no representation here.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -12,8 +15,8 @@ use serde::{Deserialize, Serialize};
     deny_unknown_fields
 )]
 pub enum ActiveAction {
-    Action(ActionId),
-    Command(CommandAlias),
+    Action(String),
+    Command(String),
     Macro(UserText),
 }
 
@@ -31,12 +34,13 @@ pub struct ActiveKey {
     /// Curated description only, never a widget's value or dynamic error text.
     pub description: String,
 }
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UiSnapshot {
     pub client_kind: ClientKind,
     pub logged_in: bool,
-    pub page: PageKind,
+    pub page: String,
     pub current_table: Option<UserText>,
     pub mode: ModeKind,
     pub focus: FocusKind,
@@ -44,69 +48,24 @@ pub struct UiSnapshot {
     pub active_keys: Vec<ActiveKey>,
     pub language: Language,
 }
+
 impl UiSnapshot {
     /// Enforces the table-page invariant without accepting any underlying state.
     pub fn set_current_table(&mut self, name: Option<&str>) {
-        self.current_table = match self.page {
-            PageKind::TableForm => name.map(UserText::new),
-            PageKind::Welcome
-            | PageKind::Connections
-            | PageKind::Intro
-            | PageKind::Auth
-            | PageKind::Login
-            | PageKind::Register
-            | PageKind::ChangePassword
-            | PageKind::SshAuth
-            | PageKind::Security
-            | PageKind::Admin
-            | PageKind::NonAdmin
-            | PageKind::Print
-            | PageKind::PrintPreview
-            | PageKind::AddValidation
-            | PageKind::AddValidationSet
-            | PageKind::AddValidationRule
-            | PageKind::AddValidationRulePicker
-            | PageKind::AddLogic
-            | PageKind::AddTable
-            | PageKind::Import
-            | PageKind::Export
-            | PageKind::Accounting
-            | PageKind::Preview
-            | PageKind::Scratch
-            | PageKind::Home
-            | PageKind::Tables
-            | PageKind::DataEntrySettings
-            | PageKind::KeybindingDiagnostics
-            | PageKind::Settings
-            | PageKind::Documents
-            | PageKind::History
-            | PageKind::Permissions
-            | PageKind::PostingTemplates
-            | PageKind::TableSettings
-            | PageKind::ProfileSettings
-            | PageKind::CreateTable
-            | PageKind::Logic
-            | PageKind::Validation
-            | PageKind::ExchangeRates
-            | PageKind::Sales
-            | PageKind::Eshop
-            | PageKind::BankReconciliation
-            | PageKind::Pricing
-            | PageKind::Einvoicing
-            | PageKind::LegalArchive
-            | PageKind::Inventory
-            | PageKind::Errors
-            | PageKind::Analytics
-            | PageKind::Server => None,
+        self.current_table = if self.page == TABLE_FORM_PAGE {
+            name.map(UserText::new)
+        } else {
+            None
         };
     }
+
     pub fn location(&self) -> crate::protocol::Location {
         crate::protocol::Location {
-            page: self.page,
+            page: self.page.clone(),
             mode: self.mode,
             focus: self.focus,
             overlay: self.overlay,
-            current_table: if self.page == PageKind::TableForm {
+            current_table: if self.page == TABLE_FORM_PAGE {
                 self.current_table.clone()
             } else {
                 None
@@ -139,7 +98,7 @@ pub struct ModeBinding<'a> {
     pub mode: &'a str,
     /// Steps separated by spaces, such as `g s`.
     pub key: &'a str,
-    pub action: ActionId,
+    pub action: &'a str,
     pub description: &'a str,
 }
 
@@ -164,10 +123,9 @@ pub fn effective_keys(modes: &[impl AsRef<str>], bindings: &[ModeBinding]) -> Ve
         if hidden {
             continue;
         }
-        let action = ActiveAction::Action(binding.action);
         let existing = output
             .iter_mut()
-            .find(|row| matches!(row.action, ActiveAction::Action(id) if id == binding.action));
+            .find(|row| matches!(&row.action, ActiveAction::Action(id) if id == binding.action));
         match existing {
             Some(row) => {
                 if !row.keys.iter().any(|key| key == binding.key) {
@@ -176,7 +134,7 @@ pub fn effective_keys(modes: &[impl AsRef<str>], bindings: &[ModeBinding]) -> Ve
             }
             None => output.push(ActiveKey {
                 keys: vec![binding.key.to_string()],
-                action,
+                action: ActiveAction::Action(binding.action.to_string()),
                 description: binding.description.to_string(),
             }),
         }
@@ -203,10 +161,6 @@ pub fn answer_local(
                 .cloned(),
         })),
         GuideRequest::ListTables(_)
-        | GuideRequest::FindDestination(_)
-        | GuideRequest::RouteTo(_)
-        | GuideRequest::HowTo(_)
-        | GuideRequest::WhyBlocked(_)
         | GuideRequest::ExplainField(_)
         | GuideRequest::ExplainError(_)
         | GuideRequest::SearchHelp(_)

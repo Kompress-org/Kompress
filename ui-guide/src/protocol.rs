@@ -1,11 +1,8 @@
 //! Socket and MCP allowlists. No session, profile, row, error arguments, or opaque JSON.
 pub use crate::types::GuideError;
-use crate::{
-    catalog::{DestinationRef, Step},
-    snapshot::ActiveKey,
-    types::*,
-};
+use crate::{snapshot::ActiveKey, types::*};
 use serde::{Deserialize, Serialize};
+
 macro_rules! message {
     ($name:ident { $($field:ident : $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -14,34 +11,17 @@ macro_rules! message {
         pub struct $name { $(pub $field: $ty),* }
     };
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
-#[serde(
-    tag = "kind",
-    content = "id",
-    rename_all = "snake_case",
-    deny_unknown_fields
-)]
-pub enum BlockTarget {
-    Action(ActionId),
-    Workflow(WorkflowId),
-}
+
 message!(Empty {});
 message!(PermissionResource { kind: ResourceKind, table: Option<UserText>, area: Option<StructArea> });
 message!(ExplainKeyRequest { key: String });
-message!(FindDestinationRequest { query: String });
-message!(RouteToRequest { destination: DestinationRef });
-message!(HowToRequest { workflow: WorkflowId });
-message!(WhyBlockedRequest {
-    target: BlockTarget
-});
 message!(ExplainFieldRequest {
     table: UserText,
     column: UserText
 });
 message!(ExplainErrorRequest { key: FluentKey });
 message!(SearchHelpRequest { query: String });
-message!(ModuleStatusRequest { module: Option<ModuleId> });
+message!(ModuleStatusRequest { module: Option<String> });
 message!(InspectSchemaRequest { table: UserText });
 message!(ExplainAuthorityRequest {
     role: UserText,
@@ -50,6 +30,7 @@ message!(ExplainAuthorityRequest {
 });
 message!(InspectValidationRequest { table: UserText, column: Option<UserText> });
 message!(DiagnosticSummaryRequest { component: Option<DiagnosticComponent> });
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(
     tag = "tool",
@@ -62,10 +43,6 @@ pub enum GuideRequest {
     ActiveKeys(Empty),
     ExplainKey(ExplainKeyRequest),
     ListTables(Empty),
-    FindDestination(FindDestinationRequest),
-    RouteTo(RouteToRequest),
-    HowTo(HowToRequest),
-    WhyBlocked(WhyBlockedRequest),
     ExplainField(ExplainFieldRequest),
     ExplainError(ExplainErrorRequest),
     SearchHelp(SearchHelpRequest),
@@ -77,6 +54,7 @@ pub enum GuideRequest {
     InspectValidation(InspectValidationRequest),
     DiagnosticSummary(DiagnosticSummaryRequest),
 }
+
 impl GuideRequest {
     /// The only public JSON parser. Never expose serde's input-bearing errors.
     pub fn parse(bytes: &[u8]) -> Result<Self, GuideError> {
@@ -88,6 +66,7 @@ impl GuideRequest {
         request.validate()?;
         Ok(request)
     }
+
     /// Shape checks supplement the closed enum vocabulary; actual permission and
     /// identifier existence checks remain on the server.
     pub fn validate(&self) -> Result<(), GuideError> {
@@ -96,9 +75,10 @@ impl GuideRequest {
             Self::ExplainKey(request) => {
                 !request.key.is_empty() && request.key.chars().count() <= 128
             }
-            Self::FindDestination(request) => request.query.len() <= 512,
             Self::SearchHelp(request) => request.query.len() <= 512,
-            Self::RouteTo(request) => request.destination.valid(),
+            Self::ModuleStatus(request) => {
+                request.module.as_deref().is_none_or(is_slug)
+            }
             Self::ExplainField(request) => {
                 valid_name(&request.table) && valid_name(&request.column)
             }
@@ -115,12 +95,9 @@ impl GuideRequest {
             Self::WhereAmI(_)
             | Self::ActiveKeys(_)
             | Self::ListTables(_)
-            | Self::HowTo(_)
-            | Self::WhyBlocked(_)
             | Self::ExplainError(_)
             | Self::MyPermissions(_)
             | Self::AccountingState(_)
-            | Self::ModuleStatus(_)
             | Self::DiagnosticSummary(_) => true,
         };
         if valid {
@@ -129,16 +106,13 @@ impl GuideRequest {
             Err(GuideError::InvalidRequest)
         }
     }
+
     pub fn tool_name(&self) -> &'static str {
         match self {
             Self::WhereAmI(_) => "where_am_i",
             Self::ActiveKeys(_) => "active_keys",
             Self::ExplainKey(_) => "explain_key",
             Self::ListTables(_) => "list_tables",
-            Self::FindDestination(_) => "find_destination",
-            Self::RouteTo(_) => "route_to",
-            Self::HowTo(_) => "how_to",
-            Self::WhyBlocked(_) => "why_blocked",
             Self::ExplainField(_) => "explain_field",
             Self::ExplainError(_) => "explain_error",
             Self::SearchHelp(_) => "search_help",
@@ -151,6 +125,7 @@ impl GuideRequest {
             Self::DiagnosticSummary(_) => "diagnostic_summary",
         }
     }
+
     pub fn is_local(&self) -> bool {
         matches!(
             self,
@@ -158,6 +133,7 @@ impl GuideRequest {
         )
     }
 }
+
 pub const MAX_MESSAGE_BYTES: usize = 64 * 1024;
 /// A listing's share of a message; the rest is room for the envelope around it.
 const MAX_LISTING_BYTES: usize = MAX_MESSAGE_BYTES - 1024;
@@ -176,13 +152,15 @@ pub fn fit_listing<T: Serialize>(items: Vec<T>) -> (Vec<T>, bool) {
     let truncated = kept.len() < total;
     (kept, truncated)
 }
+
 macro_rules! output {
     ($name:ident { $($field:ident : $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Serialize, Deserialize)]
         #[serde(deny_unknown_fields)] pub struct $name { $(pub $field: $ty),* }
     };
 }
-output!(Location { page: PageKind, mode: ModeKind, focus: FocusKind, overlay: OverlayKind, current_table: Option<UserText> });
+
+output!(Location { page: String, mode: ModeKind, focus: FocusKind, overlay: OverlayKind, current_table: Option<UserText> });
 output!(Keys { active_keys: Vec<ActiveKey> });
 output!(KeyExplanation { binding: Option<ActiveKey> });
 output!(VisibleTable {
@@ -190,27 +168,12 @@ output!(VisibleTable {
     kind: TableKind
 });
 output!(Tables { tables: Vec<VisibleTable>, truncated: bool });
-output!(DestinationMatch {
-    destination: DestinationRef,
-    label_key: FluentKey,
-    label: String
-});
-output!(Destinations { destinations: Vec<DestinationMatch>, truncated: bool });
-// The keys that do this action on a page once the user is not typing. A key bound only
-// in a mode the user would not be in is left out, since pressing it would do nothing.
-output!(ActionKeys { action: ActionId, keys: Vec<String> });
-// The words that run a command in this client's command line.
-output!(CommandWords { alias: CommandAlias, words: Vec<String> });
-output!(Route { reachable: bool, steps: Vec<Step> });
-output!(WorkflowHelp { available: bool, steps: Vec<Step>, preconditions: Vec<PreconditionId>, confirmations: Vec<ConfirmationId>, effects: Vec<EffectId>, blockers: Vec<BlockReason> });
 output!(Permission {
     resource: PermissionResource,
     action: PermissionAction,
     effect: PermissionEffect
 });
-output!(BlockReason { kind: BlockReasonKind, precondition: Option<PreconditionId>, module: Option<ModuleId>, required_permission: Option<Permission>, remediation: Option<DestinationRef> });
-output!(BlockExplanation { reasons: Vec<BlockReason>, to_check: Vec<PreconditionId> });
-output!(FieldType { kind: FieldKind, precision: Option<u32> });
+output!(FieldType { kind: String, precision: Option<u32> });
 output!(FieldExplanation {
     field_type: FieldType,
     required: bool,
@@ -219,7 +182,7 @@ output!(FieldExplanation {
     meaning: FieldMeaning
 });
 output!(ErrorExplanation { known: bool, template: Option<String> });
-output!(HelpEntry { id: HelpTopicId, title_key: FluentKey, text: String, destination: Option<DestinationRef> });
+output!(HelpEntry { id: String, title_key: FluentKey, text: String });
 output!(HelpResults { entries: Vec<HelpEntry> });
 output!(Permissions { rules: Vec<Permission> });
 output!(AccountingPeriod {
@@ -230,7 +193,7 @@ output!(AccountingPeriod {
     predecessor_closed: bool
 });
 output!(AccountingState { periods: Vec<AccountingPeriod>, profile_approved: bool });
-output!(ModuleState { module: ModuleId, enabled: bool, missing_setup: Vec<SetupStepCategory> });
+output!(ModuleState { module: String, enabled: bool, missing_setup: Vec<SetupStepCategory> });
 output!(Modules { modules: Vec<ModuleState> });
 output!(SchemaColumn {
     name: UserText,
@@ -258,8 +221,9 @@ output!(ValidationRule {
     locked: bool
 });
 output!(Validation { rules: Vec<ValidationRule> });
-output!(ComponentHealth { component: DiagnosticComponent, healthy: bool, fix_destination: Option<DestinationRef> });
+output!(ComponentHealth { component: DiagnosticComponent, healthy: bool });
 output!(Diagnostics { components: Vec<ComponentHealth> });
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(
     tag = "tool",
@@ -272,10 +236,6 @@ pub enum GuideResponse {
     ActiveKeys(Keys),
     ExplainKey(KeyExplanation),
     ListTables(Tables),
-    FindDestination(Destinations),
-    RouteTo(Route),
-    HowTo(WorkflowHelp),
-    WhyBlocked(BlockExplanation),
     ExplainField(FieldExplanation),
     ExplainError(ErrorExplanation),
     SearchHelp(HelpResults),
@@ -287,6 +247,7 @@ pub enum GuideResponse {
     InspectValidation(Validation),
     DiagnosticSummary(Diagnostics),
 }
+
 impl GuideResponse {
     pub fn tool_name(&self) -> &'static str {
         match self {
@@ -294,10 +255,6 @@ impl GuideResponse {
             Self::ActiveKeys(_) => "active_keys",
             Self::ExplainKey(_) => "explain_key",
             Self::ListTables(_) => "list_tables",
-            Self::FindDestination(_) => "find_destination",
-            Self::RouteTo(_) => "route_to",
-            Self::HowTo(_) => "how_to",
-            Self::WhyBlocked(_) => "why_blocked",
             Self::ExplainField(_) => "explain_field",
             Self::ExplainError(_) => "explain_error",
             Self::SearchHelp(_) => "search_help",
@@ -311,6 +268,7 @@ impl GuideResponse {
         }
     }
 }
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(
     tag = "status",
@@ -337,20 +295,6 @@ impl PermissionResource {
             | ResourceKind::AllData
             | ResourceKind::AllJournals
             | ResourceKind::AllExchangeRates => self.table.is_none() && self.area.is_none(),
-        }
-    }
-}
-
-impl WorkflowHelp {
-    /// Shared by unmapped and denied workflows, without revealing which case.
-    pub fn unavailable() -> Self {
-        Self {
-            available: false,
-            steps: Vec::new(),
-            preconditions: Vec::new(),
-            confirmations: Vec::new(),
-            effects: Vec::new(),
-            blockers: Vec::new(),
         }
     }
 }

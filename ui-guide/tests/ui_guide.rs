@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use ui_guide::{catalog::*, protocol::*, snapshot::*, types::*};
+use ui_guide::{help::*, protocol::*, snapshot::*, types::*};
 
 #[test]
 fn ui_guide_manifest_has_no_network_or_server_dependencies() {
@@ -57,156 +57,24 @@ fn ui_guide_manifest_has_no_network_or_server_dependencies() {
         ["server", "transport-io"]
     );
 }
-fn reference(id: DestinationId) -> DestinationRef {
-    DestinationRef { id, table: None }
-}
-fn destination(id: DestinationId, requirement: Requirement) -> Destination {
-    Destination {
-        destination: reference(id),
-        page: PageKind::Intro,
-        label_key: FluentKey::new("test-label").unwrap(),
-        labels: DestinationLabels { en: "label", sk: "label", cs: "label" },
-        clients: vec![ClientKind::Tui],
-        requirement,
-    }
-}
+
 #[test]
-fn ui_guide_route_checks_all_nodes_and_edges() {
-    let graph = Catalog {
-        destinations: vec![
-            destination(DestinationId::Intro, Requirement::Authenticated),
-            destination(DestinationId::Admin, Requirement::Area(StructArea::Role)),
-            destination(DestinationId::Accounting, Requirement::Authenticated),
-        ],
-        edges: vec![
-            Edge {
-                from: reference(DestinationId::Intro),
-                to: reference(DestinationId::Admin),
-                client: ClientKind::Tui,
-                step: StepKind::Action(ActionId::Select),
-                instruction: None,
-                then: None,
-                requirement: Requirement::Authenticated,
-            },
-            Edge {
-                from: reference(DestinationId::Admin),
-                to: reference(DestinationId::Accounting),
-                client: ClientKind::Tui,
-                step: StepKind::instruction(InstructionId::InspectCurrentPage),
-                instruction: None,
-                then: None,
-                requirement: Requirement::Authenticated,
-            },
-        ],
-        workflows: vec![],
-    };
-    assert_eq!(
-        graph
-            .route(
-                &reference(DestinationId::Intro),
-                &reference(DestinationId::Accounting),
-                ClientKind::Tui,
-                |_| true
-            )
-            .unwrap()
-            .len(),
-        2
-    );
-    let only_auth = |r: &Requirement| matches!(r, Requirement::Authenticated);
-    assert!(
-        graph
-            .route(
-                &reference(DestinationId::Intro),
-                &reference(DestinationId::Accounting),
-                ClientKind::Tui,
-                only_auth
-            )
-            .is_none()
-    );
-    assert!(
-        graph
-            .route(
-                &reference(DestinationId::Admin),
-                &reference(DestinationId::Admin),
-                ClientKind::Tui,
-                only_auth
-            )
-            .is_none()
-    );
-    assert!(
-        graph
-            .route(
-                &reference(DestinationId::Intro),
-                &reference(DestinationId::Accounting),
-                ClientKind::Gui,
-                |_| true
-            )
-            .is_none()
-    );
-    let mut blocked_edge = graph.clone();
-    blocked_edge.edges[0].requirement = Requirement::Area(StructArea::User);
-    assert!(
-        blocked_edge
-            .route(
-                &reference(DestinationId::Intro),
-                &reference(DestinationId::Accounting),
-                ClientKind::Tui,
-                only_auth
-            )
-            .is_none()
-    );
-    assert!(
-        graph
-            .route(
-                &reference(DestinationId::Intro),
-                &reference(DestinationId::Diagnostics),
-                ClientKind::Tui,
-                |_| true
-            )
-            .is_none()
-    );
+fn ui_guide_help_filters_by_requirements_and_folds_accents() {
     assert!(!evaluate(&Requirement::AllOf(vec![]), &|_| true));
     assert!(!evaluate(&Requirement::AnyOf(vec![]), &|_| true));
+
+    let only_auth = |r: &Requirement| matches!(r, Requirement::Authenticated);
+    assert!(search_help("modules", only_auth).is_empty());
+    assert!(search_help("SENTINEL_HIDDEN", |_| true).is_empty());
+    assert!(!search_help("navigation", only_auth).is_empty());
+    assert!(!search_help("modules", |_| true).is_empty());
+    assert!(!search_help("", only_auth).is_empty());
+    assert_eq!(fold("Účtovníctvo"), "uctovnictvo");
 }
-#[test]
-fn ui_guide_search_hides_denied_names_and_unknown_query() {
-    let graph = Catalog {
-        destinations: vec![
-            destination(DestinationId::Intro, Requirement::Authenticated),
-            destination(DestinationId::Admin, Requirement::Area(StructArea::Role)),
-        ],
-        ..Catalog::default()
-    };
-    assert!(
-        graph
-            .search(
-                "admin",
-                ClientKind::Tui,
-                |r| matches!(r, Requirement::Authenticated),
-            )
-            .is_empty()
-    );
-    assert!(
-        graph
-            .search(
-                "SENTINEL_HIDDEN",
-                ClientKind::Tui,
-                |_| true,
-            )
-            .is_empty()
-    );
-    assert_eq!(
-        graph
-            .search("intro", ClientKind::Tui, |_| true)
-            .len(),
-        1
-    );
-}
+
 #[test]
 fn ui_guide_protocol_unknown_ids_are_rejected_without_echo() {
     for input in [
-        r#"{"tool":"how_to","arguments":{"workflow":"SENTINEL_SCRIPT"}}"#,
-        r#"{"tool":"route_to","arguments":{"destination":{"id":"SENTINEL_DEFAULT","table":null}}}"#,
         r#"{"tool":"module_status","arguments":{"module":"SENTINEL_LITERAL"}}"#,
         r#"{"tool":"SENTINEL_ERROR","arguments":{}}"#,
         r#"{"tool":"explain_error","arguments":{"key":"server-known-key","SENTINEL_ARGS":"private"}}"#,
@@ -216,17 +84,21 @@ fn ui_guide_protocol_unknown_ids_are_rejected_without_echo() {
         assert_eq!(error, GuideError::InvalidRequest);
         assert!(!serde_json::to_string(&error).unwrap().contains("SENTINEL"));
     }
-    for id in DestinationId::ALL {
-        assert_eq!(id.as_str().parse::<DestinationId>().unwrap(), *id);
-    }
     assert_eq!(
         GuideRequest::parse(br#"{"tool":"where_am_i","arguments":{}}"#)
             .unwrap()
             .tool_name(),
         "where_am_i"
     );
+    assert_eq!(
+        GuideRequest::parse(br#"{"tool":"module_status","arguments":{"module":"carry_basic"}}"#)
+            .unwrap()
+            .tool_name(),
+        "module_status"
+    );
     assert!(GuideRequest::parse(&vec![b' '; MAX_MESSAGE_BYTES + 1]).is_err());
 }
+
 #[test]
 fn ui_guide_listing_keeps_what_fits_and_says_so() {
     let (kept, truncated) = fit_listing(vec!["x"; 3]);
@@ -238,46 +110,55 @@ fn ui_guide_listing_keeps_what_fits_and_says_so() {
     assert!(kept.len() < 100);
     assert!(serde_json::to_vec(&kept).unwrap().len() < MAX_MESSAGE_BYTES);
 }
+
 #[test]
 fn ui_guide_effective_keys_follow_mode_precedence() {
-    let binding = |mode, key, action| ModeBinding { mode, key, action, description: "" };
+    let binding = |mode, key, action| ModeBinding {
+        mode,
+        key,
+        action,
+        description: "",
+    };
     let bindings = [
-        binding("common", "ctrl+s", ActionId::Exit),
-        binding("nor", "ctrl+s", ActionId::Save),
-        binding("nor", "g", ActionId::Select),
-        binding("common", "g s", ActionId::Exit),
-        binding("palette", "x", ActionId::Exit),
+        binding("common", "ctrl+s", "exit"),
+        binding("nor", "ctrl+s", "save"),
+        binding("nor", "g", "select"),
+        binding("common", "g s", "exit"),
+        binding("palette", "x", "exit"),
     ];
     let keys = effective_keys(&["nor", "common"], &bindings);
     let of = |key: &str| -> Vec<&ActiveAction> {
-        keys.iter().filter(|row| row.keys.iter().any(|k| k == key)).map(|row| &row.action).collect()
+        keys.iter()
+            .filter(|row| row.keys.iter().any(|k| k == key))
+            .map(|row| &row.action)
+            .collect()
     };
-    assert!(matches!(of("ctrl+s")[..], [ActiveAction::Action(ActionId::Save)]));
+    assert!(matches!(of("ctrl+s")[..], [ActiveAction::Action(ref id)] if id == "save"));
     assert!(of("g s").is_empty());
     assert!(of("x").is_empty());
     assert_eq!(of("g").len(), 1);
 }
+
 fn snapshot() -> UiSnapshot {
     UiSnapshot {
         client_kind: ClientKind::Tui,
         logged_in: true,
-        page: PageKind::Intro,
+        page: "intro".into(),
         current_table: None,
         mode: ModeKind::Normal,
         focus: FocusKind::Button,
         overlay: OverlayKind::None,
         active_keys: vec![ActiveKey {
             keys: vec!["Enter".into()],
-            action: ActiveAction::Action(ActionId::Select),
+            action: ActiveAction::Action("select".into()),
             description: "Select".into(),
         }],
         language: Language::English,
     }
 }
+
 #[test]
 fn ui_guide_snapshot_allowlist_and_hostile_state() {
-    // Simulates payload-bearing client state. Projection can only select the
-    // snapshot fields, never serialize these other values.
     let hostile = serde_json::json!({"script_source":"SENTINEL_SCRIPT", "validation_literal":"SENTINEL_VALIDATION",
         "description":"SENTINEL_DESCRIPTION", "default":"SENTINEL_DEFAULT", "error_args":"SENTINEL_ARGS", "hidden_table_link":"SENTINEL_HIDDEN"});
     let mut snapshot = snapshot();
@@ -323,6 +204,7 @@ fn ui_guide_snapshot_allowlist_and_hostile_state() {
     assert!(serde_json::from_value::<UiSnapshot>(poisoned).is_err());
     assert!(!UiGuideConfig::default().enabled);
 }
+
 #[test]
 fn ui_guide_metadata_sanitized_on_both_boundaries() {
     let text = format!("a\n\t\0{}", "é".repeat(200));
@@ -338,11 +220,12 @@ fn ui_guide_metadata_sanitized_on_both_boundaries() {
             .contains("untrusted_user_text")
     );
 }
+
 #[cfg(feature = "mcp")]
 #[test]
-fn ui_guide_mcp_exposes_exactly_eighteen_tools() {
+fn ui_guide_mcp_exposes_exactly_fourteen_tools() {
     let tools = ui_guide::mcp::tools();
-    assert_eq!(tools.len(), 18);
+    assert_eq!(tools.len(), 14);
     let names: BTreeSet<_> = tools.iter().map(|t| t.name.as_ref()).collect();
     assert_eq!(
         names,
@@ -351,10 +234,6 @@ fn ui_guide_mcp_exposes_exactly_eighteen_tools() {
             "active_keys",
             "explain_key",
             "list_tables",
-            "find_destination",
-            "route_to",
-            "how_to",
-            "why_blocked",
             "explain_field",
             "explain_error",
             "search_help",
@@ -381,38 +260,15 @@ fn ui_guide_mcp_exposes_exactly_eighteen_tools() {
 }
 
 #[test]
-fn ui_guide_rejects_invalid_resource_and_destination_shapes() {
-    let missing_table = br#"{"tool":"route_to","arguments":{"destination":{"id":"table"}}}"#;
-    assert_eq!(
-        GuideRequest::parse(missing_table).unwrap_err(),
-        GuideError::InvalidRequest
-    );
+fn ui_guide_rejects_invalid_resource_shapes() {
     let invalid_resource = br#"{"tool":"explain_authority","arguments":{"role":{"untrusted_user_text":"admin"},"resource":{"kind":"structural_area"},"action":"manage"}}"#;
     assert_eq!(
         GuideRequest::parse(invalid_resource).unwrap_err(),
         GuideError::InvalidRequest
     );
+    let invalid_module = br#"{"tool":"module_status","arguments":{"module":"BAD-SLUG"}}"#;
     assert_eq!(
-        InstructionId::InspectCurrentPage.text(),
-        "Read the current page, mode, focus, and active keys before following a route."
-    );
-}
-
-#[cfg(feature = "mcp")]
-#[tokio::test(flavor = "current_thread")]
-async fn ui_guide_mcp_unknown_workflow_uses_denial_shape_without_host_call() {
-    let service = ui_guide::mcp::GuideMcp {
-        socket: Some("/nonexistent-ui-guide-test-socket".into()),
-        client: None,
-    };
-    let arguments = serde_json::json!({"workflow":"SENTINEL_UNKNOWN"});
-    let response = service
-        .execute("how_to", arguments.as_object().cloned())
-        .await
-        .unwrap();
-    let expected = GuideResponse::HowTo(WorkflowHelp::unavailable());
-    assert_eq!(
-        serde_json::to_value(response).unwrap(),
-        serde_json::to_value(expected).unwrap()
+        GuideRequest::parse(invalid_module).unwrap_err(),
+        GuideError::InvalidRequest
     );
 }

@@ -1,5 +1,5 @@
 //! Read-only, payload-free UI guidance contracts. Default features use no runtime.
-pub mod catalog;
+pub mod help;
 #[cfg(feature = "host")]
 pub mod host;
 #[cfg(feature = "mcp")]

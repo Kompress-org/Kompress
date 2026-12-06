@@ -1,17 +1,14 @@
 //! What the UI guide may know about the GUI, built from the user's keymap and the route.
-//! The route is reduced to a closed page enum here, so a path never reaches the guide.
+//! Paths are reduced to bounded page slugs here so query parameters and record IDs never
+//! reach the guide.
 use crate::gui_keymap::{self, Keymap, Step};
 use std::str::FromStr;
-use ui_guide::protocol::ActionKeys;
 use ui_guide::snapshot::{
-    ActiveKey, ModeBinding, UiGuideConfig, UiSnapshot, effective_keys, mode_kind,
+    ActiveKey, ModeBinding, TABLE_FORM_PAGE, UiGuideConfig, UiSnapshot, effective_keys, mode_kind,
 };
-use ui_guide::types::{
-    ActionId, ClientKind, FocusKind, GuiRoute, Language, ModeKind, OverlayKind, PageKind,
-};
+use ui_guide::types::{ClientKind, FocusKind, Language, ModeKind, OverlayKind, is_slug};
 
-/// What the keyboard is doing now, as the frontend's dispatcher sees it. Mode names only
-/// pick from closed lists here, so nothing the page holds can pass through them.
+/// What the keyboard is doing now, as the frontend's dispatcher sees it.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
 pub struct GuiSurface {
     /// The active stack, best first. Empty means the dispatcher's resting modes.
@@ -29,7 +26,7 @@ pub struct GuiSurface {
 }
 
 struct KeyRow {
-    action: ActionId,
+    action: String,
     mode: String,
     keys: Vec<String>,
 }
@@ -85,10 +82,6 @@ impl GuiGuideInputs {
         }
     }
 
-    pub fn action_keys(&self) -> Vec<ActionKeys> {
-        action_keys(&self.keys)
-    }
-
     pub fn snapshot(
         &self,
         path: &str,
@@ -123,65 +116,34 @@ impl GuiGuideInputs {
     }
 }
 
-fn route_page(route: GuiRoute) -> PageKind {
-    match route {
-        GuiRoute::Home => PageKind::Home,
-        GuiRoute::Tables => PageKind::Tables,
-        GuiRoute::DataEntrySettings => PageKind::DataEntrySettings,
-        GuiRoute::Record => PageKind::TableForm,
-        GuiRoute::KeybindingDiagnostics => PageKind::KeybindingDiagnostics,
-        GuiRoute::Settings => PageKind::Settings,
-        GuiRoute::Import => PageKind::Import,
-        GuiRoute::Export => PageKind::Export,
-        GuiRoute::Documents => PageKind::Documents,
-        GuiRoute::History => PageKind::History,
-        GuiRoute::Print => PageKind::Print,
-        GuiRoute::Permissions => PageKind::Permissions,
-        GuiRoute::Admin => PageKind::Admin,
-        GuiRoute::PostingTemplates => PageKind::PostingTemplates,
-        GuiRoute::TableSettings => PageKind::TableSettings,
-        GuiRoute::ProfileSettings => PageKind::ProfileSettings,
-        GuiRoute::CreateTable => PageKind::CreateTable,
-        GuiRoute::Logic => PageKind::Logic,
-        GuiRoute::Validation => PageKind::Validation,
-        GuiRoute::ExchangeRates => PageKind::ExchangeRates,
-        GuiRoute::Sales => PageKind::Sales,
-        GuiRoute::Eshop => PageKind::Eshop,
-        GuiRoute::BankReconciliation => PageKind::BankReconciliation,
-        GuiRoute::Pricing => PageKind::Pricing,
-        GuiRoute::Einvoicing => PageKind::Einvoicing,
-        GuiRoute::LegalArchive => PageKind::LegalArchive,
-        GuiRoute::Inventory => PageKind::Inventory,
-        GuiRoute::Errors => PageKind::Errors,
-        GuiRoute::Analytics => PageKind::Analytics,
-        GuiRoute::Accounting => PageKind::Accounting,
-        GuiRoute::Server => PageKind::Server,
-        GuiRoute::Security => PageKind::Security,
-    }
-}
-
-/// Longest match wins, so `/table-settings/data-entry` is not `/table-settings`.
-fn known_route(path: &str) -> Option<GuiRoute> {
-    GuiRoute::ALL
-        .iter()
-        .copied()
-        .filter(|route| {
-            path.strip_prefix(route.path())
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-        })
-        .max_by_key(|route| route.path().len())
-}
-
-fn page_kind(path: &str, logged_in: bool) -> PageKind {
+fn page_kind(path: &str, logged_in: bool) -> String {
     let path = path.split(['?', '#']).next().unwrap_or_default();
-    if let Some(route) = known_route(path) {
-        return route_page(route);
+    if !logged_in {
+        return match path {
+            "/connections" => "connections".into(),
+            "/register" => "register".into(),
+            _ => "login".into(),
+        };
     }
-    match path {
-        "/connections" => PageKind::Connections,
-        "/register" => PageKind::Register,
-        _ if logged_in => PageKind::Home,
-        _ => PageKind::Login,
+    if path == "/record" || path.starts_with("/record/") {
+        return TABLE_FORM_PAGE.into();
+    }
+    if path == "/table-settings/data-entry" || path.starts_with("/table-settings/data-entry/") {
+        return "data_entry_settings".into();
+    }
+    if path == "/diagnostics/keybindings" || path.starts_with("/diagnostics/keybindings/") {
+        return "keybinding_diagnostics".into();
+    }
+    let first = path
+        .trim_start_matches('/')
+        .split('/')
+        .next()
+        .unwrap_or_default()
+        .replace('-', "_");
+    if is_slug(&first) {
+        first
+    } else {
+        "home".into()
     }
 }
 
@@ -201,16 +163,16 @@ fn key_text(step: &Step) -> String {
     parts.join("+")
 }
 
-/// Only actions in the guide's vocabulary pass.
+/// Only valid snake_case action identifiers pass into the guide snapshot.
 fn key_rows(keymap: &Keymap) -> Vec<KeyRow> {
     let mut rows = Vec::new();
     for (mode, bindings) in &keymap.modes {
         for binding in bindings {
-            let Ok(action) = ActionId::from_str(&binding.action) else {
+            if !is_slug(&binding.action) {
                 continue;
-            };
+            }
             rows.push(KeyRow {
-                action,
+                action: binding.action.clone(),
                 mode: mode.clone(),
                 keys: binding
                     .sequences
@@ -221,42 +183,6 @@ fn key_rows(keymap: &Keymap) -> Vec<KeyRow> {
         }
     }
     rows
-}
-
-/// The modes in effect outside a record's fields, best first.
-const RESTING_MODES: [&str; 5] = ["global", "general", "common", "tauri", "nor"];
-
-/// One action's keys from the first resting mode that binds it, so a key that only works
-/// in another mode is never offered.
-fn action_keys(rows: &[KeyRow]) -> Vec<ActionKeys> {
-    let mut output: Vec<ActionKeys> = Vec::new();
-    for row in rows {
-        if !output.iter().any(|entry| entry.action == row.action) {
-            let of_mode = |mode: &str| -> Vec<String> {
-                rows.iter()
-                    .filter(|other| other.action == row.action && other.mode == mode)
-                    .flat_map(|other| other.keys.iter().cloned())
-                    .collect()
-            };
-            let mut keys = RESTING_MODES
-                .iter()
-                .map(|mode| of_mode(mode))
-                .find(|keys| !keys.is_empty())
-                .unwrap_or_else(|| {
-                    rows.iter()
-                        .filter(|other| other.action == row.action)
-                        .flat_map(|other| other.keys.iter().cloned())
-                        .collect()
-                });
-            keys.sort();
-            keys.dedup();
-            output.push(ActionKeys {
-                action: row.action,
-                keys,
-            });
-        }
-    }
-    output
 }
 
 fn overlay_kind(surface: &GuiSurface) -> OverlayKind {
@@ -292,7 +218,9 @@ const RESTING_STACK: [&str; 2] = ["general", "global"];
 fn works_while_typing(key: &str) -> bool {
     let first = key.split(' ').next().unwrap_or_default();
     let plain = first.rsplit('+').next().unwrap_or_default();
-    ["ctrl+", "alt+", "meta+"].iter().any(|held| first.contains(held))
+    ["ctrl+", "alt+", "meta+"]
+        .iter()
+        .any(|held| first.contains(held))
         || plain == "esc"
         || plain
             .strip_prefix('f')
@@ -308,7 +236,7 @@ fn active_keys(rows: &[KeyRow], surface: &GuiSurface) -> Vec<ActiveKey> {
     }
     let descriptions: Vec<String> = rows
         .iter()
-        .map(|row| row.action.as_str().replace('_', " "))
+        .map(|row| row.action.replace('_', " "))
         .collect();
     let bindings: Vec<ModeBinding> = rows
         .iter()
@@ -317,13 +245,13 @@ fn active_keys(rows: &[KeyRow], surface: &GuiSurface) -> Vec<ActiveKey> {
             surface
                 .actions
                 .as_ref()
-                .is_none_or(|actions| actions.iter().any(|name| name == row.action.as_str()))
+                .is_none_or(|actions| actions.iter().any(|name| name == &row.action))
         })
         .flat_map(|(row, description)| {
             row.keys.iter().map(move |key| ModeBinding {
                 mode: &row.mode,
                 key,
-                action: row.action,
+                action: &row.action,
                 description,
             })
         })
@@ -339,36 +267,25 @@ fn active_keys(rows: &[KeyRow], surface: &GuiSurface) -> Vec<ActiveKey> {
 #[cfg(test)]
 mod ui_guide_tests {
     use super::*;
+    use ui_guide::snapshot::ActiveAction;
 
     const DEFAULTS: &str = include_str!("../../client-gui2/default_config.toml");
 
     #[test]
     fn ui_guide_paths_reduce_to_a_page() {
-        assert_eq!(page_kind("/record", true), PageKind::TableForm);
-        assert_eq!(page_kind("/record?id=7", true), PageKind::TableForm);
-        assert_eq!(page_kind("/table-settings", true), PageKind::TableSettings);
+        assert_eq!(page_kind("/record", true), TABLE_FORM_PAGE);
+        assert_eq!(page_kind("/record?id=7", true), TABLE_FORM_PAGE);
+        assert_eq!(page_kind("/table-settings", true), "table_settings");
         assert_eq!(
             page_kind("/table-settings/data-entry", true),
-            PageKind::DataEntrySettings
+            "data_entry_settings"
         );
-        assert_eq!(page_kind("/recording", true), PageKind::Home);
-        assert_eq!(page_kind("/nothing", false), PageKind::Login);
-    }
-
-    /// A route the app has and the guide does not would be reported as the wrong page.
-    #[test]
-    fn ui_guide_every_app_route_is_known() {
-        let app = include_str!("../../client-gui2/src/App.tsx");
-        let mut missing = Vec::new();
-        for part in app.split("<Route path=\"/").skip(1) {
-            let path = format!("/{}", part.split('"').next().unwrap());
-            if known_route(&path).is_none()
-                && !["/connections", "/login", "/register"].contains(&path.as_str())
-            {
-                missing.push(path);
-            }
-        }
-        assert!(missing.is_empty(), "routes unknown to the guide: {missing:?}");
+        assert_eq!(
+            page_kind("/diagnostics/keybindings", true),
+            "keybinding_diagnostics"
+        );
+        assert_eq!(page_kind("/BAD-PATH", true), "home");
+        assert_eq!(page_kind("/nothing", false), "login");
     }
 
     #[test]
@@ -383,8 +300,8 @@ mod ui_guide_tests {
     fn ui_guide_in_process_inputs_ignore_the_switch() {
         for user in ["", "[ui_guide]\nenabled = false\n", "not = [toml"] {
             let inputs = GuiGuideInputs::read_for_in_process(DEFAULTS, user);
-            assert!(!inputs.action_keys().is_empty(), "{user:?}");
             let snapshot = inputs.snapshot("/home", true, None, &GuiSurface::default());
+            assert!(!snapshot.active_keys.is_empty(), "{user:?}");
             assert_eq!(snapshot.language, Language::English);
         }
         let slovak = GuiGuideInputs::read_for_in_process(DEFAULTS, "[i18n]\nlanguage = \"sk\"\n");
@@ -395,11 +312,18 @@ mod ui_guide_tests {
     #[test]
     fn ui_guide_keys_follow_the_users_config() {
         let keys = |user: &str| {
-            GuiGuideInputs::read(DEFAULTS, &format!("[ui_guide]\nenabled = true\n{user}"))
-                .unwrap()
-                .action_keys()
+            let inputs =
+                GuiGuideInputs::read(DEFAULTS, &format!("[ui_guide]\nenabled = true\n{user}"))
+                    .unwrap();
+            let surface = GuiSurface {
+                modes: vec!["common".into()],
+                ..GuiSurface::default()
+            };
+            inputs
+                .snapshot("/record", true, None, &surface)
+                .active_keys
                 .into_iter()
-                .find(|entry| entry.action == ActionId::Save)
+                .find(|entry| matches!(&entry.action, ActiveAction::Action(id) if id == "save"))
                 .map(|entry| entry.keys)
                 .unwrap_or_default()
         };
@@ -414,7 +338,7 @@ mod ui_guide_tests {
         let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
         let surface = GuiSurface::default();
         let snapshot = inputs.snapshot("/record?secret=HOSTILE", true, Some("orders"), &surface);
-        assert_eq!(snapshot.page, PageKind::TableForm);
+        assert_eq!(snapshot.page, TABLE_FORM_PAGE);
         assert_eq!(snapshot.current_table.as_ref().unwrap().as_str(), "orders");
         assert!(!serde_json::to_string(&snapshot).unwrap().contains("HOSTILE"));
         let elsewhere = inputs.snapshot("/home", true, Some("orders"), &surface);
@@ -439,16 +363,25 @@ mod ui_guide_tests {
         let editing = of(surface(&["ins", "tauri", "general", "common", "global"]));
         assert_eq!(editing.mode, ModeKind::Insert);
 
-        let palette = of(GuiSurface { typing: true, ..surface(&["palette", "command"]) });
+        let palette = of(GuiSurface {
+            typing: true,
+            ..surface(&["palette", "command"])
+        });
         assert_eq!(palette.mode, ModeKind::Palette);
         assert_eq!(palette.overlay, OverlayKind::Palette);
         assert_eq!(palette.focus, FocusKind::Menu);
 
-        let dialog = of(GuiSurface { dialog: true, ..GuiSurface::default() });
+        let dialog = of(GuiSurface {
+            dialog: true,
+            ..GuiSurface::default()
+        });
         assert_eq!(dialog.overlay, OverlayKind::Dialog);
         assert!(dialog.active_keys.is_empty());
 
-        let list = of(GuiSurface { list: true, ..GuiSurface::default() });
+        let list = of(GuiSurface {
+            list: true,
+            ..GuiSurface::default()
+        });
         assert_eq!(list.overlay, OverlayKind::Picker);
         assert!(list.active_keys.is_empty());
 
@@ -459,7 +392,7 @@ mod ui_guide_tests {
         assert_eq!(filtered.active_keys.len(), 1);
         assert!(matches!(
             filtered.active_keys[0].action,
-            ui_guide::snapshot::ActiveAction::Action(ActionId::PickerToggle)
+            ActiveAction::Action(ref id) if id == "picker_toggle"
         ));
     }
 
@@ -472,39 +405,5 @@ mod ui_guide_tests {
         assert!(!works_while_typing("j"));
         assert!(!works_while_typing("shift+j"));
         assert!(!works_while_typing("g s"));
-    }
-
-    /// Every action the catalog tells a GUI user to press must exist in the GUI keymap.
-    #[test]
-    fn ui_guide_gui_catalog_actions_have_keys() {
-        use ui_guide::catalog::StepKind;
-        let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
-        let known = inputs.action_keys();
-        let catalog = ui_guide::catalog::data::seed();
-        let edges = catalog
-            .edges
-            .iter()
-            .filter(|edge| edge.client == ClientKind::Gui)
-            .map(|edge| &edge.step);
-        let steps = catalog
-            .workflows
-            .iter()
-            .flat_map(|workflow| &workflow.variants)
-            .filter(|variant| variant.client == ClientKind::Gui)
-            .flat_map(|variant| &variant.steps);
-        let mut missing: Vec<&str> = edges
-            .chain(steps)
-            .filter_map(|step| match step {
-                StepKind::Action(action)
-                    if !known.iter().any(|entry| entry.action == *action) =>
-                {
-                    Some(action.as_str())
-                }
-                _ => None,
-            })
-            .collect();
-        missing.sort();
-        missing.dedup();
-        assert!(missing.is_empty(), "no GUI key for: {missing:?}");
     }
 }

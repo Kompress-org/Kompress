@@ -1796,10 +1796,10 @@ pub(crate) mod tests {
                 "{}: {text}",
                 tool.name
             );
-            if tool.name == "route_to" {
+            if tool.name == "explain_field" {
                 assert!(
                     text.contains("untrusted_user_text"),
-                    "route_to should inline UserText: {text}"
+                    "explain_field should inline UserText: {text}"
                 );
             }
         }
