@@ -20,6 +20,7 @@ use uuid::Uuid;
 use crate::carry::CarryTransfer;
 use crate::field_type::FieldType;
 use crate::lifecycle_policy::TableLifecyclePolicy;
+use crate::qr_input_config::TableQrInputConfig;
 use crate::money::MoneyRounding;
 use crate::proto::komp_ac::analytics::ReportDefinition;
 use crate::proto::komp_ac::common::CurrencyFill;
@@ -105,6 +106,10 @@ pub struct TableDeclaration {
     /// `parent_freeze_link_column` names the link column by display alias.
     #[serde(default, skip_serializing_if = "TableLifecyclePolicy::is_default")]
     pub lifecycle_policy: TableLifecyclePolicy,
+    /// Client-side QR input configuration for this table (`column_name` uses
+    /// the column's public display alias).
+    #[serde(default, skip_serializing_if = "TableQrInputConfig::is_default")]
+    pub qr_input_config: TableQrInputConfig,
 }
 
 impl TableDeclaration {
