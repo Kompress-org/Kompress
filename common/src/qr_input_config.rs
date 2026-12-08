@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 /// Typed QR payload field key that a table column may receive from a client QR scan.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum QrFieldKind {
     InvoiceId,
@@ -149,7 +149,7 @@ pub struct QrFieldMapping {
 
 /// Per-table configuration telling clients whether QR scanning is enabled for
 /// this table and, optionally, which QR fields map to which columns by default.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TableQrInputConfig {
     pub enabled: bool,
@@ -157,22 +157,58 @@ pub struct TableQrInputConfig {
     pub field_mappings: Vec<QrFieldMapping>,
 }
 
+impl PartialEq for TableQrInputConfig {
+    fn eq(&self, other: &Self) -> bool {
+        if self.enabled != other.enabled || self.field_mappings.len() != other.field_mappings.len()
+        {
+            return false;
+        }
+        let mut left: Vec<(QrFieldKind, &str)> = self
+            .field_mappings
+            .iter()
+            .map(|mapping| (mapping.qr_field, mapping.column_name.as_str()))
+            .collect();
+        let mut right: Vec<(QrFieldKind, &str)> = other
+            .field_mappings
+            .iter()
+            .map(|mapping| (mapping.qr_field, mapping.column_name.as_str()))
+            .collect();
+        left.sort_unstable();
+        right.sort_unstable();
+        left == right
+    }
+}
+
 impl TableQrInputConfig {
     pub fn is_default(&self) -> bool {
         !self.enabled && self.field_mappings.is_empty()
+    }
+
+    pub fn normalized(&self) -> Self {
+        let mut field_mappings = self.field_mappings.clone();
+        field_mappings.sort_by(|left, right| {
+            left.qr_field
+                .cmp(&right.qr_field)
+                .then_with(|| left.column_name.cmp(&right.column_name))
+        });
+        Self {
+            enabled: self.enabled,
+            field_mappings,
+        }
     }
 
     pub fn validate_invariants(&self) -> Result<(), &'static str> {
         let mut seen_fields = HashSet::with_capacity(self.field_mappings.len());
         let mut seen_columns = HashSet::with_capacity(self.field_mappings.len());
         for mapping in &self.field_mappings {
-            if mapping.column_name.trim().is_empty() {
+            let column = mapping.column_name.trim();
+            if column.is_empty() {
                 return Err("QR field mapping column name must not be empty");
             }
             if !seen_fields.insert(mapping.qr_field) {
                 return Err("QR field mapping lists the same QR field more than once");
             }
-            if !seen_columns.insert(mapping.column_name.as_str()) {
+            if !seen_columns.insert(column) {
                 return Err("QR field mapping targets the same table column more than once");
             }
         }
@@ -313,5 +349,37 @@ mod tests {
         assert_eq!(back, config);
         assert!(QrFieldKind::from_proto_i32(0).is_err());
         assert!(QrFieldKind::from_proto_i32(999).is_err());
+    }
+
+    #[test]
+    fn equality_ignores_mapping_order_and_normalized_sorts_canonically() {
+        let first = TableQrInputConfig {
+            enabled: true,
+            field_mappings: vec![
+                QrFieldMapping {
+                    qr_field: QrFieldKind::Iban,
+                    column_name: "iban".to_owned(),
+                },
+                QrFieldMapping {
+                    qr_field: QrFieldKind::Amount,
+                    column_name: "total".to_owned(),
+                },
+            ],
+        };
+        let second = TableQrInputConfig {
+            enabled: true,
+            field_mappings: vec![
+                QrFieldMapping {
+                    qr_field: QrFieldKind::Amount,
+                    column_name: "total".to_owned(),
+                },
+                QrFieldMapping {
+                    qr_field: QrFieldKind::Iban,
+                    column_name: "iban".to_owned(),
+                },
+            ],
+        };
+        assert_eq!(first, second);
+        assert_eq!(first.normalized().field_mappings, second.field_mappings);
     }
 }
