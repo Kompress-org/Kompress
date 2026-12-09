@@ -27,6 +27,10 @@
 - Column types are `common::field_type::FieldType`. Parse at the edges, never compare type names as strings.
 - New type: add it in `common/src/field_type.rs`, then declare it in the server (core: `column_types/registry.rs`, module: its `schema.rs`).
 
+## Translations
+
+- Never use semicolons (`;`) or dashes (`—`, `–`) in translated text, even when the English source uses them. Split the sentence with a period or rephrase it with a comma or a conjunction, and write number ranges with words (`1 až 12`, `1 és 12 között`).
+
 ## Temporal values
 
 - Use `jiff` exclusively for Rust application dates, times, timestamps, time zones, and calendar calculations. Do not use `chrono` or the `time` crate.
