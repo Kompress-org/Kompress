@@ -90,6 +90,8 @@ service TableDefinition {
   rpc SetTableIndexes(SetTableIndexesRequest) returns (SetTableIndexesResponse);
   rpc GetTableLifecyclePolicy(GetTableLifecyclePolicyRequest) returns (GetTableLifecyclePolicyResponse);
   rpc SetTableLifecyclePolicy(SetTableLifecyclePolicyRequest) returns (SetTableLifecyclePolicyResponse);
+  rpc GetTableQrInputConfig(GetTableQrInputConfigRequest) returns (GetTableQrInputConfigResponse);
+  rpc SetTableQrInputConfig(SetTableQrInputConfigRequest) returns (SetTableQrInputConfigResponse);
 
   // Changes whether one existing column is required. Enabling the requirement
   // is rejected while an active row has no value for the column.
@@ -721,6 +723,10 @@ message ProfileTreeResponse {
     // belongs to rather than the one it was reached through, and callers can
     // use it as the table's identity without deciding anything themselves.
     string profile_name = 7;
+
+    // Client-side QR scanning config for this table. Omitted or disabled when
+    // QR input is turned off for the table.
+    TableQrInputConfig qr_input_config = 8;
   }
 
   // Profile (schema) entry.
@@ -1178,6 +1184,63 @@ message SetTableLifecyclePolicyRequest {
 
 message SetTableLifecyclePolicyResponse {
   TableLifecyclePolicy policy = 1;
+  int64 table_revision = 2;
+}
+
+enum QrFieldKind {
+  QR_FIELD_KIND_UNSPECIFIED = 0;
+  QR_FIELD_KIND_INVOICE_ID = 1;
+  QR_FIELD_KIND_AMOUNT = 2;
+  QR_FIELD_KIND_CURRENCY = 3;
+  QR_FIELD_KIND_DUE_DATE = 4;
+  QR_FIELD_KIND_ISSUE_DATE = 5;
+  QR_FIELD_KIND_TAX_DATE = 6;
+  QR_FIELD_KIND_VARIABLE_SYMBOL = 7;
+  QR_FIELD_KIND_CONSTANT_SYMBOL = 8;
+  QR_FIELD_KIND_SPECIFIC_SYMBOL = 9;
+  QR_FIELD_KIND_REFERENCE = 10;
+  QR_FIELD_KIND_IBAN = 11;
+  QR_FIELD_KIND_BIC = 12;
+  QR_FIELD_KIND_BENEFICIARY_NAME = 13;
+  QR_FIELD_KIND_BENEFICIARY_ADDRESS = 14;
+  QR_FIELD_KIND_SUPPLIER_ICO = 15;
+  QR_FIELD_KIND_SUPPLIER_VAT_ID = 16;
+  QR_FIELD_KIND_RECEIPT_ID = 17;
+  QR_FIELD_KIND_NOTE = 18;
+  QR_FIELD_KIND_PURPOSE = 19;
+  QR_FIELD_KIND_RAW_PAYLOAD = 20;
+}
+
+message TableQrFieldMapping {
+  QrFieldKind qr_field = 1;
+  // Public display name of the target table column.
+  string column_name = 2;
+}
+
+message TableQrInputConfig {
+  bool enabled = 1;
+  repeated TableQrFieldMapping field_mappings = 2;
+}
+
+message GetTableQrInputConfigRequest {
+  string profile_name = 1;
+  string table_name = 2;
+}
+
+message GetTableQrInputConfigResponse {
+  TableQrInputConfig config = 1;
+  int64 table_revision = 2;
+}
+
+message SetTableQrInputConfigRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  TableQrInputConfig config = 3;
+  int64 expected_row_version = 4;
+}
+
+message SetTableQrInputConfigResponse {
+  TableQrInputConfig config = 1;
   int64 table_revision = 2;
 }
 

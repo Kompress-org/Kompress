@@ -18,6 +18,7 @@ pub mod money_layout;
 pub mod iso_money;
 pub mod lifecycle_policy;
 pub mod link_mode;
+pub mod qr_input_config;
 pub mod steel;
 pub mod relationship;
 pub mod reporting;

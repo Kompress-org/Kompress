@@ -708,6 +708,10 @@ pub mod profile_tree_response {
         /// use it as the table's identity without deciding anything themselves.
         #[prost(string, tag = "7")]
         pub profile_name: ::prost::alloc::string::String,
+        /// Client-side QR scanning config for this table. Omitted or disabled when
+        /// QR input is turned off for the table.
+        #[prost(message, optional, tag = "8")]
+        pub qr_input_config: ::core::option::Option<super::TableQrInputConfig>,
     }
     /// Profile (schema) entry.
     #[derive(serde::Serialize, serde::Deserialize)]
@@ -1259,6 +1263,59 @@ pub struct SetTableLifecyclePolicyRequest {
 pub struct SetTableLifecyclePolicyResponse {
     #[prost(message, optional, tag = "1")]
     pub policy: ::core::option::Option<TableLifecyclePolicy>,
+    #[prost(int64, tag = "2")]
+    pub table_revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TableQrFieldMapping {
+    #[prost(enumeration = "QrFieldKind", tag = "1")]
+    pub qr_field: i32,
+    /// Public display name of the target table column.
+    #[prost(string, tag = "2")]
+    pub column_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct TableQrInputConfig {
+    #[prost(bool, tag = "1")]
+    pub enabled: bool,
+    #[prost(message, repeated, tag = "2")]
+    pub field_mappings: ::prost::alloc::vec::Vec<TableQrFieldMapping>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetTableQrInputConfigRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct GetTableQrInputConfigResponse {
+    #[prost(message, optional, tag = "1")]
+    pub config: ::core::option::Option<TableQrInputConfig>,
+    #[prost(int64, tag = "2")]
+    pub table_revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetTableQrInputConfigRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub config: ::core::option::Option<TableQrInputConfig>,
+    #[prost(int64, tag = "4")]
+    pub expected_row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetTableQrInputConfigResponse {
+    #[prost(message, optional, tag = "1")]
+    pub config: ::core::option::Option<TableQrInputConfig>,
     #[prost(int64, tag = "2")]
     pub table_revision: i64,
 }
@@ -2137,6 +2194,90 @@ impl TableProfileApprovalPolicy {
             "TABLE_PROFILE_APPROVAL_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
             "TABLE_PROFILE_APPROVAL_POLICY_SEAL_ALL_ROWS" => Some(Self::SealAllRows),
             "TABLE_PROFILE_APPROVAL_POLICY_KEEP_OPEN" => Some(Self::KeepOpen),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum QrFieldKind {
+    Unspecified = 0,
+    InvoiceId = 1,
+    Amount = 2,
+    Currency = 3,
+    DueDate = 4,
+    IssueDate = 5,
+    TaxDate = 6,
+    VariableSymbol = 7,
+    ConstantSymbol = 8,
+    SpecificSymbol = 9,
+    Reference = 10,
+    Iban = 11,
+    Bic = 12,
+    BeneficiaryName = 13,
+    BeneficiaryAddress = 14,
+    SupplierIco = 15,
+    SupplierVatId = 16,
+    ReceiptId = 17,
+    Note = 18,
+    Purpose = 19,
+    RawPayload = 20,
+}
+impl QrFieldKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "QR_FIELD_KIND_UNSPECIFIED",
+            Self::InvoiceId => "QR_FIELD_KIND_INVOICE_ID",
+            Self::Amount => "QR_FIELD_KIND_AMOUNT",
+            Self::Currency => "QR_FIELD_KIND_CURRENCY",
+            Self::DueDate => "QR_FIELD_KIND_DUE_DATE",
+            Self::IssueDate => "QR_FIELD_KIND_ISSUE_DATE",
+            Self::TaxDate => "QR_FIELD_KIND_TAX_DATE",
+            Self::VariableSymbol => "QR_FIELD_KIND_VARIABLE_SYMBOL",
+            Self::ConstantSymbol => "QR_FIELD_KIND_CONSTANT_SYMBOL",
+            Self::SpecificSymbol => "QR_FIELD_KIND_SPECIFIC_SYMBOL",
+            Self::Reference => "QR_FIELD_KIND_REFERENCE",
+            Self::Iban => "QR_FIELD_KIND_IBAN",
+            Self::Bic => "QR_FIELD_KIND_BIC",
+            Self::BeneficiaryName => "QR_FIELD_KIND_BENEFICIARY_NAME",
+            Self::BeneficiaryAddress => "QR_FIELD_KIND_BENEFICIARY_ADDRESS",
+            Self::SupplierIco => "QR_FIELD_KIND_SUPPLIER_ICO",
+            Self::SupplierVatId => "QR_FIELD_KIND_SUPPLIER_VAT_ID",
+            Self::ReceiptId => "QR_FIELD_KIND_RECEIPT_ID",
+            Self::Note => "QR_FIELD_KIND_NOTE",
+            Self::Purpose => "QR_FIELD_KIND_PURPOSE",
+            Self::RawPayload => "QR_FIELD_KIND_RAW_PAYLOAD",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "QR_FIELD_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "QR_FIELD_KIND_INVOICE_ID" => Some(Self::InvoiceId),
+            "QR_FIELD_KIND_AMOUNT" => Some(Self::Amount),
+            "QR_FIELD_KIND_CURRENCY" => Some(Self::Currency),
+            "QR_FIELD_KIND_DUE_DATE" => Some(Self::DueDate),
+            "QR_FIELD_KIND_ISSUE_DATE" => Some(Self::IssueDate),
+            "QR_FIELD_KIND_TAX_DATE" => Some(Self::TaxDate),
+            "QR_FIELD_KIND_VARIABLE_SYMBOL" => Some(Self::VariableSymbol),
+            "QR_FIELD_KIND_CONSTANT_SYMBOL" => Some(Self::ConstantSymbol),
+            "QR_FIELD_KIND_SPECIFIC_SYMBOL" => Some(Self::SpecificSymbol),
+            "QR_FIELD_KIND_REFERENCE" => Some(Self::Reference),
+            "QR_FIELD_KIND_IBAN" => Some(Self::Iban),
+            "QR_FIELD_KIND_BIC" => Some(Self::Bic),
+            "QR_FIELD_KIND_BENEFICIARY_NAME" => Some(Self::BeneficiaryName),
+            "QR_FIELD_KIND_BENEFICIARY_ADDRESS" => Some(Self::BeneficiaryAddress),
+            "QR_FIELD_KIND_SUPPLIER_ICO" => Some(Self::SupplierIco),
+            "QR_FIELD_KIND_SUPPLIER_VAT_ID" => Some(Self::SupplierVatId),
+            "QR_FIELD_KIND_RECEIPT_ID" => Some(Self::ReceiptId),
+            "QR_FIELD_KIND_NOTE" => Some(Self::Note),
+            "QR_FIELD_KIND_PURPOSE" => Some(Self::Purpose),
+            "QR_FIELD_KIND_RAW_PAYLOAD" => Some(Self::RawPayload),
             _ => None,
         }
     }
@@ -3071,6 +3212,64 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_table_qr_input_config(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetTableQrInputConfigRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetTableQrInputConfigResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/GetTableQrInputConfig",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "GetTableQrInputConfig",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn set_table_qr_input_config(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetTableQrInputConfigRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableQrInputConfigResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/komp_ac.table_definition.TableDefinition/SetTableQrInputConfig",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "komp_ac.table_definition.TableDefinition",
+                        "SetTableQrInputConfig",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Changes whether one existing column is required. Enabling the requirement
         /// is rejected while an active row has no value for the column.
         pub async fn set_column_required(
@@ -3662,6 +3861,20 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetTableLifecyclePolicyRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetTableLifecyclePolicyResponse>,
+            tonic::Status,
+        >;
+        async fn get_table_qr_input_config(
+            &self,
+            request: tonic::Request<super::GetTableQrInputConfigRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::GetTableQrInputConfigResponse>,
+            tonic::Status,
+        >;
+        async fn set_table_qr_input_config(
+            &self,
+            request: tonic::Request<super::SetTableQrInputConfigRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableQrInputConfigResponse>,
             tonic::Status,
         >;
         /// Changes whether one existing column is required. Enabling the requirement
@@ -4960,6 +5173,104 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetTableLifecyclePolicySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/GetTableQrInputConfig" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetTableQrInputConfigSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::GetTableQrInputConfigRequest>
+                    for GetTableQrInputConfigSvc<T> {
+                        type Response = super::GetTableQrInputConfigResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetTableQrInputConfigRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::get_table_qr_input_config(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetTableQrInputConfigSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/komp_ac.table_definition.TableDefinition/SetTableQrInputConfig" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetTableQrInputConfigSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::SetTableQrInputConfigRequest>
+                    for SetTableQrInputConfigSvc<T> {
+                        type Response = super::SetTableQrInputConfigResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetTableQrInputConfigRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_table_qr_input_config(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetTableQrInputConfigSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
