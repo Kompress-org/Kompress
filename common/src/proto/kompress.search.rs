@@ -1313,7 +1313,9 @@ pub mod search_admin_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.search.SearchAdmin", "ReindexProfile"));
+                .insert(
+                    GrpcMethod::new("kompress.search.SearchAdmin", "ReindexProfile"),
+                );
             self.inner.unary(req, path, codec).await
         }
     }

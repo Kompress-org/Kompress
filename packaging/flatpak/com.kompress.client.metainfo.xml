@@ -8,7 +8,7 @@
   <developer id="com.kompress">
     <name>Filip Priečinský</name>
   </developer>
-  <url type="homepage">https://gitlab.com/filipriec/komp_ac</url>
+  <url type="homepage">https://github.com/Kompress-org/Kompress</url>
   <description>
     <p>Kompress is an accounting application with an embedded PostgreSQL database.</p>
   </description>

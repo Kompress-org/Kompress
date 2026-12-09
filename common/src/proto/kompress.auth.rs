@@ -1974,7 +1974,9 @@ pub mod auth_service_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.auth.AuthService", "GetAuthorization"));
+                .insert(
+                    GrpcMethod::new("kompress.auth.AuthService", "GetAuthorization"),
+                );
             self.inner.unary(req, path, codec).await
         }
         pub async fn set_timezone(
@@ -2166,7 +2168,9 @@ pub mod auth_service_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.auth.AuthService", "RevokePermission"));
+                .insert(
+                    GrpcMethod::new("kompress.auth.AuthService", "RevokePermission"),
+                );
             self.inner.unary(req, path, codec).await
         }
         pub async fn list_role_permissions(
@@ -2266,7 +2270,9 @@ pub mod auth_service_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.auth.AuthService", "GetInternalError"));
+                .insert(
+                    GrpcMethod::new("kompress.auth.AuthService", "GetInternalError"),
+                );
             self.inner.unary(req, path, codec).await
         }
         /// User administration.

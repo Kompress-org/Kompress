@@ -585,7 +585,8 @@ pub mod xml_client {
                 "/kompress.xml.Xml/ExportXml",
             );
             let mut req = request.into_request();
-            req.extensions_mut().insert(GrpcMethod::new("kompress.xml.Xml", "ExportXml"));
+            req.extensions_mut()
+                .insert(GrpcMethod::new("kompress.xml.Xml", "ExportXml"));
             self.inner.unary(req, path, codec).await
         }
         /// Keeps the document and inserts its rows through the ordinary table-data
@@ -612,7 +613,8 @@ pub mod xml_client {
                 "/kompress.xml.Xml/ImportXml",
             );
             let mut req = request.into_request();
-            req.extensions_mut().insert(GrpcMethod::new("kompress.xml.Xml", "ImportXml"));
+            req.extensions_mut()
+                .insert(GrpcMethod::new("kompress.xml.Xml", "ImportXml"));
             self.inner.unary(req, path, codec).await
         }
         /// Creates tables shaped like the document, a mapping between them, and

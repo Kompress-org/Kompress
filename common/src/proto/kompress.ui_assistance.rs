@@ -938,7 +938,10 @@ pub mod ui_assistance_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.ui_assistance.UiAssistance", "ExplainField"),
+                    GrpcMethod::new(
+                        "kompress.ui_assistance.UiAssistance",
+                        "ExplainField",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -964,7 +967,10 @@ pub mod ui_assistance_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.ui_assistance.UiAssistance", "ExplainError"),
+                    GrpcMethod::new(
+                        "kompress.ui_assistance.UiAssistance",
+                        "ExplainError",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -1065,7 +1071,10 @@ pub mod ui_assistance_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.ui_assistance.UiAssistance", "ModuleStatus"),
+                    GrpcMethod::new(
+                        "kompress.ui_assistance.UiAssistance",
+                        "ModuleStatus",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }

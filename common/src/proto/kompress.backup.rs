@@ -739,7 +739,10 @@ pub mod backup_service_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.backup.BackupService", "GetOperationStatus"),
+                    GrpcMethod::new(
+                        "kompress.backup.BackupService",
+                        "GetOperationStatus",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }

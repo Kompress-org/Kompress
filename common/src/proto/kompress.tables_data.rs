@@ -1821,7 +1821,10 @@ pub mod tables_data_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.tables_data.TablesData", "GetLastTableData"),
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "GetLastTableData",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }

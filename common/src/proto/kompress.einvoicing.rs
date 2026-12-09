@@ -751,7 +751,9 @@ pub mod einvoicing_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.einvoicing.Einvoicing", "ListFormats"));
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "ListFormats"),
+                );
             self.inner.unary(req, path, codec).await
         }
         pub async fn delete_format(
@@ -982,7 +984,9 @@ pub mod einvoicing_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.einvoicing.Einvoicing", "TestChannel"));
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "TestChannel"),
+                );
             self.inner.unary(req, path, codec).await
         }
         /// Fetches the documents waiting at the channel's endpoint, keeps them,
@@ -1096,7 +1100,10 @@ pub mod einvoicing_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "ArchiveInboxEntry"),
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "ArchiveInboxEntry",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -1149,7 +1156,9 @@ pub mod einvoicing_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.einvoicing.Einvoicing", "ListPresets"));
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "ListPresets"),
+                );
             self.inner.unary(req, path, codec).await
         }
     }

@@ -1846,7 +1846,9 @@ pub mod accounting_client {
             );
             let mut req = request.into_request();
             req.extensions_mut()
-                .insert(GrpcMethod::new("kompress.accounting.Accounting", "PostJournal"));
+                .insert(
+                    GrpcMethod::new("kompress.accounting.Accounting", "PostJournal"),
+                );
             self.inner.unary(req, path, codec).await
         }
         /// Close a balanced journal. Closed journals can be reopened while their
@@ -2445,7 +2447,10 @@ pub mod accounting_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.accounting.Accounting", "ListCarryAccounts"),
+                    GrpcMethod::new(
+                        "kompress.accounting.Accounting",
+                        "ListCarryAccounts",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }

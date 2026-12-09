@@ -1792,7 +1792,10 @@ pub mod reporting_service_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.analytics.ReportingService", "ListVersions"),
+                    GrpcMethod::new(
+                        "kompress.analytics.ReportingService",
+                        "ListVersions",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -1815,7 +1818,10 @@ pub mod reporting_service_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.analytics.ReportingService", "RestoreDraft"),
+                    GrpcMethod::new(
+                        "kompress.analytics.ReportingService",
+                        "RestoreDraft",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }

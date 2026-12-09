@@ -1,6 +1,6 @@
 name: Kompress CI
 
-# Native Gitea Actions CI (GitLab ignores .gitea/workflows/).
+# Native Gitea Actions CI.
 # Trigger via Gitea Web UI (Actions -> Run workflow) or by pushing a `v*` tag.
 
 on:
@@ -23,13 +23,6 @@ jobs:
         with:
           submodules: recursive
           token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
-        env:
-          # Rewrite GitLab submodule URLs to local Gitea without touching .gitmodules.
-          GIT_CONFIG_COUNT: "2"
-          GIT_CONFIG_KEY_0: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
-          GIT_CONFIG_VALUE_0: git@gitlab.com:filipriec/
-          GIT_CONFIG_KEY_1: url.http://x-access-token:${{ secrets.SUBMODULES_TOKEN || github.token }}@127.0.0.1:3000/${{ github.repository_owner }}/.insteadOf
-          GIT_CONFIG_VALUE_1: https://gitlab.com/filipriec/
 
       - name: Python repository guards
         run: |
