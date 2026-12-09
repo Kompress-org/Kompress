@@ -69,6 +69,9 @@ fn ui_guide_help_filters_by_requirements_and_folds_accents() {
     assert!(!search_help("navigation", only_auth).is_empty());
     assert!(!search_help("modules", |_| true).is_empty());
     assert!(!search_help("", only_auth).is_empty());
+    assert!(!search_help("účtovníctvo", |_| true).is_empty());
+    assert!(!search_help("uzávierka", |_| true).is_empty());
+    assert!(!search_help("sklad", |_| true).is_empty());
     assert_eq!(fold("Účtovníctvo"), "uctovnictvo");
 }
 
