@@ -29,7 +29,7 @@
 
 ## Translations
 
-- Never use semicolons (`;`) or dashes (`—`, `–`) in translated text, even when the English source uses them. Split the sentence with a period or rephrase it with a comma or a conjunction, and write number ranges with words (`1 až 12`, `1 és 12 között`).
+- Never use semicolons (`;`) or dashes (`—`, `–`) in translated text. Split the sentence with a period or rephrase it with a comma or a conjunction, and write number ranges with words (`1 až 12`, `1 és 12 között`).
 
 ## Temporal values
 
