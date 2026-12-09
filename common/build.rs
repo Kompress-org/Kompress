@@ -36,9 +36,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if custom_eshop {
         protos.insert(0, "proto/eshop.proto");
     }
+    let descriptor_path =
+        std::path::PathBuf::from(std::env::var("OUT_DIR")?).join("descriptor.bin");
     tonic_prost_build::configure()
         .build_server(true)
-        .file_descriptor_set_path("src/proto/descriptor.bin")
+        .file_descriptor_set_path(descriptor_path)
         .out_dir("src/proto")
         // These packages cross the native-client boundary. Keeping the derives
         // here makes the root common crate usable by TUI and Tauri alike.
