@@ -1,15 +1,15 @@
 [submodule "client"]
 	path = client
-	url = ../komp_ac_client.git
+	url = ../kompress_client.git
 [submodule "canvas"]
 	path = tui-canvas
 	url = ../tui-canvas.git
 [submodule "server"]
 	path = server
-	url = ../komp_ac_server.git
+	url = ../kompress_server.git
 [submodule "tui-pages"]
 	path = tui-pages
 	url = ../tui-pages.git
 [submodule "client-gui2"]
 	path = client-gui2
-	url = ../komp_ac_client_gui2.git
+	url = ../kompress_client_gui2.git
