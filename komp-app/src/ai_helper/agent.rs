@@ -16,7 +16,7 @@ const NOT_OFFERED: &str =
     "unknown_tool: this tool is not available here. Use only the tools listed.";
 const NO_ANSWER: &str = "I could not finish the answer. Please ask again, more specifically.";
 const WRAP_UP_INSTRUCTION: &str = "You have reached the tool call limit for this turn. Do not call any more tools. Answer the user directly now using only the tool results already gathered above.";
-const KEYBINDING_GUIDANCE: &str = "Keybinding rules: only suggest keyboard shortcuts that appear in the active keybindings below (or returned by active_keys / explain_key), and only for the exact action they are bound to. When `toggle_sidebar` is bound, it only shows or hides the sidebar panel — it never opens a page itself. When `picker_toggle` is in active keybindings, prefer it as the fastest way to jump straight to a table.";
+const KEYBINDING_GUIDANCE: &str = "Keybinding rules: only suggest keyboard shortcuts that appear in the active keybindings below (or returned by active_keys / explain_key), and only for the exact action they are bound to. When `toggle_sidebar` is bound, it only shows or hides the sidebar panel — it never opens a page itself. When `picker_toggle` is in active keybindings, prefer it as the fastest way to jump straight to a table. When directing the user to another screen, use the exact label from client navigation below (or `navigation`), and if an item is `needs_setup` or `no_access`, explain why it is hidden.";
 const STYLE_GUIDANCE: &str = "Be concise. Answer directly in a few short sentences or a brief numbered list (3-5 steps max). Skip background notes, caveats, and follow-up offers unless they directly block what the user asked.";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -397,6 +397,14 @@ fn system_prompt(language: Language, snapshot: Option<&UiSnapshot>) -> String {
         prompt.push_str("\n\nActive keybindings on this screen (already fetched from active_keys): ");
         prompt.push_str(&keys);
     }
+    let navigation = snapshot
+        .filter(|snapshot| !snapshot.navigation.is_empty())
+        .and_then(|snapshot| answer_local(snapshot, &GuideRequest::Navigation(Empty {})))
+        .and_then(|navigation| serde_json::to_string(&navigation).ok());
+    if let Some(navigation) = navigation {
+        prompt.push_str("\n\nClient navigation (already fetched from navigation): ");
+        prompt.push_str(&navigation);
+    }
     prompt
 }
 
@@ -445,6 +453,7 @@ mod tests {
             focus: FocusKind::None,
             overlay: OverlayKind::None,
             active_keys: Vec::new(),
+            navigation: Vec::new(),
             language: Language::Slovak,
         }
     }
@@ -727,6 +736,12 @@ mod tests {
             action: ui_guide::snapshot::ActiveAction::Action("picker_toggle".into()),
             description: "picker toggle".into(),
         });
+        snap.navigation.push(ui_guide::snapshot::NavEntry {
+            page: "accounting".into(),
+            label: "Účtovníctvo".into(),
+            section: Some("Dáta".into()),
+            availability: ui_guide::types::ItemAvailability::Ready,
+        });
         let prompt = system_prompt(Language::Slovak, Some(&snap));
         assert!(prompt.starts_with(tools::GUIDANCE));
         assert!(prompt.contains("toggle_sidebar"));
@@ -742,8 +757,14 @@ mod tests {
             .unwrap();
         let keys: Value = serde_json::from_str(active.lines().next().unwrap()).unwrap();
         assert_eq!(keys["result"]["active_keys"][0]["keys"][0], "space+f");
+        let (_, nav) = prompt
+            .split_once("Client navigation (already fetched from navigation): ")
+            .unwrap();
+        let navigation: Value = serde_json::from_str(nav.lines().next().unwrap()).unwrap();
+        assert_eq!(navigation["result"]["items"][0]["label"], "Účtovníctvo");
         assert!(!system_prompt(Language::Czech, None).contains("Current screen context"));
         assert!(!system_prompt(Language::Czech, None).contains("Active keybindings on this screen"));
+        assert!(!system_prompt(Language::Czech, None).contains("Client navigation"));
     }
 
     #[test]

@@ -280,5 +280,35 @@ vocabulary! {
         Czech => "cs",
     }
 }
+vocabulary! {
+    AvailabilityActor {
+        You => "you",
+        AccountingAdministrator => "accounting_administrator",
+        ProfileAdministrator => "profile_administrator",
+        Administrator => "administrator",
+    }
+}
+vocabulary! {
+    AvailabilityStep {
+        AccountingDates => "accounting_dates",
+        YearClosingModule => "year_closing_module",
+        EnableModule => "enable_module",
+    }
+}
+
+/// Whether a client navigation item or screen section is ready, needs setup, or lacks access.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schemas", derive(schemars::JsonSchema))]
+#[serde(tag = "state", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ItemAvailability {
+    Ready,
+    NeedsSetup {
+        step: AvailabilityStep,
+        by: AvailabilityActor,
+    },
+    NoAccess {
+        ask: AvailabilityActor,
+    },
+}
 
 impl std::error::Error for GuideError {}

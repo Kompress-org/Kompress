@@ -153,6 +153,12 @@ fn snapshot() -> UiSnapshot {
             action: ActiveAction::Action("select".into()),
             description: "Select".into(),
         }],
+        navigation: vec![NavEntry {
+            page: "accounting".into(),
+            label: "Accounting".into(),
+            section: Some("Data".into()),
+            availability: ItemAvailability::Ready,
+        }],
         language: Language::English,
     }
 }
@@ -181,6 +187,7 @@ fn ui_guide_snapshot_allowlist_and_hostile_state() {
             "focus",
             "overlay",
             "active_keys",
+            "navigation",
             "language"
         ])
     );
@@ -191,6 +198,7 @@ fn ui_guide_snapshot_allowlist_and_hostile_state() {
         GuideRequest::ExplainKey(ExplainKeyRequest {
             key: "SENTINEL_ERROR".into(),
         }),
+        GuideRequest::Navigation(Empty {}),
     ] {
         let response = answer_local(&snapshot, &request).unwrap();
         assert!(
@@ -223,9 +231,9 @@ fn ui_guide_metadata_sanitized_on_both_boundaries() {
 
 #[cfg(feature = "mcp")]
 #[test]
-fn ui_guide_mcp_exposes_exactly_fourteen_tools() {
+fn ui_guide_mcp_exposes_exactly_fifteen_tools() {
     let tools = ui_guide::mcp::tools();
-    assert_eq!(tools.len(), 14);
+    assert_eq!(tools.len(), 15);
     let names: BTreeSet<_> = tools.iter().map(|t| t.name.as_ref()).collect();
     assert_eq!(
         names,
@@ -233,6 +241,7 @@ fn ui_guide_mcp_exposes_exactly_fourteen_tools() {
             "where_am_i",
             "active_keys",
             "explain_key",
+            "navigation",
             "list_tables",
             "explain_field",
             "explain_error",

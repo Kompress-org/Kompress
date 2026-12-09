@@ -35,6 +35,17 @@ pub struct ActiveKey {
     pub description: String,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NavEntry {
+    pub page: String,
+    /// Localized label from the running client (never row data).
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<String>,
+    pub availability: ItemAvailability,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UiSnapshot {
@@ -46,6 +57,8 @@ pub struct UiSnapshot {
     pub focus: FocusKind,
     pub overlay: OverlayKind,
     pub active_keys: Vec<ActiveKey>,
+    #[serde(default)]
+    pub navigation: Vec<NavEntry>,
     pub language: Language,
 }
 
@@ -159,6 +172,9 @@ pub fn answer_local(
                 .iter()
                 .find(|binding| binding.keys.iter().any(|key| key == &request.key))
                 .cloned(),
+        })),
+        GuideRequest::Navigation(_) => Some(GuideResponse::Navigation(Navigation {
+            items: snapshot.navigation.clone(),
         })),
         GuideRequest::ListTables(_)
         | GuideRequest::ExplainField(_)

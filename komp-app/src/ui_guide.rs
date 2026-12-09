@@ -131,7 +131,10 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
         }};
     }
     Ok(match request {
-        GuideRequest::WhereAmI(_) | GuideRequest::ActiveKeys(_) | GuideRequest::ExplainKey(_) => {
+        GuideRequest::WhereAmI(_)
+        | GuideRequest::ActiveKeys(_)
+        | GuideRequest::ExplainKey(_)
+        | GuideRequest::Navigation(_) => {
             return Err(GuideError::Internal);
         }
         GuideRequest::ListTables(_) => {
@@ -244,6 +247,7 @@ mod ui_guide_tests {
             focus: FocusKind::None,
             overlay: OverlayKind::None,
             active_keys: Vec::new(),
+            navigation: Vec::new(),
             language: Language::English,
         }
     }

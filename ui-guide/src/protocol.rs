@@ -1,6 +1,9 @@
 //! Socket and MCP allowlists. No session, profile, row, error arguments, or opaque JSON.
 pub use crate::types::GuideError;
-use crate::{snapshot::ActiveKey, types::*};
+use crate::{
+    snapshot::{ActiveKey, NavEntry},
+    types::*,
+};
 use serde::{Deserialize, Serialize};
 
 macro_rules! message {
@@ -42,6 +45,7 @@ pub enum GuideRequest {
     WhereAmI(Empty),
     ActiveKeys(Empty),
     ExplainKey(ExplainKeyRequest),
+    Navigation(Empty),
     ListTables(Empty),
     ExplainField(ExplainFieldRequest),
     ExplainError(ExplainErrorRequest),
@@ -94,6 +98,7 @@ impl GuideRequest {
             }
             Self::WhereAmI(_)
             | Self::ActiveKeys(_)
+            | Self::Navigation(_)
             | Self::ListTables(_)
             | Self::ExplainError(_)
             | Self::MyPermissions(_)
@@ -112,6 +117,7 @@ impl GuideRequest {
             Self::WhereAmI(_) => "where_am_i",
             Self::ActiveKeys(_) => "active_keys",
             Self::ExplainKey(_) => "explain_key",
+            Self::Navigation(_) => "navigation",
             Self::ListTables(_) => "list_tables",
             Self::ExplainField(_) => "explain_field",
             Self::ExplainError(_) => "explain_error",
@@ -129,7 +135,10 @@ impl GuideRequest {
     pub fn is_local(&self) -> bool {
         matches!(
             self,
-            Self::WhereAmI(_) | Self::ActiveKeys(_) | Self::ExplainKey(_)
+            Self::WhereAmI(_)
+                | Self::ActiveKeys(_)
+                | Self::ExplainKey(_)
+                | Self::Navigation(_)
         )
     }
 }
@@ -163,6 +172,7 @@ macro_rules! output {
 output!(Location { page: String, mode: ModeKind, focus: FocusKind, overlay: OverlayKind, current_table: Option<UserText> });
 output!(Keys { active_keys: Vec<ActiveKey> });
 output!(KeyExplanation { binding: Option<ActiveKey> });
+output!(Navigation { items: Vec<NavEntry> });
 output!(VisibleTable {
     name: UserText,
     kind: TableKind
@@ -235,6 +245,7 @@ pub enum GuideResponse {
     WhereAmI(Location),
     ActiveKeys(Keys),
     ExplainKey(KeyExplanation),
+    Navigation(Navigation),
     ListTables(Tables),
     ExplainField(FieldExplanation),
     ExplainError(ErrorExplanation),
@@ -254,6 +265,7 @@ impl GuideResponse {
             Self::WhereAmI(_) => "where_am_i",
             Self::ActiveKeys(_) => "active_keys",
             Self::ExplainKey(_) => "explain_key",
+            Self::Navigation(_) => "navigation",
             Self::ListTables(_) => "list_tables",
             Self::ExplainField(_) => "explain_field",
             Self::ExplainError(_) => "explain_error",

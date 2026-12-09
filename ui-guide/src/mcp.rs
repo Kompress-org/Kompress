@@ -1,4 +1,4 @@
-//! The 14 MCP tools are read-only guidance. No credentials or network client.
+//! The 15 MCP tools are read-only guidance. No credentials or network client.
 use crate::{host, protocol::*, types::*};
 use rmcp::{ErrorData, RoleServer, ServerHandler, model::*, service::RequestContext};
 use serde_json::{Map, Value};

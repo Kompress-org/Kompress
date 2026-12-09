@@ -4,9 +4,24 @@
 use crate::gui_keymap::{self, Keymap, Step};
 use std::str::FromStr;
 use ui_guide::snapshot::{
-    ActiveKey, ModeBinding, TABLE_FORM_PAGE, UiGuideConfig, UiSnapshot, effective_keys, mode_kind,
+    ActiveKey, ModeBinding, NavEntry, TABLE_FORM_PAGE, UiGuideConfig, UiSnapshot, effective_keys,
+    mode_kind,
 };
-use ui_guide::types::{ClientKind, FocusKind, Language, ModeKind, OverlayKind, is_slug};
+use ui_guide::types::{
+    ClientKind, FocusKind, ItemAvailability, Language, ModeKind, OverlayKind, is_slug,
+};
+
+const MAX_NAV_ITEMS: usize = 64;
+
+/// One navigation entry as the frontend sidebar computes it.
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct GuiNavItem {
+    pub path: String,
+    pub label: String,
+    #[serde(default)]
+    pub section: Option<String>,
+    pub availability: ItemAvailability,
+}
 
 /// What the keyboard is doing now, as the frontend's dispatcher sees it.
 #[derive(Clone, Debug, Default, serde::Deserialize)]
@@ -88,6 +103,7 @@ impl GuiGuideInputs {
         logged_in: bool,
         table: Option<&str>,
         surface: &GuiSurface,
+        navigation: &[GuiNavItem],
     ) -> UiSnapshot {
         let page = page_kind(path, logged_in);
         let overlay = overlay_kind(surface);
@@ -109,11 +125,45 @@ impl GuiGuideInputs {
             focus: focus_kind(surface, overlay, mode),
             overlay,
             active_keys: active_keys(&self.keys, surface),
+            navigation: nav_entries(navigation, logged_in),
             language: self.language,
         };
         snapshot.set_current_table(table);
         snapshot
     }
+}
+
+fn sanitize_label(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_control())
+        .take(128)
+        .collect::<String>()
+        .trim()
+        .to_string()
+}
+
+fn nav_entries(items: &[GuiNavItem], logged_in: bool) -> Vec<NavEntry> {
+    items
+        .iter()
+        .take(MAX_NAV_ITEMS)
+        .filter_map(|item| {
+            let label = sanitize_label(&item.label);
+            if label.is_empty() {
+                return None;
+            }
+            let section = item
+                .section
+                .as_deref()
+                .map(sanitize_label)
+                .filter(|value| !value.is_empty());
+            Some(NavEntry {
+                page: page_kind(&item.path, logged_in),
+                label,
+                section,
+                availability: item.availability,
+            })
+        })
+        .collect()
 }
 
 fn page_kind(path: &str, logged_in: bool) -> String {
@@ -300,12 +350,12 @@ mod ui_guide_tests {
     fn ui_guide_in_process_inputs_ignore_the_switch() {
         for user in ["", "[ui_guide]\nenabled = false\n", "not = [toml"] {
             let inputs = GuiGuideInputs::read_for_in_process(DEFAULTS, user);
-            let snapshot = inputs.snapshot("/home", true, None, &GuiSurface::default());
+            let snapshot = inputs.snapshot("/home", true, None, &GuiSurface::default(), &[]);
             assert!(!snapshot.active_keys.is_empty(), "{user:?}");
             assert_eq!(snapshot.language, Language::English);
         }
         let slovak = GuiGuideInputs::read_for_in_process(DEFAULTS, "[i18n]\nlanguage = \"sk\"\n");
-        let snapshot = slovak.snapshot("/home", true, None, &GuiSurface::default());
+        let snapshot = slovak.snapshot("/home", true, None, &GuiSurface::default(), &[]);
         assert_eq!(snapshot.language, Language::Slovak);
     }
 
@@ -320,7 +370,7 @@ mod ui_guide_tests {
                 ..GuiSurface::default()
             };
             inputs
-                .snapshot("/record", true, None, &surface)
+                .snapshot("/record", true, None, &surface, &[])
                 .active_keys
                 .into_iter()
                 .find(|entry| matches!(&entry.action, ActiveAction::Action(id) if id == "save"))
@@ -337,11 +387,11 @@ mod ui_guide_tests {
     fn ui_guide_snapshot_never_holds_the_path() {
         let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
         let surface = GuiSurface::default();
-        let snapshot = inputs.snapshot("/record?secret=HOSTILE", true, Some("orders"), &surface);
+        let snapshot = inputs.snapshot("/record?secret=HOSTILE", true, Some("orders"), &surface, &[]);
         assert_eq!(snapshot.page, TABLE_FORM_PAGE);
         assert_eq!(snapshot.current_table.as_ref().unwrap().as_str(), "orders");
         assert!(!serde_json::to_string(&snapshot).unwrap().contains("HOSTILE"));
-        let elsewhere = inputs.snapshot("/home", true, Some("orders"), &surface);
+        let elsewhere = inputs.snapshot("/home", true, Some("orders"), &surface, &[]);
         assert!(elsewhere.current_table.is_none());
     }
 
@@ -349,7 +399,7 @@ mod ui_guide_tests {
     #[test]
     fn ui_guide_snapshot_follows_the_keyboard_surface() {
         let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
-        let of = |surface: GuiSurface| inputs.snapshot("/record", true, None, &surface);
+        let of = |surface: GuiSurface| inputs.snapshot("/record", true, None, &surface, &[]);
         let surface = |modes: &[&str]| GuiSurface {
             modes: modes.iter().map(|mode| mode.to_string()).collect(),
             ..GuiSurface::default()
@@ -405,5 +455,40 @@ mod ui_guide_tests {
         assert!(!works_while_typing("j"));
         assert!(!works_while_typing("shift+j"));
         assert!(!works_while_typing("g s"));
+    }
+
+    #[test]
+    fn ui_guide_navigation_reduces_paths_and_preserves_availability() {
+        use ui_guide::types::{AvailabilityActor, AvailabilityStep};
+        let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
+        let nav = vec![
+            GuiNavItem {
+                path: "/accounting?secret=HOSTILE".into(),
+                label: "Účtovníctvo\n".into(),
+                section: Some("Dáta".into()),
+                availability: ItemAvailability::Ready,
+            },
+            GuiNavItem {
+                path: "/einvoicing".into(),
+                label: "E-fakturácia".into(),
+                section: Some("Dáta".into()),
+                availability: ItemAvailability::NeedsSetup {
+                    step: AvailabilityStep::EnableModule,
+                    by: AvailabilityActor::You,
+                },
+            },
+            GuiNavItem {
+                path: "/empty".into(),
+                label: "   ".into(),
+                section: None,
+                availability: ItemAvailability::Ready,
+            },
+        ];
+        let snapshot = inputs.snapshot("/home", true, None, &GuiSurface::default(), &nav);
+        assert_eq!(snapshot.navigation.len(), 2);
+        assert_eq!(snapshot.navigation[0].page, "accounting");
+        assert_eq!(snapshot.navigation[0].label, "Účtovníctvo");
+        assert_eq!(snapshot.navigation[1].page, "einvoicing");
+        assert!(!serde_json::to_string(&snapshot).unwrap().contains("HOSTILE"));
     }
 }
