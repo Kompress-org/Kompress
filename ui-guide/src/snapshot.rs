@@ -46,6 +46,18 @@ pub struct NavEntry {
     pub availability: ItemAvailability,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScreenSection {
+    pub id: String,
+    /// Localized tab or section label from the running client (never row data).
+    pub label: String,
+    #[serde(default)]
+    pub active: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub availability: Option<ItemAvailability>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UiSnapshot {
@@ -59,6 +71,12 @@ pub struct UiSnapshot {
     pub active_keys: Vec<ActiveKey>,
     #[serde(default)]
     pub navigation: Vec<NavEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen_title: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screen_sections: Vec<ScreenSection>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub screen_actions: Vec<String>,
     pub language: Language,
 }
 
@@ -83,6 +101,9 @@ impl UiSnapshot {
             } else {
                 None
             },
+            title: self.screen_title.clone(),
+            sections: self.screen_sections.clone(),
+            actions: self.screen_actions.clone(),
         }
     }
 }

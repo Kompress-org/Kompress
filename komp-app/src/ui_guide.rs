@@ -248,6 +248,9 @@ mod ui_guide_tests {
             overlay: OverlayKind::None,
             active_keys: Vec::new(),
             navigation: Vec::new(),
+            screen_title: None,
+            screen_sections: Vec::new(),
+            screen_actions: Vec::new(),
             language: Language::English,
         }
     }

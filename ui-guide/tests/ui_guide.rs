@@ -159,6 +159,9 @@ fn snapshot() -> UiSnapshot {
             section: Some("Data".into()),
             availability: ItemAvailability::Ready,
         }],
+        screen_title: None,
+        screen_sections: Vec::new(),
+        screen_actions: Vec::new(),
         language: Language::English,
     }
 }
@@ -280,4 +283,24 @@ fn ui_guide_rejects_invalid_resource_shapes() {
         GuideRequest::parse(invalid_module).unwrap_err(),
         GuideError::InvalidRequest
     );
+}
+
+#[test]
+fn ui_guide_where_am_i_includes_live_screen_context() {
+    let mut snap = snapshot();
+    snap.page = "accounting".into();
+    snap.screen_title = Some("Accounting".into());
+    snap.screen_sections = vec![ScreenSection {
+        id: "periods".into(),
+        label: "Periods".into(),
+        active: true,
+        availability: Some(ItemAvailability::Ready),
+    }];
+    snap.screen_actions = vec!["Review and close".into()];
+    let response = answer_local(&snap, &GuideRequest::WhereAmI(Empty {})).unwrap();
+    let value = serde_json::to_value(&response).unwrap();
+    assert_eq!(value["result"]["title"], "Accounting");
+    assert_eq!(value["result"]["sections"][0]["id"], "periods");
+    assert_eq!(value["result"]["sections"][0]["active"], true);
+    assert_eq!(value["result"]["actions"][0], "Review and close");
 }

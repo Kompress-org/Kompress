@@ -454,6 +454,9 @@ mod tests {
             overlay: OverlayKind::None,
             active_keys: Vec::new(),
             navigation: Vec::new(),
+            screen_title: None,
+            screen_sections: Vec::new(),
+            screen_actions: Vec::new(),
             language: Language::Slovak,
         }
     }
@@ -742,6 +745,13 @@ mod tests {
             section: Some("Dáta".into()),
             availability: ui_guide::types::ItemAvailability::Ready,
         });
+        snap.screen_title = Some("Účtovníctvo".into());
+        snap.screen_sections.push(ui_guide::snapshot::ScreenSection {
+            id: "periods".into(),
+            label: "Obdobia".into(),
+            active: true,
+            availability: Some(ui_guide::types::ItemAvailability::Ready),
+        });
         let prompt = system_prompt(Language::Slovak, Some(&snap));
         assert!(prompt.starts_with(tools::GUIDANCE));
         assert!(prompt.contains("toggle_sidebar"));
@@ -752,6 +762,8 @@ mod tests {
             .unwrap();
         let location: Value = serde_json::from_str(context.lines().next().unwrap()).unwrap();
         assert_eq!(location["result"]["page"], "accounting");
+        assert_eq!(location["result"]["title"], "Účtovníctvo");
+        assert_eq!(location["result"]["sections"][0]["id"], "periods");
         let (_, active) = prompt
             .split_once("Active keybindings on this screen (already fetched from active_keys): ")
             .unwrap();

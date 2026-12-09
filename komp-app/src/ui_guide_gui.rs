@@ -4,14 +4,15 @@
 use crate::gui_keymap::{self, Keymap, Step};
 use std::str::FromStr;
 use ui_guide::snapshot::{
-    ActiveKey, ModeBinding, NavEntry, TABLE_FORM_PAGE, UiGuideConfig, UiSnapshot, effective_keys,
-    mode_kind,
+    ActiveKey, ModeBinding, NavEntry, ScreenSection, TABLE_FORM_PAGE, UiGuideConfig, UiSnapshot,
+    effective_keys, mode_kind,
 };
 use ui_guide::types::{
     ClientKind, FocusKind, ItemAvailability, Language, ModeKind, OverlayKind, is_slug,
 };
 
 const MAX_NAV_ITEMS: usize = 64;
+const MAX_SCREEN_ITEMS: usize = 32;
 
 /// One navigation entry as the frontend sidebar computes it.
 #[derive(Clone, Debug, serde::Deserialize)]
@@ -21,6 +22,28 @@ pub struct GuiNavItem {
     #[serde(default)]
     pub section: Option<String>,
     pub availability: ItemAvailability,
+}
+
+/// One tab or section on the current screen.
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct GuiScreenSection {
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub active: bool,
+    #[serde(default)]
+    pub availability: Option<ItemAvailability>,
+}
+
+/// Curated, localized UI structure of the currently mounted page (never row data).
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+pub struct GuiScreen {
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub sections: Vec<GuiScreenSection>,
+    #[serde(default)]
+    pub actions: Vec<String>,
 }
 
 /// What the keyboard is doing now, as the frontend's dispatcher sees it.
@@ -104,6 +127,7 @@ impl GuiGuideInputs {
         table: Option<&str>,
         surface: &GuiSurface,
         navigation: &[GuiNavItem],
+        screen: &GuiScreen,
     ) -> UiSnapshot {
         let page = page_kind(path, logged_in);
         let overlay = overlay_kind(surface);
@@ -126,6 +150,13 @@ impl GuiGuideInputs {
             overlay,
             active_keys: active_keys(&self.keys, surface),
             navigation: nav_entries(navigation, logged_in),
+            screen_title: screen
+                .title
+                .as_deref()
+                .map(sanitize_label)
+                .filter(|value| !value.is_empty()),
+            screen_sections: screen_sections(&screen.sections),
+            screen_actions: screen_actions(&screen.actions),
             language: self.language,
         };
         snapshot.set_current_table(table);
@@ -140,6 +171,37 @@ fn sanitize_label(text: &str) -> String {
         .collect::<String>()
         .trim()
         .to_string()
+}
+
+fn screen_sections(items: &[GuiScreenSection]) -> Vec<ScreenSection> {
+    items
+        .iter()
+        .take(MAX_SCREEN_ITEMS)
+        .filter_map(|item| {
+            let id = sanitize_label(&item.id);
+            let label = sanitize_label(&item.label);
+            if id.is_empty() || label.is_empty() {
+                return None;
+            }
+            Some(ScreenSection {
+                id,
+                label,
+                active: item.active,
+                availability: item.availability,
+            })
+        })
+        .collect()
+}
+
+fn screen_actions(items: &[String]) -> Vec<String> {
+    let mut actions = Vec::new();
+    for item in items.iter().take(MAX_SCREEN_ITEMS) {
+        let label = sanitize_label(item);
+        if !label.is_empty() && !actions.iter().any(|existing| existing == &label) {
+            actions.push(label);
+        }
+    }
+    actions
 }
 
 fn nav_entries(items: &[GuiNavItem], logged_in: bool) -> Vec<NavEntry> {
@@ -350,12 +412,26 @@ mod ui_guide_tests {
     fn ui_guide_in_process_inputs_ignore_the_switch() {
         for user in ["", "[ui_guide]\nenabled = false\n", "not = [toml"] {
             let inputs = GuiGuideInputs::read_for_in_process(DEFAULTS, user);
-            let snapshot = inputs.snapshot("/home", true, None, &GuiSurface::default(), &[]);
+            let snapshot = inputs.snapshot(
+                "/home",
+                true,
+                None,
+                &GuiSurface::default(),
+                &[],
+                &GuiScreen::default(),
+            );
             assert!(!snapshot.active_keys.is_empty(), "{user:?}");
             assert_eq!(snapshot.language, Language::English);
         }
         let slovak = GuiGuideInputs::read_for_in_process(DEFAULTS, "[i18n]\nlanguage = \"sk\"\n");
-        let snapshot = slovak.snapshot("/home", true, None, &GuiSurface::default(), &[]);
+        let snapshot = slovak.snapshot(
+            "/home",
+            true,
+            None,
+            &GuiSurface::default(),
+            &[],
+            &GuiScreen::default(),
+        );
         assert_eq!(snapshot.language, Language::Slovak);
     }
 
@@ -370,7 +446,7 @@ mod ui_guide_tests {
                 ..GuiSurface::default()
             };
             inputs
-                .snapshot("/record", true, None, &surface, &[])
+                .snapshot("/record", true, None, &surface, &[], &GuiScreen::default())
                 .active_keys
                 .into_iter()
                 .find(|entry| matches!(&entry.action, ActiveAction::Action(id) if id == "save"))
@@ -387,11 +463,25 @@ mod ui_guide_tests {
     fn ui_guide_snapshot_never_holds_the_path() {
         let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
         let surface = GuiSurface::default();
-        let snapshot = inputs.snapshot("/record?secret=HOSTILE", true, Some("orders"), &surface, &[]);
+        let snapshot = inputs.snapshot(
+            "/record?secret=HOSTILE",
+            true,
+            Some("orders"),
+            &surface,
+            &[],
+            &GuiScreen::default(),
+        );
         assert_eq!(snapshot.page, TABLE_FORM_PAGE);
         assert_eq!(snapshot.current_table.as_ref().unwrap().as_str(), "orders");
         assert!(!serde_json::to_string(&snapshot).unwrap().contains("HOSTILE"));
-        let elsewhere = inputs.snapshot("/home", true, Some("orders"), &surface, &[]);
+        let elsewhere = inputs.snapshot(
+            "/home",
+            true,
+            Some("orders"),
+            &surface,
+            &[],
+            &GuiScreen::default(),
+        );
         assert!(elsewhere.current_table.is_none());
     }
 
@@ -399,7 +489,9 @@ mod ui_guide_tests {
     #[test]
     fn ui_guide_snapshot_follows_the_keyboard_surface() {
         let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
-        let of = |surface: GuiSurface| inputs.snapshot("/record", true, None, &surface, &[]);
+        let of = |surface: GuiSurface| {
+            inputs.snapshot("/record", true, None, &surface, &[], &GuiScreen::default())
+        };
         let surface = |modes: &[&str]| GuiSurface {
             modes: modes.iter().map(|mode| mode.to_string()).collect(),
             ..GuiSurface::default()
@@ -484,11 +576,55 @@ mod ui_guide_tests {
                 availability: ItemAvailability::Ready,
             },
         ];
-        let snapshot = inputs.snapshot("/home", true, None, &GuiSurface::default(), &nav);
+        let snapshot = inputs.snapshot(
+            "/home",
+            true,
+            None,
+            &GuiSurface::default(),
+            &nav,
+            &GuiScreen::default(),
+        );
         assert_eq!(snapshot.navigation.len(), 2);
         assert_eq!(snapshot.navigation[0].page, "accounting");
         assert_eq!(snapshot.navigation[0].label, "Účtovníctvo");
         assert_eq!(snapshot.navigation[1].page, "einvoicing");
         assert!(!serde_json::to_string(&snapshot).unwrap().contains("HOSTILE"));
+    }
+
+    #[test]
+    fn ui_guide_screen_context_flows_into_location_and_sanitizes() {
+        let inputs = GuiGuideInputs::read(DEFAULTS, "[ui_guide]\nenabled = true\n").unwrap();
+        let screen = GuiScreen {
+            title: Some("  Accounting\n".into()),
+            sections: vec![
+                GuiScreenSection {
+                    id: "periods".into(),
+                    label: "Periods\t".into(),
+                    active: true,
+                    availability: Some(ItemAvailability::Ready),
+                },
+                GuiScreenSection {
+                    id: "".into(),
+                    label: "Dropped".into(),
+                    active: false,
+                    availability: None,
+                },
+            ],
+            actions: vec!["Close".into(), "Close".into(), "  ".into()],
+        };
+        let snapshot = inputs.snapshot(
+            "/accounting",
+            true,
+            None,
+            &GuiSurface::default(),
+            &[],
+            &screen,
+        );
+        let location = snapshot.location();
+        assert_eq!(location.title.as_deref(), Some("Accounting"));
+        assert_eq!(location.sections.len(), 1);
+        assert_eq!(location.sections[0].label, "Periods");
+        assert!(location.sections[0].active);
+        assert_eq!(location.actions, ["Close"]);
     }
 }

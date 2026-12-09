@@ -1,7 +1,7 @@
 //! Socket and MCP allowlists. No session, profile, row, error arguments, or opaque JSON.
 pub use crate::types::GuideError;
 use crate::{
-    snapshot::{ActiveKey, NavEntry},
+    snapshot::{ActiveKey, NavEntry, ScreenSection},
     types::*,
 };
 use serde::{Deserialize, Serialize};
@@ -163,13 +163,25 @@ pub fn fit_listing<T: Serialize>(items: Vec<T>) -> (Vec<T>, bool) {
 }
 
 macro_rules! output {
-    ($name:ident { $($field:ident : $ty:ty),* $(,)? }) => {
+    ($name:ident { $($(#[$meta:meta])* $field:ident : $ty:ty),* $(,)? }) => {
         #[derive(Clone, Debug, Serialize, Deserialize)]
-        #[serde(deny_unknown_fields)] pub struct $name { $(pub $field: $ty),* }
+        #[serde(deny_unknown_fields)] pub struct $name { $($(#[$meta])* pub $field: $ty),* }
     };
 }
 
-output!(Location { page: String, mode: ModeKind, focus: FocusKind, overlay: OverlayKind, current_table: Option<UserText> });
+output!(Location {
+    page: String,
+    mode: ModeKind,
+    focus: FocusKind,
+    overlay: OverlayKind,
+    current_table: Option<UserText>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sections: Vec<ScreenSection>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    actions: Vec<String>,
+});
 output!(Keys { active_keys: Vec<ActiveKey> });
 output!(KeyExplanation { binding: Option<ActiveKey> });
 output!(Navigation { items: Vec<NavEntry> });
