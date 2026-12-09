@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.ui_assistance;
+package kompress.ui_assistance;
 
 // Read-only projection contract. The client supplies its current profile;
 // never include a profile, raw service response, record, literal, or error in output.
@@ -281,7 +281,7 @@ service UiAssistance {
   rpc ExplainError(ExplainErrorRequest) returns (ErrorExplanation);
   rpc SearchHelp(SearchHelpRequest) returns (HelpResults);
   rpc MyPermissions(MyPermissionsRequest) returns (Permissions);
-  rpc AccountingState(AccountingStateRequest) returns (.komp_ac.ui_assistance.AccountingState);
+  rpc AccountingState(AccountingStateRequest) returns (.kompress.ui_assistance.AccountingState);
   rpc ModuleStatus(ModuleStatusRequest) returns (Modules);
   rpc InspectSchema(InspectSchemaRequest) returns (Schema);
   rpc ExplainAuthority(ExplainAuthorityRequest) returns (Authority);

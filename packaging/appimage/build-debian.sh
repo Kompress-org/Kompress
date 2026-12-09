@@ -17,15 +17,15 @@ output_directory="${2:-$repo_root/debian-dist}"
 case "$server_feature" in
     gui)
         server_db_mode=none
-        default_output_name=KompAC-client-debian12-amd64.AppImage
+        default_output_name=Kompress-client-debian12-amd64.AppImage
         ;;
     full-embed)
         server_db_mode=embedded
-        default_output_name=KompAC-embedded-debian12-amd64.AppImage
+        default_output_name=Kompress-embedded-debian12-amd64.AppImage
         ;;
     full)
         server_db_mode=external
-        default_output_name=KompAC-external-debian12-amd64.AppImage
+        default_output_name=Kompress-external-debian12-amd64.AppImage
         ;;
     *)
         echo "BUILD_MODE must be gui, full-embed or full, got: $server_feature" >&2
@@ -77,7 +77,7 @@ fi
 
 mkdir -p "$output_directory"
 output_directory="$(cd -- "$output_directory" && pwd)"
-image=localhost/komp-ac-debian-builder:bookworm
+image=localhost/kompress-debian-builder:bookworm
 
 echo "Building Debian 12 production artifacts"
 echo "  build mode:     $server_feature"
@@ -103,10 +103,10 @@ podman run --rm \
     --volume "$repo_root:/source:ro" \
     --volume "$steel_decimal_source:/work/steel-decimal:ro" \
     --volume "$output_directory:/out" \
-    --volume komp-ac-debian-cargo-target:/cargo-target \
-    --volume komp-ac-debian-cargo-registry:/opt/rust/cargo/registry \
-    --volume komp-ac-debian-cargo-git:/opt/rust/cargo/git \
-    --volume komp-ac-debian-yarn-cache:/var/cache/yarn \
+    --volume kompress-debian-cargo-target:/cargo-target \
+    --volume kompress-debian-cargo-registry:/opt/rust/cargo/registry \
+    --volume kompress-debian-cargo-git:/opt/rust/cargo/git \
+    --volume kompress-debian-yarn-cache:/var/cache/yarn \
     "$image"
 
 echo "Created $output_directory/$output_name"

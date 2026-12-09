@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::proto::komp_ac::document_data as proto;
+use crate::proto::kompress::document_data as proto;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]

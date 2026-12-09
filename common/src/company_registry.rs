@@ -1,4 +1,4 @@
-use crate::proto::komp_ac::companies::{
+use crate::proto::kompress::companies::{
     CompanyDetails, CompanyDirectory, CompanyKey, CompanySource, CompanyStatus,
     CompanySuggestion, SearchCompaniesResponse,
 };
@@ -115,7 +115,7 @@ impl RegistryClient {
         reqwest::Client::builder()
             .timeout(timeout)
             .redirect(reqwest::redirect::Policy::none())
-            .user_agent("komp-ac company lookup")
+            .user_agent("kompress company lookup")
             .build()
             .map(Self)
             .map_err(|error| error.to_string())

@@ -35,7 +35,7 @@ Batches A–C were done on 2026-10-15. **None of the Rust was compiled.** No cac
 
 ### C — temporal
 
-- `last_connected_at` changed from Unix seconds to `Option<jiff::Timestamp>` in komp-app, the TUI, Tauri and TS (`string | null`). A saved connections file that still holds a number will not load.
+- `last_connected_at` changed from Unix seconds to `Option<jiff::Timestamp>` in kompress-app, the TUI, Tauri and TS (`string | null`). A saved connections file that still holds a number will not load.
 - Search-index outbox health (`server/src/search/fulltext/indexer.rs`): reads `CURRENT_TIMESTAMP` and `MIN(created_at)` as `jiff_sqlx::Timestamp` and logs the age as a jiff duration. The `EXTRACT(EPOCH …)::BIGINT` is gone.
 - The Tauri client diagnostics log writes a standard jiff timestamp instead of `as_second()`.
 - The idempotency cleanup test binds whole days through `make_interval(days => $2)` instead of the string `"8 days"`.
@@ -74,4 +74,4 @@ Intentional exceptions, not to change:
   A Tauri call is async. Moving only the decimal case would still mean making that whole pipeline async, which is exactly the rework E needs for dates and the other field kinds, so it belongs with E. The direct `parseDecimalExact` calls outside that pipeline (save path, carry-forward typed amount) were moved to Tauri now.
 - **`isBalanced`, `importedComparatives`, `reporting/numbers.ts`.** These were not in the agreed scope of B, which was the four money implementations and `parseDecimalExact`. `isBalanced` has 10 synchronous callers. `reporting/numbers.ts` backs synchronous chart and table sort comparators and localized display. The cleaner fix is probably the server sending these values already decided (balanced or not, formatted text) rather than a Tauri call per comparison, which is a separate decision.
 - **D.** Not part of A–C. It breaks the proto contract for every client.
-- **jiff's `serde` feature for `last_connected_at`.** No crate enables it, so turning it on would rebuild jiff and everything that depends on it. A small adapter in `komp-app/src/connection_management/model.rs` uses jiff's own `Display` / `FromStr` instead.
+- **jiff's `serde` feature for `last_connected_at`.** No crate enables it, so turning it on would rebuild jiff and everything that depends on it. A small adapter in `kompress-app/src/connection_management/model.rs` uses jiff's own `Display` / `FromStr` instead.

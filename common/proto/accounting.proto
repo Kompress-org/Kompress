@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.accounting;
+package kompress.accounting;
 
 import "common.proto";
 
@@ -152,11 +152,11 @@ message JournalLineInput {
   JournalSide side = 1;
   // Account number: ASCII digits only.
   string account = 2;
-  komp_ac.common.Money amount = 3;
+  kompress.common.Money amount = 3;
   string description = 4;
   // Omit to use the selected conversion module's posting policy.
   // Explicit options are interpreted only by their named module.
-  optional komp_ac.common.CurrencyConversionOptions conversion_options = 5;
+  optional kompress.common.CurrencyConversionOptions conversion_options = 5;
 }
 
 message CloseJournalRequest {
@@ -224,9 +224,9 @@ message JournalSummary {
   string journal_name = 2;
   string currency = 3;
   string description = 4;
-  komp_ac.common.Money total_debit = 5;
-  komp_ac.common.Money total_credit = 6;
-  komp_ac.common.Money balance = 7;
+  kompress.common.Money total_debit = 5;
+  kompress.common.Money total_credit = 6;
+  kompress.common.Money balance = 7;
   int64 active_line_count = 8;
   bool closed = 9;
   string created_at = 10;
@@ -271,15 +271,15 @@ message UnbalancedJournalSummary {
   int64 journal_id = 1;
   string description = 2;
   string currency = 3;
-  komp_ac.common.Money total_debit = 4;
-  komp_ac.common.Money total_credit = 5;
+  kompress.common.Money total_debit = 4;
+  kompress.common.Money total_credit = 5;
 
   // Signed credits-minus-debits difference.
-  komp_ac.common.Money balance = 6;
+  kompress.common.Money balance = 6;
 
   // Side and positive amount needed to make the journal balance zero.
   JournalSide missing_side = 7;
-  komp_ac.common.Money missing_amount = 8;
+  kompress.common.Money missing_amount = 8;
   int64 active_line_count = 9;
   string created_at = 10;
   string journal_name = 11;
@@ -326,7 +326,7 @@ message JournalLine {
   JournalSide side = 3;
   // Number of the posted account.
   string account = 4;
-  komp_ac.common.Money amount = 5;
+  kompress.common.Money amount = 5;
   string description = 6;
   bool deleted = 7;
   string created_at = 8;
@@ -340,7 +340,7 @@ message JournalLine {
   string corrected_by_user_id = 15;
   // Original foreign-currency input and immutable conversion evidence. Absent
   // when the line did not require conversion.
-  optional komp_ac.common.Money original = 16;
+  optional kompress.common.Money original = 16;
   int64 conversion_evidence_id = 18;
   int64 conversion_table_definition_id = 19;
   // Date the line was posted for, YYYY-MM-DD.
@@ -354,10 +354,10 @@ message Journal {
   string description = 4;
   string created_at = 5;
   repeated JournalLine lines = 6;
-  komp_ac.common.Money total_debit = 7;
-  komp_ac.common.Money total_credit = 8;
+  kompress.common.Money total_debit = 7;
+  kompress.common.Money total_credit = 8;
   // Informational difference calculated as credits minus debits.
-  komp_ac.common.Money balance = 9;
+  kompress.common.Money balance = 9;
   bool closed = 10;
   string closed_at = 11;
   string closed_by_user_id = 12;
@@ -457,10 +457,10 @@ message PeriodBalance {
   string account = 2;
   string currency = 3;
   // Signed nets use debit-positive convention.
-  komp_ac.common.Money opening_balance = 4;
-  komp_ac.common.Money period_debit = 5;
-  komp_ac.common.Money period_credit = 6;
-  komp_ac.common.Money closing_balance = 7;
+  kompress.common.Money opening_balance = 4;
+  kompress.common.Money period_debit = 5;
+  kompress.common.Money period_credit = 6;
+  kompress.common.Money closing_balance = 7;
 }
 
 message PeriodDenominationBalance {
@@ -471,10 +471,10 @@ message PeriodDenominationBalance {
   string denomination_currency = 3;
   // Signed nets use debit-positive convention and remain in the denomination
   // currency without conversion during carry-forward.
-  komp_ac.common.Money opening_quantity = 4;
-  komp_ac.common.Money period_debit_quantity = 5;
-  komp_ac.common.Money period_credit_quantity = 6;
-  komp_ac.common.Money closing_quantity = 7;
+  kompress.common.Money opening_quantity = 4;
+  kompress.common.Money period_debit_quantity = 5;
+  kompress.common.Money period_credit_quantity = 6;
+  kompress.common.Money closing_quantity = 7;
 }
 
 message ListPeriodBalancesResponse {
@@ -497,23 +497,23 @@ message TrialBalanceRow {
   uint32 depth = 2;
   bool is_summary = 3;
   string currency = 4;
-  komp_ac.common.Money opening_debit = 5;
-  komp_ac.common.Money opening_credit = 6;
-  komp_ac.common.Money period_debit = 7;
-  komp_ac.common.Money period_credit = 8;
-  komp_ac.common.Money closing_debit = 9;
-  komp_ac.common.Money closing_credit = 10;
+  kompress.common.Money opening_debit = 5;
+  kompress.common.Money opening_credit = 6;
+  kompress.common.Money period_debit = 7;
+  kompress.common.Money period_credit = 8;
+  kompress.common.Money closing_debit = 9;
+  kompress.common.Money closing_credit = 10;
 }
 
 message TrialBalanceTotals {
   // Totals are calculated from root rows only, because descendant rows are
   // already consolidated into their ancestors.
-  komp_ac.common.Money opening_debit = 1;
-  komp_ac.common.Money opening_credit = 2;
-  komp_ac.common.Money period_debit = 3;
-  komp_ac.common.Money period_credit = 4;
-  komp_ac.common.Money closing_debit = 5;
-  komp_ac.common.Money closing_credit = 6;
+  kompress.common.Money opening_debit = 1;
+  kompress.common.Money opening_credit = 2;
+  kompress.common.Money period_debit = 3;
+  kompress.common.Money period_credit = 4;
+  kompress.common.Money closing_debit = 5;
+  kompress.common.Money closing_credit = 6;
 }
 
 message GetTrialBalanceResponse {
@@ -544,15 +544,15 @@ message CarryForwardAllocation {
   // Empty for an amount typed on the line.
   string source_account = 4;
   // What the predecessor account holds directly, in the predecessor's currency.
-  komp_ac.common.Money source_amount = 5;
+  kompress.common.Money source_amount = 5;
   // Fraction of the source account this allocation takes.
   string share = 6;
   string target_account = 7;
   // In this profile's currency.
-  komp_ac.common.Money amount = 8;
+  kompress.common.Money amount = 8;
   // Set only when the target account is kept in a foreign currency.
   string denomination_currency = 9;
-  komp_ac.common.Money quantity = 10;
+  kompress.common.Money quantity = 10;
   bool is_counter = 11;
   int64 journal_id = 12;
 }
@@ -561,14 +561,14 @@ message CarryForwardAllocation {
 message CarryForwardSourceAccount {
   string account = 1;
   // Value posted directly to this account, in the predecessor's currency.
-  komp_ac.common.Money balance = 2;
+  kompress.common.Money balance = 2;
   // The balance in this profile's currency.
-  komp_ac.common.Money converted = 3;
-  komp_ac.common.Money taken = 4;
+  kompress.common.Money converted = 3;
+  kompress.common.Money taken = 4;
   // Set only for an account kept in a foreign currency.
   string denomination_currency = 5;
-  komp_ac.common.Money quantity = 6;
-  komp_ac.common.Money taken_quantity = 7;
+  kompress.common.Money quantity = 6;
+  kompress.common.Money taken_quantity = 7;
 }
 
 // One predecessor year a transfer reads.
@@ -613,9 +613,9 @@ message CarryForwardIssue {
   repeated int64 line_ids = 3;
   string account = 4;
   // What is left behind, taken in excess, or by how much an opening does not balance.
-  optional komp_ac.common.Money amount = 5;
+  optional kompress.common.Money amount = 5;
   string denomination_currency = 7;
-  komp_ac.common.Money quantity = 8;
+  kompress.common.Money quantity = 8;
 }
 
 message ListCarryForwardResponse {
@@ -624,7 +624,7 @@ message ListCarryForwardResponse {
   repeated CarryForwardSource sources = 3;
   repeated CarryForwardAllocation allocations = 4;
   // Sum of every allocation. Not zero means the opening does not balance.
-  komp_ac.common.Money opening_total = 5;
+  kompress.common.Money opening_total = 5;
   repeated CarryForwardIssue issues = 6;
 }
 
@@ -690,13 +690,13 @@ message FinancialReportSourceRow {
   ReportStatementClass statement_class = 3;
   ReportBalanceSide balance_side = 4;
   // Aggregate amounts include descendants, in the profile bookkeeping currency.
-  komp_ac.common.Money opening_balance = 5;
-  komp_ac.common.Money period_debit = 6;
-  komp_ac.common.Money period_credit = 7;
-  komp_ac.common.Money closing_balance = 8;
+  kompress.common.Money opening_balance = 5;
+  kompress.common.Money period_debit = 6;
+  kompress.common.Money period_credit = 7;
+  kompress.common.Money closing_balance = 8;
   // Direct movements of the explicitly selected closing journals only.
-  komp_ac.common.Money excluded_debit = 9;
-  komp_ac.common.Money excluded_credit = 10;
+  kompress.common.Money excluded_debit = 9;
+  kompress.common.Money excluded_credit = 10;
 }
 
 message FinancialReportSource {
@@ -715,24 +715,24 @@ message FinancialStatementRow {
   string account = 1;
   ReportStatementClass statement_class = 2;
   // Direct account amount, excluding descendants. Contra balances stay signed.
-  komp_ac.common.Money amount = 3;
+  kompress.common.Money amount = 3;
 }
 
 message BalanceSheet {
   repeated FinancialStatementRow rows = 1;
-  komp_ac.common.Money assets = 2;
-  komp_ac.common.Money equity_and_liabilities = 3;
+  kompress.common.Money assets = 2;
+  kompress.common.Money equity_and_liabilities = 3;
   // Negative N/V balances on the selected report basis.
-  komp_ac.common.Money untransferred_result = 4;
+  kompress.common.Money untransferred_result = 4;
   // Assets minus equity/liabilities minus untransferred result.
-  komp_ac.common.Money difference = 5;
+  kompress.common.Money difference = 5;
 }
 
 message ProfitAndLoss {
   repeated FinancialStatementRow rows = 1;
-  komp_ac.common.Money expenses = 2;
-  komp_ac.common.Money revenue = 3;
-  komp_ac.common.Money result = 4;
+  kompress.common.Money expenses = 2;
+  kompress.common.Money revenue = 3;
+  kompress.common.Money result = 4;
 }
 
 enum FinancialReportIssueKind {
@@ -827,9 +827,9 @@ message CarryAccountsRow {
   string root = 1;
   string account = 2;
   string target_account = 3;
-  komp_ac.common.Money amount = 4;
-  komp_ac.common.Money opening_amount = 5;
-  repeated komp_ac.common.Money foreign_quantities = 6;
+  kompress.common.Money amount = 4;
+  kompress.common.Money opening_amount = 5;
+  repeated kompress.common.Money foreign_quantities = 6;
   int64 closing_journal_id = 7;
   int64 opening_journal_id = 8;
   // Carried without the control accounts; the group balances on its own.
@@ -853,7 +853,7 @@ message CarryAccountsIssue {
   CarryAccountsIssueKind kind = 1;
   string root = 2;
   string account = 3;
-  komp_ac.common.Money amount = 4;
+  kompress.common.Money amount = 4;
 }
 message ListCarryAccountsResponse {
   CarryAccountsSettings settings = 1;
@@ -864,8 +864,8 @@ message ListCarryAccountsResponse {
   repeated int64 opening_journal_ids = 6;
   repeated CarryAccountsSelection accounts = 7;
   uint32 not_covered_count = 8;
-  komp_ac.common.Money not_covered_total = 9;
-  komp_ac.common.Money closing_account_balance = 10;
+  kompress.common.Money not_covered_total = 9;
+  kompress.common.Money closing_account_balance = 10;
   repeated CarryAccountsPartialRoot partial_roots = 11;
 }
 
@@ -902,15 +902,15 @@ enum CarryAccountsSelectionStatus {
 message CarryAccountsSelection {
   string account = 1;
   string root = 2;
-  komp_ac.common.Money balance = 3;
-  repeated komp_ac.common.Money foreign_quantities = 4;
+  kompress.common.Money balance = 3;
+  repeated kompress.common.Money foreign_quantities = 4;
   CarryAccountsSelectionStatus status = 5;
   int64 deciding_rule_id = 6;
 }
 message CarryAccountsPartialRoot {
   string root = 1;
-  komp_ac.common.Money closed = 2;
-  komp_ac.common.Money kept = 3;
+  kompress.common.Money closed = 2;
+  kompress.common.Money kept = 3;
 }
 message CopyCarryAccountsClosingRulesRequest {
   int64 target_period_id = 1;

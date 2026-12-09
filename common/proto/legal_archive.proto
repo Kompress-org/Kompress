@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.legal_archive;
+package kompress.legal_archive;
 
 // Legal archive: immutable records a profile is obliged to keep (issued
 // documents, sent and received XML, scanned files). Nothing is archived

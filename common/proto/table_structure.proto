@@ -1,6 +1,6 @@
 // common/proto/table_structure.proto
 syntax = "proto3";
-package komp_ac.table_structure;
+package kompress.table_structure;
 
 import "common.proto";
 import "table_definition.proto";
@@ -124,7 +124,7 @@ message TableColumn {
 
   // The CellValue kind this column takes in a row write. Unspecified only for
   // columns clients never write.
-  komp_ac.common.CellKind cell_kind = 13;
+  kompress.common.CellKind cell_kind = 13;
 
   // Money column: name of the field of this row holding its currency. Empty
   // when the currency is fixed in `currency`. The field is a column of the
@@ -135,16 +135,16 @@ message TableColumn {
   // Currency column: who decides its value. Money column: LOCKED_TO_SOURCE
   // when its currency is always the one of the row `currency_source_link`
   // points at.
-  komp_ac.common.CurrencyFill currency_fill = 15;
+  kompress.common.CurrencyFill currency_fill = 15;
 
   // Currency column filled from a source, or money locked to one: name of the
   // link column it follows.
   string currency_source_link = 16;
   CompanionRole generated_role = 17;
   // How this LINK column reads its target; LOOKUP for other columns.
-  komp_ac.table_definition.LinkMode link_mode = 18;
+  kompress.table_definition.LinkMode link_mode = 18;
   // Present only for server-managed `child_reference` columns.
-  optional komp_ac.table_definition.ChildReferenceDefinition child_reference = 19;
+  optional kompress.table_definition.ChildReferenceDefinition child_reference = 19;
 }
 
 message GetTableImportDescriptorRequest {
@@ -183,7 +183,7 @@ message ImportFieldDescriptor {
   // linked rows' display value, or looked up the way the row's link_matches
   // says, digits included. A module reference takes only text, which the
   // module reads as a path or an id by the row's reference_match.
-  repeated komp_ac.common.CellKind accepted_kinds = 13;
+  repeated kompress.common.CellKind accepted_kinds = 13;
   bool module_reference = 14;
   // The column has a table script: omit it to calculate, send it to check.
   bool calculated = 15;

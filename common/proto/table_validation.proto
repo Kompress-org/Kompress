@@ -1,6 +1,6 @@
 // common/proto/table_validation.proto
 syntax = "proto3";
-package komp_ac.table_validation;
+package kompress.table_validation;
 
 import "google/protobuf/field_mask.proto";
 

@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.pricing;
+package kompress.pricing;
 
 import "common.proto";
 import "table_definition.proto";
@@ -9,8 +9,8 @@ service Pricing {
   rpc GetPricingSetup(GetPricingSetupRequest) returns (PricingSetup);
   rpc CreatePricingTables(CreatePricingTablesRequest) returns (CreatePricingTablesResponse);
   rpc PreviewPricing(PreviewPricingRequest) returns (PreviewPricingResponse);
-  rpc PostPricedRecord(PostPricedRecordRequest) returns (komp_ac.tables_data.PostTableDataResponse);
-  rpc PutPricedRecord(PutPricedRecordRequest) returns (komp_ac.tables_data.PutTableDataResponse);
+  rpc PostPricedRecord(PostPricedRecordRequest) returns (kompress.tables_data.PostTableDataResponse);
+  rpc PutPricedRecord(PutPricedRecordRequest) returns (kompress.tables_data.PutTableDataResponse);
   rpc GetPricingHistory(GetPricingHistoryRequest) returns (PricingHistory);
 }
 
@@ -63,7 +63,7 @@ message PricingBinding {
   ManualPricePolicy manual_price = 6;
   MissingPricePolicy missing_price = 7;
   bool require_manual_reason = 8;
-  komp_ac.table_definition.MoneyRounding rounding = 9;
+  kompress.table_definition.MoneyRounding rounding = 9;
 }
 
 message PricingSource {
@@ -107,13 +107,13 @@ message PreviewPricingRequest {
   optional int64 record_id = 3;
   optional int64 expected_revision = 4;
   // Ordinary public column aliases and standard record/link value contracts.
-  map<string, komp_ac.common.CellValue> data = 5;
+  map<string, kompress.common.CellValue> data = 5;
   repeated BindingConversion conversions = 6;
 }
 
 message BindingConversion {
   int64 binding_id = 1;
-  komp_ac.common.CurrencyConversionOptions options = 2;
+  kompress.common.CurrencyConversionOptions options = 2;
 }
 
 enum PricingOutcome {
@@ -128,7 +128,7 @@ message RuleExplanation {
   string minimum_quantity = 2;
   string list_name = 3;
   int64 list_revision = 4;
-  komp_ac.common.Money original_price = 5;
+  kompress.common.Money original_price = 5;
   // References are omitted when the caller cannot read the source table.
   RecordReference entry = 6;
   RecordReference list = 7;
@@ -147,7 +147,7 @@ message ConversionExplanation {
 message PricePreview {
   int64 binding_id = 1;
   PricingOutcome outcome = 2;
-  optional komp_ac.common.Money suggested_price = 3;
+  optional kompress.common.Money suggested_price = 3;
   string fingerprint = 4;
   repeated int64 missing_column_ids = 5;
   RuleExplanation rule = 6;
@@ -170,16 +170,16 @@ message PricingChoice {
   PricingChoiceKind kind = 2;
   string fingerprint = 3;
   string reason = 4;
-  komp_ac.common.CurrencyConversionOptions conversion_options = 5;
+  kompress.common.CurrencyConversionOptions conversion_options = 5;
 }
 
 message PostPricedRecordRequest {
-  komp_ac.tables_data.PostTableDataRequest row = 1;
+  kompress.tables_data.PostTableDataRequest row = 1;
   repeated PricingChoice choices = 2;
 }
 
 message PutPricedRecordRequest {
-  komp_ac.tables_data.PutTableDataRequest row = 1;
+  kompress.tables_data.PutTableDataRequest row = 1;
   repeated PricingChoice choices = 2;
   bool confirmed = 3;
   repeated string expected_affected_profiles = 4;
@@ -208,8 +208,8 @@ message PricingDecision {
   int64 price_column_id = 3;
   int64 sale_revision = 4;
   PriceOrigin origin = 5;
-  komp_ac.common.Money accepted_price = 6;
-  optional komp_ac.common.Money suggested_price = 7;
+  kompress.common.Money accepted_price = 6;
+  optional kompress.common.Money suggested_price = 7;
   string reason = 8;
   string pricing_date = 9;
   string quantity = 10;

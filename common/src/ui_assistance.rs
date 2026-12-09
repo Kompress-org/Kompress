@@ -1,5 +1,5 @@
 //! Explicit, fallible conversions at the assistance RPC boundary.
-use crate::proto::komp_ac::ui_assistance as p;
+use crate::proto::kompress::ui_assistance as p;
 use ui_guide::{protocol as g, types as t};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

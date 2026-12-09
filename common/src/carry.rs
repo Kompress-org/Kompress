@@ -10,9 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 
 use crate::field_type::FieldType;
-use crate::proto::komp_ac::common::Empty;
-use crate::proto::komp_ac::carry_rules as proto;
-use crate::proto::komp_ac::carry_rules::carry_destination::Kind;
+use crate::proto::kompress::common::Empty;
+use crate::proto::kompress::carry_rules as proto;
+use crate::proto::kompress::carry_rules::carry_destination::Kind;
 
 /// Where the new record is opened, seen from the record you are on.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]

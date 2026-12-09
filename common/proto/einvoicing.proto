@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.einvoicing;
+package kompress.einvoicing;
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:

@@ -1,6 +1,6 @@
 // common/proto/carry_rules.proto
 syntax = "proto3";
-package komp_ac.carry_rules;
+package kompress.carry_rules;
 
 import "common.proto";
 
@@ -36,7 +36,7 @@ message CarryParent {
 message CarryDestination {
   oneof kind {
     // A new record in the same table.
-    komp_ac.common.Empty this_table = 1;
+    kompress.common.Empty this_table = 1;
     CarryChild child = 2;
     CarryParent parent = 3;
   }

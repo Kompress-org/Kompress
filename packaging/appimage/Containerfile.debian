@@ -53,8 +53,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends lld \
     && rm -rf /var/lib/apt/lists/*
 
-COPY container-build-debian.sh /usr/local/bin/build-komp-ac-debian
-RUN chmod 755 /usr/local/bin/build-komp-ac-debian
+COPY container-build-debian.sh /usr/local/bin/build-kompress-debian
+RUN chmod 755 /usr/local/bin/build-kompress-debian
 
 WORKDIR /work
-ENTRYPOINT ["/usr/local/bin/build-komp-ac-debian"]
+ENTRYPOINT ["/usr/local/bin/build-kompress-debian"]

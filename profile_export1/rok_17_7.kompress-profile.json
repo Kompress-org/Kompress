@@ -1,0 +1,3594 @@
+{
+  "format": "kompress-profile-blueprint",
+  "version": 4,
+  "source_profile": "rok_2017",
+  "profile": {
+    "description": null,
+    "is_active": true,
+    "accounting_currency": "EUR",
+    "documents_typst": {
+      "enabled_templates": [],
+      "invoice_bindings": [],
+      "templates": []
+    },
+    "enabled_rate_sources": [
+      "ecb"
+    ],
+    "foreign_currency_defaults": [
+      {
+        "currency": "CZK",
+        "source": "ecb"
+      }
+    ],
+    "foreign_currency_sources": [
+      {
+        "currency": "CZK",
+        "source": "ecb"
+      }
+    ]
+  },
+  "tables": [
+    {
+      "name": "Prijem_Vydaj",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "date",
+          "linked_value": null,
+          "name": "Datum",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "V/P_cislo",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "numeric",
+          "linked_value": null,
+          "name": "Pocet_MJ",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(Skladova_karta)",
+          "linked_value": null,
+          "name": "Karta",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Sklad_Tovar",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Sarza",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "EUR",
+          "field_type": "money",
+          "linked_value": null,
+          "name": "Cena",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        }
+      ],
+      "indexes_json": [
+        "V/P_cislo",
+        "Pocet_MJ"
+      ],
+      "row_display_columns": [
+        "V/P_cislo"
+      ],
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "Datum",
+          "field_type": "date",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "V/P_cislo",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "3",
+          "display_name": "Pocet_MJ",
+          "field_type": "numeric",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "4",
+          "display_name": "Karta",
+          "field_type": "link(Skladova_karta)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "8",
+          "display_name": "Sklad_Tovar",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "9",
+          "display_name": "Sarza",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "5",
+          "display_name": "Cena",
+          "field_type": "money",
+          "rounding": "none",
+          "currency": "EUR",
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        }
+      ],
+      "links": [
+        {
+          "physical_column": "4",
+          "target_global": false,
+          "target_table": "Skladova_karta"
+        }
+      ],
+      "projections": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": null,
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "5",
+          "config": {
+            "allowed_values": null,
+            "data_key": "5",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "8",
+          "config": {
+            "allowed_values": null,
+            "data_key": "8",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "9",
+          "config": {
+            "allowed_values": null,
+            "data_key": "9",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [],
+      "conversions": []
+    },
+    {
+      "name": "Sk_Osnova",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "int",
+          "linked_value": null,
+          "name": "C.Skladu",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Nazov",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        }
+      ],
+      "indexes_json": [
+        "C.Skladu"
+      ],
+      "row_display_columns": [
+        "C.Skladu"
+      ],
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "C.Skladu",
+          "field_type": "int",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "Nazov",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        }
+      ],
+      "links": [],
+      "projections": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [],
+      "conversions": []
+    },
+    {
+      "name": "Skladova_karta",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "date",
+          "linked_value": null,
+          "name": "Datum",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(Sk_Osnova)",
+          "linked_value": null,
+          "name": "C.Skladu",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Tovar",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "C.Karty",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "numeric",
+          "linked_value": null,
+          "name": "DPH %",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Sarza",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Balenie",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "EUR",
+          "field_type": "money",
+          "linked_value": null,
+          "name": "Nakupna_cena",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "numeric",
+          "linked_value": null,
+          "name": "Pocet MJ",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "numeric",
+          "linked_value": null,
+          "name": "Hodnota",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "EUR",
+          "field_type": "money",
+          "linked_value": null,
+          "name": "PC",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(adresar)",
+          "linked_value": null,
+          "name": "Dodavatel",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        }
+      ],
+      "indexes_json": [
+        "Datum",
+        "C.Karty",
+        "Sarza"
+      ],
+      "row_display_columns": [
+        "C.Karty"
+      ],
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "Datum",
+          "field_type": "date",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "C.Skladu",
+          "field_type": "link(Sk_Osnova)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "13",
+          "display_name": "Tovar",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "3",
+          "display_name": "C.Karty",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "4",
+          "display_name": "DPH %",
+          "field_type": "numeric",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "5",
+          "display_name": "Sarza",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "6",
+          "display_name": "Balenie",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 8,
+          "physical_name": "7",
+          "display_name": "Nakupna_cena",
+          "field_type": "money",
+          "rounding": "none",
+          "currency": "EUR",
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 9,
+          "physical_name": "8",
+          "display_name": "Pocet MJ",
+          "field_type": "numeric",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 10,
+          "physical_name": "9",
+          "display_name": "Hodnota",
+          "field_type": "numeric",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 11,
+          "physical_name": "10",
+          "display_name": "PC",
+          "field_type": "money",
+          "rounding": "none",
+          "currency": "EUR",
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 12,
+          "physical_name": "11",
+          "display_name": "Dodavatel",
+          "field_type": "link(adresar)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        }
+      ],
+      "links": [
+        {
+          "physical_column": "11",
+          "target_global": true,
+          "target_table": "adresar"
+        },
+        {
+          "physical_column": "2",
+          "target_global": false,
+          "target_table": "Sk_Osnova"
+        }
+      ],
+      "projections": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "10",
+          "config": {
+            "allowed_values": null,
+            "data_key": "10",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "11",
+          "config": {
+            "allowed_values": null,
+            "data_key": "11",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "13",
+          "config": {
+            "allowed_values": null,
+            "data_key": "13",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": null,
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "5",
+          "config": {
+            "allowed_values": null,
+            "data_key": "5",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "6",
+          "config": {
+            "allowed_values": null,
+            "data_key": "6",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "7",
+          "config": {
+            "allowed_values": null,
+            "data_key": "7",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "8",
+          "config": {
+            "allowed_values": null,
+            "data_key": "8",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "9",
+          "config": {
+            "allowed_values": null,
+            "data_key": "9",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [],
+      "conversions": []
+    },
+    {
+      "name": "Uc_Osnova",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "account",
+          "linked_value": null,
+          "name": "C.Uctu",
+          "quantity_ledger": false,
+          "required": true,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "account_currency",
+          "linked_value": null,
+          "name": "Mena",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Nazov",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "account_balance_side",
+          "linked_value": null,
+          "name": "Strana",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "account_statement_class",
+          "linked_value": null,
+          "name": "APNV",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        }
+      ],
+      "indexes_json": [
+        "Nazov",
+        "Strana"
+      ],
+      "row_display_columns": [
+        "C.Uctu"
+      ],
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "C.Uctu",
+          "field_type": "account",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "Mena",
+          "field_type": "account_currency",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "3",
+          "display_name": "Nazov",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "4",
+          "display_name": "Strana",
+          "field_type": "account_balance_side",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [
+            {
+              "canonical_value": "credit",
+              "display_alias": "D"
+            },
+            {
+              "canonical_value": "debit",
+              "display_alias": "MD"
+            },
+            {
+              "canonical_value": "either",
+              "display_alias": "MD/D"
+            }
+          ],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "5",
+          "display_name": "APNV",
+          "field_type": "account_statement_class",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        }
+      ],
+      "links": [],
+      "projections": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": {
+              "allow_empty": true,
+              "case_insensitive": true,
+              "values": [
+                "debit",
+                "credit",
+                "either"
+              ]
+            },
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "5",
+          "config": {
+            "allowed_values": {
+              "allow_empty": true,
+              "case_insensitive": true,
+              "values": [
+                "A",
+                "P",
+                "N",
+                "V"
+              ]
+            },
+            "data_key": "5",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [],
+      "conversions": []
+    },
+    {
+      "name": "Uctovnictvo",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "C.Dokladu",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "date",
+          "linked_value": null,
+          "name": "Datum",
+          "quantity_ledger": false,
+          "required": true,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "money",
+          "linked_value": null,
+          "name": "MD",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 1,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "money",
+          "linked_value": null,
+          "name": "D",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 1,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(ledger_accounts)",
+          "linked_value": null,
+          "name": "C.Uctu",
+          "quantity_ledger": false,
+          "required": true,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "C.Faktury",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Obsah",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Stredisko",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Identifikator",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Poznamka",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(adresar)",
+          "linked_value": null,
+          "name": "Firma",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        }
+      ],
+      "indexes_json": [
+        "C.Faktury",
+        "Stredisko",
+        "Identifikator",
+        "C.Dokladu"
+      ],
+      "row_display_columns": [
+        "C.Dokladu"
+      ],
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "C.Dokladu",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "Datum",
+          "field_type": "date",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "3",
+          "display_name": "MD",
+          "field_type": "money",
+          "rounding": "half_up",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "source_amount",
+            "field": "Mena",
+            "source": {
+              "link_column": "account_id",
+              "source_column": "denomination_currency"
+            }
+          }
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "4",
+          "display_name": "D",
+          "field_type": "money",
+          "rounding": "half_up",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "source_amount",
+            "field": "Mena",
+            "source": {
+              "link_column": "account_id",
+              "source_column": "denomination_currency"
+            }
+          }
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "account_id",
+          "display_name": "C.Uctu",
+          "field_type": "link(ledger_accounts)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "6",
+          "display_name": "C.Faktury",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "7",
+          "display_name": "Obsah",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 8,
+          "physical_name": "8",
+          "display_name": "Stredisko",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 9,
+          "physical_name": "9",
+          "display_name": "Identifikator",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 10,
+          "physical_name": "10",
+          "display_name": "Poznamka",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 11,
+          "physical_name": "11",
+          "display_name": "Firma",
+          "field_type": "link(adresar)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        }
+      ],
+      "links": [
+        {
+          "physical_column": "11",
+          "target_global": true,
+          "target_table": "adresar"
+        },
+        {
+          "physical_column": "account_id",
+          "target_global": false,
+          "target_table": "ledger_accounts"
+        }
+      ],
+      "projections": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "10",
+          "config": {
+            "allowed_values": null,
+            "data_key": "10",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "11",
+          "config": {
+            "allowed_values": null,
+            "data_key": "11",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": null,
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "6",
+          "config": {
+            "allowed_values": null,
+            "data_key": "6",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "7",
+          "config": {
+            "allowed_values": null,
+            "data_key": "7",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "8",
+          "config": {
+            "allowed_values": null,
+            "data_key": "8",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "9",
+          "config": {
+            "allowed_values": null,
+            "data_key": "9",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "account_id",
+          "config": {
+            "allowed_values": null,
+            "data_key": "account_id",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [],
+      "accounting": {
+        "account": "account_id",
+        "credit": "4",
+        "debit": "3",
+        "name": "1",
+        "tax_point_date": "2"
+      },
+      "conversions": []
+    },
+    {
+      "name": "adresar",
+      "global": true,
+      "create": false,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Firma",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "KZ",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "DRC",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "vztah",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Ulica",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "PSC",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Mesto",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Stat",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Banka",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Ucet",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "SkladM",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "ICO",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Kontakt",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "tel.",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "SkladU",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Fax.",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0,
+          "row_currency": null,
+          "conversion": null
+        }
+      ],
+      "indexes_json": [
+        "Firma",
+        "Mesto",
+        "Stat"
+      ],
+      "row_display_columns": [
+        "Firma"
+      ],
+      "default_currency": "EUR",
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "Firma",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "KZ",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "3",
+          "display_name": "DRC",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "4",
+          "display_name": "vztah",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "5",
+          "display_name": "Ulica",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "6",
+          "display_name": "PSC",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "7",
+          "display_name": "Mesto",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 8,
+          "physical_name": "8",
+          "display_name": "Stat",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 9,
+          "physical_name": "9",
+          "display_name": "Banka",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 10,
+          "physical_name": "10",
+          "display_name": "Ucet",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 11,
+          "physical_name": "11",
+          "display_name": "SkladM",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 12,
+          "physical_name": "12",
+          "display_name": "ICO",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 13,
+          "physical_name": "13",
+          "display_name": "Kontakt",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 14,
+          "physical_name": "14",
+          "display_name": "tel.",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 15,
+          "physical_name": "15",
+          "display_name": "SkladU",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        },
+        {
+          "ordinal": 16,
+          "physical_name": "16",
+          "display_name": "Fax.",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": [],
+          "row_currency": {
+            "kind": "none"
+          }
+        }
+      ],
+      "links": [],
+      "projections": [],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "10",
+          "config": {
+            "allowed_values": null,
+            "data_key": "10",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "11",
+          "config": {
+            "allowed_values": null,
+            "data_key": "11",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "12",
+          "config": {
+            "allowed_values": null,
+            "data_key": "12",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "13",
+          "config": {
+            "allowed_values": null,
+            "data_key": "13",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "14",
+          "config": {
+            "allowed_values": null,
+            "data_key": "14",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "15",
+          "config": {
+            "allowed_values": null,
+            "data_key": "15",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "16",
+          "config": {
+            "allowed_values": null,
+            "data_key": "16",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": null,
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "5",
+          "config": {
+            "allowed_values": null,
+            "data_key": "5",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "6",
+          "config": {
+            "allowed_values": null,
+            "data_key": "6",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "7",
+          "config": {
+            "allowed_values": null,
+            "data_key": "7",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "8",
+          "config": {
+            "allowed_values": null,
+            "data_key": "8",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "9",
+          "config": {
+            "allowed_values": null,
+            "data_key": "9",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": [],
+      "conversions": []
+    }
+  ],
+  "reports": [],
+  "modules": [
+    "accounting",
+    "exchange_rates",
+    "documents_typst",
+    "financial_reports_basic"
+  ],
+  "module_tables": [
+    {
+      "module": "accounting",
+      "table": "period_balances",
+      "columns": [
+        {
+          "physical_name": "period_id",
+          "field_type": "BIGINT",
+          "alias": "period_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "account_number",
+          "field_type": "TEXT",
+          "alias": "account_number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "currency",
+          "field_type": "TEXT",
+          "alias": "currency",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "opening_balance",
+          "field_type": "NUMERIC",
+          "alias": "opening_balance",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "period_debit",
+          "field_type": "NUMERIC",
+          "alias": "period_debit",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "period_credit",
+          "field_type": "NUMERIC",
+          "alias": "period_credit",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "closing_balance",
+          "field_type": "NUMERIC",
+          "alias": "closing_balance",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "denomination_balances",
+      "columns": [
+        {
+          "physical_name": "period_id",
+          "field_type": "BIGINT",
+          "alias": "period_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "account_number",
+          "field_type": "TEXT",
+          "alias": "account_number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "denomination_currency",
+          "field_type": "TEXT",
+          "alias": "denomination_currency",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "opening_quantity",
+          "field_type": "NUMERIC",
+          "alias": "opening_quantity",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "period_debit_quantity",
+          "field_type": "NUMERIC",
+          "alias": "period_debit_quantity",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "period_credit_quantity",
+          "field_type": "NUMERIC",
+          "alias": "period_credit_quantity",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "closing_quantity",
+          "field_type": "NUMERIC",
+          "alias": "closing_quantity",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "periods",
+      "columns": [
+        {
+          "physical_name": "period_start",
+          "field_type": "DATE",
+          "alias": "period_start",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "period_end",
+          "field_type": "DATE",
+          "alias": "period_end",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "period_type",
+          "field_type": "TEXT",
+          "alias": "period_type",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "status",
+          "field_type": "TEXT",
+          "alias": "status",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "previous_period_id",
+          "field_type": "BIGINT",
+          "alias": "previous_period_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "closed_at",
+          "field_type": "instant(6)",
+          "alias": "closed_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "closed_by",
+          "field_type": "TEXT",
+          "alias": "closed_by",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "updated_at",
+          "field_type": "instant(6)",
+          "alias": "updated_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "book_approvals",
+      "columns": [
+        {
+          "physical_name": "approved_at",
+          "field_type": "instant(6)",
+          "alias": "approved_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "approved_by_user_id",
+          "field_type": "TEXT",
+          "alias": "approved_by_user_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "fx_runs",
+      "columns": [
+        {
+          "physical_name": "period_id",
+          "field_type": "BIGINT",
+          "alias": "period_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "journal_id",
+          "field_type": "BIGINT",
+          "alias": "journal_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "reversal_journal_id",
+          "field_type": "BIGINT",
+          "alias": "reversal_journal_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "evidence",
+          "field_type": "TEXT",
+          "alias": "evidence",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "created_by",
+          "field_type": "TEXT",
+          "alias": "created_by",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "reversed_at",
+          "field_type": "instant(6)",
+          "alias": "reversed_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "reversed_by",
+          "field_type": "TEXT",
+          "alias": "reversed_by",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "journal_books",
+      "columns": [
+        {
+          "physical_name": "journal_name",
+          "field_type": "TEXT",
+          "alias": "journal_name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "currency",
+          "field_type": "TEXT",
+          "alias": "currency",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "description",
+          "field_type": "TEXT",
+          "alias": "description",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "accounting_period_id",
+          "field_type": "BIGINT",
+          "alias": "accounting_period_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "total_debit",
+          "field_type": "NUMERIC",
+          "alias": "total_debit",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "total_credit",
+          "field_type": "NUMERIC",
+          "alias": "total_credit",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "active_line_count",
+          "field_type": "BIGINT",
+          "alias": "active_line_count",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "balance",
+          "field_type": "NUMERIC",
+          "alias": "balance",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "closed",
+          "field_type": "BOOLEAN",
+          "alias": "closed",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "closed_at",
+          "field_type": "instant(6)",
+          "alias": "closed_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "closed_by",
+          "field_type": "TEXT",
+          "alias": "closed_by",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "journal_line_corrections",
+      "columns": [
+        {
+          "physical_name": "journal_id",
+          "field_type": "BIGINT",
+          "alias": "journal_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "original_line_id",
+          "field_type": "BIGINT",
+          "alias": "original_line_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "replacement_line_id",
+          "field_type": "BIGINT",
+          "alias": "replacement_line_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "reason",
+          "field_type": "TEXT",
+          "alias": "reason",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "corrected_by_user_id",
+          "field_type": "TEXT",
+          "alias": "corrected_by_user_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "journal_lines",
+      "columns": [
+        {
+          "physical_name": "journal_book_id",
+          "field_type": "BIGINT",
+          "alias": "journal_book_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "line_number",
+          "field_type": "INT",
+          "alias": "line_number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "posting_date",
+          "field_type": "DATE",
+          "alias": "posting_date",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_table_definition_id",
+          "field_type": "BIGINT",
+          "alias": "source_table_definition_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_record_id",
+          "field_type": "BIGINT",
+          "alias": "source_record_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_row_revision",
+          "field_type": "BIGINT",
+          "alias": "source_row_revision",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_component",
+          "field_type": "TEXT",
+          "alias": "source_component",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "corrects_line_id",
+          "field_type": "BIGINT",
+          "alias": "corrects_line_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "reverses_line_id",
+          "field_type": "BIGINT",
+          "alias": "reverses_line_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "account_ref",
+          "field_type": "BIGINT",
+          "alias": "Account path",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "side",
+          "field_type": "TEXT",
+          "alias": "side",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "amount",
+          "field_type": "NUMERIC",
+          "alias": "amount",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "description",
+          "field_type": "TEXT",
+          "alias": "description",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "deleted_at",
+          "field_type": "instant(6)",
+          "alias": "deleted_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "original_amount",
+          "field_type": "NUMERIC",
+          "alias": "original_amount",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "original_currency",
+          "field_type": "TEXT",
+          "alias": "original_currency",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "conversion_evidence_id",
+          "field_type": "BIGINT",
+          "alias": "conversion_evidence_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "conversion_table_definition_id",
+          "field_type": "BIGINT",
+          "alias": "conversion_table_definition_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "accounting",
+      "table": "ledger_accounts",
+      "columns": [
+        {
+          "physical_name": "number",
+          "field_type": "TEXT",
+          "alias": "number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "denomination_currency",
+          "field_type": "currency",
+          "alias": "denomination_currency",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "documents_typst",
+      "table": "doc_runs",
+      "columns": [
+        {
+          "physical_name": "created_by",
+          "field_type": "TEXT",
+          "alias": "created_by",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "updated_at",
+          "field_type": "instant(6)",
+          "alias": "updated_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "finalized_at",
+          "field_type": "instant(6)",
+          "alias": "finalized_at",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "documents_typst",
+      "table": "doc_snapshots",
+      "columns": [
+        {
+          "physical_name": "document_run_id",
+          "field_type": "BIGINT",
+          "alias": "document_run_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "template_version_id",
+          "field_type": "BIGINT",
+          "alias": "template_version_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "data_sha256",
+          "field_type": "TEXT",
+          "alias": "data_sha256",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "change_kind",
+          "field_type": "TEXT",
+          "alias": "change_kind",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "version_number",
+          "field_type": "INT",
+          "alias": "version_number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "created_by",
+          "field_type": "TEXT",
+          "alias": "created_by",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "documents_typst",
+      "table": "doc_bindings",
+      "columns": [
+        {
+          "physical_name": "template_version_id",
+          "field_type": "BIGINT",
+          "alias": "template_version_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "field_path",
+          "field_type": "TEXT",
+          "alias": "field_path",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "ordinal",
+          "field_type": "INT",
+          "alias": "ordinal",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "table_definition_id",
+          "field_type": "BIGINT",
+          "alias": "table_definition_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "column_definition_id",
+          "field_type": "BIGINT",
+          "alias": "column_definition_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_table_definition_id",
+          "field_type": "BIGINT",
+          "alias": "source_table_definition_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_column_definition_id",
+          "field_type": "BIGINT",
+          "alias": "source_column_definition_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "module_role",
+          "field_type": "TEXT",
+          "alias": "module_role",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "documents_typst",
+      "table": "active_templates",
+      "columns": [
+        {
+          "physical_name": "template_id",
+          "field_type": "BIGINT",
+          "alias": "template_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "applied_template_version_id",
+          "field_type": "BIGINT",
+          "alias": "applied_template_version_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "template_name",
+          "field_type": "TEXT",
+          "alias": "template_name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "input_table_name",
+          "field_type": "TEXT",
+          "alias": "input_table_name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "root_table_definition_id",
+          "field_type": "BIGINT",
+          "alias": "root_table_definition_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "exchange_rates",
+      "table": "rate_evidence",
+      "columns": [
+        {
+          "physical_name": "module_id",
+          "field_type": "TEXT",
+          "alias": "module_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "basis_date",
+          "field_type": "DATE",
+          "alias": "basis_date",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "rate_date",
+          "field_type": "DATE",
+          "alias": "rate_date",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "target_units",
+          "field_type": "NUMERIC",
+          "alias": "target_units",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_units",
+          "field_type": "NUMERIC",
+          "alias": "source_units",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "context",
+          "field_type": "TEXT",
+          "alias": "context",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "method",
+          "field_type": "TEXT",
+          "alias": "method",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "rounding",
+          "field_type": "TEXT",
+          "alias": "rounding",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "reason",
+          "field_type": "TEXT",
+          "alias": "reason",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "usage",
+          "field_type": "TEXT",
+          "alias": "usage",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "requested_selection",
+          "field_type": "TEXT",
+          "alias": "requested_selection",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "provider_evidence",
+          "field_type": "TEXT",
+          "alias": "provider_evidence",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "exchange_rates",
+      "table": "conversions",
+      "columns": [
+        {
+          "physical_name": "original_amount",
+          "field_type": "NUMERIC",
+          "alias": "original_amount",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "original_currency",
+          "field_type": "TEXT",
+          "alias": "original_currency",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "converted_amount",
+          "field_type": "NUMERIC",
+          "alias": "converted_amount",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "converted_currency",
+          "field_type": "TEXT",
+          "alias": "converted_currency",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "selected_by_user_id",
+          "field_type": "TEXT",
+          "alias": "selected_by_user_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "rate_source",
+          "field_type": "TEXT",
+          "alias": "rate_source",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "metadata_id",
+          "field_type": "link(rate_evidence)",
+          "alias": "metadata_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    }
+  ]
+}

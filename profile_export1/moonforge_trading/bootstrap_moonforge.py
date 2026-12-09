@@ -24,11 +24,11 @@ from urllib.parse import unquote, urlparse
 from generate_moonforge import OUTPUT, PROFILE, ROOT, money, PRODUCTS, document_contract, build_tables
 
 
-AUTH = "komp_ac.auth.AuthService/"
-TD = "komp_ac.table_definition.TableDefinition/"
-ROWS = "komp_ac.tables_data.TablesData/"
-STRUCT = "komp_ac.table_structure.TableStructureService/"
-PRICING = "komp_ac.pricing.Pricing/"
+AUTH = "kompress.auth.AuthService/"
+TD = "kompress.table_definition.TableDefinition/"
+ROWS = "kompress.tables_data.TablesData/"
+STRUCT = "kompress.table_structure.TableStructureService/"
+PRICING = "kompress.pricing.Pricing/"
 
 
 def private_json(path, content):
@@ -44,7 +44,7 @@ class Bootstrap:
     def __init__(self, args):
         self.args = args
         self.output = args.directory
-        self.blueprint = (self.output / "moonforge_trading.komp-ac-profile.json").read_text()
+        self.blueprint = (self.output / "moonforge_trading.kompress-profile.json").read_text()
         self.data = json.loads((self.output / "demo-data.json").read_text())
         self.digest = hashlib.sha256((self.blueprint + json.dumps(self.data, sort_keys=True)).encode()).hexdigest()
         self.state_path = self.output / "bootstrap-state.local.json"
@@ -155,7 +155,7 @@ class Bootstrap:
                     target = next(link["target_table"] for link in table["links"] if link["physical_column"] == match[1])
                     return f'(quantity-add "{alias(name, match[1])}" "{alias(target, match[2])}"'
                 expression = re.sub(r'\(quantity-add "([^"]+)" "([^"]+)"', quantity_alias, expression)
-                self.call("komp_ac.table_script.TableScript/PostTableScript", dict(
+                self.call("kompress.table_script.TableScript/PostTableScript", dict(
                     tableDefinitionId=self.descriptor(name)["tableId"], targetColumn=alias(name, script["target_column"]),
                     script=expression, description=script["description"]))
                 self.state.setdefault("scripts", []).append(marker)
@@ -378,7 +378,7 @@ class Bootstrap:
             if sku in self.state.get("pools", {}):
                 continue
             record = dict(tableId=self.descriptor("products")["tableId"], rowId=self.row_id("products", sku))
-            pool = self.call("komp_ac.inventory_valuation.InventoryValuation/CreatePool", dict(
+            pool = self.call("kompress.inventory_valuation.InventoryValuation/CreatePool", dict(
                 profileName=self.args.profile, requestKey=str(uuid.uuid5(uuid.NAMESPACE_URL, self.state["identity"]+self.args.profile+"/pool/"+sku)),
                 item=record, unit="unit", ledgerName="Moonforge stock", existingQuantity="0",
                 reason="Adopt synthetic demo stock", quantityType="STOCK_QUANTITY_TYPE_DECIMAL",
@@ -389,7 +389,7 @@ class Bootstrap:
             if processed >= self.args.limit:
                 print(f"Configured {len(self.state['pools'])}/10 inventory pools; continue --step inventory")
                 return
-        workspace = self.call("komp_ac.inventory_valuation.InventoryValuation/RefreshInventory", dict(profileName=self.args.profile))
+        workspace = self.call("kompress.inventory_valuation.InventoryValuation/RefreshInventory", dict(profileName=self.args.profile))
         if workspace.get("warnings"):
             raise RuntimeError(json.dumps(workspace["warnings"]))
         self.state["steps"]["inventory"] = True
@@ -418,7 +418,7 @@ class Bootstrap:
 
     def bank(self):
         self.operator()
-        bank = "komp_ac.bank_reconciliation.BankReconciliation/"
+        bank = "kompress.bank_reconciliation.BankReconciliation/"
         if not self.state.get("bank_binding"):
             def source(table, kind, amount, date, reference, counterparty, account=None, credit=None):
                 result = dict(kind=kind, tableId=self.descriptor(table)["tableId"],
@@ -472,13 +472,13 @@ class Bootstrap:
             self.update("post_templates", "receipt", {"active": True})
             self.state["steps"]["posting"] = True
             self.save()
-        preview = self.call("komp_ac.posting_templates.PostingTemplates/PreviewPostingTemplate", dict(
+        preview = self.call("kompress.posting_templates.PostingTemplates/PreviewPostingTemplate", dict(
             profileName=self.args.profile, templateId=template_id, document="TEST-001", date="2026-10-21",
             inputs={"amount": "100.00", "bank_account": "221", "receivable_account": "311"}))
         print(json.dumps({k: preview.get(k) for k in ["totalDebit", "totalCredit"]}))
 
     def accounting(self):
-        accounting = "komp_ac.accounting.Accounting/"
+        accounting = "kompress.accounting.Accounting/"
         self.module_access()
         self.configure_period()
         self.operator()
@@ -522,7 +522,7 @@ class Bootstrap:
         if not self.state.get("period"):
             previous_token = self.token
             self.token = self.admin_token
-            period = self.call("komp_ac.accounting.Accounting/ConfigureAccountingPeriod", dict(profileName=self.args.profile,
+            period = self.call("kompress.accounting.Accounting/ConfigureAccountingPeriod", dict(profileName=self.args.profile,
                 periodStart="2026-01-01", periodType="ACCOUNTING_PERIOD_TYPE_YEAR"))
             self.token = previous_token
             self.state["period"] = period["id"]
@@ -530,7 +530,7 @@ class Bootstrap:
 
     def documents(self):
         self.operator()
-        templates = self.call("komp_ac.document_data.DocumentDataService/ListEnabledDocumentTemplates",
+        templates = self.call("kompress.document_data.DocumentDataService/ListEnabledDocumentTemplates",
             dict(profileName=self.args.profile)).get("templates", [])
         contract, fields = document_contract(build_tables(), self.output)
         count = 0
@@ -557,7 +557,7 @@ class Bootstrap:
                 marker = key + "/" + template["templateName"]
                 if marker in self.state.get("documents", {}):
                     continue
-                saved = self.call("komp_ac.document_data.DocumentDataService/SaveDocument", dict(
+                saved = self.call("kompress.document_data.DocumentDataService/SaveDocument", dict(
                     profileName=self.args.profile, sourceRecords=records, templateName=template["templateName"],
                     expectedTemplateVersionId=template["id"], dataJson=json.dumps(data)))
                 self.state.setdefault("documents", {})[marker] = saved["documentId"]
@@ -602,23 +602,23 @@ class Bootstrap:
             if len(result) != 1 or result[0].get("suggestedPrice") != money(expected):
                 raise RuntimeError(f"Unexpected {label} pricing: {result}")
             prices[label] = result[0]["suggestedPrice"]
-        sale = self.call("komp_ac.sales.Sales/GetSetup", dict(profileName=self.args.profile))
+        sale = self.call("kompress.sales.Sales/GetSetup", dict(profileName=self.args.profile))
         if len(sale.get("bindings", [])) != 2:
             raise RuntimeError("Missing quote/order workflows")
-        inventory = self.call("komp_ac.inventory_valuation.InventoryValuation/GetWorkspace", dict(profileName=self.args.profile))
+        inventory = self.call("kompress.inventory_valuation.InventoryValuation/GetWorkspace", dict(profileName=self.args.profile))
         if not inventory.get("configured") or inventory.get("warnings") or len(inventory.get("pools", [])) != 10:
             raise RuntimeError("Inventory is not fully configured")
         for sku, _name, _unit, _cost, _price in PRODUCTS:
             if Decimal(self.read("products", sku)["Stock"]) != 20:
                 raise RuntimeError("Incorrect goods receipt quantity")
-        bank = self.call("komp_ac.bank_reconciliation.BankReconciliation/GetWorkspace", dict(profileName=self.args.profile))
+        bank = self.call("kompress.bank_reconciliation.BankReconciliation/GetWorkspace", dict(profileName=self.args.profile))
         if len(bank.get("statements", [])) != 1:
             raise RuntimeError("Missing synthetic bank statement")
-        statement = self.call("komp_ac.bank_reconciliation.BankReconciliation/GetStatement", dict(
+        statement = self.call("kompress.bank_reconciliation.BankReconciliation/GetStatement", dict(
             profileName=self.args.profile, statementId=self.state["bank_statements"][0]))
         if len(statement.get("entries", [])) != 10:
             raise RuntimeError("Incorrect bank entry count")
-        documents = self.call("komp_ac.document_data.DocumentDataService/GetDocuments", dict(profileName=self.args.profile, limit=100))
+        documents = self.call("kompress.document_data.DocumentDataService/GetDocuments", dict(profileName=self.args.profile, limit=100))
         if len(documents.get("documents", [])) != 20:
             raise RuntimeError("Expected ten invoice and ten delivery-note drafts")
         if len(self.state.get("closed_journals", [])) != 30:

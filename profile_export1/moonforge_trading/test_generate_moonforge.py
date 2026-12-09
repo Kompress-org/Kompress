@@ -72,8 +72,8 @@ class MoonforgeTests(unittest.TestCase):
         self.assertEqual(len(contract["templates"]), 2)
         for template in contract["templates"]:
             source = template["source_code"]
-            self.assertTrue(source.startswith("#let komp_ac_fields = ("))
-            self.assertIn("#let komp_ac_render(data)", source)
+            self.assertTrue(source.startswith("#let kompress_fields = ("))
+            self.assertIn("#let kompress_render(data)", source)
             declaration = source.split(")", 1)[0]
             paths = re.findall(r'"([^"]+)"', declaration)
             self.assertEqual(set(paths), set(fields))
@@ -105,7 +105,7 @@ class MoonforgeTests(unittest.TestCase):
                     target = next(l["target_table"] for l in table["links"] if l["physical_column"] == link)
                     self.assertTrue(next(c["quantity_ledger"] for c in self.tables[target]["columns"] if c["physical_name"] == column))
         self.assertEqual(self.tables["invoices_lines"]["root_table"], "invoices")
-        exported = json.loads((OUTPUT / "moonforge_trading.komp-ac-profile.json").read_text())
+        exported = json.loads((OUTPUT / "moonforge_trading.kompress-profile.json").read_text())
         self.assertEqual(exported["version"], 4)
         self.assertTrue(all(t["create"] and not t["global"] for t in exported["tables"]))
         self.assertEqual(exported["tables"], list(self.tables.values()))

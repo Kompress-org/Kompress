@@ -1,0 +1,1039 @@
+{
+  "format": "kompress-profile-blueprint",
+  "version": 4,
+  "source_profile": "company_lookup_demo",
+  "profile": {
+    "description": null,
+    "is_active": true
+  },
+  "tables": [
+    {
+      "name": "intl_parties",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(companies)",
+          "linked_value": null,
+          "name": "Company (LEI)",
+          "quantity_ledger": false,
+          "required": true,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Notes",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Company name",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "LEI",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Registration number",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Country",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Address",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        }
+      ],
+      "indexes_json": [],
+      "row_display_columns": [
+        "Company name",
+        "LEI",
+        "Country"
+      ],
+      "default_currency": null,
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "Company (LEI)",
+          "field_type": "link(companies)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "2",
+          "display_name": "Notes",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "3",
+          "display_name": "Company name",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "4",
+          "display_name": "LEI",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "5",
+          "display_name": "Registration number",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "6",
+          "display_name": "Country",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "7",
+          "display_name": "Address",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        }
+      ],
+      "links": [
+        {
+          "physical_column": "1",
+          "target_global": false,
+          "target_table": "companies"
+        }
+      ],
+      "projections": [
+        {
+          "output_physical_column": "3",
+          "link_physical_column": "1",
+          "source_physical_column": "name"
+        },
+        {
+          "output_physical_column": "4",
+          "link_physical_column": "1",
+          "source_physical_column": "source_id"
+        },
+        {
+          "output_physical_column": "5",
+          "link_physical_column": "1",
+          "source_physical_column": "registration_number"
+        },
+        {
+          "output_physical_column": "6",
+          "link_physical_column": "1",
+          "source_physical_column": "country_code"
+        },
+        {
+          "output_physical_column": "7",
+          "link_physical_column": "1",
+          "source_physical_column": "address"
+        }
+      ],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": null,
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "5",
+          "config": {
+            "allowed_values": null,
+            "data_key": "5",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "6",
+          "config": {
+            "allowed_values": null,
+            "data_key": "6",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "7",
+          "config": {
+            "allowed_values": null,
+            "data_key": "7",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": []
+    },
+    {
+      "name": "skcz_parties",
+      "global": false,
+      "create": true,
+      "root_table": null,
+      "columns_json": [
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "link(skcz_companies)",
+          "linked_value": null,
+          "name": "Company",
+          "quantity_ledger": false,
+          "required": true,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Name",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "IČO",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Country",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Address",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Notes",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        },
+        {
+          "boolean_ledger": 0,
+          "currency": "",
+          "field_type": "text",
+          "linked_value": null,
+          "name": "Registry reference",
+          "quantity_ledger": false,
+          "required": false,
+          "rounding": 0
+        }
+      ],
+      "indexes_json": [],
+      "row_display_columns": [
+        "Name",
+        "IČO",
+        "Country"
+      ],
+      "default_currency": null,
+      "columns": [
+        {
+          "ordinal": 1,
+          "physical_name": "1",
+          "display_name": "Company",
+          "field_type": "link(skcz_companies)",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 2,
+          "physical_name": "3",
+          "display_name": "Name",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 3,
+          "physical_name": "5",
+          "display_name": "IČO",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 4,
+          "physical_name": "6",
+          "display_name": "Country",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 5,
+          "physical_name": "7",
+          "display_name": "Address",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 6,
+          "physical_name": "2",
+          "display_name": "Notes",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": false,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        },
+        {
+          "ordinal": 7,
+          "physical_name": "4",
+          "display_name": "Registry reference",
+          "field_type": "text",
+          "rounding": "none",
+          "currency": null,
+          "generated_from_physical_column": null,
+          "generated_role": null,
+          "hidden_from_forms": true,
+          "invoice_template_managed": false,
+          "quantity_ledger": false,
+          "boolean_ledger": 0,
+          "option_aliases": []
+        }
+      ],
+      "links": [
+        {
+          "physical_column": "1",
+          "target_global": false,
+          "target_table": "skcz_companies"
+        }
+      ],
+      "projections": [
+        {
+          "output_physical_column": "3",
+          "link_physical_column": "1",
+          "source_physical_column": "name"
+        },
+        {
+          "output_physical_column": "4",
+          "link_physical_column": "1",
+          "source_physical_column": "source_id"
+        },
+        {
+          "output_physical_column": "5",
+          "link_physical_column": "1",
+          "source_physical_column": "registration_number"
+        },
+        {
+          "output_physical_column": "6",
+          "link_physical_column": "1",
+          "source_physical_column": "country_code"
+        },
+        {
+          "output_physical_column": "7",
+          "link_physical_column": "1",
+          "source_physical_column": "address"
+        }
+      ],
+      "validations": [
+        {
+          "data_key": "1",
+          "config": {
+            "allowed_values": null,
+            "data_key": "1",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "2",
+          "config": {
+            "allowed_values": null,
+            "data_key": "2",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "3",
+          "config": {
+            "allowed_values": null,
+            "data_key": "3",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "4",
+          "config": {
+            "allowed_values": null,
+            "data_key": "4",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "5",
+          "config": {
+            "allowed_values": null,
+            "data_key": "5",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "6",
+          "config": {
+            "allowed_values": null,
+            "data_key": "6",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "7",
+          "config": {
+            "allowed_values": null,
+            "data_key": "7",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": []
+    }
+  ],
+  "reports": [],
+  "modules": [
+    "companies",
+    "companies_sk_cz"
+  ],
+  "module_tables": [
+    {
+      "module": "companies",
+      "table": "companies",
+      "columns": [
+        {
+          "physical_name": "name",
+          "field_type": "text",
+          "alias": "name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "registration_number",
+          "field_type": "text",
+          "alias": "registration_number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "country_code",
+          "field_type": "text",
+          "alias": "country_code",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "address",
+          "field_type": "text",
+          "alias": "address",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source",
+          "field_type": "int",
+          "alias": "source",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_id",
+          "field_type": "text",
+          "alias": "source_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "companies",
+      "table": "manual_firms",
+      "columns": [
+        {
+          "physical_name": "name",
+          "field_type": "text",
+          "alias": "name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "registration_number",
+          "field_type": "text",
+          "alias": "registration_number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "country_code",
+          "field_type": "text",
+          "alias": "country_code",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "address",
+          "field_type": "text",
+          "alias": "address",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [
+        {
+          "data_key": "address",
+          "config": {
+            "allowed_values": null,
+            "data_key": "address",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "country_code",
+          "config": {
+            "allowed_values": null,
+            "data_key": "country_code",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "name",
+          "config": {
+            "allowed_values": null,
+            "data_key": "name",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "registration_number",
+          "config": {
+            "allowed_values": null,
+            "data_key": "registration_number",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": []
+    },
+    {
+      "module": "companies_sk_cz",
+      "table": "skcz_companies",
+      "columns": [
+        {
+          "physical_name": "name",
+          "field_type": "text",
+          "alias": "name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "registration_number",
+          "field_type": "text",
+          "alias": "IČO",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "country_code",
+          "field_type": "text",
+          "alias": "Country",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "address",
+          "field_type": "text",
+          "alias": "Address",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source",
+          "field_type": "int",
+          "alias": "source",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "source_id",
+          "field_type": "text",
+          "alias": "source_id",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    },
+    {
+      "module": "companies_sk_cz",
+      "table": "skcz_manual_firms",
+      "columns": [
+        {
+          "physical_name": "name",
+          "field_type": "text",
+          "alias": "name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "registration_number",
+          "field_type": "text",
+          "alias": "registration_number",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "country_code",
+          "field_type": "text",
+          "alias": "country_code",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "address",
+          "field_type": "text",
+          "alias": "address",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [
+        {
+          "data_key": "address",
+          "config": {
+            "allowed_values": null,
+            "data_key": "address",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        },
+        {
+          "data_key": "country_code",
+          "config": {
+            "allowed_values": null,
+            "data_key": "country_code",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "name",
+          "config": {
+            "allowed_values": null,
+            "data_key": "name",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": true
+          },
+          "locked": false
+        },
+        {
+          "data_key": "registration_number",
+          "config": {
+            "allowed_values": null,
+            "data_key": "registration_number",
+            "external_validation_enabled": false,
+            "limits": null,
+            "locked": false,
+            "mask": null,
+            "pattern": null,
+            "required": false
+          },
+          "locked": false
+        }
+      ],
+      "scripts": []
+    },
+    {
+      "module": "core",
+      "table": "quantity_ledger",
+      "columns": [
+        {
+          "physical_name": "name",
+          "field_type": "text",
+          "alias": "name",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "quantity_type",
+          "field_type": "int",
+          "alias": "quantity_type",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "unit",
+          "field_type": "text",
+          "alias": "unit",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "subtracted_amount",
+          "field_type": "numeric",
+          "alias": "subtracted_amount",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "added_amount",
+          "field_type": "numeric",
+          "alias": "added_amount",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        },
+        {
+          "physical_name": "balance",
+          "field_type": "numeric",
+          "alias": "balance",
+          "required_override": null,
+          "hidden_from_forms": false,
+          "option_aliases": []
+        }
+      ],
+      "row_display_override": null,
+      "validations": [],
+      "scripts": []
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.companies;
+package kompress.companies;
 
 service Companies {
   rpc ListCompanySources(ListCompanySourcesRequest) returns (ListCompanySourcesResponse);

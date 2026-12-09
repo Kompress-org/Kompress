@@ -10,7 +10,7 @@ fi
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_dir/../.." && pwd)"
 output_directory="${1:-$repo_root/flatpak-dist}"
-output_name="${2:-KompAC-embedded-x86_64.flatpak}"
+output_name="${2:-Kompress-embedded-x86_64.flatpak}"
 
 if [[ "$output_name" == */* || "$output_name" != *.flatpak ]]; then
     echo "OUTPUT_FILENAME must be a portable filename ending in .flatpak" >&2
@@ -31,9 +31,9 @@ mkdir -p "$output_directory"
 output_directory="$(cd -- "$output_directory" && pwd)"
 
 cache_home="${XDG_CACHE_HOME:-${HOME:?HOME is not set}/.cache}"
-state_dir="$cache_home/komp-ac-flatpak-builder"
+state_dir="$cache_home/kompress-flatpak-builder"
 mkdir -p "$state_dir"
 
-reuse_build="${KOMP_AC_FLATPAK_REUSE_BUILD:-$state_dir/build/komp-ac-9}"
+reuse_build="${KOMPRESS_FLATPAK_REUSE_BUILD:-$state_dir/build/kompress-9}"
 exec python3 "$script_dir/resume.py" "$reuse_build" \
     "$state_dir" "$output_directory/$output_name"

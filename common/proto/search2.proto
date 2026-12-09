@@ -1,6 +1,6 @@
 // In common/proto/search2.proto
 syntax = "proto3";
-package komp_ac.search2;
+package kompress.search2;
 
 service Search2 {
   rpc SearchTable(Search2Request) returns (Search2Response);

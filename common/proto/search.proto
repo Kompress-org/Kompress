@@ -1,6 +1,6 @@
 // In common/proto/search.proto
 syntax = "proto3";
-package komp_ac.search;
+package kompress.search;
 
 import "common.proto";
 import "tables_data.proto";
@@ -11,14 +11,14 @@ service Searcher {
   // and ordering. Requires a table and a nonempty filter; limit is ignored.
   // Returns live authorized row data and one-based filtered navigation bounds.
   // A missing position returns NOT_FOUND. Search and row reads are not a snapshot.
-  rpc GetFilteredRow(SearchRequest) returns (komp_ac.tables_data.GetTableDataResponse);
+  rpc GetFilteredRow(SearchRequest) returns (kompress.tables_data.GetTableDataResponse);
   // Up to 64 independent counts. Results preserve request order; errors are per item.
   rpc BatchCount(BatchCountRequest) returns (BatchCountResponse);
   rpc Count(SearchRequest) returns (SearchCountResponse);
 }
 
 service SearchHealth {
-  rpc GetHealth(komp_ac.common.Empty) returns (SearchHealthResponse);
+  rpc GetHealth(kompress.common.Empty) returns (SearchHealthResponse);
 }
 
 service SearchAdmin {
@@ -148,7 +148,7 @@ message SearchResponse {
     int64 version_number = 8;
     bool is_saved_version = 9;
     // Active script overrides on the current row; empty for saved-version hits.
-    repeated komp_ac.tables_data.ScriptOverrideWarning script_overrides = 10;
+    repeated kompress.tables_data.ScriptOverrideWarning script_overrides = 10;
   }
   repeated Hit hits = 1;
 }

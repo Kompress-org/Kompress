@@ -33,10 +33,10 @@ if [[ ! -x "$server_binary" ]]; then
     exit 1
 fi
 
-work_dir="$(mktemp -d /tmp/komp-ac-appimage.XXXXXX)"
+work_dir="$(mktemp -d /tmp/kompress-appimage.XXXXXX)"
 cleanup() {
     case "$work_dir" in
-        /tmp/komp-ac-appimage.*)
+        /tmp/kompress-appimage.*)
             rm -rf -- "$work_dir"
             ;;
         *)
@@ -64,15 +64,15 @@ fi
 
 mv -- "$app_dir/AppRun" "$app_dir/AppRun.gui"
 install -Dm755 "$script_dir/AppRun" "$app_dir/AppRun"
-install -Dm755 "$server_binary" "$app_dir/usr/bin/komp-ac-server"
-install -d "$app_dir/usr/share/komp-ac"
-printf '%s\n' "$server_db_mode" > "$app_dir/usr/share/komp-ac/server-db-mode"
+install -Dm755 "$server_binary" "$app_dir/usr/bin/kompress-server"
+install -d "$app_dir/usr/share/kompress"
+printf '%s\n' "$server_db_mode" > "$app_dir/usr/share/kompress/server-db-mode"
 
-# Tauri names the root icon after productName (`komp_ac.png`) while its desktop
+# Tauri names the root icon after productName (`Kompress.png`) while its desktop
 # entry names the Rust binary (`Icon=client-gui2`). AppImage packers require the
 # desktop icon name to resolve at the AppDir root.
-if [[ -f "$app_dir/komp_ac.png" && ! -e "$app_dir/client-gui2.png" ]]; then
-    ln -s komp_ac.png "$app_dir/client-gui2.png"
+if [[ -f "$app_dir/Kompress.png" && ! -e "$app_dir/client-gui2.png" ]]; then
+    ln -s Kompress.png "$app_dir/client-gui2.png"
 fi
 
 if [[ -n "${APPIMAGETOOL:-}" ]]; then

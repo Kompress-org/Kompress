@@ -53,20 +53,20 @@ class Api:
         return json.loads(done.stdout or "{}")
 
     def td(self, method, payload):
-        return self.call("table_definition.proto", f"komp_ac.table_definition.TableDefinition/{method}", payload, self.admin)
+        return self.call("table_definition.proto", f"kompress.table_definition.TableDefinition/{method}", payload, self.admin)
 
     def auth(self, method, payload, token=None):
-        return self.call("auth.proto", f"komp_ac.auth.AuthService/{method}", payload, token)
+        return self.call("auth.proto", f"kompress.auth.AuthService/{method}", payload, token)
 
     def acc(self, method, payload):
         token = self.admin if method in STRUCTURAL else None
-        return self.call("accounting.proto", f"komp_ac.accounting.Accounting/{method}", payload, token)
+        return self.call("accounting.proto", f"kompress.accounting.Accounting/{method}", payload, token)
 
     def insert(self, profile, table, values):
         payload = {"profile_name": profile, "table_name": table, "data": values}
         # The same row always sends the same key, so a retried insert cannot duplicate it.
         key = uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(payload, ensure_ascii=False, sort_keys=True))
-        return int(self.call("tables_data.proto", "komp_ac.tables_data.TablesData/PostTableData",
+        return int(self.call("tables_data.proto", "kompress.tables_data.TablesData/PostTableData",
                              payload, headers=[f"idempotency-key: {key}",
                                                f"operation-created-at: {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"])["insertedId"])
 
@@ -136,7 +136,7 @@ class Loader:
         """Rows in the chart create ledger accounts; find the one with this number."""
         def find():
             for position in range(1, len(data.CHART) + 1):
-                row = self.api.call("tables_data.proto", "komp_ac.tables_data.TablesData/GetTableDataByPosition",
+                row = self.api.call("tables_data.proto", "kompress.tables_data.TablesData/GetTableDataByPosition",
                                     {"profile_name": profile, "table_name": "ledger_accounts", "position": position,
                                      "navigation_mode": "ROW_NAVIGATION_MODE_POSITION"})
                 if row["data"]["number"] == number:

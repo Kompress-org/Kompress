@@ -1,4 +1,4 @@
-#let komp_ac_fields = (
+#let kompress_fields = (
   "number", "issued", "supplied", "due_date", "reference", "notes",
   "net", "vat", "total", "paid", "due",
   "seller.name", "seller.street", "seller.city", "seller.postal_code", "seller.country",
@@ -14,7 +14,7 @@
   if result == none { "" } else { str(result) }
 }
 
-#let komp_ac_render(data) = {
+#let kompress_render(data) = {
   let ink = rgb("172c3b")
   let copper = rgb("b5653e")
   let muted = rgb("657682")

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kompress
+Comment=Accounting application
+Exec=kompress
+Icon=com.kompress.client
+Terminal=false
+Categories=Office;Finance;

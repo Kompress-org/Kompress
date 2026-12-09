@@ -1,6 +1,6 @@
 // common/proto/table_script.proto
 syntax = "proto3";
-package komp_ac.table_script;
+package kompress.table_script;
 
 import "common.proto";
 
@@ -259,7 +259,7 @@ message HydrateScriptDependenciesRequest {
   // It contains unsaved current-table values and related foreign keys such as
   // "customer_id". The server uses it to resolve related rows and new-row
   // aggregate semantics; it is not an arbitrary dependency request.
-  map<string, komp_ac.common.CellValue> row_data = 4;
+  map<string, kompress.common.CellValue> row_data = 4;
 }
 
 // One declared cross-table column input for the client Steel context.
@@ -271,7 +271,7 @@ message HydratedColumnValue {
   // Logical column name used by steel_get_column.
   string column = 3;
   // The stored value, typed; money carries its currency.
-  komp_ac.common.CellValue value = 4;
+  kompress.common.CellValue value = 4;
   // Logical database type of the related column.
   string field_type = 5;
 }
@@ -287,7 +287,7 @@ message HydratedAggregateValue {
   string via_table = 4;
   // The aggregate result, typed: counts are integers, exists/any/all are
   // booleans, money sums carry their currency.
-  komp_ac.common.CellValue value = 5;
+  kompress.common.CellValue value = 5;
   // Logical source-column type; empty for row-only aggregates.
   string field_type = 6;
 }

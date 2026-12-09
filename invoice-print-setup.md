@@ -22,7 +22,7 @@ grpcurl -plaintext \
   -proto auth.proto \
   -d '{"identifier":"YOUR_USERNAME","password":"YOUR_PASSWORD"}' \
   "$GRPC_ADDR" \
-  komp_ac.auth.AuthService/Login
+  kompress.auth.AuthService/Login
 ```
 
 Copy the returned `access_token`:
@@ -67,7 +67,7 @@ grpcurl -plaintext \
     "phone_country":"SK"
   }' \
   "$GRPC_ADDR" \
-  komp_ac.auth.AuthService/Register
+  kompress.auth.AuthService/Register
 ```
 
 Then log in with the same credentials and copy the returned token:
@@ -78,7 +78,7 @@ grpcurl -plaintext \
   -proto auth.proto \
   -d '{"identifier":"invoice_admin","password":"CHANGE_THIS_PASSWORD"}' \
   "$GRPC_ADDR" \
-  komp_ac.auth.AuthService/Login
+  kompress.auth.AuthService/Login
 ```
 
 The `Invalid credentials` response means the username/email or password is
@@ -113,7 +113,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       {"name":"email","field_type":"TEXT"}
     ]
   }' \
-  "$GRPC_ADDR" komp_ac.table_definition.TableDefinition/PostTableDefinition
+  "$GRPC_ADDR" kompress.table_definition.TableDefinition/PostTableDefinition
 ```
 
 ### Customer
@@ -134,7 +134,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       {"name":"icdph","field_type":"TEXT"}
     ]
   }' \
-  "$GRPC_ADDR" komp_ac.table_definition.TableDefinition/PostTableDefinition
+  "$GRPC_ADDR" kompress.table_definition.TableDefinition/PostTableDefinition
 ```
 
 ### Invoice
@@ -163,7 +163,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       {"name":"poznamka","field_type":"TEXT"}
     ]
   }' \
-  "$GRPC_ADDR" komp_ac.table_definition.TableDefinition/PostTableDefinition
+  "$GRPC_ADDR" kompress.table_definition.TableDefinition/PostTableDefinition
 ```
 
 ### Invoice item
@@ -187,7 +187,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       {"name":"spolu","field_type":"MONEY","currency":"EUR","rounding":"MONEY_ROUNDING_HALF_UP","recompute_on_dependency_change":true}
     ]
   }' \
-  "$GRPC_ADDR" komp_ac.table_definition.TableDefinition/PostTableDefinition
+  "$GRPC_ADDR" kompress.table_definition.TableDefinition/PostTableDefinition
 ```
 
 ## 3. Get table IDs
@@ -198,7 +198,7 @@ Use `table_definition.proto`, not `common.proto`, for this service call:
 TREE=$(grpcurl -plaintext -H "$AUTH_HEADER" \
   -import-path common/proto -proto table_definition.proto \
   -d '{}' "$GRPC_ADDR" \
-  komp_ac.table_definition.TableDefinition/GetProfileTree)
+  kompress.table_definition.TableDefinition/GetProfileTree)
 
 echo "$TREE" | jq .
 
@@ -223,7 +223,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     \"script\":\"(money-mul (steel_get_column \\\"polozka\\\" \\\"cena\\\") (steel_get_column \\\"polozka\\\" \\\"mnozstvo\\\"))\",
     \"description\":\"Quantity multiplied by unit price\"
   }" \
-  "$GRPC_ADDR" komp_ac.table_script.TableScript/PostTableScript
+  "$GRPC_ADDR" kompress.table_script.TableScript/PostTableScript
 ```
 
 ```bash
@@ -235,7 +235,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     \"script\":\"(money-div (money-mul (steel_get_column \\\"polozka\\\" \\\"bez\\\") (steel_get_column \\\"polozka\\\" \\\"dph\\\")) \\\"100\\\")\",
     \"description\":\"VAT amount\"
   }" \
-  "$GRPC_ADDR" komp_ac.table_script.TableScript/PostTableScript
+  "$GRPC_ADDR" kompress.table_script.TableScript/PostTableScript
 ```
 
 ```bash
@@ -247,7 +247,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     \"script\":\"(money-add (steel_get_column \\\"polozka\\\" \\\"bez\\\") (steel_get_column \\\"polozka\\\" \\\"dph_suma\\\"))\",
     \"description\":\"Total including VAT\"
   }" \
-  "$GRPC_ADDR" komp_ac.table_script.TableScript/PostTableScript
+  "$GRPC_ADDR" kompress.table_script.TableScript/PostTableScript
 ```
 
 Invoice aggregate scripts:
@@ -260,7 +260,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     \"target_column\":\"zaklad_dane\",
     \"script\":\"(money-add (steel_related_aggregate \\\"sum\\\" \\\"polozka\\\" \\\"bez\\\" \\\"faktura\\\") (money-new \\\"EUR\\\" \\\"0\\\"))\"
   }" \
-  "$GRPC_ADDR" komp_ac.table_script.TableScript/PostTableScript
+  "$GRPC_ADDR" kompress.table_script.TableScript/PostTableScript
 ```
 
 ```bash
@@ -271,7 +271,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     \"target_column\":\"dph_celkom\",
     \"script\":\"(money-add (steel_related_aggregate \\\"sum\\\" \\\"polozka\\\" \\\"dph_suma\\\" \\\"faktura\\\") (money-new \\\"EUR\\\" \\\"0\\\"))\"
   }" \
-  "$GRPC_ADDR" komp_ac.table_script.TableScript/PostTableScript
+  "$GRPC_ADDR" kompress.table_script.TableScript/PostTableScript
 ```
 
 ```bash
@@ -282,7 +282,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
     \"target_column\":\"celkom_spolu\",
     \"script\":\"(money-add (steel_related_aggregate \\\"sum\\\" \\\"polozka\\\" \\\"spolu\\\" \\\"faktura\\\") (money-new \\\"EUR\\\" \\\"0\\\"))\"
   }" \
-  "$GRPC_ADDR" komp_ac.table_script.TableScript/PostTableScript
+  "$GRPC_ADDR" kompress.table_script.TableScript/PostTableScript
 ```
 
 ## 5. Insert data
@@ -308,7 +308,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       "email":"fakturacia@kreativstudio.sk"
     }
   }' \
-  "$GRPC_ADDR" komp_ac.tables_data.TablesData/PostTableData
+  "$GRPC_ADDR" kompress.tables_data.TablesData/PostTableData
 ```
 
 ```bash
@@ -326,7 +326,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       "icdph":"SK2120654321"
     }
   }' \
-  "$GRPC_ADDR" komp_ac.tables_data.TablesData/PostTableData
+  "$GRPC_ADDR" kompress.tables_data.TablesData/PostTableData
 ```
 
 Set the returned IDs:
@@ -360,7 +360,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       \"poznamka\":\"Ďakujeme za Vašu dôveru.\"
     }
   }" \
-  "$GRPC_ADDR" komp_ac.tables_data.TablesData/PostTableData
+  "$GRPC_ADDR" kompress.tables_data.TablesData/PostTableData
 ```
 
 Set the returned invoice ID:
@@ -390,7 +390,7 @@ grpcurl -plaintext -H "$AUTH_HEADER" \
       \"spolu\":\"1020.00\"
     }
   }" \
-  "$GRPC_ADDR" komp_ac.tables_data.TablesData/PostTableData
+  "$GRPC_ADDR" kompress.tables_data.TablesData/PostTableData
 ```
 
 Repeat the same request for additional items, changing the values. For the
@@ -411,15 +411,15 @@ The resulting invoice totals are `zaklad_dane = 1605.00`,
 The Linux client discovers templates in:
 
 ```text
-~/.config/komp-ac/komp_ac_client/print_templates/
+~/.config/kompress/kompress_client/print_templates/
 ```
 
 Place the supplied files there with matching stems:
 
 ```bash
-mkdir -p ~/.config/komp-ac/komp_ac_client/print_templates
-cp inv2_generic.typ ~/.config/komp-ac/komp_ac_client/print_templates/faktura.typ
-cp inv2_generic.json ~/.config/komp-ac/komp_ac_client/print_templates/faktura.json
+mkdir -p ~/.config/kompress/kompress_client/print_templates
+cp inv2_generic.typ ~/.config/kompress/kompress_client/print_templates/faktura.typ
+cp inv2_generic.json ~/.config/kompress/kompress_client/print_templates/faktura.json
 ```
 
 The JSON must contain the target paths used by the print mapper:
@@ -439,8 +439,8 @@ JSON as `faktura.export.json` beside the template.
 
 ```bash
 typst compile \
-  --input data="$HOME/.config/komp-ac/komp_ac_client/print_templates/faktura.export.json" \
-  "$HOME/.config/komp-ac/komp_ac_client/print_templates/faktura.typ" \
+  --input data="$HOME/.config/kompress/kompress_client/print_templates/faktura.export.json" \
+  "$HOME/.config/kompress/kompress_client/print_templates/faktura.typ" \
   faktura.pdf
 ```
 

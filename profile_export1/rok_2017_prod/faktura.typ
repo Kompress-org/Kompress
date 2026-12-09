@@ -1,4 +1,4 @@
-#let komp_ac_fields = (
+#let kompress_fields = (
   "number", "type", "issued", "supplied", "due_date", "variable_symbol", "payment",
   "original", "notes", "net", "vat", "total", "paid", "due",
   "seller.name", "seller.company_id", "seller.tax_id", "seller.vat_id",
@@ -58,7 +58,7 @@
   if kind == "hotovost" { "v hotovosti" } else if kind == "karta" { "platobnou kartou" } else if kind == "dobierka" { "dobierkou" } else { "prevodným príkazom" }
 }
 
-#let komp_ac_render(data) = {
+#let kompress_render(data) = {
   let ink = rgb("1d2731")
   let accent = rgb("1f6f5c")
   let muted = rgb("66737d")

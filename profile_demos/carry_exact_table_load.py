@@ -60,7 +60,7 @@ class Loader(base.Loader):
                     }}}
                     key = uuid.uuid5(uuid.NAMESPACE_URL, f"{profile}/{TABLE}/{journal.name}/{index}")
                     return self.api.call("tables_data.proto",
-                        "komp_ac.tables_data.TablesData/PostAccountingTableData", payload,
+                        "kompress.tables_data.TablesData/PostAccountingTableData", payload,
                         headers=[f"idempotency-key: {key}",
                                  f"operation-created-at: {datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')}"])
                 row = self.once(f"row:{profile}:{journal.name}:{index}", post)

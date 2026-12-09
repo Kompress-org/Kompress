@@ -71,7 +71,7 @@ impl std::fmt::Display for LedgerEffectOperation {
     }
 }
 
-impl From<AggregateOperation> for crate::proto::komp_ac::table_script::AggregateOperation {
+impl From<AggregateOperation> for crate::proto::kompress::table_script::AggregateOperation {
     fn from(operation: AggregateOperation) -> Self {
         match operation {
             AggregateOperation::Sum => Self::Sum,
@@ -91,7 +91,7 @@ impl TryFrom<i32> for AggregateOperation {
     type Error = serde::de::value::Error;
 
     fn try_from(value: i32) -> Result<Self, Self::Error> {
-        use crate::proto::komp_ac::table_script::AggregateOperation as ProtoOperation;
+        use crate::proto::kompress::table_script::AggregateOperation as ProtoOperation;
         match ProtoOperation::try_from(value) {
             Ok(ProtoOperation::Sum) => Ok(Self::Sum),
             Ok(ProtoOperation::Min) => Ok(Self::Min),
@@ -109,7 +109,7 @@ impl TryFrom<i32> for AggregateOperation {
     }
 }
 
-impl From<LedgerEffectOperation> for crate::proto::komp_ac::table_script::LedgerEffectOperation {
+impl From<LedgerEffectOperation> for crate::proto::kompress::table_script::LedgerEffectOperation {
     fn from(operation: LedgerEffectOperation) -> Self {
         match operation {
             LedgerEffectOperation::Add => Self::Add,
@@ -124,7 +124,7 @@ impl TryFrom<i32> for LedgerEffectOperation {
     type Error = serde::de::value::Error;
 
     fn try_from(value: i32) -> Result<Self, Self::Error> {
-        use crate::proto::komp_ac::table_script::LedgerEffectOperation as ProtoOperation;
+        use crate::proto::kompress::table_script::LedgerEffectOperation as ProtoOperation;
         match ProtoOperation::try_from(value) {
             Ok(ProtoOperation::Add) => Ok(Self::Add),
             Ok(ProtoOperation::Subtract) => Ok(Self::Subtract),

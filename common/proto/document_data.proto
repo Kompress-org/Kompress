@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.document_data;
+package kompress.document_data;
 
 service DocumentDataService {
   rpc RegisterDocumentTemplate(RegisterDocumentTemplateRequest) returns (RegisterDocumentTemplateResponse);

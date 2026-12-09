@@ -7,7 +7,7 @@ if [[ "$(uname -m)" != "x86_64" ]]; then
     exit 1
 fi
 
-output_name="${OUTPUT_NAME:-KompAC-debian12-amd64.AppImage}"
+output_name="${OUTPUT_NAME:-Kompress-debian12-amd64.AppImage}"
 if [[ "$output_name" == */* || "$output_name" != *.AppImage ]]; then
     echo "OUTPUT_NAME must be a portable filename ending in .AppImage" >&2
     exit 1
@@ -90,7 +90,7 @@ tar \
         client \
         client-gui2 \
         common \
-        komp-app \
+        kompress-app \
         packaging \
         search \
         server \

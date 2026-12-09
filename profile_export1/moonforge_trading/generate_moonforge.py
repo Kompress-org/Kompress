@@ -343,7 +343,7 @@ def dataset():
 def generate(output=OUTPUT):
     tables = build_tables()
     documents, fields = document_contract(tables, output)
-    blueprint = dict(format="komp-ac-profile-blueprint", version=4, source_profile=PROFILE,
+    blueprint = dict(format="kompress-profile-blueprint", version=4, source_profile=PROFILE,
         profile=dict(description="Moonforge Trading: fictional tools distributor and ERP feature laboratory.",
             is_active=True, accounting_currency="EUR", enabled_rate_sources=["ecb"],
             foreign_currency_sources=[], foreign_currency_defaults=[], pricing=pricing(),
@@ -352,7 +352,7 @@ def generate(output=OUTPUT):
                 for n, kind in [("quotes", "Quote"), ("orders", "Order")]], documents_typst=documents),
         tables=tables, reports=[], modules=MODULES, module_tables=[])
     payload = dataset()
-    for filename, content in [("moonforge_trading.komp-ac-profile.json", blueprint), ("demo-data.json", payload)]:
+    for filename, content in [("moonforge_trading.kompress-profile.json", blueprint), ("demo-data.json", payload)]:
         (output / filename).write_text(json.dumps(content, ensure_ascii=False, indent=2)+"\n")
     invoice = next(t["rows"][0]["data"] for t in payload["tables"] if t["table"] == "invoices")
     line = next(t["rows"][0]["data"] for t in payload["tables"] if t["table"] == "invoices_lines")

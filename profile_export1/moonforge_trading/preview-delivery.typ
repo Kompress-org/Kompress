@@ -1,2 +1,2 @@
-#import "delivery_note.typ": komp_ac_render
-#komp_ac_render(json("invoice-preview.json"))
+#import "delivery_note.typ": kompress_render
+#kompress_render(json("invoice-preview.json"))

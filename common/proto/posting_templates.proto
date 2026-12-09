@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.posting_templates;
+package kompress.posting_templates;
 
 import "common.proto";
 
@@ -76,7 +76,7 @@ message GeneratedPostingRow {
   int64 template_line_id = 1;
   string account = 2;
   PostingSide side = 3;
-  komp_ac.common.Money amount = 4;
+  kompress.common.Money amount = 4;
   // Additional column values by public column name.
   map<string, string> values = 5;
 }
@@ -87,8 +87,8 @@ message PostingTemplatePreview {
   string table_name = 3;
   string currency = 4;
   repeated GeneratedPostingRow rows = 5;
-  komp_ac.common.Money total_debit = 6;
-  komp_ac.common.Money total_credit = 7;
+  kompress.common.Money total_debit = 6;
+  kompress.common.Money total_credit = 7;
 }
 
 message ApplyPostingTemplateResponse {

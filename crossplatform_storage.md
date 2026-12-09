@@ -27,7 +27,7 @@ directories = "6"
 use directories::ProjectDirs;
 
 // (qualifier, organization, application)
-let proj = ProjectDirs::from("com", "komp-ac", "komp_ac_client")
+let proj = ProjectDirs::from("com", "kompress", "kompress_client")
     .ok_or_else(|| anyhow::anyhow!("no home directory available"))?;
 
 proj.config_dir(); // settings the user may edit
@@ -40,10 +40,10 @@ What that resolves to:
 
 | Call           | Linux                              | macOS                                             | Windows                                          |
 |----------------|------------------------------------|---------------------------------------------------|--------------------------------------------------|
-| `config_dir()` | `~/.config/komp_ac_client`         | `~/Library/Application Support/com.komp-ac.komp_ac_client` | `%APPDATA%\komp-ac\komp_ac_client\config`   |
-| `data_dir()`   | `~/.local/share/komp_ac_client`    | `~/Library/Application Support/com.komp-ac.komp_ac_client` | `%APPDATA%\komp-ac\komp_ac_client\data`     |
-| `cache_dir()`  | `~/.cache/komp_ac_client`          | `~/Library/Caches/com.komp-ac.komp_ac_client`     | `%LOCALAPPDATA%\komp-ac\komp_ac_client\cache`    |
-| `state_dir()`  | `~/.local/state/komp_ac_client`    | `None`                                            | `None`                                           |
+| `config_dir()` | `~/.config/kompress_client`         | `~/Library/Application Support/com.kompress.kompress_client` | `%APPDATA%\kompress\kompress_client\config`   |
+| `data_dir()`   | `~/.local/share/kompress_client`    | `~/Library/Application Support/com.kompress.kompress_client` | `%APPDATA%\kompress\kompress_client\data`     |
+| `cache_dir()`  | `~/.cache/kompress_client`          | `~/Library/Caches/com.kompress.kompress_client`     | `%LOCALAPPDATA%\kompress\kompress_client\cache`    |
+| `state_dir()`  | `~/.local/state/kompress_client`    | `None`                                            | `None`                                           |
 
 > Alternative: keep only `dirs` and compose paths yourself (`dirs::data_dir()?.join(APP_NAME)`).
 > That works, but `ProjectDirs` removes the per-OS naming decisions entirely, so prefer it.
@@ -68,7 +68,7 @@ Cross-platform fix — fall back to the **data dir**, which exists everywhere:
 
 ```rust
 pub fn get_token_storage_path() -> Result<PathBuf> {
-    let proj = directories::ProjectDirs::from("com", "komp-ac", APP_NAME)
+    let proj = directories::ProjectDirs::from("com", "kompress", APP_NAME)
         .ok_or_else(|| anyhow::anyhow!("Could not determine app directories"))?;
 
     // state_dir is the right place on Linux; data_dir is the right place elsewhere.
@@ -81,7 +81,7 @@ pub fn get_token_storage_path() -> Result<PathBuf> {
 }
 ```
 
-**Migration:** existing Linux users keep the same path (`~/.local/state/komp_ac_client`),
+**Migration:** existing Linux users keep the same path (`~/.local/state/kompress_client`),
 so nothing breaks there. If you care about existing Windows/macOS installs that already
 wrote to `~/.local/state`, add a one-time check: if the new path doesn't exist but the
 old one does, move the file.
@@ -163,7 +163,7 @@ scratch. Same `ProjectDirs` instance, no new decisions.
 ## 5. Summary of concrete steps
 
 1. Add `directories = "6"` to `client/Cargo.toml` (keep `dirs` for `download_dir` etc.).
-2. Create one `ProjectDirs::from("com", "komp-ac", "komp_ac_client")` helper (e.g. in
+2. Create one `ProjectDirs::from("com", "kompress", "kompress_client")` helper (e.g. in
    `client/src/config/storage/`) and route all internal paths through it.
 3. Rewrite `get_token_storage_path()` as in §2 → auto-login token lands in the
    idiomatic per-OS location; Linux path unchanged.

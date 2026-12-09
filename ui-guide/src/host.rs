@@ -57,14 +57,14 @@ mod unix {
             if runtime.is_absolute() {
                 if let Ok(meta) = fs::symlink_metadata(&runtime) {
                     if meta.is_dir() && meta.uid() == current_uid() && meta.mode() & 0o077 == 0 {
-                        let directory = runtime.join("komp_ac");
+                        let directory = runtime.join("kompress");
                         private_directory(&directory)?;
                         return Ok(directory);
                     }
                 }
             }
         }
-        let directory = PathBuf::from(format!("/tmp/komp_ac-ui-guide-{}", current_uid()));
+        let directory = PathBuf::from(format!("/tmp/kompress-ui-guide-{}", current_uid()));
         private_directory(&directory)?;
         Ok(directory)
     }
@@ -189,7 +189,7 @@ mod unix {
     /// Explicit environment path wins; otherwise select the newest live socket
     /// of the requested client kind, checking ownership and peer credentials.
     pub async fn discover(client: Option<ClientKind>) -> io::Result<PathBuf> {
-        if let Some(path) = std::env::var_os("KOMP_UI_GUIDE_SOCKET") {
+        if let Some(path) = std::env::var_os("KOMPRESS_UI_GUIDE_SOCKET") {
             let path = PathBuf::from(path);
             connect(&path).await?;
             return Ok(path);

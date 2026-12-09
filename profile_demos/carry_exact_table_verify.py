@@ -44,7 +44,7 @@ def main():
                            or line.get("postingDate") != expected.day.isoformat()
                            or line["amount"]["currency"] != "EUR" for line in lines)):
                 failures.append(expected.name)
-        count = int(api.call("tables_data.proto", "komp_ac.tables_data.TablesData/GetTableDataCount",
+        count = int(api.call("tables_data.proto", "kompress.tables_data.TablesData/GetTableDataCount",
                              {"profile_name": profile, "table_name": table.TABLE}).get("count", 0))
         expected_count = sum(len(j.lines) for j in books.journals)
         ok = not failures and count == expected_count

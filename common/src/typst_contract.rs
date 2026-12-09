@@ -1,6 +1,6 @@
 //! Parser for the deliberately restricted invoice-template field contract.
 //!
-//! `#let komp_ac_fields = (...)` is required to be the first meaningful Typst
+//! `#let kompress_fields = (...)` is required to be the first meaningful Typst
 //! declaration. Only whitespace and line/block comments may precede it. Its
 //! value is a non-empty literal tuple of quoted field paths; the rest of the
 //! Typst source is not parsed or searched.
@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 
-pub const CONTRACT_NAME: &str = "komp_ac_fields";
+pub const CONTRACT_NAME: &str = "kompress_fields";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TypstContract {
@@ -448,7 +448,7 @@ mod tests {
     #[test]
     fn parses_fields_comments_escapes_and_nested_collection_scopes() {
         let contract = parse(
-            r#"#let komp_ac_fields = (
+            r#"#let kompress_fields = (
                 // Header field.
                 "invoice.number",
                 /* Repeated child. /* Nested Typst comment. */ */
@@ -476,10 +476,10 @@ mod tests {
     fn rejects_duplicate_missing_empty_and_invalid_collection_contracts() {
         for source in [
             "#let title = [Invoice]",
-            "#let komp_ac_fields = ()",
-            "#let komp_ac_fields = (\"number\", \"number\")",
-            "#let komp_ac_fields = (\"items[]\",)",
-            "#let komp_ac_fields = (\"items[0].name\",)",
+            "#let kompress_fields = ()",
+            "#let kompress_fields = (\"number\", \"number\")",
+            "#let kompress_fields = (\"items[]\",)",
+            "#let kompress_fields = (\"items[0].name\",)",
         ] {
             assert!(parse(source).is_err(), "unexpectedly accepted {source}");
         }
@@ -489,11 +489,11 @@ mod tests {
     fn allows_only_whitespace_and_comments_before_the_contract() {
         let contract = parse(
             r#"
-                // #let komp_ac_fields = ("comment.fake",)
+                // #let kompress_fields = ("comment.fake",)
                 /* Outer comment.
                    /* Nested comment. */
                 */
-                #let /* allowed trivia */ komp_ac_fields /* here too */ = (
+                #let /* allowed trivia */ kompress_fields /* here too */ = (
                     "invoice.number",
                 )
             "#,
@@ -506,9 +506,9 @@ mod tests {
     #[test]
     fn rejects_a_contract_that_is_not_the_first_meaningful_declaration() {
         for source in [
-            "#let title = [Invoice]\n#let komp_ac_fields = (\"number\",)",
-            "Invoice\n#let komp_ac_fields = (\"number\",)",
-            "#let komp_ac_fields_backup = (\"fake\",)\n#let komp_ac_fields = (\"number\",)",
+            "#let title = [Invoice]\n#let kompress_fields = (\"number\",)",
+            "Invoice\n#let kompress_fields = (\"number\",)",
+            "#let kompress_fields_backup = (\"fake\",)\n#let kompress_fields = (\"number\",)",
         ] {
             let error = parse(source).unwrap_err();
             assert!(

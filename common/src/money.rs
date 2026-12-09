@@ -7,7 +7,7 @@
 //! [`require_iso_currency_code`], so the client rejects exactly what the server
 //! would reject, and each side renders the shared error as its own error type.
 
-pub use crate::proto::komp_ac::table_definition::MoneyRounding;
+pub use crate::proto::kompress::table_definition::MoneyRounding;
 pub use rusty_money::iso;
 
 impl MoneyRounding {

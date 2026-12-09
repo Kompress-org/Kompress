@@ -1,5 +1,5 @@
 {
-  description = "Komp AC - Kompress Accounting";
+  description = "Kompress - Kompress Accounting";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

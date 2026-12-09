@@ -7,8 +7,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::field_type::FieldType;
-use crate::proto::komp_ac::common::CurrencyFill;
-use crate::proto::komp_ac::table_structure::TableColumn;
+use crate::proto::kompress::common::CurrencyFill;
+use crate::proto::kompress::table_structure::TableColumn;
 
 pub fn is_editable_currency(column: &TableColumn) -> bool {
     !column.read_only

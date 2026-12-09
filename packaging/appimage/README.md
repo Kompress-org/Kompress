@@ -8,7 +8,7 @@ port, runs the GUI, and terminates the server when the GUI exits.
 With the `full-embed` server feature, the PostgreSQL installation, database,
 dumps, JWT secret and server log are persistent and are not stored in the
 read-only AppImage. By default they live under
-`${XDG_DATA_HOME:-$HOME/.local/share}/komp_ac`. Set `KOMP_AC_DATA_DIR` to
+`${XDG_DATA_HOME:-$HOME/.local/share}/kompress`. Set `KOMPRESS_DATA_DIR` to
 override that root. A `full` build instead uses the external PostgreSQL settings
 supplied through `RUST_DB_*` environment variables. Both modes create fresh
 runtime Tantivy indexes under the application-data root; existing repository
@@ -23,7 +23,7 @@ Tauri's cached `linuxdeploy-plugin-appimage.AppImage`. It does not fetch or
 install frontend dependencies.
 
 ```sh
-packaging/appimage/build.sh ./KompAC.AppImage
+packaging/appimage/build.sh ./Kompress.AppImage
 ```
 
 This performs the existing builds independently:
@@ -44,10 +44,10 @@ dump files into the bundled server's dump directory:
 
 ```sh
 packaging/appimage/assemble.sh \
-    client-gui2/src-tauri/target/release/bundle/appimage/komp_ac.AppDir \
+    client-gui2/src-tauri/target/release/bundle/appimage/kompress.AppDir \
     result/bin/server \
     embedded \
-    ./KompAC.AppImage
+    ./Kompress.AppImage
 ```
 
 The generated AppImage uses local embedded mode and binds gRPC only to
@@ -87,7 +87,7 @@ packaging/appimage/build-debian.sh full
 The default embedded outputs are:
 
 ```text
-debian-dist/KompAC-embedded-debian12-amd64.AppImage
+debian-dist/Kompress-embedded-debian12-amd64.AppImage
 debian-dist/bin/client-gui2
 debian-dist/bin/server
 ```
@@ -104,18 +104,18 @@ An alternative output directory and filename may be supplied:
 packaging/appimage/build-debian.sh \
     full-embed \
     /path/to/releases \
-    KompAC-0.8.48-debian12-amd64.AppImage
+    Kompress-0.8.48-debian12-amd64.AppImage
 ```
 
 An external build needs its database connection when launched:
 
 ```sh
-RUST_DB_USER=komp_ac \
+RUST_DB_USER=kompress \
 RUST_DB_PASSWORD=secret \
 RUST_DB_HOST=127.0.0.1 \
 RUST_DB_PORT=5432 \
-RUST_DB_NAME=komp_ac \
-./debian-dist/KompAC-external-debian12-amd64.AppImage
+RUST_DB_NAME=kompress \
+./debian-dist/Kompress-external-debian12-amd64.AppImage
 ```
 
 The build requires network access for the Debian builder image, APT packages,

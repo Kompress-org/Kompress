@@ -28,7 +28,7 @@ cp .env_template_musl .env
 
 Required: `JWT_SECRET`.
 
-Optional: `KOMP_AC_POSTGRES_DIR` selects the persistent PostgreSQL directory.
+Optional: `KOMPRESS_POSTGRES_DIR` selects the persistent PostgreSQL directory.
 `DATABASE_URL` and `RUST_DB_*` are not required in embedded mode.
 
 The portable binary can still use a separately managed PostgreSQL server at

@@ -1,6 +1,6 @@
 //! Turns user input into the column's typed row-write value.
 use crate::field_type::FieldType;
-use crate::proto::komp_ac::common::{CellKind, CellValue, Empty, LinkValue, cell_value::Kind};
+use crate::proto::kompress::common::{CellKind, CellValue, Empty, LinkValue, cell_value::Kind};
 
 pub const BOOLEAN_INPUT_VOCABULARY: &str =
     "must be one of true/t/yes/y/1 or false/f/no/n/0, in any case";

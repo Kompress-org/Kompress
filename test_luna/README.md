@@ -22,7 +22,7 @@ Open an isolated Chromium profile:
 
 ```sh
 chromium \
-  --user-data-dir=/tmp/komp-ac-test-luna-chromium \
+  --user-data-dir=/tmp/kompress-test-luna-chromium \
   --remote-debugging-port=9222 \
   --no-first-run \
   http://127.0.0.1:3000/login
@@ -223,7 +223,7 @@ and record it. The backend's live type catalogue is authoritative.
 ## Create CSVs last, in dependency order
 
 Only now create CSV files under a temporary directory such as
-`/tmp/komp-ac-test-luna/`. Derive every header from the verified table shown in
+`/tmp/kompress-test-luna/`. Derive every header from the verified table shown in
 the admin UI. Do not commit fixed parent IDs into this directory.
 
 Import in this order:

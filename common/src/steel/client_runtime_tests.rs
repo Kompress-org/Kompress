@@ -1,6 +1,6 @@
 mod tests {
     use super::*;
-    use crate::proto::komp_ac::common::{CellValue, cell_value::Kind};
+    use crate::proto::kompress::common::{CellValue, cell_value::Kind};
 
     fn context(
         column_values: HashMap<(String, String), ScriptValue>,
@@ -419,7 +419,7 @@ mod tests {
     #[test]
     fn money_cells_keep_their_currency() {
         let money = CellValue {
-            kind: Some(Kind::Money(crate::proto::komp_ac::common::Money {
+            kind: Some(Kind::Money(crate::proto::kompress::common::Money {
                 amount: "10.50".into(),
                 currency: "EUR".into(),
             })),

@@ -7,7 +7,7 @@ mod references;
 pub mod presence;
 
 use crate::field_type::FieldType;
-use crate::proto::komp_ac::common::{CellKind, CellValue};
+use crate::proto::kompress::common::{CellKind, CellValue};
 
 #[derive(Clone, Debug)]
 pub enum ScriptValue {
@@ -37,10 +37,10 @@ impl ScriptValue {
     /// text, as it always was. A value of no column, such as a count, keeps
     /// its number: `field_type` is `None` for it.
     pub fn from_cell(
-        value: &crate::proto::komp_ac::common::CellValue,
+        value: &crate::proto::kompress::common::CellValue,
         field_type: Option<&FieldType>,
     ) -> Result<Self, String> {
-        use crate::proto::komp_ac::common::cell_value::Kind;
+        use crate::proto::kompress::common::cell_value::Kind;
         Ok(match value.kind.as_ref().ok_or("A cell value has no kind")? {
             Kind::Empty(_) => Self::Empty,
             Kind::Text(value) if value.is_empty() => Self::Empty,
@@ -132,7 +132,7 @@ impl ScriptValue {
         field_type: &FieldType,
         currency: Option<&str>,
     ) -> Result<CellValue, String> {
-        use crate::proto::komp_ac::common::{Empty, cell_value::Kind};
+        use crate::proto::kompress::common::{Empty, cell_value::Kind};
         let currency_code = currency.unwrap_or_default();
         let kind = match (cell_kind, self.for_column(field_type, currency)?) {
             (_, Self::Empty) => Kind::Empty(Empty {}),

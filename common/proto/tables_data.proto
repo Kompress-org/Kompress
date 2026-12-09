@@ -1,6 +1,6 @@
 // common/proto/tables_data.proto
 syntax = "proto3";
-package komp_ac.tables_data;
+package kompress.tables_data;
 
 import "common.proto";
 
@@ -118,9 +118,9 @@ service TablesData {
   //
   // Behavior:
   // - Validates profile and table definition
-  // - Returns komp_ac.common.CountResponse.count with rows where deleted = FALSE
+  // - Returns kompress.common.CountResponse.count with rows where deleted = FALSE
   // - If the physical table is missing but the definition exists, returns INTERNAL
-  rpc GetTableDataCount(GetTableDataCountRequest) returns (komp_ac.common.CountResponse);
+  rpc GetTableDataCount(GetTableDataCountRequest) returns (kompress.common.CountResponse);
 
   // Fetch the last non-deleted row by id. This is the efficient form-opening
   // path and does not scan the table through OFFSET or COUNT(*).
@@ -171,7 +171,7 @@ message PostTableDataRequest {
 // - Unknown/invalid column names are rejected
 // - Some application-specific validations may apply (e.g., max length for
 //   certain fields like "telefon")
-map<string, komp_ac.common.CellValue> data = 3;
+map<string, kompress.common.CellValue> data = 3;
 }
 
 message PostAccountingTableDataRequest {
@@ -196,7 +196,7 @@ message PostTableDataResponse {
   // Revision committed for the inserted row.
   int64 row_revision = 4;
 
-  repeated komp_ac.common.ModuleRecordReference module_records = 5;
+  repeated kompress.common.ModuleRecordReference module_records = 5;
 
   // Overridable script values that differ from what the script computes.
   repeated ScriptOverrideWarning script_overrides = 6;
@@ -243,7 +243,7 @@ message ImportLinkMatch {
   // Required. What the text is looked up in.
   oneof by {
     // The linked table's whole row display value.
-    komp_ac.common.Empty display_value = 2;
+    kompress.common.Empty display_value = 2;
     // One column of the linked table, by name. Takes read access to the
     // linked table.
     string target_column = 3;
@@ -252,7 +252,7 @@ message ImportLinkMatch {
 
 message TableDataImportRow {
   // Required. Data payload for one staged row.
-  map<string, komp_ac.common.CellValue> data = 1;
+  map<string, kompress.common.CellValue> data = 1;
   // Link columns whose text names the linked row, including text made only of
   // digits. The text must equal the looked-up value exactly and belong to one
   // row. Unlisted columns retain the normal table-write link semantics.
@@ -262,8 +262,8 @@ message TableDataImportRow {
 
 // What is wrong with one imported row, laid out for a reader in the style of
 // a compiler diagnostic. A failed Stage or Commit may carry it, encoded, in
-// the binary metadata `komp-ac-import-row-problem-bin`, next to
-// `komp-ac-import-failed-row-index`. The status message stays a complete
+// the binary metadata `kompress-import-row-problem-bin`, next to
+// `kompress-import-failed-row-index`. The status message stays a complete
 // sentence for clients that do not read it.
 message ImportRowProblem {
   // Short statement of the problem, e.g. "linked record not found".
@@ -375,7 +375,7 @@ message PutTableDataRequest {
   // server rejects a stale version and atomically updates the saved FK version
   // and all its stored linked values. A link without a version and with an
   // unchanged row id keeps the previously saved version and values.
-  map<string, komp_ac.common.CellValue> data = 4;
+  map<string, kompress.common.CellValue> data = 4;
 
   // Required. Revision returned when this row was loaded or last saved.
   int64 expected_revision = 5;
@@ -412,7 +412,7 @@ message PutTableDataResponse {
   // Revision committed for the updated row.
   int64 row_revision = 4;
 
-  repeated komp_ac.common.ModuleRecordReference module_records = 5;
+  repeated kompress.common.ModuleRecordReference module_records = 5;
 
   // Every active override of this row.
   repeated ScriptOverrideWarning script_overrides = 6;
@@ -632,7 +632,7 @@ message GetTableDataResponse {
   // The generation returned by this response. Zero is never returned.
   int64 row_version = 5;
 
-  repeated komp_ac.common.ModuleRecordReference module_records = 6;
+  repeated kompress.common.ModuleRecordReference module_records = 6;
 
   // Present when the row was loaded through a form-navigation RPC. The row and
   // its numbering bounds come from the same server operation.

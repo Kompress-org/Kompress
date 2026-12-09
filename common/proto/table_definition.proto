@@ -1,6 +1,6 @@
 // common/proto/table_definition.proto
 syntax = "proto3";
-package komp_ac.table_definition;
+package kompress.table_definition;
 
 import "common.proto";
 import "companies.proto";
@@ -26,13 +26,13 @@ service TableDefinition {
   // in an existing profile. The server owns its core shape and constraints.
   rpc CreateCustomExchangeRatesTable(CreateCustomExchangeRatesTableRequest) returns (CreateCustomExchangeRatesTableResponse);
 
-  // Creates a regular user-table bundle from the restricted komp_ac_fields
+  // Creates a regular user-table bundle from the restricted kompress_fields
   // contract embedded in a Typst invoice template. This is invoked explicitly
   // by the user; templates do not provision tables merely by existing.
   rpc CreateInvoiceTemplateTable(CreateInvoiceTemplateTableRequest) returns (CreateInvoiceTemplateTableResponse);
 
   // Applies the administrator-reviewed, explicitly typed table bundle and
-  // exact komp_ac_fields bindings for an imported Typst template.
+  // exact kompress_fields bindings for an imported Typst template.
   rpc ApplyInvoiceTemplateTable(ApplyInvoiceTemplateTableRequest) returns (CreateInvoiceTemplateTableResponse);
 
   // Appends new user-defined columns to an existing table.
@@ -46,7 +46,7 @@ service TableDefinition {
 
   // Lists all profiles (schemas) and their tables with declared dependencies.
   // This provides a tree-like overview of table relationships.
-  rpc GetProfileTree(komp_ac.common.Empty) returns (ProfileTreeResponse);
+  rpc GetProfileTree(kompress.common.Empty) returns (ProfileTreeResponse);
 
   // Lists the tables visible in one data-entry scope. When profile_name is
   // absent, only global tables are returned.
@@ -54,7 +54,7 @@ service TableDefinition {
 
   // Lists every column type a table may declare, along with the SQL type it
   // maps to. Pure data retrieval - no business logic.
-  rpc ListColumnTypes(komp_ac.common.Empty) returns (ListColumnTypesResponse);
+  rpc ListColumnTypes(kompress.common.Empty) returns (ListColumnTypesResponse);
 
   // Fetches all tables with their columns and scripts for a specific profile.
   // Pure data retrieval - no business logic.
@@ -121,14 +121,14 @@ service TableDefinition {
   // Replaces every default carry rule of one table: what the fields of a new
   // record are filled with when it is opened from a record of this table.
   // Superadmin only.
-  rpc SetCarryRules(komp_ac.carry_rules.SetCarryRulesRequest) returns (komp_ac.carry_rules.SetCarryRulesResponse);
+  rpc SetCarryRules(kompress.carry_rules.SetCarryRulesRequest) returns (kompress.carry_rules.SetCarryRulesResponse);
 
   // Replaces the caller's own carry rules for one table, which apply to the
   // caller instead of the defaults.
-  rpc SetMyCarryRules(komp_ac.carry_rules.SetMyCarryRulesRequest) returns (komp_ac.common.Empty);
+  rpc SetMyCarryRules(kompress.carry_rules.SetMyCarryRulesRequest) returns (kompress.common.Empty);
 
   // Drops the caller's own carry rules for one table.
-  rpc ResetMyCarryRules(komp_ac.carry_rules.ResetMyCarryRulesRequest) returns (komp_ac.common.Empty);
+  rpc ResetMyCarryRules(kompress.carry_rules.ResetMyCarryRulesRequest) returns (kompress.common.Empty);
 
   // Reports what deleting a table would remove with it and what blocks the
   // deletion. Changes nothing.
@@ -156,7 +156,7 @@ message CreateProfileResponse {
 
 message ModuleScope {
   oneof target {
-    komp_ac.common.Empty defaults = 1;
+    kompress.common.Empty defaults = 1;
     string profile_name = 2;
   }
 }
@@ -346,7 +346,7 @@ message ApplyInvoiceTemplateTableRequest {
   repeated InvoiceTemplateTableDefinition tables = 3;
   repeated InvoiceTemplateFieldBinding field_bindings = 4;
 
-  // The immutable version whose komp_ac_fields the administrator mapped.
+  // The immutable version whose kompress_fields the administrator mapped.
   // Applying never silently switches to a newer version with a different
   // contract between inspection and submission.
   int64 template_version_id = 5;
@@ -366,7 +366,7 @@ message ModuleColumnRole {
   string name = 2;
 }
 
-// Maps one path from komp_ac_fields to one table column. A regular binding
+// Maps one path from kompress_fields to one table column. A regular binding
 // names a declared column. A module binding names a semantic generated
 // role, so aliases and the order of Typst fields cannot change its meaning.
 message InvoiceTemplateFieldBinding {
@@ -646,7 +646,7 @@ message RowCurrencyDefinition {
   // read-only currency is returned under.
   string column = 1;
 
-  komp_ac.common.CurrencyFill fill = 2;
+  kompress.common.CurrencyFill fill = 2;
 
   // For a fill from a source: display name of a LINK column in this table.
   string source_link_column = 3;
@@ -975,7 +975,7 @@ message TableDetail {
 
   // What the fields of a new record are filled with when it is opened from a
   // record of this table, as the caller sees them.
-  komp_ac.carry_rules.CarryRules carry_rules = 16;
+  kompress.carry_rules.CarryRules carry_rules = 16;
 }
 
 enum CatalogFeature {
@@ -1047,7 +1047,7 @@ message ColumnBehavior {
 }
 
 message CompanySourceOption {
-  komp_ac.companies.CompanyDirectory directory = 1;
+  kompress.companies.CompanyDirectory directory = 1;
   string value = 2;
 }
 

@@ -1,4 +1,4 @@
-#let komp_ac_fields = (
+#let kompress_fields = (
   "Uctovnictvo.C.Faktury",
   "Uctovnictvo.Datum",
   "Uctovnictvo.Obsah",
@@ -61,7 +61,7 @@
   }
 }
 
-#let komp_ac_render(data) = {
+#let kompress_render(data) = {
   let ink = rgb("172c3b")
   let accent = rgb("24746c")
   let muted = rgb("657682")

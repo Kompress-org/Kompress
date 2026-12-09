@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.xml;
+package kompress.xml;
 
 // Generic XML exchange for table data. A mapping ties table columns to places
 // in an XML document. One mapping serves both directions: export renders a

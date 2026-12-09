@@ -417,7 +417,7 @@ OK: none.
 |---|---|---|---|
 | gRPC reflection | MISSING | none | Registered at `server/src/app/bootstrap.rs:262`; desktop has no reflection consumer. Developer tooling, not an end-user gap. |
 
-No whole-business-service gaps found across registrations in `server/src/app/bootstrap.rs:174–262`, including conditional Searcher and Eshop services. Client usage includes shared `komp-app` implementations.
+No whole-business-service gaps found across registrations in `server/src/app/bootstrap.rs:174–262`, including conditional Searcher and Eshop services. Client usage includes shared `kompress-app` implementations.
 
 The CLI provides server/database administration and ECB maintenance (`server/src/cli/mod.rs:4`); no separate end-user feature gap identified.
 

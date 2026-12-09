@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package komp_ac.exchange_rates;
+package kompress.exchange_rates;
 
 import "table_definition.proto";
 
@@ -75,7 +75,7 @@ message WaitingConversion {
   string table_name = 1;
   int64 record_id = 2;
   string amount_column_name = 3;
-  komp_ac.common.Money amount = 4;
+  kompress.common.Money amount = 4;
   string target_currency = 5;
   string date = 6;
 }
@@ -89,7 +89,7 @@ service ExchangeRateService {
   rpc ListWaitingConversions(WaitingConversionsRequest) returns (ListWaitingConversionsResponse);
   // Lists the direct-rate providers compiled into and registered by this
   // server instance. Clients use these stable IDs when configuring profiles.
-  rpc ListRateSources(komp_ac.common.Empty)
+  rpc ListRateSources(kompress.common.Empty)
       returns (ListRateSourcesResponse);
   rpc PreviewDirectConversion(PreviewDirectConversionRequest)
       returns (PreviewDirectConversionResponse);
@@ -110,7 +110,7 @@ message ListRateSourcesResponse {
 }
 
 message PreviewDirectConversionRequest {
-  komp_ac.common.Money original = 1;
+  kompress.common.Money original = 1;
   string conversion_basis_date = 3;
   string profile_name = 4;
   optional ExchangeRateSelection exchange_rate_selection = 5;
@@ -120,11 +120,11 @@ message PreviewDirectConversionRequest {
 }
 
 message PreviewDirectConversionResponse {
-  komp_ac.common.Money original = 1;
-  komp_ac.common.Money converted = 3;
+  kompress.common.Money original = 1;
+  kompress.common.Money converted = 3;
   string conversion_basis_date = 5;
   string determination_method = 6;
-  komp_ac.table_definition.MoneyRounding rounding_method = 7;
+  kompress.table_definition.MoneyRounding rounding_method = 7;
   optional string rate_date = 8;
   optional string accounting_units = 9;
   optional string foreign_currency = 10;
@@ -159,15 +159,15 @@ message ListConversionEvidenceRequest {
 message ConversionEvidence {
   int64 evidence_id = 1;
   int64 row_revision = 2;
-  komp_ac.common.Money original = 3;
-  komp_ac.common.Money converted = 5;
+  kompress.common.Money original = 3;
+  kompress.common.Money converted = 5;
   string accounting_units = 7;
   string foreign_currency = 8;
   string foreign_units = 9;
   string conversion_context = 10;
   string conversion_basis_date = 11;
   string determination_method = 12;
-  komp_ac.table_definition.MoneyRounding rounding_method = 13;
+  kompress.table_definition.MoneyRounding rounding_method = 13;
   optional string rate_date = 14;
   string source_id = 15;
   optional int64 official_observation_id = 16;

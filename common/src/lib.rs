@@ -36,97 +36,97 @@ pub mod typst_contract;
 pub mod ssh_auth;
 
 pub mod proto {
-    pub mod komp_ac {
+    pub mod kompress {
         pub mod ui_assistance {
-            include!("proto/komp_ac.ui_assistance.rs");
+            include!("proto/kompress.ui_assistance.rs");
         }
         #[cfg(feature = "custom_eshop")]
         pub mod eshop {
-            include!("proto/komp_ac.eshop.rs");
+            include!("proto/kompress.eshop.rs");
         }
         pub mod inventory_valuation {
-            include!("proto/komp_ac.inventory_valuation.rs");
+            include!("proto/kompress.inventory_valuation.rs");
         }
         pub mod sales {
-            include!("proto/komp_ac.sales.rs");
+            include!("proto/kompress.sales.rs");
         }
         pub mod bank_reconciliation {
-            include!("proto/komp_ac.bank_reconciliation.rs");
+            include!("proto/kompress.bank_reconciliation.rs");
         }
         pub mod single_entry_accounting {
-            include!("proto/komp_ac.single_entry_accounting.rs");
+            include!("proto/kompress.single_entry_accounting.rs");
         }
         pub mod pricing {
-            include!("proto/komp_ac.pricing.rs");
+            include!("proto/kompress.pricing.rs");
         }
         pub mod posting_templates {
-            include!("proto/komp_ac.posting_templates.rs");
+            include!("proto/kompress.posting_templates.rs");
         }
         pub mod xml {
-            include!("proto/komp_ac.xml.rs");
+            include!("proto/kompress.xml.rs");
         }
         pub mod einvoicing {
-            include!("proto/komp_ac.einvoicing.rs");
+            include!("proto/kompress.einvoicing.rs");
         }
         pub mod legal_archive {
-            include!("proto/komp_ac.legal_archive.rs");
+            include!("proto/kompress.legal_archive.rs");
         }
         pub mod companies {
-            include!("proto/komp_ac.companies.rs");
+            include!("proto/kompress.companies.rs");
         }
         pub mod carry_rules {
-            include!("proto/komp_ac.carry_rules.rs");
+            include!("proto/kompress.carry_rules.rs");
         }
         pub mod accounting {
-            include!("proto/komp_ac.accounting.rs");
+            include!("proto/kompress.accounting.rs");
         }
         pub mod analytics {
-            include!("proto/komp_ac.analytics.rs");
+            include!("proto/kompress.analytics.rs");
         }
         pub mod ssh_auth {
-            include!("proto/komp_ac.ssh_auth.rs");
+            include!("proto/kompress.ssh_auth.rs");
         }
         pub mod auth {
-            include!("proto/komp_ac.auth.rs");
+            include!("proto/kompress.auth.rs");
         }
         pub mod connection_management {
-            include!("proto/komp_ac.connection_management.rs");
+            include!("proto/kompress.connection_management.rs");
         }
         pub mod backup {
-            include!("proto/komp_ac.backup.rs");
+            include!("proto/kompress.backup.rs");
         }
         pub mod common {
-            include!("proto/komp_ac.common.rs");
+            include!("proto/kompress.common.rs");
         }
         pub mod document_data {
-            include!("proto/komp_ac.document_data.rs");
+            include!("proto/kompress.document_data.rs");
         }
         pub mod ecb {
-            include!("proto/komp_ac.ecb.rs");
+            include!("proto/kompress.ecb.rs");
         }
         pub mod exchange_rates {
-            include!("proto/komp_ac.exchange_rates.rs");
+            include!("proto/kompress.exchange_rates.rs");
         }
         pub mod table_structure {
-            include!("proto/komp_ac.table_structure.rs");
+            include!("proto/kompress.table_structure.rs");
         }
         pub mod table_definition {
-            include!("proto/komp_ac.table_definition.rs");
+            include!("proto/kompress.table_definition.rs");
         }
         pub mod tables_data {
-            include!("proto/komp_ac.tables_data.rs");
+            include!("proto/kompress.tables_data.rs");
         }
         pub mod table_script {
-            include!("proto/komp_ac.table_script.rs");
+            include!("proto/kompress.table_script.rs");
         }
         pub mod search {
-            include!("proto/komp_ac.search.rs");
+            include!("proto/kompress.search.rs");
         }
         pub mod search2 {
-            include!("proto/komp_ac.search2.rs");
+            include!("proto/kompress.search2.rs");
         }
         pub mod table_validation {
-            include!("proto/komp_ac.table_validation.rs");
+            include!("proto/kompress.table_validation.rs");
         }
         pub const FILE_DESCRIPTOR_SET: &[u8] =
             include_bytes!(concat!(env!("OUT_DIR"), "/descriptor.bin"));

@@ -22,17 +22,17 @@ use crate::field_type::FieldType;
 use crate::lifecycle_policy::TableLifecyclePolicy;
 use crate::qr_input_config::TableQrInputConfig;
 use crate::money::MoneyRounding;
-use crate::proto::komp_ac::analytics::ReportDefinition;
-use crate::proto::komp_ac::common::CurrencyFill;
-use crate::proto::komp_ac::table_definition::{
+use crate::proto::kompress::analytics::ReportDefinition;
+use crate::proto::kompress::common::CurrencyFill;
+use crate::proto::kompress::table_definition::{
     BooleanLedgerOperator, ColumnDefinition, ConversionDefinition, GeneratedColumnAlias,
     LedgerPostingDefinition, LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode,
     LinkedValueDefinition, PostTableDefinitionRequest, RowCurrencyDefinition,
 };
-use crate::proto::komp_ac::table_script::ScriptEnforcement as ProtoScriptEnforcement;
+use crate::proto::kompress::table_script::ScriptEnforcement as ProtoScriptEnforcement;
 use crate::row_currency::CurrencySource;
 
-pub const FORMAT: &str = "komp-ac-profile-blueprint";
+pub const FORMAT: &str = "kompress-profile-blueprint";
 /// The current, and only accepted, profile blueprint contract.
 pub const VERSION: u32 = 5;
 /// The largest blueprint file accepted, in bytes.

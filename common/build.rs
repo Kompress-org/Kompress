@@ -44,168 +44,168 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .out_dir("src/proto")
         // These packages cross the native-client boundary. Keeping the derives
         // here makes the root common crate usable by TUI and Tauri alike.
-        .type_attribute(".komp_ac.sales", serde)
-        .type_attribute(".komp_ac.eshop", serde)
-        .type_attribute(".komp_ac.accounting", serde)
-        .type_attribute(".komp_ac.bank_reconciliation", serde)
-        .type_attribute(".komp_ac.single_entry_accounting", serde)
-        .type_attribute(".komp_ac.inventory_valuation", serde)
-        .type_attribute(".komp_ac.posting_templates", serde)
-        .type_attribute(".komp_ac.xml", serde)
-        .type_attribute(".komp_ac.einvoicing", serde)
+        .type_attribute(".kompress.sales", serde)
+        .type_attribute(".kompress.eshop", serde)
+        .type_attribute(".kompress.accounting", serde)
+        .type_attribute(".kompress.bank_reconciliation", serde)
+        .type_attribute(".kompress.single_entry_accounting", serde)
+        .type_attribute(".kompress.inventory_valuation", serde)
+        .type_attribute(".kompress.posting_templates", serde)
+        .type_attribute(".kompress.xml", serde)
+        .type_attribute(".kompress.einvoicing", serde)
         .field_attribute(
-            ".komp_ac.einvoicing.Delivery.archive_id",
+            ".kompress.einvoicing.Delivery.archive_id",
             "#[serde(default)]",
         )
-        .type_attribute(".komp_ac.legal_archive", serde)
+        .type_attribute(".kompress.legal_archive", serde)
         .field_attribute(
-            ".komp_ac.legal_archive.Entry.retain_until",
-            "#[serde(default)]",
-        )
-        .field_attribute(
-            ".komp_ac.legal_archive.StoreFileRequest.retain_until",
+            ".kompress.legal_archive.Entry.retain_until",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.legal_archive.StoreDocumentRequest.retain_until",
+            ".kompress.legal_archive.StoreFileRequest.retain_until",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.legal_archive.StoreXmlRequest.retain_until",
+            ".kompress.legal_archive.StoreDocumentRequest.retain_until",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.legal_archive.StoreDocumentRequest.search_text",
+            ".kompress.legal_archive.StoreXmlRequest.retain_until",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.legal_archive.ListEntriesRequest.query",
+            ".kompress.legal_archive.StoreDocumentRequest.search_text",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.legal_archive.ListEntriesResponse.has_more",
+            ".kompress.legal_archive.ListEntriesRequest.query",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.legal_archive.ListEntriesResponse.next_before_id",
-            "#[serde(default)]",
-        )
-        .type_attribute(".komp_ac.analytics", serde)
-        .field_attribute(
-            ".komp_ac.analytics.ReportDashboardFilter.primary",
+            ".kompress.legal_archive.ListEntriesResponse.has_more",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.analytics.ReportDashboardDefinition.queries",
+            ".kompress.legal_archive.ListEntriesResponse.next_before_id",
             "#[serde(default)]",
         )
-        .type_attribute(".komp_ac.ui_assistance", serde)
-        .type_attribute(".komp_ac.auth", serde)
-        .type_attribute(".komp_ac.ssh_auth", serde)
-        .type_attribute(".komp_ac.connection_management", serde)
-        .type_attribute(".komp_ac.common", serde)
-        .type_attribute(".komp_ac.companies", serde)
-        .type_attribute(".komp_ac.pricing.TableReference", serde)
-        .type_attribute(".komp_ac.pricing.RecordReference", serde)
-        .type_attribute(".komp_ac.pricing.PricingFieldRole", serde)
-        .type_attribute(".komp_ac.pricing.PricingField", serde)
-        .type_attribute(".komp_ac.pricing.ManualPricePolicy", serde)
-        .type_attribute(".komp_ac.pricing.MissingPricePolicy", serde)
-        .type_attribute(".komp_ac.pricing.PricingBinding", serde)
-        .type_attribute(".komp_ac.pricing.PricingSource", serde)
-        .type_attribute(".komp_ac.pricing.GetPricingSetupRequest", serde)
-        .type_attribute(".komp_ac.pricing.PricingSetup", serde)
-        .type_attribute(".komp_ac.pricing.CreatePricingTablesRequest", serde)
-        .type_attribute(".komp_ac.pricing.CreatePricingTablesResponse", serde)
-        .type_attribute(".komp_ac.pricing.BindingConversion", serde)
-        .type_attribute(".komp_ac.pricing.PricingOutcome", serde)
-        .type_attribute(".komp_ac.pricing.RuleExplanation", serde)
-        .type_attribute(".komp_ac.pricing.ConversionExplanation", serde)
-        .type_attribute(".komp_ac.pricing.PricePreview", serde)
-        .type_attribute(".komp_ac.pricing.PreviewPricingResponse", serde)
-        .type_attribute(".komp_ac.pricing.PricingChoiceKind", serde)
-        .type_attribute(".komp_ac.pricing.PricingChoice", serde)
-        .type_attribute(".komp_ac.pricing.PriceOrigin", serde)
-        .type_attribute(".komp_ac.pricing.GetPricingHistoryRequest", serde)
-        .type_attribute(".komp_ac.pricing.PricingDecision", serde)
-        .type_attribute(".komp_ac.pricing.PricingHistory", serde)
-        .type_attribute(".komp_ac.document_data", serde)
+        .type_attribute(".kompress.analytics", serde)
         .field_attribute(
-            ".komp_ac.document_data.Document.archive_entry_id",
+            ".kompress.analytics.ReportDashboardFilter.primary",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.document_data.Document.archived_at",
+            ".kompress.analytics.ReportDashboardDefinition.queries",
+            "#[serde(default)]",
+        )
+        .type_attribute(".kompress.ui_assistance", serde)
+        .type_attribute(".kompress.auth", serde)
+        .type_attribute(".kompress.ssh_auth", serde)
+        .type_attribute(".kompress.connection_management", serde)
+        .type_attribute(".kompress.common", serde)
+        .type_attribute(".kompress.companies", serde)
+        .type_attribute(".kompress.pricing.TableReference", serde)
+        .type_attribute(".kompress.pricing.RecordReference", serde)
+        .type_attribute(".kompress.pricing.PricingFieldRole", serde)
+        .type_attribute(".kompress.pricing.PricingField", serde)
+        .type_attribute(".kompress.pricing.ManualPricePolicy", serde)
+        .type_attribute(".kompress.pricing.MissingPricePolicy", serde)
+        .type_attribute(".kompress.pricing.PricingBinding", serde)
+        .type_attribute(".kompress.pricing.PricingSource", serde)
+        .type_attribute(".kompress.pricing.GetPricingSetupRequest", serde)
+        .type_attribute(".kompress.pricing.PricingSetup", serde)
+        .type_attribute(".kompress.pricing.CreatePricingTablesRequest", serde)
+        .type_attribute(".kompress.pricing.CreatePricingTablesResponse", serde)
+        .type_attribute(".kompress.pricing.BindingConversion", serde)
+        .type_attribute(".kompress.pricing.PricingOutcome", serde)
+        .type_attribute(".kompress.pricing.RuleExplanation", serde)
+        .type_attribute(".kompress.pricing.ConversionExplanation", serde)
+        .type_attribute(".kompress.pricing.PricePreview", serde)
+        .type_attribute(".kompress.pricing.PreviewPricingResponse", serde)
+        .type_attribute(".kompress.pricing.PricingChoiceKind", serde)
+        .type_attribute(".kompress.pricing.PricingChoice", serde)
+        .type_attribute(".kompress.pricing.PriceOrigin", serde)
+        .type_attribute(".kompress.pricing.GetPricingHistoryRequest", serde)
+        .type_attribute(".kompress.pricing.PricingDecision", serde)
+        .type_attribute(".kompress.pricing.PricingHistory", serde)
+        .type_attribute(".kompress.document_data", serde)
+        .field_attribute(
+            ".kompress.document_data.Document.archive_entry_id",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.document_data.Document.archived_at",
             "#[serde(default)]",
         )
         .type_attribute(
-            ".komp_ac.document_data.DocumentTemplateVersion",
+            ".kompress.document_data.DocumentTemplateVersion",
             "#[derive(Eq)]",
         )
-        .type_attribute(".komp_ac.ecb", serde)
-        .type_attribute(".komp_ac.exchange_rates", serde)
-        .type_attribute(".komp_ac.search", serde)
-        .type_attribute(".komp_ac.search2", serde)
-        .type_attribute(".komp_ac.table_definition", serde)
-        .type_attribute(".komp_ac.carry_rules", serde)
+        .type_attribute(".kompress.ecb", serde)
+        .type_attribute(".kompress.exchange_rates", serde)
+        .type_attribute(".kompress.search", serde)
+        .type_attribute(".kompress.search2", serde)
+        .type_attribute(".kompress.table_definition", serde)
+        .type_attribute(".kompress.carry_rules", serde)
         .type_attribute(
-            ".komp_ac.table_definition.ColumnDefinition",
+            ".kompress.table_definition.ColumnDefinition",
             "#[serde(default)]",
         )
         .type_attribute(
-            ".komp_ac.table_definition.LedgerPostingDefinition",
+            ".kompress.table_definition.LedgerPostingDefinition",
             "#[serde(default)]",
         )
-        .type_attribute(".komp_ac.table_script", serde)
-        .type_attribute(".komp_ac.table_structure", serde)
-        .type_attribute(".komp_ac.table_validation", serde)
+        .type_attribute(".kompress.table_script", serde)
+        .type_attribute(".kompress.table_structure", serde)
+        .type_attribute(".kompress.table_validation", serde)
         // Only response-side types cross into the GUI.
-        .type_attribute(".komp_ac.tables_data.PostTableDataResponse", serde)
-        .type_attribute(".komp_ac.tables_data.PutTableDataResponse", serde)
-        .type_attribute(".komp_ac.tables_data.ScriptOverrideWarning", serde)
-        .type_attribute(".komp_ac.tables_data.TableUpdateImpactResponse", serde)
-        .type_attribute(".komp_ac.tables_data.SaveRowVersionResponse", serde)
-        .type_attribute(".komp_ac.tables_data.RowFreezeState", serde)
-        .type_attribute(".komp_ac.tables_data.RowLifecycleActionResponse", serde)
-        .type_attribute(".komp_ac.tables_data.RowAuditEventKind", serde)
-        .type_attribute(".komp_ac.tables_data.RowAuditEvent", serde)
-        .type_attribute(".komp_ac.tables_data.ListAuditEventsResponse", serde)
-        .type_attribute(".komp_ac.tables_data.DeleteTableDataResponse", serde)
-        .type_attribute(".komp_ac.tables_data.ResolvedTableLinkVersion", serde)
-        .type_attribute(".komp_ac.tables_data.ResolvedTableLinkUpdate", serde)
-        .type_attribute(".komp_ac.tables_data.ResolvedTableLink", serde)
-        .type_attribute(".komp_ac.tables_data.GetTableDataResponse", serde)
-        .type_attribute(".komp_ac.tables_data.RowNavigation", serde)
-        .type_attribute(".komp_ac.tables_data.GetLastTableDataResponse", serde)
-        .type_attribute(".komp_ac.tables_data.GetAdjacentTableDataResponse", serde)
-        .type_attribute(".komp_ac.tables_data.ResolvedTableLinkStatus", serde)
-        .type_attribute(".komp_ac.tables_data.RowNavigationMode", serde)
+        .type_attribute(".kompress.tables_data.PostTableDataResponse", serde)
+        .type_attribute(".kompress.tables_data.PutTableDataResponse", serde)
+        .type_attribute(".kompress.tables_data.ScriptOverrideWarning", serde)
+        .type_attribute(".kompress.tables_data.TableUpdateImpactResponse", serde)
+        .type_attribute(".kompress.tables_data.SaveRowVersionResponse", serde)
+        .type_attribute(".kompress.tables_data.RowFreezeState", serde)
+        .type_attribute(".kompress.tables_data.RowLifecycleActionResponse", serde)
+        .type_attribute(".kompress.tables_data.RowAuditEventKind", serde)
+        .type_attribute(".kompress.tables_data.RowAuditEvent", serde)
+        .type_attribute(".kompress.tables_data.ListAuditEventsResponse", serde)
+        .type_attribute(".kompress.tables_data.DeleteTableDataResponse", serde)
+        .type_attribute(".kompress.tables_data.ResolvedTableLinkVersion", serde)
+        .type_attribute(".kompress.tables_data.ResolvedTableLinkUpdate", serde)
+        .type_attribute(".kompress.tables_data.ResolvedTableLink", serde)
+        .type_attribute(".kompress.tables_data.GetTableDataResponse", serde)
+        .type_attribute(".kompress.tables_data.RowNavigation", serde)
+        .type_attribute(".kompress.tables_data.GetLastTableDataResponse", serde)
+        .type_attribute(".kompress.tables_data.GetAdjacentTableDataResponse", serde)
+        .type_attribute(".kompress.tables_data.ResolvedTableLinkStatus", serde)
+        .type_attribute(".kompress.tables_data.RowNavigationMode", serde)
         .field_attribute(
-            ".komp_ac.table_validation.FieldValidation.locked",
+            ".kompress.table_validation.FieldValidation.locked",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.table_validation.FieldValidation.required_by",
+            ".kompress.table_validation.FieldValidation.required_by",
             "#[serde(default)]",
         )
         .field_attribute(
-            ".komp_ac.table_validation.UpdateFieldValidationRequest.update_mask",
+            ".kompress.table_validation.UpdateFieldValidationRequest.update_mask",
             "#[serde(skip)]",
         )
         .field_attribute(
-            ".komp_ac.table_definition.ColumnDefinition.boolean_ledger",
+            ".kompress.table_definition.ColumnDefinition.boolean_ledger",
             "#[serde(default)]",
         )
         .type_attribute(
-            ".komp_ac.table_validation.CountMode",
+            ".kompress.table_validation.CountMode",
             "#[serde(rename_all = \"SCREAMING_SNAKE_CASE\")]",
         )
         .type_attribute(
-            ".komp_ac.table_validation.PatternPositionKind",
+            ".kompress.table_validation.PatternPositionKind",
             "#[serde(rename_all = \"SCREAMING_SNAKE_CASE\")]",
         )
         .type_attribute(
-            ".komp_ac.table_validation.CharacterConstraintKind",
+            ".kompress.table_validation.CharacterConstraintKind",
             "#[serde(rename_all = \"SCREAMING_SNAKE_CASE\")]",
         )
         .compile_protos(&protos, &["proto"])?;

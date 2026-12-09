@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.connection_management;
+package kompress.connection_management;
 
 service ConnectionManagement {
   rpc RefreshSession(RefreshSessionRequest) returns (SessionCredentials);

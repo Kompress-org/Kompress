@@ -22,14 +22,14 @@ pub fn money_from_strings(currency_code: &str, amount: &str) -> Result<IsoMoney,
 }
 
 /// Parses a required protobuf money value.
-pub fn money_from_proto(value: &crate::proto::komp_ac::common::Money) -> Result<IsoMoney, String> {
+pub fn money_from_proto(value: &crate::proto::kompress::common::Money) -> Result<IsoMoney, String> {
     money_from_strings(&value.currency, &value.amount)
 }
 
 /// Parses a protobuf money value that must be in `currency_code`. Money in
 /// another currency is rejected, never relabelled.
 pub fn money_from_proto_in(
-    value: &crate::proto::komp_ac::common::Money,
+    value: &crate::proto::kompress::common::Money,
     currency_code: &str,
 ) -> Result<IsoMoney, String> {
     let money = money_from_proto(value)?;
@@ -43,13 +43,13 @@ pub fn money_from_proto_in(
 }
 
 pub fn optional_money_from_proto(
-    value: Option<&crate::proto::komp_ac::common::Money>,
+    value: Option<&crate::proto::kompress::common::Money>,
 ) -> Result<Option<IsoMoney>, String> {
     value.map(money_from_proto).transpose()
 }
 
-pub fn money_to_proto(value: &IsoMoney) -> crate::proto::komp_ac::common::Money {
-    crate::proto::komp_ac::common::Money {
+pub fn money_to_proto(value: &IsoMoney) -> crate::proto::kompress::common::Money {
+    crate::proto::kompress::common::Money {
         amount: money_text(value),
         currency: value.currency().iso_alpha_code.to_owned(),
     }
@@ -57,7 +57,7 @@ pub fn money_to_proto(value: &IsoMoney) -> crate::proto::komp_ac::common::Money 
 
 pub fn optional_money_to_proto(
     value: Option<&IsoMoney>,
-) -> Option<crate::proto::komp_ac::common::Money> {
+) -> Option<crate::proto::kompress::common::Money> {
     value.map(money_to_proto)
 }
 
@@ -154,7 +154,7 @@ mod tests {
     #[test]
     fn money_boundaries_reject_bad_currency_and_inexact_amounts() {
         for (amount, currency) in [("1", "eur"), ("1", "AAA"), ("1e2", "EUR"), ("0.00000000000000000000000000001", "EUR")] {
-            let proto = crate::proto::komp_ac::common::Money { amount: amount.into(), currency: currency.into() };
+            let proto = crate::proto::kompress::common::Money { amount: amount.into(), currency: currency.into() };
             assert!(money_from_proto(&proto).is_err());
             assert!(optional_money_from_proto(Some(&proto)).is_err());
             assert!(serde_json::from_value::<Snapshot>(serde_json::json!({ "money": proto, "quantity": "1" })).is_err());
@@ -164,7 +164,7 @@ mod tests {
 
     #[test]
     fn money_read_in_a_currency_rejects_any_other_currency() {
-        let proto = crate::proto::komp_ac::common::Money { amount: "10.50".into(), currency: "EUR".into() };
+        let proto = crate::proto::kompress::common::Money { amount: "10.50".into(), currency: "EUR".into() };
         assert_eq!(money_from_proto_in(&proto, "EUR").unwrap(), money_from_strings("EUR", "10.5").unwrap());
         for currency in ["USD", "eur", ""] {
             assert!(money_from_proto_in(&proto, currency).is_err());

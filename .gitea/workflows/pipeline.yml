@@ -1,4 +1,4 @@
-name: Komp AC CI
+name: Kompress CI
 
 # Native Gitea Actions CI (GitLab ignores .gitea/workflows/).
 # Trigger via Gitea Web UI (Actions -> Run workflow) or by pushing a `v*` tag.
@@ -63,7 +63,7 @@ jobs:
           SQLX_OFFLINE: "true"
         run: |
           nix develop . --command bash -euo pipefail -c '
-            PG_TMP="$(mktemp -d /tmp/komp-ac-ci-pg.XXXXXX)"
+            PG_TMP="$(mktemp -d /tmp/kompress-ci-pg.XXXXXX)"
             PG_PORT=55432
             cleanup() {
               pg_ctl -D "$PG_TMP/data" -m immediate stop >/dev/null 2>&1 || true

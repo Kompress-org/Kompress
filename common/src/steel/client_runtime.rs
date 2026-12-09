@@ -1,5 +1,5 @@
 use crate::field_type::FieldType;
-use crate::proto::komp_ac::table_definition::MoneyRounding;
+use crate::proto::kompress::table_definition::MoneyRounding;
 use crate::script_operations::AggregateOperation;
 use crate::steel::whitelist;
 use std::collections::{HashMap, HashSet};

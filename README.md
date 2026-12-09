@@ -1,4 +1,4 @@
-# komp_ac
+# kompress
 
 TUI accounting system. Client/server application with two extracted open-source
 libraries.
@@ -65,7 +65,7 @@ This integration is included only when the server and desktop are compiled with
 the `custom_eshop` feature.
 
 Enable `eshop` in the selected profile's module settings, then open **Eshop**
-in the desktop sidebar. The shop remains available independently of komp_ac.
+in the desktop sidebar. The shop remains available independently of kompress.
 Set `ERP_API_TOKEN` on the shop to a random secret of at least 32 characters,
 restart it, and connect its HTTPS origin and token in this page. Local development
 also accepts HTTP on localhost. The server stores the credential; workspace
@@ -110,7 +110,7 @@ else runs on a timer.
 
 **Receiving.** **Synchronize** receives the shop's changes (orders, website
 edits, stock movements) and wakes the sender. Opening a bound table in the record
-view receives first, so editing starts from current data. A shop record komp_ac
+view receives first, so editing starts from current data. A shop record kompress
 already has at that version is skipped, including the echo of its own writes.
 **Send unsent records** queues every row of a resource the shop has never had
 (rows that existed before binding, or that were refused). Publish categories and
@@ -119,10 +119,10 @@ products before their children; the sender orders a batch parents-first.
 **Stock** travels as movements, never as a value. Shop movements (sales, admin
 corrections, imports) are an ordinary resource: bind `stock_movements` to an ERP
 table of movements, and they arrive as rows of it. Rows added to that table in
-komp_ac (e.g. a goods receipt) are sent to the shop as new movements; a movement
+kompress (e.g. a goods receipt) are sent to the shop as new movements; a movement
 is never changed afterwards, so correct one with another row. The ERP's stock is
 a quantity-ledger column on the variants table, fed by a script on the movements
-table, as with any other ledger in komp_ac. Bind the variant `stock` field to a
+table, as with any other ledger in kompress. Bind the variant `stock` field to a
 plain column to see the shop's balance beside it. Starter tables set all of this
 up: `shop_stock_movements`, its script, and the `stock` ledger on
 `shop_product_variants`.

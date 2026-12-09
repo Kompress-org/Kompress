@@ -1301,7 +1301,7 @@ dependencies = [
  "iban_validate",
  "isocountry",
  "jiff",
- "komp-app",
+ "kompress-app",
  "lazy_static",
  "libc",
  "nucleo",
@@ -4744,7 +4744,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "komp-app"
+name = "kompress-app"
 version = "0.8.71"
 dependencies = [
  "anyhow",

@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package komp_ac.analytics;
+package kompress.analytics;
 
 import "common.proto";
 import "table_definition.proto";
@@ -43,7 +43,7 @@ message AnalyticsCatalogColumn {
   string name = 1;
   string field_type = 2;
   bool is_system = 3;
-  komp_ac.table_definition.MoneyRounding rounding = 4;
+  kompress.table_definition.MoneyRounding rounding = 4;
   // Canonical ISO-4217 code for MONEY; absent for every other type.
   optional string currency = 5;
 }
@@ -82,7 +82,7 @@ message AnalyticsValue {
     string string_value = 6;
     bytes bytes_value = 7;
     // A money value, padded to its currency's decimals.
-    komp_ac.common.Money money_value = 8;
+    kompress.common.Money money_value = 8;
   }
 }
 

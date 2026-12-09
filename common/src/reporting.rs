@@ -1,4 +1,4 @@
-use crate::proto::komp_ac::analytics::*;
+use crate::proto::kompress::analytics::*;
 use std::collections::{HashMap, HashSet};
 
 pub const REPORT_SCHEMA_VERSION: u32 = 1;

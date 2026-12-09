@@ -1,7 +1,7 @@
 // common/src/link_mode.rs
 //! How links and the linked values read through them see the row they point at.
 
-use crate::proto::komp_ac::table_definition::LinkMode;
+use crate::proto::kompress::table_definition::LinkMode;
 
 impl LinkMode {
     /// Every mode, in the order editors offer them.

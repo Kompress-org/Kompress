@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.sales;
+package kompress.sales;
 
 // Sales owns workflow rules. Business records and the sales_rules and
 // sales_line_rules setup tables use TableDefinition and TablesData.

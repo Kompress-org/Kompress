@@ -1,2 +1,2 @@
-flatpak install --user ./KompAC-embedded-x86_64.flatpak
-flatpak run com.kompac.client
+flatpak install --user ./Kompress-embedded-x86_64.flatpak
+flatpak run com.kompress.client

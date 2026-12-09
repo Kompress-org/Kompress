@@ -81,4 +81,4 @@ Short version:
   string decimal_value = 5;
 
   That's the missing piece from point 3 earlier. It would also need changes on the server side (decimal_kind's None
-  branch) and in the two clients, komp-app and the web loader.
+  branch) and in the two clients, kompress-app and the web loader.

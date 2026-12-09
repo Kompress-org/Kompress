@@ -1,4 +1,4 @@
-use common::proto::komp_ac::search::SearchVersionScope;
+use common::proto::kompress::search::SearchVersionScope;
 use common::search::{
     SchemaFields, canonical_search_text, json_path_term, normalize_column_name, normalize_exact,
     tokenize_ngram, tokenize_word,

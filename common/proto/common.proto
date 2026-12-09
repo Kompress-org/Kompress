@@ -1,6 +1,6 @@
 // proto/common.proto
 syntax = "proto3";
-package komp_ac.common;
+package kompress.common;
 
 message Money {
   string amount = 1;

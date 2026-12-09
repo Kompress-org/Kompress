@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.ssh_auth;
+package kompress.ssh_auth;
 import "connection_management.proto";
 import "two_factor.proto";
 
@@ -16,7 +16,7 @@ enum Purpose { PURPOSE_UNSPECIFIED = 0; PURPOSE_LOGIN = 1; PURPOSE_REGISTER = 2;
 message BeginLoginRequest {
   string identifier = 1;
   string fingerprint = 2;
-  komp_ac.connection_management.ClientInfo client = 3;
+  kompress.connection_management.ClientInfo client = 3;
   Purpose purpose = 4;
 }
 message BeginRegistrationRequest { string public_key = 1; string label = 2; string current_password = 3; }
@@ -33,13 +33,13 @@ message Challenge {
 message FinishRequest { string id = 1; string signature = 2; }
 message CancelRequest { string id = 1; }
 message FinishResponse {
-  komp_ac.connection_management.SessionCredentials session = 1;
+  kompress.connection_management.SessionCredentials session = 1;
   string user_id = 2;
   string username = 3;
   string role = 4;
   string timezone = 5;
   string phone_country = 6;
-  komp_ac.auth.SecondFactorChallenge second_factor = 7;
+  kompress.auth.SecondFactorChallenge second_factor = 7;
 }
 // Empty user_id means the caller. Other accounts require existing user-administration permission and rank.
 message ListKeysRequest { string user_id = 1; }

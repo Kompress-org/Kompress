@@ -40,15 +40,15 @@ def build_command(manifest, module, workspace, app, command):
         "LD_LIBRARY_PATH": "/app/lib",
         "PKG_CONFIG_PATH": "/app/lib/pkgconfig:/app/share/pkgconfig:/usr/lib/pkgconfig:/usr/share/pkgconfig",
         "FLATPAK_DEST": "/app",
-        "FLATPAK_BUILDER_BUILDDIR": "/run/build/komp-ac",
+        "FLATPAK_BUILDER_BUILDDIR": "/run/build/kompress",
         "FLATPAK_BUILDER_N_JOBS": str(os.cpu_count() or 1),
         **options["env"],
     }
     return [
         "flatpak", "build", "--die-with-parent", "--nofilesystem=host:reset",
         f"--filesystem={workspace}",
-        f"--bind-mount=/run/build/komp-ac={workspace}",
-        "--build-dir=/run/build/komp-ac",
+        f"--bind-mount=/run/build/kompress={workspace}",
+        "--build-dir=/run/build/kompress",
         *options.get("build-args", []),
         *(f"--env={key}={value}" for key, value in environment.items()),
         str(app), "/bin/sh", "-c", command,
@@ -82,11 +82,11 @@ def continue_locked(workspace, state_dir, output, continuation):
     previous_manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     manifest = json.loads(subprocess.check_output([
         "flatpak-builder", "--show-manifest",
-        str(Path(__file__).with_name("com.kompac.client.yml")),
+        str(Path(__file__).with_name("com.kompress.client.yml")),
     ], cwd=continuation))
-    module = next(item for item in manifest["modules"] if item["name"] == "komp-ac")
+    module = next(item for item in manifest["modules"] if item["name"] == "kompress")
     dependencies = {**manifest, "modules": [
-        item for item in manifest["modules"] if item["name"] != "komp-ac"
+        item for item in manifest["modules"] if item["name"] != "kompress"
     ]}
     dependencies_path = continuation / "dependencies.json"
     save(dependencies_path, dependencies)
@@ -119,7 +119,7 @@ def continue_locked(workspace, state_dir, output, continuation):
                    for command in module["build-commands"])
     actions.append((build_command(manifest, module, workspace, app,
         "rm -f /app/bin/protoc && rm -rf /app/include && "
-        "strip --strip-unneeded /app/bin/komp-ac-server /app/bin/client-gui2"),
+        "strip --strip-unneeded /app/bin/kompress-server /app/bin/client-gui2"),
         "Clean and strip installed application binaries"))
     actions.append(([
         "flatpak-builder", "--user", "--finish-only", "--disable-cache", f"--state-dir={state_dir}",

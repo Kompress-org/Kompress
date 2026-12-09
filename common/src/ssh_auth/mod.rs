@@ -1,10 +1,10 @@
 //! The shared, domain-separated SSH signature contract. No private-key custody.
-use crate::proto::komp_ac::ssh_auth::{Challenge, Purpose};
+use crate::proto::kompress::ssh_auth::{Challenge, Purpose};
 use prost::Message;
 pub use ssh_key::{Algorithm, EcdsaCurve, HashAlg, LineEnding, PublicKey, Signature, SshSig};
 use uuid::Uuid;
 
-pub const NAMESPACE: &str = "komp-erp-ssh-auth-v1";
+pub const NAMESPACE: &str = "kompress-erp-ssh-auth-v1";
 pub const MAX_KEY_BYTES: usize = 4096;
 pub const MAX_SIGNATURE_BYTES: usize = 8192;
 pub const LIFETIME_SECONDS: u32 = 180;

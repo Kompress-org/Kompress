@@ -27,25 +27,25 @@ configuration:
 nix shell nixpkgs#flatpak nixpkgs#flatpak-builder nixpkgs#appstream
 ```
 
-The script defaults to continuing the existing `build/komp-ac-9` workspace below
-`${XDG_CACHE_HOME:-$HOME/.cache}/komp-ac-flatpak-builder`. The GNOME SDK and SDK
+The script defaults to continuing the existing `build/kompress-9` workspace below
+`${XDG_CACHE_HOME:-$HOME/.cache}/kompress-flatpak-builder`. The GNOME SDK and SDK
 extensions must already be installed. If that workspace is missing, the script
 fails instead of starting a fresh build. It creates:
 
 ```text
-flatpak-dist/KompAC-embedded-x86_64.flatpak
+flatpak-dist/Kompress-embedded-x86_64.flatpak
 ```
 
 An alternative output directory and filename may be supplied:
 
 ```sh
-packaging/flatpak/build.sh /path/to/releases KompAC-0.8.50-x86_64.flatpak
+packaging/flatpak/build.sh /path/to/releases Kompress-0.8.50-x86_64.flatpak
 ```
 
-The default command resumes `komp-ac-9`. To explicitly select a workspace:
+The default command resumes `kompress-9`. To explicitly select a workspace:
 
 ```sh
-KOMP_AC_FLATPAK_REUSE_BUILD="$HOME/.cache/komp-ac-flatpak-builder/build/komp-ac-9" \
+KOMPRESS_FLATPAK_REUSE_BUILD="$HOME/.cache/kompress-flatpak-builder/build/kompress-9" \
   packaging/flatpak/build.sh
 ```
 
@@ -53,7 +53,7 @@ This requires `python3` and `rsync`. Each invocation syncs current repository
 sources, including edits and deletions, into the selected workspace. Cargo targets,
 frontend dependencies, package caches and extracted tools are preserved. Commands
 run through `flatpak build` with that workspace at its original
-`/run/build/komp-ac` path; no new `komp-ac` module workspace is created.
+`/run/build/kompress` path; no new `kompress` module workspace is created.
 Stop any other build using the workspace before continuing.
 
 The first continuation reconstructs missing application staging and builds any
@@ -74,8 +74,8 @@ On the destination machine, install Flatpak through the system package manager
 and configure Flathub if it is not already available. Then install and run:
 
 ```sh
-flatpak install ./KompAC-embedded-x86_64.flatpak
-flatpak run com.kompac.client
+flatpak install ./Kompress-embedded-x86_64.flatpak
+flatpak run com.kompress.client
 ```
 
 The Tauri WebView starts with WebKit accelerated compositing and the DMA-BUF
@@ -85,7 +85,7 @@ To allow hardware rendering for a launch:
 ```sh
 flatpak run --env=WEBKIT_DISABLE_COMPOSITING_MODE=0 \
   --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 \
-  --env=LIBGL_ALWAYS_SOFTWARE=0 com.kompac.client
+  --env=LIBGL_ALWAYS_SOFTWARE=0 com.kompress.client
 ```
 
 The bundle records Flathub as the source of its GNOME runtime. The first

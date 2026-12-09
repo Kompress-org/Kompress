@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-package komp_ac.ecb;
+package kompress.ecb;
 
 // ECB-only operational details. Conversion selection and evidence live in the
 // provider-neutral exchange_rates contract.

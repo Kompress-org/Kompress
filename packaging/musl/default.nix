@@ -33,7 +33,7 @@ let
   };
 
   postgresqlArchive = muslPkgs.stdenv.mkDerivation {
-    pname = "komp-ac-postgresql-musl";
+    pname = "kompress-postgresql-musl";
     version = postgresqlArchiveVersion;
     src = postgresqlSource;
 
@@ -124,7 +124,7 @@ let
   };
 in
 bootstrapRustPlatform.buildRustPackage {
-  pname = "komp-ac-server-portable";
+  pname = "kompress-server-portable";
   inherit version source;
   src = source;
 
@@ -152,8 +152,8 @@ bootstrapRustPlatform.buildRustPackage {
   OPENSSL_LIB_DIR = "${staticOpenSSL.out}/lib";
   OPENSSL_INCLUDE_DIR = "${staticOpenSSL.dev}/include";
   POSTGRESQL_VERSION = "=${postgresqlArchiveVersion}";
-  KOMP_AC_POSTGRESQL_ARCHIVE = "${postgresqlArchive}/${archiveName}";
-  KOMP_AC_POSTGRESQL_VERSION = postgresqlArchiveVersion;
+  KOMPRESS_POSTGRESQL_ARCHIVE = "${postgresqlArchive}/${archiveName}";
+  KOMPRESS_POSTGRESQL_VERSION = postgresqlArchiveVersion;
   SQLX_OFFLINE = "true";
   RUSTFLAGS = "-Ctarget-feature=+crt-static";
 
@@ -168,7 +168,7 @@ bootstrapRustPlatform.buildRustPackage {
   '';
 
   meta = {
-    description = "Portable komp_ac server with embedded musl PostgreSQL";
+    description = "Portable kompress server with embedded musl PostgreSQL";
     license = pkgs.lib.licenses.agpl3Plus;
     platforms = [ "x86_64-linux" ];
     mainProgram = "server";

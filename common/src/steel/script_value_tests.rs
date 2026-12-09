@@ -1,6 +1,6 @@
 use super::*;
 use crate::cell_input::convert_input_value;
-use crate::proto::komp_ac::common::{LinkValue, Money, cell_value::Kind};
+use crate::proto::kompress::common::{LinkValue, Money, cell_value::Kind};
 use rust_decimal::Decimal;
 
 fn cell(kind: Kind) -> CellValue {

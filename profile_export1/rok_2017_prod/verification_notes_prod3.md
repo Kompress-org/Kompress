@@ -1,6 +1,6 @@
 # Personal verification notes
 
-Based on `rok_2017_prod2.komp-ac-profile.json` and `verification_notes_prod2.md`.
+Based on `rok_2017_prod2.kompress-profile.json` and `verification_notes_prod2.md`.
 
 Included tables, with definitions unchanged:
 

@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.inventory_valuation;
+package kompress.inventory_valuation;
 
 import "common.proto";
 
@@ -41,7 +41,7 @@ enum StockQuantityType { STOCK_QUANTITY_TYPE_UNSPECIFIED = 0; STOCK_QUANTITY_TYP
 enum OperationKind { OPERATION_KIND_UNSPECIFIED = 0; OPERATION_KIND_ACCEPT_COSTS = 3; }
 enum OperationState { OPERATION_STATE_UNSPECIFIED = 0; OPERATION_STATE_READY = 1; OPERATION_STATE_APPLIED = 2; OPERATION_STATE_CANCELLED = 3; }
 enum EntryKind { ENTRY_KIND_UNSPECIFIED = 0; ENTRY_KIND_RECEIPT = 1; ENTRY_KIND_OPENING = 2; ENTRY_KIND_DELIVERY = 3; ENTRY_KIND_SCRAP = 4; ENTRY_KIND_CUSTOMER_RETURN = 5; ENTRY_KIND_SUPPLIER_RETURN = 6; ENTRY_KIND_TRANSFER = 7; ENTRY_KIND_DISPATCH = 8; ENTRY_KIND_ARRIVAL = 9; ENTRY_KIND_STOCK_COUNT = 10; }
-message CostPortion { string quantity = 1; komp_ac.common.Money total = 2; Finality finality = 4; string estimate_reason = 5; string estimated_on = 6; }
+message CostPortion { string quantity = 1; kompress.common.Money total = 2; Finality finality = 4; string estimate_reason = 5; string estimated_on = 6; }
 message WorkspaceRequest { string profile_name = 1; }
 enum RefreshState { REFRESH_STATE_UNSPECIFIED = 0; REFRESH_STATE_CURRENT = 1; REFRESH_STATE_STALE = 2; REFRESH_STATE_INCOMPLETE = 3; }
 enum WarningTargetRole { WARNING_TARGET_ROLE_UNSPECIFIED = 0; WARNING_TARGET_ROLE_FAILED_DOCUMENT = 1; WARNING_TARGET_ROLE_QUANTITY_RECORD = 2; WARNING_TARGET_ROLE_SUPPORTING_EVIDENCE = 3; WARNING_TARGET_ROLE_CONFIGURATION = 4; }

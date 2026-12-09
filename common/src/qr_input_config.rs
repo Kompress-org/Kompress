@@ -5,7 +5,7 @@
 //! The server stores and advertises this configuration only; all QR image
 //! decoding and payload parsing stays purely client-side.
 
-use crate::proto::komp_ac::table_definition as proto;
+use crate::proto::kompress::table_definition as proto;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 

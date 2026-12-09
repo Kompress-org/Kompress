@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use common::alias::canonical_alias;
-use common::proto::komp_ac::search::{SearchOrderDirection, SearchRequest, SearchVersionScope};
+use common::proto::kompress::search::{SearchOrderDirection, SearchRequest, SearchVersionScope};
 use common::search::{
     F_IS_SAVED_VERSION, F_PG_ID, F_ROW_REVISION, F_TABLE_DEFINITION_ID, F_TABLE_NAME, F_VERSION_NUMBER,
     SchemaFields, canonical_exact_search_value, canonical_fuzzy_search_value,
@@ -1785,7 +1785,7 @@ async fn fetch_ordered_candidate_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use common::proto::komp_ac::search::{SearchOrder, SearchOrderDirection};
+    use common::proto::kompress::search::{SearchOrder, SearchOrderDirection};
     use common::search::create_search_schema;
     use tantivy::query::AllQuery;
 
@@ -1800,7 +1800,7 @@ mod tests {
 
     #[test]
     fn related_constraints_normalize_and_require_nonempty_fields_and_table() {
-        use common::proto::komp_ac::search::{ChildConstraint, LinkedConstraint};
+        use common::proto::kompress::search::{ChildConstraint, LinkedConstraint};
 
         let mut req = request(None, Some("invoices"));
         req.linked.push(LinkedConstraint {

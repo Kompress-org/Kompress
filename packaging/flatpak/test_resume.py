@@ -16,19 +16,19 @@ spec.loader.exec_module(resume)
 
 class ResumeTests(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory(prefix="komp-ac-resume-test-", dir="/tmp")
+        self.temporary = tempfile.TemporaryDirectory(prefix="kompress-resume-test-", dir="/tmp")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        self.workspace = self.root / "komp-ac-9"
+        self.workspace = self.root / "kompress-9"
         self.workspace.mkdir()
         self.continuation = self.root / "continuation"
         self.continuation.mkdir()
         self.manifest = {
-            "id": "com.kompac.client", "branch": "stable",
+            "id": "com.kompress.client", "branch": "stable",
             "build-options": {"append-path": "/usr/lib/sdk/rust-stable/bin"},
             "modules": [
-                {"name": "komp-ac", "sources": [{"type": "dir", "path": "../.."}],
-                 "build-options": {"env": {"CARGO_HOME": "/run/build/komp-ac/cargo-home"},
+                {"name": "kompress", "sources": [{"type": "dir", "path": "../.."}],
+                 "build-options": {"env": {"CARGO_HOME": "/run/build/kompress/cargo-home"},
                                    "build-args": ["--share=network"]},
                  "build-commands": ["prepare", "compile", "install"]},
                 {"name": "libxml2-compat"},
@@ -65,9 +65,9 @@ class ResumeTests(unittest.TestCase):
         retried = run.call_args_list[0].args[0]
         self.assertEqual(retried[-1], "compile")
         self.assertEqual(retried[:2], ["flatpak", "build"])
-        self.assertIn(f"--bind-mount=/run/build/komp-ac={self.workspace}", retried)
-        self.assertIn("--build-dir=/run/build/komp-ac", retried)
-        self.assertIn("--env=CARGO_HOME=/run/build/komp-ac/cargo-home", retried)
+        self.assertIn(f"--bind-mount=/run/build/kompress={self.workspace}", retried)
+        self.assertIn("--build-dir=/run/build/kompress", retried)
+        self.assertIn("--env=CARGO_HOME=/run/build/kompress/cargo-home", retried)
         self.assertFalse(any("--build-only" in call.args[0] for call in run.call_args_list))
         dependencies = json.loads((self.continuation / "dependencies.json").read_text())
         self.assertEqual([module["name"] for module in dependencies["modules"]], ["libxml2-compat"])
@@ -125,7 +125,7 @@ class ResumeTests(unittest.TestCase):
 
 class SourceSyncTests(unittest.TestCase):
     def test_sync_updates_and_deletes_sources_but_preserves_artifacts(self):
-        with tempfile.TemporaryDirectory(prefix="komp-ac-sync-test-", dir="/tmp") as directory:
+        with tempfile.TemporaryDirectory(prefix="kompress-sync-test-", dir="/tmp") as directory:
             root = Path(directory)
             repo, workspace = root / "repo", root / "workspace"
             repo.mkdir()

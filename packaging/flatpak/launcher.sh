@@ -5,14 +5,14 @@ set -u
 umask 077
 
 data_home="${XDG_DATA_HOME:-${HOME:?HOME is not set}/.local/share}"
-data_root="${KOMP_AC_DATA_DIR:-$data_home/komp_ac}"
+data_root="${KOMPRESS_DATA_DIR:-$data_home/kompress}"
 postgres_root="$data_root/postgresql"
 dump_root="$data_root/dumps"
 tantivy_root="$data_root/tantivy_indexes"
 secret_file="$data_root/jwt.secret"
 log_file="$data_root/server.log"
 lock_dir="$data_root/flatpak.lock"
-server=/app/bin/komp-ac-server
+server=/app/bin/kompress-server
 gui=/app/bin/client-gui2
 
 mkdir -p "$data_root" "$postgres_root" "$dump_root" "$tantivy_root"
@@ -21,7 +21,7 @@ if [[ ! -s "$secret_file" ]]; then
     secret_tmp="$secret_file.$$"
     if ! od -An -N 48 -tx1 /dev/urandom | tr -d ' \n' > "$secret_tmp"; then
         rm -f -- "$secret_tmp"
-        echo "Komp AC: could not generate the local server secret" >&2
+        echo "Kompress: could not generate the local server secret" >&2
         exit 1
     fi
     chmod 600 "$secret_tmp"
@@ -38,12 +38,12 @@ if ! mkdir "$lock_dir" 2>/dev/null; then
         read -r lock_pid < "$lock_dir/pid" || true
     fi
     if [[ "$lock_pid" =~ ^[0-9]+$ ]] && kill -0 "$lock_pid" 2>/dev/null; then
-        echo "Komp AC is already running (launcher PID $lock_pid)." >&2
+        echo "Kompress is already running (launcher PID $lock_pid)." >&2
         exit 1
     fi
     rm -f -- "$lock_dir/pid"
     if ! rmdir "$lock_dir" 2>/dev/null || ! mkdir "$lock_dir" 2>/dev/null; then
-        echo "Komp AC: could not acquire the application lock at $lock_dir" >&2
+        echo "Kompress: could not acquire the application lock at $lock_dir" >&2
         exit 1
     fi
 fi
@@ -67,15 +67,15 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 
 export GRPC_ENDPOINT=http://127.0.0.1:50051
-export KOMP_AC_TYPST=/app/bin/typst
+export KOMPRESS_TYPST=/app/bin/typst
 
 if (exec 3<>/dev/tcp/127.0.0.1/50051) 2>/dev/null; then
-    echo "Komp AC: local port 50051 is already in use" >&2
+    echo "Kompress: local port 50051 is already in use" >&2
     exit 1
 fi
 
 RUST_DB_MODE=embedded \
-KOMP_AC_POSTGRES_DIR="$postgres_root" \
+KOMPRESS_POSTGRES_DIR="$postgres_root" \
 PG_DUMP_DIR="$dump_root" \
 TANTIVY_INDEX_DIR="$tantivy_root" \
 JWT_SECRET="$(<"$secret_file")" \
@@ -87,7 +87,7 @@ ready=false
 for ((attempt = 0; attempt < 600; attempt++)); do
     if ! kill -0 "$server_pid" 2>/dev/null; then
         wait "$server_pid" || true
-        echo "Komp AC: the bundled server failed to start; see $log_file" >&2
+        echo "Kompress: the bundled server failed to start; see $log_file" >&2
         exit 1
     fi
     if (exec 3<>/dev/tcp/127.0.0.1/50051) 2>/dev/null; then
@@ -98,7 +98,7 @@ for ((attempt = 0; attempt < 600; attempt++)); do
 done
 
 if [[ "$ready" != true ]]; then
-    echo "Komp AC: the bundled server did not become ready; see $log_file" >&2
+    echo "Kompress: the bundled server did not become ready; see $log_file" >&2
     exit 1
 fi
 

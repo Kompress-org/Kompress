@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.bank_reconciliation;
+package kompress.bank_reconciliation;
 
 import "common.proto";
 
@@ -57,7 +57,7 @@ message Binding {
   string account_table_id = 4; string account_row_id = 5;
   string iban_column_id = 6; string currency_column_id = 7;
   repeated SourceBinding sources = 8;
-  string ledger_start_date = 9; komp_ac.common.Money ledger_opening_balance = 10;
+  string ledger_start_date = 9; kompress.common.Money ledger_opening_balance = 10;
   string iban = 11; string currency = 12; Bank bank = 13;
   string account_link_column_id = 14;
 }
@@ -77,12 +77,12 @@ message PreviewImportRequest { string profile_name = 1; string binding_id = 2; s
 message Issue { IssueKind kind = 1; string message = 2; string entry_id = 3; string record_id = 4; bool blocking = 5; string duplicate_statement_reference = 6; uint32 duplicate_entry_index = 7; }
 message Statement {
   string id = 1; string binding_id = 2; string bank_reference = 3; string iban = 4; string currency = 5;
-  string from_date = 6; string to_date = 7; komp_ac.common.Money opening_balance = 8; komp_ac.common.Money closing_balance = 9;
+  string from_date = 6; string to_date = 7; kompress.common.Money opening_balance = 8; kompress.common.Money closing_balance = 9;
   string imported_at = 10; string import_id = 11; string filename = 12; string parser_version = 13;
 }
 message Entry {
   string id = 1; string bank_reference = 2; string booking_date = 3; string value_date = 4;
-  komp_ac.common.Money amount = 5; string reference = 7; string counterparty = 8;
+  kompress.common.Money amount = 5; string reference = 7; string counterparty = 8;
   string counterparty_iban = 9; string description = 10; bool reversal = 11;
   EntryState payment_state = 12; EntryState invoice_state = 13; EntryState ledger_state = 14;
   string bank_transaction_code = 15;
@@ -98,14 +98,14 @@ message SourceFileRequest { string profile_name = 1; string import_id = 2; }
 message SourceFile { string filename = 1; bytes contents = 2; string sha256 = 3; }
 // `revision` is the row revision the reference was read at; it advances on every edit.
 message RecordReference { SourceKind kind = 1; string table_id = 2; string row_id = 3; string revision = 4; }
-message Allocation { RecordReference record = 1; komp_ac.common.Money amount = 2; }
+message Allocation { RecordReference record = 1; kompress.common.Money amount = 2; }
 message Match {
   string id = 1; string entry_id = 2; SourceKind kind = 3; repeated Allocation allocations = 4;
   MatchState state = 5; string created_at = 6; string created_by = 7; string reason = 8;
   string mapping_fingerprint = 9;
   MatchPurpose purpose = 10;
 }
-message Candidate { RecordReference record = 1; komp_ac.common.Money amount = 2; komp_ac.common.Money remaining_amount = 3; string reference = 4; string counterparty = 5; string date = 6; repeated string evidence = 7; repeated MatchEvidence evidence_codes = 8; }
+message Candidate { RecordReference record = 1; kompress.common.Money amount = 2; kompress.common.Money remaining_amount = 3; string reference = 4; string counterparty = 5; string date = 6; repeated string evidence = 7; repeated MatchEvidence evidence_codes = 8; }
 message SuggestMatchesRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; string query = 4; }
 message MatchSuggestions { repeated Candidate candidates = 1; bool ambiguous = 2; }
 message ConfirmMatchRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; repeated Allocation allocations = 4; string reason = 5; string operation_id = 6; MatchPurpose purpose = 7; }
@@ -114,14 +114,14 @@ message AuditEvent { string id = 1; string created_at = 2; string actor = 3; str
 message ReconcileRequest { string profile_name = 1; string binding_id = 2; string through_date = 3; }
 message Reconciliation {
   string id = 1; string binding_id = 2; string through_date = 3; string reconciled_through = 4;
-  komp_ac.common.Money statement_opening_balance = 5; komp_ac.common.Money statement_closing_balance = 6;
-  komp_ac.common.Money ledger_opening_balance = 7; komp_ac.common.Money ledger_closing_balance = 8;
+  kompress.common.Money statement_opening_balance = 5; kompress.common.Money statement_closing_balance = 6;
+  kompress.common.Money ledger_opening_balance = 7; kompress.common.Money ledger_closing_balance = 8;
   repeated Issue issues = 9; string created_at = 10; string source_fingerprint = 11;
 }
 
 message ReviewAccountRequest { string profile_name = 1; string binding_id = 2; ReviewMode mode = 3; }
 message ReviewGroup {
-  SourceKind kind = 1; EntryState state = 2; komp_ac.common.Money remaining_amount = 3;
+  SourceKind kind = 1; EntryState state = 2; kompress.common.Money remaining_amount = 3;
   repeated Candidate candidates = 4; repeated Allocation proposed_allocations = 5;
   MatchPurpose proposed_purpose = 6; bool certain = 7;
 }

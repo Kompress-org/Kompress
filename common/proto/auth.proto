@@ -1,6 +1,6 @@
 // proto/auth.proto
 syntax = "proto3";
-package komp_ac.auth;
+package kompress.auth;
 
 import "connection_management.proto";
 import public "ssh_auth.proto";
@@ -81,7 +81,7 @@ message PasswordOperationResponse {}
 message LoginRequest {
   string identifier = 1; // Can be username or email
   string password = 2;
-  komp_ac.connection_management.ClientInfo client = 3;
+  kompress.connection_management.ClientInfo client = 3;
 }
 
 message LoginResponse {
@@ -94,7 +94,7 @@ message LoginResponse {
   AuthorizationSnapshot authorization = 7;
   string timezone = 8;
   string phone_country = 9;
-  komp_ac.connection_management.SessionCredentials session = 10;
+  kompress.connection_management.SessionCredentials session = 10;
   SecondFactorChallenge second_factor = 11;
   bool requires_security_setup = 12;
 }

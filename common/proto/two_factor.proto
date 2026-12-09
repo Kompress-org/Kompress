@@ -1,5 +1,5 @@
 syntax = "proto3";
-package komp_ac.auth;
+package kompress.auth;
 import "connection_management.proto";
 
 service TwoFactorAuth {
@@ -55,7 +55,7 @@ message CompleteSecondFactorRequest {
 }
 message CancelSecondFactorRequest { string token = 1; }
 message VerifiedLogin {
-  komp_ac.connection_management.SessionCredentials session = 1;
+  kompress.connection_management.SessionCredentials session = 1;
   string user_id = 2;
   string username = 3;
   string role = 4;

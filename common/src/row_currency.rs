@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::proto::komp_ac::common::CurrencyFill;
+use crate::proto::kompress::common::CurrencyFill;
 
 /// Where a column stands in the per-row currency relationship. Columns are
 /// named physically.

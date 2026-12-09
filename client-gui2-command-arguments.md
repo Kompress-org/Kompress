@@ -19,7 +19,7 @@ old shape.
 ### 1. Single-entry posting misses two fields
 
 - Commands: `single_entry_post`, `single_entry_save_obligation`
-- Backend: `common/src/proto/komp_ac.single_entry_accounting.rs:177` —
+- Backend: `common/src/proto/kompress.single_entry_accounting.rs:177` —
   `Posting` requires `conversion_evidence_id` and
   `conversion_table_definition_id`; neither has a default.
 - Frontend: `client-gui2/src/lib/singleEntryDrafts.ts:185` — `newPosting`
@@ -31,7 +31,7 @@ old shape.
 ### 2. Validation set sends the rule source under the wrong name
 
 - Command: `upsert_set`
-- Backend: `common/src/proto/komp_ac.table_validation.rs:225` — `Source`
+- Backend: `common/src/proto/kompress.table_validation.rs:225` — `Source`
   accepts `{ "GlobalRuleName": "..." }`.
 - Frontend: `client-gui2/src/pages/ValidationPage.tsx:198` — sends
   `{ globalRuleName: ... }`.
@@ -40,7 +40,7 @@ old shape.
 ### 3. Pattern rules are sent incomplete
 
 - Commands: `update_field_validation`, `upsert_rule`
-- Backend: `common/src/proto/komp_ac.table_validation.rs:90` —
+- Backend: `common/src/proto/kompress.table_validation.rs:90` —
   `PatternPosition` requires `kind`, `single`, `start`, `end` and `positions`;
   `CharacterConstraint` (line 106) requires `one_of`.
 - Frontend: `client-gui2/src/pages/ValidationPage.tsx:119` — each position
@@ -52,7 +52,7 @@ old shape.
 ### 4. E-invoicing preset omits `keep_existing_tables`
 
 - Commands: `plan_profile_blueprint_import`, `import_profile_blueprint`
-- Backend: `common/src/proto/komp_ac.table_definition.rs:783` and `:868` —
+- Backend: `common/src/proto/kompress.table_definition.rs:783` and `:868` —
   `keep_existing_tables` is required.
 - Frontend: `client-gui2/src/features/einvoicing/EinvoicingPage.tsx:76` and
   `:78` — both calls leave it out.
@@ -69,7 +69,7 @@ being caught in the form.
 | `execute_query` | `max_rows` | `client-gui2/src-tauri/src/commands/analytics.rs:35` | `client-gui2/src/pages/AnalyticsPage.tsx:180` (free text input, line 471) |
 | `render_text_pdf` | font size, margins | `common/src/text_pdf.rs:22` | `client-gui2/src/components/invoices/TextPdfLayoutEditor.tsx:50`, `:70` |
 | `register_invoice_template` | same PDF layout | `client-gui2/src-tauri/src/commands/documents.rs:145` | `client-gui2/src/components/invoices/DocumentTemplatesSection.tsx:244` |
-| `save_report_draft` | dataset `max_rows` | `common/src/proto/komp_ac.analytics.rs:262` | `client-gui2/src/components/reporting/DatasetEditor.tsx:106` |
+| `save_report_draft` | dataset `max_rows` | `common/src/proto/kompress.analytics.rs:262` | `client-gui2/src/components/reporting/DatasetEditor.tsx:106` |
 | `execute_report_dataset` | dataset `max_rows` | `client-gui2/src-tauri/src/commands/reporting.rs:151` | `client-gui2/src/components/reporting/ReportDesigner.tsx:151` |
 | `start_pgbackrest_setup` | `retention_full` | `client-gui2/src-tauri/src/commands/backup.rs:68` | `client-gui2/src/pages/ServerPage.tsx:833` |
 

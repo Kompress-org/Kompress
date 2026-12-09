@@ -9,11 +9,11 @@ fi
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_dir/../.." && pwd)"
-output="${1:-$repo_root/KompAC.AppImage}"
-work_dir="$(mktemp -d /tmp/komp-ac-appimage-build.XXXXXX)"
+output="${1:-$repo_root/Kompress.AppImage}"
+work_dir="$(mktemp -d /tmp/kompress-appimage-build.XXXXXX)"
 cleanup() {
     case "$work_dir" in
-        /tmp/komp-ac-appimage-build.*)
+        /tmp/kompress-appimage-build.*)
             rm -rf -- "$work_dir"
             ;;
         *)
@@ -49,7 +49,7 @@ if [[ $tauri_status -eq 0 && ${#gui_appimages[@]} -gt 0 ]]; then
 fi
 
 if [[ -z "$gui_bundle" ]]; then
-    gui_appdir="$repo_root/client-gui2/src-tauri/target/release/bundle/appimage/komp_ac.AppDir"
+    gui_appdir="$repo_root/client-gui2/src-tauri/target/release/bundle/appimage/Kompress.AppDir"
     if [[ -d "$gui_appdir" ]] && \
         cmp -s \
             "$repo_root/client-gui2/src-tauri/target/release/client-gui2" \
