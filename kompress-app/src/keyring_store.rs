@@ -1,14 +1,16 @@
 //! Shared native OS credential store initialization on top of `keyring-core`.
 //!
-//! Desktop targets lazily initialize their native store (Windows Credential Manager,
-//! macOS Keychain, or Linux/BSD Secret Service). Android frontends register the
-//! application `Context` once at startup via [`init_android_keyring`], backed by
-//! `android-native-keyring-store` (Android Keystore + private SharedPreferences).
+//! Desktop targets and iOS lazily initialize their native store (Windows Credential
+//! Manager, macOS Keychain, iOS Data Protection Keychain, or Linux/BSD Secret Service).
+//! Android frontends register the application `Context` once at startup via
+//! [`init_android_keyring`], backed by `android-native-keyring-store` (Android Keystore
+//! + private SharedPreferences).
 
 #[cfg(any(
     target_os = "linux",
     target_os = "windows",
     target_os = "macos",
+    target_os = "ios",
     target_os = "freebsd",
     target_os = "openbsd"
 ))]
@@ -18,6 +20,7 @@ use std::sync::Mutex;
     target_os = "linux",
     target_os = "windows",
     target_os = "macos",
+    target_os = "ios",
     target_os = "freebsd",
     target_os = "openbsd"
 ))]
@@ -61,6 +64,7 @@ fn ensure_default_store() -> keyring_core::Result<()> {
         target_os = "linux",
         target_os = "windows",
         target_os = "macos",
+        target_os = "ios",
         target_os = "freebsd",
         target_os = "openbsd"
     ))]
@@ -75,6 +79,8 @@ fn ensure_default_store() -> keyring_core::Result<()> {
         let store = windows_native_keyring_store::Store::new()?;
         #[cfg(target_os = "macos")]
         let store = apple_native_keyring_store::keychain::Store::new()?;
+        #[cfg(target_os = "ios")]
+        let store = apple_native_keyring_store::protected::Store::new()?;
         #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
         let store = zbus_secret_service_keyring_store::Store::new()?;
         keyring_core::set_default_store(store);
@@ -84,6 +90,7 @@ fn ensure_default_store() -> keyring_core::Result<()> {
         target_os = "linux",
         target_os = "windows",
         target_os = "macos",
+        target_os = "ios",
         target_os = "freebsd",
         target_os = "openbsd"
     )))]
@@ -94,5 +101,14 @@ fn ensure_default_store() -> keyring_core::Result<()> {
 
 pub(crate) fn entry(service: &str, account: &str) -> keyring_core::Result<keyring_core::Entry> {
     ensure_default_store()?;
-    keyring_core::Entry::new(service, account)
+    #[cfg(target_os = "ios")]
+    {
+        let modifiers =
+            std::collections::HashMap::from([("access-policy", "when-unlocked-this-device-only")]);
+        keyring_core::Entry::new_with_modifiers(service, account, &modifiers)
+    }
+    #[cfg(not(target_os = "ios"))]
+    {
+        keyring_core::Entry::new(service, account)
+    }
 }

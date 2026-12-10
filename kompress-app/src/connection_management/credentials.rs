@@ -155,6 +155,8 @@ fn storage_error(message: &str) -> anyhow::Error {
         "Check that Windows Credential Manager is available for your Windows user account. If access is restricted by your organization, contact your administrator."
     } else if cfg!(target_os = "android") {
         "Android Keystore could not be accessed. Restart the app or check your device lock screen and security settings."
+    } else if cfg!(target_os = "ios") {
+        "iOS Keychain could not be accessed. Unlock your device and restart the app."
     } else {
         "Secure credential storage is not supported on this operating system."
     };
