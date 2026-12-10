@@ -65,80 +65,22 @@ fn auth_fallback_path(storage_dir: &Path, key: &str) -> PathBuf {
         .join(format!("{key}.json"))
 }
 
-#[cfg(any(
-    target_os = "linux",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "macos",
-    target_os = "ios",
-    target_os = "windows"
-))]
 fn try_keyring_save(key: &str, payload: &[u8]) -> Result<()> {
-    let entry = keyring::Entry::new(KEYRING_SERVICE, key)?;
+    let entry = crate::keyring_store::entry(KEYRING_SERVICE, key)?;
     entry.set_secret(payload)?;
     Ok(())
 }
 
-#[cfg(not(any(
-    target_os = "linux",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "macos",
-    target_os = "ios",
-    target_os = "windows"
-)))]
-fn try_keyring_save(_key: &str, _payload: &[u8]) -> Result<()> {
-    bail!("OS keyring unavailable on this platform")
-}
-
-#[cfg(any(
-    target_os = "linux",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "macos",
-    target_os = "ios",
-    target_os = "windows"
-))]
 fn try_keyring_load(key: &str) -> Option<Vec<u8>> {
-    let entry = keyring::Entry::new(KEYRING_SERVICE, key).ok()?;
+    let entry = crate::keyring_store::entry(KEYRING_SERVICE, key).ok()?;
     entry.get_secret().ok()
 }
 
-#[cfg(not(any(
-    target_os = "linux",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "macos",
-    target_os = "ios",
-    target_os = "windows"
-)))]
-fn try_keyring_load(_key: &str) -> Option<Vec<u8>> {
-    None
-}
-
-#[cfg(any(
-    target_os = "linux",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "macos",
-    target_os = "ios",
-    target_os = "windows"
-))]
 fn try_keyring_delete(key: &str) {
-    if let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, key) {
+    if let Ok(entry) = crate::keyring_store::entry(KEYRING_SERVICE, key) {
         let _ = entry.delete_credential();
     }
 }
-
-#[cfg(not(any(
-    target_os = "linux",
-    target_os = "freebsd",
-    target_os = "openbsd",
-    target_os = "macos",
-    target_os = "ios",
-    target_os = "windows"
-)))]
-fn try_keyring_delete(_key: &str) {}
 
 fn store_auth_record(
     storage_dir: &Path,

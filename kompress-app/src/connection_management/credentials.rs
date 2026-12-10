@@ -1,4 +1,5 @@
 use super::{Store, runtime::SessionView};
+use crate::keyring_store;
 use anyhow::{Result, anyhow, ensure};
 use common::proto::kompress::connection_management::SessionCredentials;
 use serde::{Deserialize, Serialize};
@@ -129,11 +130,17 @@ impl VaultRecord {
     }
 }
 
-fn entry(connection: Uuid, server: Uuid, account: Uuid) -> Result<keyring::Entry> {
-    vault_entry(
-        "kompress.connection-management",
-        &format!("{connection}:{server}:{account}"),
-    )
+const SERVICE: &str = "kompress.connection-management";
+
+fn entry(connection: Uuid, server: Uuid, account: Uuid) -> Result<keyring_core::Entry> {
+    keyring_store::entry(SERVICE, &format!("{connection}:{server}:{account}")).map_err(|err| {
+        match err {
+            keyring_core::Error::NoDefaultStore => {
+                storage_error("Persistent sign-in is unavailable on this platform")
+            }
+            _ => storage_error("Secure credential storage is unavailable"),
+        }
+    })
 }
 fn storage_error(message: &str) -> anyhow::Error {
     let help = if cfg!(any(
@@ -146,46 +153,14 @@ fn storage_error(message: &str) -> anyhow::Error {
         "Open Keychain Access, unlock your login keychain, and allow the client access when prompted."
     } else if cfg!(target_os = "windows") {
         "Check that Windows Credential Manager is available for your Windows user account. If access is restricted by your organization, contact your administrator."
+    } else if cfg!(target_os = "android") {
+        "Android Keystore could not be accessed. Restart the app or check your device lock screen and security settings."
     } else {
         "Secure credential storage is not supported on this operating system."
     };
     anyhow!(
         "{message}. Keep signed in is set to yes, but secure credential storage is unavailable or cannot be accessed on this system. {help}"
     )
-}
-pub(super) fn vault_entry(service: &str, account: &str) -> Result<keyring::Entry> {
-    #[cfg(target_os = "windows")]
-    let builder = keyring::windows::default_credential_builder();
-    #[cfg(target_os = "macos")]
-    let builder = keyring::macos::default_credential_builder();
-    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
-    let builder = keyring::secret_service::default_credential_builder();
-    #[cfg(any(
-        target_os = "linux",
-        target_os = "windows",
-        target_os = "macos",
-        target_os = "freebsd",
-        target_os = "openbsd"
-    ))]
-    {
-        let credential = builder
-            .build(None, service, account)
-            .map_err(|_| storage_error("Secure credential storage is unavailable"))?;
-        Ok(keyring::Entry::new_with_credential(credential))
-    }
-    #[cfg(not(any(
-        target_os = "linux",
-        target_os = "windows",
-        target_os = "macos",
-        target_os = "freebsd",
-        target_os = "openbsd"
-    )))]
-    {
-        let _ = (service, account);
-        Err(storage_error(
-            "Persistent sign-in is unavailable on this platform",
-        ))
-    }
 }
 
 pub fn save(
@@ -250,7 +225,7 @@ pub fn load(
             );
             Ok(Some(saved))
         }
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(keyring_core::Error::NoEntry) => Ok(None),
         Err(_) => Err(storage_error(
             "Could not read your saved sign-in; secure credential storage is locked, ambiguous, or unavailable",
         )),
@@ -272,7 +247,7 @@ fn remove(connection: Uuid, server: Uuid, account: Uuid) -> Result<()> {
         .lock()
         .map_err(|_| anyhow!("Secure storage is unavailable; restart the client"))?;
     match entry(connection, server, account)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
         Err(_) => Err(anyhow!(
             "Could not remove the saved credential from the operating system store"
         )),

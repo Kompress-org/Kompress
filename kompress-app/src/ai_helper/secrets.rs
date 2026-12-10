@@ -1,6 +1,7 @@
 //! API keys for the AI helper, in the operating system's credential store.
 //! Errors never carry the key: they only say which store failed.
 use super::config::AiProviderKind;
+use crate::keyring_store;
 use std::sync::Mutex;
 
 const SERVICE: &str = "kompress.ai-helper";
@@ -24,46 +25,21 @@ fn storage_error(message: &str) -> String {
         "Open Keychain Access, unlock your login keychain, and allow the client access when prompted."
     } else if cfg!(target_os = "windows") {
         "Check that Windows Credential Manager is available for your Windows user account."
+    } else if cfg!(target_os = "android") {
+        "Android Keystore could not be accessed. Restart the app or check your device lock screen and security settings."
     } else {
         "Secure credential storage is not supported on this operating system."
     };
     format!("{message}. {help}")
 }
 
-fn entry(provider: AiProviderKind) -> Result<keyring::Entry, String> {
-    let account = account(provider);
-    #[cfg(target_os = "windows")]
-    let builder = keyring::windows::default_credential_builder();
-    #[cfg(target_os = "macos")]
-    let builder = keyring::macos::default_credential_builder();
-    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
-    let builder = keyring::secret_service::default_credential_builder();
-    #[cfg(any(
-        target_os = "linux",
-        target_os = "windows",
-        target_os = "macos",
-        target_os = "freebsd",
-        target_os = "openbsd"
-    ))]
-    {
-        let credential = builder
-            .build(None, SERVICE, &account)
-            .map_err(|_| storage_error("Secure credential storage is unavailable"))?;
-        Ok(keyring::Entry::new_with_credential(credential))
-    }
-    #[cfg(not(any(
-        target_os = "linux",
-        target_os = "windows",
-        target_os = "macos",
-        target_os = "freebsd",
-        target_os = "openbsd"
-    )))]
-    {
-        let _ = account;
-        Err(storage_error(
-            "Saving API keys is unavailable on this platform",
-        ))
-    }
+fn entry(provider: AiProviderKind) -> Result<keyring_core::Entry, String> {
+    keyring_store::entry(SERVICE, &account(provider)).map_err(|err| match err {
+        keyring_core::Error::NoDefaultStore => {
+            storage_error("Saving API keys is unavailable on this platform")
+        }
+        _ => storage_error("Secure credential storage is unavailable"),
+    })
 }
 
 fn locked() -> Result<std::sync::MutexGuard<'static, ()>, String> {
@@ -77,7 +53,7 @@ pub fn get_api_key(provider: AiProviderKind) -> Result<Option<String>, String> {
     match entry(provider)?.get_password() {
         Ok(key) if key.trim().is_empty() => Ok(None),
         Ok(key) => Ok(Some(key)),
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(keyring_core::Error::NoEntry) => Ok(None),
         Err(_) => Err(storage_error("Could not read the saved API key")),
     }
 }
@@ -99,7 +75,7 @@ pub fn set_api_key(provider: AiProviderKind, api_key: &str) -> Result<(), String
 pub fn delete_api_key(provider: AiProviderKind) -> Result<(), String> {
     let _serialized = locked()?;
     match entry(provider)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
         Err(_) => Err(storage_error("Could not remove the saved API key")),
     }
 }

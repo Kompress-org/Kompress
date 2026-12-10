@@ -19,6 +19,7 @@ pub mod key_functions;
 pub mod gui_keymap;
 pub mod import_export;
 pub mod keybindings;
+pub mod keyring_store;
 pub mod logic;
 pub mod navigation;
 pub mod picker_query;
