@@ -575,6 +575,24 @@ message ColumnDefinition {
   // child table holds a LINK to this table. Returned by GetProfileDetails;
   // callers must not supply it when creating or modifying columns.
   optional ChildReferenceDefinition child_reference = 15;
+
+  // ACCOUNTING only: binds `name` and/or `tax_point_date` to existing columns
+  // in the same table (plain, LINK, or linked value) instead of generating new
+  // plain columns for them.
+  optional AccountingDefinition accounting = 16;
+}
+
+// Optional column bindings for an ACCOUNTING definition column.
+// Empty fields generate the default plain columns under their default (or
+// aliased) names; non-empty fields bind to an existing column in the table.
+message AccountingDefinition {
+  // Existing column in this table supplying the journal name (TEXT, LINK, or
+  // linked TEXT/LINK value).
+  string name_column = 1;
+
+  // Existing column in this table supplying the tax point date (DATE or linked
+  // DATE value).
+  string tax_point_date_column = 2;
 }
 
 // Identifies the child table and link column behind a generated

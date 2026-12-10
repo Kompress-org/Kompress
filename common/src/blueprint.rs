@@ -25,9 +25,10 @@ use crate::money::MoneyRounding;
 use crate::proto::kompress::analytics::ReportDefinition;
 use crate::proto::kompress::common::CurrencyFill;
 use crate::proto::kompress::table_definition::{
-    BooleanLedgerOperator, ColumnDefinition, ConversionDefinition, GeneratedColumnAlias,
-    LedgerPostingDefinition, LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode,
-    LinkedValueDefinition, PostTableDefinitionRequest, RowCurrencyDefinition,
+    AccountingDefinition, BooleanLedgerOperator, ColumnDefinition, ConversionDefinition,
+    GeneratedColumnAlias, LedgerPostingDefinition,
+    LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode, LinkedValueDefinition,
+    PostTableDefinitionRequest, RowCurrencyDefinition,
 };
 use crate::proto::kompress::table_script::ScriptEnforcement as ProtoScriptEnforcement;
 use crate::row_currency::CurrencySource;
@@ -201,6 +202,8 @@ pub struct ColumnDeclaration {
     pub boolean_ledger: Option<BooleanLedger>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ledger_postings: Vec<LedgerPostingDeclaration>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accounting: Option<AccountingDeclaration>,
 }
 
 impl ColumnDeclaration {
@@ -220,6 +223,7 @@ impl ColumnDeclaration {
             quantity_ledger: false,
             boolean_ledger: None,
             ledger_postings: Vec::new(),
+            accounting: None,
         }
     }
 
@@ -269,6 +273,10 @@ impl ColumnDeclaration {
                 .iter()
                 .map(LedgerPostingDeclaration::from_definition)
                 .collect::<Result<Vec<_>, _>>()?,
+            accounting: definition
+                .accounting
+                .as_ref()
+                .and_then(AccountingDeclaration::from_definition),
         })
     }
 
@@ -312,6 +320,36 @@ impl ColumnDeclaration {
                 })
                 .collect(),
             child_reference: None,
+            accounting: self.accounting.as_ref().map(AccountingDeclaration::to_definition),
+        }
+    }
+}
+
+/// Optional column bindings for an ACCOUNTING column declaration.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccountingDeclaration {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_column: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tax_point_date_column: Option<String>,
+}
+
+impl AccountingDeclaration {
+    pub fn from_definition(definition: &AccountingDefinition) -> Option<Self> {
+        let name_column = (!definition.name_column.is_empty()).then(|| definition.name_column.clone());
+        let tax_point_date_column = (!definition.tax_point_date_column.is_empty())
+            .then(|| definition.tax_point_date_column.clone());
+        (name_column.is_some() || tax_point_date_column.is_some()).then_some(Self {
+            name_column,
+            tax_point_date_column,
+        })
+    }
+
+    pub fn to_definition(&self) -> AccountingDefinition {
+        AccountingDefinition {
+            name_column: self.name_column.clone().unwrap_or_default(),
+            tax_point_date_column: self.tax_point_date_column.clone().unwrap_or_default(),
         }
     }
 }
@@ -1130,5 +1168,27 @@ mod tests {
     #[test]
     fn oversized_files_are_refused() {
         assert_eq!(parse(&" ".repeat(MAX_SIZE + 1)), Err(ParseError::TooLarge));
+    }
+
+    #[test]
+    fn accounting_bindings_round_trip_through_column_definition() {
+        let mut column = ColumnDeclaration::new(
+            "accounting",
+            FieldType::Accounting(crate::field_type::AccountingField::Accounting),
+        );
+        column.accounting = Some(AccountingDeclaration {
+            name_column: Some("C.dokladu".into()),
+            tax_point_date_column: Some("Datum".into()),
+        });
+        let proto = column.to_definition();
+        assert_eq!(
+            proto.accounting,
+            Some(AccountingDefinition {
+                name_column: "C.dokladu".into(),
+                tax_point_date_column: "Datum".into(),
+            })
+        );
+        let restored = ColumnDeclaration::from_definition(&proto).unwrap();
+        assert_eq!(restored, column);
     }
 }
