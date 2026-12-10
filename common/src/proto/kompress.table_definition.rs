@@ -532,6 +532,27 @@ pub struct ColumnDefinition {
     /// callers must not supply it when creating or modifying columns.
     #[prost(message, optional, tag = "15")]
     pub child_reference: ::core::option::Option<ChildReferenceDefinition>,
+    /// ACCOUNTING only: binds `name` and/or `tax_point_date` to existing columns
+    /// in the same table (plain, LINK, or linked value) instead of generating new
+    /// plain columns for them.
+    #[prost(message, optional, tag = "16")]
+    pub accounting: ::core::option::Option<AccountingDefinition>,
+}
+/// Optional column bindings for an ACCOUNTING definition column.
+/// Empty fields generate the default plain columns under their default (or
+/// aliased) names; non-empty fields bind to an existing column in the table.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AccountingDefinition {
+    /// Existing column in this table supplying the journal name (TEXT, LINK, or
+    /// linked TEXT/LINK value).
+    #[prost(string, tag = "1")]
+    pub name_column: ::prost::alloc::string::String,
+    /// Existing column in this table supplying the tax point date (DATE or linked
+    /// DATE value).
+    #[prost(string, tag = "2")]
+    pub tax_point_date_column: ::prost::alloc::string::String,
 }
 /// Identifies the child table and link column behind a generated
 /// `child_reference` column on a parent table.

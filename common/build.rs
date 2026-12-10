@@ -153,6 +153,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[serde(default)]",
         )
         .type_attribute(
+            ".kompress.table_definition.AccountingDefinition",
+            "#[serde(default)]",
+        )
+        .type_attribute(
             ".kompress.table_definition.LedgerPostingDefinition",
             "#[serde(default)]",
         )
