@@ -102,6 +102,7 @@ const GUI_MODES: &[&str] = &[
     "general",
     "global",
     "ins",
+    "magnify",
     "nor",
     "palette",
     "picker",
@@ -156,7 +157,8 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         }
         F::ConfirmYes | F::ConfirmNo => Read(&["confirm"]),
         F::CancelFormSearch => Read(&["form_search"]),
-        F::EditField => Read(&["tauri"]),
+        F::EditField | F::Magnify => Read(&["tauri"]),
+        F::MagnifyIn | F::MagnifyOut => Read(&["magnify"]),
         F::AccountingClose
         | F::AccountingPeriods
         | F::AccountingRefresh
