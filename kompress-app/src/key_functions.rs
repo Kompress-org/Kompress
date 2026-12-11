@@ -197,9 +197,9 @@ pub const FUNCTIONS: &[FunctionInfo] = {
         entry(F::EditField, "edit_field", "Edit the active field", &["tauri"]),
         entry(F::ConfirmYes, "confirm_yes", "Confirm", &["confirm"]),
         entry(F::ConfirmNo, "confirm_no", "Decline", &["confirm"]),
-        entry(F::Magnify, "magnify", "Magnify, or zoom in by another 50%", &["tauri"]),
-        entry(F::MagnifyIn, "magnify_in", "Zoom in by 50% while magnified", &["magnify"]),
-        entry(F::MagnifyOut, "magnify_out", "Zoom out by 50% while magnified", &["magnify"]),
+        entry(F::Magnify, "magnify", "Magnify, or zoom in by another 25%", &["tauri"]),
+        entry(F::MagnifyIn, "magnify_in", "Zoom in by 25% while magnified", &["magnify"]),
+        entry(F::MagnifyOut, "magnify_out", "Zoom out by 25% while magnified", &["magnify"]),
     ]
 };
 
