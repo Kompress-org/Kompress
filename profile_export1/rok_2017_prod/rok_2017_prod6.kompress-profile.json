@@ -575,14 +575,6 @@
           "field_type": "numeric"
         },
         {
-          "name": "Karta DPH",
-          "linked_value": {
-            "link_column": "C.Karty",
-            "source_column": "DPH %",
-            "mode": "Copied"
-          }
-        },
-        {
           "name": "PC",
           "field_type": "money",
           "currency": "EUR",
@@ -650,9 +642,6 @@
       "row_display_columns": [
         "Tovar"
       ],
-      "hidden_from_forms": [
-        "Karta DPH"
-      ],
       "scripts": [
         {
           "column": "PC",
@@ -666,7 +655,7 @@
         },
         {
           "column": "DPH %",
-          "script": "(steel_get_column \"Tovar\" \"Karta DPH\")",
+          "script": "(steel_get_column \"C.Karty\" \"DPH %\")",
           "description": "DPH % zo skladovej karty (možno prepísať)",
           "enforcement": "overridable"
         }
