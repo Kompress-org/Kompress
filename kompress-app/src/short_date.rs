@@ -39,6 +39,22 @@ impl AccountingYear {
         (start <= end).then_some(Self { start, end })
     }
 
+    /// The first day of the period.
+    pub fn start(&self) -> Date {
+        self.start
+    }
+
+    /// The last day of the period.
+    pub fn end(&self) -> Date {
+        self.end
+    }
+
+    /// Whether `date` is inside the period, first and last day included. A date
+    /// outside it is still valid, but a form asks before it saves one.
+    pub fn contains(&self, date: Date) -> bool {
+        (self.start..=self.end).contains(&date)
+    }
+
     /// The date inside the period for `raw` when it is exactly four digits,
     /// `None` for any other value. The error is the hint to show.
     pub fn complete(&self, raw: &str, order: ShortDateOrder) -> Option<Result<Date, &'static str>> {
@@ -52,7 +68,7 @@ impl AccountingYear {
         };
         let mut dates = (self.start.year()..=self.end.year())
             .filter_map(|year| Date::new(year, month, day).ok())
-            .filter(|date| (self.start..=self.end).contains(date));
+            .filter(|date| self.contains(*date));
         Some(match (dates.next(), dates.next()) {
             (Some(date), None) => Ok(date),
             (None, _) => Err(NOT_IN_PERIOD_HINT),
@@ -112,6 +128,17 @@ mod tests {
         for raw in ["", "010", "01012", "01012026", "01-1", "dnes", "０１０１"] {
             assert_eq!(calendar.complete(raw, ShortDateOrder::DayMonth), None, "{raw}");
         }
+    }
+
+    #[test]
+    fn a_date_is_in_the_period_from_its_first_to_its_last_day() {
+        let business = year("2025-07-01", "2026-06-30");
+        assert!(business.contains(date("2025-07-01")));
+        assert!(business.contains(date("2026-01-15")));
+        assert!(business.contains(date("2026-06-30")));
+        assert!(!business.contains(date("2025-06-30")));
+        assert!(!business.contains(date("2026-07-01")));
+        assert!(!business.contains(date("2012-01-01")));
     }
 
     #[test]
