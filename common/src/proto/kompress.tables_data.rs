@@ -68,26 +68,31 @@ pub struct PostTableDataResponse {
     pub row_revision: i64,
     #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
-    /// Overridable script values that differ from what the script computes.
+    /// Overridable values that differ from what their script computes or their
+    /// linked value copies.
     #[prost(message, repeated, tag = "6")]
     pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
 }
-/// A stored row value that differs from what its overridable script computes.
+/// A stored row value that differs from what its overridable script computes,
+/// or from what its overridable COPIED linked value copies.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScriptOverrideWarning {
     /// Display name of the overridden column.
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    /// Value the script computes.
+    /// Value the script computes, or the value copied from the linked row.
     #[prost(string, tag = "2")]
     pub expected_value: ::prost::alloc::string::String,
     /// Value the row keeps.
     #[prost(string, tag = "3")]
     pub actual_value: ::prost::alloc::string::String,
-    /// When the override was recorded (RFC 3339 timestamp).
+    /// When the override was recorded (RFC 3339 timestamp). Empty for a copied
+    /// linked value, whose changes the row's saved versions record.
     #[prost(string, tag = "4")]
     pub overridden_at: ::prost::alloc::string::String,
+    #[prost(enumeration = "OverrideSource", tag = "5")]
+    pub source: i32,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BeginTableDataImportRequest {
@@ -734,6 +739,37 @@ pub struct GetTableDataByPositionRequest {
     pub record_id: i64,
     #[prost(enumeration = "RowNavigationMode", tag = "5")]
     pub navigation_mode: i32,
+}
+/// What an override departs from.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum OverrideSource {
+    /// The value an overridable script computes.
+    Script = 0,
+    /// The value an overridable COPIED linked value copies from the version its
+    /// link saved.
+    CopiedLinkedValue = 1,
+}
+impl OverrideSource {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Script => "OVERRIDE_SOURCE_SCRIPT",
+            Self::CopiedLinkedValue => "OVERRIDE_SOURCE_COPIED_LINKED_VALUE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "OVERRIDE_SOURCE_SCRIPT" => Some(Self::Script),
+            "OVERRIDE_SOURCE_COPIED_LINKED_VALUE" => Some(Self::CopiedLinkedValue),
+            _ => None,
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

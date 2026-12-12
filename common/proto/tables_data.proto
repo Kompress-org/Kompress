@@ -198,20 +198,33 @@ message PostTableDataResponse {
 
   repeated kompress.common.ModuleRecordReference module_records = 5;
 
-  // Overridable script values that differ from what the script computes.
+  // Overridable values that differ from what their script computes or their
+  // linked value copies.
   repeated ScriptOverrideWarning script_overrides = 6;
 }
 
-// A stored row value that differs from what its overridable script computes.
+// What an override departs from.
+enum OverrideSource {
+  // The value an overridable script computes.
+  OVERRIDE_SOURCE_SCRIPT = 0;
+  // The value an overridable COPIED linked value copies from the version its
+  // link saved.
+  OVERRIDE_SOURCE_COPIED_LINKED_VALUE = 1;
+}
+
+// A stored row value that differs from what its overridable script computes,
+// or from what its overridable COPIED linked value copies.
 message ScriptOverrideWarning {
   // Display name of the overridden column.
   string column = 1;
-  // Value the script computes.
+  // Value the script computes, or the value copied from the linked row.
   string expected_value = 2;
   // Value the row keeps.
   string actual_value = 3;
-  // When the override was recorded (RFC 3339 timestamp).
+  // When the override was recorded (RFC 3339 timestamp). Empty for a copied
+  // linked value, whose changes the row's saved versions record.
   string overridden_at = 4;
+  OverrideSource source = 5;
 }
 
 message BeginTableDataImportRequest {

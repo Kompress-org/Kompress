@@ -558,6 +558,7 @@ pub fn build_table_column_info(
                         mode: Some(ColumnLinkMode::from_proto(linked.mode).with_context(|| {
                             format!("Invalid linked value mode for column '{name}'")
                         })?),
+                        overridable: linked.overridable,
                         source_script,
                     })
                 }
@@ -625,19 +626,21 @@ pub fn build_table_column_info(
                 .map(|behavior| behavior.required_by.as_slice())
                 .unwrap_or_default(),
         );
+        let overridable_linked_value = linked_value
+            .as_ref()
+            .is_some_and(|linked| linked.overridable);
         let read_only = server_read_only
             || matches!(
                 origin,
-                FieldOriginKind::ChildReference
-                    | FieldOriginKind::LinkedValue
-                    | FieldOriginKind::ScriptStrict
+                FieldOriginKind::ChildReference | FieldOriginKind::ScriptStrict
             )
+            || (origin == FieldOriginKind::LinkedValue && !overridable_linked_value)
             || (declared_type.is_currency() && !is_editable_currency(column));
         let editability = if read_only {
             FieldEditability::ReadOnly
         } else if validation.as_ref().is_some_and(|rules| rules.locked) {
             FieldEditability::Locked
-        } else if origin == FieldOriginKind::ScriptOverridable {
+        } else if origin == FieldOriginKind::ScriptOverridable || overridable_linked_value {
             FieldEditability::AutoEditable
         } else {
             FieldEditability::Editable
@@ -777,6 +780,7 @@ fn link_display_columns(
                     source_column: display_column.clone(),
                     source_table: Some(target.to_string()),
                     mode: None,
+                    overridable: false,
                     source_script: source_script_info(tables, target, display_column),
                 }),
                 script: None,

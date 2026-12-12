@@ -148,7 +148,7 @@ pub struct LedgerTargetInfo {
     pub date_column: Option<String>,
 }
 
-/// The link a read-only linked column reads through, and the column it shows.
+/// The link a linked column reads through, and the column it shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LinkedValueSource {
     pub link_column: String,
@@ -158,6 +158,9 @@ pub struct LinkedValueSource {
     /// The linked value's own mode. `None` for a link's extra row display
     /// columns, which read the way their link does.
     pub mode: Option<ColumnLinkMode>,
+    /// A COPIED value the row may override with its own.
+    #[serde(default)]
+    pub overridable: bool,
     /// The formula calculating `source_column` on `source_table`, when it is
     /// computed.
     pub source_script: Option<SourceScriptInfo>,

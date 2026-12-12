@@ -131,6 +131,7 @@ fn invoices() -> (TableStructureResponse, Vec<TableDetail>) {
         link_column: "customer".to_string(),
         source_column: "name".to_string(),
         mode: LinkMode::Copied as i32,
+        overridable: false,
     });
     let mut price = definition("price", "money");
     price.rounding = MoneyRounding::HalfUp as i32;
@@ -257,6 +258,40 @@ fn overridable_script_is_auto_editable() {
 }
 
 #[test]
+fn overridable_copied_linked_value_is_auto_editable() {
+    let (mut structure, mut tables) = invoices();
+    let overridable = |tables: &mut Vec<TableDetail>| {
+        let column = tables[0]
+            .columns
+            .iter_mut()
+            .find(|column| column.name == "customer_name")
+            .unwrap();
+        column.linked_value.as_mut().unwrap().overridable = true;
+    };
+    overridable(&mut tables);
+    // The server keeps the column read-only until it is writable.
+    let infos = build_table_column_info("invoices", &structure, &tables, &[], &[]).unwrap();
+    assert_eq!(info(&infos, "customer_name").editability, FieldEditability::ReadOnly);
+
+    structure
+        .columns
+        .iter_mut()
+        .find(|column| column.name == "customer_name")
+        .unwrap()
+        .read_only = false;
+    let infos = build_table_column_info("invoices", &structure, &tables, &[], &[]).unwrap();
+    let customer_name = info(&infos, "customer_name");
+    assert_eq!(customer_name.origin, FieldOriginKind::LinkedValue);
+    assert_eq!(customer_name.editability, FieldEditability::AutoEditable);
+    assert!(customer_name.linked_value.as_ref().unwrap().overridable);
+
+    // A plain COPIED value stays read-only even when the server lets it be written.
+    let (_, tables) = invoices();
+    let infos = build_table_column_info("invoices", &structure, &tables, &[], &[]).unwrap();
+    assert_eq!(info(&infos, "customer_name").editability, FieldEditability::ReadOnly);
+}
+
+#[test]
 fn ledger_and_fx_columns() {
     let mut stock = structure_column("stock", "int");
     stock.quantity_ledger = true;
@@ -364,6 +399,7 @@ fn link_display_columns_and_coupled_values() {
             source_column: "city".to_string(),
             source_table: Some("customers".to_string()),
             mode: None,
+            overridable: false,
             source_script: None,
         })
     );
@@ -374,6 +410,7 @@ fn link_display_columns_and_coupled_values() {
             source_column: "name".to_string(),
             source_table: Some("customers".to_string()),
             mode: Some(ColumnLinkMode::Copied),
+            overridable: false,
             source_script: None,
         })
     );
@@ -816,6 +853,7 @@ fn ledger_sources_targets_and_formula_ledger_inputs() {
         link_column: "Prijem_ref".to_string(),
         source_column: "Karta".to_string(),
         mode: LinkMode::Copied as i32,
+        overridable: false,
     });
     let mut oprava_suma = definition("Suma", "money");
     oprava_suma.ledger_postings = vec![LedgerPostingDefinition {

@@ -147,7 +147,7 @@ message SearchResponse {
     // rows always return a positive version.
     int64 version_number = 8;
     bool is_saved_version = 9;
-    // Active script overrides on the current row; empty for saved-version hits.
+    // Active overrides on the current row; empty for saved-version hits.
     repeated kompress.tables_data.ScriptOverrideWarning script_overrides = 10;
   }
   repeated Hit hits = 1;

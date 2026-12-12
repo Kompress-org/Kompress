@@ -510,9 +510,10 @@ pub struct ColumnDefinition {
     #[prost(enumeration = "BooleanLedgerOperator", tag = "7")]
     #[serde(default)]
     pub boolean_ledger: i32,
-    /// Defines a read-only value reached through an existing LINK column.
-    /// The value is virtual. field_type and money metadata are inferred from the
-    /// source column and must not be supplied by the caller.
+    /// Defines a value reached through an existing LINK column. It is virtual
+    /// and read-only unless it is an overridable COPIED value. field_type and
+    /// money metadata are inferred from the source column and must not be
+    /// supplied by the caller.
     #[prost(message, optional, tag = "8")]
     pub linked_value: ::core::option::Option<LinkedValueDefinition>,
     /// MONEY only: keep this amount's currency in a column of the row instead of
@@ -637,6 +638,7 @@ pub struct RowCurrencyDefinition {
     pub source_column: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LinkedValueDefinition {
     /// Exact display name of a LINK column in the table being defined.
@@ -650,6 +652,12 @@ pub struct LinkedValueDefinition {
     /// carries only COPIED values; LOOKUP there returns InvalidArgument.
     #[prost(enumeration = "LinkMode", tag = "3")]
     pub mode: i32,
+    /// COPIED only: the row may keep its own value instead of the copied one.
+    /// The value is then stored in a nullable column of the row: empty reads the
+    /// copied value, anything else overrides it. A LOOKUP value, a LINK source,
+    /// a source with generated companions and per-row money return InvalidArgument.
+    #[prost(bool, tag = "4")]
+    pub overridable: bool,
 }
 /// Response after table creation (success + DDL preview).
 #[derive(serde::Serialize, serde::Deserialize)]

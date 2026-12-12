@@ -355,13 +355,13 @@ pub async fn populate_script_values(
     let details = client
         .get_profile_details(request.profile_name.clone())
         .await?;
-    let mut row_data = if let Some(id) = row_id {
-        client
+    let (mut row_data, mut overrides) = if let Some(id) = row_id {
+        let stored = client
             .get_table_data(request.profile_name.clone(), request.table_name.clone(), id)
-            .await?
-            .data
+            .await?;
+        (stored.data, CopiedOverrides::from_stored(&stored.script_overrides))
     } else {
-        HashMap::new()
+        (HashMap::new(), CopiedOverrides::default())
     };
     let stored_row = row_data.clone();
     overlay_request_values(&mut row_data, &request.data)?;
@@ -372,6 +372,14 @@ pub async fn populate_script_values(
         .map(linked_value_sources)
         .transpose()?
         .unwrap_or_default();
+    for column in sources.iter().flat_map(|source| &source.columns) {
+        if column.overridable && request.data.contains_key(&column.output) {
+            overrides.submitted.insert(
+                column.output.clone(),
+                row_data.get(&column.output).cloned().unwrap_or_default(),
+            );
+        }
+    }
     let accepted_links = request
         .data
         .iter()
@@ -385,6 +393,7 @@ pub async fn populate_script_values(
         &stored_row,
         &row_data,
         &accepted_links,
+        &overrides,
     )
     .await?;
     let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
@@ -458,8 +467,45 @@ pub async fn populate_script_values(
 pub struct LinkedValueSource {
     pub link_column: String,
     pub target_table: String,
-    /// (copied column, column of the linked row) pairs.
-    pub columns: Vec<(String, String)>,
+    pub columns: Vec<CopiedColumn>,
+}
+
+/// A column of the row copied from a column of the linked row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CopiedColumn {
+    pub output: String,
+    pub source: String,
+    /// The row may keep its own value instead of the copied one.
+    pub overridable: bool,
+}
+
+/// What a write says about its overridable copied values.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CopiedOverrides {
+    /// Values the write submits for overridable columns. Empty resets the
+    /// column to its copied value.
+    pub submitted: HashMap<String, String>,
+    /// The copied value of each stored column the row overrides.
+    pub stored_copied: HashMap<String, String>,
+}
+
+impl CopiedOverrides {
+    /// Reads the copied value behind each active override of a stored row.
+    pub fn from_stored(
+        warnings: &[common::proto::kompress::tables_data::ScriptOverrideWarning],
+    ) -> Self {
+        Self {
+            submitted: HashMap::new(),
+            stored_copied: warnings
+                .iter()
+                .filter(|warning| {
+                    warning.source()
+                        == common::proto::kompress::tables_data::OverrideSource::CopiedLinkedValue
+                })
+                .map(|warning| (warning.column.clone(), warning.expected_value.clone()))
+                .collect(),
+        }
+    }
 }
 
 /// The table's links that copy values from their linked rows.
@@ -477,8 +523,11 @@ pub fn linked_value_sources(
             .iter()
             .filter_map(|output| {
                 let linked = output.linked_value.as_ref()?;
-                (linked.link_column == column.name)
-                    .then(|| (output.name.clone(), linked.source_column.clone()))
+                (linked.link_column == column.name).then(|| CopiedColumn {
+                    output: output.name.clone(),
+                    source: linked.source_column.clone(),
+                    overridable: linked.overridable,
+                })
             })
             .collect::<Vec<_>>();
         if !columns.is_empty() {
@@ -500,6 +549,12 @@ enum CopiedFrom {
     Nothing,
 }
 
+fn linked_row_id(source: &LinkedValueSource, row: &HashMap<String, String>) -> Option<i64> {
+    row.get(&source.link_column)
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .filter(|id| *id > 0)
+}
+
 /// The server copies again only for a link that changes to another row or is
 /// emptied, or whose selection names an accepted version; others keep their values.
 fn copied_from(
@@ -508,36 +563,51 @@ fn copied_from(
     row_data: &HashMap<String, String>,
     accepted_links: &HashSet<String>,
 ) -> CopiedFrom {
-    let id = |row: &HashMap<String, String>| {
-        row.get(&source.link_column)
-            .and_then(|value| value.trim().parse::<i64>().ok())
-            .filter(|id| *id > 0)
-    };
-    let selected = id(row_data);
-    if !accepted_links.contains(&source.link_column) && selected == id(stored_row) {
+    let selected = linked_row_id(source, row_data);
+    if !accepted_links.contains(&source.link_column) && selected == linked_row_id(source, stored_row) {
         return CopiedFrom::StoredRow;
     }
     selected.map_or(CopiedFrom::Nothing, CopiedFrom::LinkedRow)
 }
 
-/// A value the linked row does not return keeps its stored value.
+/// A value the linked row does not return keeps its stored value. An
+/// overridable column keeps a submitted override, and a stored one while its
+/// link stays on the same row; otherwise it reads the copied value.
 fn copied_values(
     source: &LinkedValueSource,
     from: CopiedFrom,
     stored_row: &HashMap<String, String>,
     linked_row: &HashMap<String, String>,
+    overrides: &CopiedOverrides,
 ) -> Vec<(String, String)> {
+    let same_row = match from {
+        CopiedFrom::StoredRow => true,
+        CopiedFrom::LinkedRow(id) => linked_row_id(source, stored_row) == Some(id),
+        CopiedFrom::Nothing => false,
+    };
     source
         .columns
         .iter()
-        .map(|(output, linked)| {
-            let stored = || stored_row.get(output).cloned().unwrap_or_default();
-            let value = match from {
-                CopiedFrom::StoredRow => stored(),
-                CopiedFrom::LinkedRow(_) => linked_row.get(linked).cloned().unwrap_or_else(stored),
+        .map(|column| {
+            let stored = || stored_row.get(&column.output).cloned().unwrap_or_default();
+            let stored_copied = overrides.stored_copied.get(&column.output);
+            let copied = match from {
+                CopiedFrom::StoredRow => stored_copied.cloned().unwrap_or_else(stored),
+                CopiedFrom::LinkedRow(_) => {
+                    linked_row.get(&column.source).cloned().unwrap_or_else(stored)
+                }
                 CopiedFrom::Nothing => String::new(),
             };
-            (output.clone(), value)
+            let value = if !column.overridable {
+                copied
+            } else if let Some(submitted) = overrides.submitted.get(&column.output) {
+                if submitted.trim().is_empty() { copied } else { submitted.clone() }
+            } else if same_row && stored_copied.is_some() {
+                stored()
+            } else {
+                copied
+            };
+            (column.output.clone(), value)
         })
         .collect()
 }
@@ -552,6 +622,7 @@ pub async fn saved_linked_values(
     stored_row: &HashMap<String, String>,
     row_data: &HashMap<String, String>,
     accepted_links: &HashSet<String>,
+    overrides: &CopiedOverrides,
 ) -> Result<HashMap<String, String>> {
     let mut values = HashMap::new();
     for source in sources {
@@ -573,7 +644,7 @@ pub async fn saved_linked_values(
             }
             CopiedFrom::StoredRow | CopiedFrom::Nothing => HashMap::new(),
         };
-        values.extend(copied_values(source, from, stored_row, &linked_row));
+        values.extend(copied_values(source, from, stored_row, &linked_row, overrides));
     }
     Ok(values)
 }

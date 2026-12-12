@@ -260,7 +260,11 @@ fn only_links_with_copied_values_are_sources() {
     assert_eq!(linked_value_sources(&projected_invoice()).unwrap(), vec![LinkedValueSource {
         link_column: "product".into(),
         target_table: "product".into(),
-        columns: vec![("price".into(), "price".into())],
+        columns: vec![CopiedColumn {
+            output: "price".into(),
+            source: "price".into(),
+            overridable: false,
+        }],
     }]);
 }
 
@@ -287,7 +291,7 @@ fn copied_values_come_from_where_the_server_takes_them() {
     let stored = HashMap::from([("price".to_string(), "5".to_string())]);
     let linked = HashMap::from([("price".to_string(), "9".to_string())]);
     let price = |from, linked_row: &HashMap<String, String>| {
-        copied_values(source, from, &stored, linked_row)
+        copied_values(source, from, &stored, linked_row, &CopiedOverrides::default())
     };
 
     assert_eq!(price(CopiedFrom::StoredRow, &linked), vec![("price".into(), "5".into())]);
@@ -298,6 +302,87 @@ fn copied_values_come_from_where_the_server_takes_them() {
         "a value the linked row omits keeps its stored value"
     );
     assert_eq!(price(CopiedFrom::Nothing, &linked), vec![("price".into(), String::new())]);
+}
+
+fn overridable_source() -> LinkedValueSource {
+    let mut table = projected_invoice();
+    table.columns[2].linked_value.as_mut().unwrap().overridable = true;
+    linked_value_sources(&table).unwrap().remove(0)
+}
+
+#[test]
+fn an_overridable_copied_value_keeps_its_override_until_its_link_moves() {
+    let source = overridable_source();
+    assert!(source.columns[0].overridable);
+    let stored = HashMap::from([("product".to_string(), "1".to_string()), ("price".to_string(), "7".to_string())]);
+    let linked = HashMap::from([("price".to_string(), "9".to_string())]);
+    let overridden = CopiedOverrides {
+        stored_copied: HashMap::from([("price".to_string(), "5".to_string())]),
+        ..Default::default()
+    };
+    let price = |from, overrides: &CopiedOverrides| {
+        copied_values(&source, from, &stored, &linked, overrides).remove(0).1
+    };
+
+    assert_eq!(price(CopiedFrom::StoredRow, &overridden), "7", "the stored override stays");
+    assert_eq!(price(CopiedFrom::LinkedRow(1), &overridden), "7", "a newer version of the same row keeps it");
+    assert_eq!(price(CopiedFrom::LinkedRow(1), &CopiedOverrides::default()), "9", "no override follows the version");
+    assert_eq!(price(CopiedFrom::LinkedRow(2), &overridden), "9", "another row resets it");
+    assert_eq!(price(CopiedFrom::Nothing, &overridden), "");
+
+    let mut reset = overridden.clone();
+    reset.submitted.insert("price".into(), String::new());
+    assert_eq!(price(CopiedFrom::StoredRow, &reset), "5", "an empty submission restores the copied value");
+    let mut submitted = overridden;
+    submitted.submitted.insert("price".into(), "23".into());
+    assert_eq!(price(CopiedFrom::StoredRow, &submitted), "23");
+    assert_eq!(price(CopiedFrom::LinkedRow(2), &submitted), "23", "an override in the same write wins");
+}
+
+#[test]
+fn copied_overrides_read_only_copied_warnings() {
+    use common::proto::kompress::tables_data::{OverrideSource, ScriptOverrideWarning};
+    let overrides = CopiedOverrides::from_stored(&[
+        ScriptOverrideWarning {
+            column: "price".into(),
+            expected_value: "5".into(),
+            actual_value: "7".into(),
+            source: OverrideSource::CopiedLinkedValue as i32,
+            ..Default::default()
+        },
+        ScriptOverrideWarning {
+            column: "total".into(),
+            expected_value: "1".into(),
+            actual_value: "2".into(),
+            ..Default::default()
+        },
+    ]);
+    assert_eq!(overrides.stored_copied, HashMap::from([("price".to_string(), "5".to_string())]));
+    assert!(overrides.submitted.is_empty());
+}
+
+#[test]
+fn preview_calculates_from_an_overridden_copied_value() {
+    let mut table = projected_invoice();
+    table.columns[2].linked_value.as_mut().unwrap().overridable = true;
+    let snapshot = ScriptPreviewSnapshot {
+        table_name: "invoice".into(),
+        scripts: GetTableScriptsResponse {
+            scripts: vec![script(
+                "total", "int", "(decimal-mul @price 2)",
+                vec![dependency("invoice", "invoice", "", "price")],
+            )],
+        },
+        tables: vec![table],
+        dependencies: Default::default(),
+        row_data: HashMap::from([("product".into(), "1".into()), ("price".into(), "5".into())]),
+    };
+    let result = evaluate_script_preview_with_overrides(
+        snapshot,
+        HashMap::from([("price".into(), "23".into())]),
+        &HashSet::from(["price".into()]),
+    ).unwrap();
+    assert_eq!(result["total"], "46");
 }
 
 #[test]
