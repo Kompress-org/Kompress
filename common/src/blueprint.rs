@@ -249,11 +249,14 @@ impl ColumnDeclaration {
                 .linked_value
                 .as_ref()
                 .map(|linked| {
-                    Ok::<_, String>(LinkedValueDeclaration {
+                    let declaration = LinkedValueDeclaration {
                         link_column: linked.link_column.clone(),
                         source_column: linked.source_column.clone(),
                         mode: LinkMode::try_from(linked.mode).map_err(|error| error.to_string())?,
-                    })
+                        overridable: linked.overridable,
+                    };
+                    declaration.check()?;
+                    Ok::<_, String>(declaration)
                 })
                 .transpose()?,
             required: definition.required,
@@ -302,6 +305,7 @@ impl ColumnDeclaration {
                     link_column: linked.link_column.clone(),
                     source_column: linked.source_column.clone(),
                     mode: linked.mode as i32,
+                    overridable: linked.overridable,
                 }),
             row_currency: self.row_currency.as_ref().map(RowCurrencyDeclaration::to_definition),
             conversion: self.conversion.as_ref().map(|conversion| ConversionDefinition {
@@ -363,6 +367,22 @@ pub struct LinkedValueDeclaration {
     /// COPIED reads the value at the version its link saved.
     #[serde(default = "lookup", skip_serializing_if = "is_lookup")]
     pub mode: LinkMode,
+    /// COPIED only: the row may keep its own value instead of the copied one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub overridable: bool,
+}
+
+impl LinkedValueDeclaration {
+    /// Only a COPIED value can be overridden: a LOOKUP value always reads its row.
+    pub fn check(&self) -> Result<(), String> {
+        if self.overridable && self.mode == LinkMode::Lookup {
+            return Err(format!(
+                "linked value from '{}' must be COPIED to be overridable",
+                self.link_column
+            ));
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -762,6 +782,14 @@ fn check_column_types(table: &TableDeclaration) -> Result<(), ParseError> {
                 table.name, column.name
             )));
         }
+        if let Some(linked) = &column.linked_value {
+            linked.check().map_err(|error| {
+                ParseError::Invalid(format!(
+                    "table '{}', column '{}': {error}",
+                    table.name, column.name
+                ))
+            })?;
+        }
         if column
             .field_type
             .as_ref()
@@ -879,10 +907,14 @@ mod tests {
         linked.field_type = None;
         linked.linked_value = Some(LinkedValueDeclaration {
             link_column: "Account".into(), source_column: "Name".into(), mode: LinkMode::Copied,
+            overridable: false,
         });
+        let mut overridable = linked.clone();
+        overridable.name = "Account note".into();
+        overridable.linked_value.as_mut().unwrap().overridable = true;
         let mut link = ColumnDeclaration::new("Account", FieldType::Link("Accounts".into()));
         link.link_mode = LinkMode::Copied;
-        for column in [plain, manual, locked, defaulted, conversion, posting, linked, link] {
+        for column in [plain, manual, locked, defaulted, conversion, posting, linked, overridable, link] {
             assert_eq!(ColumnDeclaration::from_definition(&column.to_definition()), Ok(column));
         }
     }
@@ -898,6 +930,10 @@ mod tests {
             ColumnDefinition { field_type: "unknown".into(), ..valid.clone() },
             ColumnDefinition {
                 linked_value: Some(LinkedValueDefinition { mode: 99, ..Default::default() }),
+                ..valid.clone()
+            },
+            ColumnDefinition {
+                linked_value: Some(LinkedValueDefinition { overridable: true, ..Default::default() }),
                 ..valid.clone()
             },
             ColumnDefinition {
@@ -949,6 +985,9 @@ mod tests {
                   "required": true },
                 { "name": "City", "linked_value": {
                     "link_column": "Customer", "source_column": "City", "mode": "Copied" } },
+                { "name": "Note", "linked_value": {
+                    "link_column": "Customer", "source_column": "Note", "mode": "Copied",
+                    "overridable": true } },
                 { "name": "Code", "field_type": "text", "unique": true },
                 { "name": "Ordered", "field_type": "date" },
                 { "name": "Total", "field_type": "money", "rounding": "half_up",
@@ -979,6 +1018,8 @@ mod tests {
         assert!(table.create && !table.global);
         assert_eq!(table.columns[0].link_mode, LinkMode::Copied);
         assert_eq!(table.columns[1].field_type, None);
+        assert!(!table.columns[1].linked_value.as_ref().unwrap().overridable);
+        assert!(table.columns[2].linked_value.as_ref().unwrap().overridable);
         assert_eq!(table.link_targets().collect::<Vec<_>>(), ["customers"]);
         assert!(table.has_column_type(&FieldType::Money));
         assert_eq!(table.generated_name("currency"), "Order currency");
@@ -1108,6 +1149,28 @@ mod tests {
         let row_currency = total.row_currency.as_ref().unwrap();
         assert_eq!(row_currency.fill, CurrencyFill::Manual as i32);
         assert_eq!(row_currency.column, "Cur");
+    }
+
+    #[test]
+    fn only_a_copied_linked_value_can_be_overridable() {
+        let tables = serde_json::json!([{ "name": "orders", "columns": [
+            { "name": "City", "linked_value": {
+                "link_column": "Customer", "source_column": "City", "overridable": true } },
+        ] }]);
+        assert!(matches!(with_tables(tables), Err(ParseError::Invalid(_))));
+        let definition = ColumnDefinition {
+            name: "City".into(),
+            linked_value: Some(LinkedValueDefinition {
+                link_column: "Customer".into(),
+                source_column: "City".into(),
+                mode: LinkMode::Copied as i32,
+                overridable: true,
+            }),
+            ..Default::default()
+        };
+        let declaration = ColumnDeclaration::from_definition(&definition).unwrap();
+        assert!(declaration.linked_value.as_ref().unwrap().overridable);
+        assert_eq!(declaration.to_definition().linked_value, definition.linked_value);
     }
 
     #[test]

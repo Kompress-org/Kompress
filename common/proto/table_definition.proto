@@ -554,9 +554,10 @@ message ColumnDefinition {
   // one true contribution wins; ALL means one false contribution wins.
   BooleanLedgerOperator boolean_ledger = 7;
 
-  // Defines a read-only value reached through an existing LINK column.
-  // The value is virtual. field_type and money metadata are inferred from the
-  // source column and must not be supplied by the caller.
+  // Defines a value reached through an existing LINK column. It is virtual
+  // and read-only unless it is an overridable COPIED value. field_type and
+  // money metadata are inferred from the source column and must not be
+  // supplied by the caller.
   optional LinkedValueDefinition linked_value = 8;
 
   // MONEY only: keep this amount's currency in a column of the row instead of
@@ -685,6 +686,12 @@ message LinkedValueDefinition {
   // link saved when it was picked, even through a LOOKUP link. A COPIED link
   // carries only COPIED values; LOOKUP there returns InvalidArgument.
   LinkMode mode = 3;
+
+  // COPIED only: the row may keep its own value instead of the copied one.
+  // The value is then stored in a nullable column of the row: empty reads the
+  // copied value, anything else overrides it. A LOOKUP value, a LINK source,
+  // a source with generated companions and per-row money return InvalidArgument.
+  bool overridable = 4;
 }
 
 enum BooleanLedgerOperator {

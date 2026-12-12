@@ -160,6 +160,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".kompress.table_definition.LedgerPostingDefinition",
             "#[serde(default)]",
         )
+        .type_attribute(
+            ".kompress.table_definition.LinkedValueDefinition",
+            "#[serde(default)]",
+        )
         .type_attribute(".kompress.table_script", serde)
         .type_attribute(".kompress.table_structure", serde)
         .type_attribute(".kompress.table_validation", serde)
@@ -167,6 +171,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.tables_data.PostTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.PutTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.ScriptOverrideWarning", serde)
+        .type_attribute(".kompress.tables_data.OverrideSource", serde)
         .type_attribute(".kompress.tables_data.TableUpdateImpactResponse", serde)
         .type_attribute(".kompress.tables_data.SaveRowVersionResponse", serde)
         .type_attribute(".kompress.tables_data.RowFreezeState", serde)
