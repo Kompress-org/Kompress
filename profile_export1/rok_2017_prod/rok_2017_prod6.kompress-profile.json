@@ -101,18 +101,18 @@
           ]
         },
         {
-          "name": "Tovar",
+          "name": "C.Tovaru",
           "linked_value": {
             "link_column": "Karta",
-            "source_column": "Tovar",
+            "source_column": "C.Tovaru",
             "mode": "Copied"
           }
         },
         {
-          "name": "C.Tovaru",
+          "name": "Tovar",
           "linked_value": {
-            "link_column": "Tovar",
-            "source_column": "C.Tovaru"
+            "link_column": "C.Tovaru",
+            "source_column": "Tovar"
           }
         }
       ],
@@ -188,18 +188,18 @@
           ]
         },
         {
-          "name": "Tovar",
+          "name": "C.Tovaru",
           "linked_value": {
             "link_column": "Karta",
-            "source_column": "Tovar",
+            "source_column": "C.Tovaru",
             "mode": "Copied"
           }
         },
         {
-          "name": "C.Tovaru",
+          "name": "Tovar",
           "linked_value": {
-            "link_column": "Tovar",
-            "source_column": "C.Tovaru"
+            "link_column": "C.Tovaru",
+            "source_column": "Tovar"
           }
         }
       ],
@@ -235,20 +235,20 @@
       "default_currency": "EUR",
       "columns": [
         {
-          "name": "Tovar",
-          "field_type": "text"
-        },
-        {
           "name": "C.Tovaru",
           "field_type": "int"
+        },
+        {
+          "name": "Tovar",
+          "field_type": "text"
         }
       ],
       "indexes": [
         "C.Tovaru"
       ],
       "row_display_columns": [
-        "Tovar",
-        "C.Tovaru"
+        "C.Tovaru",
+        "Tovar"
       ]
     },
     {
@@ -312,14 +312,14 @@
           "field_type": "link(adresar)"
         },
         {
-          "name": "Tovar",
+          "name": "C.Tovaru",
           "field_type": "link(Sk_Osnova)"
         },
         {
-          "name": "C.Tovaru",
+          "name": "Tovar",
           "linked_value": {
-            "link_column": "Tovar",
-            "source_column": "C.Tovaru"
+            "link_column": "C.Tovaru",
+            "source_column": "Tovar"
           }
         }
       ],
@@ -330,7 +330,7 @@
       ],
       "row_display_columns": [
         "C.Karty",
-        "Tovar"
+        "C.Tovaru"
       ],
       "hidden_from_forms": [
         "Prijem_pocet_MJ",
@@ -575,6 +575,14 @@
           "field_type": "numeric"
         },
         {
+          "name": "Karta DPH",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "DPH %",
+            "mode": "Copied"
+          }
+        },
+        {
           "name": "PC",
           "field_type": "money",
           "currency": "EUR",
@@ -592,17 +600,17 @@
           "field_type": "enum_ledger(e, os, fs)"
         },
         {
+          "name": "C.Tovaru",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "C.Tovaru"
+          }
+        },
+        {
           "name": "Tovar",
           "linked_value": {
             "link_column": "C.Karty",
             "source_column": "Tovar"
-          }
-        },
-        {
-          "name": "C.Tovaru",
-          "linked_value": {
-            "link_column": "Tovar",
-            "source_column": "C.Tovaru"
           }
         },
         {
@@ -642,6 +650,9 @@
       "row_display_columns": [
         "Tovar"
       ],
+      "hidden_from_forms": [
+        "Karta DPH"
+      ],
       "scripts": [
         {
           "column": "PC",
@@ -655,7 +666,7 @@
         },
         {
           "column": "DPH %",
-          "script": "(steel_get_column \"C.Karty\" \"DPH %\")",
+          "script": "(steel_get_column \"Tovar\" \"Karta DPH\")",
           "description": "DPH % zo skladovej karty (možno prepísať)",
           "enforcement": "overridable"
         }
