@@ -1,0 +1,209 @@
+// common/proto/table_interaction.proto
+syntax = "proto3";
+package kompress.table_interaction;
+
+import "common.proto";
+
+// Interactive dialogs and triggers: rules a table keeps that may stop a save
+// or a delete and ask the user what to do. common::interaction is their typed
+// form. Tables and columns are display names.
+service TableInteraction {
+  // Every interaction rule of a table, in the order they were saved.
+  rpc GetTableInteractions(GetTableInteractionsRequest)
+      returns (GetTableInteractionsResponse);
+
+  // Replaces every interaction rule of a table.
+  rpc SetTableInteractions(SetTableInteractionsRequest)
+      returns (SetTableInteractionsResponse);
+}
+
+// When a rule is checked.
+enum InteractionTriggerEvent {
+  INTERACTION_TRIGGER_EVENT_UNSPECIFIED = 0;
+  INTERACTION_TRIGGER_EVENT_BEFORE_SAVE = 1;
+  INTERACTION_TRIGGER_EVENT_BEFORE_DELETE = 2;
+}
+
+// Which saves a BEFORE_SAVE rule is checked on.
+enum InteractionSaveScope {
+  INTERACTION_SAVE_SCOPE_UNSPECIFIED = 0;
+  INTERACTION_SAVE_SCOPE_BOTH = 1;
+  INTERACTION_SAVE_SCOPE_CREATE = 2;
+  INTERACTION_SAVE_SCOPE_UPDATE = 3;
+}
+
+enum DialogTone {
+  DIALOG_TONE_UNSPECIFIED = 0;
+  DIALOG_TONE_INFO = 1;
+  DIALOG_TONE_WARNING = 2;
+  DIALOG_TONE_DANGER = 3;
+}
+
+enum ButtonVariant {
+  BUTTON_VARIANT_UNSPECIFIED = 0;
+  BUTTON_VARIANT_DEFAULT = 1;
+  BUTTON_VARIANT_SECONDARY = 2;
+  BUTTON_VARIANT_OUTLINE = 3;
+  BUTTON_VARIANT_DESTRUCTIVE = 4;
+}
+
+enum ConditionCombinator {
+  CONDITION_COMBINATOR_UNSPECIFIED = 0;
+  CONDITION_COMBINATOR_ALL = 1;
+  CONDITION_COMBINATOR_ANY = 2;
+}
+
+enum ConditionOperator {
+  CONDITION_OPERATOR_UNSPECIFIED = 0;
+  CONDITION_OPERATOR_IS_EMPTY = 1;
+  CONDITION_OPERATOR_IS_NOT_EMPTY = 2;
+  CONDITION_OPERATOR_EQUALS = 3;
+  CONDITION_OPERATOR_NOT_EQUALS = 4;
+  CONDITION_OPERATOR_LESS_THAN = 5;
+  CONDITION_OPERATOR_LESS_THAN_OR_EQUAL = 6;
+  CONDITION_OPERATOR_GREATER_THAN = 7;
+  CONDITION_OPERATOR_GREATER_THAN_OR_EQUAL = 8;
+  CONDITION_OPERATOR_CONTAINS = 9;
+}
+
+// What the form does after SET_FIELDS filled its fields.
+enum AfterSetFields {
+  AFTER_SET_FIELDS_UNSPECIFIED = 0;
+  // Save or delete with the new values.
+  AFTER_SET_FIELDS_PROCEED = 1;
+  // Keep the form open with the new values.
+  AFTER_SET_FIELDS_STAY_ON_FORM = 2;
+}
+
+// The right-hand side of a comparison.
+message ConditionOperand {
+  oneof kind {
+    string literal = 1;
+    string column = 2;
+  }
+}
+
+message ConditionClause {
+  string column = 1;
+  ConditionOperator operator = 2;
+  // Absent for IS_EMPTY and IS_NOT_EMPTY, set for every other operator.
+  ConditionOperand rhs = 3;
+}
+
+message ConditionNode {
+  oneof kind {
+    ConditionClause leaf = 1;
+    ConditionGroup group = 2;
+  }
+}
+
+message ConditionGroup {
+  ConditionCombinator combinator = 1;
+  repeated ConditionNode items = 2;
+}
+
+message InteractionCondition {
+  oneof kind {
+    ConditionGroup simple = 1;
+    string steel_script = 2;
+  }
+}
+
+message FieldValueSource {
+  oneof kind {
+    string literal = 1;
+    string column = 2;
+    kompress.common.Empty clear = 3;
+  }
+}
+
+message FieldAssignment {
+  string column = 1;
+  FieldValueSource value = 2;
+}
+
+message CancelContinuation {
+  // The field the form moves to after the save is cancelled.
+  optional string focus_column = 1;
+}
+
+message SetFieldsContinuation {
+  repeated FieldAssignment assignments = 1;
+  AfterSetFields next = 2;
+}
+
+message OpenDialogContinuation {
+  // A dialog of any rule of the same table.
+  string dialog_id = 1;
+}
+
+// What happens when a dialog button is pressed.
+message ButtonContinuation {
+  oneof kind {
+    kompress.common.Empty proceed = 1;
+    CancelContinuation cancel = 2;
+    SetFieldsContinuation set_fields = 3;
+    OpenDialogContinuation open_dialog = 4;
+    string steel_script = 5;
+  }
+}
+
+message DialogButton {
+  string id = 1;
+  string label = 2;
+  ButtonVariant variant = 3;
+  ButtonContinuation continuation = 4;
+}
+
+message InteractionDialog {
+  string id = 1;
+  // Title and body may name columns in braces, such as {Price}, to show the
+  // column's current value.
+  string title = 2;
+  string body = 3;
+  DialogTone tone = 4;
+  repeated DialogButton buttons = 5;
+}
+
+message TableInteractionRule {
+  string name = 1;
+  string description = 2;
+  bool enabled = 3;
+  // Rules are checked by position, then by name.
+  int32 position = 4;
+  InteractionTriggerEvent event = 5;
+  InteractionSaveScope save_scope = 6;
+  // On an update, the rule is checked only when one of these columns changed.
+  // Empty means always.
+  repeated string only_when_changed_columns = 7;
+  InteractionCondition condition = 8;
+  // The dialog shown when the condition is met.
+  InteractionDialog dialog = 9;
+  // Further dialogs that buttons may open.
+  repeated InteractionDialog extra_dialogs = 10;
+}
+
+message GetTableInteractionsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+}
+
+message GetTableInteractionsResponse {
+  repeated TableInteractionRule rules = 1;
+  // Row version to send back with SetTableInteractions.
+  int64 row_version = 2;
+}
+
+message SetTableInteractionsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  // Every rule the table keeps.
+  repeated TableInteractionRule rules = 3;
+  // Row version returned by GetTableInteractions when the rules were read.
+  int64 expected_row_version = 4;
+}
+
+message SetTableInteractionsResponse {
+  // New row version after the update.
+  int64 row_version = 1;
+}

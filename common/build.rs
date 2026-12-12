@@ -25,6 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/search2.proto",
         "proto/carry_rules.proto",
         "proto/table_definition.proto",
+        "proto/table_interaction.proto",
         "proto/table_script.proto",
         "proto/table_structure.proto",
         "proto/table_validation.proto",
@@ -164,6 +165,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".kompress.table_definition.LinkedValueDefinition",
             "#[serde(default)]",
         )
+        .type_attribute(".kompress.table_interaction", serde)
         .type_attribute(".kompress.table_script", serde)
         .type_attribute(".kompress.table_structure", serde)
         .type_attribute(".kompress.table_validation", serde)

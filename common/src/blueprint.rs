@@ -103,6 +103,9 @@ pub struct TableDeclaration {
     /// from a record of this table.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub carry: Vec<CarryTransfer>,
+    /// Dialogs shown before a save or delete, and what their buttons do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub interactions: Vec<crate::interaction::TableInteractionRule>,
     /// How the table's rows are versioned, frozen, sealed, and retired.
     /// `parent_freeze_link_column` names the link column by display alias.
     #[serde(default, skip_serializing_if = "TableLifecyclePolicy::is_default")]
@@ -768,6 +771,9 @@ pub fn parse(json: &str) -> Result<Blueprint, ParseError> {
         crate::carry::validate(&table.carry).map_err(|error| {
             ParseError::Invalid(format!("table '{}': {error}", table.name))
         })?;
+        crate::interaction::validate_table_interactions(&table.interactions).map_err(|error| {
+            ParseError::Invalid(format!("table '{}': {error}", table.name))
+        })?;
     }
     Ok(blueprint)
 }
@@ -1120,6 +1126,55 @@ mod tests {
             ],
         }]);
         assert!(matches!(with_tables(tables), Err(ParseError::Invalid(_))));
+    }
+
+    #[test]
+    fn interaction_rules_round_trip_and_are_validated() {
+        let rule = serde_json::json!({
+            "name": "zero price",
+            "event": "before_save",
+            "condition": { "kind": "simple", "combinator": "any", "items": [
+                { "kind": "leaf", "column": "Price", "operator": "is_empty" },
+                { "kind": "leaf", "column": "Price", "operator": "equals",
+                  "rhs": { "kind": "literal", "value": "0" } },
+            ] },
+            "dialog": { "id": "zero-price", "title": "Price is {Price}", "buttons": [
+                { "id": "save", "label": "Save anyway", "continuation": { "kind": "proceed" } },
+                { "id": "fix", "label": "Fix", "variant": "outline",
+                  "continuation": { "kind": "cancel", "focus_column": "Price" } },
+            ] },
+        });
+        let tables = serde_json::json!([{
+            "name": "orders",
+            "columns": [{ "name": "Price", "field_type": "money" }],
+            "interactions": [rule],
+        }]);
+        let blueprint = with_tables(tables).unwrap();
+        let interactions = &blueprint.tables[0].interactions;
+        assert_eq!(interactions.len(), 1);
+        assert!(interactions[0].enabled);
+        let written = serde_json::to_value(&blueprint).unwrap();
+        assert_eq!(written["tables"][0]["interactions"][0]["condition"], rule["condition"]);
+        assert_eq!(parse(&written.to_string()).unwrap(), blueprint);
+
+        let without = with_tables(serde_json::json!([{
+            "name": "orders",
+            "columns": [{ "name": "Price", "field_type": "money" }],
+        }]))
+        .unwrap();
+        assert!(without.tables[0].interactions.is_empty());
+        assert!(serde_json::to_value(&without).unwrap()["tables"][0].get("interactions").is_none());
+
+        let mut no_buttons = rule.clone();
+        no_buttons["dialog"]["buttons"] = serde_json::json!([]);
+        assert!(matches!(
+            with_tables(serde_json::json!([{
+                "name": "orders",
+                "columns": [{ "name": "Price", "field_type": "money" }],
+                "interactions": [no_buttons],
+            }])),
+            Err(ParseError::Invalid(_))
+        ));
     }
 
     #[test]

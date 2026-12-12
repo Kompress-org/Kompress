@@ -11,6 +11,8 @@ pub mod company_registry;
 pub mod decimal;
 pub mod field_type;
 pub mod fx_rule;
+pub mod interaction;
+pub mod interaction_eval;
 pub mod grpc_error;
 pub mod http_body;
 pub mod money;
@@ -118,6 +120,9 @@ pub mod proto {
         }
         pub mod table_script {
             include!("proto/kompress.table_script.rs");
+        }
+        pub mod table_interaction {
+            include!("proto/kompress.table_interaction.rs");
         }
         pub mod search {
             include!("proto/kompress.search.rs");
