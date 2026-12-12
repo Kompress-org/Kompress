@@ -342,6 +342,19 @@
           "script": "(if (decimal-eq (steel_get_column \"Skladova_karta\" \"Prijem_pocet_MJ\") 0) (money-new \"EUR\" 0) (money-div (steel_get_column \"Skladova_karta\" \"Prijem_hodnota\") (steel_get_column \"Skladova_karta\" \"Prijem_pocet_MJ\")))",
           "description": "Vážený priemer nákupnej ceny z príjmov (Súčet Spolu / Súčet Počet MJ)"
         }
+      ],
+      "carry": [
+        {
+          "destination": {
+            "kind": "this"
+          },
+          "fields": {
+            "C.Karty": {
+              "rule": "increment",
+              "source": "C.Karty"
+            }
+          }
+        }
       ]
     },
     {
@@ -523,6 +536,24 @@
         "C.Zakazky"
       ],
       "carry": [
+        {
+          "destination": {
+            "kind": "this"
+          },
+          "fields": {
+            "C.Faktury": {
+              "rule": "increment",
+              "source": "C.Zakazky"
+            },
+            "C.Zakazky": {
+              "rule": "increment",
+              "source": "C.Zakazky"
+            },
+            "Datum": {
+              "rule": "today"
+            }
+          }
+        },
         {
           "destination": {
             "kind": "child",
