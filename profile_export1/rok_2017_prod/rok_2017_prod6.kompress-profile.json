@@ -261,7 +261,8 @@
         },
         {
           "name": "C.Karty",
-          "field_type": "text"
+          "field_type": "text",
+          "unique": true
         },
         {
           "name": "DPH %",
