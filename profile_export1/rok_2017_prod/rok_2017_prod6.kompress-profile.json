@@ -676,11 +676,6 @@
       ],
       "scripts": [
         {
-          "column": "PC",
-          "script": "(money-mul (steel_get_column \"Tovar\" \"JPC\") (steel_get_column \"Tovar\" \"PocetMJ\"))",
-          "description": "JPC × PocetMJ"
-        },
-        {
           "column": "NC",
           "script": "(money-mul (steel_get_column \"Tovar\" \"JNC\") (steel_get_column \"Tovar\" \"PocetMJ\"))",
           "description": "JNC × PocetMJ"
