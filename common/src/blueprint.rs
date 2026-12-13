@@ -21,6 +21,7 @@ use crate::carry::CarryTransfer;
 use crate::field_type::FieldType;
 use crate::lifecycle_policy::TableLifecyclePolicy;
 use crate::qr_input_config::TableQrInputConfig;
+use crate::ui_helper::TableUiHelperConfig;
 use crate::money::MoneyRounding;
 use crate::proto::kompress::analytics::ReportDefinition;
 use crate::proto::kompress::common::CurrencyFill;
@@ -114,6 +115,10 @@ pub struct TableDeclaration {
     /// the column's public display alias).
     #[serde(default, skip_serializing_if = "TableQrInputConfig::is_default")]
     pub qr_input_config: TableQrInputConfig,
+    /// Client-side UI helper configuration (such as Data Menu items) for this
+    /// table; column references use public display aliases.
+    #[serde(default, skip_serializing_if = "TableUiHelperConfig::is_default")]
+    pub ui_helper: TableUiHelperConfig,
 }
 
 impl TableDeclaration {
@@ -1305,5 +1310,24 @@ mod tests {
         );
         let restored = ColumnDeclaration::from_definition(&proto).unwrap();
         assert_eq!(restored, column);
+    }
+
+    #[test]
+    fn table_ui_helper_defaults_and_round_trips_in_blueprint() {
+        let mut json = minimal();
+        json["tables"] = serde_json::json!([{
+            "name": "Tovar",
+            "columns": [{ "name": "C.Karty", "field_type": "link(Skladova_karta)" }],
+            "ui_helper": {
+                "data_menu": [
+                    { "kind": "linked_column", "link_column": "C.Karty", "source_column": "Datum", "label": "Dátum karty" },
+                    { "kind": "linked_column", "link_column": "C.Karty", "source_column": "Pocet_MJ", "label": "Na sklade" }
+                ]
+            }
+        }]);
+        let parsed = parse(&json.to_string()).unwrap();
+        assert_eq!(parsed.tables[0].ui_helper.data_menu.len(), 2);
+        let reencoded = serde_json::to_string(&parsed).unwrap();
+        assert_eq!(parse(&reencoded).unwrap(), parsed);
     }
 }

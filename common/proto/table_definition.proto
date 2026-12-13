@@ -1005,6 +1005,10 @@ message TableDetail {
   // What the fields of a new record are filled with when it is opened from a
   // record of this table, as the caller sees them.
   kompress.carry_rules.CarryRules carry_rules = 16;
+
+  // Client-side UI helper configuration (such as Data Menu items) declared on
+  // the table or imported from a profile blueprint.
+  TableUiHelperConfig ui_helper = 17;
 }
 
 enum CatalogFeature {
@@ -1249,6 +1253,23 @@ message TableQrFieldMapping {
 message TableQrInputConfig {
   bool enabled = 1;
   repeated TableQrFieldMapping field_mappings = 2;
+}
+
+message UiHelperDataMenuItem {
+  // "linked_column" or "column".
+  string kind = 1;
+  // Display name of the link column on this table (for kind = "linked_column").
+  string link_column = 2;
+  // Display name of the column on the linked target table (for kind = "linked_column").
+  string source_column = 3;
+  // Display name of a column on this table (for kind = "column").
+  string column = 4;
+  // Optional display label override; empty means use the column name.
+  string label = 5;
+}
+
+message TableUiHelperConfig {
+  repeated UiHelperDataMenuItem data_menu = 1;
 }
 
 message GetTableQrInputConfigRequest {

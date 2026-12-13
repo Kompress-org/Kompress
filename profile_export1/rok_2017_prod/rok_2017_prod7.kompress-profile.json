@@ -689,7 +689,23 @@
           "script": "(money-mul (steel_get_column \"JNC\") (steel_get_column \"PocetMJ\"))",
           "description": "JNC × PocetMJ"
         }
-      ]
+      ],
+      "ui_helper": {
+        "data_menu": [
+          {
+            "kind": "linked_column",
+            "link_column": "C.Karty",
+            "source_column": "Datum",
+            "label": "Dátum karty"
+          },
+          {
+            "kind": "linked_column",
+            "link_column": "C.Karty",
+            "source_column": "Pocet_MJ",
+            "label": "Na sklade"
+          }
+        ]
+      }
     },
     {
       "name": "adresar",
