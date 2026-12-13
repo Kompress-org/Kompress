@@ -397,12 +397,13 @@ fn resolve<'a>(data: &'a Value, path: &str) -> Option<&'a Value> {
     let mut value = data;
     for (index, segment) in segments.iter().enumerate() {
         let object = value.as_object()?;
-        if let Some(next) = object.get(*segment) {
-            value = next;
-        } else {
+        if index + 1 < segments.len() {
             let remaining = segments[index..].join(".");
-            return object.get(&remaining);
+            if let Some(exact) = object.get(&remaining) {
+                return Some(exact);
+            }
         }
+        value = object.get(*segment)?;
     }
     Some(value)
 }
@@ -673,7 +674,7 @@ mod tests {
         assert_eq!(
             render(
                 "{{ Zakazka.C.Faktury }}",
-                &json!({"Zakazka": {"C.Faktury": "1508"}})
+                &json!({"Zakazka": {"C": "other", "C.Faktury": "1508"}})
             )
             .unwrap(),
             "1508"
