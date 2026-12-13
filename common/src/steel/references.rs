@@ -187,10 +187,7 @@ pub fn expand_script_reference_shorthand(script: &str, current_table: &str) -> S
             }
         }
 
-        output.push_str(&format!(
-            r#"(steel_get_column "{}" "{}")"#,
-            current_table, first
-        ));
+        output.push_str(&format!(r#"(steel_get_own_column "{}")"#, first));
         idx = cursor;
     }
 
@@ -204,7 +201,7 @@ mod tests {
     fn expands_same_table_reference_shorthand() {
         assert_eq!(
             expand_script_reference_shorthand("(+ @amount @tax)", "invoice"),
-            r#"(+ (steel_get_column "invoice" "amount") (steel_get_column "invoice" "tax"))"#
+            r#"(+ (steel_get_own_column "amount") (steel_get_own_column "tax"))"#
         );
     }
 
@@ -239,7 +236,7 @@ mod tests {
     fn expands_quantity_ledger_effect_shorthand() {
         assert_eq!(
             expand_script_reference_shorthand("@add(product.stock @quantity)", "delivery"),
-            r#"(quantity-add "product" "stock" (steel_get_column "delivery" "quantity"))"#
+            r#"(quantity-add "product" "stock" (steel_get_own_column "quantity"))"#
         );
         assert_eq!(
             expand_script_reference_shorthand("@sub(product.stock 5)", "delivery"),

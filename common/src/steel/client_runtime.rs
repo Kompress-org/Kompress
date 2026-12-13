@@ -16,6 +16,8 @@ type SharedClientSteelContext = Arc<RwLock<ClientSteelContext>>;
 
 #[derive(Debug, Clone, Default)]
 pub struct ClientSteelContext {
+    own_column_values: HashMap<String, ScriptValue>,
+    own_columns_explicit: bool,
     column_values: HashMap<(String, String), ScriptValue>,
     aggregate_values: HashMap<(AggregateOperation, String, String, String), ScriptValue>,
     present_variables: HashSet<String>,
@@ -23,6 +25,7 @@ pub struct ClientSteelContext {
     target: Option<(FieldType, Option<String>)>,
     target_money_rounding: MoneyRounding,
     target_column: Option<(String, String)>,
+    current_table: String,
 }
 
 pub use super::ScriptValue;
@@ -77,13 +80,25 @@ impl ClientSteelContext {
         target_currency: Option<String>,
     ) -> Self {
         Self {
+            own_column_values: HashMap::new(),
+            own_columns_explicit: false,
             column_values,
             aggregate_values,
             present_variables,
             target: Some((target_type, target_currency)),
             target_money_rounding: MoneyRounding::None,
             target_column: None,
+            current_table: String::new(),
         }
+    }
+
+    pub fn with_own_column_values(
+        mut self,
+        own_column_values: HashMap<String, ScriptValue>,
+    ) -> Self {
+        self.own_column_values = own_column_values;
+        self.own_columns_explicit = true;
+        self
     }
 
     pub fn with_target_column(mut self, table: &str, column: &str) -> Self {
@@ -96,16 +111,51 @@ impl ClientSteelContext {
         self
     }
 
-    fn steel_get_column(&self, table: &str, column: &str) -> Result<SteelVal, SteelVal> {
+    fn steel_get_own_column(&self, column: &str) -> Result<SteelVal, SteelVal> {
+        if let Some(value) = self.own_column_values.get(column) {
+            return value.clone().into_steel_value();
+        }
+        if !self.own_columns_explicit {
+            if let Some(value) = self
+                .column_values
+                .get(&(self.current_table.clone(), column.to_string()))
+            {
+                return value.clone().into_steel_value();
+            }
+        }
+        Err(SteelVal::StringV(
+            format!(
+                "Script requested undeclared column '{}.{}'",
+                self.current_table, column
+            )
+            .into(),
+        ))
+    }
+
+    fn steel_get_linked_column(&self, link: &str, column: &str) -> Result<SteelVal, SteelVal> {
         self.column_values
-            .get(&(table.to_string(), column.to_string()))
+            .get(&(link.to_string(), column.to_string()))
             .cloned()
             .ok_or_else(|| {
                 SteelVal::StringV(
-                    format!("Script requested undeclared column '{table}.{column}'").into(),
+                    format!("Script requested undeclared column '{link}.{column}'").into(),
                 )
             })?
             .into_steel_value()
+    }
+
+    fn steel_get_column(&self, table: &str, column: &str) -> Result<SteelVal, SteelVal> {
+        if let Some(value) = self.column_values.get(&(table.to_string(), column.to_string())) {
+            return value.clone().into_steel_value();
+        }
+        if table == self.current_table {
+            if let Some(value) = self.own_column_values.get(column) {
+                return value.clone().into_steel_value();
+            }
+        }
+        Err(SteelVal::StringV(
+            format!("Script requested undeclared column '{table}.{column}'").into(),
+        ))
     }
 
     fn has_var(&self, var_name: &str) -> bool {
@@ -163,15 +213,37 @@ impl ClientSteelRuntime {
         &mut self,
         script: &str,
         current_table: &str,
-        context: ClientSteelContext,
+        mut context: ClientSteelContext,
     ) -> Result<Option<String>, String> {
-        if super::presence::derivation_decision(context.column_values.iter()
-            .filter(|(key, _)| context.target_column.as_ref() != Some(*key))
-            .map(|(_, value)| !matches!(value, ScriptValue::Empty) && !matches!(value, ScriptValue::Text(text) if text.is_empty())))
+        let is_present = |value: &ScriptValue| {
+            !matches!(value, ScriptValue::Empty)
+                && !matches!(value, ScriptValue::Text(text) if text.is_empty())
+        };
+        let inputs_present = context
+            .own_column_values
+            .iter()
+            .filter(|(column, _)| {
+                context
+                    .target_column
+                    .as_ref()
+                    .is_none_or(|(table, target)| table != current_table || target != *column)
+            })
+            .map(|(_, value)| is_present(value))
+            .chain(
+                context
+                    .column_values
+                    .iter()
+                    .filter(|(key, _)| {
+                        context.own_columns_explicit || context.target_column.as_ref() != Some(*key)
+                    })
+                    .map(|(_, value)| is_present(value)),
+            );
+        if super::presence::derivation_decision(inputs_present)
             == super::presence::DerivationDecision::Empty
         {
             return Ok(Some(String::new()));
         }
+        context.current_table = current_table.to_owned();
         let script = expand_script_reference_shorthand(script, current_table);
         whitelist::validate_script_against_whitelist(&mut self.vm, &script)
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
@@ -237,6 +309,22 @@ fn write_context(
 }
 
 fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) {
+    vm.register_fn("steel_get_own_column", {
+        let ctx = Arc::clone(&context);
+        move |column: String| {
+            read_context(&ctx)
+                .steel_get_own_column(&column)
+                .map_err(|e| e.to_string())
+        }
+    });
+    vm.register_fn("steel_get_linked_column", {
+        let ctx = Arc::clone(&context);
+        move |link: String, column: String| {
+            read_context(&ctx)
+                .steel_get_linked_column(&link, &column)
+                .map_err(|e| e.to_string())
+        }
+    });
     vm.register_fn("steel_get_column", {
         let ctx = Arc::clone(&context);
         move |table: String, column: String| {

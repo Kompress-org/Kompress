@@ -24,7 +24,7 @@ mod tests {
     fn expands_same_table_reference_shorthand() {
         assert_eq!(
             expand_script_reference_shorthand("(+ @amount @tax)", "invoice"),
-            r#"(+ (steel_get_column "invoice" "amount") (steel_get_column "invoice" "tax"))"#
+            r#"(+ (steel_get_own_column "amount") (steel_get_own_column "tax"))"#
         );
     }
 
@@ -59,7 +59,7 @@ mod tests {
     fn expands_quantity_ledger_effect_shorthand() {
         assert_eq!(
             expand_script_reference_shorthand("@add(product.stock @quantity)", "delivery"),
-            r#"(quantity-add "product" "stock" (steel_get_column "delivery" "quantity"))"#
+            r#"(quantity-add "product" "stock" (steel_get_own_column "quantity"))"#
         );
         assert_eq!(
             expand_script_reference_shorthand("@sub(product.stock 5)", "delivery"),
@@ -504,6 +504,50 @@ mod tests {
             vec![SteelVal::Void], Some("EUR"), MoneyRounding::None,
             Some(&(FieldType::Money, Some("EUR".into()))),
         ).unwrap(), vec![String::new()]);
+    }
+
+    #[test]
+    fn own_and_linked_columns_stay_separate_when_link_shares_table_name() {
+        let ctx = context(
+            HashMap::from([(
+                ("Tovar".to_string(), "Kod".to_string()),
+                ScriptValue::Text("OSN-1".to_string()),
+            )]),
+            HashMap::new(),
+            &["Kod"],
+            None,
+        )
+        .with_own_column_values(HashMap::from([(
+            "Kod".to_string(),
+            ScriptValue::Text("TOV-1".to_string()),
+        )]));
+
+        let result = execute_client_script_typed(
+            r#"(string-append (steel_get_own_column "Kod") "|" (steel_get_linked_column "Tovar" "Kod"))"#,
+            "Tovar",
+            ctx,
+        )
+        .expect("own and linked reads should not shadow each other");
+        assert_eq!(result.as_deref(), Some("TOV-1|OSN-1"));
+
+        // An undeclared own column must not fall back to a link carrying the table's name.
+        let linked_only = context(
+            HashMap::from([(
+                ("Tovar".to_string(), "Kod".to_string()),
+                ScriptValue::Text("OSN-1".to_string()),
+            )]),
+            HashMap::new(),
+            &[],
+            None,
+        )
+        .with_own_column_values(HashMap::new());
+        let error = execute_client_script_typed(
+            r#"(steel_get_own_column "Kod")"#,
+            "Tovar",
+            linked_only,
+        )
+        .expect_err("undeclared own column must not read a shadowing link");
+        assert!(error.contains("undeclared column"));
     }
 
 }
