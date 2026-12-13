@@ -5,6 +5,7 @@
 //! and advertises this configuration; clients render it in the record page's
 //! Data Menu / bottom-right corner strip.
 
+use crate::alias::canonical_alias;
 use crate::proto::kompress::table_definition as proto;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -49,42 +50,72 @@ impl TableUiHelperConfig {
         self.data_menu.is_empty()
     }
 
-    /// Trims identifiers and optional labels, and deduplicates repeated items
-    /// while preserving declaration order.
+    /// Trims identifiers and optional labels while preserving item count and
+    /// declaration order so `validate_invariants` can still detect duplicates.
     pub fn normalized(&self) -> Self {
-        let mut seen = HashSet::new();
-        let mut data_menu = Vec::with_capacity(self.data_menu.len());
-        for item in &self.data_menu {
-            match item {
+        let data_menu = self
+            .data_menu
+            .iter()
+            .map(|item| match item {
                 UiHelperDataMenuItem::LinkedColumn {
                     link_column,
                     source_column,
                     label,
-                } => {
-                    let link_column = link_column.trim().to_owned();
-                    let source_column = source_column.trim().to_owned();
-                    let key = ("linked_column", link_column.clone(), source_column.clone());
-                    if seen.insert(key) {
-                        data_menu.push(UiHelperDataMenuItem::LinkedColumn {
-                            link_column,
-                            source_column,
-                            label: clean_opt(label.clone()),
-                        });
-                    }
-                }
-                UiHelperDataMenuItem::Column { column, label } => {
-                    let column = column.trim().to_owned();
-                    let key = ("column", column.clone(), String::new());
-                    if seen.insert(key) {
-                        data_menu.push(UiHelperDataMenuItem::Column {
-                            column,
-                            label: clean_opt(label.clone()),
-                        });
-                    }
-                }
-            }
-        }
+                } => UiHelperDataMenuItem::LinkedColumn {
+                    link_column: link_column.trim().to_owned(),
+                    source_column: source_column.trim().to_owned(),
+                    label: clean_opt(label.clone()),
+                },
+                UiHelperDataMenuItem::Column { column, label } => UiHelperDataMenuItem::Column {
+                    column: column.trim().to_owned(),
+                    label: clean_opt(label.clone()),
+                },
+            })
+            .collect();
         Self { data_menu }
+    }
+
+    /// Compares two configs treating column references canonically (matching
+    /// server alias resolution) while preserving order and explicit labels.
+    pub fn canonical_eq(&self, other: &Self) -> bool {
+        if self.data_menu.len() != other.data_menu.len() {
+            return false;
+        }
+        self.data_menu
+            .iter()
+            .zip(&other.data_menu)
+            .all(|(left, right)| match (left, right) {
+                (
+                    UiHelperDataMenuItem::LinkedColumn {
+                        link_column: l_link,
+                        source_column: l_src,
+                        label: l_label,
+                    },
+                    UiHelperDataMenuItem::LinkedColumn {
+                        link_column: r_link,
+                        source_column: r_src,
+                        label: r_label,
+                    },
+                ) => {
+                    canonical_alias(l_link) == canonical_alias(r_link)
+                        && canonical_alias(l_src) == canonical_alias(r_src)
+                        && clean_opt(l_label.clone()) == clean_opt(r_label.clone())
+                }
+                (
+                    UiHelperDataMenuItem::Column {
+                        column: l_col,
+                        label: l_label,
+                    },
+                    UiHelperDataMenuItem::Column {
+                        column: r_col,
+                        label: r_label,
+                    },
+                ) => {
+                    canonical_alias(l_col) == canonical_alias(r_col)
+                        && clean_opt(l_label.clone()) == clean_opt(r_label.clone())
+                }
+                _ => false,
+            })
     }
 
     /// Validates structural invariants independent of table schema.
@@ -105,7 +136,11 @@ impl TableUiHelperConfig {
                                 .to_owned(),
                         );
                     }
-                    if !seen.insert(("linked_column", link.to_owned(), source.to_owned())) {
+                    if !seen.insert((
+                        "linked_column",
+                        canonical_alias(link),
+                        canonical_alias(source),
+                    )) {
                         return Err(format!(
                             "duplicate ui_helper entry for {link}.{source}"
                         ));
@@ -116,7 +151,7 @@ impl TableUiHelperConfig {
                     if col.is_empty() {
                         return Err("ui_helper column requires a non-empty column name".to_owned());
                     }
-                    if !seen.insert(("column", col.to_owned(), String::new())) {
+                    if !seen.insert(("column", canonical_alias(col), String::new())) {
                         return Err(format!("duplicate ui_helper entry for {col}"));
                     }
                 }
@@ -235,12 +270,28 @@ mod tests {
                     label: None,
                 },
                 UiHelperDataMenuItem::LinkedColumn {
-                    link_column: "C.Karty".into(),
-                    source_column: "Datum".into(),
+                    link_column: "c.karty".into(),
+                    source_column: "datum".into(),
                     label: Some("Other".into()),
                 },
             ],
         };
-        assert!(dup.validate_invariants().is_err());
+        assert!(dup.normalized().validate_invariants().is_err());
+
+        let upper = TableUiHelperConfig {
+            data_menu: vec![UiHelperDataMenuItem::LinkedColumn {
+                link_column: "C.Karty".into(),
+                source_column: "Datum".into(),
+                label: Some("Dátum karty".into()),
+            }],
+        };
+        let lower = TableUiHelperConfig {
+            data_menu: vec![UiHelperDataMenuItem::LinkedColumn {
+                link_column: " c.karty ".into(),
+                source_column: " datum ".into(),
+                label: Some(" Dátum karty ".into()),
+            }],
+        };
+        assert!(upper.canonical_eq(&lower));
     }
 }
