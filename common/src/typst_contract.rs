@@ -61,18 +61,42 @@ pub fn parse(source: &str) -> Result<TypstContract, TypstContractError> {
     Ok(TypstContract { field_paths })
 }
 
-pub fn collection_paths(path: &str) -> Result<Vec<String>, TypstContractError> {
+pub fn path_segments(path: &str) -> Result<Vec<&str>, TypstContractError> {
     if path.trim().is_empty() {
         return Err(TypstContractError::new(
             "Invoice template field path cannot be empty",
         ));
     }
-    let segments = path.split('.').collect::<Vec<_>>();
-    if segments.iter().any(|segment| segment.is_empty()) {
+    // Column display names may end with a period (e.g. `tel.` or `Fax.`), so
+    // keep a single trailing period attached to the final segment instead of
+    // treating it as a separator before an empty segment.
+    let mut segments = Vec::new();
+    let mut start = 0;
+    for (index, _) in path.match_indices('.') {
+        if index + 1 == path.len() {
+            break;
+        }
+        let segment = &path[start..index];
+        if segment.is_empty() {
+            return Err(TypstContractError::new(format!(
+                "Invoice template field path '{path}' contains an empty segment"
+            )));
+        }
+        segments.push(segment);
+        start = index + 1;
+    }
+    let tail = &path[start..];
+    if tail.is_empty() || tail == "." {
         return Err(TypstContractError::new(format!(
             "Invoice template field path '{path}' contains an empty segment"
         )));
     }
+    segments.push(tail);
+    Ok(segments)
+}
+
+pub fn collection_paths(path: &str) -> Result<Vec<String>, TypstContractError> {
+    let segments = path_segments(path)?;
     let mut prefix = Vec::new();
     let mut collections = Vec::new();
     for segment in segments {
@@ -443,7 +467,7 @@ fn contract_syntax_error(message: &str, token: Option<Token>) -> TypstContractEr
 
 #[cfg(test)]
 mod tests {
-    use super::{collection_paths, parse};
+    use super::{collection_paths, parse, path_segments};
 
     #[test]
     fn parses_fields_comments_escapes_and_nested_collection_scopes() {
@@ -516,6 +540,35 @@ mod tests {
                     .to_string()
                     .contains("must be the first meaningful declaration"),
                 "unexpected error for {source}: {error}"
+            );
+        }
+    }
+
+    #[test]
+    fn allows_trailing_dot_in_leaf_segments_and_rejects_empty_segments() {
+        assert_eq!(path_segments("adresar.tel.").unwrap(), ["adresar", "tel."]);
+        assert_eq!(path_segments("tel.").unwrap(), ["tel."]);
+        assert_eq!(
+            path_segments("polozky[].adresar.tel.").unwrap(),
+            ["polozky[]", "adresar", "tel."]
+        );
+        assert_eq!(
+            collection_paths("polozky[].adresar.tel.").unwrap(),
+            ["polozky[]"]
+        );
+        for invalid in [
+            "",
+            " ",
+            ".",
+            "..",
+            ".tel",
+            "adresar..tel.",
+            "adresar..",
+            "polozky[].",
+        ] {
+            assert!(
+                collection_paths(invalid).is_err(),
+                "unexpectedly accepted '{invalid}'"
             );
         }
     }
