@@ -18,6 +18,7 @@ pub mod grpc;
 pub mod key_functions;
 pub mod gui_keymap;
 pub mod import_export;
+pub mod interactions;
 pub mod keybindings;
 pub mod keyring_store;
 pub mod logic;

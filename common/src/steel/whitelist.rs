@@ -268,11 +268,23 @@ fn bound_names<'a>(exprs: impl Iterator<Item = &'a ExprKind>) -> Vec<String> {
 /// Expansion is read-only with respect to the engine: it takes the compiler lock
 /// and interns sources, but installs no bindings.
 pub fn validate_script_against_whitelist(engine: &mut Engine, script: &str) -> Result<(), String> {
+    validate_script_with_extra_names(engine, script, &[])
+}
+
+/// [`validate_script_against_whitelist`], also allowing `extra_names`: the
+/// functions a caller's engine registers on top of the shared ones.
+pub fn validate_script_with_extra_names(
+    engine: &mut Engine,
+    script: &str,
+    extra_names: &[&str],
+) -> Result<(), String> {
     let expanded = engine
         .emit_expanded_ast(script, None)
         .map_err(|error| format!("Script expansion failed: {error}"))?;
 
-    let mut scope = Scope::default();
+    let mut scope = Scope {
+        bound: extra_names.iter().map(|name| name.to_string()).collect(),
+    };
     for expr in &expanded {
         validate_expr(expr, &mut scope)?;
     }

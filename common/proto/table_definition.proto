@@ -446,6 +446,10 @@ message PutTableDefinitionRequest {
   // Cannot be combined with remove_column_ids or add_columns. add_indexes and
   // generated_aliases apply to the new columns in this definition.
   optional EmptyTableDefinition replacement = 9;
+
+  // When true, interaction rules that reference a removed column are deleted
+  // together with the column instead of blocking the removal.
+  bool cascade_delete_interactions = 10;
 }
 
 message EmptyTableDefinition {

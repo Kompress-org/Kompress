@@ -57,6 +57,10 @@ use common::proto::kompress::table_script::{
     HydrateScriptDependenciesResponse, PostTableScriptRequest, TableScriptResponse,
     table_script_client::TableScriptClient,
 };
+use common::proto::kompress::table_interaction::{
+    GetTableInteractionsRequest, SetTableInteractionsRequest,
+    table_interaction_client::TableInteractionClient,
+};
 use common::proto::kompress::table_structure::table_structure_service_client::TableStructureServiceClient;
 use common::proto::kompress::table_structure::{
     GetTableImportDescriptorRequest, GetTableImportDescriptorResponse, GetTableStructureRequest,
@@ -94,6 +98,7 @@ pub struct GrpcClient {
     table_structure_client: TableStructureServiceClient<Channel>,
     table_definition_client: TableDefinitionClient<Channel>,
     table_script_client: TableScriptClient<Channel>,
+    table_interaction_client: TableInteractionClient<Channel>,
     tables_data_client: TablesDataClient<Channel>,
     document_data_client: DocumentDataServiceClient<Channel>,
     search_client: SearchGrpc,
@@ -173,6 +178,7 @@ impl GrpcClient {
         let table_structure_client = TableStructureServiceClient::new(channel.clone());
         let table_definition_client = TableDefinitionClient::new(channel.clone());
         let table_script_client = TableScriptClient::new(channel.clone());
+        let table_interaction_client = TableInteractionClient::new(channel.clone());
         let tables_data_client = TablesDataClient::new(channel.clone());
         let document_data_client = DocumentDataServiceClient::new(channel.clone())
             .max_decoding_message_size(64 * 1024 * 1024)
@@ -191,6 +197,7 @@ impl GrpcClient {
             table_structure_client,
             table_definition_client,
             table_script_client,
+            table_interaction_client,
             tables_data_client,
             document_data_client,
             search_client,
@@ -911,6 +918,50 @@ impl GrpcClient {
             .await
             .context("gRPC GetTableScripts call failed")?;
         Ok(response.into_inner())
+    }
+
+    /// The table's interaction rules and the row version to send back when
+    /// they are replaced.
+    pub async fn get_table_interactions(
+        &mut self,
+        profile_name: String,
+        table_name: String,
+    ) -> Result<(Vec<common::interaction::TableInteractionRule>, i64)> {
+        let request = self.authenticated_request(GetTableInteractionsRequest {
+            profile_name,
+            table_name,
+        })?;
+        let response = self
+            .table_interaction_client
+            .get_table_interactions(request)
+            .await
+            .context("gRPC GetTableInteractions call failed")?
+            .into_inner();
+        let rules = common::interaction::rules_from_proto(response.rules).map_err(|error| anyhow!(error))?;
+        Ok((rules, response.row_version))
+    }
+
+    /// Replaces every interaction rule of the table; returns the new row
+    /// version.
+    pub async fn set_table_interactions(
+        &mut self,
+        profile_name: String,
+        table_name: String,
+        rules: &[common::interaction::TableInteractionRule],
+        expected_row_version: i64,
+    ) -> Result<i64> {
+        let request = self.authenticated_request(SetTableInteractionsRequest {
+            profile_name,
+            table_name,
+            rules: common::interaction::rules_to_proto(rules),
+            expected_row_version,
+        })?;
+        let response = self
+            .table_interaction_client
+            .set_table_interactions(request)
+            .await
+            .context("gRPC SetTableInteractions call failed")?;
+        Ok(response.into_inner().row_version)
     }
 
     pub async fn resolve_import_currency(
