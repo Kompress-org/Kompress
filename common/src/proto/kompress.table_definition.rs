@@ -1066,6 +1066,10 @@ pub struct TableDetail {
     /// record of this table, as the caller sees them.
     #[prost(message, optional, tag = "16")]
     pub carry_rules: ::core::option::Option<super::carry_rules::CarryRules>,
+    /// Client-side UI helper configuration (such as Data Menu items) declared on
+    /// the table or imported from a profile blueprint.
+    #[prost(message, optional, tag = "17")]
+    pub ui_helper: ::core::option::Option<TableUiHelperConfig>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1316,6 +1320,31 @@ pub struct TableQrInputConfig {
     pub enabled: bool,
     #[prost(message, repeated, tag = "2")]
     pub field_mappings: ::prost::alloc::vec::Vec<TableQrFieldMapping>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UiHelperDataMenuItem {
+    /// "linked_column" or "column".
+    #[prost(string, tag = "1")]
+    pub kind: ::prost::alloc::string::String,
+    /// Display name of the link column on this table (for kind = "linked_column").
+    #[prost(string, tag = "2")]
+    pub link_column: ::prost::alloc::string::String,
+    /// Display name of the column on the linked target table (for kind = "linked_column").
+    #[prost(string, tag = "3")]
+    pub source_column: ::prost::alloc::string::String,
+    /// Display name of a column on this table (for kind = "column").
+    #[prost(string, tag = "4")]
+    pub column: ::prost::alloc::string::String,
+    /// Optional display label override; empty means use the column name.
+    #[prost(string, tag = "5")]
+    pub label: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct TableUiHelperConfig {
+    #[prost(message, repeated, tag = "1")]
+    pub data_menu: ::prost::alloc::vec::Vec<UiHelperDataMenuItem>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
