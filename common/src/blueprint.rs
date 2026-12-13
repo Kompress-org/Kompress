@@ -1050,7 +1050,7 @@ mod tests {
         );
         assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
 
-        let script = r#"(decimal-mul (steel_get_column "orders" "Price") 2)"#;
+        let script = r#"(decimal-mul (steel_get_column "Price") 2)"#;
         assert_eq!(ScriptDeclaration::declared_equation(None, script, "orders"), None);
         assert_eq!(ScriptDeclaration::declared_equation(Some("  "), script, "orders"), None);
         assert_eq!(

@@ -225,12 +225,9 @@ fn atom(text: String) -> Rendered {
     }
 }
 
-fn render_script(script: &str, current_table: &str, layout: Layout) -> Option<Rendered> {
+fn render_script(script: &str, _current_table: &str, layout: Layout) -> Option<Rendered> {
     let forms = parse_forms(script)?;
-    let formatter = FormulaFormatter {
-        current_table,
-        layout,
-    };
+    let formatter = FormulaFormatter { layout };
     let mut rendered: Vec<Rendered> = forms.iter().map(|form| formatter.render(form)).collect();
     if rendered.len() == 1 {
         return rendered.pop();
@@ -255,12 +252,11 @@ fn indent_rest(text: &str, width: usize) -> String {
     text.replace('\n', &format!("\n{}", " ".repeat(width)))
 }
 
-struct FormulaFormatter<'a> {
-    current_table: &'a str,
+struct FormulaFormatter {
     layout: Layout,
 }
 
-impl FormulaFormatter<'_> {
+impl FormulaFormatter {
     fn render(&self, sexp: &Sexp) -> Rendered {
         match sexp {
             Sexp::Atom(text) => atom(text.strip_prefix('@').unwrap_or(text).to_string()),
@@ -288,13 +284,9 @@ impl FormulaFormatter<'_> {
         match head.as_str() {
             "steel_get_column" => match args {
                 [column] => Some(atom(string_arg(column)?.to_string())),
-                [table, column] => {
-                    let (table, column) = (string_arg(table)?, string_arg(column)?);
-                    Some(atom(if table == self.current_table {
-                        column.to_string()
-                    } else {
-                        format!("{table}.{column}")
-                    }))
+                [link, column] => {
+                    let (link, column) = (string_arg(link)?, string_arg(column)?);
+                    Some(atom(format!("{link}.{column}")))
                 }
                 _ => None,
             },
@@ -580,11 +572,16 @@ mod tests {
 
     #[test]
     fn readable_formula_names_columns_and_infixes_arithmetic() {
-        let line_total = r#"(decimal-mul (steel_get_column "Tovar" "Cena") (steel_get_column "Tovar" "Mnozstvo"))"#;
+        let line_total = r#"(decimal-mul (steel_get_column "Cena") (steel_get_column "Mnozstvo"))"#;
         assert_eq!(readable_formula(line_total, "Tovar"), "Cena × Mnozstvo");
         assert_eq!(formula_preview(line_total, "Tovar"), "Cena × Mnozstvo");
+        let linked_total = r#"(decimal-mul (steel_get_column "Tovar" "Cena") (steel_get_column "Tovar" "Mnozstvo"))"#;
         assert_eq!(
-            readable_formula(line_total, "Faktura"),
+            readable_formula(linked_total, "Faktura"),
+            "Tovar.Cena × Tovar.Mnozstvo"
+        );
+        assert_eq!(
+            readable_formula(linked_total, "Tovar"),
             "Tovar.Cena × Tovar.Mnozstvo"
         );
         assert_eq!(readable_formula("  (+ a\n\t  b)  ", "t"), "a + b");
@@ -624,7 +621,7 @@ mod tests {
 
     #[test]
     fn readable_formula_lays_out_conditionals_and_bindings() {
-        let average = r#"(if (decimal-eq (steel_get_column "Skladova_karta" "Mnozstvo") 0) 0 (decimal-div (steel_get_column "Skladova_karta" "Hodnota") (steel_get_column "Skladova_karta" "Mnozstvo")))"#;
+        let average = r#"(if (decimal-eq (steel_get_column "Mnozstvo") 0) 0 (decimal-div (steel_get_column "Hodnota") (steel_get_column "Mnozstvo")))"#;
         let expected = "if Mnozstvo = 0 then 0 else Hodnota / Mnozstvo";
         assert_eq!(readable_formula(average, "Skladova_karta"), expected);
         assert_eq!(formula_preview(average, "Skladova_karta"), expected);
@@ -634,7 +631,7 @@ mod tests {
             "if a then (if b then 1 else 2) else 3"
         );
 
-        let long = r#"(if (decimal-ge (steel_get_column "Faktura" "Suma") (steel_related_aggregate "SUM" "Polozky" "Suma")) (decimal-mul (steel_get_column "Faktura" "Suma") (steel_get_column "Odberatel" "Koeficient")) "EUR")"#;
+        let long = r#"(if (decimal-ge (steel_get_column "Suma") (steel_related_aggregate "SUM" "Polozky" "Suma")) (decimal-mul (steel_get_column "Suma") (steel_get_column "Odberatel" "Koeficient")) "EUR")"#;
         assert_eq!(
             readable_formula(long, "Faktura"),
             "if Suma ≥ sum(Polozky.Suma)\n  then Suma × Odberatel.Koeficient\n  else \"EUR\""
@@ -654,7 +651,7 @@ mod tests {
     #[test]
     fn long_script_has_no_preview_but_a_full_readable_formula() {
         let discounted = r#"
-            (let ((zaklad (decimal-mul (steel_get_column "Faktura" "Cena") (steel_get_column "Faktura" "Mnozstvo")))
+            (let ((zaklad (decimal-mul (steel_get_column "Cena") (steel_get_column "Mnozstvo")))
                   (zlava (steel_get_column "Odberatel" "Zlava")))
               (if (decimal-gt zlava 0)
                   (decimal-sub zaklad (decimal-div (decimal-mul zaklad zlava) 100))
@@ -702,7 +699,7 @@ mod tests {
 
     #[test]
     fn suggested_equation_is_readable_math_or_nothing() {
-        let line_total = r#"(decimal-mul (steel_get_column "Tovar" "Cena") (steel_get_column "Tovar" "Mnozstvo"))"#;
+        let line_total = r#"(decimal-mul (steel_get_column "Cena") (steel_get_column "Mnozstvo"))"#;
         assert_eq!(suggested_equation(line_total, "Tovar"), "Cena × Mnozstvo");
         assert_eq!(
             suggested_equation("(let ((x (* a 2))) (+ x 1))", "t"),
@@ -727,11 +724,11 @@ mod tests {
         assert_eq!(readable_formula("(decimal-sqrt (+ a b))", "t"), "sqrt(a + b)");
         assert_eq!(readable_formula("(decimal-pow (+ a b) 2)", "t"), "(a + b) ^ 2");
         assert_eq!(readable_formula("(* a (decimal-pow b 2))", "t"), "a × b ^ 2");
-        let with_vat = r#"(money-mul (steel_get_column "invoice" "price") (decimal-add 1 (decimal "0.23")))"#;
+        let with_vat = r#"(money-mul (steel_get_column "price") (decimal-add 1 (decimal "0.23")))"#;
         assert_eq!(suggested_equation(with_vat, "invoice"), "price × (1 + 0.23)");
         assert_eq!(formula_preview(with_vat, "invoice"), "price × (1 + 0.23)");
 
-        let average = r#"(if (decimal-eq (steel_get_column "card" "qty") 0) (money-new "EUR" 0) (money-div (steel_get_column "card" "value") (steel_get_column "card" "qty")))"#;
+        let average = r#"(if (decimal-eq (steel_get_column "qty") 0) (money-new "EUR" 0) (money-div (steel_get_column "value") (steel_get_column "qty")))"#;
         assert_eq!(
             suggested_equation(average, "card"),
             "if qty = 0 then 0 EUR else value / qty"
@@ -747,7 +744,7 @@ mod tests {
         );
         assert_eq!(
             readable_formula(
-                r#"(decimal-add (money-amount (steel_get_column "invoice" "price") "EUR") (decimal "2.5"))"#,
+                r#"(decimal-add (money-amount (steel_get_column "price") "EUR") (decimal "2.5"))"#,
                 "invoice"
             ),
             "price + 2.5"
@@ -814,5 +811,10 @@ mod tests {
         assert_eq!(readable_formula(script, "Tovar"), "Cena + Karta.Cena");
         assert_eq!(suggested_equation(script, "Tovar"), "Cena + Karta.Cena");
         assert_eq!(formula_preview(script, "Tovar"), "Cena + Karta.Cena");
+
+        let shadowed = r#"(decimal-add (steel_get_column "Cena") (steel_get_column "Tovar" "Cena"))"#;
+        assert_eq!(readable_formula(shadowed, "Tovar"), "Cena + Tovar.Cena");
+        assert_eq!(suggested_equation(shadowed, "Tovar"), "Cena + Tovar.Cena");
+        assert_eq!(formula_preview(shadowed, "Tovar"), "Cena + Tovar.Cena");
     }
 }

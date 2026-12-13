@@ -544,7 +544,7 @@ fn linked_target_formulas_attach_to_links_linked_values_and_inputs() {
             script_id: 10,
             target_column: "name".to_string(),
             target_column_type: "text".to_string(),
-            script: r#"(+ (steel_get_column "customers" "first") (steel_get_column "customers" "last"))"#
+            script: r#"(+ (steel_get_column "first") (steel_get_column "last"))"#
                 .to_string(),
             description: "Full customer name".to_string(),
             display_equation: "First + Last (custom)".to_string(),
@@ -553,7 +553,7 @@ fn linked_target_formulas_attach_to_links_linked_values_and_inputs() {
             script_id: 11,
             target_column: "city".to_string(),
             target_column_type: "text".to_string(),
-            script: r#"(decimal-mul (steel_get_column "customers" "rate") 2)"#.to_string(),
+            script: r#"(decimal-mul (steel_get_column "rate") 2)"#.to_string(),
             description: String::new(),
             display_equation: String::new(),
         },
@@ -829,7 +829,7 @@ fn ledger_sources_targets_and_formula_ledger_inputs() {
         script_id: 10,
         target_column: "Spolu".to_string(),
         target_column_type: "money".to_string(),
-        script: r#"(money-mul (steel_get_column "Prijem" "Cena") (steel_get_column "Prijem" "Pocet_MJ"))"#
+        script: r#"(money-mul (steel_get_column "Cena") (steel_get_column "Pocet_MJ"))"#
             .to_string(),
         description: "Hodnota príjmu".to_string(),
         display_equation: String::new(),
@@ -891,7 +891,7 @@ fn ledger_sources_targets_and_formula_ledger_inputs() {
         id: 20,
         target_column: "Nakupna_cena".to_string(),
         target_column_type: FieldType::Money,
-        script: r#"(steel_get_column "Skladova_karta" "Prijem_hodnota")"#.to_string(),
+        script: r#"(steel_get_column "Prijem_hodnota")"#.to_string(),
         description: String::new(),
         display_equation: String::new(),
         dependencies: vec![this_row("Skladova_karta", "Prijem_hodnota")],

@@ -476,7 +476,7 @@ fn self_referencing_link_dependencies_require_hydration() {
     let own_column = TableScript::try_from(script(
         "label",
         "text",
-        r#"(steel_get_column "categories" "name")"#,
+        r#"(steel_get_column "name")"#,
         vec![dependency("categories", "categories", "", "name")],
     ))
     .unwrap();

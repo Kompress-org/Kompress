@@ -78,7 +78,6 @@ fn steel_get_column_builtin(args: &[SteelVal]) -> steel::rvals::Result<SteelVal>
 #[derive(Debug, Clone, Default)]
 pub struct ClientSteelContext {
     own_column_values: HashMap<String, ScriptValue>,
-    own_columns_explicit: bool,
     column_values: HashMap<(String, String), ScriptValue>,
     aggregate_values: HashMap<(AggregateOperation, String, String, String), ScriptValue>,
     present_variables: HashSet<String>,
@@ -142,7 +141,6 @@ impl ClientSteelContext {
     ) -> Self {
         Self {
             own_column_values: HashMap::new(),
-            own_columns_explicit: false,
             column_values,
             aggregate_values,
             present_variables,
@@ -158,7 +156,6 @@ impl ClientSteelContext {
         own_column_values: HashMap<String, ScriptValue>,
     ) -> Self {
         self.own_column_values = own_column_values;
-        self.own_columns_explicit = true;
         self
     }
 
@@ -173,38 +170,31 @@ impl ClientSteelContext {
     }
 
     fn steel_get_own_column(&self, column: &str) -> Result<SteelVal, SteelVal> {
-        if let Some(value) = self.own_column_values.get(column) {
-            return value.clone().into_steel_value();
-        }
-        if !self.own_columns_explicit {
-            if let Some(value) = self
-                .column_values
-                .get(&(self.current_table.clone(), column.to_string()))
-            {
-                return value.clone().into_steel_value();
-            }
-        }
-        Err(SteelVal::StringV(
-            format!(
-                "Script requested undeclared column '{}.{}'",
-                self.current_table, column
-            )
-            .into(),
-        ))
+        self.own_column_values
+            .get(column)
+            .cloned()
+            .ok_or_else(|| {
+                SteelVal::StringV(
+                    format!(
+                        "Script requested undeclared column '{}.{}'",
+                        self.current_table, column
+                    )
+                    .into(),
+                )
+            })?
+            .into_steel_value()
     }
 
     fn steel_get_column(&self, table: &str, column: &str) -> Result<SteelVal, SteelVal> {
-        if let Some(value) = self.column_values.get(&(table.to_string(), column.to_string())) {
-            return value.clone().into_steel_value();
-        }
-        if table == self.current_table {
-            if let Some(value) = self.own_column_values.get(column) {
-                return value.clone().into_steel_value();
-            }
-        }
-        Err(SteelVal::StringV(
-            format!("Script requested undeclared column '{table}.{column}'").into(),
-        ))
+        self.column_values
+            .get(&(table.to_string(), column.to_string()))
+            .cloned()
+            .ok_or_else(|| {
+                SteelVal::StringV(
+                    format!("Script requested undeclared column '{table}.{column}'").into(),
+                )
+            })?
+            .into_steel_value()
     }
 
     fn has_var(&self, var_name: &str) -> bool {
@@ -281,11 +271,8 @@ impl ClientSteelRuntime {
             .chain(
                 context
                     .column_values
-                    .iter()
-                    .filter(|(key, _)| {
-                        context.own_columns_explicit || context.target_column.as_ref() != Some(*key)
-                    })
-                    .map(|(_, value)| is_present(value)),
+                    .values()
+                    .map(is_present),
             );
         if super::presence::derivation_decision(inputs_present)
             == super::presence::DerivationDecision::Empty

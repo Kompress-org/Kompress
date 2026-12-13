@@ -81,10 +81,7 @@ mod tests {
             "(decimal-add @sum(d.amount via m) @fee)",
             "b",
             context(
-                HashMap::from([(
-                    ("b".to_string(), "fee".to_string()),
-                    ScriptValue::Decimal(rust_decimal::Decimal::from(4)),
-                )]),
+                HashMap::new(),
                 HashMap::from([(
                     (
                         AggregateOperation::Sum,
@@ -96,7 +93,11 @@ mod tests {
                 )]),
                 &["fee"],
                 None,
-            ),
+            )
+            .with_own_column_values(HashMap::from([(
+                "fee".to_string(),
+                ScriptValue::Decimal(rust_decimal::Decimal::from(4)),
+            )])),
         );
 
         assert_eq!(
@@ -384,10 +385,8 @@ mod tests {
             let result = execute_client_script_typed(
                 r#"(decimal-add @amount (decimal "1.50"))"#,
                 "invoice",
-                context(
-                    HashMap::from([(("invoice".to_string(), "amount".to_string()), value)]),
-                    HashMap::new(), &[], None,
-                ),
+                context(HashMap::new(), HashMap::new(), &[], None)
+                    .with_own_column_values(HashMap::from([("amount".to_string(), value)])),
             ).unwrap();
             assert_eq!(result.as_deref(), Some("3.50"));
         }
@@ -488,14 +487,16 @@ mod tests {
     #[test]
     fn derived_presence_excludes_target_and_aggregates_and_keeps_false_and_zero() {
         let context = context(
-            HashMap::from([
-                (("orders".into(), "target".into()), ScriptValue::Empty),
-                (("orders".into(), "amount".into()), ScriptValue::Decimal(0.into())),
-                (("orders".into(), "flag".into()), ScriptValue::Boolean(false)),
-            ]),
+            HashMap::new(),
             HashMap::from([((AggregateOperation::Min, "items".into(), "amount".into(), "orders".into()), ScriptValue::Empty)]),
             &[], None,
-        ).with_target_column("orders", "target");
+        )
+        .with_own_column_values(HashMap::from([
+            ("target".into(), ScriptValue::Empty),
+            ("amount".into(), ScriptValue::Decimal(0.into())),
+            ("flag".into(), ScriptValue::Boolean(false)),
+        ]))
+        .with_target_column("orders", "target");
         assert_eq!(execute_client_script_typed(r#""ran""#, "orders", context).unwrap(), Some("ran".into()));
     }
     #[test]
@@ -547,6 +548,21 @@ mod tests {
             linked_only,
         )
         .expect_err("undeclared own column must not read a shadowing link");
+        assert!(error.contains("undeclared column"));
+
+        // An undeclared linked column carrying the table's own name must not
+        // fall back to an own-row column of the same name.
+        let own_only = context(HashMap::new(), HashMap::new(), &["Kod"], None)
+            .with_own_column_values(HashMap::from([(
+                "Kod".to_string(),
+                ScriptValue::Text("TOV-1".to_string()),
+            )]));
+        let error = execute_client_script_typed(
+            r#"(steel_get_column "Tovar" "Kod")"#,
+            "Tovar",
+            own_only,
+        )
+        .expect_err("2-arg steel_get_column must not fall back to own-row columns");
         assert!(error.contains("undeclared column"));
     }
 
