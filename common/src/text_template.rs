@@ -281,6 +281,11 @@ fn parse_nodes(
         if let Some(path) = tag.strip_prefix('#') {
             let path = path.trim();
             validate_path(path).map_err(at)?;
+            if path.ends_with('.') {
+                return Err(at(TextTemplateError::InvalidPath(format!(
+                    "Invoice template field path '{path}' contains an empty segment"
+                ))));
+            }
             if depth >= MAX_DEPTH {
                 return Err(at(TextTemplateError::NestedTooDeeply));
             }
@@ -388,9 +393,17 @@ fn collect_fields(nodes: &[Node], fields: &mut Vec<String>, seen: &mut HashSet<S
 }
 
 fn resolve<'a>(data: &'a Value, path: &str) -> Option<&'a Value> {
+    let segments = crate::typst_contract::path_segments(path).ok()?;
     let mut value = data;
-    for segment in path.split('.') {
-        value = value.as_object()?.get(segment)?;
+    for (index, segment) in segments.iter().enumerate() {
+        let object = value.as_object()?;
+        if index + 1 < segments.len() {
+            let remaining = segments[index..].join(".");
+            if let Some(exact) = object.get(&remaining) {
+                return Some(exact);
+            }
+        }
+        value = object.get(*segment)?;
     }
     Some(value)
 }
@@ -637,5 +650,35 @@ mod tests {
         assert_eq!(&source[field.offset..field.offset + field.len], "{{cislo}}");
         assert!(preview("{{#polozky}}{{nazov}}{{/polozky}}", &json!({})).unwrap().is_empty());
         assert!(render(source, &json!({"cislo": "7", "polozky": []})).is_err());
+    }
+
+    #[test]
+    fn supports_trailing_and_internal_dots_in_column_names() {
+        let source = "Tel: {{ adresar.tel. }} / FA: {{ Zakazka.C.Faktury }} / {{ #polozky }}{{ Tovar.DPH % }}{{ /polozky }}";
+        assert_eq!(
+            fields(source).unwrap(),
+            ["adresar.tel.", "Zakazka.C.Faktury", "polozky[].Tovar.DPH %"]
+        );
+        assert_eq!(
+            render(
+                source,
+                &json!({
+                    "adresar": {"tel.": "+421 900 111 222"},
+                    "Zakazka": {"C": {"Faktury": "1508"}},
+                    "polozky": [{"Tovar": {"DPH %": "23"}}]
+                })
+            )
+            .unwrap(),
+            "Tel: +421 900 111 222 / FA: 1508 / 23"
+        );
+        assert_eq!(
+            render(
+                "{{ Zakazka.C.Faktury }}",
+                &json!({"Zakazka": {"C": "other", "C.Faktury": "1508"}})
+            )
+            .unwrap(),
+            "1508"
+        );
+        assert!(fields("{{ #rows. }}{{ x }}{{ /rows. }}").is_err());
     }
 }
