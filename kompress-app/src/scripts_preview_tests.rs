@@ -476,7 +476,7 @@ fn self_referencing_link_dependencies_require_hydration() {
     let own_column = TableScript::try_from(script(
         "label",
         "text",
-        r#"(steel_get_column "categories" "name")"#,
+        r#"(steel_get_column "name")"#,
         vec![dependency("categories", "categories", "", "name")],
     ))
     .unwrap();
@@ -532,4 +532,53 @@ fn write_selection_respects_touched_chains_without_recomputing_untouched_overrid
         selected.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
         vec!["margin", "nc"]
     );
+}
+
+#[test]
+fn preview_keeps_own_and_linked_columns_separate_when_link_names_own_table() {
+    let tovar_table = TableDetail {
+        name: "Tovar".into(),
+        columns: vec![
+            column("Tovar", "link(Sk_Osnova)"),
+            column("Cena", "numeric"),
+            column("Spolu", "numeric"),
+        ],
+        ..Default::default()
+    };
+    let osnova_table = TableDetail {
+        name: "Sk_Osnova".into(),
+        columns: vec![column("Cena", "numeric")],
+        ..Default::default()
+    };
+    let snapshot = ScriptPreviewSnapshot {
+        table_name: "Tovar".into(),
+        scripts: GetTableScriptsResponse {
+            scripts: vec![script(
+                "Spolu",
+                "numeric",
+                r#"(decimal-add (steel_get_column "Cena") (steel_get_column "Tovar" "Cena"))"#,
+                vec![
+                    dependency("Tovar", "Tovar", "", "Cena"),
+                    dependency("Sk_Osnova", "Tovar", "Tovar", "Cena"),
+                ],
+            )],
+        },
+        tables: vec![tovar_table, osnova_table],
+        dependencies: HydrateScriptDependenciesResponse {
+            columns: vec![HydratedColumnValue {
+                target_table: "Sk_Osnova".into(),
+                row_id: 7,
+                column: "Cena".into(),
+                value: Some(common::proto::kompress::common::CellValue {
+                    kind: Some(common::proto::kompress::common::cell_value::Kind::Decimal("30".into())),
+                }),
+                field_type: "numeric".into(),
+            }],
+            aggregates: Vec::new(),
+        },
+        row_data: HashMap::from([("Tovar".into(), "7".into()), ("Cena".into(), "12".into())]),
+    };
+
+    let result = evaluate_script_preview(snapshot, HashMap::new()).unwrap();
+    assert_eq!(result["Spolu"], "42");
 }

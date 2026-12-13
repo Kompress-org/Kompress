@@ -165,13 +165,14 @@ pub fn prepare_client_script_context(
     table_column_types: &HashMap<String, HashMap<String, FieldType>>,
     table_column_currencies: &HashMap<String, HashMap<String, String>>,
 ) -> std::result::Result<common::steel::client_runtime::ClientSteelContext, String> {
+    let mut own_column_values = HashMap::new();
     let mut column_values = HashMap::new();
     let mut aggregate_values = HashMap::new();
 
     for dependency in &script.dependencies {
         match &dependency.kind {
             ScriptDependencyKind::ColumnAccess { column } => {
-                let value = if dependency.link_column.is_empty() {
+                if dependency.link_column.is_empty() {
                     let field_type = table_column_types
                         .get(&dependency.target_table)
                         .and_then(|columns| columns.get(column))
@@ -185,13 +186,14 @@ pub fn prepare_client_script_context(
                         return Err(format!("Script input '{}.{}' has a prohibited type", dependency.target_table, column));
                     }
                     let raw = row_data.get(column).cloned().unwrap_or_default();
-                    common::steel::ScriptValue::from_input(
+                    let value = common::steel::ScriptValue::from_input(
                         &raw, field_type,
                         table_column_currencies
                             .get(&dependency.target_table)
                             .and_then(|columns| columns.get(column))
                             .map(String::as_str),
-                    )?
+                    )?;
+                    own_column_values.insert(column.clone(), value);
                 } else {
                     let foreign_key = dependency.link_column.clone();
                     let raw_link = row_data.get(&foreign_key).map(String::as_str).unwrap_or("");
@@ -214,9 +216,9 @@ pub fn prepare_client_script_context(
                     if common::steel::client_runtime::is_prohibited_type(field_type) {
                         return Err("Hydrated script input has a prohibited type".into());
                     }
-                    common::steel::ScriptValue::from_cell(&hydrated.value, Some(field_type))?
-                };
-                column_values.insert((dependency.name_in_script.clone(), column.clone()), value);
+                    let value = common::steel::ScriptValue::from_cell(&hydrated.value, Some(field_type))?;
+                    column_values.insert((dependency.name_in_script.clone(), column.clone()), value);
+                }
             }
             ScriptDependencyKind::RelatedAggregate {
                 operation,
@@ -291,7 +293,9 @@ pub fn prepare_client_script_context(
         row_data.keys().cloned().collect(),
         script.target_column_type.clone(),
         target_currency,
-    ).with_target_column(current_table, &script.target_column))
+    )
+    .with_own_column_values(own_column_values)
+    .with_target_column(current_table, &script.target_column))
 }
 
 impl ScriptDependencyCache {

@@ -2,8 +2,10 @@ use crate::field_type::FieldType;
 use crate::proto::kompress::table_definition::MoneyRounding;
 use crate::script_operations::AggregateOperation;
 use crate::steel::whitelist;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, Once, OnceLock, RwLock};
+use steel::rerrs::{ErrorKind, SteelErr};
 use steel::rvals::{FromSteelVal, SteelVal};
 use steel::steel_vm::engine::{Engine, GlobalCheckpoint};
 use steel::steel_vm::register_fn::RegisterFn;
@@ -14,8 +16,68 @@ use super::money::{ScriptMoney, script_number};
 
 type SharedClientSteelContext = Arc<RwLock<ClientSteelContext>>;
 
+thread_local! {
+    static ACTIVE_CLIENT_CONTEXT: RefCell<Option<SharedClientSteelContext>> = const { RefCell::new(None) };
+}
+
+struct ActiveClientContextGuard {
+    previous: Option<SharedClientSteelContext>,
+}
+
+impl ActiveClientContextGuard {
+    fn enter(context: SharedClientSteelContext) -> Self {
+        let previous = ACTIVE_CLIENT_CONTEXT.with(|slot| slot.borrow_mut().replace(context));
+        Self { previous }
+    }
+}
+
+impl Drop for ActiveClientContextGuard {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        ACTIVE_CLIENT_CONTEXT.with(|slot| *slot.borrow_mut() = previous);
+    }
+}
+
+fn active_client_context() -> steel::rvals::Result<SharedClientSteelContext> {
+    ACTIVE_CLIENT_CONTEXT
+        .with(|slot| slot.borrow().clone())
+        .ok_or_else(|| {
+            SteelErr::new(
+                ErrorKind::Generic,
+                "No active client script context".to_string(),
+            )
+        })
+}
+
+fn steel_get_column_builtin(args: &[SteelVal]) -> steel::rvals::Result<SteelVal> {
+    let ctx = active_client_context()?;
+    match args {
+        [column] => {
+            let column = String::from_steelval(column)?;
+            read_context(&ctx)
+                .steel_get_own_column(&column)
+                .map_err(|e| SteelErr::new(ErrorKind::Generic, e.to_string()))
+        }
+        [table, column] => {
+            let table = String::from_steelval(table)?;
+            let column = String::from_steelval(column)?;
+            read_context(&ctx)
+                .steel_get_column(&table, &column)
+                .map_err(|e| SteelErr::new(ErrorKind::Generic, e.to_string()))
+        }
+        other => Err(SteelErr::new(
+            ErrorKind::ArityMismatch,
+            format!(
+                "steel_get_column expects 1 or 2 arguments, got {}",
+                other.len()
+            ),
+        )),
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ClientSteelContext {
+    own_column_values: HashMap<String, ScriptValue>,
     column_values: HashMap<(String, String), ScriptValue>,
     aggregate_values: HashMap<(AggregateOperation, String, String, String), ScriptValue>,
     present_variables: HashSet<String>,
@@ -23,6 +85,7 @@ pub struct ClientSteelContext {
     target: Option<(FieldType, Option<String>)>,
     target_money_rounding: MoneyRounding,
     target_column: Option<(String, String)>,
+    current_table: String,
 }
 
 pub use super::ScriptValue;
@@ -77,13 +140,23 @@ impl ClientSteelContext {
         target_currency: Option<String>,
     ) -> Self {
         Self {
+            own_column_values: HashMap::new(),
             column_values,
             aggregate_values,
             present_variables,
             target: Some((target_type, target_currency)),
             target_money_rounding: MoneyRounding::None,
             target_column: None,
+            current_table: String::new(),
         }
+    }
+
+    pub fn with_own_column_values(
+        mut self,
+        own_column_values: HashMap<String, ScriptValue>,
+    ) -> Self {
+        self.own_column_values = own_column_values;
+        self
     }
 
     pub fn with_target_column(mut self, table: &str, column: &str) -> Self {
@@ -94,6 +167,22 @@ impl ClientSteelContext {
     pub fn with_money_rounding(mut self, rounding: MoneyRounding) -> Self {
         self.target_money_rounding = rounding;
         self
+    }
+
+    fn steel_get_own_column(&self, column: &str) -> Result<SteelVal, SteelVal> {
+        self.own_column_values
+            .get(column)
+            .cloned()
+            .ok_or_else(|| {
+                SteelVal::StringV(
+                    format!(
+                        "Script requested undeclared column '{}.{}'",
+                        self.current_table, column
+                    )
+                    .into(),
+                )
+            })?
+            .into_steel_value()
     }
 
     fn steel_get_column(&self, table: &str, column: &str) -> Result<SteelVal, SteelVal> {
@@ -163,16 +252,35 @@ impl ClientSteelRuntime {
         &mut self,
         script: &str,
         current_table: &str,
-        context: ClientSteelContext,
+        mut context: ClientSteelContext,
     ) -> Result<Option<String>, String> {
-        if super::presence::derivation_decision(context.column_values.iter()
-            .filter(|(key, _)| context.target_column.as_ref() != Some(*key))
-            .map(|(_, value)| !matches!(value, ScriptValue::Empty) && !matches!(value, ScriptValue::Text(text) if text.is_empty())))
+        let is_present = |value: &ScriptValue| {
+            !matches!(value, ScriptValue::Empty)
+                && !matches!(value, ScriptValue::Text(text) if text.is_empty())
+        };
+        let inputs_present = context
+            .own_column_values
+            .iter()
+            .filter(|(column, _)| {
+                context
+                    .target_column
+                    .as_ref()
+                    .is_none_or(|(table, target)| table != current_table || target != *column)
+            })
+            .map(|(_, value)| is_present(value))
+            .chain(
+                context
+                    .column_values
+                    .values()
+                    .map(is_present),
+            );
+        if super::presence::derivation_decision(inputs_present)
             == super::presence::DerivationDecision::Empty
         {
             return Ok(Some(String::new()));
         }
-        let script = expand_script_reference_shorthand(script, current_table);
+        context.current_table = current_table.to_owned();
+        let script = expand_script_reference_shorthand(script);
         whitelist::validate_script_against_whitelist(&mut self.vm, &script)
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
         let target_money_rounding = context.target_money_rounding;
@@ -181,6 +289,7 @@ impl ClientSteelRuntime {
 
         self.reset_runtime_state();
         *write_context(&self.context) = context;
+        let _active_context = ActiveClientContextGuard::enter(Arc::clone(&self.context));
 
         // A script's `(set-precision n)` stays in the engine: clear it before
         // the run, and round the results with it after.
@@ -237,14 +346,7 @@ fn write_context(
 }
 
 fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) {
-    vm.register_fn("steel_get_column", {
-        let ctx = Arc::clone(&context);
-        move |table: String, column: String| {
-            read_context(&ctx)
-                .steel_get_column(&table, &column)
-                .map_err(|e| e.to_string())
-        }
-    });
+    vm.register_value("steel_get_column", SteelVal::FuncV(steel_get_column_builtin));
 
     vm.register_fn("steel_related_aggregate", {
         let ctx = Arc::clone(&context);

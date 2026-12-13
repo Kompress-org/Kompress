@@ -23,15 +23,15 @@ mod tests {
     #[test]
     fn expands_same_table_reference_shorthand() {
         assert_eq!(
-            expand_script_reference_shorthand("(+ @amount @tax)", "invoice"),
-            r#"(+ (steel_get_column "invoice" "amount") (steel_get_column "invoice" "tax"))"#
+            expand_script_reference_shorthand("(+ @amount @tax)"),
+            r#"(+ (steel_get_column "amount") (steel_get_column "tax"))"#
         );
     }
 
     #[test]
     fn expands_cross_table_reference_shorthand() {
         assert_eq!(
-            expand_script_reference_shorthand("(+ @invoice.amount @department.bonus)", "invoice"),
+            expand_script_reference_shorthand("(+ @invoice.amount @department.bonus)"),
             r#"(+ (steel_get_column "invoice" "amount") (steel_get_column "department" "bonus"))"#
         );
     }
@@ -41,16 +41,15 @@ mod tests {
         assert_eq!(
             expand_script_reference_shorthand(
                 "(+ @sum(c.amount via m) @count_distinct(c.code via m))",
-                "b",
             ),
             r#"(+ (steel_related_aggregate "sum" "c" "amount" "m") (steel_related_aggregate "count_distinct" "c" "code" "m"))"#
         );
         assert_eq!(
-            expand_script_reference_shorthand("(if @exists(c via m) @count_rows(c via m) 0)", "b"),
+            expand_script_reference_shorthand("(if @exists(c via m) @count_rows(c via m) 0)"),
             r#"(if (steel_related_exists "c" "m") (steel_related_count_rows "c" "m") 0)"#
         );
         assert_eq!(
-            expand_script_reference_shorthand("@sum(c.amount)", "b"),
+            expand_script_reference_shorthand("@sum(c.amount)"),
             "@sum(c.amount)"
         );
     }
@@ -58,11 +57,11 @@ mod tests {
     #[test]
     fn expands_quantity_ledger_effect_shorthand() {
         assert_eq!(
-            expand_script_reference_shorthand("@add(product.stock @quantity)", "delivery"),
-            r#"(quantity-add "product" "stock" (steel_get_column "delivery" "quantity"))"#
+            expand_script_reference_shorthand("@add(product.stock @quantity)"),
+            r#"(quantity-add "product" "stock" (steel_get_column "quantity"))"#
         );
         assert_eq!(
-            expand_script_reference_shorthand("@sub(product.stock 5)", "delivery"),
+            expand_script_reference_shorthand("@sub(product.stock 5)"),
             r#"(quantity-subtract "product" "stock" 5)"#
         );
     }
@@ -70,7 +69,7 @@ mod tests {
     #[test]
     fn does_not_expand_aggregate_text_inside_strings() {
         assert_eq!(
-            expand_script_reference_shorthand(r#""@sum(c.amount)""#, "b"),
+            expand_script_reference_shorthand(r#""@sum(c.amount)""#),
             r#""@sum(c.amount)""#
         );
     }
@@ -81,10 +80,7 @@ mod tests {
             "(decimal-add @sum(d.amount via m) @fee)",
             "b",
             context(
-                HashMap::from([(
-                    ("b".to_string(), "fee".to_string()),
-                    ScriptValue::Decimal(rust_decimal::Decimal::from(4)),
-                )]),
+                HashMap::new(),
                 HashMap::from([(
                     (
                         AggregateOperation::Sum,
@@ -96,7 +92,11 @@ mod tests {
                 )]),
                 &["fee"],
                 None,
-            ),
+            )
+            .with_own_column_values(HashMap::from([(
+                "fee".to_string(),
+                ScriptValue::Decimal(rust_decimal::Decimal::from(4)),
+            )])),
         );
 
         assert_eq!(
@@ -384,10 +384,8 @@ mod tests {
             let result = execute_client_script_typed(
                 r#"(decimal-add @amount (decimal "1.50"))"#,
                 "invoice",
-                context(
-                    HashMap::from([(("invoice".to_string(), "amount".to_string()), value)]),
-                    HashMap::new(), &[], None,
-                ),
+                context(HashMap::new(), HashMap::new(), &[], None)
+                    .with_own_column_values(HashMap::from([("amount".to_string(), value)])),
             ).unwrap();
             assert_eq!(result.as_deref(), Some("3.50"));
         }
@@ -488,14 +486,16 @@ mod tests {
     #[test]
     fn derived_presence_excludes_target_and_aggregates_and_keeps_false_and_zero() {
         let context = context(
-            HashMap::from([
-                (("orders".into(), "target".into()), ScriptValue::Empty),
-                (("orders".into(), "amount".into()), ScriptValue::Decimal(0.into())),
-                (("orders".into(), "flag".into()), ScriptValue::Boolean(false)),
-            ]),
+            HashMap::new(),
             HashMap::from([((AggregateOperation::Min, "items".into(), "amount".into(), "orders".into()), ScriptValue::Empty)]),
             &[], None,
-        ).with_target_column("orders", "target");
+        )
+        .with_own_column_values(HashMap::from([
+            ("target".into(), ScriptValue::Empty),
+            ("amount".into(), ScriptValue::Decimal(0.into())),
+            ("flag".into(), ScriptValue::Boolean(false)),
+        ]))
+        .with_target_column("orders", "target");
         assert_eq!(execute_client_script_typed(r#""ran""#, "orders", context).unwrap(), Some("ran".into()));
     }
     #[test]
@@ -504,6 +504,65 @@ mod tests {
             vec![SteelVal::Void], Some("EUR"), MoneyRounding::None,
             Some(&(FieldType::Money, Some("EUR".into()))),
         ).unwrap(), vec![String::new()]);
+    }
+
+    #[test]
+    fn own_and_linked_columns_stay_separate_when_link_shares_table_name() {
+        let ctx = context(
+            HashMap::from([(
+                ("Tovar".to_string(), "Kod".to_string()),
+                ScriptValue::Text("OSN-1".to_string()),
+            )]),
+            HashMap::new(),
+            &["Kod"],
+            None,
+        )
+        .with_own_column_values(HashMap::from([(
+            "Kod".to_string(),
+            ScriptValue::Text("TOV-1".to_string()),
+        )]));
+
+        let result = execute_client_script_typed(
+            r#"(string-append (steel_get_column "Kod") "|" (steel_get_column "Tovar" "Kod"))"#,
+            "Tovar",
+            ctx,
+        )
+        .expect("own and linked reads should not shadow each other");
+        assert_eq!(result.as_deref(), Some("TOV-1|OSN-1"));
+
+        // An undeclared own column must not fall back to a link carrying the table's name.
+        let linked_only = context(
+            HashMap::from([(
+                ("Tovar".to_string(), "Kod".to_string()),
+                ScriptValue::Text("OSN-1".to_string()),
+            )]),
+            HashMap::new(),
+            &[],
+            None,
+        )
+        .with_own_column_values(HashMap::new());
+        let error = execute_client_script_typed(
+            r#"(steel_get_column "Kod")"#,
+            "Tovar",
+            linked_only,
+        )
+        .expect_err("undeclared own column must not read a shadowing link");
+        assert!(error.contains("undeclared column"));
+
+        // An undeclared linked column carrying the table's own name must not
+        // fall back to an own-row column of the same name.
+        let own_only = context(HashMap::new(), HashMap::new(), &["Kod"], None)
+            .with_own_column_values(HashMap::from([(
+                "Kod".to_string(),
+                ScriptValue::Text("TOV-1".to_string()),
+            )]));
+        let error = execute_client_script_typed(
+            r#"(steel_get_column "Tovar" "Kod")"#,
+            "Tovar",
+            own_only,
+        )
+        .expect_err("2-arg steel_get_column must not fall back to own-row columns");
+        assert!(error.contains("undeclared column"));
     }
 
 }

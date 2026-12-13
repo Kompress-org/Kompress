@@ -78,13 +78,10 @@ pub fn downstream_script_targets(
     targets
 }
 
-fn formula_pair(display_equation: &str, script: &str, table_name: &str) -> (String, String) {
+fn formula_pair(display_equation: &str, script: &str) -> (String, String) {
     let equation = display_equation.trim();
     if equation.is_empty() {
-        (
-            readable_formula(script, table_name),
-            formula_preview(script, table_name),
-        )
+        (readable_formula(script), formula_preview(script))
     } else {
         (equation.to_string(), preview_equation(equation))
     }
@@ -100,7 +97,7 @@ fn source_script_info(
         .scripts
         .iter()
         .find(|script| script.target_column == target_column)?;
-    let (readable, preview) = formula_pair(&script.display_equation, &script.script, target_table);
+    let (readable, preview) = formula_pair(&script.display_equation, &script.script);
     Some(SourceScriptInfo {
         table: target_table.to_string(),
         column: target_column.to_string(),
@@ -123,7 +120,7 @@ fn same_table_source_script(
     let script = scripts
         .iter()
         .find(|script| script.target_column == target_column)?;
-    let (readable, preview) = formula_pair(&script.display_equation, &script.script, table_name);
+    let (readable, preview) = formula_pair(&script.display_equation, &script.script);
     Some(SourceScriptInfo {
         table: table_name.to_string(),
         column: target_column.to_string(),
@@ -241,7 +238,7 @@ fn ledger_sources(
             }
         }
         for script in &table.scripts {
-            for effect in script_ledger_effects(&script.script, &table.name) {
+            for effect in script_ledger_effects(&script.script) {
                 if effect.target_column != target_column {
                     continue;
                 }
@@ -378,7 +375,7 @@ pub(super) fn column_script_info(
 ) -> ColumnScriptInfo {
     // The equation stored with the script, or, for one stored without, the
     // script read as math here.
-    let (readable, preview) = formula_pair(&script.display_equation, &script.script, table_name);
+    let (readable, preview) = formula_pair(&script.display_equation, &script.script);
     ColumnScriptInfo {
         id: script.id,
         script: script.script.clone(),
