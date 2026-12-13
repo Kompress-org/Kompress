@@ -309,7 +309,6 @@ fn string_literal(expr: &ExprKind) -> Option<String> {
 
 fn collect_steel_refs(
     expr: &ExprKind,
-    sentinel_table: &str,
     columns: &mut BTreeSet<String>,
     explicit_tables: &mut BTreeSet<String>,
 ) {
@@ -323,49 +322,39 @@ fn collect_steel_refs(
         | ExprKind::Return(_)
         | ExprKind::Quote(_) => {}
         ExprKind::If(node) => {
-            collect_steel_refs(&node.test_expr, sentinel_table, columns, explicit_tables);
-            collect_steel_refs(&node.then_expr, sentinel_table, columns, explicit_tables);
-            collect_steel_refs(&node.else_expr, sentinel_table, columns, explicit_tables);
+            collect_steel_refs(&node.test_expr, columns, explicit_tables);
+            collect_steel_refs(&node.then_expr, columns, explicit_tables);
+            collect_steel_refs(&node.else_expr, columns, explicit_tables);
         }
         ExprKind::Begin(node) => {
             for item in &node.exprs {
-                collect_steel_refs(item, sentinel_table, columns, explicit_tables);
+                collect_steel_refs(item, columns, explicit_tables);
             }
         }
         ExprKind::Let(node) => {
             for (_, value) in &node.bindings {
-                collect_steel_refs(value, sentinel_table, columns, explicit_tables);
+                collect_steel_refs(value, columns, explicit_tables);
             }
-            collect_steel_refs(&node.body_expr, sentinel_table, columns, explicit_tables);
+            collect_steel_refs(&node.body_expr, columns, explicit_tables);
         }
         ExprKind::LambdaFunction(node) => {
-            collect_steel_refs(&node.body, sentinel_table, columns, explicit_tables);
+            collect_steel_refs(&node.body, columns, explicit_tables);
         }
         ExprKind::Vector(node) => {
             for item in &node.args {
-                collect_steel_refs(item, sentinel_table, columns, explicit_tables);
+                collect_steel_refs(item, columns, explicit_tables);
             }
         }
         ExprKind::List(list) => {
             if let Some(ExprKind::Atom(atom)) = list.args.first() {
                 if let Some(name) = atom.ident().map(|ident| ident.to_string()) {
                     match (name.as_str(), list.args.as_slice()) {
-                        ("steel_get_column", [_, table, column]) => {
-                            if let Some(column) = string_literal(column) {
-                                columns.insert(column);
-                            }
-                            if let Some(table) = string_literal(table) {
-                                if table != sentinel_table {
-                                    explicit_tables.insert(table);
-                                }
-                            }
-                        }
-                        ("blank?" | "has-var?", [_, column]) => {
+                        ("steel_get_column" | "blank?" | "has-var?", [_, column]) => {
                             if let Some(column) = string_literal(column) {
                                 columns.insert(column);
                             }
                         }
-                        ("blank?", [_, table, column]) => {
+                        ("steel_get_column" | "blank?", [_, table, column]) => {
                             if let Some(column) = string_literal(column) {
                                 columns.insert(column);
                             }
@@ -378,24 +367,23 @@ fn collect_steel_refs(
                 }
             }
             for item in &list.args {
-                collect_steel_refs(item, sentinel_table, columns, explicit_tables);
+                collect_steel_refs(item, columns, explicit_tables);
             }
         }
     }
 }
 
-fn inspect_script_refs(script: &str, table_name: &str) -> (BTreeSet<String>, BTreeSet<String>) {
+fn inspect_script_refs(script: &str, _table_name: &str) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut columns = BTreeSet::new();
     let mut explicit_tables = BTreeSet::new();
     if blank(script) {
         return (columns, explicit_tables);
     }
-    let sentinel = format!("__interaction_self_{table_name}__");
-    let expanded = expand_script_reference_shorthand(script, &sentinel);
+    let expanded = expand_script_reference_shorthand(script);
     let mut runtime = shared_runtime();
     if let Ok(ast) = runtime.vm.emit_expanded_ast(&expanded, None) {
         for expr in &ast {
-            collect_steel_refs(expr, &sentinel, &mut columns, &mut explicit_tables);
+            collect_steel_refs(expr, &mut columns, &mut explicit_tables);
         }
     }
     (columns, explicit_tables)
@@ -616,16 +604,30 @@ impl InteractionRuntime {
     fn new() -> Self {
         let context = Arc::new(RwLock::new(SteelContext::default()));
         let mut vm = Engine::new();
-        vm.register_fn("steel_get_column", {
-            let ctx = Arc::clone(&context);
-            move |table: String, column: String| -> Result<SteelVal, String> {
-                read_context(&ctx)
-                    .value(&table, &column)?
+        let ctx = Arc::clone(&context);
+        vm.register_value(
+            "steel_get_column",
+            SteelVal::anonymous_boxed_function(Arc::new(move |args: &[SteelVal]| {
+                let ctx = read_context(&ctx);
+                let (table, column) = match args.len() {
+                    1 => (ctx.table.clone(), string_arg(args, 0, "steel_get_column")?),
+                    2 => (
+                        string_arg(args, 0, "steel_get_column")?,
+                        string_arg(args, 1, "steel_get_column")?,
+                    ),
+                    _ => {
+                        return Err(steel_error(
+                            "steel_get_column takes a column, or a table and a column",
+                        ));
+                    }
+                };
+                ctx.value(&table, &column)
+                    .map_err(steel_error)?
                     .clone()
                     .into_steel_value()
-                    .map_err(|error| error.to_string())
-            }
-        });
+                    .map_err(|error| steel_error(error.to_string()))
+            })),
+        );
         vm.register_fn("has-var?", {
             let ctx = Arc::clone(&context);
             move |column: String| -> bool {
@@ -675,11 +677,11 @@ impl InteractionRuntime {
         }
     }
 
-    fn validate(&mut self, script: &str, table_name: &str) -> Result<String, String> {
+    fn validate(&mut self, script: &str, _table_name: &str) -> Result<String, String> {
         if blank(script) {
             return Err("The condition script is empty".into());
         }
-        let script = expand_script_reference_shorthand(script, table_name);
+        let script = expand_script_reference_shorthand(script);
         whitelist::validate_script_with_extra_names(&mut self.vm, &script, INTERACTION_FUNCTIONS)
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
         Ok(script)
