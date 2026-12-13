@@ -1,21 +1,14 @@
-//! Interactive dialogs for the frontends: stepping a save or delete through
-//! a table's interaction rules, checking rules before they are stored, and
-//! the editor's "Convert to Steel".
-//!
-//! Frontends describe columns by the type names the server reports; they
-//! are parsed into `FieldType` here, once, and the rest stays typed.
+//! Save warning rules for the frontends: evaluating a table's warning rules
+//! against a form before saving, and validating rules before they are stored.
 
 use std::collections::HashMap;
 
 use anyhow::{Result, anyhow};
 use common::field_type::FieldType;
 use common::interaction::{
-    ColumnEvalMeta, ConditionGroup, TableInteractionRule, condition_to_steel,
-    validate_rule_against_columns, validate_table_interactions,
-};
-use common::interaction_eval::{
-    InteractionEvalRequest, InteractionStepOutcome, step_interactions,
-    validate_interaction_steel_script,
+    ColumnEvalMeta, InteractionEvalRequest, TableInteractionRule, TriggeredWarning,
+    evaluate_save_warnings, validate_interaction_steel_script, validate_rule_against_columns,
+    validate_table_interactions,
 };
 use serde::{Deserialize, Serialize};
 
@@ -29,9 +22,6 @@ pub struct InteractionColumn {
     /// The currency of a money column's amounts, when it is fixed.
     #[serde(default)]
     pub currency: Option<String>,
-    /// Whether the column is computed or derived and cannot be filled by rules.
-    #[serde(default)]
-    pub read_only: bool,
 }
 
 /// The columns by name, their types parsed.
@@ -46,36 +36,22 @@ pub fn column_metas(columns: &[InteractionColumn]) -> Result<HashMap<String, Col
             if let Some(code) = &currency {
                 common::money::require_iso_currency_code(code).map_err(|error| anyhow!(error))?;
             }
-            Ok((
-                column.name.clone(),
-                ColumnEvalMeta::new(field_type, currency).with_read_only(column.read_only),
-            ))
+            Ok((column.name.clone(), ColumnEvalMeta::new(field_type, currency)))
         })
         .collect()
 }
 
-/// The next step of a save or delete: proceed, cancel, fill fields, show a
-/// dialog or block. Call it again with the pressed button until it says to
-/// proceed or stops.
-pub fn step_table_interactions(
+/// Evaluates all applicable save-warning rules and returns the warnings whose
+/// Steel conditions returned `#true`.
+pub fn evaluate_table_warnings(
     rules: &[TableInteractionRule],
     request: &InteractionEvalRequest,
-) -> Result<InteractionStepOutcome> {
-    step_interactions(rules, request).map_err(|error| anyhow!(error))
+) -> Result<Vec<TriggeredWarning>> {
+    evaluate_save_warnings(rules, request).map_err(|error| anyhow!(error))
 }
 
-/// The Steel condition that holds exactly when `group` does.
-pub fn convert_condition_to_steel(
-    table_name: &str,
-    group: &ConditionGroup,
-    columns: &[InteractionColumn],
-) -> Result<String> {
-    condition_to_steel(table_name, group, &column_metas(columns)?).map_err(|error| anyhow!(error))
-}
-
-/// Checks a table's rules before they are stored: their structure, that
-/// every column they name is a column of the table, and that every Steel
-/// script is allowed.
+/// Checks a table's warning rules before they are stored: structure, column
+/// references, and Steel script allowlist.
 pub fn validate_table_interaction_rules(
     table_name: &str,
     rules: &[TableInteractionRule],
@@ -86,10 +62,8 @@ pub fn validate_table_interaction_rules(
     for rule in rules {
         validate_rule_against_columns(table_name, rule, &columns)
             .map_err(|error| anyhow!("interaction rule {}: {error}", rule.name))?;
-        for script in rule.steel_scripts() {
-            validate_interaction_steel_script(script, table_name)
-                .map_err(|error| anyhow!("interaction rule {}: {error}", rule.name))?;
-        }
+        validate_interaction_steel_script(&rule.condition_script, table_name)
+            .map_err(|error| anyhow!("interaction rule {}: {error}", rule.name))?;
     }
     Ok(())
 }

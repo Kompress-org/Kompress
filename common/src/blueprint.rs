@@ -1132,17 +1132,11 @@ mod tests {
     fn interaction_rules_round_trip_and_are_validated() {
         let rule = serde_json::json!({
             "name": "zero price",
-            "event": "before_save",
-            "condition": { "kind": "simple", "combinator": "any", "items": [
-                { "kind": "leaf", "column": "Price", "operator": "is_empty" },
-                { "kind": "leaf", "column": "Price", "operator": "equals",
-                  "rhs": { "kind": "literal", "value": "0" } },
-            ] },
-            "dialog": { "id": "zero-price", "title": "Price is {Price}", "buttons": [
-                { "id": "save", "label": "Save anyway", "continuation": { "kind": "proceed" } },
-                { "id": "fix", "label": "Fix", "variant": "outline",
-                  "continuation": { "kind": "cancel", "focus_column": "Price" } },
-            ] },
+            "condition_script": "(or (blank? \"Price\") (money-eq @Price (money-new \"EUR\" 0)))",
+            "title": "Price is {Price}",
+            "body": "Save anyway?",
+            "tone": "warning",
+            "focus_column": "Price",
         });
         let tables = serde_json::json!([{
             "name": "orders",
@@ -1154,7 +1148,10 @@ mod tests {
         assert_eq!(interactions.len(), 1);
         assert!(interactions[0].enabled);
         let written = serde_json::to_value(&blueprint).unwrap();
-        assert_eq!(written["tables"][0]["interactions"][0]["condition"], rule["condition"]);
+        assert_eq!(
+            written["tables"][0]["interactions"][0]["condition_script"],
+            rule["condition_script"]
+        );
         assert_eq!(parse(&written.to_string()).unwrap(), blueprint);
 
         let without = with_tables(serde_json::json!([{
@@ -1165,13 +1162,13 @@ mod tests {
         assert!(without.tables[0].interactions.is_empty());
         assert!(serde_json::to_value(&without).unwrap()["tables"][0].get("interactions").is_none());
 
-        let mut no_buttons = rule.clone();
-        no_buttons["dialog"]["buttons"] = serde_json::json!([]);
+        let mut empty_script = rule.clone();
+        empty_script["condition_script"] = serde_json::json!("  ");
         assert!(matches!(
             with_tables(serde_json::json!([{
                 "name": "orders",
                 "columns": [{ "name": "Price", "field_type": "money" }],
-                "interactions": [no_buttons],
+                "interactions": [empty_script],
             }])),
             Err(ParseError::Invalid(_))
         ));

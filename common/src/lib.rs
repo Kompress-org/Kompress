@@ -12,7 +12,6 @@ pub mod decimal;
 pub mod field_type;
 pub mod fx_rule;
 pub mod interaction;
-pub mod interaction_eval;
 pub mod grpc_error;
 pub mod http_body;
 pub mod money;
