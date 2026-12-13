@@ -207,6 +207,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".kompress.table_definition.ColumnDefinition.boolean_ledger",
             "#[serde(default)]",
         )
+        .field_attribute(
+            ".kompress.table_definition.PutTableDefinitionRequest.cascade_delete_interactions",
+            "#[serde(default)]",
+        )
         .type_attribute(
             ".kompress.table_validation.CountMode",
             "#[serde(rename_all = \"SCREAMING_SNAKE_CASE\")]",

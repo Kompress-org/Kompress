@@ -396,6 +396,11 @@ pub struct PutTableDefinitionRequest {
     /// generated_aliases apply to the new columns in this definition.
     #[prost(message, optional, tag = "9")]
     pub replacement: ::core::option::Option<EmptyTableDefinition>,
+    /// When true, interaction rules that reference a removed column are deleted
+    /// together with the column instead of blocking the removal.
+    #[prost(bool, tag = "10")]
+    #[serde(default)]
+    pub cascade_delete_interactions: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

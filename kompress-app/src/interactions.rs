@@ -29,6 +29,9 @@ pub struct InteractionColumn {
     /// The currency of a money column's amounts, when it is fixed.
     #[serde(default)]
     pub currency: Option<String>,
+    /// Whether the column is computed or derived and cannot be filled by rules.
+    #[serde(default)]
+    pub read_only: bool,
 }
 
 /// The columns by name, their types parsed.
@@ -43,7 +46,10 @@ pub fn column_metas(columns: &[InteractionColumn]) -> Result<HashMap<String, Col
             if let Some(code) = &currency {
                 common::money::require_iso_currency_code(code).map_err(|error| anyhow!(error))?;
             }
-            Ok((column.name.clone(), ColumnEvalMeta::new(field_type, currency)))
+            Ok((
+                column.name.clone(),
+                ColumnEvalMeta::new(field_type, currency).with_read_only(column.read_only),
+            ))
         })
         .collect()
 }

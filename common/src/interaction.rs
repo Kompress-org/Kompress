@@ -404,7 +404,11 @@ pub enum ValueKind {
     Duration,
     /// A calendar period, which only matches.
     Period,
-    /// Text, links and every other type, compared as text.
+    /// A foreign-key row id referencing another table, which only matches.
+    Link,
+    /// An enum ledger holding one of its declared options, which only matches.
+    EnumLedger,
+    /// Text and every other type, compared as text.
     Text,
 }
 
@@ -420,6 +424,8 @@ impl ValueKind {
             FieldType::Instant(_) => Self::Instant,
             FieldType::Duration(_) => Self::Duration,
             FieldType::Period => Self::Period,
+            FieldType::Link(_) => Self::Link,
+            FieldType::EnumLedger(_) => Self::EnumLedger,
             _ => Self::Text,
         }
     }
@@ -432,9 +438,13 @@ impl ValueKind {
             | ConditionOperator::Equals
             | ConditionOperator::NotEquals => true,
             ConditionOperator::Contains => self == Self::Text,
-            _ => !matches!(self, Self::Boolean | Self::Period),
+            _ => !matches!(self, Self::Boolean | Self::Period | Self::Link | Self::EnumLedger),
         }
     }
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 /// The type and currency of a column, as rules read its values.
@@ -445,6 +455,10 @@ pub struct ColumnEvalMeta {
     /// The ISO currency of a money column's amounts, when it is known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<String>,
+    /// Whether the column is computed or derived and therefore cannot be filled
+    /// by `SetFields` or Steel `apply-fields`.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub read_only: bool,
 }
 
 impl ColumnEvalMeta {
@@ -452,12 +466,60 @@ impl ColumnEvalMeta {
         Self {
             field_type,
             currency,
+            read_only: false,
         }
+    }
+
+    pub fn with_read_only(mut self, read_only: bool) -> Self {
+        self.read_only = read_only;
+        self
     }
 
     pub fn kind(&self) -> ValueKind {
         ValueKind::of(&self.field_type)
     }
+}
+
+pub(crate) fn parse_link_id(trimmed: &str) -> Option<i64> {
+    trimmed.parse::<i64>().ok().filter(|id| *id > 0)
+}
+
+/// Checks that two columns can be compared or copied into one another.
+pub(crate) fn check_compatible_columns(
+    left_name: &str,
+    left: &ColumnEvalMeta,
+    right_name: &str,
+    right: &ColumnEvalMeta,
+) -> Result<(), String> {
+    if left.kind() != right.kind() {
+        return Err(format!(
+            "{left_name} and {right_name} hold different kinds of values"
+        ));
+    }
+    if let (Some(left_currency), Some(right_currency)) = (&left.currency, &right.currency) {
+        if left_currency != right_currency {
+            return Err(format!(
+                "{left_name} is in {left_currency} but {right_name} is in {right_currency}"
+            ));
+        }
+    }
+    if let (Some(left_target), Some(right_target)) =
+        (left.field_type.link_target(), right.field_type.link_target())
+    {
+        if crate::alias::canonical_table_name(left_target)
+            != crate::alias::canonical_table_name(right_target)
+        {
+            return Err(format!(
+                "{left_name} links to {left_target} but {right_name} links to {right_target}"
+            ));
+        }
+    }
+    if matches!(left.field_type, FieldType::EnumLedger(_)) && left.field_type != right.field_type {
+        return Err(format!(
+            "{left_name} and {right_name} have different enum options"
+        ));
+    }
+    Ok(())
 }
 
 /// Splits a money literal into its amount and, when it names one, its
@@ -1089,9 +1151,9 @@ pub fn referenced_columns(rule: &TableInteractionRule) -> BTreeSet<&str> {
     columns
 }
 
-/// Checks that a literal text parses as a value of `meta` (allowing an
-/// amount without a currency suffix when a money column's currency varies by
-/// row).
+/// Checks that a literal text parses as a value of `meta`. A money column
+/// without a fixed currency requires the literal to name its currency, such as
+/// `10.00 EUR`.
 pub fn validate_literal_for_column(
     column: &str,
     meta: &ColumnEvalMeta,
@@ -1105,12 +1167,18 @@ pub fn validate_literal_for_column(
         }
         ValueKind::Money => {
             let (_, currency) = split_money_literal(trimmed).map_err(invalid)?;
-            if let (Some(written), Some(column_currency)) = (currency, &meta.currency) {
-                if written != *column_currency {
+            match (currency, &meta.currency) {
+                (Some(written), Some(column_currency)) if written != *column_currency => {
                     return Err(format!(
                         "'{literal}' is in {written} but {column} is in {column_currency}"
                     ));
                 }
+                (None, None) => {
+                    return Err(format!(
+                        "{column} has no fixed currency; write the amount with its currency, such as 10.00 EUR"
+                    ));
+                }
+                _ => {}
             }
         }
         ValueKind::Boolean => {
@@ -1147,6 +1215,21 @@ pub fn validate_literal_for_column(
                 .parse::<jiff::Span>()
                 .map_err(|error| invalid(error.to_string()))?;
         }
+        ValueKind::Link => {
+            if parse_link_id(trimmed).is_none() {
+                return Err(invalid("expected a positive linked row id".into()));
+            }
+        }
+        ValueKind::EnumLedger => {
+            if let FieldType::EnumLedger(options) = &meta.field_type {
+                if options.position(trimmed).is_none() {
+                    return Err(invalid(format!(
+                        "expected one of: {}",
+                        options.as_slice().join(", ")
+                    )));
+                }
+            }
+        }
         ValueKind::Text => {}
     }
     Ok(())
@@ -1181,22 +1264,7 @@ pub fn validate_rule_against_columns(
                         }
                         Some(ConditionOperand::Column { column: other }) => {
                             let other_meta = column_meta(columns, other)?;
-                            if other_meta.kind() != meta.kind() {
-                                return Err(format!(
-                                    "{} and {other} hold different kinds of values",
-                                    clause.column
-                                ));
-                            }
-                            if let (Some(left), Some(right)) =
-                                (&meta.currency, &other_meta.currency)
-                            {
-                                if left != right {
-                                    return Err(format!(
-                                        "{} is in {left} but {other} is in {right}",
-                                        clause.column
-                                    ));
-                                }
-                            }
+                            check_compatible_columns(&clause.column, meta, other, other_meta)?;
                         }
                     }
                 }
@@ -1219,6 +1287,12 @@ pub fn validate_rule_against_columns(
             if let ButtonContinuation::SetFields { assignments, .. } = &button.continuation {
                 for assignment in assignments {
                     let target_meta = column_meta(columns, &assignment.column)?;
+                    if target_meta.read_only {
+                        return Err(format!(
+                            "field {} is read-only and cannot be filled",
+                            assignment.column
+                        ));
+                    }
                     match &assignment.value {
                         FieldValueSource::Clear => {}
                         FieldValueSource::Literal { value } => {
@@ -1232,22 +1306,12 @@ pub fn validate_rule_against_columns(
                         }
                         FieldValueSource::Column { column: source } => {
                             let source_meta = column_meta(columns, source)?;
-                            if source_meta.kind() != target_meta.kind() {
-                                return Err(format!(
-                                    "field {} cannot copy from {source}: different column types",
-                                    assignment.column
-                                ));
-                            }
-                            if let (Some(left), Some(right)) =
-                                (&target_meta.currency, &source_meta.currency)
-                            {
-                                if left != right {
-                                    return Err(format!(
-                                        "field {} is in {left} but {source} is in {right}",
-                                        assignment.column
-                                    ));
-                                }
-                            }
+                            check_compatible_columns(
+                                &assignment.column,
+                                target_meta,
+                                source,
+                                source_meta,
+                            )?;
                         }
                     }
                 }
@@ -1360,14 +1424,7 @@ fn clause_to_steel(
         Some(ConditionOperand::Literal { value }) => (literal_to_steel(column, meta, value)?, None),
         Some(ConditionOperand::Column { column: other }) => {
             let other_meta = column_meta(columns, other)?;
-            if other_meta.kind() != kind {
-                return Err(format!("{column} and {other} hold different kinds of values"));
-            }
-            if let (Some(left), Some(right)) = (&meta.currency, &other_meta.currency) {
-                if left != right {
-                    return Err(format!("{column} is in {left} but {other} is in {right}"));
-                }
-            }
+            check_compatible_columns(column, meta, other, other_meta)?;
             (read(other.as_str()), Some(format!("(blank? {})", steel_string(other))))
         }
     };
@@ -1469,6 +1526,22 @@ fn literal_to_steel(column: &str, meta: &ColumnEvalMeta, literal: &str) -> Resul
                 .map_err(|error| invalid(error.to_string()))?
                 .to_string(),
         ),
+        ValueKind::Link => {
+            let id = parse_link_id(trimmed)
+                .ok_or_else(|| invalid("expected a positive linked row id".into()))?;
+            steel_string(&id.to_string())
+        }
+        ValueKind::EnumLedger => {
+            if let FieldType::EnumLedger(options) = &meta.field_type {
+                if options.position(trimmed).is_none() {
+                    return Err(invalid(format!(
+                        "expected one of: {}",
+                        options.as_slice().join(", ")
+                    )));
+                }
+            }
+            steel_string(trimmed)
+        }
         ValueKind::Text => steel_string(literal),
     })
 }
@@ -1508,11 +1581,13 @@ fn compare_to_steel(
         ValueKind::Boolean => {
             (operator == Op::Equals).then(|| format!("(equal? {lhs} {rhs})"))
         }
-        // Canonical ISO spellings of these order as their values do.
-        ValueKind::Date | ValueKind::Time | ValueKind::DateTime | ValueKind::Instant => textual(),
-        // A duration's spelling does not order, and a period does not order
-        // at all: only equality converts.
-        ValueKind::Duration | ValueKind::Period => {
+        // Canonical ISO civil spellings order as their values do.
+        ValueKind::Date | ValueKind::Time | ValueKind::DateTime => textual(),
+        // Instants (fractional seconds before `Z`) and durations (`PT1H` vs
+        // `PT61M`) do not order lexicographically, so compare them via jiff.
+        ValueKind::Instant => ordered("instant-", ""),
+        ValueKind::Duration => ordered("duration-", ""),
+        ValueKind::Period | ValueKind::Link | ValueKind::EnumLedger => {
             (operator == Op::Equals).then(|| format!("(string=? {lhs} {rhs})"))
         }
         ValueKind::Text => match operator {
@@ -1907,5 +1982,145 @@ mod tests {
         assert_eq!(split_money_literal("7"), Ok((rust_decimal::Decimal::new(7, 0), None)));
         assert!(split_money_literal("10 eur").is_err());
         assert!(split_money_literal("ten").is_err());
+    }
+
+    #[test]
+    fn link_enum_read_only_and_variable_currency_rules_are_validated() {
+        let mut cols = columns();
+        cols.insert(
+            "Customer".into(),
+            ColumnEvalMeta::new(FieldType::Link("Customers".into()), None),
+        );
+        cols.insert(
+            "OtherCustomer".into(),
+            ColumnEvalMeta::new(FieldType::Link("customers".into()), None),
+        );
+        cols.insert(
+            "Vendor".into(),
+            ColumnEvalMeta::new(FieldType::Link("Vendors".into()), None),
+        );
+        cols.insert(
+            "Stage".into(),
+            ColumnEvalMeta::new(FieldType::parse("enum_ledger(draft, sent)").unwrap(), None),
+        );
+        cols.insert(
+            "Total".into(),
+            ColumnEvalMeta::new(FieldType::Money, Some("EUR".into())).with_read_only(true),
+        );
+        cols.insert(
+            "Wait".into(),
+            ColumnEvalMeta::new(FieldType::Duration(crate::field_type::FieldPrecision::default()), None),
+        );
+        cols.insert(
+            "UpdatedAt".into(),
+            ColumnEvalMeta::new(FieldType::Instant(crate::field_type::FieldPrecision::default()), None),
+        );
+
+        let rule_with = |condition: ConditionGroup, continuation: ButtonContinuation| TableInteractionRule {
+            name: "check".into(),
+            description: String::new(),
+            enabled: true,
+            position: 0,
+            event: InteractionTriggerEvent::BeforeSave,
+            save_scope: InteractionSaveScope::Both,
+            only_when_changed_columns: Vec::new(),
+            condition: InteractionCondition::Simple(condition),
+            dialog: dialog("d", vec![button("ok", continuation)]),
+            extra_dialogs: Vec::new(),
+        };
+        let one = |node| ConditionGroup {
+            combinator: ConditionCombinator::All,
+            items: vec![node],
+        };
+
+        // Valid link, enum, and variable-currency money comparisons.
+        assert!(validate_rule_against_columns(
+            "Orders",
+            &rule_with(one(leaf("Customer", ConditionOperator::Equals, literal("42"))), ButtonContinuation::Proceed),
+            &cols,
+        ).is_ok());
+        assert!(validate_rule_against_columns(
+            "Orders",
+            &rule_with(
+                one(leaf("Customer", ConditionOperator::Equals, Some(ConditionOperand::Column { column: "OtherCustomer".into() }))),
+                ButtonContinuation::Proceed,
+            ),
+            &cols,
+        ).is_ok());
+        assert!(validate_rule_against_columns(
+            "Orders",
+            &rule_with(one(leaf("Stage", ConditionOperator::Equals, literal("draft"))), ButtonContinuation::Proceed),
+            &cols,
+        ).is_ok());
+        assert!(validate_rule_against_columns(
+            "Orders",
+            &rule_with(one(leaf("Loose", ConditionOperator::Equals, literal("10 USD"))), ButtonContinuation::Proceed),
+            &cols,
+        ).is_ok());
+
+        // Invalid link literal, cross-target link comparison, ordering on link/enum,
+        // unknown enum option, bare variable-currency literal, and SetFields into read-only/link.
+        let invalid_cases = [
+            rule_with(one(leaf("Customer", ConditionOperator::Equals, literal("abc"))), ButtonContinuation::Proceed),
+            rule_with(one(leaf("Customer", ConditionOperator::Equals, literal("0"))), ButtonContinuation::Proceed),
+            rule_with(one(leaf("Customer", ConditionOperator::LessThan, literal("5"))), ButtonContinuation::Proceed),
+            rule_with(
+                one(leaf("Customer", ConditionOperator::Equals, Some(ConditionOperand::Column { column: "Vendor".into() }))),
+                ButtonContinuation::Proceed,
+            ),
+            rule_with(one(leaf("Stage", ConditionOperator::Equals, literal("closed"))), ButtonContinuation::Proceed),
+            rule_with(one(leaf("Stage", ConditionOperator::Contains, literal("dr"))), ButtonContinuation::Proceed),
+            rule_with(one(leaf("Loose", ConditionOperator::Equals, literal("10"))), ButtonContinuation::Proceed),
+            rule_with(
+                one(leaf("Note", ConditionOperator::IsEmpty, None)),
+                ButtonContinuation::SetFields {
+                    assignments: vec![FieldAssignment {
+                        column: "Total".into(),
+                        value: FieldValueSource::Literal { value: "5".into() },
+                    }],
+                    next: AfterSetFields::Proceed,
+                },
+            ),
+            rule_with(
+                one(leaf("Note", ConditionOperator::IsEmpty, None)),
+                ButtonContinuation::SetFields {
+                    assignments: vec![FieldAssignment {
+                        column: "Customer".into(),
+                        value: FieldValueSource::Column { column: "Note".into() },
+                    }],
+                    next: AfterSetFields::Proceed,
+                },
+            ),
+            rule_with(
+                one(leaf("Note", ConditionOperator::IsEmpty, None)),
+                ButtonContinuation::SetFields {
+                    assignments: vec![FieldAssignment {
+                        column: "Customer".into(),
+                        value: FieldValueSource::Literal { value: "not-an-id".into() },
+                    }],
+                    next: AfterSetFields::Proceed,
+                },
+            ),
+        ];
+        for rule in invalid_cases {
+            assert!(validate_rule_against_columns("Orders", &rule, &cols).is_err(), "{rule:?}");
+        }
+
+        // Duration and Instant convert cleanly to jiff-backed Steel comparators.
+        let duration_steel = condition_to_steel(
+            "Orders",
+            &one(leaf("Wait", ConditionOperator::GreaterThan, literal("PT1H"))),
+            &cols,
+        )
+        .unwrap();
+        assert!(duration_steel.contains("(duration-gt (steel_get_column \"Orders\" \"Wait\") \"PT1H\")"), "{duration_steel}");
+
+        let instant_steel = condition_to_steel(
+            "Orders",
+            &one(leaf("UpdatedAt", ConditionOperator::LessThan, literal("2026-01-01T00:00:00Z"))),
+            &cols,
+        )
+        .unwrap();
+        assert!(instant_steel.contains("(instant-lt (steel_get_column \"Orders\" \"UpdatedAt\") \"2026-01-01T00:00:00Z\")"), "{instant_steel}");
     }
 }
