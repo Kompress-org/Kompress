@@ -23,7 +23,7 @@ mod tests {
     #[test]
     fn expands_same_table_reference_shorthand() {
         assert_eq!(
-            expand_script_reference_shorthand("(+ @amount @tax)", "invoice"),
+            expand_script_reference_shorthand("(+ @amount @tax)"),
             r#"(+ (steel_get_column "amount") (steel_get_column "tax"))"#
         );
     }
@@ -31,7 +31,7 @@ mod tests {
     #[test]
     fn expands_cross_table_reference_shorthand() {
         assert_eq!(
-            expand_script_reference_shorthand("(+ @invoice.amount @department.bonus)", "invoice"),
+            expand_script_reference_shorthand("(+ @invoice.amount @department.bonus)"),
             r#"(+ (steel_get_column "invoice" "amount") (steel_get_column "department" "bonus"))"#
         );
     }
@@ -41,16 +41,15 @@ mod tests {
         assert_eq!(
             expand_script_reference_shorthand(
                 "(+ @sum(c.amount via m) @count_distinct(c.code via m))",
-                "b",
             ),
             r#"(+ (steel_related_aggregate "sum" "c" "amount" "m") (steel_related_aggregate "count_distinct" "c" "code" "m"))"#
         );
         assert_eq!(
-            expand_script_reference_shorthand("(if @exists(c via m) @count_rows(c via m) 0)", "b"),
+            expand_script_reference_shorthand("(if @exists(c via m) @count_rows(c via m) 0)"),
             r#"(if (steel_related_exists "c" "m") (steel_related_count_rows "c" "m") 0)"#
         );
         assert_eq!(
-            expand_script_reference_shorthand("@sum(c.amount)", "b"),
+            expand_script_reference_shorthand("@sum(c.amount)"),
             "@sum(c.amount)"
         );
     }
@@ -58,11 +57,11 @@ mod tests {
     #[test]
     fn expands_quantity_ledger_effect_shorthand() {
         assert_eq!(
-            expand_script_reference_shorthand("@add(product.stock @quantity)", "delivery"),
+            expand_script_reference_shorthand("@add(product.stock @quantity)"),
             r#"(quantity-add "product" "stock" (steel_get_column "quantity"))"#
         );
         assert_eq!(
-            expand_script_reference_shorthand("@sub(product.stock 5)", "delivery"),
+            expand_script_reference_shorthand("@sub(product.stock 5)"),
             r#"(quantity-subtract "product" "stock" 5)"#
         );
     }
@@ -70,7 +69,7 @@ mod tests {
     #[test]
     fn does_not_expand_aggregate_text_inside_strings() {
         assert_eq!(
-            expand_script_reference_shorthand(r#""@sum(c.amount)""#, "b"),
+            expand_script_reference_shorthand(r#""@sum(c.amount)""#),
             r#""@sum(c.amount)""#
         );
     }

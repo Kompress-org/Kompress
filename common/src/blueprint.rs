@@ -596,11 +596,11 @@ pub struct ScriptDeclaration {
 
 impl ScriptDeclaration {
     /// The display equation a blueprint records for `script`, written in
-    /// aliases and calculated on `table`: `equation` trimmed, or none when it
-    /// is empty or the one the server would suggest anyway.
-    pub fn declared_equation(equation: Option<&str>, script: &str, table: &str) -> Option<String> {
+    /// aliases: `equation` trimmed, or none when it is empty or the one the
+    /// server would suggest anyway.
+    pub fn declared_equation(equation: Option<&str>, script: &str) -> Option<String> {
         let equation = equation.map(str::trim).filter(|equation| !equation.is_empty())?;
-        (equation != crate::steel::formula::suggested_equation(script, table))
+        (equation != crate::steel::formula::suggested_equation(script))
             .then(|| equation.to_string())
     }
 }
@@ -1051,14 +1051,14 @@ mod tests {
         assert_eq!(serde_json::to_value(&blueprint).unwrap()["tables"], tables);
 
         let script = r#"(decimal-mul (steel_get_column "Price") 2)"#;
-        assert_eq!(ScriptDeclaration::declared_equation(None, script, "orders"), None);
-        assert_eq!(ScriptDeclaration::declared_equation(Some("  "), script, "orders"), None);
+        assert_eq!(ScriptDeclaration::declared_equation(None, script), None);
+        assert_eq!(ScriptDeclaration::declared_equation(Some("  "), script), None);
         assert_eq!(
-            ScriptDeclaration::declared_equation(Some(" Price × 2 "), script, "orders"),
+            ScriptDeclaration::declared_equation(Some(" Price × 2 "), script),
             None
         );
         assert_eq!(
-            ScriptDeclaration::declared_equation(Some(" Price doubled "), script, "orders"),
+            ScriptDeclaration::declared_equation(Some(" Price doubled "), script),
             Some("Price doubled".to_string())
         );
     }

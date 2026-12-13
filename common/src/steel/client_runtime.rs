@@ -280,7 +280,7 @@ impl ClientSteelRuntime {
             return Ok(Some(String::new()));
         }
         context.current_table = current_table.to_owned();
-        let script = expand_script_reference_shorthand(script, current_table);
+        let script = expand_script_reference_shorthand(script);
         whitelist::validate_script_against_whitelist(&mut self.vm, &script)
             .map_err(|error| format!("Unsafe Steel script rejected: {error}"))?;
         let target_money_rounding = context.target_money_rounding;

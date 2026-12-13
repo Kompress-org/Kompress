@@ -98,9 +98,10 @@ message PostTableScriptRequest {
   //
   // Referencing data:
   //   - Structured table/column access (enforces link constraints):
-  //       (steel_get_column "table_name" "column_name")
-  //       • current-table references are read directly from the active row
-  //       • other tables require an explicit link from the source table
+  //       (steel_get_column "column_name")
+  //       • reads a column directly from the script's own active row
+  //       (steel_get_column "link_name" "column_name")
+  //       • follows an explicit link from the source table
   //         (table_definition_links) or the request fails
   //   - Related collections use allowlisted aggregate shorthand:
   //       @sum(table.column), @min(table.column), @max(table.column),
