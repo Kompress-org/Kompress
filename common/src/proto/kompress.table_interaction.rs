@@ -114,9 +114,10 @@ pub mod table_interaction_client {
     )]
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
-    /// Interactive dialogs and triggers: rules a table keeps that may stop a save
-    /// or a delete and ask the user what to do. common::interaction is their typed
-    /// form. Tables and columns are display names.
+    /// Save warning rules: Steel boolean conditions checked before saving a row.
+    /// When a condition returns #true, the client asks the user to confirm before
+    /// saving. common::interaction is their typed form. Tables and columns are
+    /// display names.
     #[derive(Debug, Clone)]
     pub struct TableInteractionClient<T> {
         inner: tonic::client::Grpc<T>,
@@ -197,7 +198,7 @@ pub mod table_interaction_client {
             self.inner = self.inner.max_encoding_message_size(limit);
             self
         }
-        /// Every interaction rule of a table, in the order they were saved.
+        /// Every warning rule of a table, in the order they are checked.
         pub async fn get_table_interactions(
             &mut self,
             request: impl tonic::IntoRequest<super::GetTableInteractionsRequest>,
@@ -227,7 +228,7 @@ pub mod table_interaction_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Replaces every interaction rule of a table.
+        /// Replaces every warning rule of a table.
         pub async fn set_table_interactions(
             &mut self,
             request: impl tonic::IntoRequest<super::SetTableInteractionsRequest>,
@@ -272,7 +273,7 @@ pub mod table_interaction_server {
     /// Generated trait containing gRPC methods that should be implemented for use with TableInteractionServer.
     #[async_trait]
     pub trait TableInteraction: std::marker::Send + std::marker::Sync + 'static {
-        /// Every interaction rule of a table, in the order they were saved.
+        /// Every warning rule of a table, in the order they are checked.
         async fn get_table_interactions(
             &self,
             request: tonic::Request<super::GetTableInteractionsRequest>,
@@ -280,7 +281,7 @@ pub mod table_interaction_server {
             tonic::Response<super::GetTableInteractionsResponse>,
             tonic::Status,
         >;
-        /// Replaces every interaction rule of a table.
+        /// Replaces every warning rule of a table.
         async fn set_table_interactions(
             &self,
             request: tonic::Request<super::SetTableInteractionsRequest>,
@@ -289,9 +290,10 @@ pub mod table_interaction_server {
             tonic::Status,
         >;
     }
-    /// Interactive dialogs and triggers: rules a table keeps that may stop a save
-    /// or a delete and ask the user what to do. common::interaction is their typed
-    /// form. Tables and columns are display names.
+    /// Save warning rules: Steel boolean conditions checked before saving a row.
+    /// When a condition returns #true, the client asks the user to confirm before
+    /// saving. common::interaction is their typed form. Tables and columns are
+    /// display names.
     #[derive(Debug)]
     pub struct TableInteractionServer<T> {
         inner: Arc<T>,
