@@ -1,0 +1,22 @@
+
+   ╔ZAKAZKA═════════════════════════╗
+   ║   pocet=  508  c.=  508      ▓ ║
+   ║ C.Zakazky1508                  ║
+   # ║ Datum    16-08-26              ║
+   # ║ C.Faktury1508                  ║
+   ║ 0 alebo 2                      ║
+   ║ 1,10=sDPH1.00                  ║
+   ║ 1,20=sDPH1.00                  ║
+   # ║ Obsah                          ║
+   # ║ Obj                            ║
+   # ║ ObjObj                         ║
+   ║            .                   ║
+   ║ Parita                         ║
+   # ║ C.DL                           ║
+   ║ Sofer                          ║
+   ║ SPZ                            ║
+   ║ c.OP                           ║
+   ║                                ║
+   # ║ Odberatel                      ║
+   ║ OBJ*F2* FA*F3/F10* ODP*F4/F10  ║
+   ╚════════════════════════════════╝

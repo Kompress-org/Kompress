@@ -1,0 +1,22 @@
+╔TOVAR═══════════════════════════╗AKAZKA═════════════════════════╗
+║   pocet= 1560  c.= 1560      ▓ ║  pocet=  508  c.=  508      ▓ ║
+║ C.ZAKAZKY1507                  ║C.Zakazky1508                  ║
+║ Datum    16-08-26              ║Datum    16-08-26              ║
+# ║ Tovar                          ║C.Faktury1508                  ║
+║ C.Karty                        ║0 alebo 2                      ║
+║ JNC              .             ║1,10=sDPH .                    ║
+# ║ PocetMJ           .            ║1,20=sDPH .                    ║
+║ NC               .             ║Obsah                          ║
+# ║ JPC              .             ║Obj                            ║
+# ║ DPH  %     .                   ║ObjObj                         ║
+# ║ PC              .            ║           .                   ║
+# ║ Ks v Kart                      ║Sofer                          ║
+# ║ Sarza                          ║SPZ                            ║
+║ PocetKart    .                 ║c.OP                           ║
+║ Sklad                          ║                               ║
+║ Dodavatel                      ║Odberatel                      ║
+║ Stav     fs                    ║OBJ*F2* FA*F3/F10* ODP*F4/F10  ║
+║ OdberatelLEK.U SV.MICHALA  SB  ║═══════════════════════════════╝
+║ OBJ*F2* FA*F3/F10* ODP*F4/F10  ║
+                                                                               
+                                                                              

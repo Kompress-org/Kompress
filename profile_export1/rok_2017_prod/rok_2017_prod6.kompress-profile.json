@@ -73,6 +73,21 @@
           "unique": true
         },
         {
+          "name": "Tovar",
+          "linked_value": {
+            "link_column": "C.Tovaru",
+            "source_column": "Tovar"
+          }
+        },
+        {
+          "name": "C.Tovaru",
+          "linked_value": {
+            "link_column": "Karta",
+            "source_column": "C.Tovaru",
+            "mode": "Copied"
+          }
+        },
+        {
           "name": "Sarza",
           "field_type": "text"
         },
@@ -98,21 +113,6 @@
               "target_column": "Hodnota"
             }
           ]
-        },
-        {
-          "name": "C.Tovaru",
-          "linked_value": {
-            "link_column": "Karta",
-            "source_column": "C.Tovaru",
-            "mode": "Copied"
-          }
-        },
-        {
-          "name": "Tovar",
-          "linked_value": {
-            "link_column": "C.Tovaru",
-            "source_column": "Tovar"
-          }
         }
       ],
       "indexes": [
@@ -165,6 +165,21 @@
           "link_mode": "Copied"
         },
         {
+          "name": "Tovar",
+          "linked_value": {
+            "link_column": "C.Tovaru",
+            "source_column": "Tovar"
+          }
+        },
+        {
+          "name": "C.Tovaru",
+          "linked_value": {
+            "link_column": "Karta",
+            "source_column": "C.Tovaru",
+            "mode": "Copied"
+          }
+        },
+        {
           "name": "Sarza",
           "field_type": "text"
         },
@@ -185,21 +200,6 @@
               "direction": "subtract"
             }
           ]
-        },
-        {
-          "name": "C.Tovaru",
-          "linked_value": {
-            "link_column": "Karta",
-            "source_column": "C.Tovaru",
-            "mode": "Copied"
-          }
-        },
-        {
-          "name": "Tovar",
-          "linked_value": {
-            "link_column": "C.Tovaru",
-            "source_column": "Tovar"
-          }
         }
       ],
       "indexes": [
@@ -259,6 +259,17 @@
           "field_type": "date"
         },
         {
+          "name": "C.Tovaru",
+          "field_type": "link(Sk_Osnova)"
+        },
+        {
+          "name": "Tovar",
+          "linked_value": {
+            "link_column": "C.Tovaru",
+            "source_column": "Tovar"
+          }
+        },
+        {
           "name": "C.Karty",
           "field_type": "text",
           "unique": true
@@ -305,17 +316,6 @@
         {
           "name": "Dodavatel",
           "field_type": "link(adresar)"
-        },
-        {
-          "name": "C.Tovaru",
-          "field_type": "link(Sk_Osnova)"
-        },
-        {
-          "name": "Tovar",
-          "linked_value": {
-            "link_column": "C.Tovaru",
-            "source_column": "Tovar"
-          }
         }
       ],
       "indexes": [
@@ -345,6 +345,19 @@
             "C.Karty": {
               "rule": "increment",
               "source": "C.Karty"
+            }
+          }
+        },
+        {
+          "destination": {
+            "kind": "child",
+            "table": "Prijem",
+            "link_column": "Karta"
+          },
+          "fields": {
+            "Datum": {
+              "rule": "copy",
+              "source": "Datum"
             }
           }
         }
@@ -572,9 +585,35 @@
           "required": true
         },
         {
+          "name": "Datum",
+          "field_type": "date"
+        },
+        {
           "name": "C.Karty",
           "field_type": "link(Skladova_karta)",
           "required": true
+        },
+        {
+          "name": "C.Tovaru",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "C.Tovaru"
+          }
+        },
+        {
+          "name": "Tovar",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Tovar"
+          }
+        },
+        {
+          "name": "JNC",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Nakupna_cena",
+            "mode": "Copied"
+          }
         },
         {
           "name": "PocetMJ",
@@ -616,36 +655,6 @@
           }
         },
         {
-          "name": "Stav",
-          "field_type": "enum_ledger(e, os, fs)"
-        },
-        {
-          "name": "C.Tovaru",
-          "linked_value": {
-            "link_column": "C.Karty",
-            "source_column": "C.Tovaru"
-          }
-        },
-        {
-          "name": "Tovar",
-          "linked_value": {
-            "link_column": "C.Karty",
-            "source_column": "Tovar"
-          }
-        },
-        {
-          "name": "Datum",
-          "field_type": "date"
-        },
-        {
-          "name": "JNC",
-          "linked_value": {
-            "link_column": "C.Karty",
-            "source_column": "Nakupna_cena",
-            "mode": "Copied"
-          }
-        },
-        {
           "name": "Ks v Kart",
           "linked_value": {
             "link_column": "C.Karty",
@@ -658,6 +667,10 @@
             "link_column": "C.Karty",
             "source_column": "Dodavatel"
           }
+        },
+        {
+          "name": "Stav",
+          "field_type": "enum_ledger(e, os, fs)"
         },
         {
           "name": "Odberatel",
