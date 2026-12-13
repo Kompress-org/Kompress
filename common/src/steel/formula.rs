@@ -286,29 +286,18 @@ impl FormulaFormatter<'_> {
             return None;
         };
         match head.as_str() {
-            "steel_get_own_column" => {
-                let [column] = args else {
-                    return None;
-                };
-                Some(atom(string_arg(column)?.to_string()))
-            }
-            "steel_get_linked_column" => {
-                let [link, column] = args else {
-                    return None;
-                };
-                Some(atom(format!("{}.{}", string_arg(link)?, string_arg(column)?)))
-            }
-            "steel_get_column" => {
-                let [table, column] = args else {
-                    return None;
-                };
-                let (table, column) = (string_arg(table)?, string_arg(column)?);
-                Some(atom(if table == self.current_table {
-                    column.to_string()
-                } else {
-                    format!("{table}.{column}")
-                }))
-            }
+            "steel_get_column" => match args {
+                [column] => Some(atom(string_arg(column)?.to_string())),
+                [table, column] => {
+                    let (table, column) = (string_arg(table)?, string_arg(column)?);
+                    Some(atom(if table == self.current_table {
+                        column.to_string()
+                    } else {
+                        format!("{table}.{column}")
+                    }))
+                }
+                _ => None,
+            },
             "steel_related_aggregate" => {
                 let [operation, table, column, ..] = args else {
                     return None;
@@ -820,10 +809,10 @@ mod tests {
     }
 
     #[test]
-    fn readable_formula_distinguishes_own_and_linked_columns_sharing_table_name() {
-        let script = r#"(decimal-add (steel_get_own_column "Cena") (steel_get_linked_column "Tovar" "Cena"))"#;
-        assert_eq!(readable_formula(script, "Tovar"), "Cena + Tovar.Cena");
-        assert_eq!(suggested_equation(script, "Tovar"), "Cena + Tovar.Cena");
-        assert_eq!(formula_preview(script, "Tovar"), "Cena + Tovar.Cena");
+    fn readable_formula_formats_one_arg_own_and_two_arg_linked_columns() {
+        let script = r#"(decimal-add (steel_get_column "Cena") (steel_get_column "Karta" "Cena"))"#;
+        assert_eq!(readable_formula(script, "Tovar"), "Cena + Karta.Cena");
+        assert_eq!(suggested_equation(script, "Tovar"), "Cena + Karta.Cena");
+        assert_eq!(formula_preview(script, "Tovar"), "Cena + Karta.Cena");
     }
 }

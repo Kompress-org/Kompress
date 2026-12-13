@@ -2,8 +2,10 @@ use crate::field_type::FieldType;
 use crate::proto::kompress::table_definition::MoneyRounding;
 use crate::script_operations::AggregateOperation;
 use crate::steel::whitelist;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, Once, OnceLock, RwLock};
+use steel::rerrs::{ErrorKind, SteelErr};
 use steel::rvals::{FromSteelVal, SteelVal};
 use steel::steel_vm::engine::{Engine, GlobalCheckpoint};
 use steel::steel_vm::register_fn::RegisterFn;
@@ -13,6 +15,65 @@ use crate::iso_money::round_money;
 use super::money::{ScriptMoney, script_number};
 
 type SharedClientSteelContext = Arc<RwLock<ClientSteelContext>>;
+
+thread_local! {
+    static ACTIVE_CLIENT_CONTEXT: RefCell<Option<SharedClientSteelContext>> = const { RefCell::new(None) };
+}
+
+struct ActiveClientContextGuard {
+    previous: Option<SharedClientSteelContext>,
+}
+
+impl ActiveClientContextGuard {
+    fn enter(context: SharedClientSteelContext) -> Self {
+        let previous = ACTIVE_CLIENT_CONTEXT.with(|slot| slot.borrow_mut().replace(context));
+        Self { previous }
+    }
+}
+
+impl Drop for ActiveClientContextGuard {
+    fn drop(&mut self) {
+        let previous = self.previous.take();
+        ACTIVE_CLIENT_CONTEXT.with(|slot| *slot.borrow_mut() = previous);
+    }
+}
+
+fn active_client_context() -> steel::rvals::Result<SharedClientSteelContext> {
+    ACTIVE_CLIENT_CONTEXT
+        .with(|slot| slot.borrow().clone())
+        .ok_or_else(|| {
+            SteelErr::new(
+                ErrorKind::Generic,
+                "No active client script context".to_string(),
+            )
+        })
+}
+
+fn steel_get_column_builtin(args: &[SteelVal]) -> steel::rvals::Result<SteelVal> {
+    let ctx = active_client_context()?;
+    match args {
+        [column] => {
+            let column = String::from_steelval(column)?;
+            read_context(&ctx)
+                .steel_get_own_column(&column)
+                .map_err(|e| SteelErr::new(ErrorKind::Generic, e.to_string()))
+        }
+        [table, column] => {
+            let table = String::from_steelval(table)?;
+            let column = String::from_steelval(column)?;
+            read_context(&ctx)
+                .steel_get_column(&table, &column)
+                .map_err(|e| SteelErr::new(ErrorKind::Generic, e.to_string()))
+        }
+        other => Err(SteelErr::new(
+            ErrorKind::ArityMismatch,
+            format!(
+                "steel_get_column expects 1 or 2 arguments, got {}",
+                other.len()
+            ),
+        )),
+    }
+}
 
 #[derive(Debug, Clone, Default)]
 pub struct ClientSteelContext {
@@ -132,18 +193,6 @@ impl ClientSteelContext {
         ))
     }
 
-    fn steel_get_linked_column(&self, link: &str, column: &str) -> Result<SteelVal, SteelVal> {
-        self.column_values
-            .get(&(link.to_string(), column.to_string()))
-            .cloned()
-            .ok_or_else(|| {
-                SteelVal::StringV(
-                    format!("Script requested undeclared column '{link}.{column}'").into(),
-                )
-            })?
-            .into_steel_value()
-    }
-
     fn steel_get_column(&self, table: &str, column: &str) -> Result<SteelVal, SteelVal> {
         if let Some(value) = self.column_values.get(&(table.to_string(), column.to_string())) {
             return value.clone().into_steel_value();
@@ -253,6 +302,7 @@ impl ClientSteelRuntime {
 
         self.reset_runtime_state();
         *write_context(&self.context) = context;
+        let _active_context = ActiveClientContextGuard::enter(Arc::clone(&self.context));
 
         // A script's `(set-precision n)` stays in the engine: clear it before
         // the run, and round the results with it after.
@@ -309,30 +359,7 @@ fn write_context(
 }
 
 fn register_steel_functions(vm: &mut Engine, context: SharedClientSteelContext) {
-    vm.register_fn("steel_get_own_column", {
-        let ctx = Arc::clone(&context);
-        move |column: String| {
-            read_context(&ctx)
-                .steel_get_own_column(&column)
-                .map_err(|e| e.to_string())
-        }
-    });
-    vm.register_fn("steel_get_linked_column", {
-        let ctx = Arc::clone(&context);
-        move |link: String, column: String| {
-            read_context(&ctx)
-                .steel_get_linked_column(&link, &column)
-                .map_err(|e| e.to_string())
-        }
-    });
-    vm.register_fn("steel_get_column", {
-        let ctx = Arc::clone(&context);
-        move |table: String, column: String| {
-            read_context(&ctx)
-                .steel_get_column(&table, &column)
-                .map_err(|e| e.to_string())
-        }
-    });
+    vm.register_value("steel_get_column", SteelVal::FuncV(steel_get_column_builtin));
 
     vm.register_fn("steel_related_aggregate", {
         let ctx = Arc::clone(&context);

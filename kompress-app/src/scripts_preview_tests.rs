@@ -556,7 +556,7 @@ fn preview_keeps_own_and_linked_columns_separate_when_link_names_own_table() {
             scripts: vec![script(
                 "Spolu",
                 "numeric",
-                r#"(decimal-add (steel_get_own_column "Cena") (steel_get_linked_column "Tovar" "Cena"))"#,
+                r#"(decimal-add (steel_get_column "Cena") (steel_get_column "Tovar" "Cena"))"#,
                 vec![
                     dependency("Tovar", "Tovar", "", "Cena"),
                     dependency("Sk_Osnova", "Tovar", "Tovar", "Cena"),

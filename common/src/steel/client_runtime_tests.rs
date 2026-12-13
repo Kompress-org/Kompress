@@ -24,7 +24,7 @@ mod tests {
     fn expands_same_table_reference_shorthand() {
         assert_eq!(
             expand_script_reference_shorthand("(+ @amount @tax)", "invoice"),
-            r#"(+ (steel_get_own_column "amount") (steel_get_own_column "tax"))"#
+            r#"(+ (steel_get_column "amount") (steel_get_column "tax"))"#
         );
     }
 
@@ -59,7 +59,7 @@ mod tests {
     fn expands_quantity_ledger_effect_shorthand() {
         assert_eq!(
             expand_script_reference_shorthand("@add(product.stock @quantity)", "delivery"),
-            r#"(quantity-add "product" "stock" (steel_get_own_column "quantity"))"#
+            r#"(quantity-add "product" "stock" (steel_get_column "quantity"))"#
         );
         assert_eq!(
             expand_script_reference_shorthand("@sub(product.stock 5)", "delivery"),
@@ -523,7 +523,7 @@ mod tests {
         )]));
 
         let result = execute_client_script_typed(
-            r#"(string-append (steel_get_own_column "Kod") "|" (steel_get_linked_column "Tovar" "Kod"))"#,
+            r#"(string-append (steel_get_column "Kod") "|" (steel_get_column "Tovar" "Kod"))"#,
             "Tovar",
             ctx,
         )
@@ -542,7 +542,7 @@ mod tests {
         )
         .with_own_column_values(HashMap::new());
         let error = execute_client_script_typed(
-            r#"(steel_get_own_column "Kod")"#,
+            r#"(steel_get_column "Kod")"#,
             "Tovar",
             linked_only,
         )

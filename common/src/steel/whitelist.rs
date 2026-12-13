@@ -28,8 +28,6 @@ use steel::steel_vm::engine::Engine;
 /// Keep in sync with the server and client builtin registrations.
 const REGISTERED_FUNCTIONS: &[&str] = &[
     "steel_get_column",
-    "steel_get_own_column",
-    "steel_get_linked_column",
     "steel_related_aggregate",
     "steel_related_count_rows",
     "steel_related_exists",
