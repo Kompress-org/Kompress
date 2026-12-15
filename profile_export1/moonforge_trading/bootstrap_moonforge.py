@@ -532,35 +532,17 @@ class Bootstrap:
         self.operator()
         templates = self.call("kompress.document_data.DocumentDataService/ListEnabledDocumentTemplates",
             dict(profileName=self.args.profile)).get("templates", [])
-        contract, fields = document_contract(build_tables(), self.output)
         count = 0
         for i in range(1, 11):
             key = f"INV-2026-{i:03}"
-            invoice = self.read("invoices", key)
-            line = self.read("invoices_lines", key+"-1")
-            parties = {"company": self.read("company", "moonforge"), "customers": self.read("customers", f"C{i:03}")}
-            data, item = {}, {}
-            for path, (table, alias, source, source_alias) in fields.items():
-                value = parties[source][source_alias] if source else (line if table == "invoices_lines" else invoice)[alias]
-                if path.startswith("items[]."):
-                    item[path.removeprefix("items[].")] = value
-                elif "." in path:
-                    prefix, field = path.split(".")
-                    data.setdefault(prefix, {})[field] = value
-                else:
-                    data[path] = value
-            data["items"] = [item]
-            records = [dict(profileName=self.args.profile, tableName=t,
-                tableDefId=self.descriptor(t)["tableId"], recordId=self.row_id(t, k))
-                for t, k in [("invoices", key), ("invoices_lines", key+"-1")]]
             for template in templates:
                 marker = key + "/" + template["templateName"]
                 if marker in self.state.get("documents", {}):
                     continue
-                saved = self.call("kompress.document_data.DocumentDataService/SaveDocument", dict(
-                    profileName=self.args.profile, sourceRecords=records, templateName=template["templateName"],
-                    expectedTemplateVersionId=template["id"], dataJson=json.dumps(data)))
-                self.state.setdefault("documents", {})[marker] = saved["documentId"]
+                saved = self.call("kompress.document_data.DocumentDataService/GetRecordDocument", dict(
+                    profileName=self.args.profile, recordId=self.row_id("invoices", key),
+                    templateName=template["templateName"], expectedTemplateVersionId=template["id"]))
+                self.state.setdefault("documents", {})[marker] = saved["document"]["documentId"]
                 self.save()
                 count += 1
                 if count >= self.args.limit:

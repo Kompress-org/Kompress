@@ -325,8 +325,8 @@ pub mod legal_archive_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Archives one revision of a document. Finalizes the document when it is
-        /// still a draft. Plain text is rendered by the server; Typst output is the
+        /// Archives the current finalized version of a document.
+        /// Plain text is rendered by the server. Typst output is the
         /// caller's PDF.
         pub async fn store_document(
             &mut self,
@@ -476,8 +476,8 @@ pub mod legal_archive_server {
             &self,
             request: tonic::Request<super::StoreFileRequest>,
         ) -> std::result::Result<tonic::Response<super::Entry>, tonic::Status>;
-        /// Archives one revision of a document. Finalizes the document when it is
-        /// still a draft. Plain text is rendered by the server; Typst output is the
+        /// Archives the current finalized version of a document.
+        /// Plain text is rendered by the server. Typst output is the
         /// caller's PDF.
         async fn store_document(
             &self,
