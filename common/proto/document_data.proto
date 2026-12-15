@@ -5,6 +5,7 @@ service DocumentDataService {
   rpc RegisterDocumentTemplate(RegisterDocumentTemplateRequest) returns (RegisterDocumentTemplateResponse);
   rpc ListDocumentTemplates(ListDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
   rpc ListEnabledDocumentTemplates(ListEnabledDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
+  rpc PrepareDocument(PrepareDocumentRequest) returns (PrepareDocumentResponse);
   rpc SaveDocument(SaveDocumentRequest) returns (SaveDocumentResponse);
   rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
   rpc RenderTextDocument(RenderTextDocumentRequest) returns (RenderTextDocumentResponse);
@@ -32,6 +33,20 @@ message SourceRecord {
   string table_name = 2;
   int64 table_def_id = 3;
   int64 record_id = 4;
+}
+
+message PrepareDocumentRequest {
+  string profile_name = 1;
+  string template_name = 2;
+  int64 expected_template_version_id = 3;
+  int64 record_id = 4;
+}
+
+message PrepareDocumentResponse {
+  string data_json = 1;
+  repeated SourceRecord source_records = 2;
+  uint32 collection_rows = 3;
+  uint32 linked_records = 4;
 }
 
 message SaveDocumentRequest {
