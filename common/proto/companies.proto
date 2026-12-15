@@ -4,6 +4,12 @@ package kompress.companies;
 service Companies {
   rpc ListCompanySources(ListCompanySourcesRequest) returns (ListCompanySourcesResponse);
   rpc SearchCompanies(SearchCompaniesRequest) returns (SearchCompaniesResponse);
+  // Initial totals and subsequent replacements across all authorized profiles.
+  rpc WatchCompanyUpdates(WatchCompanyUpdatesRequest) returns (stream CompanyUpdateSummary);
+  // Read only pending rows for a selected link, without changing any snapshots.
+  rpc ListCompanyUpdates(ListCompanyUpdatesRequest) returns (ListCompanyUpdatesResponse);
+  // Only approved rows are sent. Each is revalidated and committed independently.
+  rpc ApplyCompanyUpdates(ApplyCompanyUpdatesRequest) returns (ApplyCompanyUpdatesResponse);
   rpc SelectCompany(SelectCompanyRequest) returns (SelectCompanyResponse);
 }
 
@@ -101,4 +107,116 @@ message ListCompanySourcesRequest {
 
 message ListCompanySourcesResponse {
   repeated CompanyDirectory directories = 1;
+}
+
+message CompanyLinkTarget {
+  string profile_name = 1;
+  string table_name = 2;
+  string link_column = 3;
+}
+
+message WatchCompanyUpdatesRequest {}
+
+message CompanyUpdateGroup {
+  CompanyLinkTarget target = 1;
+  uint64 count = 2;
+  // Changes when the pending rows or registry values change, even at the same count.
+  string fingerprint = 3;
+}
+
+message CompanyUpdateSummary {
+  repeated CompanyUpdateGroup groups = 1;
+}
+
+message ListCompanyUpdatesRequest {
+  CompanyLinkTarget target = 1;
+  int64 after_row_id = 2;
+  // Defaults to 50. Maximum 200.
+  uint32 page_size = 3;
+}
+
+enum CompanyField {
+  COMPANY_FIELD_UNSPECIFIED = 0;
+  COMPANY_FIELD_NAME = 1;
+  COMPANY_FIELD_REGISTRATION_NUMBER = 2;
+  COMPANY_FIELD_COUNTRY_CODE = 3;
+  COMPANY_FIELD_ADDRESS = 4;
+  COMPANY_FIELD_STREET = 5;
+  COMPANY_FIELD_POSTAL_CODE = 6;
+  COMPANY_FIELD_CITY = 7;
+  COMPANY_FIELD_VAT_ID = 8;
+  COMPANY_FIELD_LEGAL_FORM = 9;
+  COMPANY_FIELD_STATUS = 10;
+  COMPANY_FIELD_ESTABLISHED_ON = 11;
+  COMPANY_FIELD_TERMINATED_ON = 12;
+  COMPANY_FIELD_HEADQUARTERS_ADDRESS = 13;
+  COMPANY_FIELD_REGISTRATION_AUTHORITY = 14;
+  COMPANY_FIELD_TAX_ID = 15;
+}
+
+enum CompanyCheckOutcome {
+  COMPANY_CHECK_OUTCOME_UNSPECIFIED = 0;
+  COMPANY_CHECK_OUTCOME_CHANGED = 1;
+  COMPANY_CHECK_OUTCOME_TERMINATED = 2;
+  COMPANY_CHECK_OUTCOME_NOT_FOUND = 3;
+  COMPANY_CHECK_OUTCOME_UNAVAILABLE = 4;
+}
+
+message CompanyUpdateProposal {
+  int64 row_id = 1;
+  int64 expected_revision = 2;
+  int64 expected_snapshot_id = 3;
+  string proposed_content_hash = 4;
+  int64 column_id = 5;
+}
+
+message CompanyUpdate {
+  int64 row_id = 1;
+  CompanyKey key = 2;
+  CompanyCheckOutcome outcome = 3;
+  CompanyDetails current = 4;
+  CompanyDetails proposed = 5;
+  repeated CompanyField changed_fields = 6;
+  // Absent if the registry could not supply a current record.
+  CompanyUpdateProposal proposal = 7;
+}
+
+message ListCompanyUpdatesResponse {
+  // Unchanged links are omitted. Continue even after an empty page.
+  repeated CompanyUpdate updates = 1;
+  // Zero marks the last page.
+  int64 next_after_row_id = 2;
+}
+
+message CompanyUpdateApproval {
+  CompanyUpdateProposal proposal = 1;
+  // As for PutTableDataConfirmed, populated after reviewing TableUpdateImpact.
+  repeated string expected_affected_profiles = 2;
+}
+
+message ApplyCompanyUpdatesRequest {
+  CompanyLinkTarget target = 1;
+  // Up to 200 distinct rows.
+  repeated CompanyUpdateApproval approvals = 2;
+}
+
+enum CompanyApplyOutcome {
+  COMPANY_APPLY_OUTCOME_UNSPECIFIED = 0;
+  COMPANY_APPLY_OUTCOME_APPLIED = 1;
+  COMPANY_APPLY_OUTCOME_STALE = 2;
+  COMPANY_APPLY_OUTCOME_NOT_FOUND = 3;
+  COMPANY_APPLY_OUTCOME_UNAVAILABLE = 4;
+  COMPANY_APPLY_OUTCOME_REJECTED = 5;
+}
+
+message CompanyUpdateResult {
+  int64 row_id = 1;
+  CompanyApplyOutcome outcome = 2;
+  int64 snapshot_id = 3;
+  string error_message = 4;
+  bytes error_details = 5;
+}
+
+message ApplyCompanyUpdatesResponse {
+  repeated CompanyUpdateResult results = 1;
 }
