@@ -2,6 +2,8 @@
 //! `{{#path}}...{{/path}}` sections that repeat for each array item, with
 //! paths inside a section relative to the item. Values are literal text,
 //! null renders as empty text, and there is no calculation or scripting.
+//! A quoted segment is a literal column name. For example, `{{ T."C.No" }}`
+//! reads the single key `C.No` on `T`. Unquoted periods separate path segments.
 //!
 //! A field may give its width in characters: `{{name:10}}` takes at least
 //! ten, padded with spaces, so the text after it stays in place. A longer
@@ -686,6 +688,10 @@ mod tests {
         let data = json!({"items": [{"T": {"C.No": "literal", "C": {"No": "nested"}, "Ref: \"a\".": "x"}}]});
         assert_eq!(render(source, &data).unwrap(), "literal nested [x  ]");
         assert_eq!(fields(source).unwrap()[0], r#"items[].T."C.No""#);
+        assert_eq!(
+            render(r#"{{ T."Buyer.Id"."Ref." }}"#, &json!({"T": {"Buyer.Id": {"Ref.": "1508"}}})).unwrap(),
+            "1508"
+        );
         for invalid in [r#"{{ T."C.No }}"#, r#"{{ T."" }}"#, r#"{{ T."C"No }}"#] {
             assert!(fields(invalid).is_err());
         }

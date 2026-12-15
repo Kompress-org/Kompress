@@ -72,7 +72,23 @@ pub fn path_segments(path: &str) -> Result<Vec<String>, TypstContractError> {
     // treating it as a separator before an empty segment.
     let mut segments = Vec::new();
     let mut tail = path;
-    while !tail.starts_with('"') {
+    loop {
+        if tail.starts_with('"') {
+            let invalid = || TypstContractError::new(format!(
+                "Invoice template field path '{path}' has an invalid quoted column"
+            ));
+            let mut quoted = serde_json::Deserializer::from_str(tail).into_iter::<String>();
+            let name = quoted.next().and_then(Result::ok)
+                .filter(|name| !name.is_empty() && !name.contains(['[', ']']))
+                .ok_or_else(invalid)?;
+            segments.push(name);
+            tail = &tail[quoted.byte_offset()..];
+            if tail.is_empty() {
+                return Ok(segments);
+            }
+            tail = tail.strip_prefix('.').ok_or_else(invalid)?;
+            continue;
+        }
         let Some((segment, rest)) = tail.split_once('.') else { break };
         if rest.is_empty() {
             break;
@@ -85,23 +101,12 @@ pub fn path_segments(path: &str) -> Result<Vec<String>, TypstContractError> {
         segments.push(segment.to_owned());
         tail = rest;
     }
-    // A quoted column is a single literal key, including any periods in its name.
-    let leaf = if tail.starts_with('"') {
-        serde_json::from_str::<String>(tail)
-            .ok()
-            .filter(|name| !name.contains(['[', ']']))
-            .ok_or_else(|| TypstContractError::new(format!(
-                "Invoice template field path '{path}' has an invalid quoted column"
-            )))?
-    } else {
-        tail.to_owned()
-    };
-    if leaf.is_empty() || tail == "." {
+    if tail.is_empty() || tail == "." {
         return Err(TypstContractError::new(format!(
             "Invoice template field path '{path}' contains an empty segment"
         )));
     }
-    segments.push(leaf);
+    segments.push(tail.to_owned());
     Ok(segments)
 }
 
