@@ -153,8 +153,7 @@ message Document {
   // Target issue number and the independent revision within its draft.
   int32 document_version = 17;
   int32 draft_version = 18;
-  // Issued editions in order, followed by any active draft. List and detail
-  // reads default to the latest issue, or the draft before the first issue.
+  // Populated on detail reads only, in issue order.
   repeated DocumentEdition history = 19;
 }
 
