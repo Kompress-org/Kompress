@@ -1155,9 +1155,10 @@ message SetTableIndexesResponse {
 
 enum TableVersioningMode {
   TABLE_VERSIONING_MODE_UNSPECIFIED = 0;
-  TABLE_VERSIONING_MODE_MANUAL = 1;
+  reserved 1, 3;
+  reserved "TABLE_VERSIONING_MODE_MANUAL", "TABLE_VERSIONING_MODE_AUTO_ON_EVERY_EDIT";
+  // Preserve referenced versions and states unchanged for at least 24 hours.
   TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT = 2;
-  TABLE_VERSIONING_MODE_AUTO_ON_EVERY_EDIT = 3;
 }
 
 enum TableFreezeMode {

@@ -2102,9 +2102,8 @@ impl CatalogFeature {
 #[repr(i32)]
 pub enum TableVersioningMode {
     Unspecified = 0,
-    Manual = 1,
+    /// Preserve referenced versions and states unchanged for at least 24 hours.
     AutoOnCopiedImpact = 2,
-    AutoOnEveryEdit = 3,
 }
 impl TableVersioningMode {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2114,20 +2113,16 @@ impl TableVersioningMode {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "TABLE_VERSIONING_MODE_UNSPECIFIED",
-            Self::Manual => "TABLE_VERSIONING_MODE_MANUAL",
             Self::AutoOnCopiedImpact => "TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT",
-            Self::AutoOnEveryEdit => "TABLE_VERSIONING_MODE_AUTO_ON_EVERY_EDIT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "TABLE_VERSIONING_MODE_UNSPECIFIED" => Some(Self::Unspecified),
-            "TABLE_VERSIONING_MODE_MANUAL" => Some(Self::Manual),
             "TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT" => {
                 Some(Self::AutoOnCopiedImpact)
             }
-            "TABLE_VERSIONING_MODE_AUTO_ON_EVERY_EDIT" => Some(Self::AutoOnEveryEdit),
             _ => None,
         }
     }

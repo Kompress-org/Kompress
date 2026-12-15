@@ -9,29 +9,25 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TableLifecyclePreset {
-    /// Ordinary records: versions are saved on request.
+    /// Ordinary editable records.
     Record,
-    /// Rows other records copy: an edit that saved records would see saves a
-    /// version first.
+    /// Reference data uses the same history rule as other records.
     MasterData,
-    /// Issued documents: every edit saves a version and a frozen row stays
-    /// frozen.
+    /// A workflow can freeze these rows permanently.
     Document,
     /// Rows are sealed as they are written and never change.
     AppendOnly,
 }
 
-/// When a row version is saved.
+/// Keep the declared mode in exported blueprints, including older declarations.
+/// Editable records with history now share one automatic rule.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum VersioningMode {
-    /// Only on request; an edit that would change a saved record is refused.
-    #[default]
     Manual,
-    /// Before an edit that saved records reading the row through a COPIED
-    /// link would see.
+    /// Preserve referenced versions and states unchanged for at least 24 hours.
+    #[default]
     AutoOnCopiedImpact,
-    /// Before every edit that changes the row.
     AutoOnEveryEdit,
 }
 
@@ -103,7 +99,7 @@ impl Default for TableLifecyclePolicy {
 impl TableLifecyclePolicy {
     pub fn from_preset(preset: TableLifecyclePreset) -> Self {
         let record = Self {
-            versioning_mode: VersioningMode::Manual,
+            versioning_mode: VersioningMode::AutoOnCopiedImpact,
             freeze_mode: FreezeMode::Manual,
             unfreeze_policy: UnfreezePolicy::Allowed,
             allow_ledger_projections_when_frozen: true,
@@ -112,13 +108,8 @@ impl TableLifecyclePolicy {
             on_profile_approval: ProfileApprovalPolicy::SealAllRows,
         };
         match preset {
-            TableLifecyclePreset::Record => record,
-            TableLifecyclePreset::MasterData => Self {
-                versioning_mode: VersioningMode::AutoOnCopiedImpact,
-                ..record
-            },
+            TableLifecyclePreset::Record | TableLifecyclePreset::MasterData => record,
             TableLifecyclePreset::Document => Self {
-                versioning_mode: VersioningMode::AutoOnEveryEdit,
                 freeze_mode: FreezeMode::WorkflowOrModule,
                 unfreeze_policy: UnfreezePolicy::Forbidden,
                 ..record
@@ -131,11 +122,6 @@ impl TableLifecyclePolicy {
                 ..record
             },
         }
-    }
-
-    /// Whether an edit saves a version before it changes the row.
-    pub fn auto_versioning(&self) -> bool {
-        self.versioning_mode != VersioningMode::Manual
     }
 
     pub fn is_default(&self) -> bool {
@@ -184,7 +170,7 @@ mod tests {
         };
         assert!(!policy.is_default());
         let value = serde_json::to_value(&policy).unwrap();
-        assert_eq!(value["versioning_mode"], "auto_on_every_edit");
+        assert_eq!(value["versioning_mode"], "auto_on_copied_impact");
         assert_eq!(value["freeze_mode"], "workflow_or_module");
         assert_eq!(value["unfreeze_policy"], "forbidden");
         assert_eq!(
@@ -198,13 +184,25 @@ mod tests {
     }
 
     #[test]
+    fn editable_presets_agree_and_old_blueprint_declarations_round_trip() {
+        for preset in [TableLifecyclePreset::Record, TableLifecyclePreset::MasterData, TableLifecyclePreset::Document] {
+            assert_eq!(TableLifecyclePolicy::from_preset(preset).versioning_mode, VersioningMode::AutoOnCopiedImpact);
+        }
+        for mode in ["manual", "auto_on_every_edit"] {
+            let policy: TableLifecyclePolicy = serde_json::from_value(serde_json::json!({
+                "versioning_mode": mode,
+            })).unwrap();
+            assert_eq!(serde_json::to_value(policy).unwrap()["versioning_mode"], mode);
+        }
+    }
+
+    #[test]
     fn the_append_only_preset_seals_on_insert() {
         let policy = TableLifecyclePolicy::from_preset(TableLifecyclePreset::AppendOnly);
         assert_eq!(policy.freeze_mode, FreezeMode::OnInsert);
         assert_eq!(policy.unfreeze_policy, UnfreezePolicy::Forbidden);
         assert!(!policy.allow_ledger_projections_when_frozen);
         assert_eq!(policy.retirement, RetirementPolicy::Disabled);
-        assert!(!policy.auto_versioning());
         assert!(policy.validate_invariants().is_ok());
     }
 }
