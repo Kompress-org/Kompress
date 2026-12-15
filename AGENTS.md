@@ -11,6 +11,7 @@
 - Create Git worktrees for this repository and any of its submodules, including nested submodules, as direct children of `/mnt/disk-b/programming/komp_ac_dev`.
 - You may freely create separate worktrees, stage and commit changes there, push feature branches, and open or update PRs. This permission also applies to submodule worktrees. Leave staging and commits in the original root checkout and its submodule checkouts to the user. Never commit directly to main.
 - Never watch or monitor pull requests. The user handles all PR monitoring, including CI and reviews.
+- Make the first PR commit a clean, reviewable implementation. Put additional features in separate commits. Do not squash or rewrite earlier commits unless the user explicitly requests it.
 
 ## Merging
 
