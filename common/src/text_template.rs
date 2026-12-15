@@ -280,6 +280,11 @@ fn parse_nodes(
         }
         if let Some(path) = tag.strip_prefix('#') {
             let path = path.trim();
+            if path.contains('"') {
+                return Err(at(TextTemplateError::InvalidPath(
+                    "Only field names can be quoted".into(),
+                )));
+            }
             validate_path(path).map_err(at)?;
             if path.ends_with('.') {
                 return Err(at(TextTemplateError::InvalidPath(format!(
@@ -309,8 +314,12 @@ fn parse_nodes(
                 children,
             });
         } else {
-            let (tag, width) = match tag.split_once(':') {
-                Some((path, spec)) => (path.trim(), Some(parse_width(spec.trim()).map_err(at)?)),
+            let after_name = tag.rfind('"').map_or(0, |index| index + 1);
+            let (tag, width) = match tag[after_name..].find(':') {
+                Some(index) => {
+                    let (path, spec) = tag.split_at(after_name + index);
+                    (path.trim(), Some(parse_width(spec[1..].trim()).map_err(at)?))
+                }
                 None => (tag, None),
             };
             validate_path(tag).map_err(at)?;
@@ -394,18 +403,7 @@ fn collect_fields(nodes: &[Node], fields: &mut Vec<String>, seen: &mut HashSet<S
 
 fn resolve<'a>(data: &'a Value, path: &str) -> Option<&'a Value> {
     let segments = crate::typst_contract::path_segments(path).ok()?;
-    let mut value = data;
-    for (index, segment) in segments.iter().enumerate() {
-        let object = value.as_object()?;
-        if index + 1 < segments.len() {
-            let remaining = segments[index..].join(".");
-            if let Some(exact) = object.get(&remaining) {
-                return Some(exact);
-            }
-        }
-        value = object.get(*segment)?;
-    }
-    Some(value)
+    segments.iter().try_fold(data, |value, segment| value.as_object()?.get(segment))
 }
 
 struct Output {
@@ -673,12 +671,23 @@ mod tests {
         );
         assert_eq!(
             render(
-                "{{ Zakazka.C.Faktury }}",
+                r#"{{ Zakazka."C.Faktury" }}"#,
                 &json!({"Zakazka": {"C": "other", "C.Faktury": "1508"}})
             )
             .unwrap(),
             "1508"
         );
         assert!(fields("{{ #rows. }}{{ x }}{{ /rows. }}").is_err());
+    }
+
+    #[test]
+    fn quoted_columns_are_literal_even_beside_nested_fields() {
+        let source = r#"{{#items}}{{ T."C.No" }} {{ T.C.No }} [{{ T."Ref: \"a\".":3 }}]{{/items}}"#;
+        let data = json!({"items": [{"T": {"C.No": "literal", "C": {"No": "nested"}, "Ref: \"a\".": "x"}}]});
+        assert_eq!(render(source, &data).unwrap(), "literal nested [x  ]");
+        assert_eq!(fields(source).unwrap()[0], r#"items[].T."C.No""#);
+        for invalid in [r#"{{ T."C.No }}"#, r#"{{ T."" }}"#, r#"{{ T."C"No }}"#] {
+            assert!(fields(invalid).is_err());
+        }
     }
 }

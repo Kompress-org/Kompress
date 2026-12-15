@@ -61,7 +61,7 @@ pub fn parse(source: &str) -> Result<TypstContract, TypstContractError> {
     Ok(TypstContract { field_paths })
 }
 
-pub fn path_segments(path: &str) -> Result<Vec<&str>, TypstContractError> {
+pub fn path_segments(path: &str) -> Result<Vec<String>, TypstContractError> {
     if path.trim().is_empty() {
         return Err(TypstContractError::new(
             "Invoice template field path cannot be empty",
@@ -71,27 +71,37 @@ pub fn path_segments(path: &str) -> Result<Vec<&str>, TypstContractError> {
     // keep a single trailing period attached to the final segment instead of
     // treating it as a separator before an empty segment.
     let mut segments = Vec::new();
-    let mut start = 0;
-    for (index, _) in path.match_indices('.') {
-        if index + 1 == path.len() {
+    let mut tail = path;
+    while !tail.starts_with('"') {
+        let Some((segment, rest)) = tail.split_once('.') else { break };
+        if rest.is_empty() {
             break;
         }
-        let segment = &path[start..index];
         if segment.is_empty() {
             return Err(TypstContractError::new(format!(
                 "Invoice template field path '{path}' contains an empty segment"
             )));
         }
-        segments.push(segment);
-        start = index + 1;
+        segments.push(segment.to_owned());
+        tail = rest;
     }
-    let tail = &path[start..];
-    if tail.is_empty() || tail == "." {
+    // A quoted column is a single literal key, including any periods in its name.
+    let leaf = if tail.starts_with('"') {
+        serde_json::from_str::<String>(tail)
+            .ok()
+            .filter(|name| !name.contains(['[', ']']))
+            .ok_or_else(|| TypstContractError::new(format!(
+                "Invoice template field path '{path}' has an invalid quoted column"
+            )))?
+    } else {
+        tail.to_owned()
+    };
+    if leaf.is_empty() || tail == "." {
         return Err(TypstContractError::new(format!(
             "Invoice template field path '{path}' contains an empty segment"
         )));
     }
-    segments.push(tail);
+    segments.push(leaf);
     Ok(segments)
 }
 
@@ -99,8 +109,8 @@ pub fn collection_paths(path: &str) -> Result<Vec<String>, TypstContractError> {
     let segments = path_segments(path)?;
     let mut prefix = Vec::new();
     let mut collections = Vec::new();
-    for segment in segments {
-        prefix.push(segment);
+    for segment in &segments {
+        prefix.push(segment.as_str());
         if segment.ends_with("[]") {
             if segment == "[]" || segment.trim_end_matches("[]").contains(['[', ']']) {
                 return Err(TypstContractError::new(format!(
