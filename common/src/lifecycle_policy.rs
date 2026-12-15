@@ -9,30 +9,12 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TableLifecyclePreset {
-    /// Ordinary records: versions are saved on request.
+    /// Ordinary editable records.
     Record,
-    /// Rows other records copy: an edit that saved records would see saves a
-    /// version first.
-    MasterData,
-    /// Issued documents: every edit saves a version and a frozen row stays
-    /// frozen.
+    /// A workflow can freeze these rows permanently.
     Document,
     /// Rows are sealed as they are written and never change.
     AppendOnly,
-}
-
-/// When a row version is saved.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum VersioningMode {
-    /// Only on request; an edit that would change a saved record is refused.
-    #[default]
-    Manual,
-    /// Before an edit that saved records reading the row through a COPIED
-    /// link would see.
-    AutoOnCopiedImpact,
-    /// Before every edit that changes the row.
-    AutoOnEveryEdit,
 }
 
 /// How rows get frozen.
@@ -80,7 +62,6 @@ pub enum ProfileApprovalPolicy {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TableLifecyclePolicy {
-    pub versioning_mode: VersioningMode,
     pub freeze_mode: FreezeMode,
     pub unfreeze_policy: UnfreezePolicy,
     /// Whether a frozen row still accepts ledger projections into its
@@ -103,7 +84,6 @@ impl Default for TableLifecyclePolicy {
 impl TableLifecyclePolicy {
     pub fn from_preset(preset: TableLifecyclePreset) -> Self {
         let record = Self {
-            versioning_mode: VersioningMode::Manual,
             freeze_mode: FreezeMode::Manual,
             unfreeze_policy: UnfreezePolicy::Allowed,
             allow_ledger_projections_when_frozen: true,
@@ -113,12 +93,7 @@ impl TableLifecyclePolicy {
         };
         match preset {
             TableLifecyclePreset::Record => record,
-            TableLifecyclePreset::MasterData => Self {
-                versioning_mode: VersioningMode::AutoOnCopiedImpact,
-                ..record
-            },
             TableLifecyclePreset::Document => Self {
-                versioning_mode: VersioningMode::AutoOnEveryEdit,
                 freeze_mode: FreezeMode::WorkflowOrModule,
                 unfreeze_policy: UnfreezePolicy::Forbidden,
                 ..record
@@ -131,11 +106,6 @@ impl TableLifecyclePolicy {
                 ..record
             },
         }
-    }
-
-    /// Whether an edit saves a version before it changes the row.
-    pub fn auto_versioning(&self) -> bool {
-        self.versioning_mode != VersioningMode::Manual
     }
 
     pub fn is_default(&self) -> bool {
@@ -184,7 +154,7 @@ mod tests {
         };
         assert!(!policy.is_default());
         let value = serde_json::to_value(&policy).unwrap();
-        assert_eq!(value["versioning_mode"], "auto_on_every_edit");
+        assert!(value.get("versioning_mode").is_none());
         assert_eq!(value["freeze_mode"], "workflow_or_module");
         assert_eq!(value["unfreeze_policy"], "forbidden");
         assert_eq!(
@@ -204,7 +174,6 @@ mod tests {
         assert_eq!(policy.unfreeze_policy, UnfreezePolicy::Forbidden);
         assert!(!policy.allow_ledger_projections_when_frozen);
         assert_eq!(policy.retirement, RetirementPolicy::Disabled);
-        assert!(!policy.auto_versioning());
         assert!(policy.validate_invariants().is_ok());
     }
 }
