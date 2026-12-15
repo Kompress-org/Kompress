@@ -8,8 +8,8 @@ package kompress.legal_archive;
 service LegalArchive {
   // Archives a file as given.
   rpc StoreFile(StoreFileRequest) returns (Entry);
-  // Archives one revision of a document. Finalizes the document when it is
-  // still a draft. Plain text is rendered by the server; Typst output is the
+  // Archives the current finalized version of a document.
+  // Plain text is rendered by the server. Typst output is the
   // caller's PDF.
   rpc StoreDocument(StoreDocumentRequest) returns (Entry);
   // Archives a record as XML through an XML mapping.

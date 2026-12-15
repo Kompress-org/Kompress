@@ -6,10 +6,12 @@ service DocumentDataService {
   rpc ListDocumentTemplates(ListDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
   rpc ListEnabledDocumentTemplates(ListEnabledDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
   rpc PrepareDocument(PrepareDocumentRequest) returns (PrepareDocumentResponse);
-  rpc SaveDocument(SaveDocumentRequest) returns (SaveDocumentResponse);
+  rpc GetRecordDocument(PrepareDocumentRequest) returns (GetDocumentResponse);
+  rpc StartDocumentDraft(DocumentRevisionRequest) returns (GetDocumentResponse);
+  rpc DiscardDocumentDraft(DocumentRevisionRequest) returns (GetDocumentResponse);
   rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
   rpc RenderTextDocument(RenderTextDocumentRequest) returns (RenderTextDocumentResponse);
-  rpc FinalizeDocument(FinalizeDocumentRequest) returns (FinalizeDocumentResponse);
+  rpc FinalizeDocument(DocumentRevisionRequest) returns (FinalizeDocumentResponse);
   rpc GetDocuments(GetDocumentsRequest) returns (GetDocumentsResponse);
   rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse);
   rpc GetDocumentVersion(GetDocumentVersionRequest) returns (GetDocumentVersionResponse);
@@ -47,14 +49,6 @@ message PrepareDocumentResponse {
   repeated SourceRecord source_records = 2;
   uint32 collection_rows = 3;
   uint32 linked_records = 4;
-}
-
-message SaveDocumentRequest {
-  repeated SourceRecord source_records = 1;
-  string template_name = 2;
-  string data_json = 3;
-  int64 expected_template_version_id = 4;
-  string profile_name = 5;
 }
 
 enum PdfPaper {
@@ -106,14 +100,6 @@ message ListEnabledDocumentTemplatesRequest {
   string profile_name = 1;
 }
 
-message SaveDocumentResponse {
-  int64 document_id = 1;
-  int64 snapshot_id = 2;
-  int32 version_number = 3;
-  int64 template_version_id = 4;
-  int32 template_version = 5;
-}
-
 message UpdateDocumentRequest {
   int64 document_id = 1;
   string data_json = 2;
@@ -149,6 +135,7 @@ message Document {
   repeated SourceRecord source_records = 4;
   string data_json = 5;
   DocumentDataChangeKind change_kind = 6;
+  // Stable snapshot sequence for reads and optimistic concurrency.
   int32 version_number = 7;
   string created_at = 8;
   string updated_at = 9;
@@ -162,6 +149,18 @@ message Document {
   optional int64 archive_entry_id = 15;
   // RFC 3339; empty unless archived.
   string archived_at = 16;
+  // Target issue number and the independent revision within its draft.
+  int32 document_version = 17;
+  int32 draft_version = 18;
+  // Populated on detail reads only, in issue order.
+  repeated DocumentEdition history = 19;
+}
+
+message DocumentEdition {
+  int32 document_version = 1;
+  int32 first_revision = 2;
+  int32 last_revision = 3;
+  bool finalized = 4;
 }
 
 message GetDocumentsResponse {
@@ -191,6 +190,7 @@ message GetDocumentTemplateVersionRequest {
   int64 template_version_id = 1;
   int64 document_id = 2;
   string profile_name = 3;
+  int32 version_number = 4;
 }
 
 message DocumentTemplateVersion {
@@ -235,9 +235,8 @@ message RenderTextDocumentResponse {
   string data_sha256 = 3;
 }
 
-// Freezes the document at this revision. Keeping its output is the legal
-// archive's job (LegalArchive.StoreDocument), on request only.
-message FinalizeDocumentRequest {
+// The expected revision is the stable snapshot sequence, including discarded drafts.
+message DocumentRevisionRequest {
   string profile_name = 1;
   int64 document_id = 2;
   int32 expected_version_number = 3;

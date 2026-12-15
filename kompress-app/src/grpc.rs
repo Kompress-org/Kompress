@@ -22,13 +22,13 @@ use common::proto::kompress::carry_rules::{
 };
 use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
-    GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
+    DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
     GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
     PrepareDocumentRequest, PrepareDocumentResponse,
-    RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse, SaveDocumentRequest,
-    SaveDocumentResponse, UpdateDocumentRequest, UpdateDocumentResponse,
+    RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse,
+    UpdateDocumentRequest, UpdateDocumentResponse,
     document_data_service_client::DocumentDataServiceClient,
 };
 use common::proto::kompress::ecb::ecb_service_client::EcbServiceClient;
@@ -1496,16 +1496,42 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn save_document(
+    pub async fn get_record_document(
         &mut self,
-        request: SaveDocumentRequest,
-    ) -> Result<SaveDocumentResponse> {
+        request: PrepareDocumentRequest,
+    ) -> Result<GetDocumentResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .save_document(request)
+            .get_record_document(request)
             .await
-            .context("gRPC SaveDocument call failed")?;
+            .context("gRPC GetRecordDocument call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn start_document_draft(
+        &mut self,
+        request: DocumentRevisionRequest,
+    ) -> Result<GetDocumentResponse> {
+        let request = self.authenticated_request(request)?;
+        let response = self
+            .document_data_client
+            .start_document_draft(request)
+            .await
+            .context("gRPC StartDocumentDraft call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn discard_document_draft(
+        &mut self,
+        request: DocumentRevisionRequest,
+    ) -> Result<GetDocumentResponse> {
+        let request = self.authenticated_request(request)?;
+        let response = self
+            .document_data_client
+            .discard_document_draft(request)
+            .await
+            .context("gRPC DiscardDocumentDraft call failed")?;
         Ok(response.into_inner())
     }
 
@@ -1635,7 +1661,7 @@ impl GrpcClient {
 
     pub async fn finalize_document(
         &mut self,
-        request: common::proto::kompress::document_data::FinalizeDocumentRequest,
+        request: DocumentRevisionRequest,
     ) -> Result<common::proto::kompress::document_data::FinalizeDocumentResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
