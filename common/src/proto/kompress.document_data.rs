@@ -183,7 +183,8 @@ pub struct Document {
     pub document_version: i32,
     #[prost(int32, tag = "18")]
     pub draft_version: i32,
-    /// Populated on detail reads only, in issue order.
+    /// Issued editions in order, followed by any active draft. List and detail
+    /// reads default to the latest issue, or the draft before the first issue.
     #[prost(message, repeated, tag = "19")]
     pub history: ::prost::alloc::vec::Vec<DocumentEdition>,
 }
