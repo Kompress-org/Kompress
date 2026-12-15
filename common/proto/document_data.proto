@@ -120,6 +120,7 @@ message GetDocumentsRequest {
   optional string source_profile_name = 4;
   optional string source_table_name = 5;
   string profile_name = 6;
+  optional int64 source_record_id = 7;
 }
 
 enum DocumentDataChangeKind {

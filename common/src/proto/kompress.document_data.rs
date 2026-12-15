@@ -134,6 +134,8 @@ pub struct GetDocumentsRequest {
     pub source_table_name: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, tag = "6")]
     pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "7")]
+    pub source_record_id: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
