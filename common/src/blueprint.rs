@@ -1091,7 +1091,6 @@ mod tests {
                 { "name": "Total", "field_type": "money" },
             ],
             "lifecycle_policy": {
-                "versioning_mode": "auto_on_every_edit",
                 "freeze_mode": "workflow_or_module",
                 "unfreeze_policy": "forbidden",
                 "allow_ledger_projections_when_frozen": true,
@@ -1106,6 +1105,13 @@ mod tests {
             Some("Customer")
         );
         assert_eq!(serde_json::to_value(&parsed).unwrap()["tables"], with_policy);
+
+        let mut obsolete = with_policy;
+        obsolete[0]["lifecycle_policy"]["versioning_mode"] = serde_json::json!("manual");
+        assert!(matches!(
+            with_tables(obsolete),
+            Err(ParseError::Invalid(detail)) if detail.contains("versioning_mode")
+        ));
     }
 
     #[test]

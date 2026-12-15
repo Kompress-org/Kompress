@@ -1153,12 +1153,6 @@ message SetTableIndexesResponse {
   int64 row_version = 3;
 }
 
-enum TableVersioningMode {
-  TABLE_VERSIONING_MODE_UNSPECIFIED = 0;
-  // Preserve referenced versions and states unchanged for at least 24 hours.
-  TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT = 2;
-}
-
 enum TableFreezeMode {
   TABLE_FREEZE_MODE_UNSPECIFIED = 0;
   TABLE_FREEZE_MODE_NONE = 1;
@@ -1187,7 +1181,6 @@ enum TableProfileApprovalPolicy {
 }
 
 message TableLifecyclePolicy {
-  TableVersioningMode versioning_mode = 1;
   TableFreezeMode freeze_mode = 2;
   TableUnfreezePolicy unfreeze_policy = 3;
   bool allow_ledger_projections_when_frozen = 4;

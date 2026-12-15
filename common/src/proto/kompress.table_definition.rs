@@ -1250,8 +1250,6 @@ pub struct SetTableIndexesResponse {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableLifecyclePolicy {
-    #[prost(enumeration = "TableVersioningMode", tag = "1")]
-    pub versioning_mode: i32,
     #[prost(enumeration = "TableFreezeMode", tag = "2")]
     pub freeze_mode: i32,
     #[prost(enumeration = "TableUnfreezePolicy", tag = "3")]
@@ -2093,36 +2091,6 @@ impl CatalogFeature {
             "CATALOG_FEATURE_INDEXES" => Some(Self::Indexes),
             "CATALOG_FEATURE_DELETE_TABLE" => Some(Self::DeleteTable),
             "CATALOG_FEATURE_RESET_MODULE_DEFAULTS" => Some(Self::ResetModuleDefaults),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum TableVersioningMode {
-    Unspecified = 0,
-    /// Preserve referenced versions and states unchanged for at least 24 hours.
-    AutoOnCopiedImpact = 2,
-}
-impl TableVersioningMode {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "TABLE_VERSIONING_MODE_UNSPECIFIED",
-            Self::AutoOnCopiedImpact => "TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "TABLE_VERSIONING_MODE_UNSPECIFIED" => Some(Self::Unspecified),
-            "TABLE_VERSIONING_MODE_AUTO_ON_COPIED_IMPACT" => {
-                Some(Self::AutoOnCopiedImpact)
-            }
             _ => None,
         }
     }

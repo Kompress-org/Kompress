@@ -11,24 +11,10 @@ use serde::{Deserialize, Serialize};
 pub enum TableLifecyclePreset {
     /// Ordinary editable records.
     Record,
-    /// Reference data uses the same history rule as other records.
-    MasterData,
     /// A workflow can freeze these rows permanently.
     Document,
     /// Rows are sealed as they are written and never change.
     AppendOnly,
-}
-
-/// Keep the declared mode in exported blueprints, including older declarations.
-/// Editable records with history now share one automatic rule.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum VersioningMode {
-    Manual,
-    /// Preserve referenced versions and states unchanged for at least 24 hours.
-    #[default]
-    AutoOnCopiedImpact,
-    AutoOnEveryEdit,
 }
 
 /// How rows get frozen.
@@ -76,7 +62,6 @@ pub enum ProfileApprovalPolicy {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TableLifecyclePolicy {
-    pub versioning_mode: VersioningMode,
     pub freeze_mode: FreezeMode,
     pub unfreeze_policy: UnfreezePolicy,
     /// Whether a frozen row still accepts ledger projections into its
@@ -99,7 +84,6 @@ impl Default for TableLifecyclePolicy {
 impl TableLifecyclePolicy {
     pub fn from_preset(preset: TableLifecyclePreset) -> Self {
         let record = Self {
-            versioning_mode: VersioningMode::AutoOnCopiedImpact,
             freeze_mode: FreezeMode::Manual,
             unfreeze_policy: UnfreezePolicy::Allowed,
             allow_ledger_projections_when_frozen: true,
@@ -108,7 +92,7 @@ impl TableLifecyclePolicy {
             on_profile_approval: ProfileApprovalPolicy::SealAllRows,
         };
         match preset {
-            TableLifecyclePreset::Record | TableLifecyclePreset::MasterData => record,
+            TableLifecyclePreset::Record => record,
             TableLifecyclePreset::Document => Self {
                 freeze_mode: FreezeMode::WorkflowOrModule,
                 unfreeze_policy: UnfreezePolicy::Forbidden,
@@ -170,7 +154,7 @@ mod tests {
         };
         assert!(!policy.is_default());
         let value = serde_json::to_value(&policy).unwrap();
-        assert_eq!(value["versioning_mode"], "auto_on_copied_impact");
+        assert!(value.get("versioning_mode").is_none());
         assert_eq!(value["freeze_mode"], "workflow_or_module");
         assert_eq!(value["unfreeze_policy"], "forbidden");
         assert_eq!(
@@ -181,19 +165,6 @@ mod tests {
             serde_json::from_value::<TableLifecyclePolicy>(serde_json::json!({"freeze": "manual"}))
                 .is_err()
         );
-    }
-
-    #[test]
-    fn editable_presets_agree_and_old_blueprint_declarations_round_trip() {
-        for preset in [TableLifecyclePreset::Record, TableLifecyclePreset::MasterData, TableLifecyclePreset::Document] {
-            assert_eq!(TableLifecyclePolicy::from_preset(preset).versioning_mode, VersioningMode::AutoOnCopiedImpact);
-        }
-        for mode in ["manual", "auto_on_every_edit"] {
-            let policy: TableLifecyclePolicy = serde_json::from_value(serde_json::json!({
-                "versioning_mode": mode,
-            })).unwrap();
-            assert_eq!(serde_json::to_value(policy).unwrap()["versioning_mode"], mode);
-        }
     }
 
     #[test]
