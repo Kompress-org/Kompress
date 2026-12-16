@@ -343,6 +343,7 @@ message CreateInvoiceTemplateTableRequest {
 message ApplyInvoiceTemplateTableRequest {
   string profile_name = 1;
   string template_name = 2;
+  // Leave both lists empty to update an enabled layout with identical fields.
   repeated InvoiceTemplateTableDefinition tables = 3;
   repeated InvoiceTemplateFieldBinding field_bindings = 4;
 

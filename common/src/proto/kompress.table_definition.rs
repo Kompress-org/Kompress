@@ -262,6 +262,7 @@ pub struct ApplyInvoiceTemplateTableRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub template_name: ::prost::alloc::string::String,
+    /// Leave both lists empty to update an enabled layout with identical fields.
     #[prost(message, repeated, tag = "3")]
     pub tables: ::prost::alloc::vec::Vec<InvoiceTemplateTableDefinition>,
     #[prost(message, repeated, tag = "4")]
