@@ -1106,6 +1106,14 @@ mod tests {
         );
         assert_eq!(serde_json::to_value(&parsed).unwrap()["tables"], with_policy);
 
+        assert!(parsed.tables[0].lifecycle_policy.owner_link_column.is_none());
+        let mut owned = with_policy.clone();
+        owned[0]["lifecycle_policy"]["owner_link_column"] = serde_json::json!("Customer");
+        let parsed = with_tables(owned.clone()).unwrap();
+        assert_eq!(parsed.tables[0].lifecycle_policy.owner_link_column.as_deref(), Some("Customer"));
+        assert_eq!(serde_json::to_value(&parsed).unwrap()["tables"], owned);
+        owned[0]["lifecycle_policy"]["owner_link_column"] = serde_json::json!(["Customer", "Other"]);
+        assert!(with_tables(owned).is_err());
         let mut obsolete = with_policy;
         obsolete[0]["lifecycle_policy"]["versioning_mode"] = serde_json::json!("manual");
         assert!(matches!(
