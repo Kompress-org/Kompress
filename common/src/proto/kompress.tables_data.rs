@@ -602,6 +602,32 @@ pub struct ResolvedTableLink {
     #[prost(message, optional, tag = "4")]
     pub newer: ::core::option::Option<ResolvedTableLinkUpdate>,
 }
+/// Exact, immediate members of a saved row. Open each version through
+/// GetTableDataVersion to follow its own saved children.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OwnedChildVersion {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(int64, tag = "2")]
+    pub version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OwnedChildGroup {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub rows: ::prost::alloc::vec::Vec<OwnedChildVersion>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OwnedChildren {
+    #[prost(message, repeated, tag = "1")]
+    pub groups: ::prost::alloc::vec::Vec<OwnedChildGroup>,
+}
 /// Row payload: all columns returned as strings.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -648,6 +674,10 @@ pub struct GetTableDataResponse {
     /// Every active override of this row.
     #[prost(message, repeated, tag = "8")]
     pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
+    /// Present only when ownership was captured. Never infer past membership
+    /// from current rows. Only readable child tables are included.
+    #[prost(message, optional, tag = "9")]
+    pub owned_children: ::core::option::Option<OwnedChildren>,
 }
 /// Count non-deleted rows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
