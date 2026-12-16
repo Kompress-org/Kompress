@@ -1194,7 +1194,6 @@ enum TableProfileApprovalPolicy {
 message TableLifecyclePolicy {
   TableFreezeMode freeze_mode = 2;
   TableUnfreezePolicy unfreeze_policy = 3;
-  bool allow_ledger_projections_when_frozen = 4;
   // Public alias of the column linking to the parent row.
   optional string parent_freeze_link_column = 5;
   TableRetirementPolicy retirement = 6;

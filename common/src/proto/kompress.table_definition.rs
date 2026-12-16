@@ -1266,8 +1266,6 @@ pub struct TableLifecyclePolicy {
     pub freeze_mode: i32,
     #[prost(enumeration = "TableUnfreezePolicy", tag = "3")]
     pub unfreeze_policy: i32,
-    #[prost(bool, tag = "4")]
-    pub allow_ledger_projections_when_frozen: bool,
     /// Public alias of the column linking to the parent row.
     #[prost(string, optional, tag = "5")]
     pub parent_freeze_link_column: ::core::option::Option<
