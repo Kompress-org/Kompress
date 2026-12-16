@@ -28,7 +28,6 @@ use common::proto::kompress::document_data::{
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
     PrepareDocumentRequest, PrepareDocumentResponse,
     RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse,
-    UpdateDocumentRequest, UpdateDocumentResponse,
     document_data_service_client::DocumentDataServiceClient,
 };
 use common::proto::kompress::ecb::ecb_service_client::EcbServiceClient;
@@ -1578,19 +1577,6 @@ impl GrpcClient {
             .register_document_template(request)
             .await
             .context("gRPC RegisterDocumentTemplate call failed")?;
-        Ok(response.into_inner())
-    }
-
-    pub async fn update_document(
-        &mut self,
-        request: UpdateDocumentRequest,
-    ) -> Result<UpdateDocumentResponse> {
-        let request = self.authenticated_request(request)?;
-        let response = self
-            .document_data_client
-            .update_document(request)
-            .await
-            .context("gRPC UpdateDocument call failed")?;
         Ok(response.into_inner())
     }
 

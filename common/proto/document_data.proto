@@ -9,7 +9,6 @@ service DocumentDataService {
   rpc GetRecordDocument(PrepareDocumentRequest) returns (GetDocumentResponse);
   rpc StartDocumentDraft(DocumentRevisionRequest) returns (GetDocumentResponse);
   rpc DiscardDocumentDraft(DocumentRevisionRequest) returns (GetDocumentResponse);
-  rpc UpdateDocument(UpdateDocumentRequest) returns (UpdateDocumentResponse);
   rpc RenderTextDocument(RenderTextDocumentRequest) returns (RenderTextDocumentResponse);
   rpc FinalizeDocument(DocumentRevisionRequest) returns (FinalizeDocumentResponse);
   rpc GetDocuments(GetDocumentsRequest) returns (GetDocumentsResponse);
@@ -35,6 +34,8 @@ message SourceRecord {
   string table_name = 2;
   int64 table_def_id = 3;
   int64 record_id = 4;
+  // Exact saved row used by an issue, absent on a live draft source.
+  optional int64 row_version = 5;
 }
 
 message PrepareDocumentRequest {
@@ -100,19 +101,6 @@ message ListEnabledDocumentTemplatesRequest {
   string profile_name = 1;
 }
 
-message UpdateDocumentRequest {
-  int64 document_id = 1;
-  string data_json = 2;
-  string profile_name = 3;
-  int32 expected_version_number = 4;
-}
-
-message UpdateDocumentResponse {
-  int64 document_id = 1;
-  int64 snapshot_id = 2;
-  int32 version_number = 3;
-}
-
 message GetDocumentsRequest {
   optional int64 schema_id = 1;
   uint32 limit = 2;
@@ -153,7 +141,8 @@ message Document {
   // Target issue number and the independent revision within its draft.
   int32 document_version = 17;
   int32 draft_version = 18;
-  // Populated on detail reads only, in issue order.
+  // Issued editions in order, followed by any active draft. List and detail
+  // reads default to the latest issue, or the draft before the first issue.
   repeated DocumentEdition history = 19;
 }
 
@@ -162,6 +151,10 @@ message DocumentEdition {
   int32 first_revision = 2;
   int32 last_revision = 3;
   bool finalized = 4;
+  // The permanent template number is assigned when this edition is issued.
+  optional int32 template_version = 5;
+  // Saved root record. The selected issue also includes each line in source_records.
+  optional int64 row_version = 6;
 }
 
 message GetDocumentsResponse {
@@ -198,6 +191,7 @@ message DocumentTemplateVersion {
   int64 id = 1;
   int64 template_id = 2;
   string template_name = 3;
+  // Positive after first use in an issue. Zero identifies working content.
   int32 version = 4;
   string source_code = 5;
   string source_sha256 = 6;
