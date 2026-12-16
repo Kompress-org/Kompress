@@ -71,6 +71,10 @@ pub struct TableLifecyclePolicy {
     /// frozen or sealed. Stored as a physical column name in the catalog and as
     /// a display alias in public APIs and blueprints.
     pub parent_freeze_link_column: Option<String>,
+    /// The one stored link that owns each row, independent of freeze and link modes.
+    /// Physical in storage, a public alias in blueprints and RPCs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner_link_column: Option<String>,
     pub retirement: RetirementPolicy,
     pub on_profile_approval: ProfileApprovalPolicy,
 }
@@ -88,6 +92,7 @@ impl TableLifecyclePolicy {
             unfreeze_policy: UnfreezePolicy::Allowed,
             allow_ledger_projections_when_frozen: true,
             parent_freeze_link_column: None,
+            owner_link_column: None,
             retirement: RetirementPolicy::Enabled,
             on_profile_approval: ProfileApprovalPolicy::SealAllRows,
         };
@@ -114,6 +119,9 @@ impl TableLifecyclePolicy {
 
     /// Checks policy-level invariants that do not depend on database state.
     pub fn validate_invariants(&self) -> Result<(), &'static str> {
+        if self.owner_link_column.as_deref().is_some_and(|alias| alias.trim().is_empty()) {
+            return Err("owner_link_column must not be blank");
+        }
         if self.freeze_mode == FreezeMode::OnInsert {
             if self.unfreeze_policy != UnfreezePolicy::Forbidden {
                 return Err("an append-only table must forbid unfreezing");

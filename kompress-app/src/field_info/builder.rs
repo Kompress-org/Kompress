@@ -618,7 +618,8 @@ pub fn build_table_column_info(
 
         let validation = ColumnValidationRules::from_parts(
             validations.get(name).copied(),
-            definition.is_some_and(|definition| definition.required),
+            definition.is_some_and(|definition| definition.required)
+                || detail.and_then(|table| table.owner_link_column.as_deref()) == Some(name),
             behavior
                 .map(|behavior| behavior.required_by.as_slice())
                 .unwrap_or_default(),
