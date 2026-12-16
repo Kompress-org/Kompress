@@ -323,6 +323,16 @@ pub struct DocumentRevisionRequest {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RefreshDocumentDraftRequest {
+    #[prost(message, optional, tag = "1")]
+    pub revision: ::core::option::Option<DocumentRevisionRequest>,
+    /// Omit to refresh only the active draft's data. An explicit layout must
+    /// match the profile selection the user reviewed.
+    #[prost(int64, optional, tag = "2")]
+    pub apply_template_version_id: ::core::option::Option<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FinalizeDocumentResponse {
     #[prost(string, tag = "1")]
     pub finalized_at: ::prost::alloc::string::String,
@@ -713,9 +723,9 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn start_document_draft(
+        pub async fn refresh_document_draft(
             &mut self,
-            request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
+            request: impl tonic::IntoRequest<super::RefreshDocumentDraftRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetDocumentResponse>,
             tonic::Status,
@@ -730,14 +740,14 @@ pub mod document_data_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.document_data.DocumentDataService/StartDocumentDraft",
+                "/kompress.document_data.DocumentDataService/RefreshDocumentDraft",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.document_data.DocumentDataService",
-                        "StartDocumentDraft",
+                        "RefreshDocumentDraft",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -995,9 +1005,9 @@ pub mod document_data_service_server {
             tonic::Response<super::GetDocumentResponse>,
             tonic::Status,
         >;
-        async fn start_document_draft(
+        async fn refresh_document_draft(
             &self,
-            request: tonic::Request<super::DocumentRevisionRequest>,
+            request: tonic::Request<super::RefreshDocumentDraftRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetDocumentResponse>,
             tonic::Status,
@@ -1376,13 +1386,13 @@ pub mod document_data_service_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.document_data.DocumentDataService/StartDocumentDraft" => {
+                "/kompress.document_data.DocumentDataService/RefreshDocumentDraft" => {
                     #[allow(non_camel_case_types)]
-                    struct StartDocumentDraftSvc<T: DocumentDataService>(pub Arc<T>);
+                    struct RefreshDocumentDraftSvc<T: DocumentDataService>(pub Arc<T>);
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::DocumentRevisionRequest>
-                    for StartDocumentDraftSvc<T> {
+                    > tonic::server::UnaryService<super::RefreshDocumentDraftRequest>
+                    for RefreshDocumentDraftSvc<T> {
                         type Response = super::GetDocumentResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -1390,11 +1400,11 @@ pub mod document_data_service_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::DocumentRevisionRequest>,
+                            request: tonic::Request<super::RefreshDocumentDraftRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::start_document_draft(&inner, request)
+                                <T as DocumentDataService>::refresh_document_draft(&inner, request)
                                     .await
                             };
                             Box::pin(fut)
@@ -1406,7 +1416,7 @@ pub mod document_data_service_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = StartDocumentDraftSvc(inner);
+                        let method = RefreshDocumentDraftSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

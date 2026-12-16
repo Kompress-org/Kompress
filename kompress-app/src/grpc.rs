@@ -26,7 +26,7 @@ use common::proto::kompress::document_data::{
     GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
-    PrepareDocumentRequest, PrepareDocumentResponse,
+    PrepareDocumentRequest, PrepareDocumentResponse, RefreshDocumentDraftRequest,
     RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse,
     document_data_service_client::DocumentDataServiceClient,
 };
@@ -1508,16 +1508,16 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn start_document_draft(
+    pub async fn refresh_document_draft(
         &mut self,
-        request: DocumentRevisionRequest,
+        request: RefreshDocumentDraftRequest,
     ) -> Result<GetDocumentResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .start_document_draft(request)
+            .refresh_document_draft(request)
             .await
-            .context("gRPC StartDocumentDraft call failed")?;
+            .context("gRPC RefreshDocumentDraft call failed")?;
         Ok(response.into_inner())
     }
 

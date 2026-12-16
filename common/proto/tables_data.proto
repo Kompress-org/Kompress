@@ -618,6 +618,23 @@ message ResolvedTableLink {
   ResolvedTableLinkUpdate newer = 4;
 }
 
+// Exact, immediate members of a saved row. Open each version through
+// GetTableDataVersion to follow its own saved children.
+message OwnedChildVersion {
+  int64 id = 1;
+  int64 version = 2;
+}
+
+message OwnedChildGroup {
+  string table_name = 1;
+  string link_column = 2;
+  repeated OwnedChildVersion rows = 3;
+}
+
+message OwnedChildren {
+  repeated OwnedChildGroup groups = 1;
+}
+
 // Row payload: all columns returned as strings.
 message GetTableDataResponse {
   // Map of column_name → stringified value for:
@@ -653,6 +670,10 @@ message GetTableDataResponse {
 
   // Every active override of this row.
   repeated ScriptOverrideWarning script_overrides = 8;
+
+  // Present only when ownership was captured. Never infer past membership
+  // from current rows. Only readable child tables are included.
+  OwnedChildren owned_children = 9;
 }
 
 // Count non-deleted rows.

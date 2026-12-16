@@ -109,7 +109,11 @@ pub struct TableDeclaration {
     pub interactions: Vec<crate::interaction::TableInteractionRule>,
     /// How the table's rows are versioned, frozen, sealed, and retired.
     /// `parent_freeze_link_column` names the link column by display alias.
-    #[serde(default, skip_serializing_if = "TableLifecyclePolicy::is_default")]
+    #[serde(
+        default,
+        deserialize_with = "TableLifecyclePolicy::deserialize_stored",
+        skip_serializing_if = "TableLifecyclePolicy::is_default"
+    )]
     pub lifecycle_policy: TableLifecyclePolicy,
     /// Client-side QR input configuration for this table (`column_name` uses
     /// the column's public display alias).
@@ -1093,7 +1097,6 @@ mod tests {
             "lifecycle_policy": {
                 "freeze_mode": "workflow_or_module",
                 "unfreeze_policy": "forbidden",
-                "allow_ledger_projections_when_frozen": true,
                 "parent_freeze_link_column": "Customer",
                 "retirement": "enabled",
                 "on_profile_approval": "seal_all_rows",
@@ -1106,6 +1109,24 @@ mod tests {
         );
         assert_eq!(serde_json::to_value(&parsed).unwrap()["tables"], with_policy);
 
+        for previous in [true, false] {
+            let mut older = with_policy.clone();
+            older[0]["lifecycle_policy"]["allow_ledger_projections_when_frozen"] = previous.into();
+            let imported = with_tables(older).unwrap();
+            assert_eq!(serde_json::to_value(imported).unwrap()["tables"], with_policy);
+        }
+        let mut invalid = with_policy.clone();
+        invalid[0]["lifecycle_policy"]["allow_ledger_projections_when_frozen"] = "yes".into();
+        assert!(with_tables(invalid).is_err());
+
+        assert!(parsed.tables[0].lifecycle_policy.owner_link_column.is_none());
+        let mut owned = with_policy.clone();
+        owned[0]["lifecycle_policy"]["owner_link_column"] = serde_json::json!("Customer");
+        let parsed = with_tables(owned.clone()).unwrap();
+        assert_eq!(parsed.tables[0].lifecycle_policy.owner_link_column.as_deref(), Some("Customer"));
+        assert_eq!(serde_json::to_value(&parsed).unwrap()["tables"], owned);
+        owned[0]["lifecycle_policy"]["owner_link_column"] = serde_json::json!(["Customer", "Other"]);
+        assert!(with_tables(owned).is_err());
         let mut obsolete = with_policy;
         obsolete[0]["lifecycle_policy"]["versioning_mode"] = serde_json::json!("manual");
         assert!(matches!(

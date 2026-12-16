@@ -64,13 +64,14 @@ pub enum ProfileApprovalPolicy {
 pub struct TableLifecyclePolicy {
     pub freeze_mode: FreezeMode,
     pub unfreeze_policy: UnfreezePolicy,
-    /// Whether a frozen row still accepts ledger projections into its
-    /// ledger-backed columns.
-    pub allow_ledger_projections_when_frozen: bool,
     /// Link column whose target row freezes this row while the parent is
     /// frozen or sealed. Stored as a physical column name in the catalog and as
     /// a display alias in public APIs and blueprints.
     pub parent_freeze_link_column: Option<String>,
+    /// The one stored link that owns each row, independent of freeze and link modes.
+    /// Physical in storage, a public alias in blueprints and RPCs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner_link_column: Option<String>,
     pub retirement: RetirementPolicy,
     pub on_profile_approval: ProfileApprovalPolicy,
 }
@@ -82,12 +83,25 @@ impl Default for TableLifecyclePolicy {
 }
 
 impl TableLifecyclePolicy {
+    /// The retired projection switch was written to both catalog JSON and
+    /// profile blueprints. Neither Boolean value grants permission to mutate
+    /// a locked record. Keep the rest of the policy strictly validated.
+    pub fn deserialize_stored<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Self, D::Error> {
+        let mut value = serde_json::Value::deserialize(input)?;
+        if let Some(fields) = value.as_object_mut()
+            && let Some(previous) = fields.remove("allow_ledger_projections_when_frozen")
+        {
+            bool::deserialize(previous).map_err(serde::de::Error::custom)?;
+        }
+        Self::deserialize(value).map_err(serde::de::Error::custom)
+    }
+
     pub fn from_preset(preset: TableLifecyclePreset) -> Self {
         let record = Self {
             freeze_mode: FreezeMode::Manual,
             unfreeze_policy: UnfreezePolicy::Allowed,
-            allow_ledger_projections_when_frozen: true,
             parent_freeze_link_column: None,
+            owner_link_column: None,
             retirement: RetirementPolicy::Enabled,
             on_profile_approval: ProfileApprovalPolicy::SealAllRows,
         };
@@ -101,7 +115,6 @@ impl TableLifecyclePolicy {
             TableLifecyclePreset::AppendOnly => Self {
                 freeze_mode: FreezeMode::OnInsert,
                 unfreeze_policy: UnfreezePolicy::Forbidden,
-                allow_ledger_projections_when_frozen: false,
                 retirement: RetirementPolicy::Disabled,
                 ..record
             },
@@ -114,13 +127,11 @@ impl TableLifecyclePolicy {
 
     /// Checks policy-level invariants that do not depend on database state.
     pub fn validate_invariants(&self) -> Result<(), &'static str> {
-        if self.freeze_mode == FreezeMode::OnInsert {
-            if self.unfreeze_policy != UnfreezePolicy::Forbidden {
-                return Err("an append-only table must forbid unfreezing");
-            }
-            if self.allow_ledger_projections_when_frozen {
-                return Err("a sealed append-only row accepts no ledger projection");
-            }
+        if self.owner_link_column.as_deref().is_some_and(|alias| alias.trim().is_empty()) {
+            return Err("owner_link_column must not be blank");
+        }
+        if self.freeze_mode == FreezeMode::OnInsert && self.unfreeze_policy != UnfreezePolicy::Forbidden {
+            return Err("an append-only table must forbid unfreezing");
         }
         Ok(())
     }
@@ -139,7 +150,6 @@ mod tests {
             serde_json::from_value::<TableLifecyclePolicy>(serde_json::json!({})).unwrap(),
             record
         );
-        assert!(record.allow_ledger_projections_when_frozen);
         assert_eq!(
             record.on_profile_approval,
             ProfileApprovalPolicy::SealAllRows
@@ -172,7 +182,6 @@ mod tests {
         let policy = TableLifecyclePolicy::from_preset(TableLifecyclePreset::AppendOnly);
         assert_eq!(policy.freeze_mode, FreezeMode::OnInsert);
         assert_eq!(policy.unfreeze_policy, UnfreezePolicy::Forbidden);
-        assert!(!policy.allow_ledger_projections_when_frozen);
         assert_eq!(policy.retirement, RetirementPolicy::Disabled);
         assert!(policy.validate_invariants().is_ok());
     }

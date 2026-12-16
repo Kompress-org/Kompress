@@ -22,6 +22,9 @@ service TableDefinition {
   // Also inserts metadata and default validation rules. Entirely transactional.
   rpc PostTableDefinition(PostTableDefinitionRequest) returns (TableDefinitionResponse);
 
+  // Creates the table and assigns its owner link in one transaction.
+  rpc CreateOwnedTable(CreateOwnedTableRequest) returns (TableDefinitionResponse);
+
   // Explicitly creates the optional administrator-managed exchange-rate table
   // in an existing profile. The server owns its core shape and constraints.
   rpc CreateCustomExchangeRatesTable(CreateCustomExchangeRatesTableRequest) returns (CreateCustomExchangeRatesTableResponse);
@@ -301,6 +304,11 @@ message PostTableDefinitionRequest {
   // backend would give them. See GeneratedColumnAlias.
   repeated GeneratedColumnAlias generated_aliases = 10;
 
+}
+
+message CreateOwnedTableRequest {
+  PostTableDefinitionRequest definition = 1;
+  string owner_link_column = 2;
 }
 
 // Renames one column a definition row generates, at the moment it is created.
@@ -1010,6 +1018,8 @@ message TableDetail {
   // Client-side UI helper configuration (such as Data Menu items) declared on
   // the table or imported from a profile blueprint.
   TableUiHelperConfig ui_helper = 17;
+  // Public alias of the one owner link. Absent for ordinary references.
+  optional string owner_link_column = 18;
 }
 
 enum CatalogFeature {
@@ -1184,11 +1194,12 @@ enum TableProfileApprovalPolicy {
 message TableLifecyclePolicy {
   TableFreezeMode freeze_mode = 2;
   TableUnfreezePolicy unfreeze_policy = 3;
-  bool allow_ledger_projections_when_frozen = 4;
   // Public alias of the column linking to the parent row.
   optional string parent_freeze_link_column = 5;
   TableRetirementPolicy retirement = 6;
   TableProfileApprovalPolicy on_profile_approval = 7;
+  // Public alias of the one owner link. Absent for ordinary references.
+  optional string owner_link_column = 8;
 }
 
 message GetTableLifecyclePolicyRequest {

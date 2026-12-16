@@ -212,6 +212,14 @@ pub struct PostTableDefinitionRequest {
     #[prost(message, repeated, tag = "10")]
     pub generated_aliases: ::prost::alloc::vec::Vec<GeneratedColumnAlias>,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CreateOwnedTableRequest {
+    #[prost(message, optional, tag = "1")]
+    pub definition: ::core::option::Option<PostTableDefinitionRequest>,
+    #[prost(string, tag = "2")]
+    pub owner_link_column: ::prost::alloc::string::String,
+}
 /// Renames one column a definition row generates, at the moment it is created.
 ///
 /// A generated column cannot be named in the column list -- the definition row
@@ -1071,6 +1079,9 @@ pub struct TableDetail {
     /// the table or imported from a profile blueprint.
     #[prost(message, optional, tag = "17")]
     pub ui_helper: ::core::option::Option<TableUiHelperConfig>,
+    /// Public alias of the one owner link. Absent for ordinary references.
+    #[prost(string, optional, tag = "18")]
+    pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1255,8 +1266,6 @@ pub struct TableLifecyclePolicy {
     pub freeze_mode: i32,
     #[prost(enumeration = "TableUnfreezePolicy", tag = "3")]
     pub unfreeze_policy: i32,
-    #[prost(bool, tag = "4")]
-    pub allow_ledger_projections_when_frozen: bool,
     /// Public alias of the column linking to the parent row.
     #[prost(string, optional, tag = "5")]
     pub parent_freeze_link_column: ::core::option::Option<
@@ -1266,6 +1275,9 @@ pub struct TableLifecyclePolicy {
     pub retirement: i32,
     #[prost(enumeration = "TableProfileApprovalPolicy", tag = "7")]
     pub on_profile_approval: i32,
+    /// Public alias of the one owner link. Absent for ordinary references.
+    #[prost(string, optional, tag = "8")]
+    pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2653,6 +2665,36 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Creates the table and assigns its owner link in one transaction.
+        pub async fn create_owned_table(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CreateOwnedTableRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::TableDefinitionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.table_definition.TableDefinition/CreateOwnedTable",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.table_definition.TableDefinition",
+                        "CreateOwnedTable",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Explicitly creates the optional administrator-managed exchange-rate table
         /// in an existing profile. The server owns its core shape and constraints.
         pub async fn create_custom_exchange_rates_table(
@@ -3724,6 +3766,14 @@ pub mod table_definition_server {
             tonic::Response<super::TableDefinitionResponse>,
             tonic::Status,
         >;
+        /// Creates the table and assigns its owner link in one transaction.
+        async fn create_owned_table(
+            &self,
+            request: tonic::Request<super::CreateOwnedTableRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::TableDefinitionResponse>,
+            tonic::Status,
+        >;
         /// Explicitly creates the optional administrator-managed exchange-rate table
         /// in an existing profile. The server owns its core shape and constraints.
         async fn create_custom_exchange_rates_table(
@@ -4273,6 +4323,55 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = PostTableDefinitionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.table_definition.TableDefinition/CreateOwnedTable" => {
+                    #[allow(non_camel_case_types)]
+                    struct CreateOwnedTableSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::CreateOwnedTableRequest>
+                    for CreateOwnedTableSvc<T> {
+                        type Response = super::TableDefinitionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CreateOwnedTableRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::create_owned_table(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CreateOwnedTableSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
