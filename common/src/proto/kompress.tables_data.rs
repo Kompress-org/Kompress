@@ -570,6 +570,49 @@ pub struct ListRowAuditEventsRequest {
     #[prost(uint32, tag = "4")]
     pub limit: u32,
 }
+/// A path of public aliases selects a particular reference's historical context.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerPositionRequest {
+    #[prost(message, optional, tag = "1")]
+    pub origin: ::core::option::Option<GetTableDataVersionRequest>,
+    #[prost(string, repeated, tag = "2")]
+    pub path: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerMovement {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "2")]
+    pub entry_id: ::core::option::Option<i64>,
+    #[prost(string, tag = "3")]
+    pub balance: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub added: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub subtracted: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub created_at: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "7")]
+    pub corrects: ::core::option::Option<i64>,
+    #[prost(string, tag = "8")]
+    pub unit: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LedgerPosition {
+    #[prost(message, repeated, tag = "1")]
+    pub movements: ::prost::alloc::vec::Vec<LedgerMovement>,
+    #[prost(map = "string, string", tag = "2")]
+    pub pinned_values: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+    #[prost(int64, tag = "3")]
+    pub row_id: i64,
+    #[prost(int64, tag = "4")]
+    pub row_version: i64,
+    #[prost(string, tag = "5")]
+    pub table_name: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListSchemaAuditEventsRequest {
     #[prost(string, tag = "1")]
@@ -1935,6 +1978,32 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_ledger_position(
+            &mut self,
+            request: impl tonic::IntoRequest<super::LedgerPositionRequest>,
+        ) -> std::result::Result<tonic::Response<super::LedgerPosition>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/GetLedgerPosition",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "GetLedgerPosition",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn list_schema_audit_events(
             &mut self,
             request: impl tonic::IntoRequest<super::ListSchemaAuditEventsRequest>,
@@ -2446,6 +2515,10 @@ pub mod tables_data_server {
             tonic::Response<super::ListAuditEventsResponse>,
             tonic::Status,
         >;
+        async fn get_ledger_position(
+            &self,
+            request: tonic::Request<super::LedgerPositionRequest>,
+        ) -> std::result::Result<tonic::Response<super::LedgerPosition>, tonic::Status>;
         async fn list_schema_audit_events(
             &self,
             request: tonic::Request<super::ListSchemaAuditEventsRequest>,
@@ -3721,6 +3794,52 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListRowAuditEventsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/GetLedgerPosition" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetLedgerPositionSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::LedgerPositionRequest>
+                    for GetLedgerPositionSvc<T> {
+                        type Response = super::LedgerPosition;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::LedgerPositionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::get_ledger_position(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetLedgerPositionSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

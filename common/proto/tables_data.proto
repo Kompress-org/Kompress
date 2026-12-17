@@ -90,6 +90,7 @@ service TablesData {
   rpc RestoreLookups(LookupRestoreRequest) returns (LookupRestoreResponse);
   rpc ListDeletionBlockers(DeletionBlockersRequest) returns (DeletionBlockers);
   rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
+  rpc GetLedgerPosition(LedgerPositionRequest) returns (LedgerPosition);
   rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
 
   // Soft-delete a single record (sets deleted = true) if it exists and is not already deleted.
@@ -587,6 +588,31 @@ message ListRowAuditEventsRequest {
   int64 id = 3;
   // Defaults to 200 when zero and is capped at 1000.
   uint32 limit = 4;
+}
+
+// A path of public aliases selects a particular reference's historical context.
+message LedgerPositionRequest {
+  GetTableDataVersionRequest origin = 1;
+  repeated string path = 2;
+}
+
+message LedgerMovement {
+  string column = 1;
+  optional int64 entry_id = 2;
+  string balance = 3;
+  string added = 4;
+  string subtracted = 5;
+  string created_at = 6;
+  optional int64 corrects = 7;
+  string unit = 8;
+}
+
+message LedgerPosition {
+  repeated LedgerMovement movements = 1;
+  map<string, string> pinned_values = 2;
+  int64 row_id = 3;
+  int64 row_version = 4;
+  string table_name = 5;
 }
 
 message ListSchemaAuditEventsRequest {
