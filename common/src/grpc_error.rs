@@ -13,6 +13,27 @@ pub const ROW_ID_CONFLICT_REASON: &str = "row-id-conflict";
 pub const VERSIONED_UPDATE_CONFIRMATION_REASON: &str = "versioned-update-confirmation";
 pub const RATE_SELECTION_REQUIRED_REASON: &str = "rate-selection-required";
 
+pub const NEGATIVE_BALANCE_BLOCKERS_KEY: &str = "kompress-negative-balance-blockers-bin";
+
+pub fn with_negative_balance_blockers(
+    mut status: tonic::Status,
+    blockers: &crate::proto::kompress::table_definition::NegativeBalanceBlockers,
+) -> tonic::Status {
+    let bytes = prost::Message::encode_to_vec(blockers);
+    status.metadata_mut().insert_bin(
+        NEGATIVE_BALANCE_BLOCKERS_KEY,
+        tonic::metadata::MetadataValue::from_bytes(&bytes),
+    );
+    status
+}
+
+pub fn negative_balance_blockers(
+    status: &tonic::Status,
+) -> Option<crate::proto::kompress::table_definition::NegativeBalanceBlockers> {
+    let bytes = status.metadata().get_bin(NEGATIVE_BALANCE_BLOCKERS_KEY)?.to_bytes().ok()?;
+    prost::Message::decode(bytes.as_ref()).ok()
+}
+
 /// Attaches a row problem to a failed import status.
 pub fn with_import_row_problem(
     mut status: tonic::Status,

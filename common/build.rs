@@ -214,6 +214,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[serde(default)]",
         )
         .field_attribute(
+            ".kompress.table_definition.CreateOwnedTableRequest.nonnegative_ledger_columns",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.AddTableColumnsRequest.nonnegative_ledger_columns",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.PutTableDefinitionRequest.nonnegative_ledger_columns",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.TableLifecyclePolicy.nonnegative_ledger_columns",
+            "#[serde(default)]",
+        )
+        .field_attribute(
             ".kompress.table_definition.PutTableDefinitionRequest.cascade_delete_interactions",
             "#[serde(default)]",
         )
