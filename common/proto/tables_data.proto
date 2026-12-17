@@ -754,6 +754,7 @@ message RowRestoreRequest {
   int64 version = 4;
   // Omit for preview. Confirm exactly one reviewed change set.
   string preview_token = 5;
+  bool include_owned = 6;
 }
 
 message RowRestoreChange {
@@ -761,6 +762,25 @@ message RowRestoreChange {
   optional string before = 2;
   optional string after = 3;
   string field_type = 4;
+  bool source_changed = 5;
+}
+
+enum RowRestoreIssue {
+  ROW_RESTORE_ISSUE_UNSPECIFIED = 0;
+  ROW_RESTORE_ISSUE_MISSING = 1;
+  ROW_RESTORE_ISSUE_MOVED = 2;
+  ROW_RESTORE_ISSUE_EXTRA = 3;
+  ROW_RESTORE_ISSUE_RESTRICTED = 4;
+  ROW_RESTORE_ISSUE_UNAVAILABLE = 5;
+  ROW_RESTORE_ISSUE_LEDGER = 6;
+}
+
+message RowRestoreItem {
+  string table_name = 1;
+  int64 id = 2;
+  int64 version = 3;
+  repeated RowRestoreChange changes = 4;
+  RowRestoreIssue issue = 5;
 }
 
 message RowRestoreResponse {
@@ -768,6 +788,7 @@ message RowRestoreResponse {
   string preview_token = 2;
   int64 current_version = 3;
   int64 row_revision = 4;
+  repeated RowRestoreItem items = 5;
 }
 
 message GetTableDataVersionRequest {

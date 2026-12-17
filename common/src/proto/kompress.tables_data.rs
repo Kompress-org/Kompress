@@ -800,6 +800,8 @@ pub struct RowRestoreRequest {
     /// Omit for preview. Confirm exactly one reviewed change set.
     #[prost(string, tag = "5")]
     pub preview_token: ::prost::alloc::string::String,
+    #[prost(bool, tag = "6")]
+    pub include_owned: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowRestoreChange {
@@ -811,6 +813,21 @@ pub struct RowRestoreChange {
     pub after: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, tag = "4")]
     pub field_type: ::prost::alloc::string::String,
+    #[prost(bool, tag = "5")]
+    pub source_changed: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RowRestoreItem {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    #[prost(int64, tag = "3")]
+    pub version: i64,
+    #[prost(message, repeated, tag = "4")]
+    pub changes: ::prost::alloc::vec::Vec<RowRestoreChange>,
+    #[prost(enumeration = "RowRestoreIssue", tag = "5")]
+    pub issue: i32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreResponse {
@@ -822,6 +839,8 @@ pub struct RowRestoreResponse {
     pub current_version: i64,
     #[prost(int64, tag = "4")]
     pub row_revision: i64,
+    #[prost(message, repeated, tag = "5")]
+    pub items: ::prost::alloc::vec::Vec<RowRestoreItem>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetTableDataVersionRequest {
@@ -1419,6 +1438,47 @@ impl RowAuditEventKind {
             "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
             "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
             "ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED" => Some(Self::LookupsRestored),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RowRestoreIssue {
+    Unspecified = 0,
+    Missing = 1,
+    Moved = 2,
+    Extra = 3,
+    Restricted = 4,
+    Unavailable = 5,
+    Ledger = 6,
+}
+impl RowRestoreIssue {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ROW_RESTORE_ISSUE_UNSPECIFIED",
+            Self::Missing => "ROW_RESTORE_ISSUE_MISSING",
+            Self::Moved => "ROW_RESTORE_ISSUE_MOVED",
+            Self::Extra => "ROW_RESTORE_ISSUE_EXTRA",
+            Self::Restricted => "ROW_RESTORE_ISSUE_RESTRICTED",
+            Self::Unavailable => "ROW_RESTORE_ISSUE_UNAVAILABLE",
+            Self::Ledger => "ROW_RESTORE_ISSUE_LEDGER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ROW_RESTORE_ISSUE_UNSPECIFIED" => Some(Self::Unspecified),
+            "ROW_RESTORE_ISSUE_MISSING" => Some(Self::Missing),
+            "ROW_RESTORE_ISSUE_MOVED" => Some(Self::Moved),
+            "ROW_RESTORE_ISSUE_EXTRA" => Some(Self::Extra),
+            "ROW_RESTORE_ISSUE_RESTRICTED" => Some(Self::Restricted),
+            "ROW_RESTORE_ISSUE_UNAVAILABLE" => Some(Self::Unavailable),
+            "ROW_RESTORE_ISSUE_LEDGER" => Some(Self::Ledger),
             _ => None,
         }
     }
