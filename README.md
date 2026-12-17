@@ -34,6 +34,20 @@ To connect a client to a second server instance, override its gRPC endpoint:
 GRPC_ENDPOINT='http://[::1]:50052' cargo watch-client
 ```
 
+## Pull requests across repositories
+
+Use the same branch name in Kompress and each affected submodule. Open every
+PR against `main`. Push the submodule commits first, then commit their updated
+pointers on the Kompress branch and push it before opening the submodule PRs.
+The root PR tests exactly those pinned commits. Update the pointers whenever
+the related code changes.
+
+Server and GUI PRs from the same repository use the matching Kompress branch
+and overlay their own PR commit. GUI tests and both release builds share one
+Kompress commit. If the branch is absent, CI uses Kompress `main` unless the
+PR description contains `[requires-kompress]`, which makes a missing branch
+an error. Rerun the submodule jobs if only the Kompress branch changed.
+
 ## Server database builds
 
 | Build | PostgreSQL | Intended use |

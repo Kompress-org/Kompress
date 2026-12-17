@@ -1,16 +1,19 @@
 name: Kompress CI
 
 # Native Gitea Actions CI.
-# Trigger via Gitea Web UI (Actions -> Run workflow) or by pushing a `v*` tag.
+# Test the workspace and its pinned submodules together on PRs, manual runs and tags.
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     tags:
       - "v*"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
