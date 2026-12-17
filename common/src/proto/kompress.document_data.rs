@@ -292,23 +292,14 @@ pub struct GetDocumentTemplateVersionResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RenderTextDocumentRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub document_id: i64,
-    #[prost(int32, tag = "3")]
-    pub expected_version_number: i32,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RenderTextDocumentResponse {
-    #[prost(string, tag = "1")]
-    pub text: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub renderer_version: ::prost::alloc::string::String,
+pub struct DocumentOutput {
+    /// PDF bytes for Typst or UTF-8 for plain text. Never included in list responses.
+    #[prost(bytes = "vec", tag = "1")]
+    pub content: ::prost::alloc::vec::Vec<u8>,
+    #[prost(enumeration = "DocumentFormat", tag = "2")]
+    pub format: i32,
     #[prost(string, tag = "3")]
-    pub data_sha256: ::prost::alloc::string::String,
+    pub output_sha256: ::prost::alloc::string::String,
 }
 /// The expected revision is the stable snapshot sequence, including discarded drafts.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -326,10 +317,31 @@ pub struct DocumentRevisionRequest {
 pub struct RefreshDocumentDraftRequest {
     #[prost(message, optional, tag = "1")]
     pub revision: ::core::option::Option<DocumentRevisionRequest>,
-    /// Omit to refresh only the active draft's data. An explicit layout must
+    /// Omit to refresh the working data using the existing layout. An explicit layout must
     /// match the profile selection the user reviewed.
     #[prost(int64, optional, tag = "2")]
     pub apply_template_version_id: ::core::option::Option<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RenderedDocumentPdf {
+    #[prost(bytes = "vec", tag = "1")]
+    pub content: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag = "2")]
+    pub renderer_version: ::prost::alloc::string::String,
+    /// Binds these bytes to the exact snapshot, template, data and compiler.
+    /// Detects accidental mismatches. The client is trusted to run Typst.
+    #[prost(bytes = "vec", tag = "3")]
+    pub render_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FinalizeDocumentRequest {
+    #[prost(message, optional, tag = "1")]
+    pub revision: ::core::option::Option<DocumentRevisionRequest>,
+    /// Required for Typst. Plain text is rendered on the server.
+    #[prost(message, optional, tag = "2")]
+    pub pdf: ::core::option::Option<RenderedDocumentPdf>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -781,13 +793,11 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn render_text_document(
+        /// Returns the original, immutable output for an exact issued revision.
+        pub async fn get_document_output(
             &mut self,
-            request: impl tonic::IntoRequest<super::RenderTextDocumentRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RenderTextDocumentResponse>,
-            tonic::Status,
-        > {
+            request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
+        ) -> std::result::Result<tonic::Response<super::DocumentOutput>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -798,21 +808,21 @@ pub mod document_data_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.document_data.DocumentDataService/RenderTextDocument",
+                "/kompress.document_data.DocumentDataService/GetDocumentOutput",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.document_data.DocumentDataService",
-                        "RenderTextDocument",
+                        "GetDocumentOutput",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
         pub async fn finalize_document(
             &mut self,
-            request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
+            request: impl tonic::IntoRequest<super::FinalizeDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::FinalizeDocumentResponse>,
             tonic::Status,
@@ -1019,16 +1029,14 @@ pub mod document_data_service_server {
             tonic::Response<super::GetDocumentResponse>,
             tonic::Status,
         >;
-        async fn render_text_document(
-            &self,
-            request: tonic::Request<super::RenderTextDocumentRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RenderTextDocumentResponse>,
-            tonic::Status,
-        >;
-        async fn finalize_document(
+        /// Returns the original, immutable output for an exact issued revision.
+        async fn get_document_output(
             &self,
             request: tonic::Request<super::DocumentRevisionRequest>,
+        ) -> std::result::Result<tonic::Response<super::DocumentOutput>, tonic::Status>;
+        async fn finalize_document(
+            &self,
+            request: tonic::Request<super::FinalizeDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::FinalizeDocumentResponse>,
             tonic::Status,
@@ -1478,25 +1486,25 @@ pub mod document_data_service_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.document_data.DocumentDataService/RenderTextDocument" => {
+                "/kompress.document_data.DocumentDataService/GetDocumentOutput" => {
                     #[allow(non_camel_case_types)]
-                    struct RenderTextDocumentSvc<T: DocumentDataService>(pub Arc<T>);
+                    struct GetDocumentOutputSvc<T: DocumentDataService>(pub Arc<T>);
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::RenderTextDocumentRequest>
-                    for RenderTextDocumentSvc<T> {
-                        type Response = super::RenderTextDocumentResponse;
+                    > tonic::server::UnaryService<super::DocumentRevisionRequest>
+                    for GetDocumentOutputSvc<T> {
+                        type Response = super::DocumentOutput;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::RenderTextDocumentRequest>,
+                            request: tonic::Request<super::DocumentRevisionRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::render_text_document(
+                                <T as DocumentDataService>::get_document_output(
                                         &inner,
                                         request,
                                     )
@@ -1511,7 +1519,7 @@ pub mod document_data_service_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = RenderTextDocumentSvc(inner);
+                        let method = GetDocumentOutputSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -1532,7 +1540,7 @@ pub mod document_data_service_server {
                     struct FinalizeDocumentSvc<T: DocumentDataService>(pub Arc<T>);
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::DocumentRevisionRequest>
+                    > tonic::server::UnaryService<super::FinalizeDocumentRequest>
                     for FinalizeDocumentSvc<T> {
                         type Response = super::FinalizeDocumentResponse;
                         type Future = BoxFuture<
@@ -1541,7 +1549,7 @@ pub mod document_data_service_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::DocumentRevisionRequest>,
+                            request: tonic::Request<super::FinalizeDocumentRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {

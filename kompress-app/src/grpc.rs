@@ -1632,22 +1632,22 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn render_text_document(
+    pub async fn get_document_output(
         &mut self,
-        request: common::proto::kompress::document_data::RenderTextDocumentRequest,
-    ) -> Result<common::proto::kompress::document_data::RenderTextDocumentResponse> {
+        request: DocumentRevisionRequest,
+    ) -> Result<common::proto::kompress::document_data::DocumentOutput> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .render_text_document(request)
+            .get_document_output(request)
             .await
-            .context("gRPC render_text_document call failed")?;
+            .context("gRPC get_document_output call failed")?;
         Ok(response.into_inner())
     }
 
     pub async fn finalize_document(
         &mut self,
-        request: DocumentRevisionRequest,
+        request: common::proto::kompress::document_data::FinalizeDocumentRequest,
     ) -> Result<common::proto::kompress::document_data::FinalizeDocumentResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
