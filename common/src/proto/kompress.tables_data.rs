@@ -473,6 +473,8 @@ pub struct RecordStatus {
     pub row_revision: i64,
     #[prost(string, optional, tag = "10")]
     pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bool, tag = "11")]
+    pub dynamic: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RetiredRecordsRequest {
@@ -1030,6 +1032,58 @@ pub struct GetTableDataByPositionRequest {
     pub record_id: i64,
     #[prost(enumeration = "RowNavigationMode", tag = "5")]
     pub navigation_mode: i32,
+}
+/// The draft supplies editable fields of the root. Owned descendants are
+/// read by the server, never supplied by the caller.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RecordDuplicateRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(int64, tag = "4")]
+    pub expected_revision: i64,
+    #[prost(bool, tag = "5")]
+    pub refresh_copied: bool,
+    #[prost(string, tag = "6")]
+    pub preview_token: ::prost::alloc::string::String,
+    #[prost(map = "string, message", tag = "7")]
+    pub data: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        super::common::CellValue,
+    >,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DuplicateValueChange {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "2")]
+    pub before: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "3")]
+    pub after: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag = "4")]
+    pub field_type: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DuplicateSourceRow {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    #[prost(message, repeated, tag = "3")]
+    pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RecordDuplicateResponse {
+    #[prost(string, tag = "1")]
+    pub preview_token: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub rows: ::prost::alloc::vec::Vec<DuplicateSourceRow>,
+    /// Zero for a preview. On success, the new root id.
+    #[prost(int64, tag = "3")]
+    pub new_id: i64,
 }
 /// What an override departs from.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -2470,6 +2524,62 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Review the source tree and COPIED changes before writing any rows.
+        pub async fn preview_record_duplicate(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RecordDuplicateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordDuplicateResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/PreviewRecordDuplicate",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "PreviewRecordDuplicate",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn duplicate_record(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RecordDuplicateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordDuplicateResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/DuplicateRecord",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.tables_data.TablesData", "DuplicateRecord"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -2813,6 +2923,21 @@ pub mod tables_data_server {
             request: tonic::Request<super::GetTableDataByPositionRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetTableDataResponse>,
+            tonic::Status,
+        >;
+        /// Review the source tree and COPIED changes before writing any rows.
+        async fn preview_record_duplicate(
+            &self,
+            request: tonic::Request<super::RecordDuplicateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordDuplicateResponse>,
+            tonic::Status,
+        >;
+        async fn duplicate_record(
+            &self,
+            request: tonic::Request<super::RecordDuplicateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordDuplicateResponse>,
             tonic::Status,
         >;
     }
@@ -4585,6 +4710,97 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetTableDataByPositionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/PreviewRecordDuplicate" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewRecordDuplicateSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RecordDuplicateRequest>
+                    for PreviewRecordDuplicateSvc<T> {
+                        type Response = super::RecordDuplicateResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RecordDuplicateRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::preview_record_duplicate(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewRecordDuplicateSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/DuplicateRecord" => {
+                    #[allow(non_camel_case_types)]
+                    struct DuplicateRecordSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RecordDuplicateRequest>
+                    for DuplicateRecordSvc<T> {
+                        type Response = super::RecordDuplicateResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RecordDuplicateRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::duplicate_record(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DuplicateRecordSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

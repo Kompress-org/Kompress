@@ -151,6 +151,9 @@ service TablesData {
   // - Otherwise identical to GetTableData for the selected id
   rpc GetTableDataByPosition(GetTableDataByPositionRequest) returns (GetTableDataResponse);
 
+  // Review the source tree and COPIED changes before writing any rows.
+  rpc PreviewRecordDuplicate(RecordDuplicateRequest) returns (RecordDuplicateResponse);
+  rpc DuplicateRecord(RecordDuplicateRequest) returns (RecordDuplicateResponse);
 }
 
 // Insert a new row.
@@ -517,6 +520,7 @@ message RecordStatus {
   bool owner_retired = 8;
   int64 row_revision = 9;
   optional string owner_link_column = 10;
+  bool dynamic = 11;
 }
 
 message RetiredRecordsRequest {
@@ -931,4 +935,36 @@ message GetTableDataByPositionRequest {
   // Direct row lookup that also returns its ID or ordinal navigation bounds.
   int64 record_id = 4;
   RowNavigationMode navigation_mode = 5;
+}
+
+// The draft supplies editable fields of the root. Owned descendants are
+// read by the server, never supplied by the caller.
+message RecordDuplicateRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 expected_revision = 4;
+  bool refresh_copied = 5;
+  string preview_token = 6;
+  map<string, kompress.common.CellValue> data = 7;
+}
+
+message DuplicateValueChange {
+  string column = 1;
+  optional string before = 2;
+  optional string after = 3;
+  string field_type = 4;
+}
+
+message DuplicateSourceRow {
+  string table_name = 1;
+  int64 id = 2;
+  repeated DuplicateValueChange changes = 3;
+}
+
+message RecordDuplicateResponse {
+  string preview_token = 1;
+  repeated DuplicateSourceRow rows = 2;
+  // Zero for a preview. On success, the new root id.
+  int64 new_id = 3;
 }
