@@ -1164,27 +1164,6 @@ message SetTableIndexesResponse {
   int64 row_version = 3;
 }
 
-enum TableFreezeMode {
-  TABLE_FREEZE_MODE_UNSPECIFIED = 0;
-  TABLE_FREEZE_MODE_NONE = 1;
-  TABLE_FREEZE_MODE_MANUAL = 2;
-  TABLE_FREEZE_MODE_WORKFLOW_OR_MODULE = 3;
-  TABLE_FREEZE_MODE_ON_INSERT = 4;
-}
-
-enum TableUnfreezePolicy {
-  TABLE_UNFREEZE_POLICY_UNSPECIFIED = 0;
-  TABLE_UNFREEZE_POLICY_ALLOWED = 1;
-  TABLE_UNFREEZE_POLICY_AUDITED_WITH_REASON = 2;
-  TABLE_UNFREEZE_POLICY_FORBIDDEN = 3;
-}
-
-enum TableRetirementPolicy {
-  TABLE_RETIREMENT_POLICY_UNSPECIFIED = 0;
-  TABLE_RETIREMENT_POLICY_ENABLED = 1;
-  TABLE_RETIREMENT_POLICY_DISABLED = 2;
-}
-
 enum TableProfileApprovalPolicy {
   TABLE_PROFILE_APPROVAL_POLICY_UNSPECIFIED = 0;
   TABLE_PROFILE_APPROVAL_POLICY_SEAL_ALL_ROWS = 1;
@@ -1192,11 +1171,6 @@ enum TableProfileApprovalPolicy {
 }
 
 message TableLifecyclePolicy {
-  TableFreezeMode freeze_mode = 2;
-  TableUnfreezePolicy unfreeze_policy = 3;
-  // Public alias of the column linking to the parent row.
-  optional string parent_freeze_link_column = 5;
-  TableRetirementPolicy retirement = 6;
   TableProfileApprovalPolicy on_profile_approval = 7;
   // Public alias of the one owner link. Absent for ordinary references.
   optional string owner_link_column = 8;

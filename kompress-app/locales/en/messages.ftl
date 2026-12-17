@@ -417,7 +417,6 @@ native-common-ab063f507ec8 = carry rule for { $v0 } has a source only when it is
 native-common-610b9016afe8 = carry rule for { $v0 } is given twice
 native-common-5a2966bb20d8 = expected a quoted field path
 native-common-f56d7363e4b8 = must be one of true/t/yes/y/1 or false/f/no/n/0, in any case
-native-common-3d04dc39f92d = an append-only table must forbid unfreezing
 native-common-6d42ff29683a = a sealed append-only row accepts no ledger projection
 native-common-c679ecf3248a = { $label0 } must contain between 1 and { $v1 } bytes
 native-common-6e2c11601e05 = { $v0 } is a floating-point number; write (decimal "{ $v0 }") for an exact decimal
