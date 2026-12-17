@@ -123,6 +123,8 @@ service TablesData {
 
   // Version zero selects the live row. Positive numbers select immutable snapshots.
   rpc GetRowHistory(GetTableDataVersionRequest) returns (RowHistoryResponse);
+  rpc PreviewCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
+  rpc ApplyCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
   rpc PreviewRowRestore(RowRestoreRequest) returns (RowRestoreResponse);
   rpc RestoreRowVersion(RowRestoreRequest) returns (RowRestoreResponse);
 
@@ -1049,4 +1051,56 @@ message LedgerCorrectionResponse {
   string preview_token = 1;
   repeated LedgerBalanceChange balances = 2;
   repeated DuplicateSourceRow rows = 3;
+}
+
+// An empty preview lists the saved terms. A selection changes only the
+// named field's source position. Refresh keeps an existing manual value.
+enum CopiedFieldAction {
+  COPIED_FIELD_ACTION_UNSPECIFIED = 0;
+  COPIED_FIELD_ACTION_REFRESH = 1;
+  COPIED_FIELD_ACTION_RESET_OVERRIDE = 2;
+  COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE = 3;
+}
+
+message CopiedFieldSelection {
+  string column = 1;
+  CopiedFieldAction action = 2;
+}
+
+message CopiedFieldsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 expected_revision = 4;
+  repeated CopiedFieldSelection selections = 5;
+  string preview_token = 6;
+}
+
+message CopiedField {
+  string column = 1;
+  string field_type = 2;
+  string source_table = 3;
+  int64 source_id = 4;
+  int64 source_version = 5;
+  int64 latest_version = 6;
+  optional string copied = 7;
+  optional string manual = 8;
+  optional string latest = 9;
+  optional string after = 10;
+  optional int64 source_entry_id = 11;
+  optional int64 latest_entry_id = 12;
+}
+
+message CopiedFieldsResponse {
+  repeated CopiedField fields = 1;
+  string preview_token = 2;
+  repeated DuplicateValueChange changes = 3;
+  repeated LedgerTargetChange ledgers = 4;
+}
+
+message LedgerTargetChange {
+  string table_name = 1;
+  int64 id = 2;
+  repeated DuplicateValueChange changes = 3;
+  repeated string blocked_columns = 4;
 }

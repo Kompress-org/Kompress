@@ -1205,6 +1205,77 @@ pub struct LedgerCorrectionResponse {
     #[prost(message, repeated, tag = "3")]
     pub rows: ::prost::alloc::vec::Vec<DuplicateSourceRow>,
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CopiedFieldSelection {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(enumeration = "CopiedFieldAction", tag = "2")]
+    pub action: i32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CopiedFieldsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(int64, tag = "4")]
+    pub expected_revision: i64,
+    #[prost(message, repeated, tag = "5")]
+    pub selections: ::prost::alloc::vec::Vec<CopiedFieldSelection>,
+    #[prost(string, tag = "6")]
+    pub preview_token: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CopiedField {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub field_type: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub source_table: ::prost::alloc::string::String,
+    #[prost(int64, tag = "4")]
+    pub source_id: i64,
+    #[prost(int64, tag = "5")]
+    pub source_version: i64,
+    #[prost(int64, tag = "6")]
+    pub latest_version: i64,
+    #[prost(string, optional, tag = "7")]
+    pub copied: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "8")]
+    pub manual: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "9")]
+    pub latest: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "10")]
+    pub after: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(int64, optional, tag = "11")]
+    pub source_entry_id: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "12")]
+    pub latest_entry_id: ::core::option::Option<i64>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CopiedFieldsResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub fields: ::prost::alloc::vec::Vec<CopiedField>,
+    #[prost(string, tag = "2")]
+    pub preview_token: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+    #[prost(message, repeated, tag = "4")]
+    pub ledgers: ::prost::alloc::vec::Vec<LedgerTargetChange>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LedgerTargetChange {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    #[prost(message, repeated, tag = "3")]
+    pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+    #[prost(string, repeated, tag = "4")]
+    pub blocked_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
 /// What an override departs from.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -1445,6 +1516,44 @@ impl RowIdDirection {
         match value {
             "ROW_ID_DIRECTION_NEXT" => Some(Self::Next),
             "ROW_ID_DIRECTION_PREVIOUS" => Some(Self::Previous),
+            _ => None,
+        }
+    }
+}
+/// An empty preview lists the saved terms. A selection changes only the
+/// named field's source position. Refresh keeps an existing manual value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CopiedFieldAction {
+    Unspecified = 0,
+    Refresh = 1,
+    ResetOverride = 2,
+    RefreshReplaceOverride = 3,
+}
+impl CopiedFieldAction {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COPIED_FIELD_ACTION_UNSPECIFIED",
+            Self::Refresh => "COPIED_FIELD_ACTION_REFRESH",
+            Self::ResetOverride => "COPIED_FIELD_ACTION_RESET_OVERRIDE",
+            Self::RefreshReplaceOverride => {
+                "COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE"
+            }
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COPIED_FIELD_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "COPIED_FIELD_ACTION_REFRESH" => Some(Self::Refresh),
+            "COPIED_FIELD_ACTION_RESET_OVERRIDE" => Some(Self::ResetOverride),
+            "COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE" => {
+                Some(Self::RefreshReplaceOverride)
+            }
             _ => None,
         }
     }
@@ -2452,6 +2561,64 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn preview_copied_fields(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CopiedFieldsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopiedFieldsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/PreviewCopiedFields",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "PreviewCopiedFields",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn apply_copied_fields(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CopiedFieldsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopiedFieldsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/ApplyCopiedFields",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ApplyCopiedFields",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn preview_row_restore(
             &mut self,
             request: impl tonic::IntoRequest<super::RowRestoreRequest>,
@@ -3070,6 +3237,20 @@ pub mod tables_data_server {
             request: tonic::Request<super::GetTableDataVersionRequest>,
         ) -> std::result::Result<
             tonic::Response<super::RowHistoryResponse>,
+            tonic::Status,
+        >;
+        async fn preview_copied_fields(
+            &self,
+            request: tonic::Request<super::CopiedFieldsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopiedFieldsResponse>,
+            tonic::Status,
+        >;
+        async fn apply_copied_fields(
+            &self,
+            request: tonic::Request<super::CopiedFieldsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopiedFieldsResponse>,
             tonic::Status,
         >;
         async fn preview_row_restore(
@@ -4659,6 +4840,98 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetRowHistorySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/PreviewCopiedFields" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewCopiedFieldsSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::CopiedFieldsRequest>
+                    for PreviewCopiedFieldsSvc<T> {
+                        type Response = super::CopiedFieldsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CopiedFieldsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::preview_copied_fields(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewCopiedFieldsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/ApplyCopiedFields" => {
+                    #[allow(non_camel_case_types)]
+                    struct ApplyCopiedFieldsSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::CopiedFieldsRequest>
+                    for ApplyCopiedFieldsSvc<T> {
+                        type Response = super::CopiedFieldsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CopiedFieldsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::apply_copied_fields(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ApplyCopiedFieldsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
