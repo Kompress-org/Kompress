@@ -154,6 +154,9 @@ service TablesData {
   // Review the source tree and COPIED changes before writing any rows.
   rpc PreviewRecordDuplicate(RecordDuplicateRequest) returns (RecordDuplicateResponse);
   rpc DuplicateRecord(RecordDuplicateRequest) returns (RecordDuplicateResponse);
+  rpc ListLedgerSources(LedgerSourcesRequest) returns (LedgerSourcesResponse);
+  rpc PreviewLedgerCorrection(LedgerCorrectionRequest) returns (LedgerCorrectionResponse);
+  rpc ApplyLedgerCorrection(LedgerCorrectionRequest) returns (LedgerCorrectionResponse);
 }
 
 // Insert a new row.
@@ -996,4 +999,54 @@ message RecordDuplicateResponse {
   // Zero for a preview. On success, the new root id.
   int64 new_id = 3;
   repeated DuplicateOmission omitted = 4;
+}
+
+// A correction changes links on existing posting records. The server derives
+// all amounts and the two resulting balances from those records.
+message LedgerSourcesRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  uint32 offset = 4;
+}
+
+message LedgerMove {
+  string table_name = 1;
+  int64 id = 2;
+  string link_column = 3;
+  int64 expected_revision = 4;
+}
+
+message LedgerSourceChoice {
+  LedgerMove source = 1;
+  repeated DuplicateMovement movements = 2;
+}
+
+message LedgerSourcesResponse {
+  repeated LedgerSourceChoice rows = 1;
+  bool more = 2;
+}
+
+message LedgerCorrectionRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 destination_id = 4;
+  repeated LedgerMove selections = 5;
+  string preview_token = 6;
+}
+
+message LedgerBalanceChange {
+  int64 id = 1;
+  string column = 2;
+  kompress.common.CellValue before = 3;
+  kompress.common.CellValue after = 4;
+  bool blocked = 5;
+}
+
+message LedgerCorrectionResponse {
+  // Empty when a balance blocks the correction or the move has committed.
+  string preview_token = 1;
+  repeated LedgerBalanceChange balances = 2;
+  repeated DuplicateSourceRow rows = 3;
 }

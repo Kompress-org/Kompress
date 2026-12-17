@@ -1129,6 +1129,82 @@ pub struct RecordDuplicateResponse {
     #[prost(message, repeated, tag = "4")]
     pub omitted: ::prost::alloc::vec::Vec<DuplicateOmission>,
 }
+/// A correction changes links on existing posting records. The server derives
+/// all amounts and the two resulting balances from those records.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerSourcesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(uint32, tag = "4")]
+    pub offset: u32,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerMove {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    #[prost(string, tag = "3")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(int64, tag = "4")]
+    pub expected_revision: i64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LedgerSourceChoice {
+    #[prost(message, optional, tag = "1")]
+    pub source: ::core::option::Option<LedgerMove>,
+    #[prost(message, repeated, tag = "2")]
+    pub movements: ::prost::alloc::vec::Vec<DuplicateMovement>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LedgerSourcesResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub rows: ::prost::alloc::vec::Vec<LedgerSourceChoice>,
+    #[prost(bool, tag = "2")]
+    pub more: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LedgerCorrectionRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(int64, tag = "4")]
+    pub destination_id: i64,
+    #[prost(message, repeated, tag = "5")]
+    pub selections: ::prost::alloc::vec::Vec<LedgerMove>,
+    #[prost(string, tag = "6")]
+    pub preview_token: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerBalanceChange {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub before: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "4")]
+    pub after: ::core::option::Option<super::common::CellValue>,
+    #[prost(bool, tag = "5")]
+    pub blocked: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LedgerCorrectionResponse {
+    /// Empty when a balance blocks the correction or the move has committed.
+    #[prost(string, tag = "1")]
+    pub preview_token: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub balances: ::prost::alloc::vec::Vec<LedgerBalanceChange>,
+    #[prost(message, repeated, tag = "3")]
+    pub rows: ::prost::alloc::vec::Vec<DuplicateSourceRow>,
+}
 /// What an override departs from.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -2624,6 +2700,93 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn list_ledger_sources(
+            &mut self,
+            request: impl tonic::IntoRequest<super::LedgerSourcesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LedgerSourcesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/ListLedgerSources",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ListLedgerSources",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn preview_ledger_correction(
+            &mut self,
+            request: impl tonic::IntoRequest<super::LedgerCorrectionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LedgerCorrectionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/PreviewLedgerCorrection",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "PreviewLedgerCorrection",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn apply_ledger_correction(
+            &mut self,
+            request: impl tonic::IntoRequest<super::LedgerCorrectionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LedgerCorrectionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/ApplyLedgerCorrection",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ApplyLedgerCorrection",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -2982,6 +3145,27 @@ pub mod tables_data_server {
             request: tonic::Request<super::RecordDuplicateRequest>,
         ) -> std::result::Result<
             tonic::Response<super::RecordDuplicateResponse>,
+            tonic::Status,
+        >;
+        async fn list_ledger_sources(
+            &self,
+            request: tonic::Request<super::LedgerSourcesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LedgerSourcesResponse>,
+            tonic::Status,
+        >;
+        async fn preview_ledger_correction(
+            &self,
+            request: tonic::Request<super::LedgerCorrectionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LedgerCorrectionResponse>,
+            tonic::Status,
+        >;
+        async fn apply_ledger_correction(
+            &self,
+            request: tonic::Request<super::LedgerCorrectionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LedgerCorrectionResponse>,
             tonic::Status,
         >;
     }
@@ -4845,6 +5029,147 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = DuplicateRecordSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/ListLedgerSources" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListLedgerSourcesSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::LedgerSourcesRequest>
+                    for ListLedgerSourcesSvc<T> {
+                        type Response = super::LedgerSourcesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::LedgerSourcesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::list_ledger_sources(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListLedgerSourcesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/PreviewLedgerCorrection" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewLedgerCorrectionSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::LedgerCorrectionRequest>
+                    for PreviewLedgerCorrectionSvc<T> {
+                        type Response = super::LedgerCorrectionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::LedgerCorrectionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::preview_ledger_correction(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewLedgerCorrectionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/ApplyLedgerCorrection" => {
+                    #[allow(non_camel_case_types)]
+                    struct ApplyLedgerCorrectionSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::LedgerCorrectionRequest>
+                    for ApplyLedgerCorrectionSvc<T> {
+                        type Response = super::LedgerCorrectionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::LedgerCorrectionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::apply_ledger_correction(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ApplyLedgerCorrectionSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
