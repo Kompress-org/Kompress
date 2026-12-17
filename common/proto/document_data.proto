@@ -9,8 +9,9 @@ service DocumentDataService {
   rpc GetRecordDocument(PrepareDocumentRequest) returns (GetDocumentResponse);
   rpc RefreshDocumentDraft(RefreshDocumentDraftRequest) returns (GetDocumentResponse);
   rpc DiscardDocumentDraft(DocumentRevisionRequest) returns (GetDocumentResponse);
-  rpc RenderTextDocument(RenderTextDocumentRequest) returns (RenderTextDocumentResponse);
-  rpc FinalizeDocument(DocumentRevisionRequest) returns (FinalizeDocumentResponse);
+  // Returns the original, immutable output for an exact issued revision.
+  rpc GetDocumentOutput(DocumentRevisionRequest) returns (DocumentOutput);
+  rpc FinalizeDocument(FinalizeDocumentRequest) returns (FinalizeDocumentResponse);
   rpc GetDocuments(GetDocumentsRequest) returns (GetDocumentsResponse);
   rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse);
   rpc GetDocumentVersion(GetDocumentVersionRequest) returns (GetDocumentVersionResponse);
@@ -218,16 +219,11 @@ message GetDocumentTemplateVersionResponse {
   optional DocumentTemplateVersion template_version = 1;
 }
 
-message RenderTextDocumentRequest {
-  string profile_name = 1;
-  int64 document_id = 2;
-  int32 expected_version_number = 3;
-}
-
-message RenderTextDocumentResponse {
-  string text = 1;
-  string renderer_version = 2;
-  string data_sha256 = 3;
+message DocumentOutput {
+  // PDF bytes for Typst or UTF-8 for plain text. Never included in list responses.
+  bytes content = 1;
+  DocumentFormat format = 2;
+  string output_sha256 = 3;
 }
 
 // The expected revision is the stable snapshot sequence, including discarded drafts.
@@ -239,9 +235,17 @@ message DocumentRevisionRequest {
 
 message RefreshDocumentDraftRequest {
   DocumentRevisionRequest revision = 1;
-  // Omit to refresh only the active draft's data. An explicit layout must
+  // Omit to refresh the working data using the existing layout. An explicit layout must
   // match the profile selection the user reviewed.
   optional int64 apply_template_version_id = 2;
+}
+
+message FinalizeDocumentRequest {
+  DocumentRevisionRequest revision = 1;
+  // Typst clients compile the reviewed draft with the pinned compiler.
+  // For plain text, leave both fields empty. The server renders it once.
+  bytes rendered_output = 2;
+  string renderer_version = 3;
 }
 
 message FinalizeDocumentResponse {

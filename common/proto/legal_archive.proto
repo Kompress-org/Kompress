@@ -8,9 +8,7 @@ package kompress.legal_archive;
 service LegalArchive {
   // Archives a file as given.
   rpc StoreFile(StoreFileRequest) returns (Entry);
-  // Archives the current finalized version of a document.
-  // Plain text is rendered by the server. Typst output is the
-  // caller's PDF.
+  // Archives the stored output of the selected issue, even with a newer draft or issue.
   rpc StoreDocument(StoreDocumentRequest) returns (Entry);
   // Archives a record as XML through an XML mapping.
   rpc StoreXml(StoreXmlRequest) returns (Entry);
@@ -73,11 +71,8 @@ message StoreFileRequest {
 message StoreDocumentRequest {
   string profile_name = 1;
   int64 document_id = 2;
+  // Exact snapshot revision of an issued version, never a draft.
   int32 expected_version_number = 3;
-  // Typst: the PDF compiled with the pinned template and renderer version.
-  // Plain text: both empty.
-  bytes rendered_output = 4;
-  string renderer_version = 5;
   string title = 6;
   // ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when
   // empty.

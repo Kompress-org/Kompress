@@ -76,14 +76,9 @@ pub struct StoreDocumentRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub document_id: i64,
+    /// Exact snapshot revision of an issued version, never a draft.
     #[prost(int32, tag = "3")]
     pub expected_version_number: i32,
-    /// Typst: the PDF compiled with the pinned template and renderer version.
-    /// Plain text: both empty.
-    #[prost(bytes = "vec", tag = "4")]
-    pub rendered_output: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "5")]
-    pub renderer_version: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub title: ::prost::alloc::string::String,
     /// ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when
@@ -325,9 +320,7 @@ pub mod legal_archive_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Archives the current finalized version of a document.
-        /// Plain text is rendered by the server. Typst output is the
-        /// caller's PDF.
+        /// Archives the stored output of the selected issue, even with a newer draft or issue.
         pub async fn store_document(
             &mut self,
             request: impl tonic::IntoRequest<super::StoreDocumentRequest>,
@@ -476,9 +469,7 @@ pub mod legal_archive_server {
             &self,
             request: tonic::Request<super::StoreFileRequest>,
         ) -> std::result::Result<tonic::Response<super::Entry>, tonic::Status>;
-        /// Archives the current finalized version of a document.
-        /// Plain text is rendered by the server. Typst output is the
-        /// caller's PDF.
+        /// Archives the stored output of the selected issue, even with a newer draft or issue.
         async fn store_document(
             &self,
             request: tonic::Request<super::StoreDocumentRequest>,
