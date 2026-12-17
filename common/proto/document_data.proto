@@ -240,12 +240,18 @@ message RefreshDocumentDraftRequest {
   optional int64 apply_template_version_id = 2;
 }
 
+message RenderedDocumentPdf {
+  bytes content = 1;
+  string renderer_version = 2;
+  // Binds these bytes to the exact snapshot, template, data and compiler.
+  // Detects accidental mismatches. The client is trusted to run Typst.
+  bytes render_sha256 = 3;
+}
+
 message FinalizeDocumentRequest {
   DocumentRevisionRequest revision = 1;
-  // Typst clients compile the reviewed draft with the pinned compiler.
-  // For plain text, leave both fields empty. The server renders it once.
-  bytes rendered_output = 2;
-  string renderer_version = 3;
+  // Required for Typst. Plain text is rendered on the server.
+  RenderedDocumentPdf pdf = 2;
 }
 
 message FinalizeDocumentResponse {

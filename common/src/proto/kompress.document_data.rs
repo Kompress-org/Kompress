@@ -324,15 +324,24 @@ pub struct RefreshDocumentDraftRequest {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RenderedDocumentPdf {
+    #[prost(bytes = "vec", tag = "1")]
+    pub content: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag = "2")]
+    pub renderer_version: ::prost::alloc::string::String,
+    /// Binds these bytes to the exact snapshot, template, data and compiler.
+    /// Detects accidental mismatches. The client is trusted to run Typst.
+    #[prost(bytes = "vec", tag = "3")]
+    pub render_sha256: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FinalizeDocumentRequest {
     #[prost(message, optional, tag = "1")]
     pub revision: ::core::option::Option<DocumentRevisionRequest>,
-    /// Typst clients compile the reviewed draft with the pinned compiler.
-    /// For plain text, leave both fields empty. The server renders it once.
-    #[prost(bytes = "vec", tag = "2")]
-    pub rendered_output: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "3")]
-    pub renderer_version: ::prost::alloc::string::String,
+    /// Required for Typst. Plain text is rendered on the server.
+    #[prost(message, optional, tag = "2")]
+    pub pdf: ::core::option::Option<RenderedDocumentPdf>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

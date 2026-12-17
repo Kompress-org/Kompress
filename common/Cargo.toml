@@ -23,6 +23,7 @@ jiff = { version = "0.2.15", default-features = false, features = ["std", "tzdb-
 tonic = "0.14.6"
 prost = "0.14.4"
 serde = { version = "1.0.228", features = ["derive"] }
+sha2 = "0.10.9"
 
 # Search
 tantivy = { workspace = true, optional = true }

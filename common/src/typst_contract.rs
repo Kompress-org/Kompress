@@ -5,11 +5,46 @@
 //! value is a non-empty literal tuple of quoted field paths; the rest of the
 //! Typst source is not parsed or searched.
 
+use crate::proto::kompress::document_data::RenderedDocumentPdf;
+use sha2::{Digest, Sha256};
 use std::collections::HashSet;
 use std::error::Error;
 use std::fmt::{self, Display, Formatter};
 
 pub const CONTRACT_NAME: &str = "kompress_fields";
+
+/// Exact bytes passed to Typst, identified by immutable server revisions.
+#[derive(Clone, Copy)]
+pub struct RenderInput<'a> {
+    pub snapshot_id: i64,
+    pub template_version_id: i64,
+    pub template_source: &'a str,
+    pub data_json: &'a str,
+}
+
+impl RenderInput<'_> {
+    pub fn rendered_pdf(&self, content: Vec<u8>, renderer_version: String) -> RenderedDocumentPdf {
+        let render_sha256 = self.checksum(&renderer_version, &content);
+        RenderedDocumentPdf { content, renderer_version, render_sha256 }
+    }
+
+    pub fn matches_pdf(&self, pdf: &RenderedDocumentPdf) -> bool {
+        pdf.render_sha256 == self.checksum(&pdf.renderer_version, &pdf.content)
+    }
+
+    fn checksum(&self, renderer: &str, content: &[u8]) -> Vec<u8> {
+        let mut hash = Sha256::new();
+        hash.update(b"kompress/typst-render/v1");
+        hash.update(self.snapshot_id.to_be_bytes());
+        hash.update(self.template_version_id.to_be_bytes());
+        // Frame variable-length inputs so shifting a field boundary changes the hash.
+        for bytes in [self.template_source.as_bytes(), self.data_json.as_bytes(), renderer.as_bytes(), content] {
+            hash.update((bytes.len() as u64).to_be_bytes());
+            hash.update(bytes);
+        }
+        hash.finalize().to_vec()
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TypstContract {
@@ -482,7 +517,49 @@ fn contract_syntax_error(message: &str, token: Option<Token>) -> TypstContractEr
 
 #[cfg(test)]
 mod tests {
-    use super::{collection_paths, parse, path_segments};
+    use super::{RenderInput, collection_paths, parse, path_segments};
+
+    #[test]
+    fn issued_pdf_must_match_every_render_input_and_the_original_bytes() {
+        use crate::proto::kompress::document_data::{DocumentRevisionRequest, FinalizeDocumentRequest};
+        use prost::Message;
+
+        let input = RenderInput {
+            snapshot_id: 9007199254740993,
+            template_version_id: 7,
+            template_source: "#let kompress_render(data) = data.amount",
+            data_json: r#"{"amount":"150.00"}"#,
+        };
+        let request = FinalizeDocumentRequest {
+            revision: Some(DocumentRevisionRequest {
+                profile_name: "books".into(),
+                document_id: 17,
+                expected_version_number: 1,
+            }),
+            pdf: Some(input.rendered_pdf(b"%PDF-1.7\n150.00\n%%EOF".to_vec(), "typst 0.13.1".into())),
+        };
+        let decoded = FinalizeDocumentRequest::decode(request.encode_to_vec().as_slice()).unwrap();
+        assert_eq!(decoded, request);
+        let pdf = decoded.pdf.unwrap();
+        assert!(input.matches_pdf(&pdf));
+        for other in [
+            RenderInput { snapshot_id: input.snapshot_id + 1, ..input },
+            RenderInput { template_version_id: 8, ..input },
+            RenderInput { template_source: "#let kompress_render(data) = [other]", ..input },
+            RenderInput { data_json: r#"{"amount":"200.00"}"#, ..input },
+        ] {
+            assert!(!other.matches_pdf(&pdf));
+        }
+        let mut changed = pdf.clone();
+        changed.content = b"%PDF-1.7\n200.00\n%%EOF".to_vec();
+        assert!(!input.matches_pdf(&changed));
+        let mut changed = pdf.clone();
+        changed.renderer_version = "typst 0.14.0".into();
+        assert!(!input.matches_pdf(&changed));
+        let mut missing = pdf;
+        missing.render_sha256.clear();
+        assert!(!input.matches_pdf(&missing));
+    }
 
     #[test]
     fn parses_fields_comments_escapes_and_nested_collection_scopes() {
