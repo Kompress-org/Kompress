@@ -816,6 +816,20 @@ pub struct RowRestoreRequest {
     #[prost(bool, tag = "6")]
     pub include_owned: bool,
 }
+/// The selected field can retain a negotiated value while its saved copy changes.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RestoreCopy {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(int64, tag = "2")]
+    pub version: i64,
+    #[prost(int64, optional, tag = "3")]
+    pub entry_id: ::core::option::Option<i64>,
+    #[prost(bool, tag = "4")]
+    pub overridden: bool,
+    #[prost(string, optional, tag = "5")]
+    pub underlying_value: ::core::option::Option<::prost::alloc::string::String>,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowRestoreChange {
     #[prost(string, tag = "1")]
@@ -828,6 +842,10 @@ pub struct RowRestoreChange {
     pub field_type: ::prost::alloc::string::String,
     #[prost(bool, tag = "5")]
     pub source_changed: bool,
+    #[prost(message, optional, tag = "6")]
+    pub copy_before: ::core::option::Option<RestoreCopy>,
+    #[prost(message, optional, tag = "7")]
+    pub copy_after: ::core::option::Option<RestoreCopy>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreItem {
