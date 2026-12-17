@@ -88,6 +88,7 @@ service TablesData {
   // Preview and reconnect suspended LOOKUPs on editable records and owned children.
   rpc PreviewLookupRestore(LookupRestoreRequest) returns (LookupRestoreResponse);
   rpc RestoreLookups(LookupRestoreRequest) returns (LookupRestoreResponse);
+  rpc ListDeletionBlockers(DeletionBlockersRequest) returns (DeletionBlockers);
   rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
   rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
 
@@ -558,6 +559,26 @@ enum RowAuditEventKind {
   ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
   ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
   ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED = 11;
+}
+
+message DeletionBlockersRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  optional string child_table = 4;
+  int64 after_id = 5;
+}
+
+message OwnedBlockers {
+  string table_name = 1;
+  int64 count = 2;
+  repeated int64 ids = 3;
+  bool has_more = 4;
+}
+
+message DeletionBlockers {
+  repeated OwnedBlockers groups = 1;
+  bool restricted = 2;
 }
 
 message ListRowAuditEventsRequest {

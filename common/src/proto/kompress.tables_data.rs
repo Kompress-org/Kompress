@@ -528,6 +528,37 @@ pub struct RowLifecycleActionResponse {
     pub retired_at: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeletionBlockersRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(string, optional, tag = "4")]
+    pub child_table: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(int64, tag = "5")]
+    pub after_id: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OwnedBlockers {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub count: i64,
+    #[prost(int64, repeated, tag = "3")]
+    pub ids: ::prost::alloc::vec::Vec<i64>,
+    #[prost(bool, tag = "4")]
+    pub has_more: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DeletionBlockers {
+    #[prost(message, repeated, tag = "1")]
+    pub groups: ::prost::alloc::vec::Vec<OwnedBlockers>,
+    #[prost(bool, tag = "2")]
+    pub restricted: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListRowAuditEventsRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -1846,6 +1877,35 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn list_deletion_blockers(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DeletionBlockersRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::DeletionBlockers>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/ListDeletionBlockers",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ListDeletionBlockers",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn list_row_audit_events(
             &mut self,
             request: impl tonic::IntoRequest<super::ListRowAuditEventsRequest>,
@@ -2370,6 +2430,13 @@ pub mod tables_data_server {
             request: tonic::Request<super::LookupRestoreRequest>,
         ) -> std::result::Result<
             tonic::Response<super::LookupRestoreResponse>,
+            tonic::Status,
+        >;
+        async fn list_deletion_blockers(
+            &self,
+            request: tonic::Request<super::DeletionBlockersRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::DeletionBlockers>,
             tonic::Status,
         >;
         async fn list_row_audit_events(
@@ -3562,6 +3629,52 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = RestoreLookupsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/ListDeletionBlockers" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListDeletionBlockersSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::DeletionBlockersRequest>
+                    for ListDeletionBlockersSvc<T> {
+                        type Response = super::DeletionBlockers;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::DeletionBlockersRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::list_deletion_blockers(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListDeletionBlockersSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
