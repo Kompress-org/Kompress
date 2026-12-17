@@ -157,6 +157,7 @@ service TablesData {
   rpc PreviewRecordDuplicate(RecordDuplicateRequest) returns (RecordDuplicateResponse);
   rpc DuplicateRecord(RecordDuplicateRequest) returns (RecordDuplicateResponse);
   rpc ListLedgerSources(LedgerSourcesRequest) returns (LedgerSourcesResponse);
+  rpc PreviewOwnerMove(PutTableDataConfirmedRequest) returns (OwnerMovePreview);
   rpc PreviewLedgerCorrection(LedgerCorrectionRequest) returns (LedgerCorrectionResponse);
   rpc ApplyLedgerCorrection(LedgerCorrectionRequest) returns (LedgerCorrectionResponse);
 }
@@ -439,6 +440,13 @@ message OwnerMoveReview {
   int64 destination_id = 1;
   int64 destination_revision = 2;
   map<string, string> expected_values = 3;
+  string preview_token = 4;
+}
+
+message OwnerMovePreview {
+  string preview_token = 1;
+  repeated DuplicateValueChange changes = 2;
+  repeated LedgerTargetChange ledgers = 3;
 }
 
 // Update response.

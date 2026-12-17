@@ -10,6 +10,7 @@ service Pricing {
   rpc CreatePricingTables(CreatePricingTablesRequest) returns (CreatePricingTablesResponse);
   rpc PreviewPricing(PreviewPricingRequest) returns (PreviewPricingResponse);
   rpc PostPricedRecord(PostPricedRecordRequest) returns (kompress.tables_data.PostTableDataResponse);
+  rpc PreviewPricedOwnerMove(PutPricedRecordRequest) returns (kompress.tables_data.OwnerMovePreview);
   rpc PutPricedRecord(PutPricedRecordRequest) returns (kompress.tables_data.PutTableDataResponse);
   rpc GetPricingHistory(GetPricingHistoryRequest) returns (PricingHistory);
 }

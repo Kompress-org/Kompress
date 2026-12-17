@@ -354,6 +354,17 @@ pub struct OwnerMoveReview {
         ::prost::alloc::string::String,
         ::prost::alloc::string::String,
     >,
+    #[prost(string, tag = "4")]
+    pub preview_token: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OwnerMovePreview {
+    #[prost(string, tag = "1")]
+    pub preview_token: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+    #[prost(message, repeated, tag = "3")]
+    pub ledgers: ::prost::alloc::vec::Vec<LedgerTargetChange>,
 }
 /// Update response.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -2956,6 +2967,35 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn preview_owner_move(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PutTableDataConfirmedRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::OwnerMovePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/PreviewOwnerMove",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "PreviewOwnerMove",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn preview_ledger_correction(
             &mut self,
             request: impl tonic::IntoRequest<super::LedgerCorrectionRequest>,
@@ -3393,6 +3433,13 @@ pub mod tables_data_server {
             request: tonic::Request<super::LedgerSourcesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::LedgerSourcesResponse>,
+            tonic::Status,
+        >;
+        async fn preview_owner_move(
+            &self,
+            request: tonic::Request<super::PutTableDataConfirmedRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::OwnerMovePreview>,
             tonic::Status,
         >;
         async fn preview_ledger_correction(
@@ -5408,6 +5455,51 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListLedgerSourcesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/PreviewOwnerMove" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewOwnerMoveSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::PutTableDataConfirmedRequest>
+                    for PreviewOwnerMoveSvc<T> {
+                        type Response = super::OwnerMovePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PutTableDataConfirmedRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::preview_owner_move(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewOwnerMoveSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
