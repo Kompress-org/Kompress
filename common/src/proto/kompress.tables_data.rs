@@ -722,6 +722,56 @@ pub struct GetTableDataRequest {
     pub id: i64,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowHistoryVersion {
+    #[prost(int64, tag = "1")]
+    pub version: i64,
+    #[prost(string, tag = "2")]
+    pub saved_at: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowHistoryField {
+    /// Stable across renames. Never match different columns just because their aliases agree.
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub field_type: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "4")]
+    pub value: ::core::option::Option<::prost::alloc::string::String>,
+    /// Distinguish a missing historical column from a captured null.
+    #[prost(bool, tag = "5")]
+    pub unavailable: bool,
+    #[prost(string, optional, tag = "6")]
+    pub current_name: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "7")]
+    pub currency: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowHistoryLink {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(int64, tag = "4")]
+    pub version: i64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RowHistoryResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub versions: ::prost::alloc::vec::Vec<RowHistoryVersion>,
+    #[prost(message, repeated, tag = "2")]
+    pub fields: ::prost::alloc::vec::Vec<RowHistoryField>,
+    #[prost(int64, tag = "3")]
+    pub current_version: i64,
+    #[prost(bool, tag = "4")]
+    pub schema_captured: bool,
+    #[prost(message, repeated, tag = "5")]
+    pub links: ::prost::alloc::vec::Vec<RowHistoryLink>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetTableDataVersionRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -2165,6 +2215,33 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Version zero selects the live row. Positive numbers select immutable snapshots.
+        pub async fn get_row_history(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetTableDataVersionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowHistoryResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/GetRowHistory",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.tables_data.TablesData", "GetRowHistory"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Count non-deleted rows in a table.
         ///
         /// Behavior:
@@ -2574,6 +2651,14 @@ pub mod tables_data_server {
             request: tonic::Request<super::GetTableDataVersionRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetTableDataResponse>,
+            tonic::Status,
+        >;
+        /// Version zero selects the live row. Positive numbers select immutable snapshots.
+        async fn get_row_history(
+            &self,
+            request: tonic::Request<super::GetTableDataVersionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RowHistoryResponse>,
             tonic::Status,
         >;
         /// Count non-deleted rows in a table.
@@ -4068,6 +4153,51 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetTableDataVersionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/GetRowHistory" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetRowHistorySvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::GetTableDataVersionRequest>
+                    for GetRowHistorySvc<T> {
+                        type Response = super::RowHistoryResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetTableDataVersionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::get_row_history(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetRowHistorySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

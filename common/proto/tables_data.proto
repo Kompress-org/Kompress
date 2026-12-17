@@ -121,6 +121,9 @@ service TablesData {
   // Fetches one exact version of a row.
   rpc GetTableDataVersion(GetTableDataVersionRequest) returns (GetTableDataResponse);
 
+  // Version zero selects the live row. Positive numbers select immutable snapshots.
+  rpc GetRowHistory(GetTableDataVersionRequest) returns (RowHistoryResponse);
+
   // Count non-deleted rows in a table.
   //
   // Behavior:
@@ -689,6 +692,38 @@ message GetTableDataRequest {
   // Required. Id of the row to fetch.
   int64 id = 3;
 
+}
+
+message RowHistoryVersion {
+  int64 version = 1;
+  string saved_at = 2;
+}
+
+message RowHistoryField {
+  // Stable across renames. Never match different columns just because their aliases agree.
+  string key = 1;
+  string name = 2;
+  string field_type = 3;
+  optional string value = 4;
+  // Distinguish a missing historical column from a captured null.
+  bool unavailable = 5;
+  optional string current_name = 6;
+  optional string currency = 7;
+}
+
+message RowHistoryLink {
+  string column = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 version = 4;
+}
+
+message RowHistoryResponse {
+  repeated RowHistoryVersion versions = 1;
+  repeated RowHistoryField fields = 2;
+  int64 current_version = 3;
+  bool schema_captured = 4;
+  repeated RowHistoryLink links = 5;
 }
 
 message GetTableDataVersionRequest {
