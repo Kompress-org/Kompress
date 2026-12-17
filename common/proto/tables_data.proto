@@ -123,6 +123,8 @@ service TablesData {
 
   // Version zero selects the live row. Positive numbers select immutable snapshots.
   rpc GetRowHistory(GetTableDataVersionRequest) returns (RowHistoryResponse);
+  rpc PreviewRowRestore(RowRestoreRequest) returns (RowRestoreResponse);
+  rpc RestoreRowVersion(RowRestoreRequest) returns (RowRestoreResponse);
 
   // Count non-deleted rows in a table.
   //
@@ -148,6 +150,7 @@ service TablesData {
   // - Returns NOT_FOUND if position is out of bounds
   // - Otherwise identical to GetTableData for the selected id
   rpc GetTableDataByPosition(GetTableDataByPositionRequest) returns (GetTableDataResponse);
+
 }
 
 // Insert a new row.
@@ -724,6 +727,29 @@ message RowHistoryResponse {
   int64 current_version = 3;
   bool schema_captured = 4;
   repeated RowHistoryLink links = 5;
+}
+
+message RowRestoreRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 version = 4;
+  // Omit for preview. Confirm exactly one reviewed change set.
+  string preview_token = 5;
+}
+
+message RowRestoreChange {
+  string column = 1;
+  optional string before = 2;
+  optional string after = 3;
+  string field_type = 4;
+}
+
+message RowRestoreResponse {
+  repeated RowRestoreChange changes = 1;
+  string preview_token = 2;
+  int64 current_version = 3;
+  int64 row_revision = 4;
 }
 
 message GetTableDataVersionRequest {
