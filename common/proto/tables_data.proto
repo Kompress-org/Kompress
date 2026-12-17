@@ -447,6 +447,7 @@ message OwnerMovePreview {
   string preview_token = 1;
   repeated DuplicateValueChange changes = 2;
   repeated LedgerTargetChange ledgers = 3;
+  repeated DuplicateValueChange underlying_copies = 4;
 }
 
 // Update response.
@@ -1006,6 +1007,7 @@ message DuplicateSourceRow {
   int64 id = 2;
   repeated DuplicateValueChange changes = 3;
   repeated DuplicateMovement movements = 4;
+  repeated DuplicateValueChange underlying_copies = 5;
 }
 
 message DuplicateMovement {

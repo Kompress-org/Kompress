@@ -365,6 +365,8 @@ pub struct OwnerMovePreview {
     pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
     #[prost(message, repeated, tag = "3")]
     pub ledgers: ::prost::alloc::vec::Vec<LedgerTargetChange>,
+    #[prost(message, repeated, tag = "4")]
+    pub underlying_copies: ::prost::alloc::vec::Vec<DuplicateValueChange>,
 }
 /// Update response.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1123,6 +1125,8 @@ pub struct DuplicateSourceRow {
     pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
     #[prost(message, repeated, tag = "4")]
     pub movements: ::prost::alloc::vec::Vec<DuplicateMovement>,
+    #[prost(message, repeated, tag = "5")]
+    pub underlying_copies: ::prost::alloc::vec::Vec<DuplicateValueChange>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DuplicateMovement {
