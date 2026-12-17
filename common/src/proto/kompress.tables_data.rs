@@ -1068,6 +1068,9 @@ pub struct RecordDuplicateRequest {
         ::prost::alloc::string::String,
         super::common::CellValue,
     >,
+    /// Requires a new preview. Otherwise omit each posting child and its subtree.
+    #[prost(bool, tag = "8")]
+    pub include_posting_children: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DuplicateValueChange {
@@ -1088,6 +1091,31 @@ pub struct DuplicateSourceRow {
     pub id: i64,
     #[prost(message, repeated, tag = "3")]
     pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+    #[prost(message, repeated, tag = "4")]
+    pub movements: ::prost::alloc::vec::Vec<DuplicateMovement>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DuplicateMovement {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+    /// Absent when the target is the new owner of the duplicate.
+    #[prost(int64, optional, tag = "3")]
+    pub target_id: ::core::option::Option<i64>,
+    /// Signed decimal or money delta, Boolean assignment, or dated enum option.
+    #[prost(message, optional, tag = "4")]
+    pub value: ::core::option::Option<super::common::CellValue>,
+    #[prost(string, optional, tag = "5")]
+    pub effective_on: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DuplicateOmission {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Counts the omitted branches at their roots.
+    #[prost(uint32, tag = "2")]
+    pub count: u32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RecordDuplicateResponse {
@@ -1098,6 +1126,8 @@ pub struct RecordDuplicateResponse {
     /// Zero for a preview. On success, the new root id.
     #[prost(int64, tag = "3")]
     pub new_id: i64,
+    #[prost(message, repeated, tag = "4")]
+    pub omitted: ::prost::alloc::vec::Vec<DuplicateOmission>,
 }
 /// What an override departs from.
 #[derive(serde::Serialize, serde::Deserialize)]

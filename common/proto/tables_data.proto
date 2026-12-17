@@ -956,6 +956,8 @@ message RecordDuplicateRequest {
   bool refresh_copied = 5;
   string preview_token = 6;
   map<string, kompress.common.CellValue> data = 7;
+  // Requires a new preview. Otherwise omit each posting child and its subtree.
+  bool include_posting_children = 8;
 }
 
 message DuplicateValueChange {
@@ -969,6 +971,23 @@ message DuplicateSourceRow {
   string table_name = 1;
   int64 id = 2;
   repeated DuplicateValueChange changes = 3;
+  repeated DuplicateMovement movements = 4;
+}
+
+message DuplicateMovement {
+  string table_name = 1;
+  string column = 2;
+  // Absent when the target is the new owner of the duplicate.
+  optional int64 target_id = 3;
+  // Signed decimal or money delta, Boolean assignment, or dated enum option.
+  kompress.common.CellValue value = 4;
+  optional string effective_on = 5;
+}
+
+message DuplicateOmission {
+  string table_name = 1;
+  // Counts the omitted branches at their roots.
+  uint32 count = 2;
 }
 
 message RecordDuplicateResponse {
@@ -976,4 +995,5 @@ message RecordDuplicateResponse {
   repeated DuplicateSourceRow rows = 2;
   // Zero for a preview. On success, the new root id.
   int64 new_id = 3;
+  repeated DuplicateOmission omitted = 4;
 }
