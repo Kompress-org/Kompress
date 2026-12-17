@@ -452,6 +452,58 @@ pub struct LookupRestoreResponse {
     pub skipped_count: u32,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecordStatus {
+    #[prost(bool, tag = "1")]
+    pub supported: bool,
+    #[prost(enumeration = "RowFreezeState", tag = "2")]
+    pub freeze_state: i32,
+    #[prost(bool, tag = "3")]
+    pub manually_locked: bool,
+    #[prost(string, optional, tag = "4")]
+    pub retired_at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bool, tag = "5")]
+    pub inherited: bool,
+    #[prost(string, optional, tag = "6")]
+    pub owner_table: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(int64, optional, tag = "7")]
+    pub owner_id: ::core::option::Option<i64>,
+    #[prost(bool, tag = "8")]
+    pub owner_retired: bool,
+    #[prost(int64, tag = "9")]
+    pub row_revision: i64,
+    #[prost(string, optional, tag = "10")]
+    pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RetiredRecordsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub after_id: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RetiredRecord {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(int64, tag = "2")]
+    pub row_revision: i64,
+    #[prost(string, tag = "3")]
+    pub retired_at: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "4")]
+    pub label: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag = "5")]
+    pub sealed: bool,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RetiredRecords {
+    #[prost(message, repeated, tag = "1")]
+    pub rows: ::prost::alloc::vec::Vec<RetiredRecord>,
+    #[prost(bool, tag = "2")]
+    pub has_more: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowLifecycleActionRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -1565,6 +1617,55 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_record_status(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetTableDataRequest>,
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/GetRecordStatus",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.tables_data.TablesData", "GetRecordStatus"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_retired_records(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RetiredRecordsRequest>,
+        ) -> std::result::Result<tonic::Response<super::RetiredRecords>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/ListRetiredRecords",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ListRetiredRecords",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn freeze_row(
             &mut self,
             request: impl tonic::IntoRequest<super::RowLifecycleActionRequest>,
@@ -2213,6 +2314,14 @@ pub mod tables_data_server {
             tonic::Response<super::SaveRowVersionResponse>,
             tonic::Status,
         >;
+        async fn get_record_status(
+            &self,
+            request: tonic::Request<super::GetTableDataRequest>,
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
+        async fn list_retired_records(
+            &self,
+            request: tonic::Request<super::RetiredRecordsRequest>,
+        ) -> std::result::Result<tonic::Response<super::RetiredRecords>, tonic::Status>;
         async fn freeze_row(
             &self,
             request: tonic::Request<super::RowLifecycleActionRequest>,
@@ -3046,6 +3155,97 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SaveRowVersionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/GetRecordStatus" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetRecordStatusSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::GetTableDataRequest>
+                    for GetRecordStatusSvc<T> {
+                        type Response = super::RecordStatus;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetTableDataRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::get_record_status(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetRecordStatusSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/ListRetiredRecords" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListRetiredRecordsSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RetiredRecordsRequest>
+                    for ListRetiredRecordsSvc<T> {
+                        type Response = super::RetiredRecords;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RetiredRecordsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::list_retired_records(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListRetiredRecordsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
