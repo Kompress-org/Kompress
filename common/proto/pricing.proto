@@ -183,6 +183,7 @@ message PutPricedRecordRequest {
   repeated PricingChoice choices = 2;
   bool confirmed = 3;
   repeated string expected_affected_profiles = 4;
+  kompress.tables_data.OwnerMoveReview owner_move = 5;
 }
 
 enum PriceOrigin {

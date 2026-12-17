@@ -340,6 +340,20 @@ pub struct PutTableDataConfirmedRequest {
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    #[prost(message, optional, tag = "3")]
+    pub owner_move: ::core::option::Option<OwnerMoveReview>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OwnerMoveReview {
+    #[prost(int64, tag = "1")]
+    pub destination_id: i64,
+    #[prost(int64, tag = "2")]
+    pub destination_revision: i64,
+    #[prost(map = "string, string", tag = "3")]
+    pub expected_values: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
 }
 /// Update response.
 #[derive(serde::Serialize, serde::Deserialize)]

@@ -425,6 +425,15 @@ message PutConvertedTableDataRequest {
 message PutTableDataConfirmedRequest {
   PutTableDataRequest update = 1;
   repeated string expected_affected_profiles = 2;
+  OwnerMoveReview owner_move = 3;
+}
+
+// The destination's business version alone cannot detect an in-place edit.
+// Compare its revision and the projected results while both owners are locked.
+message OwnerMoveReview {
+  int64 destination_id = 1;
+  int64 destination_revision = 2;
+  map<string, string> expected_values = 3;
 }
 
 // Update response.

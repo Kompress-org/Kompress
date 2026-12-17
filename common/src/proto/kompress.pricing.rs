@@ -238,6 +238,8 @@ pub struct PutPricedRecordRequest {
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    #[prost(message, optional, tag = "5")]
+    pub owner_move: ::core::option::Option<super::tables_data::OwnerMoveReview>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
