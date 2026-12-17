@@ -29,6 +29,24 @@ jobs:
           python3 -m unittest server/tests/money_architecture.py
           python3 -m unittest packaging/flatpak/test_resume.py
 
+      - name: Prepare server SQLx metadata from the checked-out migrations
+        run: |
+          nix develop . --command bash -euo pipefail -c '
+            PG_TMP="$(mktemp -d /tmp/kompress-sqlx.XXXXXX)"
+            cleanup() {
+              pg_ctl -D "$PG_TMP/data" -m immediate stop >/dev/null 2>&1 || true
+              rm -rf "$PG_TMP"
+            }
+            trap cleanup EXIT
+            initdb -D "$PG_TMP/data" --username=postgres --auth=trust --encoding=UTF8 >/dev/null
+            pg_ctl -D "$PG_TMP/data" -l "$PG_TMP/postgres.log" \
+              -o "-k $PG_TMP -c listen_addresses= -c fsync=off" start
+            export DATABASE_URL="postgres://postgres@localhost/postgres?host=$PG_TMP"
+            cd server
+            sqlx migrate run
+            SQLX_OFFLINE=false cargo sqlx prepare -- --all-targets --features full
+          '
+
       - name: Workspace Rust compile check
         env:
           SQLX_OFFLINE: "true"
