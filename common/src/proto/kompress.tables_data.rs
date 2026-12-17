@@ -406,6 +406,52 @@ pub struct SaveRowVersionResponse {
     pub row_revision: i64,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LookupRestoreRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Explicit selection in this table. Never interpret an empty list as all rows.
+    #[prost(int64, repeated, tag = "3")]
+    pub ids: ::prost::alloc::vec::Vec<i64>,
+    /// Omit for a preview. Restore requires the token from the reviewed preview.
+    #[prost(string, tag = "4")]
+    pub preview_token: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LookupRestoreChange {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "2")]
+    pub before: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "3")]
+    pub after: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag = "4")]
+    pub field_type: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LookupRestoreRow {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    /// Even when the values match, this row will resume following live data.
+    #[prost(message, repeated, tag = "3")]
+    pub changes: ::prost::alloc::vec::Vec<LookupRestoreChange>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LookupRestoreResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub rows: ::prost::alloc::vec::Vec<LookupRestoreRow>,
+    #[prost(string, tag = "2")]
+    pub preview_token: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "3")]
+    pub skipped_count: u32,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowLifecycleActionRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -678,6 +724,9 @@ pub struct GetTableDataResponse {
     /// from current rows. Only readable child tables are included.
     #[prost(message, optional, tag = "9")]
     pub owned_children: ::core::option::Option<OwnedChildren>,
+    /// Live record state, independent of the table's configured link modes.
+    #[prost(bool, tag = "10")]
+    pub lookups_suspended: bool,
 }
 /// Count non-deleted rows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -875,6 +924,7 @@ pub enum RowAuditEventKind {
     PeriodClosed = 8,
     PeriodReopened = 9,
     ProfileApproved = 10,
+    LookupsRestored = 11,
 }
 impl RowAuditEventKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -894,6 +944,7 @@ impl RowAuditEventKind {
             Self::PeriodClosed => "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED",
             Self::PeriodReopened => "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED",
             Self::ProfileApproved => "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED",
+            Self::LookupsRestored => "ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -910,6 +961,7 @@ impl RowAuditEventKind {
             "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED" => Some(Self::PeriodClosed),
             "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
             "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
+            "ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED" => Some(Self::LookupsRestored),
             _ => None,
         }
     }
@@ -1637,6 +1689,62 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Preview and reconnect suspended LOOKUPs on editable records and owned children.
+        pub async fn preview_lookup_restore(
+            &mut self,
+            request: impl tonic::IntoRequest<super::LookupRestoreRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LookupRestoreResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/PreviewLookupRestore",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "PreviewLookupRestore",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn restore_lookups(
+            &mut self,
+            request: impl tonic::IntoRequest<super::LookupRestoreRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LookupRestoreResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/RestoreLookups",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.tables_data.TablesData", "RestoreLookups"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn list_row_audit_events(
             &mut self,
             request: impl tonic::IntoRequest<super::ListRowAuditEventsRequest>,
@@ -2138,6 +2246,21 @@ pub mod tables_data_server {
             request: tonic::Request<super::RowLifecycleActionRequest>,
         ) -> std::result::Result<
             tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        >;
+        /// Preview and reconnect suspended LOOKUPs on editable records and owned children.
+        async fn preview_lookup_restore(
+            &self,
+            request: tonic::Request<super::LookupRestoreRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LookupRestoreResponse>,
+            tonic::Status,
+        >;
+        async fn restore_lookups(
+            &self,
+            request: tonic::Request<super::LookupRestoreRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::LookupRestoreResponse>,
             tonic::Status,
         >;
         async fn list_row_audit_events(
@@ -3148,6 +3271,97 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = UnretireRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/PreviewLookupRestore" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewLookupRestoreSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::LookupRestoreRequest>
+                    for PreviewLookupRestoreSvc<T> {
+                        type Response = super::LookupRestoreResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::LookupRestoreRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::preview_lookup_restore(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewLookupRestoreSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/RestoreLookups" => {
+                    #[allow(non_camel_case_types)]
+                    struct RestoreLookupsSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::LookupRestoreRequest>
+                    for RestoreLookupsSvc<T> {
+                        type Response = super::LookupRestoreResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::LookupRestoreRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::restore_lookups(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RestoreLookupsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

@@ -83,6 +83,9 @@ service TablesData {
   rpc SealRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
   rpc RetireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
   rpc UnretireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  // Preview and reconnect suspended LOOKUPs on editable records and owned children.
+  rpc PreviewLookupRestore(LookupRestoreRequest) returns (LookupRestoreResponse);
+  rpc RestoreLookups(LookupRestoreRequest) returns (LookupRestoreResponse);
   rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
   rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
 
@@ -464,6 +467,35 @@ enum RowFreezeState {
   ROW_FREEZE_STATE_SEALED = 3;
 }
 
+message LookupRestoreRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  // Explicit selection in this table. Never interpret an empty list as all rows.
+  repeated int64 ids = 3;
+  // Omit for a preview. Restore requires the token from the reviewed preview.
+  string preview_token = 4;
+}
+
+message LookupRestoreChange {
+  string column = 1;
+  optional string before = 2;
+  optional string after = 3;
+  string field_type = 4;
+}
+
+message LookupRestoreRow {
+  string table_name = 1;
+  int64 id = 2;
+  // Even when the values match, this row will resume following live data.
+  repeated LookupRestoreChange changes = 3;
+}
+
+message LookupRestoreResponse {
+  repeated LookupRestoreRow rows = 1;
+  string preview_token = 2;
+  uint32 skipped_count = 3;
+}
+
 message RowLifecycleActionRequest {
   string profile_name = 1;
   string table_name = 2;
@@ -491,6 +523,7 @@ enum RowAuditEventKind {
   ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
   ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
   ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
+  ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED = 11;
 }
 
 message ListRowAuditEventsRequest {
@@ -674,6 +707,8 @@ message GetTableDataResponse {
   // Present only when ownership was captured. Never infer past membership
   // from current rows. Only readable child tables are included.
   OwnedChildren owned_children = 9;
+  // Live record state, independent of the table's configured link modes.
+  bool lookups_suspended = 10;
 }
 
 // Count non-deleted rows.
