@@ -29,8 +29,9 @@ jobs:
 
       - name: Python repository guards
         run: |
-          python3 -m unittest server/tests/money_architecture.py
-          python3 -m unittest packaging/flatpak/test_resume.py
+          nix develop . --command python3 -m unittest \
+            server/tests/money_architecture.py \
+            packaging/flatpak/test_resume.py
 
       - name: Prepare server SQLx metadata from the checked-out migrations
         run: |

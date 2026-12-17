@@ -64,6 +64,7 @@
             lld
             pkg-config
             dbus
+            python3
             
             # OpenSSL for crypto dependencies
             openssl
