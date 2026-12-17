@@ -413,7 +413,6 @@ native-common-ab063f507ec8 = pravidlo přenosu pro { $v0 } má zdroj, pouze poku
 native-common-610b9016afe8 = pravidlo přenosu pro { $v0 } je uvedeno dvakrát
 native-common-5a2966bb20d8 = očekávala se cesta pole v uvozovkách
 native-common-f56d7363e4b8 = musí být jedna z hodnot true/t/yes/y/1 nebo false/f/no/n/0, bez ohledu na velikost písmen
-native-common-3d04dc39f92d = tabulka pouze pro přidávání musí zakázat rozmrazení
 native-common-6d42ff29683a = zapečetěný řádek pouze pro přidávání nepřijímá projekci do knihy
 native-common-c679ecf3248a = { $label0 } musí obsahovat 1 až { $v1 } bajtů
 native-common-6e2c11601e05 = { $v0 } je číslo s plovoucí desetinnou čárkou. Pro přesné desetinné číslo napište (decimal "{ $v0 }")

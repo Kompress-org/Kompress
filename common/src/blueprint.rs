@@ -107,8 +107,7 @@ pub struct TableDeclaration {
     /// Dialogs shown before a save or delete, and what their buttons do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub interactions: Vec<crate::interaction::TableInteractionRule>,
-    /// How the table's rows are versioned, frozen, sealed, and retired.
-    /// `parent_freeze_link_column` names the link column by display alias.
+    /// Ownership by public column alias and the profile approval rule.
     #[serde(
         default,
         deserialize_with = "TableLifecyclePolicy::deserialize_stored",
@@ -1095,19 +1094,23 @@ mod tests {
                 { "name": "Total", "field_type": "money" },
             ],
             "lifecycle_policy": {
-                "freeze_mode": "workflow_or_module",
-                "unfreeze_policy": "forbidden",
-                "parent_freeze_link_column": "Customer",
-                "retirement": "enabled",
-                "on_profile_approval": "seal_all_rows",
+                "on_profile_approval": "keep_open",
             },
         }]);
         let parsed = with_tables(with_policy.clone()).unwrap();
-        assert_eq!(
-            parsed.tables[0].lifecycle_policy.parent_freeze_link_column.as_deref(),
-            Some("Customer")
-        );
         assert_eq!(serde_json::to_value(&parsed).unwrap()["tables"], with_policy);
+        let mut older = with_policy.clone();
+        older[0]["lifecycle_policy"] = serde_json::json!({
+            "freeze_mode": "manual", "unfreeze_policy": "allowed", "retirement": "enabled",
+            "parent_freeze_link_column": null, "on_profile_approval": "keep_open",
+        });
+        assert_eq!(serde_json::to_value(with_tables(older).unwrap()).unwrap()["tables"], with_policy);
+        let mut restricted = with_policy.clone();
+        restricted[0]["lifecycle_policy"]["parent_freeze_link_column"] = "Customer".into();
+        assert!(matches!(
+            with_tables(restricted),
+            Err(ParseError::Invalid(detail)) if detail.contains("parent_freeze_link_column")
+        ));
 
         for previous in [true, false] {
             let mut older = with_policy.clone();

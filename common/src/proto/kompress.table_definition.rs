@@ -1262,17 +1262,6 @@ pub struct SetTableIndexesResponse {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableLifecyclePolicy {
-    #[prost(enumeration = "TableFreezeMode", tag = "2")]
-    pub freeze_mode: i32,
-    #[prost(enumeration = "TableUnfreezePolicy", tag = "3")]
-    pub unfreeze_policy: i32,
-    /// Public alias of the column linking to the parent row.
-    #[prost(string, optional, tag = "5")]
-    pub parent_freeze_link_column: ::core::option::Option<
-        ::prost::alloc::string::String,
-    >,
-    #[prost(enumeration = "TableRetirementPolicy", tag = "6")]
-    pub retirement: i32,
     #[prost(enumeration = "TableProfileApprovalPolicy", tag = "7")]
     pub on_profile_approval: i32,
     /// Public alias of the one owner link. Absent for ordinary references.
@@ -2104,105 +2093,6 @@ impl CatalogFeature {
             "CATALOG_FEATURE_INDEXES" => Some(Self::Indexes),
             "CATALOG_FEATURE_DELETE_TABLE" => Some(Self::DeleteTable),
             "CATALOG_FEATURE_RESET_MODULE_DEFAULTS" => Some(Self::ResetModuleDefaults),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum TableFreezeMode {
-    Unspecified = 0,
-    None = 1,
-    Manual = 2,
-    WorkflowOrModule = 3,
-    OnInsert = 4,
-}
-impl TableFreezeMode {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "TABLE_FREEZE_MODE_UNSPECIFIED",
-            Self::None => "TABLE_FREEZE_MODE_NONE",
-            Self::Manual => "TABLE_FREEZE_MODE_MANUAL",
-            Self::WorkflowOrModule => "TABLE_FREEZE_MODE_WORKFLOW_OR_MODULE",
-            Self::OnInsert => "TABLE_FREEZE_MODE_ON_INSERT",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "TABLE_FREEZE_MODE_UNSPECIFIED" => Some(Self::Unspecified),
-            "TABLE_FREEZE_MODE_NONE" => Some(Self::None),
-            "TABLE_FREEZE_MODE_MANUAL" => Some(Self::Manual),
-            "TABLE_FREEZE_MODE_WORKFLOW_OR_MODULE" => Some(Self::WorkflowOrModule),
-            "TABLE_FREEZE_MODE_ON_INSERT" => Some(Self::OnInsert),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum TableUnfreezePolicy {
-    Unspecified = 0,
-    Allowed = 1,
-    AuditedWithReason = 2,
-    Forbidden = 3,
-}
-impl TableUnfreezePolicy {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "TABLE_UNFREEZE_POLICY_UNSPECIFIED",
-            Self::Allowed => "TABLE_UNFREEZE_POLICY_ALLOWED",
-            Self::AuditedWithReason => "TABLE_UNFREEZE_POLICY_AUDITED_WITH_REASON",
-            Self::Forbidden => "TABLE_UNFREEZE_POLICY_FORBIDDEN",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "TABLE_UNFREEZE_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
-            "TABLE_UNFREEZE_POLICY_ALLOWED" => Some(Self::Allowed),
-            "TABLE_UNFREEZE_POLICY_AUDITED_WITH_REASON" => Some(Self::AuditedWithReason),
-            "TABLE_UNFREEZE_POLICY_FORBIDDEN" => Some(Self::Forbidden),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum TableRetirementPolicy {
-    Unspecified = 0,
-    Enabled = 1,
-    Disabled = 2,
-}
-impl TableRetirementPolicy {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "TABLE_RETIREMENT_POLICY_UNSPECIFIED",
-            Self::Enabled => "TABLE_RETIREMENT_POLICY_ENABLED",
-            Self::Disabled => "TABLE_RETIREMENT_POLICY_DISABLED",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "TABLE_RETIREMENT_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
-            "TABLE_RETIREMENT_POLICY_ENABLED" => Some(Self::Enabled),
-            "TABLE_RETIREMENT_POLICY_DISABLED" => Some(Self::Disabled),
             _ => None,
         }
     }

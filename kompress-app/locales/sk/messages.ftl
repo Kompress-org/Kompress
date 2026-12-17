@@ -413,7 +413,6 @@ native-common-ab063f507ec8 = pravidlo prenosu pre { $v0 } má zdroj, len ak ide 
 native-common-610b9016afe8 = pravidlo prenosu pre { $v0 } je uvedené dvakrát
 native-common-5a2966bb20d8 = očakávala sa cesta poľa v úvodzovkách
 native-common-f56d7363e4b8 = musí byť jedna z hodnôt true/t/yes/y/1 alebo false/f/no/n/0, bez ohľadu na veľkosť písmen
-native-common-3d04dc39f92d = tabuľka iba na pridávanie musí zakázať rozmrazenie
 native-common-6d42ff29683a = zapečatený riadok iba na pridávanie neprijíma projekciu do knihy
 native-common-c679ecf3248a = { $label0 } musí obsahovať 1 až { $v1 } bajtov
 native-common-6e2c11601e05 = { $v0 } je číslo s pohyblivou desatinnou čiarkou. Pre presné desatinné číslo napíšte (decimal "{ $v0 }")

@@ -413,7 +413,6 @@ native-common-ab063f507ec8 = a(z) { $v0 } átviteli szabályának csak másolás
 native-common-610b9016afe8 = a(z) { $v0 } átviteli szabálya kétszer szerepel
 native-common-5a2966bb20d8 = idézőjeles mezőútvonalat vártunk
 native-common-f56d7363e4b8 = a true/t/yes/y/1 vagy false/f/no/n/0 értékek egyikének kell lennie, kis- és nagybetűtől függetlenül
-native-common-3d04dc39f92d = a csak hozzáfűzhető táblának tiltania kell a feloldást
 native-common-6d42ff29683a = a lepecsételt, csak hozzáfűzhető sor nem fogad főkönyvi vetítést
 native-common-c679ecf3248a = A(z) { $label0 } 1 és { $v1 } bájt közötti hosszú lehet
 native-common-6e2c11601e05 = A(z) { $v0 } lebegőpontos szám. Pontos tizedes számhoz írja ezt: (decimal "{ $v0 }")
