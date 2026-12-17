@@ -65,6 +65,7 @@
             pkg-config
             dbus
             python3
+            rsync
             
             # OpenSSL for crypto dependencies
             openssl
