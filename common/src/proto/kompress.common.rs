@@ -10,15 +10,15 @@ pub struct Money {
 /// One column value in a row write. The column's type decides which kind it
 /// takes; any other kind, or no kind at all, is rejected.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CellValue {
-    #[prost(oneof = "cell_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
+    #[prost(oneof = "cell_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10")]
     pub kind: ::core::option::Option<cell_value::Kind>,
 }
 /// Nested message and enum types in `CellValue`.
 pub mod cell_value {
     #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Kind {
         /// No value: the column is cleared (NULL).
         #[prost(message, tag = "1")]
@@ -46,6 +46,14 @@ pub mod cell_value {
         /// Link columns.
         #[prost(message, tag = "8")]
         Link(super::LinkValue),
+        /// Row writes only. Wrap exactly one plain cell for an overridable script.
+        /// Pin the input even if it equals today's calculation.
+        #[prost(message, tag = "9")]
+        ManualScript(::prost::alloc::boxed::Box<super::CellValue>),
+        /// Explicitly return to automatic calculation. The server verifies the
+        /// submitted result before removing the override.
+        #[prost(message, tag = "10")]
+        ResetScript(::prost::alloc::boxed::Box<super::CellValue>),
     }
 }
 /// The row a link column points to.

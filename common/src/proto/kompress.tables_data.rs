@@ -475,7 +475,7 @@ pub struct LookupRestoreRequest {
     pub preview_token: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LookupRestoreChange {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
@@ -660,7 +660,7 @@ pub struct LedgerPositionRequest {
     #[prost(int64, repeated, tag = "4")]
     pub source_path_ids: ::prost::alloc::vec::Vec<i64>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LedgerMovement {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
@@ -681,7 +681,7 @@ pub struct LedgerMovement {
 }
 /// A field can change type without changing identity. Keep its saved kind
 /// with its value when opening a reference at a specific ledger position.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PinnedField {
     #[prost(enumeration = "RecordFieldKind", tag = "1")]
     pub field_type: i32,
@@ -817,7 +817,7 @@ pub struct RowHistoryVersion {
     #[prost(message, optional, tag = "2")]
     pub saved_at: ::core::option::Option<::prost_types::Timestamp>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowHistoryField {
     /// Stable across renames. Never match different columns just because their aliases agree.
     #[prost(int64, tag = "1")]
@@ -896,7 +896,7 @@ pub struct RowRestoreKeepCurrent {
     #[prost(int64, tag = "6")]
     pub column_id: i64,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreConflict {
     #[prost(message, optional, tag = "1")]
     pub keep: ::core::option::Option<RowRestoreKeepCurrent>,
@@ -911,7 +911,7 @@ pub struct RowRestoreConflict {
     pub resolved: bool,
 }
 /// The selected field can retain a negotiated value while its saved copy changes.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RestoreCopy {
     #[prost(int64, tag = "1")]
     pub id: i64,
@@ -924,7 +924,7 @@ pub struct RestoreCopy {
     #[prost(message, optional, tag = "5")]
     pub underlying_value: ::core::option::Option<super::common::CellValue>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreChange {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
@@ -1245,7 +1245,7 @@ pub struct RecordDuplicateRequest {
     #[prost(string, repeated, tag = "9")]
     pub reset_script_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DuplicateValueChange {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
@@ -1281,7 +1281,7 @@ pub struct LedgerEffectiveDate {
     #[prost(int32, tag = "3")]
     pub day: i32,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DuplicateMovement {
     #[prost(string, tag = "1")]
     pub table_name: ::prost::alloc::string::String,
@@ -1371,7 +1371,7 @@ pub struct LedgerCorrectionRequest {
     #[prost(string, tag = "6")]
     pub preview_token: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LedgerBalanceChange {
     #[prost(int64, tag = "1")]
     pub id: i64,
@@ -1416,7 +1416,7 @@ pub struct CopiedFieldsRequest {
     #[prost(string, tag = "6")]
     pub preview_token: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CopiedField {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,

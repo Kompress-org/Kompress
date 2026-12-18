@@ -512,12 +512,26 @@ fn write_selection_respects_touched_chains_without_recomputing_untouched_overrid
         "tovar",
         Some(42),
         &HashMap::new(),
+        &HashSet::new(),
         &mut touched,
     );
     assert_eq!(
         selected.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
         vec!["nc"]
     );
+
+    // A partial reference refresh keeps the negotiated margin, even when
+    // its dependency changed. Downstream calculations read the stored value.
+    let selected = select_scripts_for_write(
+        vec![overridable_margin.clone(), strict_nc.clone()],
+        "tovar",
+        Some(42),
+        &HashMap::new(),
+        &HashSet::from(["margin".to_string()]),
+        &mut HashSet::from(["jnc".to_string()]),
+    );
+    assert_eq!(selected.len(), 1);
+    assert_eq!(selected[0].target_column, "nc");
 
     // Changing copied linked value `jnc` flows through strict `nc` into overridable `margin`.
     let mut touched = HashSet::from(["jnc".to_string()]);
@@ -526,6 +540,7 @@ fn write_selection_respects_touched_chains_without_recomputing_untouched_overrid
         "tovar",
         Some(42),
         &HashMap::new(),
+        &HashSet::new(),
         &mut touched,
     );
     assert_eq!(

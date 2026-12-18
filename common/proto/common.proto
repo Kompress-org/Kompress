@@ -29,6 +29,12 @@ message CellValue {
     string temporal = 7;
     // Link columns.
     LinkValue link = 8;
+    // Row writes only. Wrap exactly one plain cell for an overridable script.
+    // Pin the input even if it equals today's calculation.
+    CellValue manual_script = 9;
+    // Explicitly return to automatic calculation. The server verifies the
+    // submitted result before removing the override.
+    CellValue reset_script = 10;
   }
 }
 
