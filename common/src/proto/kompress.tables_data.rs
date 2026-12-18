@@ -1133,6 +1133,9 @@ pub struct RecordDuplicateRequest {
     /// Requires a new preview. Otherwise omit each posting child and its subtree.
     #[prost(bool, tag = "8")]
     pub include_posting_children: bool,
+    /// Root script fields explicitly reset to their calculated values in the duplicate.
+    #[prost(string, repeated, tag = "9")]
+    pub reset_script_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DuplicateValueChange {

@@ -1038,6 +1038,8 @@ message RecordDuplicateRequest {
   map<string, kompress.common.CellValue> data = 7;
   // Requires a new preview. Otherwise omit each posting child and its subtree.
   bool include_posting_children = 8;
+  // Root script fields explicitly reset to their calculated values in the duplicate.
+  repeated string reset_script_columns = 9;
 }
 
 message DuplicateValueChange {
