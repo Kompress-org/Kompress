@@ -795,6 +795,35 @@ message RowRestoreRequest {
   // Omit for preview. Confirm exactly one reviewed change set.
   string preview_token = 5;
   bool include_owned = 6;
+  // Only for incompatible fields returned by this restore preview.
+  repeated RowRestoreKeepCurrent keep_current = 7;
+}
+
+// Keep the live value, or skip a removed column. An approval for one row
+// cannot apply to another item, version or schema, even under the same name.
+message RowRestoreKeepCurrent {
+  int64 table_id = 1;
+  int64 row_id = 2;
+  int64 version = 3;
+  int64 row_revision = 4;
+  int64 schema_revision = 5;
+  int64 column_id = 6;
+}
+
+enum RowRestoreConflictKind {
+  ROW_RESTORE_CONFLICT_KIND_UNSPECIFIED = 0;
+  ROW_RESTORE_CONFLICT_KIND_REMOVED = 1;
+  ROW_RESTORE_CONFLICT_KIND_DEFINITION_CHANGED = 2;
+  ROW_RESTORE_CONFLICT_KIND_CURRENCY_CHANGED = 3;
+}
+
+message RowRestoreConflict {
+  RowRestoreKeepCurrent keep = 1;
+  RowRestoreConflictKind kind = 2;
+  RowHistoryField saved = 3;
+  // Absent if the original column no longer exists.
+  RowHistoryField current = 4;
+  bool resolved = 5;
 }
 
 // The selected field can retain a negotiated value while its saved copy changes.
@@ -833,8 +862,7 @@ message RowRestoreItem {
   int64 version = 3;
   repeated RowRestoreChange changes = 4;
   RowRestoreIssue issue = 5;
-  // Public names from the saved item, for fields that cannot be restored safely.
-  repeated string incompatible_columns = 6;
+  repeated RowRestoreConflict conflicts = 6;
 }
 
 message RowRestoreResponse {
@@ -843,6 +871,7 @@ message RowRestoreResponse {
   int64 current_version = 3;
   int64 row_revision = 4;
   repeated RowRestoreItem items = 5;
+  repeated RowRestoreConflict conflicts = 6;
 }
 
 message GetTableDataVersionRequest {

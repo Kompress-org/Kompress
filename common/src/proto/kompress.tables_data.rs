@@ -809,7 +809,7 @@ pub struct RowHistoryResponse {
     #[prost(message, repeated, tag = "5")]
     pub links: ::prost::alloc::vec::Vec<RowHistoryLink>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -824,6 +824,40 @@ pub struct RowRestoreRequest {
     pub preview_token: ::prost::alloc::string::String,
     #[prost(bool, tag = "6")]
     pub include_owned: bool,
+    /// Only for incompatible fields returned by this restore preview.
+    #[prost(message, repeated, tag = "7")]
+    pub keep_current: ::prost::alloc::vec::Vec<RowRestoreKeepCurrent>,
+}
+/// Keep the live value, or skip a removed column. An approval for one row
+/// cannot apply to another item, version or schema, even under the same name.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowRestoreKeepCurrent {
+    #[prost(int64, tag = "1")]
+    pub table_id: i64,
+    #[prost(int64, tag = "2")]
+    pub row_id: i64,
+    #[prost(int64, tag = "3")]
+    pub version: i64,
+    #[prost(int64, tag = "4")]
+    pub row_revision: i64,
+    #[prost(int64, tag = "5")]
+    pub schema_revision: i64,
+    #[prost(int64, tag = "6")]
+    pub column_id: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowRestoreConflict {
+    #[prost(message, optional, tag = "1")]
+    pub keep: ::core::option::Option<RowRestoreKeepCurrent>,
+    #[prost(enumeration = "RowRestoreConflictKind", tag = "2")]
+    pub kind: i32,
+    #[prost(message, optional, tag = "3")]
+    pub saved: ::core::option::Option<RowHistoryField>,
+    /// Absent if the original column no longer exists.
+    #[prost(message, optional, tag = "4")]
+    pub current: ::core::option::Option<RowHistoryField>,
+    #[prost(bool, tag = "5")]
+    pub resolved: bool,
 }
 /// The selected field can retain a negotiated value while its saved copy changes.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -868,9 +902,8 @@ pub struct RowRestoreItem {
     pub changes: ::prost::alloc::vec::Vec<RowRestoreChange>,
     #[prost(enumeration = "RowRestoreIssue", tag = "5")]
     pub issue: i32,
-    /// Public names from the saved item, for fields that cannot be restored safely.
-    #[prost(string, repeated, tag = "6")]
-    pub incompatible_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag = "6")]
+    pub conflicts: ::prost::alloc::vec::Vec<RowRestoreConflict>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreResponse {
@@ -884,6 +917,8 @@ pub struct RowRestoreResponse {
     pub row_revision: i64,
     #[prost(message, repeated, tag = "5")]
     pub items: ::prost::alloc::vec::Vec<RowRestoreItem>,
+    #[prost(message, repeated, tag = "6")]
+    pub conflicts: ::prost::alloc::vec::Vec<RowRestoreConflict>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetTableDataVersionRequest {
@@ -1572,6 +1607,42 @@ impl RowAuditEventKind {
             "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
             "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
             "ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED" => Some(Self::LookupsRestored),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RowRestoreConflictKind {
+    Unspecified = 0,
+    Removed = 1,
+    DefinitionChanged = 2,
+    CurrencyChanged = 3,
+}
+impl RowRestoreConflictKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ROW_RESTORE_CONFLICT_KIND_UNSPECIFIED",
+            Self::Removed => "ROW_RESTORE_CONFLICT_KIND_REMOVED",
+            Self::DefinitionChanged => "ROW_RESTORE_CONFLICT_KIND_DEFINITION_CHANGED",
+            Self::CurrencyChanged => "ROW_RESTORE_CONFLICT_KIND_CURRENCY_CHANGED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ROW_RESTORE_CONFLICT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "ROW_RESTORE_CONFLICT_KIND_REMOVED" => Some(Self::Removed),
+            "ROW_RESTORE_CONFLICT_KIND_DEFINITION_CHANGED" => {
+                Some(Self::DefinitionChanged)
+            }
+            "ROW_RESTORE_CONFLICT_KIND_CURRENCY_CHANGED" => Some(Self::CurrencyChanged),
             _ => None,
         }
     }
