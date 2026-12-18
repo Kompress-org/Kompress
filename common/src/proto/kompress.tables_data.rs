@@ -454,8 +454,8 @@ pub struct LookupRestoreChange {
     pub before: ::core::option::Option<super::common::CellValue>,
     #[prost(message, optional, tag = "3")]
     pub after: ::core::option::Option<super::common::CellValue>,
-    #[prost(string, tag = "4")]
-    pub field_type: ::prost::alloc::string::String,
+    #[prost(enumeration = "RecordFieldKind", tag = "4")]
+    pub field_type: i32,
     #[prost(string, optional, tag = "5")]
     pub before_label: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag = "6")]
@@ -490,8 +490,8 @@ pub struct RecordStatus {
     pub freeze_state: i32,
     #[prost(bool, tag = "3")]
     pub manually_locked: bool,
-    #[prost(string, optional, tag = "4")]
-    pub retired_at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "4")]
+    pub retired_at: ::core::option::Option<::prost_types::Timestamp>,
     #[prost(bool, tag = "5")]
     pub inherited: bool,
     #[prost(string, optional, tag = "6")]
@@ -522,8 +522,8 @@ pub struct RetiredRecord {
     pub id: i64,
     #[prost(int64, tag = "2")]
     pub row_revision: i64,
-    #[prost(string, tag = "3")]
-    pub retired_at: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub retired_at: ::core::option::Option<::prost_types::Timestamp>,
     #[prost(string, repeated, tag = "4")]
     pub label: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(bool, tag = "5")]
@@ -623,23 +623,29 @@ pub struct LedgerMovement {
     pub added: ::core::option::Option<super::common::CellValue>,
     #[prost(message, optional, tag = "5")]
     pub subtracted: ::core::option::Option<super::common::CellValue>,
-    #[prost(string, tag = "6")]
-    pub created_at: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub created_at: ::core::option::Option<::prost_types::Timestamp>,
     #[prost(int64, optional, tag = "7")]
     pub corrects: ::core::option::Option<i64>,
     #[prost(string, tag = "8")]
     pub unit: ::prost::alloc::string::String,
+}
+/// A field can change type without changing identity. Keep its saved kind
+/// with its value when opening a reference at a specific ledger position.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PinnedField {
+    #[prost(enumeration = "RecordFieldKind", tag = "1")]
+    pub field_type: i32,
+    #[prost(message, optional, tag = "2")]
+    pub value: ::core::option::Option<super::common::CellValue>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LedgerPosition {
     #[prost(message, repeated, tag = "1")]
     pub movements: ::prost::alloc::vec::Vec<LedgerMovement>,
     /// Keys are stable field IDs, independent of aliases. Empty means a captured NULL.
-    #[prost(map = "string, message", tag = "2")]
-    pub pinned_values: ::std::collections::HashMap<
-        ::prost::alloc::string::String,
-        super::common::CellValue,
-    >,
+    #[prost(map = "int64, message", tag = "2")]
+    pub pinned_values: ::std::collections::HashMap<i64, PinnedField>,
     #[prost(int64, tag = "3")]
     pub row_id: i64,
     #[prost(int64, tag = "4")]
@@ -755,22 +761,22 @@ pub struct GetTableDataRequest {
     #[prost(int64, tag = "3")]
     pub id: i64,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowHistoryVersion {
     #[prost(int64, tag = "1")]
     pub version: i64,
-    #[prost(string, tag = "2")]
-    pub saved_at: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub saved_at: ::core::option::Option<::prost_types::Timestamp>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowHistoryField {
     /// Stable across renames. Never match different columns just because their aliases agree.
-    #[prost(string, tag = "1")]
-    pub key: ::prost::alloc::string::String,
+    #[prost(int64, tag = "1")]
+    pub key: i64,
     #[prost(string, tag = "2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub field_type: ::prost::alloc::string::String,
+    #[prost(enumeration = "RecordFieldKind", tag = "3")]
+    pub field_type: i32,
     #[prost(message, optional, tag = "4")]
     pub value: ::core::option::Option<super::common::CellValue>,
     /// Distinguish a missing historical column from a captured null.
@@ -841,8 +847,8 @@ pub struct RowRestoreChange {
     pub before: ::core::option::Option<super::common::CellValue>,
     #[prost(message, optional, tag = "3")]
     pub after: ::core::option::Option<super::common::CellValue>,
-    #[prost(string, tag = "4")]
-    pub field_type: ::prost::alloc::string::String,
+    #[prost(enumeration = "RecordFieldKind", tag = "4")]
+    pub field_type: i32,
     #[prost(bool, tag = "5")]
     pub source_changed: bool,
     #[prost(message, optional, tag = "6")]
@@ -1133,8 +1139,8 @@ pub struct DuplicateValueChange {
     pub before: ::core::option::Option<super::common::CellValue>,
     #[prost(message, optional, tag = "3")]
     pub after: ::core::option::Option<super::common::CellValue>,
-    #[prost(string, tag = "4")]
-    pub field_type: ::prost::alloc::string::String,
+    #[prost(enumeration = "RecordFieldKind", tag = "4")]
+    pub field_type: i32,
     #[prost(message, optional, tag = "5")]
     pub retained_manual: ::core::option::Option<super::common::CellValue>,
 }
@@ -1151,6 +1157,16 @@ pub struct DuplicateSourceRow {
     #[prost(message, repeated, tag = "5")]
     pub underlying_copies: ::prost::alloc::vec::Vec<DuplicateValueChange>,
 }
+/// A calendar date on an enum-ledger entry has no time of day or offset.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerEffectiveDate {
+    #[prost(int32, tag = "1")]
+    pub year: i32,
+    #[prost(int32, tag = "2")]
+    pub month: i32,
+    #[prost(int32, tag = "3")]
+    pub day: i32,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DuplicateMovement {
     #[prost(string, tag = "1")]
@@ -1163,8 +1179,8 @@ pub struct DuplicateMovement {
     /// Signed decimal or money delta, Boolean assignment, or dated enum option.
     #[prost(message, optional, tag = "4")]
     pub value: ::core::option::Option<super::common::CellValue>,
-    #[prost(string, optional, tag = "5")]
-    pub effective_on: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "5")]
+    pub effective_on: ::core::option::Option<LedgerEffectiveDate>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DuplicateOmission {
@@ -1290,8 +1306,8 @@ pub struct CopiedFieldsRequest {
 pub struct CopiedField {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub field_type: ::prost::alloc::string::String,
+    #[prost(enumeration = "RecordFieldKind", tag = "2")]
+    pub field_type: i32,
     #[prost(string, tag = "3")]
     pub source_table: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
@@ -1425,6 +1441,78 @@ impl RowFreezeState {
         }
     }
 }
+/// Public value semantics. Keep private link targets and enum options on the server.
+/// A NULL cell still has a field kind, and an instant is distinct from a civil time.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RecordFieldKind {
+    Unspecified = 0,
+    Text = 1,
+    Boolean = 2,
+    Integer = 3,
+    BigInteger = 4,
+    Decimal = 5,
+    Money = 6,
+    Link = 7,
+    Date = 8,
+    Instant = 9,
+    RawDatetime = 10,
+    Time = 11,
+    Duration = 12,
+    Period = 13,
+    Currency = 14,
+    EnumLedger = 15,
+}
+impl RecordFieldKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECORD_FIELD_KIND_UNSPECIFIED",
+            Self::Text => "RECORD_FIELD_KIND_TEXT",
+            Self::Boolean => "RECORD_FIELD_KIND_BOOLEAN",
+            Self::Integer => "RECORD_FIELD_KIND_INTEGER",
+            Self::BigInteger => "RECORD_FIELD_KIND_BIG_INTEGER",
+            Self::Decimal => "RECORD_FIELD_KIND_DECIMAL",
+            Self::Money => "RECORD_FIELD_KIND_MONEY",
+            Self::Link => "RECORD_FIELD_KIND_LINK",
+            Self::Date => "RECORD_FIELD_KIND_DATE",
+            Self::Instant => "RECORD_FIELD_KIND_INSTANT",
+            Self::RawDatetime => "RECORD_FIELD_KIND_RAW_DATETIME",
+            Self::Time => "RECORD_FIELD_KIND_TIME",
+            Self::Duration => "RECORD_FIELD_KIND_DURATION",
+            Self::Period => "RECORD_FIELD_KIND_PERIOD",
+            Self::Currency => "RECORD_FIELD_KIND_CURRENCY",
+            Self::EnumLedger => "RECORD_FIELD_KIND_ENUM_LEDGER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECORD_FIELD_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECORD_FIELD_KIND_TEXT" => Some(Self::Text),
+            "RECORD_FIELD_KIND_BOOLEAN" => Some(Self::Boolean),
+            "RECORD_FIELD_KIND_INTEGER" => Some(Self::Integer),
+            "RECORD_FIELD_KIND_BIG_INTEGER" => Some(Self::BigInteger),
+            "RECORD_FIELD_KIND_DECIMAL" => Some(Self::Decimal),
+            "RECORD_FIELD_KIND_MONEY" => Some(Self::Money),
+            "RECORD_FIELD_KIND_LINK" => Some(Self::Link),
+            "RECORD_FIELD_KIND_DATE" => Some(Self::Date),
+            "RECORD_FIELD_KIND_INSTANT" => Some(Self::Instant),
+            "RECORD_FIELD_KIND_RAW_DATETIME" => Some(Self::RawDatetime),
+            "RECORD_FIELD_KIND_TIME" => Some(Self::Time),
+            "RECORD_FIELD_KIND_DURATION" => Some(Self::Duration),
+            "RECORD_FIELD_KIND_PERIOD" => Some(Self::Period),
+            "RECORD_FIELD_KIND_CURRENCY" => Some(Self::Currency),
+            "RECORD_FIELD_KIND_ENUM_LEDGER" => Some(Self::EnumLedger),
+            _ => None,
+        }
+    }
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1482,6 +1570,8 @@ impl RowAuditEventKind {
         }
     }
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum RowRestoreIssue {
