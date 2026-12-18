@@ -343,18 +343,27 @@ pub struct PutTableDataConfirmedRequest {
     #[prost(message, optional, tag = "3")]
     pub owner_move: ::core::option::Option<OwnerMoveReview>,
 }
+/// The destination's business version alone cannot detect an in-place edit.
+/// An ordinary change of reference carries no owner destination.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OwnerDestination {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(int64, tag = "2")]
+    pub revision: i64,
+}
+/// One review covers every changed reference and its effects on this row.
+/// The server checks whether this edit must also include an ownership move.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OwnerMoveReview {
-    #[prost(int64, tag = "1")]
-    pub destination_id: i64,
-    #[prost(int64, tag = "2")]
-    pub destination_revision: i64,
-    #[prost(map = "string, message", tag = "3")]
+    #[prost(message, optional, tag = "1")]
+    pub owner: ::core::option::Option<OwnerDestination>,
+    #[prost(map = "string, message", tag = "2")]
     pub expected_values: ::std::collections::HashMap<
         ::prost::alloc::string::String,
         super::common::CellValue,
     >,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag = "3")]
     pub preview_token: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -506,6 +515,9 @@ pub struct RecordStatus {
     pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, tag = "11")]
     pub dynamic: bool,
+    /// References with copied, calculated or posted consequences. Aliases only.
+    #[prost(string, repeated, tag = "12")]
+    pub review_link_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RetiredRecordsRequest {
@@ -603,6 +615,13 @@ pub struct ListRowAuditEventsRequest {
     #[prost(uint32, tag = "4")]
     pub limit: u32,
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CopiedFieldOrigin {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub expected_revision: i64,
+}
 /// A path of public aliases selects a particular reference's historical context.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LedgerPositionRequest {
@@ -610,6 +629,10 @@ pub struct LedgerPositionRequest {
     pub origin: ::core::option::Option<GetTableDataVersionRequest>,
     #[prost(string, repeated, tag = "2")]
     pub path: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// A copied output can itself be a link. Resolve its own saved source
+    /// separately from the row referenced by the link's value.
+    #[prost(message, optional, tag = "3")]
+    pub copied: ::core::option::Option<CopiedFieldOrigin>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LedgerMovement {
@@ -827,6 +850,8 @@ pub struct RowRestoreRequest {
     /// Only for incompatible fields returned by this restore preview.
     #[prost(message, repeated, tag = "7")]
     pub keep_current: ::prost::alloc::vec::Vec<RowRestoreKeepCurrent>,
+    #[prost(message, repeated, tag = "8")]
+    pub item_decisions: ::prost::alloc::vec::Vec<RowRestoreDecision>,
 }
 /// Keep the live value, or skip a removed column. An approval for one row
 /// cannot apply to another item, version or schema, even under the same name.
@@ -889,6 +914,18 @@ pub struct RowRestoreChange {
     pub copy_before: ::core::option::Option<RestoreCopy>,
     #[prost(message, optional, tag = "7")]
     pub copy_after: ::core::option::Option<RestoreCopy>,
+    /// Present for calculated fields which allow manual input.
+    #[prost(bool, optional, tag = "8")]
+    pub manual_before: ::core::option::Option<bool>,
+    #[prost(bool, optional, tag = "9")]
+    pub manual_after: ::core::option::Option<bool>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RowRestoreDecision {
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(enumeration = "RowRestoreAction", tag = "2")]
+    pub action: i32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreItem {
@@ -904,6 +941,16 @@ pub struct RowRestoreItem {
     pub issue: i32,
     #[prost(message, repeated, tag = "6")]
     pub conflicts: ::prost::alloc::vec::Vec<RowRestoreConflict>,
+    #[prost(string, tag = "7")]
+    pub decision_key: ::prost::alloc::string::String,
+    #[prost(enumeration = "RowRestoreAction", repeated, tag = "8")]
+    pub choices: ::prost::alloc::vec::Vec<i32>,
+    #[prost(enumeration = "RowRestoreAction", tag = "9")]
+    pub selected: i32,
+    #[prost(int64, optional, tag = "10")]
+    pub original_owner: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "11")]
+    pub current_owner: ::core::option::Option<i64>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreResponse {
@@ -1689,6 +1736,45 @@ impl RowRestoreIssue {
             "ROW_RESTORE_ISSUE_UNAVAILABLE" => Some(Self::Unavailable),
             "ROW_RESTORE_ISSUE_LEDGER" => Some(Self::Ledger),
             "ROW_RESTORE_ISSUE_INCOMPATIBLE" => Some(Self::Incompatible),
+            _ => None,
+        }
+    }
+}
+/// Only choices offered for the exact saved membership and live revision
+/// may be sent back. Any action requires a newly calculated preview.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RowRestoreAction {
+    Unspecified = 0,
+    Keep = 1,
+    Recreate = 2,
+    MoveBack = 3,
+    DeleteExtra = 4,
+}
+impl RowRestoreAction {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ROW_RESTORE_ACTION_UNSPECIFIED",
+            Self::Keep => "ROW_RESTORE_ACTION_KEEP",
+            Self::Recreate => "ROW_RESTORE_ACTION_RECREATE",
+            Self::MoveBack => "ROW_RESTORE_ACTION_MOVE_BACK",
+            Self::DeleteExtra => "ROW_RESTORE_ACTION_DELETE_EXTRA",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ROW_RESTORE_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "ROW_RESTORE_ACTION_KEEP" => Some(Self::Keep),
+            "ROW_RESTORE_ACTION_RECREATE" => Some(Self::Recreate),
+            "ROW_RESTORE_ACTION_MOVE_BACK" => Some(Self::MoveBack),
+            "ROW_RESTORE_ACTION_DELETE_EXTRA" => Some(Self::DeleteExtra),
             _ => None,
         }
     }
