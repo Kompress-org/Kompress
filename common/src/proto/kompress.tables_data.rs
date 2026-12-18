@@ -10,9 +10,9 @@ pub struct RecordChange {
     pub kind: i32,
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
-    /// Zero invalidates the whole table.
-    #[prost(int64, tag = "3")]
-    pub row_id: i64,
+    /// Present only for a single committed row.
+    #[prost(int64, optional, tag = "3")]
+    pub row_id: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1544,6 +1544,8 @@ pub enum RecordChangeKind {
     Resync = 1,
     Row = 2,
     DataMenu = 3,
+    /// Reload live rows after a batch, an ownership change or a linked update.
+    Table = 4,
 }
 impl RecordChangeKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1556,6 +1558,7 @@ impl RecordChangeKind {
             Self::Resync => "RECORD_CHANGE_KIND_RESYNC",
             Self::Row => "RECORD_CHANGE_KIND_ROW",
             Self::DataMenu => "RECORD_CHANGE_KIND_DATA_MENU",
+            Self::Table => "RECORD_CHANGE_KIND_TABLE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1565,6 +1568,7 @@ impl RecordChangeKind {
             "RECORD_CHANGE_KIND_RESYNC" => Some(Self::Resync),
             "RECORD_CHANGE_KIND_ROW" => Some(Self::Row),
             "RECORD_CHANGE_KIND_DATA_MENU" => Some(Self::DataMenu),
+            "RECORD_CHANGE_KIND_TABLE" => Some(Self::Table),
             _ => None,
         }
     }

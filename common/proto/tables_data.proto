@@ -178,13 +178,15 @@ enum RecordChangeKind {
   RECORD_CHANGE_KIND_RESYNC = 1;
   RECORD_CHANGE_KIND_ROW = 2;
   RECORD_CHANGE_KIND_DATA_MENU = 3;
+  // Reload live rows after a batch, an ownership change or a linked update.
+  RECORD_CHANGE_KIND_TABLE = 4;
 }
 
 message RecordChange {
   RecordChangeKind kind = 1;
   string table_name = 2;
-  // Zero invalidates the whole table.
-  int64 row_id = 3;
+  // Present only for a single committed row.
+  optional int64 row_id = 3;
 }
 
 message DataMenuField {
