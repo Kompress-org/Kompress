@@ -349,10 +349,10 @@ pub struct OwnerMoveReview {
     pub destination_id: i64,
     #[prost(int64, tag = "2")]
     pub destination_revision: i64,
-    #[prost(map = "string, string", tag = "3")]
+    #[prost(map = "string, message", tag = "3")]
     pub expected_values: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ::prost::alloc::string::String,
+        super::common::CellValue,
     >,
     #[prost(string, tag = "4")]
     pub preview_token: ::prost::alloc::string::String,
@@ -450,12 +450,16 @@ pub struct LookupRestoreRequest {
 pub struct LookupRestoreChange {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    #[prost(string, optional, tag = "2")]
-    pub before: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "3")]
-    pub after: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "2")]
+    pub before: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "3")]
+    pub after: ::core::option::Option<super::common::CellValue>,
     #[prost(string, tag = "4")]
     pub field_type: ::prost::alloc::string::String,
+    #[prost(string, optional, tag = "5")]
+    pub before_label: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "6")]
+    pub after_label: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -613,12 +617,12 @@ pub struct LedgerMovement {
     pub column: ::prost::alloc::string::String,
     #[prost(int64, optional, tag = "2")]
     pub entry_id: ::core::option::Option<i64>,
-    #[prost(string, tag = "3")]
-    pub balance: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub added: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
-    pub subtracted: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub balance: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "4")]
+    pub added: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "5")]
+    pub subtracted: ::core::option::Option<super::common::CellValue>,
     #[prost(string, tag = "6")]
     pub created_at: ::prost::alloc::string::String,
     #[prost(int64, optional, tag = "7")]
@@ -630,10 +634,11 @@ pub struct LedgerMovement {
 pub struct LedgerPosition {
     #[prost(message, repeated, tag = "1")]
     pub movements: ::prost::alloc::vec::Vec<LedgerMovement>,
-    #[prost(map = "string, string", tag = "2")]
+    /// Keys are stable field IDs, independent of aliases. Empty means a captured NULL.
+    #[prost(map = "string, message", tag = "2")]
     pub pinned_values: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ::prost::alloc::string::String,
+        super::common::CellValue,
     >,
     #[prost(int64, tag = "3")]
     pub row_id: i64,
@@ -766,15 +771,13 @@ pub struct RowHistoryField {
     pub name: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub field_type: ::prost::alloc::string::String,
-    #[prost(string, optional, tag = "4")]
-    pub value: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "4")]
+    pub value: ::core::option::Option<super::common::CellValue>,
     /// Distinguish a missing historical column from a captured null.
     #[prost(bool, tag = "5")]
     pub unavailable: bool,
     #[prost(string, optional, tag = "6")]
     pub current_name: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "7")]
-    pub currency: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowHistoryLink {
@@ -827,17 +830,17 @@ pub struct RestoreCopy {
     pub entry_id: ::core::option::Option<i64>,
     #[prost(bool, tag = "4")]
     pub overridden: bool,
-    #[prost(string, optional, tag = "5")]
-    pub underlying_value: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "5")]
+    pub underlying_value: ::core::option::Option<super::common::CellValue>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowRestoreChange {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    #[prost(string, optional, tag = "2")]
-    pub before: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "3")]
-    pub after: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "2")]
+    pub before: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "3")]
+    pub after: ::core::option::Option<super::common::CellValue>,
     #[prost(string, tag = "4")]
     pub field_type: ::prost::alloc::string::String,
     #[prost(bool, tag = "5")]
@@ -1126,12 +1129,14 @@ pub struct RecordDuplicateRequest {
 pub struct DuplicateValueChange {
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    #[prost(string, optional, tag = "2")]
-    pub before: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "3")]
-    pub after: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "2")]
+    pub before: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "3")]
+    pub after: ::core::option::Option<super::common::CellValue>,
     #[prost(string, tag = "4")]
     pub field_type: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub retained_manual: ::core::option::Option<super::common::CellValue>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DuplicateSourceRow {
@@ -1295,14 +1300,14 @@ pub struct CopiedField {
     pub source_version: i64,
     #[prost(int64, tag = "6")]
     pub latest_version: i64,
-    #[prost(string, optional, tag = "7")]
-    pub copied: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "8")]
-    pub manual: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "9")]
-    pub latest: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(string, optional, tag = "10")]
-    pub after: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "7")]
+    pub copied: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "8")]
+    pub manual: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "9")]
+    pub latest: ::core::option::Option<super::common::CellValue>,
+    #[prost(message, optional, tag = "10")]
+    pub after: ::core::option::Option<super::common::CellValue>,
     #[prost(int64, optional, tag = "11")]
     pub source_entry_id: ::core::option::Option<i64>,
     #[prost(int64, optional, tag = "12")]
