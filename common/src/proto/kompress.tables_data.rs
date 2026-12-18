@@ -656,6 +656,9 @@ pub struct LedgerPositionRequest {
     /// separately from the row referenced by the link's value.
     #[prost(message, optional, tag = "3")]
     pub copied: ::core::option::Option<CopiedFieldOrigin>,
+    /// Saved document link identities, followed by any additional aliases in path.
+    #[prost(int64, repeated, tag = "4")]
+    pub source_path_ids: ::prost::alloc::vec::Vec<i64>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LedgerMovement {

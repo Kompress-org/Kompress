@@ -682,6 +682,8 @@ message LedgerPositionRequest {
   // A copied output can itself be a link. Resolve its own saved source
   // separately from the row referenced by the link's value.
   CopiedFieldOrigin copied = 3;
+  // Saved document link identities, followed by any additional aliases in path.
+  repeated int64 source_path_ids = 4;
 }
 
 message LedgerMovement {
