@@ -141,6 +141,59 @@ service TablesData {
   // - Returns NOT_FOUND if position is out of bounds
   // - Otherwise identical to GetTableData for the selected id
   rpc GetTableDataByPosition(GetTableDataByPositionRequest) returns (GetTableDataResponse);
+
+  // One authenticated stream per active profile. Events invalidate local data.
+  rpc WatchRecordChanges(WatchRecordChangesRequest) returns (stream RecordChange);
+  rpc GetDataMenu(GetDataMenuRequest) returns (DataMenuState);
+  rpc PutDataMenu(PutDataMenuRequest) returns (DataMenuState);
+}
+
+message WatchRecordChangesRequest {
+  string profile_name = 1;
+}
+
+enum RecordChangeKind {
+  RECORD_CHANGE_KIND_UNSPECIFIED = 0;
+  // First message and after lost delivery. Re-read active data and preferences.
+  RECORD_CHANGE_KIND_RESYNC = 1;
+  RECORD_CHANGE_KIND_ROW = 2;
+  RECORD_CHANGE_KIND_DATA_MENU = 3;
+}
+
+message RecordChange {
+  RecordChangeKind kind = 1;
+  string table_name = 2;
+  // Zero invalidates the whole table.
+  int64 row_id = 3;
+}
+
+message DataMenuField {
+  string column = 1;
+  // Empty for the current table, otherwise the direct link to the source.
+  string link_column = 2;
+}
+
+message DataMenuLayout {
+  repeated DataMenuField order = 1;
+  repeated DataMenuField hidden = 2;
+}
+
+message GetDataMenuRequest {
+  string profile_name = 1;
+  string table_name = 2;
+}
+
+message PutDataMenuRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 expected_revision = 3;
+  // Absence restores the blueprint defaults and advances the revision.
+  DataMenuLayout layout = 4;
+}
+
+message DataMenuState {
+  int64 revision = 1;
+  DataMenuLayout layout = 2;
 }
 
 // Insert a new row.

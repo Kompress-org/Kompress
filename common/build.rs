@@ -169,6 +169,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.table_script", serde)
         .type_attribute(".kompress.table_structure", serde)
         .type_attribute(".kompress.table_validation", serde)
+        .type_attribute(".kompress.tables_data.DataMenuField", serde)
+        .type_attribute(".kompress.tables_data.DataMenuLayout", serde)
+        .field_attribute(
+            ".kompress.tables_data.DataMenuField.link_column",
+            r#"#[serde(rename = "linkColumn", default, skip_serializing_if = "String::is_empty")]"#,
+        )
         // Only response-side types cross into the GUI.
         .type_attribute(".kompress.tables_data.PostTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.PutTableDataResponse", serde)
