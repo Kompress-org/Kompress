@@ -1347,7 +1347,10 @@ pub mod document_data_service_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::prepare_document(&inner, request)
+                                <T as DocumentDataService>::prepare_document(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -1393,7 +1396,10 @@ pub mod document_data_service_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::get_record_document(&inner, request)
+                                <T as DocumentDataService>::get_record_document(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -1439,7 +1445,10 @@ pub mod document_data_service_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::refresh_document_draft(&inner, request)
+                                <T as DocumentDataService>::refresh_document_draft(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -1485,7 +1494,10 @@ pub mod document_data_service_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::discard_document_draft(&inner, request)
+                                <T as DocumentDataService>::discard_document_draft(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)

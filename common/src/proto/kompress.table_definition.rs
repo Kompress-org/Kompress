@@ -222,7 +222,9 @@ pub struct CreateOwnedTableRequest {
     /// Public aliases of new numeric ledgers that must stay nonnegative.
     #[prost(string, repeated, tag = "3")]
     #[serde(default)]
-    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
 }
 /// Renames one column a definition row generates, at the moment it is created.
 ///
@@ -376,7 +378,9 @@ pub struct AddTableColumnsRequest {
     /// Public aliases of new numeric ledgers that must stay nonnegative.
     #[prost(string, repeated, tag = "6")]
     #[serde(default)]
-    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
 }
 /// One atomic structural edit to an existing table. Populated tables allow
 /// removing lookup fields only; other structural edits require an empty table.
@@ -421,7 +425,9 @@ pub struct PutTableDefinitionRequest {
     /// Public aliases of new numeric ledgers that must stay nonnegative.
     #[prost(string, repeated, tag = "11")]
     #[serde(default)]
-    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1282,7 +1288,9 @@ pub struct TableLifecyclePolicy {
     /// Public aliases of numeric ledgers that must stay nonnegative.
     #[prost(string, repeated, tag = "9")]
     #[serde(default)]
-    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
 }
 /// Included in the error metadata when disabling negative balances fails.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -4271,10 +4279,7 @@ pub mod table_definition_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TableDefinition>::create_owned_table(
-                                        &inner,
-                                        request,
-                                    )
+                                <T as TableDefinition>::create_owned_table(&inner, request)
                                     .await
                             };
                             Box::pin(fut)

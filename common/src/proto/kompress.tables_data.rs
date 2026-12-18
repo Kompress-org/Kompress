@@ -25,7 +25,7 @@ pub struct DataMenuField {
     pub link_column: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DataMenuLayout {
     #[prost(message, repeated, tag = "1")]
     pub order: ::prost::alloc::vec::Vec<DataMenuField>,
@@ -39,7 +39,7 @@ pub struct GetDataMenuRequest {
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutDataMenuRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -51,7 +51,7 @@ pub struct PutDataMenuRequest {
     #[prost(message, optional, tag = "4")]
     pub layout: ::core::option::Option<DataMenuLayout>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DataMenuState {
     #[prost(int64, tag = "1")]
     pub revision: i64,
@@ -1124,7 +1124,7 @@ pub struct OwnedChildVersion {
     pub version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OwnedChildGroup {
     #[prost(string, tag = "1")]
     pub table_name: ::prost::alloc::string::String,
@@ -1134,7 +1134,7 @@ pub struct OwnedChildGroup {
     pub rows: ::prost::alloc::vec::Vec<OwnedChildVersion>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OwnedChildren {
     #[prost(message, repeated, tag = "1")]
     pub groups: ::prost::alloc::vec::Vec<OwnedChildGroup>,
