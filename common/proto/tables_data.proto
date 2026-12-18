@@ -655,10 +655,18 @@ message ListRowAuditEventsRequest {
   uint32 limit = 4;
 }
 
+message CopiedFieldOrigin {
+  string column = 1;
+  int64 expected_revision = 2;
+}
+
 // A path of public aliases selects a particular reference's historical context.
 message LedgerPositionRequest {
   GetTableDataVersionRequest origin = 1;
   repeated string path = 2;
+  // A copied output can itself be a link. Resolve its own saved source
+  // separately from the row referenced by the link's value.
+  CopiedFieldOrigin copied = 3;
 }
 
 message LedgerMovement {
