@@ -179,6 +179,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.tables_data.RowFreezeState", serde)
         .type_attribute(".kompress.tables_data.RowRestoreConflictKind", serde)
         .type_attribute(".kompress.tables_data.RowRestoreConflictKind", "#[serde(rename_all = \"snake_case\")]")
+        .type_attribute(".kompress.tables_data.RowRestoreAction", serde)
+        .type_attribute(".kompress.tables_data.RowRestoreAction", "#[serde(rename_all = \"snake_case\")]")
         .type_attribute(".kompress.tables_data.RowRestoreIssue", serde)
         .type_attribute(".kompress.tables_data.RowRestoreIssue", "#[serde(rename_all = \"snake_case\")]")
         .type_attribute(".kompress.tables_data.RecordFieldKind", serde)

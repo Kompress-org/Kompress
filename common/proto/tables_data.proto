@@ -805,6 +805,7 @@ message RowRestoreRequest {
   bool include_owned = 6;
   // Only for incompatible fields returned by this restore preview.
   repeated RowRestoreKeepCurrent keep_current = 7;
+  repeated RowRestoreDecision item_decisions = 8;
 }
 
 // Keep the live value, or skip a removed column. An approval for one row
@@ -867,6 +868,21 @@ enum RowRestoreIssue {
   ROW_RESTORE_ISSUE_INCOMPATIBLE = 7;
 }
 
+// Only choices offered for the exact saved membership and live revision
+// may be sent back. Any action requires a newly calculated preview.
+enum RowRestoreAction {
+  ROW_RESTORE_ACTION_UNSPECIFIED = 0;
+  ROW_RESTORE_ACTION_KEEP = 1;
+  ROW_RESTORE_ACTION_RECREATE = 2;
+  ROW_RESTORE_ACTION_MOVE_BACK = 3;
+  ROW_RESTORE_ACTION_DELETE_EXTRA = 4;
+}
+
+message RowRestoreDecision {
+  string key = 1;
+  RowRestoreAction action = 2;
+}
+
 message RowRestoreItem {
   string table_name = 1;
   int64 id = 2;
@@ -874,6 +890,11 @@ message RowRestoreItem {
   repeated RowRestoreChange changes = 4;
   RowRestoreIssue issue = 5;
   repeated RowRestoreConflict conflicts = 6;
+  string decision_key = 7;
+  repeated RowRestoreAction choices = 8;
+  RowRestoreAction selected = 9;
+  optional int64 original_owner = 10;
+  optional int64 current_owner = 11;
 }
 
 message RowRestoreResponse {
