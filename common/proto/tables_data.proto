@@ -843,6 +843,9 @@ message RowRestoreChange {
   bool source_changed = 5;
   RestoreCopy copy_before = 6;
   RestoreCopy copy_after = 7;
+  // Present for calculated fields which allow manual input.
+  optional bool manual_before = 8;
+  optional bool manual_after = 9;
 }
 
 enum RowRestoreIssue {
