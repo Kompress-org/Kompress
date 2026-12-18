@@ -1438,6 +1438,7 @@ impl GrpcClient {
     ) -> Result<PutTableDataResponse> {
         let request = self.authenticated_request(
             common::proto::kompress::tables_data::PutTableDataConfirmedRequest {
+                owner_move: None,
                 update: Some(PutTableDataRequest {
                     profile_name,
                     table_name,

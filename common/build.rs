@@ -183,6 +183,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.tables_data.TableUpdateImpactResponse", serde)
         .type_attribute(".kompress.tables_data.SaveRowVersionResponse", serde)
         .type_attribute(".kompress.tables_data.RowFreezeState", serde)
+        .type_attribute(".kompress.tables_data.RowRestoreConflictKind", serde)
+        .type_attribute(".kompress.tables_data.RowRestoreConflictKind", "#[serde(rename_all = \"snake_case\")]")
+        .type_attribute(".kompress.tables_data.RowRestoreAction", serde)
+        .type_attribute(".kompress.tables_data.RowRestoreAction", "#[serde(rename_all = \"snake_case\")]")
+        .type_attribute(".kompress.tables_data.RowRestoreIssue", serde)
+        .type_attribute(".kompress.tables_data.RowRestoreIssue", "#[serde(rename_all = \"snake_case\")]")
+        .type_attribute(".kompress.tables_data.RecordFieldKind", serde)
+        .type_attribute(".kompress.tables_data.RecordValueMode", serde)
+        .type_attribute(".kompress.tables_data.RecordValueMode", "#[serde(rename_all = \"snake_case\")]")
+        .type_attribute(".kompress.tables_data.RecordFieldKind", "#[serde(rename_all = \"snake_case\")]")
         .type_attribute(".kompress.tables_data.RowLifecycleActionResponse", serde)
         .type_attribute(".kompress.tables_data.LookupRestoreResponse", serde)
         .type_attribute(".kompress.tables_data.LookupRestoreRow", serde)
@@ -217,6 +227,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .field_attribute(
             ".kompress.table_definition.ColumnDefinition.boolean_ledger",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.CreateOwnedTableRequest.nonnegative_ledger_columns",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.AddTableColumnsRequest.nonnegative_ledger_columns",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.PutTableDefinitionRequest.nonnegative_ledger_columns",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.TableLifecyclePolicy.nonnegative_ledger_columns",
             "#[serde(default)]",
         )
         .field_attribute(

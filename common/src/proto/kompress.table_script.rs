@@ -202,7 +202,7 @@ pub struct HydrateScriptDependenciesRequest {
 }
 /// One declared cross-table column input for the client Steel context.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HydratedColumnValue {
     /// Logical related-table name used by steel_get_column.
     #[prost(string, tag = "1")]
@@ -222,7 +222,7 @@ pub struct HydratedColumnValue {
 }
 /// One declared related-collection aggregate input for the client Steel context.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HydratedAggregateValue {
     #[prost(enumeration = "AggregateOperation", tag = "1")]
     pub operation: i32,

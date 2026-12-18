@@ -219,6 +219,10 @@ pub struct CreateOwnedTableRequest {
     pub definition: ::core::option::Option<PostTableDefinitionRequest>,
     #[prost(string, tag = "2")]
     pub owner_link_column: ::prost::alloc::string::String,
+    /// Public aliases of new numeric ledgers that must stay nonnegative.
+    #[prost(string, repeated, tag = "3")]
+    #[serde(default)]
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Renames one column a definition row generates, at the moment it is created.
 ///
@@ -369,6 +373,10 @@ pub struct AddTableColumnsRequest {
     /// PostTableDefinitionRequest.
     #[prost(message, repeated, tag = "5")]
     pub generated_aliases: ::prost::alloc::vec::Vec<GeneratedColumnAlias>,
+    /// Public aliases of new numeric ledgers that must stay nonnegative.
+    #[prost(string, repeated, tag = "6")]
+    #[serde(default)]
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// One atomic structural edit to an existing table. Populated tables allow
 /// removing lookup fields only; other structural edits require an empty table.
@@ -410,6 +418,10 @@ pub struct PutTableDefinitionRequest {
     #[prost(bool, tag = "10")]
     #[serde(default)]
     pub cascade_delete_interactions: bool,
+    /// Public aliases of new numeric ledgers that must stay nonnegative.
+    #[prost(string, repeated, tag = "11")]
+    #[serde(default)]
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1267,6 +1279,19 @@ pub struct TableLifecyclePolicy {
     /// Public alias of the one owner link. Absent for ordinary references.
     #[prost(string, optional, tag = "8")]
     pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
+    /// Public aliases of numeric ledgers that must stay nonnegative.
+    #[prost(string, repeated, tag = "9")]
+    #[serde(default)]
+    pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Included in the error metadata when disabling negative balances fails.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NegativeBalanceBlockers {
+    #[prost(int64, repeated, tag = "1")]
+    pub row_ids: ::prost::alloc::vec::Vec<i64>,
+    #[prost(bool, tag = "2")]
+    pub more: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -117,6 +117,66 @@ pub mod proto {
         }
         pub mod tables_data {
             include!("proto/kompress.tables_data.rs");
+
+            /// Protobuf uses a nonnegative fractional second, including before 1970.
+            pub fn record_timestamp(value: jiff::Timestamp) -> prost_types::Timestamp {
+                let mut timestamp = prost_types::Timestamp {
+                    seconds: value.as_second(),
+                    nanos: value.subsec_nanosecond(),
+                };
+                timestamp.normalize();
+                timestamp
+            }
+
+            pub fn record_instant(value: prost_types::Timestamp) -> Result<jiff::Timestamp, String> {
+                if !(0..1_000_000_000).contains(&value.nanos) {
+                    return Err("Invalid timestamp fraction".into());
+                }
+                jiff::Timestamp::new(value.seconds, value.nanos).map_err(|error| error.to_string())
+            }
+
+            impl From<jiff::civil::Date> for LedgerEffectiveDate {
+                fn from(date: jiff::civil::Date) -> Self {
+                    Self {
+                        year: date.year().into(),
+                        month: date.month().into(),
+                        day: date.day().into(),
+                    }
+                }
+            }
+
+            impl TryFrom<LedgerEffectiveDate> for jiff::civil::Date {
+                type Error = String;
+
+                fn try_from(date: LedgerEffectiveDate) -> Result<Self, String> {
+                    let range = |error: std::num::TryFromIntError| error.to_string();
+                    Self::new(
+                        date.year.try_into().map_err(range)?,
+                        date.month.try_into().map_err(range)?,
+                        date.day.try_into().map_err(range)?,
+                    ).map_err(|error| error.to_string())
+                }
+            }
+
+            #[cfg(test)]
+            mod record_time_tests {
+                use super::*;
+
+                #[test]
+                fn record_times_preserve_fractional_seconds_and_reject_invalid_dates() {
+                    for instant in ["1969-12-31T23:59:59.125Z", "2026-10-25T01:30:00.123456Z"] {
+                        let time = instant.parse::<jiff::Timestamp>().unwrap();
+                        let wire = record_timestamp(time);
+                        assert!((0..1_000_000_000).contains(&wire.nanos));
+                        assert_eq!(record_instant(wire).unwrap(), time);
+                    }
+                    let day = jiff::civil::date(2024, 2, 29);
+                    let mut wire = LedgerEffectiveDate::from(day);
+                    assert_eq!(jiff::civil::Date::try_from(wire).unwrap(), day);
+                    wire.year = 2025;
+                    assert!(jiff::civil::Date::try_from(wire).is_err());
+                }
+            }
         }
         pub mod table_script {
             include!("proto/kompress.table_script.rs");

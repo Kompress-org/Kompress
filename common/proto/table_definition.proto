@@ -309,6 +309,8 @@ message PostTableDefinitionRequest {
 message CreateOwnedTableRequest {
   PostTableDefinitionRequest definition = 1;
   string owner_link_column = 2;
+  // Public aliases of new numeric ledgers that must stay nonnegative.
+  repeated string nonnegative_ledger_columns = 3;
 }
 
 // Renames one column a definition row generates, at the moment it is created.
@@ -425,7 +427,8 @@ message AddTableColumnsRequest {
   // Names for the columns the appended definition rows generate, exactly as on
   // PostTableDefinitionRequest.
   repeated GeneratedColumnAlias generated_aliases = 5;
-
+  // Public aliases of new numeric ledgers that must stay nonnegative.
+  repeated string nonnegative_ledger_columns = 6;
 }
 
 // One atomic structural edit to an existing table. Populated tables allow
@@ -459,6 +462,8 @@ message PutTableDefinitionRequest {
   // When true, interaction rules that reference a removed column are deleted
   // together with the column instead of blocking the removal.
   bool cascade_delete_interactions = 10;
+  // Public aliases of new numeric ledgers that must stay nonnegative.
+  repeated string nonnegative_ledger_columns = 11;
 }
 
 message EmptyTableDefinition {
@@ -1174,6 +1179,14 @@ message TableLifecyclePolicy {
   TableProfileApprovalPolicy on_profile_approval = 7;
   // Public alias of the one owner link. Absent for ordinary references.
   optional string owner_link_column = 8;
+  // Public aliases of numeric ledgers that must stay nonnegative.
+  repeated string nonnegative_ledger_columns = 9;
+}
+
+// Included in the error metadata when disabling negative balances fails.
+message NegativeBalanceBlockers {
+  repeated int64 row_ids = 1;
+  bool more = 2;
 }
 
 message GetTableLifecyclePolicyRequest {

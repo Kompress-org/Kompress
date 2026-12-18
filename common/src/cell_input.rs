@@ -81,6 +81,7 @@ pub fn cell_kind_of(value: &CellValue) -> Option<CellKind> {
         Kind::Money(_) => CellKind::Money,
         Kind::Temporal(_) => CellKind::Temporal,
         Kind::Link(_) => CellKind::Link,
+        Kind::ManualScript(_) | Kind::ResetScript(_) => return None,
     })
 }
 
