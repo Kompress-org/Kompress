@@ -1,7 +1,7 @@
-//! Only ownership and profile approval are table-specific. Row actions share
-//! one set of rules across ordinary tables.
+//! Table-specific ownership, approval and numeric ledger restrictions.
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -18,6 +18,10 @@ pub struct TableLifecyclePolicy {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owner_link_column: Option<String>,
     pub on_profile_approval: ProfileApprovalPolicy,
+    /// An absent restriction preserves the behavior of older blueprints.
+    /// Physical names in storage, public aliases in blueprints and RPCs.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub nonnegative_ledger_columns: BTreeSet<String>,
 }
 
 impl TableLifecyclePolicy {
@@ -64,6 +68,9 @@ impl TableLifecyclePolicy {
         if self.owner_link_column.as_deref().is_some_and(|alias| alias.trim().is_empty()) {
             return Err("owner_link_column must not be blank");
         }
+        if self.nonnegative_ledger_columns.iter().any(|name| name.trim().is_empty()) {
+            return Err("nonnegative_ledger_columns must not contain blank names");
+        }
         Ok(())
     }
 }
@@ -87,6 +94,17 @@ mod tests {
             "owner_link_column": "col_2", "on_profile_approval": "keep_open"
         }));
         assert!(TableLifecyclePolicy::deserialize_stored(json!({})).unwrap().is_default());
+    }
+
+    #[test]
+    fn ledger_restrictions_round_trip_without_changing_legacy_defaults() {
+        let value = json!({"nonnegative_ledger_columns":["Money", "Stock"]});
+        let policy = TableLifecyclePolicy::deserialize_stored(value.clone()).unwrap();
+        assert_eq!(serde_json::to_value(policy).unwrap()["nonnegative_ledger_columns"],
+            value["nonnegative_ledger_columns"]);
+        assert!(TableLifecyclePolicy::deserialize_stored(json!({
+            "nonnegative_ledger_columns": [" "]
+        })).is_err());
     }
 
     #[test]

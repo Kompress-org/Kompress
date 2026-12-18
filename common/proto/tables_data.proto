@@ -3,6 +3,7 @@ syntax = "proto3";
 package kompress.tables_data;
 
 import "common.proto";
+import "google/protobuf/timestamp.proto";
 
 // Read and write row data for user-defined tables inside profiles (schemas).
 // Operations are performed against the physical PostgreSQL table that
@@ -78,6 +79,8 @@ service TablesData {
   // Saves the current version of a row and advances its version.
   // Existing references remain immutable; new references use the new version.
   rpc SaveRowVersion(SaveRowVersionRequest) returns (SaveRowVersionResponse);
+  rpc GetRecordStatus(GetTableDataRequest) returns (RecordStatus);
+  rpc ListRetiredRecords(RetiredRecordsRequest) returns (RetiredRecords);
   rpc FreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
   rpc UnfreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
   rpc SealRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
@@ -86,7 +89,9 @@ service TablesData {
   // Preview and reconnect suspended LOOKUPs on editable records and owned children.
   rpc PreviewLookupRestore(LookupRestoreRequest) returns (LookupRestoreResponse);
   rpc RestoreLookups(LookupRestoreRequest) returns (LookupRestoreResponse);
+  rpc ListDeletionBlockers(DeletionBlockersRequest) returns (DeletionBlockers);
   rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
+  rpc GetLedgerPosition(LedgerPositionRequest) returns (LedgerPosition);
   rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
 
   // Soft-delete a single record (sets deleted = true) if it exists and is not already deleted.
@@ -117,6 +122,13 @@ service TablesData {
   // Fetches one exact version of a row.
   rpc GetTableDataVersion(GetTableDataVersionRequest) returns (GetTableDataResponse);
 
+  // Version zero selects the live row. Positive numbers select immutable snapshots.
+  rpc GetRowHistory(GetTableDataVersionRequest) returns (RowHistoryResponse);
+  rpc PreviewCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
+  rpc ApplyCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
+  rpc PreviewRowRestore(RowRestoreRequest) returns (RowRestoreResponse);
+  rpc RestoreRowVersion(RowRestoreRequest) returns (RowRestoreResponse);
+
   // Count non-deleted rows in a table.
   //
   // Behavior:
@@ -141,6 +153,14 @@ service TablesData {
   // - Returns NOT_FOUND if position is out of bounds
   // - Otherwise identical to GetTableData for the selected id
   rpc GetTableDataByPosition(GetTableDataByPositionRequest) returns (GetTableDataResponse);
+
+  // Review the source tree and COPIED changes before writing any rows.
+  rpc PreviewRecordDuplicate(RecordDuplicateRequest) returns (RecordDuplicateResponse);
+  rpc DuplicateRecord(RecordDuplicateRequest) returns (RecordDuplicateResponse);
+  rpc ListLedgerSources(LedgerSourcesRequest) returns (LedgerSourcesResponse);
+  rpc PreviewOwnerMove(PutTableDataConfirmedRequest) returns (OwnerMovePreview);
+  rpc PreviewLedgerCorrection(LedgerCorrectionRequest) returns (LedgerCorrectionResponse);
+  rpc ApplyLedgerCorrection(LedgerCorrectionRequest) returns (LedgerCorrectionResponse);
 }
 
 // Insert a new row.
@@ -391,6 +411,8 @@ message PutTableDataRequest {
   // server rejects a stale version and atomically updates the saved FK version
   // and all its stored linked values. A link without a version and with an
   // unchanged row id keeps the previously saved version and values.
+  // Use PreviewOwnerMove and PutTableDataConfirmed for accepted versions
+  // of reviewed links, including a refresh of the same target.
   map<string, kompress.common.CellValue> data = 4;
 
   // Required. Revision returned when this row was loaded or last saved.
@@ -412,6 +434,40 @@ message PutConvertedTableDataRequest {
 message PutTableDataConfirmedRequest {
   PutTableDataRequest update = 1;
   repeated string expected_affected_profiles = 2;
+  OwnerMoveReview owner_move = 3;
+}
+
+// The destination's business version alone cannot detect an in-place edit.
+// An ordinary change of reference carries no owner destination.
+message OwnerDestination {
+  int64 id = 1;
+  int64 revision = 2;
+}
+
+// One review covers every changed reference and its effects on this row.
+// The server checks whether this edit must also include an ownership move.
+message OwnerMoveReview {
+  OwnerDestination owner = 1;
+  map<string, kompress.common.CellValue> expected_values = 2;
+  string preview_token = 3;
+}
+
+message OwnerMovePreview {
+  string preview_token = 1;
+  repeated DuplicateValueChange changes = 2;
+  repeated LedgerTargetChange ledgers = 3;
+  repeated DuplicateValueChange underlying_copies = 4;
+  repeated RefreshedSource refreshed_sources = 5;
+}
+
+// A refreshed field may change only its source position, leaving its value intact.
+message RefreshedSource {
+  string column = 1;
+  int64 source_id = 2;
+  int64 before_version = 3;
+  int64 after_version = 4;
+  optional int64 before_entry_id = 5;
+  optional int64 after_entry_id = 6;
 }
 
 // Update response.
@@ -476,11 +532,34 @@ message LookupRestoreRequest {
   string preview_token = 4;
 }
 
+// Public value semantics. Keep private link targets and enum options on the server.
+// A NULL cell still has a field kind, and an instant is distinct from a civil time.
+enum RecordFieldKind {
+  RECORD_FIELD_KIND_UNSPECIFIED = 0;
+  RECORD_FIELD_KIND_TEXT = 1;
+  RECORD_FIELD_KIND_BOOLEAN = 2;
+  RECORD_FIELD_KIND_INTEGER = 3;
+  RECORD_FIELD_KIND_BIG_INTEGER = 4;
+  RECORD_FIELD_KIND_DECIMAL = 5;
+  RECORD_FIELD_KIND_MONEY = 6;
+  RECORD_FIELD_KIND_LINK = 7;
+  RECORD_FIELD_KIND_DATE = 8;
+  RECORD_FIELD_KIND_INSTANT = 9;
+  RECORD_FIELD_KIND_RAW_DATETIME = 10;
+  RECORD_FIELD_KIND_TIME = 11;
+  RECORD_FIELD_KIND_DURATION = 12;
+  RECORD_FIELD_KIND_PERIOD = 13;
+  RECORD_FIELD_KIND_CURRENCY = 14;
+  RECORD_FIELD_KIND_ENUM_LEDGER = 15;
+}
+
 message LookupRestoreChange {
   string column = 1;
-  optional string before = 2;
-  optional string after = 3;
-  string field_type = 4;
+  kompress.common.CellValue before = 2;
+  kompress.common.CellValue after = 3;
+  RecordFieldKind field_type = 4;
+  optional string before_label = 5;
+  optional string after_label = 6;
 }
 
 message LookupRestoreRow {
@@ -494,6 +573,43 @@ message LookupRestoreResponse {
   repeated LookupRestoreRow rows = 1;
   string preview_token = 2;
   uint32 skipped_count = 3;
+}
+
+message RecordStatus {
+  bool supported = 1;
+  RowFreezeState freeze_state = 2;
+  bool manually_locked = 3;
+  google.protobuf.Timestamp retired_at = 4;
+  bool inherited = 5;
+  optional string owner_table = 6;
+  optional int64 owner_id = 7;
+  bool owner_retired = 8;
+  int64 row_revision = 9;
+  optional string owner_link_column = 10;
+  bool dynamic = 11;
+  // References with copied, calculated or posted consequences. Aliases only.
+  repeated string review_link_columns = 12;
+}
+
+message RetiredRecordsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 after_id = 3;
+}
+
+message RetiredRecord {
+  int64 id = 1;
+  int64 row_revision = 2;
+  google.protobuf.Timestamp retired_at = 3;
+  repeated string label = 4;
+  bool sealed = 5;
+  // Restore the retired owner first, even for an independently retired child.
+  bool owner_retired = 6;
+}
+
+message RetiredRecords {
+  repeated RetiredRecord rows = 1;
+  bool has_more = 2;
 }
 
 message RowLifecycleActionRequest {
@@ -526,12 +642,75 @@ enum RowAuditEventKind {
   ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED = 11;
 }
 
+message DeletionBlockersRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  optional string child_table = 4;
+  int64 after_id = 5;
+}
+
+message OwnedBlockers {
+  string table_name = 1;
+  int64 count = 2;
+  repeated int64 ids = 3;
+  bool has_more = 4;
+}
+
+message DeletionBlockers {
+  repeated OwnedBlockers groups = 1;
+  bool restricted = 2;
+}
+
 message ListRowAuditEventsRequest {
   string profile_name = 1;
   string table_name = 2;
   int64 id = 3;
   // Defaults to 200 when zero and is capped at 1000.
   uint32 limit = 4;
+}
+
+message CopiedFieldOrigin {
+  string column = 1;
+  int64 expected_revision = 2;
+}
+
+// A path of public aliases selects a particular reference's historical context.
+message LedgerPositionRequest {
+  GetTableDataVersionRequest origin = 1;
+  repeated string path = 2;
+  // A copied output can itself be a link. Resolve its own saved source
+  // separately from the row referenced by the link's value.
+  CopiedFieldOrigin copied = 3;
+  // Saved document link identities, followed by any additional aliases in path.
+  repeated int64 source_path_ids = 4;
+}
+
+message LedgerMovement {
+  string column = 1;
+  optional int64 entry_id = 2;
+  kompress.common.CellValue balance = 3;
+  kompress.common.CellValue added = 4;
+  kompress.common.CellValue subtracted = 5;
+  google.protobuf.Timestamp created_at = 6;
+  optional int64 corrects = 7;
+  string unit = 8;
+}
+
+// A field can change type without changing identity. Keep its saved kind
+// with its value when opening a reference at a specific ledger position.
+message PinnedField {
+  RecordFieldKind field_type = 1;
+  kompress.common.CellValue value = 2;
+}
+
+message LedgerPosition {
+  repeated LedgerMovement movements = 1;
+  // Keys are stable field IDs, independent of aliases. Empty means a captured NULL.
+  map<int64, PinnedField> pinned_values = 2;
+  int64 row_id = 3;
+  int64 row_version = 4;
+  string table_name = 5;
 }
 
 message ListSchemaAuditEventsRequest {
@@ -608,6 +787,155 @@ message GetTableDataRequest {
   // Required. Id of the row to fetch.
   int64 id = 3;
 
+}
+
+message RowHistoryVersion {
+  int64 version = 1;
+  google.protobuf.Timestamp saved_at = 2;
+}
+
+message RowHistoryField {
+  // Stable across renames. Never match different columns just because their aliases agree.
+  int64 key = 1;
+  string name = 2;
+  RecordFieldKind field_type = 3;
+  kompress.common.CellValue value = 4;
+  // Distinguish a missing historical column from a captured null.
+  bool unavailable = 5;
+  optional string current_name = 6;
+}
+
+message RowHistoryLink {
+  string column = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 version = 4;
+}
+
+message RowHistoryResponse {
+  repeated RowHistoryVersion versions = 1;
+  repeated RowHistoryField fields = 2;
+  int64 current_version = 3;
+  bool schema_captured = 4;
+  repeated RowHistoryLink links = 5;
+}
+
+message RowRestoreRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 version = 4;
+  // Omit for preview. Confirm exactly one reviewed change set.
+  string preview_token = 5;
+  bool include_owned = 6;
+  // Only for incompatible fields returned by this restore preview.
+  repeated RowRestoreKeepCurrent keep_current = 7;
+  repeated RowRestoreDecision item_decisions = 8;
+}
+
+// Keep the live value, or skip a removed column. An approval for one row
+// cannot apply to another item, version or schema, even under the same name.
+message RowRestoreKeepCurrent {
+  int64 table_id = 1;
+  int64 row_id = 2;
+  int64 version = 3;
+  int64 row_revision = 4;
+  int64 schema_revision = 5;
+  int64 column_id = 6;
+}
+
+enum RowRestoreConflictKind {
+  ROW_RESTORE_CONFLICT_KIND_UNSPECIFIED = 0;
+  ROW_RESTORE_CONFLICT_KIND_REMOVED = 1;
+  ROW_RESTORE_CONFLICT_KIND_DEFINITION_CHANGED = 2;
+  ROW_RESTORE_CONFLICT_KIND_CURRENCY_CHANGED = 3;
+  ROW_RESTORE_CONFLICT_KIND_LEDGER_INPUT = 4;
+}
+
+message RowRestoreConflict {
+  RowRestoreKeepCurrent keep = 1;
+  RowRestoreConflictKind kind = 2;
+  RowHistoryField saved = 3;
+  // Absent if the original column no longer exists.
+  RowHistoryField current = 4;
+  bool resolved = 5;
+}
+
+// The selected field can retain a negotiated value while its saved copy changes.
+message RestoreCopy {
+  int64 id = 1;
+  int64 version = 2;
+  optional int64 entry_id = 3;
+  bool overridden = 4;
+  kompress.common.CellValue underlying_value = 5;
+  // The position above identifies the saved source. On recreation the copy
+  // will point to the new parent identified by the item's parent index.
+  bool from_recreated_owner = 6;
+}
+
+message RowRestoreChange {
+  string column = 1;
+  kompress.common.CellValue before = 2;
+  kompress.common.CellValue after = 3;
+  RecordFieldKind field_type = 4;
+  bool source_changed = 5;
+  RestoreCopy copy_before = 6;
+  RestoreCopy copy_after = 7;
+  // Present for calculated fields which allow manual input.
+  optional bool manual_before = 8;
+  optional bool manual_after = 9;
+}
+
+enum RowRestoreIssue {
+  ROW_RESTORE_ISSUE_UNSPECIFIED = 0;
+  ROW_RESTORE_ISSUE_MISSING = 1;
+  ROW_RESTORE_ISSUE_MOVED = 2;
+  ROW_RESTORE_ISSUE_EXTRA = 3;
+  ROW_RESTORE_ISSUE_RESTRICTED = 4;
+  ROW_RESTORE_ISSUE_UNAVAILABLE = 5;
+  ROW_RESTORE_ISSUE_LEDGER = 6;
+  ROW_RESTORE_ISSUE_INCOMPATIBLE = 7;
+}
+
+// Only choices offered for the exact saved membership and live revision
+// may be sent back. Any action requires a newly calculated preview.
+enum RowRestoreAction {
+  ROW_RESTORE_ACTION_UNSPECIFIED = 0;
+  ROW_RESTORE_ACTION_KEEP = 1;
+  ROW_RESTORE_ACTION_RECREATE = 2;
+  ROW_RESTORE_ACTION_MOVE_BACK = 3;
+  ROW_RESTORE_ACTION_DELETE_EXTRA = 4;
+}
+
+message RowRestoreDecision {
+  string key = 1;
+  RowRestoreAction action = 2;
+}
+
+message RowRestoreItem {
+  string table_name = 1;
+  int64 id = 2;
+  int64 version = 3;
+  repeated RowRestoreChange changes = 4;
+  RowRestoreIssue issue = 5;
+  repeated RowRestoreConflict conflicts = 6;
+  string decision_key = 7;
+  repeated RowRestoreAction choices = 8;
+  RowRestoreAction selected = 9;
+  optional int64 original_owner = 10;
+  optional int64 current_owner = 11;
+  // Zero-based index of an earlier item in this preview. A missing branch
+  // shares one decision and never exposes temporary database IDs.
+  optional uint32 recreate_parent_index = 12;
+}
+
+message RowRestoreResponse {
+  repeated RowRestoreChange changes = 1;
+  string preview_token = 2;
+  int64 current_version = 3;
+  int64 row_revision = 4;
+  repeated RowRestoreItem items = 5;
+  repeated RowRestoreConflict conflicts = 6;
 }
 
 message GetTableDataVersionRequest {
@@ -789,4 +1117,179 @@ message GetTableDataByPositionRequest {
   // Direct row lookup that also returns its ID or ordinal navigation bounds.
   int64 record_id = 4;
   RowNavigationMode navigation_mode = 5;
+}
+
+// The draft supplies editable fields of the root. Owned descendants are
+// read by the server, never supplied by the caller.
+message RecordDuplicateRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 expected_revision = 4;
+  bool refresh_copied = 5;
+  string preview_token = 6;
+  map<string, kompress.common.CellValue> data = 7;
+  // Requires a new preview. Otherwise omit each posting child and its subtree.
+  bool include_posting_children = 8;
+  // Root script fields explicitly reset to their calculated values in the duplicate.
+  repeated string reset_script_columns = 9;
+}
+
+enum RecordValueMode {
+  RECORD_VALUE_MODE_UNSPECIFIED = 0;
+  RECORD_VALUE_MODE_MANUAL = 1;
+  RECORD_VALUE_MODE_CALCULATED = 2;
+  RECORD_VALUE_MODE_COPIED = 3;
+}
+
+message DuplicateValueChange {
+  string column = 1;
+  kompress.common.CellValue before = 2;
+  kompress.common.CellValue after = 3;
+  RecordFieldKind field_type = 4;
+  kompress.common.CellValue retained_manual = 5;
+  RecordValueMode mode_before = 6;
+  RecordValueMode mode_after = 7;
+}
+
+message DuplicateSourceRow {
+  string table_name = 1;
+  int64 id = 2;
+  repeated DuplicateValueChange changes = 3;
+  repeated DuplicateMovement movements = 4;
+  repeated DuplicateValueChange underlying_copies = 5;
+}
+
+// A calendar date on an enum-ledger entry has no time of day or offset.
+message LedgerEffectiveDate {
+  int32 year = 1;
+  int32 month = 2;
+  int32 day = 3;
+}
+
+message DuplicateMovement {
+  string table_name = 1;
+  string column = 2;
+  // Absent when the target is the new owner of the duplicate.
+  optional int64 target_id = 3;
+  // Signed decimal or money delta, Boolean assignment, or dated enum option.
+  kompress.common.CellValue value = 4;
+  LedgerEffectiveDate effective_on = 5;
+}
+
+message DuplicateOmission {
+  string table_name = 1;
+  // Counts the omitted branches at their roots.
+  uint32 count = 2;
+}
+
+message RecordDuplicateResponse {
+  string preview_token = 1;
+  repeated DuplicateSourceRow rows = 2;
+  // Zero for a preview. On success, the new root id.
+  int64 new_id = 3;
+  repeated DuplicateOmission omitted = 4;
+  bool can_refresh_copied = 5;
+}
+
+// A correction changes links on existing posting records. The server derives
+// all amounts and the two resulting balances from those records.
+message LedgerSourcesRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  uint32 offset = 4;
+}
+
+message LedgerMove {
+  string table_name = 1;
+  int64 id = 2;
+  string link_column = 3;
+  int64 expected_revision = 4;
+}
+
+message LedgerSourceChoice {
+  LedgerMove source = 1;
+  repeated DuplicateMovement movements = 2;
+}
+
+message LedgerSourcesResponse {
+  repeated LedgerSourceChoice rows = 1;
+  bool more = 2;
+}
+
+message LedgerCorrectionRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 destination_id = 4;
+  repeated LedgerMove selections = 5;
+  string preview_token = 6;
+}
+
+message LedgerBalanceChange {
+  int64 id = 1;
+  string column = 2;
+  kompress.common.CellValue before = 3;
+  kompress.common.CellValue after = 4;
+  bool blocked = 5;
+}
+
+message LedgerCorrectionResponse {
+  // Empty when a balance blocks the correction or the move has committed.
+  string preview_token = 1;
+  repeated LedgerBalanceChange balances = 2;
+  repeated DuplicateSourceRow rows = 3;
+}
+
+// An empty preview lists the saved terms. A selection changes only the
+// named field's source position. Refresh keeps an existing manual value.
+enum CopiedFieldAction {
+  COPIED_FIELD_ACTION_UNSPECIFIED = 0;
+  COPIED_FIELD_ACTION_REFRESH = 1;
+  COPIED_FIELD_ACTION_RESET_OVERRIDE = 2;
+  COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE = 3;
+}
+
+message CopiedFieldSelection {
+  string column = 1;
+  CopiedFieldAction action = 2;
+}
+
+message CopiedFieldsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 expected_revision = 4;
+  repeated CopiedFieldSelection selections = 5;
+  string preview_token = 6;
+}
+
+message CopiedField {
+  string column = 1;
+  RecordFieldKind field_type = 2;
+  string source_table = 3;
+  int64 source_id = 4;
+  int64 source_version = 5;
+  int64 latest_version = 6;
+  kompress.common.CellValue copied = 7;
+  kompress.common.CellValue manual = 8;
+  kompress.common.CellValue latest = 9;
+  kompress.common.CellValue after = 10;
+  optional int64 source_entry_id = 11;
+  optional int64 latest_entry_id = 12;
+}
+
+message CopiedFieldsResponse {
+  repeated CopiedField fields = 1;
+  string preview_token = 2;
+  repeated DuplicateValueChange changes = 3;
+  repeated LedgerTargetChange ledgers = 4;
+}
+
+message LedgerTargetChange {
+  string table_name = 1;
+  int64 id = 2;
+  repeated DuplicateValueChange changes = 3;
+  repeated string blocked_columns = 4;
 }

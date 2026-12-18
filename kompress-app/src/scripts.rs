@@ -359,13 +359,16 @@ pub async fn populate_script_values(
     let details = client
         .get_profile_details(request.profile_name.clone())
         .await?;
-    let (mut row_data, mut overrides) = if let Some(id) = row_id {
+    let (mut row_data, mut overrides, manual_scripts) = if let Some(id) = row_id {
         let stored = client
             .get_table_data(request.profile_name.clone(), request.table_name.clone(), id)
             .await?;
-        (stored.data, CopiedOverrides::from_stored(&stored.script_overrides))
+        let manual = stored.script_overrides.iter()
+            .filter(|entry| entry.source() == common::proto::kompress::tables_data::OverrideSource::Script)
+            .map(|entry| entry.column.clone()).collect::<HashSet<_>>();
+        (stored.data, CopiedOverrides::from_stored(&stored.script_overrides), manual)
     } else {
-        (HashMap::new(), CopiedOverrides::default())
+        (HashMap::new(), CopiedOverrides::default(), HashSet::new())
     };
     let stored_row = row_data.clone();
     overlay_request_values(&mut row_data, &request.data)?;
@@ -419,6 +422,7 @@ pub async fn populate_script_values(
         &request.table_name,
         row_id,
         &request.data,
+        &manual_scripts,
         &mut touched_columns,
     );
     if scripts.is_empty() {
@@ -674,6 +678,7 @@ fn cell_value_text(value: &common::proto::kompress::common::CellValue) -> Result
             &common::iso_money::money_from_proto(value).map_err(anyhow::Error::msg)?,
         ),
         Some(Kind::Link(value)) => value.id.to_string(),
+        Some(Kind::ManualScript(_) | Kind::ResetScript(_)) => anyhow::bail!("Cannot calculate with a wrapped script input"),
         None => anyhow::bail!("Script input has no value kind"),
     })
 }
@@ -712,6 +717,7 @@ fn select_scripts_for_write(
     table_name: &str,
     row_id: Option<i64>,
     submitted: &HashMap<String, common::proto::kompress::common::CellValue>,
+    manual_scripts: &HashSet<String>,
     touched_columns: &mut HashSet<String>,
 ) -> Vec<TableScript> {
     let mut keep = vec![false; scripts.len()];
@@ -723,7 +729,7 @@ fn select_scripts_for_write(
             if !keep[index] {
                 let include = if script.enforcement.is_strict() {
                     true
-                } else if submitted.contains_key(&script.target_column) {
+                } else if submitted.contains_key(&script.target_column) || manual_scripts.contains(&script.target_column) {
                     false
                 } else {
                     inputs_touched

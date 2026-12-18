@@ -30,6 +30,22 @@ enum DocumentState {
   DOCUMENT_STATE_FINALIZED = 2;
 }
 
+message SourceLink {
+  int64 column_id = 1;
+  string column_name = 2;
+}
+
+// Follow these links in the originating record's immutable snapshot.
+message SourcePath {
+  // Zero-based index in this document's source_records.
+  uint32 origin_index = 1;
+  repeated SourceLink links = 2;
+  // A copied generation can reuse an equivalent older business snapshot.
+  int64 position_version = 3;
+  // Distinguish equal balances from different movements during draft review.
+  bytes movement_digest = 4;
+}
+
 message SourceRecord {
   string profile_name = 1;
   string table_name = 2;
@@ -37,6 +53,8 @@ message SourceRecord {
   int64 record_id = 4;
   // Exact saved row used by an issue, absent on a live draft source.
   optional int64 row_version = 5;
+  // A pinned link can carry different ledger balances for the same row_version.
+  SourcePath via = 6;
 }
 
 message PrepareDocumentRequest {
