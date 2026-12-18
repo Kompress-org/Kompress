@@ -92,7 +92,12 @@
         },
         {
           "name": "Sarza",
-          "field_type": "text"
+          "linked_value": {
+            "link_column": "Karta",
+            "source_column": "Sarza",
+            "mode": "Copied",
+            "overridable": true
+          }
         },
         {
           "name": "Cena",
@@ -126,12 +131,6 @@
         "V/P_cislo"
       ],
       "scripts": [
-        {
-          "column": "Sarza",
-          "script": "(steel_get_column \"Karta\" \"Sarza\")",
-          "description": "Šarža zo skladovej karty (možno prepísať)",
-          "enforcement": "overridable"
-        },
         {
           "column": "Spolu",
           "script": "(money-mul (steel_get_column \"Cena\") (steel_get_column \"Pocet_MJ\"))",
