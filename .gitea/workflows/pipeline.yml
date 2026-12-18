@@ -1,16 +1,19 @@
 name: Kompress CI
 
 # Native Gitea Actions CI.
-# Trigger via Gitea Web UI (Actions -> Run workflow) or by pushing a `v*` tag.
+# Test the workspace and its pinned submodules together on PRs, manual runs and tags.
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     tags:
       - "v*"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,8 +29,9 @@ jobs:
 
       - name: Python repository guards
         run: |
-          python3 -m unittest server/tests/money_architecture.py
-          python3 -m unittest packaging/flatpak/test_resume.py
+          nix develop . --command python3 -m unittest \
+            server/tests/money_architecture.py \
+            packaging/flatpak/test_resume.py
 
       - name: Prepare server SQLx metadata from the checked-out migrations
         run: |
