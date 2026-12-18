@@ -824,6 +824,7 @@ enum RowRestoreIssue {
   ROW_RESTORE_ISSUE_RESTRICTED = 4;
   ROW_RESTORE_ISSUE_UNAVAILABLE = 5;
   ROW_RESTORE_ISSUE_LEDGER = 6;
+  ROW_RESTORE_ISSUE_INCOMPATIBLE = 7;
 }
 
 message RowRestoreItem {
@@ -832,6 +833,8 @@ message RowRestoreItem {
   int64 version = 3;
   repeated RowRestoreChange changes = 4;
   RowRestoreIssue issue = 5;
+  // Public names from the saved item, for fields that cannot be restored safely.
+  repeated string incompatible_columns = 6;
 }
 
 message RowRestoreResponse {

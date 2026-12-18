@@ -868,6 +868,9 @@ pub struct RowRestoreItem {
     pub changes: ::prost::alloc::vec::Vec<RowRestoreChange>,
     #[prost(enumeration = "RowRestoreIssue", tag = "5")]
     pub issue: i32,
+    /// Public names from the saved item, for fields that cannot be restored safely.
+    #[prost(string, repeated, tag = "6")]
+    pub incompatible_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreResponse {
@@ -1582,6 +1585,7 @@ pub enum RowRestoreIssue {
     Restricted = 4,
     Unavailable = 5,
     Ledger = 6,
+    Incompatible = 7,
 }
 impl RowRestoreIssue {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1597,6 +1601,7 @@ impl RowRestoreIssue {
             Self::Restricted => "ROW_RESTORE_ISSUE_RESTRICTED",
             Self::Unavailable => "ROW_RESTORE_ISSUE_UNAVAILABLE",
             Self::Ledger => "ROW_RESTORE_ISSUE_LEDGER",
+            Self::Incompatible => "ROW_RESTORE_ISSUE_INCOMPATIBLE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1609,6 +1614,7 @@ impl RowRestoreIssue {
             "ROW_RESTORE_ISSUE_RESTRICTED" => Some(Self::Restricted),
             "ROW_RESTORE_ISSUE_UNAVAILABLE" => Some(Self::Unavailable),
             "ROW_RESTORE_ISSUE_LEDGER" => Some(Self::Ledger),
+            "ROW_RESTORE_ISSUE_INCOMPATIBLE" => Some(Self::Incompatible),
             _ => None,
         }
     }
