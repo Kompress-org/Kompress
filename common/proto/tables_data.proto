@@ -868,6 +868,9 @@ message RestoreCopy {
   optional int64 entry_id = 3;
   bool overridden = 4;
   kompress.common.CellValue underlying_value = 5;
+  // The position above identifies the saved source. On recreation the copy
+  // will point to the new parent identified by the item's parent index.
+  bool from_recreated_owner = 6;
 }
 
 message RowRestoreChange {
@@ -921,6 +924,9 @@ message RowRestoreItem {
   RowRestoreAction selected = 9;
   optional int64 original_owner = 10;
   optional int64 current_owner = 11;
+  // Zero-based index of an earlier item in this preview. A missing branch
+  // shares one decision and never exposes temporary database IDs.
+  optional uint32 recreate_parent_index = 12;
 }
 
 message RowRestoreResponse {

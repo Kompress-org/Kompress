@@ -923,6 +923,10 @@ pub struct RestoreCopy {
     pub overridden: bool,
     #[prost(message, optional, tag = "5")]
     pub underlying_value: ::core::option::Option<super::common::CellValue>,
+    /// The position above identifies the saved source. On recreation the copy
+    /// will point to the new parent identified by the item's parent index.
+    #[prost(bool, tag = "6")]
+    pub from_recreated_owner: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreChange {
@@ -977,6 +981,10 @@ pub struct RowRestoreItem {
     pub original_owner: ::core::option::Option<i64>,
     #[prost(int64, optional, tag = "11")]
     pub current_owner: ::core::option::Option<i64>,
+    /// Zero-based index of an earlier item in this preview. A missing branch
+    /// shares one decision and never exposes temporary database IDs.
+    #[prost(uint32, optional, tag = "12")]
+    pub recreate_parent_index: ::core::option::Option<u32>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreResponse {
