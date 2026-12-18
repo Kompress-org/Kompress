@@ -411,6 +411,8 @@ message PutTableDataRequest {
   // server rejects a stale version and atomically updates the saved FK version
   // and all its stored linked values. A link without a version and with an
   // unchanged row id keeps the previously saved version and values.
+  // Use PreviewOwnerMove and PutTableDataConfirmed for accepted versions
+  // of reviewed links, including a refresh of the same target.
   map<string, kompress.common.CellValue> data = 4;
 
   // Required. Revision returned when this row was loaded or last saved.
@@ -455,6 +457,17 @@ message OwnerMovePreview {
   repeated DuplicateValueChange changes = 2;
   repeated LedgerTargetChange ledgers = 3;
   repeated DuplicateValueChange underlying_copies = 4;
+  repeated RefreshedSource refreshed_sources = 5;
+}
+
+// A refreshed field may change only its source position, leaving its value intact.
+message RefreshedSource {
+  string column = 1;
+  int64 source_id = 2;
+  int64 before_version = 3;
+  int64 after_version = 4;
+  optional int64 before_entry_id = 5;
+  optional int64 after_entry_id = 6;
 }
 
 // Update response.

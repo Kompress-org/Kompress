@@ -301,6 +301,8 @@ pub struct PutTableDataRequest {
     /// server rejects a stale version and atomically updates the saved FK version
     /// and all its stored linked values. A link without a version and with an
     /// unchanged row id keeps the previously saved version and values.
+    /// Use PreviewOwnerMove and PutTableDataConfirmed for accepted versions
+    /// of reviewed links, including a refresh of the same target.
     #[prost(map = "string, message", tag = "4")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -376,6 +378,24 @@ pub struct OwnerMovePreview {
     pub ledgers: ::prost::alloc::vec::Vec<LedgerTargetChange>,
     #[prost(message, repeated, tag = "4")]
     pub underlying_copies: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+    #[prost(message, repeated, tag = "5")]
+    pub refreshed_sources: ::prost::alloc::vec::Vec<RefreshedSource>,
+}
+/// A refreshed field may change only its source position, leaving its value intact.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RefreshedSource {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub source_id: i64,
+    #[prost(int64, tag = "3")]
+    pub before_version: i64,
+    #[prost(int64, tag = "4")]
+    pub after_version: i64,
+    #[prost(int64, optional, tag = "5")]
+    pub before_entry_id: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "6")]
+    pub after_entry_id: ::core::option::Option<i64>,
 }
 /// Update response.
 #[derive(serde::Serialize, serde::Deserialize)]
