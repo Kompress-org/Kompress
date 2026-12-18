@@ -1180,6 +1180,8 @@ pub struct RecordDuplicateResponse {
     pub new_id: i64,
     #[prost(message, repeated, tag = "4")]
     pub omitted: ::prost::alloc::vec::Vec<DuplicateOmission>,
+    #[prost(bool, tag = "5")]
+    pub can_refresh_copied: bool,
 }
 /// A correction changes links on existing posting records. The server derives
 /// all amounts and the two resulting balances from those records.

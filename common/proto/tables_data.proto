@@ -1043,6 +1043,7 @@ message RecordDuplicateResponse {
   // Zero for a preview. On success, the new root id.
   int64 new_id = 3;
   repeated DuplicateOmission omitted = 4;
+  bool can_refresh_copied = 5;
 }
 
 // A correction changes links on existing posting records. The server derives
