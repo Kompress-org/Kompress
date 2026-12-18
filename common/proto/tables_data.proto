@@ -436,12 +436,18 @@ message PutTableDataConfirmedRequest {
 }
 
 // The destination's business version alone cannot detect an in-place edit.
-// Compare its revision and the projected results while both owners are locked.
+// An ordinary change of reference carries no owner destination.
+message OwnerDestination {
+  int64 id = 1;
+  int64 revision = 2;
+}
+
+// One review covers every changed reference and its effects on this row.
+// The server checks whether this edit must also include an ownership move.
 message OwnerMoveReview {
-  int64 destination_id = 1;
-  int64 destination_revision = 2;
-  map<string, kompress.common.CellValue> expected_values = 3;
-  string preview_token = 4;
+  OwnerDestination owner = 1;
+  map<string, kompress.common.CellValue> expected_values = 2;
+  string preview_token = 3;
 }
 
 message OwnerMovePreview {
@@ -568,6 +574,8 @@ message RecordStatus {
   int64 row_revision = 9;
   optional string owner_link_column = 10;
   bool dynamic = 11;
+  // References with copied, calculated or posted consequences. Aliases only.
+  repeated string review_link_columns = 12;
 }
 
 message RetiredRecordsRequest {
