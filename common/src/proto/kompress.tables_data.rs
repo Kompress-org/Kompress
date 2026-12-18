@@ -540,6 +540,9 @@ pub struct RetiredRecord {
     pub label: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(bool, tag = "5")]
     pub sealed: bool,
+    /// Restore the retired owner first, even for an independently retired child.
+    #[prost(bool, tag = "6")]
+    pub owner_retired: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RetiredRecords {

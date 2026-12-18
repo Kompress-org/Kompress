@@ -590,6 +590,8 @@ message RetiredRecord {
   google.protobuf.Timestamp retired_at = 3;
   repeated string label = 4;
   bool sealed = 5;
+  // Restore the retired owner first, even for an independently retired child.
+  bool owner_retired = 6;
 }
 
 message RetiredRecords {
