@@ -1129,12 +1129,21 @@ message RecordDuplicateRequest {
   repeated string reset_script_columns = 9;
 }
 
+enum RecordValueMode {
+  RECORD_VALUE_MODE_UNSPECIFIED = 0;
+  RECORD_VALUE_MODE_MANUAL = 1;
+  RECORD_VALUE_MODE_CALCULATED = 2;
+  RECORD_VALUE_MODE_COPIED = 3;
+}
+
 message DuplicateValueChange {
   string column = 1;
   kompress.common.CellValue before = 2;
   kompress.common.CellValue after = 3;
   RecordFieldKind field_type = 4;
   kompress.common.CellValue retained_manual = 5;
+  RecordValueMode mode_before = 6;
+  RecordValueMode mode_after = 7;
 }
 
 message DuplicateSourceRow {

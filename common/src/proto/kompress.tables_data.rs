@@ -1257,6 +1257,10 @@ pub struct DuplicateValueChange {
     pub field_type: i32,
     #[prost(message, optional, tag = "5")]
     pub retained_manual: ::core::option::Option<super::common::CellValue>,
+    #[prost(enumeration = "RecordValueMode", tag = "6")]
+    pub mode_before: i32,
+    #[prost(enumeration = "RecordValueMode", tag = "7")]
+    pub mode_after: i32,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DuplicateSourceRow {
@@ -1901,6 +1905,40 @@ impl RowIdDirection {
         match value {
             "ROW_ID_DIRECTION_NEXT" => Some(Self::Next),
             "ROW_ID_DIRECTION_PREVIOUS" => Some(Self::Previous),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RecordValueMode {
+    Unspecified = 0,
+    Manual = 1,
+    Calculated = 2,
+    Copied = 3,
+}
+impl RecordValueMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECORD_VALUE_MODE_UNSPECIFIED",
+            Self::Manual => "RECORD_VALUE_MODE_MANUAL",
+            Self::Calculated => "RECORD_VALUE_MODE_CALCULATED",
+            Self::Copied => "RECORD_VALUE_MODE_COPIED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECORD_VALUE_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECORD_VALUE_MODE_MANUAL" => Some(Self::Manual),
+            "RECORD_VALUE_MODE_CALCULATED" => Some(Self::Calculated),
+            "RECORD_VALUE_MODE_COPIED" => Some(Self::Copied),
             _ => None,
         }
     }
