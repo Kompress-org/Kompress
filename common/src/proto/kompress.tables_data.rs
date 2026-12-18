@@ -1670,6 +1670,7 @@ pub enum RowRestoreConflictKind {
     Removed = 1,
     DefinitionChanged = 2,
     CurrencyChanged = 3,
+    LedgerInput = 4,
 }
 impl RowRestoreConflictKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1682,6 +1683,7 @@ impl RowRestoreConflictKind {
             Self::Removed => "ROW_RESTORE_CONFLICT_KIND_REMOVED",
             Self::DefinitionChanged => "ROW_RESTORE_CONFLICT_KIND_DEFINITION_CHANGED",
             Self::CurrencyChanged => "ROW_RESTORE_CONFLICT_KIND_CURRENCY_CHANGED",
+            Self::LedgerInput => "ROW_RESTORE_CONFLICT_KIND_LEDGER_INPUT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1693,6 +1695,7 @@ impl RowRestoreConflictKind {
                 Some(Self::DefinitionChanged)
             }
             "ROW_RESTORE_CONFLICT_KIND_CURRENCY_CHANGED" => Some(Self::CurrencyChanged),
+            "ROW_RESTORE_CONFLICT_KIND_LEDGER_INPUT" => Some(Self::LedgerInput),
             _ => None,
         }
     }
