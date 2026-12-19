@@ -46,14 +46,14 @@ pub mod cell_value {
         /// Link columns.
         #[prost(message, tag = "8")]
         Link(super::LinkValue),
-        /// Row writes only. Wrap exactly one plain cell for an overridable script.
-        /// Pin the input even if it equals today's calculation.
+        /// Row writes only. Pin a plain cell even if it equals the calculation
+        /// or saved copy. An overridable copied value requires a nonempty cell.
         #[prost(message, tag = "9")]
-        ManualScript(::prost::alloc::boxed::Box<super::CellValue>),
-        /// Explicitly return to automatic calculation. The server verifies the
-        /// submitted result before removing the override.
+        ManualValue(::prost::alloc::boxed::Box<super::CellValue>),
+        /// Return to the saved copy by wrapping Empty. For an overridable script,
+        /// wrap the calculation result for the server to verify.
         #[prost(message, tag = "10")]
-        ResetScript(::prost::alloc::boxed::Box<super::CellValue>),
+        ResetValue(::prost::alloc::boxed::Box<super::CellValue>),
     }
 }
 /// The row a link column points to.

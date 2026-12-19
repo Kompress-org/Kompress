@@ -579,8 +579,8 @@ fn copied_from(
 }
 
 /// A value the linked row does not return keeps its stored value. An
-/// overridable column keeps a submitted override, and a stored one while its
-/// link stays on the same row; otherwise it reads the copied value.
+/// overridable column keeps a submitted or saved override even when its link
+/// changes. An explicit reset reveals the copy from the selected source.
 fn copied_values(
     source: &LinkedValueSource,
     from: CopiedFrom,
@@ -588,11 +588,6 @@ fn copied_values(
     linked_row: &HashMap<String, String>,
     overrides: &CopiedOverrides,
 ) -> Vec<(String, String)> {
-    let same_row = match from {
-        CopiedFrom::StoredRow => true,
-        CopiedFrom::LinkedRow(id) => linked_row_id(source, stored_row) == Some(id),
-        CopiedFrom::Nothing => false,
-    };
     source
         .columns
         .iter()
@@ -610,7 +605,7 @@ fn copied_values(
                 copied
             } else if let Some(submitted) = overrides.submitted.get(&column.output) {
                 if submitted.trim().is_empty() { copied } else { submitted.clone() }
-            } else if same_row && stored_copied.is_some() {
+            } else if stored_copied.is_some() {
                 stored()
             } else {
                 copied
@@ -678,7 +673,7 @@ fn cell_value_text(value: &common::proto::kompress::common::CellValue) -> Result
             &common::iso_money::money_from_proto(value).map_err(anyhow::Error::msg)?,
         ),
         Some(Kind::Link(value)) => value.id.to_string(),
-        Some(Kind::ManualScript(_) | Kind::ResetScript(_)) => anyhow::bail!("Cannot calculate with a wrapped script input"),
+        Some(Kind::ManualValue(_) | Kind::ResetValue(_)) => anyhow::bail!("Cannot calculate with a wrapped override input"),
         None => anyhow::bail!("Script input has no value kind"),
     })
 }

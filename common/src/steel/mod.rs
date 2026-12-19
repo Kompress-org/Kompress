@@ -42,7 +42,7 @@ impl ScriptValue {
     ) -> Result<Self, String> {
         use crate::proto::kompress::common::cell_value::Kind;
         Ok(match value.kind.as_ref().ok_or("A cell value has no kind")? {
-            Kind::ManualScript(_) | Kind::ResetScript(_) => return Err("Script write instructions are not cell values".into()),
+            Kind::ManualValue(_) | Kind::ResetValue(_) => return Err("Override instructions are not cell values".into()),
             Kind::Empty(_) => Self::Empty,
             Kind::Text(value) if value.is_empty() => Self::Empty,
             Kind::Text(value) | Kind::Temporal(value) => Self::Text(value.clone()),

@@ -311,7 +311,7 @@ fn overridable_source() -> LinkedValueSource {
 }
 
 #[test]
-fn an_overridable_copied_value_keeps_its_override_until_its_link_moves() {
+fn an_overridable_copied_value_keeps_its_override_across_link_changes_until_reset() {
     let source = overridable_source();
     assert!(source.columns[0].overridable);
     let stored = HashMap::from([("product".to_string(), "1".to_string()), ("price".to_string(), "7".to_string())]);
@@ -327,12 +327,14 @@ fn an_overridable_copied_value_keeps_its_override_until_its_link_moves() {
     assert_eq!(price(CopiedFrom::StoredRow, &overridden), "7", "the stored override stays");
     assert_eq!(price(CopiedFrom::LinkedRow(1), &overridden), "7", "a newer version of the same row keeps it");
     assert_eq!(price(CopiedFrom::LinkedRow(1), &CopiedOverrides::default()), "9", "no override follows the version");
-    assert_eq!(price(CopiedFrom::LinkedRow(2), &overridden), "9", "another row resets it");
-    assert_eq!(price(CopiedFrom::Nothing, &overridden), "");
+    assert_eq!(price(CopiedFrom::LinkedRow(2), &overridden), "7", "a negotiated price survives a move");
+    assert_eq!(price(CopiedFrom::Nothing, &overridden), "7");
 
     let mut reset = overridden.clone();
     reset.submitted.insert("price".into(), String::new());
     assert_eq!(price(CopiedFrom::StoredRow, &reset), "5", "an empty submission restores the copied value");
+    assert_eq!(price(CopiedFrom::LinkedRow(2), &reset), "9");
+    assert_eq!(price(CopiedFrom::Nothing, &reset), "");
     let mut submitted = overridden;
     submitted.submitted.insert("price".into(), "23".into());
     assert_eq!(price(CopiedFrom::StoredRow, &submitted), "23");
