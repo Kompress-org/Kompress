@@ -111,8 +111,7 @@ pub struct Channel {
     /// needs it; sent documents must come from it when it is set.
     #[prost(string, tag = "9")]
     pub participant_id: ::prost::alloc::string::String,
-    /// An XML mapping received documents are imported through. Empty: they are
-    /// only kept.
+    /// Optional mapping for inbound XML. Receiving a document does not run it.
     #[prost(string, tag = "10")]
     pub inbound_mapping: ::prost::alloc::string::String,
 }
@@ -375,8 +374,7 @@ pub struct ReceivedDocument {
     /// RFC 3339 timestamp.
     #[prost(string, tag = "14")]
     pub received_at: ::prost::alloc::string::String,
-    /// Imported and archived as asked, so acknowledged. False: kept, and the
-    /// next receive finishes it.
+    /// Stored and ready for provider acknowledgement, independent of approval.
     #[prost(bool, tag = "15")]
     pub settled: bool,
     /// The document's entry in the XML import history, when it was imported.
@@ -386,6 +384,22 @@ pub struct ReceivedDocument {
     /// lists them.
     #[prost(uint32, tag = "17")]
     pub problem_count: u32,
+    #[prost(enumeration = "ReceivedStatus", tag = "18")]
+    pub status: i32,
+    #[prost(string, tag = "19")]
+    pub decided_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "20")]
+    pub decided_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "21")]
+    pub rejection_reason: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "22")]
+    pub journal_id: ::core::option::Option<i64>,
+    #[prost(string, tag = "23")]
+    pub journaled_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "24")]
+    pub journaled_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "25")]
+    pub review_error: ::prost::alloc::string::String,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -439,12 +453,138 @@ pub struct GetReceivedDocumentRequest {
     pub id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetReceivedDocumentResponse {
     #[prost(message, optional, tag = "1")]
     pub document: ::core::option::Option<ReceivedDocument>,
     #[prost(string, tag = "2")]
     pub xml: ::prost::alloc::string::String,
+    /// Read directly from the stored XML. Absent if the invoice cannot be read safely.
+    #[prost(message, optional, tag = "3")]
+    pub invoice: ::core::option::Option<ReceivedInvoice>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReceivedInvoice {
+    #[prost(enumeration = "ReceivedKind", tag = "1")]
+    pub kind: i32,
+    #[prost(string, tag = "2")]
+    pub number: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub issue_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub due_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub supplier: ::prost::alloc::string::String,
+    /// Participant identifiers include their scheme.
+    #[prost(string, tag = "6")]
+    pub supplier_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub customer: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub customer_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub currency: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "10")]
+    pub net: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "11")]
+    pub tax: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "12")]
+    pub gross: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "13")]
+    pub payable: ::core::option::Option<super::common::Money>,
+    #[prost(message, repeated, tag = "14")]
+    pub lines: ::prost::alloc::vec::Vec<ReceivedLine>,
+    #[prost(message, optional, tag = "15")]
+    pub prepaid: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "16")]
+    pub rounding: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "17")]
+    pub buyer_reference: ::prost::alloc::string::String,
+    #[prost(string, tag = "18")]
+    pub order_reference: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "19")]
+    pub prior_invoice_numbers: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag = "20")]
+    pub vat_breakdown: ::prost::alloc::vec::Vec<ReceivedVat>,
+    #[prost(message, optional, tag = "21")]
+    pub allowances: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "22")]
+    pub charges: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedVat {
+    #[prost(string, tag = "1")]
+    pub category: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub rate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub taxable: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "4")]
+    pub tax: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedLine {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub description: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub unit: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub net: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "6")]
+    pub vat_rate: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DecideReceivedDocumentRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(string, tag = "4")]
+    pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReceivedDecision", tag = "5")]
+    pub decision: i32,
+    #[prost(string, tag = "6")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CreateReceivedJournalRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(string, tag = "4")]
+    pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub journal_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub accounting_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub supplier_account: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "8")]
+    pub allocations: ::prost::alloc::vec::Vec<ReceivedAllocation>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedAllocation {
+    #[prost(string, tag = "1")]
+    pub account: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub amount: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "3")]
+    pub description: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -601,6 +741,105 @@ impl DeliveryStatus {
             "DELIVERY_STATUS_FAILED" => Some(Self::Failed),
             "DELIVERY_STATUS_UNCONFIRMED" => Some(Self::Unconfirmed),
             "DELIVERY_STATUS_PENDING" => Some(Self::Pending),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReceivedStatus {
+    Unspecified = 0,
+    Pending = 1,
+    Approved = 2,
+    Rejected = 3,
+    Journaled = 4,
+    Blocked = 5,
+}
+impl ReceivedStatus {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECEIVED_STATUS_UNSPECIFIED",
+            Self::Pending => "RECEIVED_STATUS_PENDING",
+            Self::Approved => "RECEIVED_STATUS_APPROVED",
+            Self::Rejected => "RECEIVED_STATUS_REJECTED",
+            Self::Journaled => "RECEIVED_STATUS_JOURNALED",
+            Self::Blocked => "RECEIVED_STATUS_BLOCKED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVED_STATUS_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECEIVED_STATUS_PENDING" => Some(Self::Pending),
+            "RECEIVED_STATUS_APPROVED" => Some(Self::Approved),
+            "RECEIVED_STATUS_REJECTED" => Some(Self::Rejected),
+            "RECEIVED_STATUS_JOURNALED" => Some(Self::Journaled),
+            "RECEIVED_STATUS_BLOCKED" => Some(Self::Blocked),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReceivedDecision {
+    Unspecified = 0,
+    Approve = 1,
+    Reject = 2,
+}
+impl ReceivedDecision {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECEIVED_DECISION_UNSPECIFIED",
+            Self::Approve => "RECEIVED_DECISION_APPROVE",
+            Self::Reject => "RECEIVED_DECISION_REJECT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVED_DECISION_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECEIVED_DECISION_APPROVE" => Some(Self::Approve),
+            "RECEIVED_DECISION_REJECT" => Some(Self::Reject),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReceivedKind {
+    Unspecified = 0,
+    Invoice = 1,
+    CreditNote = 2,
+}
+impl ReceivedKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECEIVED_KIND_UNSPECIFIED",
+            Self::Invoice => "RECEIVED_KIND_INVOICE",
+            Self::CreditNote => "RECEIVED_KIND_CREDIT_NOTE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVED_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECEIVED_KIND_INVOICE" => Some(Self::Invoice),
+            "RECEIVED_KIND_CREDIT_NOTE" => Some(Self::CreditNote),
             _ => None,
         }
     }
@@ -1007,8 +1246,8 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Fetches the documents waiting at the channel's endpoint, keeps them,
-        /// imports them through the channel's inbound mapping and acknowledges them.
+        /// Stores the original XML before acknowledging receipt to the provider.
+        /// Receipt never imports records, approves invoices or creates journals.
         pub async fn receive_documents(
             &mut self,
             request: impl tonic::IntoRequest<super::ReceiveDocumentsRequest>,
@@ -1091,6 +1330,64 @@ pub mod einvoicing_client {
                     GrpcMethod::new(
                         "kompress.einvoicing.Einvoicing",
                         "GetReceivedDocument",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn decide_received_document(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DecideReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/DecideReceivedDocument",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "DecideReceivedDocument",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn create_received_journal(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CreateReceivedJournalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/CreateReceivedJournal",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "CreateReceivedJournal",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -1273,8 +1570,8 @@ pub mod einvoicing_server {
             tonic::Response<super::TestChannelResponse>,
             tonic::Status,
         >;
-        /// Fetches the documents waiting at the channel's endpoint, keeps them,
-        /// imports them through the channel's inbound mapping and acknowledges them.
+        /// Stores the original XML before acknowledging receipt to the provider.
+        /// Receipt never imports records, approves invoices or creates journals.
         async fn receive_documents(
             &self,
             request: tonic::Request<super::ReceiveDocumentsRequest>,
@@ -1296,6 +1593,20 @@ pub mod einvoicing_server {
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetReceivedDocumentResponse>,
+            tonic::Status,
+        >;
+        async fn decide_received_document(
+            &self,
+            request: tonic::Request<super::DecideReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        >;
+        async fn create_received_journal(
+            &self,
+            request: tonic::Request<super::CreateReceivedJournalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
             tonic::Status,
         >;
         /// Archives the stored XML of a settled inbound inbox entry.
@@ -2071,6 +2382,98 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetReceivedDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/DecideReceivedDocument" => {
+                    #[allow(non_camel_case_types)]
+                    struct DecideReceivedDocumentSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::DecideReceivedDocumentRequest>
+                    for DecideReceivedDocumentSvc<T> {
+                        type Response = super::ReceivedDocument;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::DecideReceivedDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::decide_received_document(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DecideReceivedDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/CreateReceivedJournal" => {
+                    #[allow(non_camel_case_types)]
+                    struct CreateReceivedJournalSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::CreateReceivedJournalRequest>
+                    for CreateReceivedJournalSvc<T> {
+                        type Response = super::ReceivedDocument;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CreateReceivedJournalRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::create_received_journal(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CreateReceivedJournalSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
