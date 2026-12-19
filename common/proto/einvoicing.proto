@@ -1,6 +1,8 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
+import "document_data.proto";
+
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
 // - a format is what the law requires of a document: its root element and
@@ -20,7 +22,7 @@ service Einvoicing {
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
 
-  // Renders a record and checks it against the channel's format.
+  // Check a live record, review a draft revision, or read an issue's stored XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
@@ -144,6 +146,8 @@ message CheckDocumentRequest {
   string profile_name = 1;
   string channel = 2;
   int64 record_id = 3;
+  // Set instead of record_id to review draft XML or read stored issued XML.
+  kompress.document_data.DocumentRevisionRequest document_revision = 4;
 }
 
 message CheckDocumentResponse {
@@ -151,10 +155,13 @@ message CheckDocumentResponse {
   repeated Issue issues = 2;
   // ISO date the document must be sent by; empty without a deadline.
   string due_date = 3;
-  // False when an issue is an error.
+  // False if validation or channel configuration prevents delivery.
   bool can_send = 4;
-  // The record was already sent successfully on this channel.
+  // An accepted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
+  // Present for a valid draft, even if delivery is unavailable. Pass to
+  // FinalizeDocument to bind this revision, channel and checked XML.
+  string review_sha256 = 6;
 }
 
 message SendDocumentRequest {
@@ -165,6 +172,8 @@ message SendDocumentRequest {
   bool resend = 4;
   // Keep the sent document in the legal archive when the endpoint accepts it.
   bool archive = 5;
+  // Set instead of record_id to send the XML stored at this exact issue.
+  kompress.document_data.DocumentRevisionRequest document_revision = 6;
 }
 
 enum DeliveryStatus {
@@ -196,6 +205,7 @@ message Delivery {
   string provider_document_id = 9;
   // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 10;
+  kompress.document_data.DocumentRevisionRequest document_revision = 11;
 }
 
 message SendDocumentResponse {
