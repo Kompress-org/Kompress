@@ -106,7 +106,7 @@
           "ledger_postings": [
             {
               "link_column": "Karta",
-              "target_column": "Prijem_cena"
+              "target_column": "Nakupna_cena"
             }
           ]
         },
@@ -288,7 +288,8 @@
         {
           "name": "Nakupna_cena",
           "field_type": "money",
-          "currency": "EUR"
+          "currency": "EUR",
+          "quantity_ledger": true
         },
         {
           "name": "Pocet_MJ",
@@ -297,12 +298,6 @@
         },
         {
           "name": "Hodnota",
-          "field_type": "money",
-          "currency": "EUR",
-          "quantity_ledger": true
-        },
-        {
-          "name": "Prijem_cena",
           "field_type": "money",
           "currency": "EUR",
           "quantity_ledger": true
@@ -324,16 +319,6 @@
       "row_display_columns": [
         "C.Karty",
         "C.Tovaru"
-      ],
-      "hidden_from_forms": [
-        "Prijem_cena"
-      ],
-      "scripts": [
-        {
-          "column": "Nakupna_cena",
-          "script": "(steel_get_column \"Prijem_cena\")",
-          "description": "Nákupná cena z príjmu tejto karty. Každá karta má najviac jeden príjem"
-        }
       ],
       "carry": [
         {
