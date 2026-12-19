@@ -7,12 +7,12 @@ pub struct Money {
     #[prost(string, tag = "2")]
     pub currency: ::prost::alloc::string::String,
 }
-/// One column value in a row write. The column's type decides which kind it
-/// takes; any other kind, or no kind at all, is rejected.
+/// Ordinary and strict fields use a plain typed cell. Overridable fields take
+/// only automatic, manual or reset writes. Omit a key to preserve its mode.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CellValue {
-    #[prost(oneof = "cell_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10")]
+    #[prost(oneof = "cell_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12")]
     pub kind: ::core::option::Option<cell_value::Kind>,
 }
 /// Nested message and enum types in `CellValue`.
@@ -46,14 +46,16 @@ pub mod cell_value {
         /// Link columns.
         #[prost(message, tag = "8")]
         Link(super::LinkValue),
-        /// Row writes only. Wrap exactly one plain cell for an overridable script.
-        /// Pin the input even if it equals today's calculation.
+        /// Row writes only. Pin a plain cell even if it equals the calculation
+        /// or saved copy. An overridable copied value requires a nonempty cell.
         #[prost(message, tag = "9")]
-        ManualScript(::prost::alloc::boxed::Box<super::CellValue>),
-        /// Explicitly return to automatic calculation. The server verifies the
-        /// submitted result before removing the override.
-        #[prost(message, tag = "10")]
-        ResetScript(::prost::alloc::boxed::Box<super::CellValue>),
+        ManualValue(::prost::alloc::boxed::Box<super::CellValue>),
+        /// Use the server calculation or copied value.
+        #[prost(message, tag = "11")]
+        AutomaticValue(super::Empty),
+        /// Explicitly remove the stored override and return to the source.
+        #[prost(message, tag = "12")]
+        ResetValue(super::Empty),
     }
 }
 /// The row a link column points to.

@@ -17,8 +17,8 @@ service TablesData {
   // Behavior:
   // - Validates that profile (schema) exists and table is defined for it
   // - Validates provided columns exist (user-defined or allowed system/FK columns)
-  // - For columns targeted by scripts in this table, the client MUST provide the
-  //   value, and it MUST equal the script’s calculated value (compared type-safely)
+  // - Strict script results must match the calculation
+  // - Overridable fields use explicit writes and default to automatic on insert
   // - Binds values with correct SQL types, rejects invalid formats/ranges
   // - Inserts the row and returns the new id; queues search indexing (best effort)
   // - If the physical table is missing but the definition exists, returns INTERNAL
@@ -56,10 +56,8 @@ service TablesData {
   // Behavior:
   // - Validates profile and table, and that the record exists
   // - If request data is empty, returns success without changing the row
-  // - For columns targeted by scripts:
-  //    • If included in update, provided value must equal the script result
-  //    • If not included, update must not cause the script result to differ
-  //      from the current stored value; otherwise FAILED_PRECONDITION is returned
+  // - Strict script results must match the calculation
+  // - Omitted overridable fields keep their mode and automatic values follow changed inputs
   // - Binds values with correct SQL types; rejects invalid formats/ranges
   // - Updates the row and returns the id; queues search indexing (best effort)
   rpc PutTableData(PutTableDataRequest) returns (PutTableDataResponse);
@@ -239,12 +237,9 @@ message PostTableDataRequest {
   //    • "account" (required, non-null account number of ASCII digits) on
   //      ACCOUNTING-enabled tables
   //
-  // Each value uses the CellValue kind of its column's type; see CellValue.
-  //
-  // Script validation rules:
-  // - If a script exists for a target column, that column MUST be present here,
-  //   and its provided value MUST equal the script’s computed value (type-aware
-  //   comparison, e.g., decimals are compared numerically).
+  // Strict scripts require their calculated result as a plain cell.
+  // Overridable fields default to automatic when absent. Submitted values
+  // must specify automatic, manual or reset through CellValue.
   //
   // Notes:
 // - Unknown/invalid column names are rejected
@@ -277,23 +272,22 @@ message PostTableDataResponse {
 
   repeated kompress.common.ModuleRecordReference module_records = 5;
 
-  // Overridable values that differ from what their script computes or their
-  // linked value copies.
-  repeated ScriptOverrideWarning script_overrides = 6;
+  // Every active override of this row, including manual values equal to their source.
+  repeated ValueOverride value_overrides = 6;
 }
 
-// What an override departs from.
+// Which source provides the automatic value.
 enum OverrideSource {
+  OVERRIDE_SOURCE_UNSPECIFIED = 0;
   // The value an overridable script computes.
-  OVERRIDE_SOURCE_SCRIPT = 0;
+  OVERRIDE_SOURCE_SCRIPT = 1;
   // The value an overridable COPIED linked value copies from the version its
   // link saved.
-  OVERRIDE_SOURCE_COPIED_LINKED_VALUE = 1;
+  OVERRIDE_SOURCE_COPIED_LINKED_VALUE = 2;
 }
 
-// A stored row value that differs from what its overridable script computes,
-// or from what its overridable COPIED linked value copies.
-message ScriptOverrideWarning {
+// A manual row value and the automatic value it overrides. They can be equal.
+message ValueOverride {
   // Display name of the overridden column.
   string column = 1;
   // Value the script computes, or the value copied from the linked row.
@@ -303,7 +297,9 @@ message ScriptOverrideWarning {
   // When the override was recorded (RFC 3339 timestamp). Empty for a copied
   // linked value, whose changes the row's saved versions record.
   string overridden_at = 4;
-  OverrideSource source = 5;
+  reserved 5;
+  // Required. Unspecified or unknown sources are invalid.
+  OverrideSource source = 6;
 }
 
 message BeginTableDataImportRequest {
@@ -454,12 +450,9 @@ message PutTableDataRequest {
   // Required. Columns to update (same typing rules as PostTableDataRequest.data).
   // "account" may be omitted, but cannot be null when supplied.
   //
-  // Special script rules:
-  // - If a script targets column X and X is included here, the value for X must
-  //   equal the script’s result (type-aware).
-  // - If X is not included here but the update would cause the script’s result
-  //   to change compared to the current stored value, the update is rejected with
-  //   FAILED_PRECONDITION, instructing the caller to include X explicitly.
+  // A changed strict result must be supplied as a matching plain cell.
+  // An omitted overridable field preserves a manual value or follows its
+  // automatic source when inputs change. Reset removes the override.
   //
   // Passing an empty map results in a no-op success response.
   // A link with a version explicitly accepts its target's current version,
@@ -559,7 +552,7 @@ message PutTableDataResponse {
   repeated kompress.common.ModuleRecordReference module_records = 5;
 
   // Every active override of this row.
-  repeated ScriptOverrideWarning script_overrides = 6;
+  repeated ValueOverride value_overrides = 6;
 }
 
 message TableUpdateImpactRequest {
@@ -1104,7 +1097,7 @@ message GetTableDataResponse {
   RowNavigation navigation = 7;
 
   // Every active override of this row.
-  repeated ScriptOverrideWarning script_overrides = 8;
+  repeated ValueOverride value_overrides = 8;
 
   // Present only when ownership was captured. Never infer past membership
   // from current rows. Only readable child tables are included.
@@ -1205,8 +1198,7 @@ message RecordDuplicateRequest {
   map<string, kompress.common.CellValue> data = 7;
   // Requires a new preview. Otherwise omit each posting child and its subtree.
   bool include_posting_children = 8;
-  // Root script fields explicitly reset to their calculated values in the duplicate.
-  repeated string reset_script_columns = 9;
+  reserved 9;
 }
 
 enum RecordValueMode {

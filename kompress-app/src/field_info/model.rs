@@ -18,7 +18,7 @@ pub enum FieldOriginKind {
     LinkLookup,
     /// A link reading the row as it was when the link was picked.
     LinkCopied,
-    /// A read-only value read through a link of this row.
+    /// A value read through a link of this row. Some copies allow a manual override.
     LinkedValue,
     /// Calculated by a script; a differing value is rejected.
     ScriptStrict,

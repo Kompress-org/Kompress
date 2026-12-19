@@ -359,19 +359,16 @@ pub async fn populate_script_values(
     let details = client
         .get_profile_details(request.profile_name.clone())
         .await?;
-    let (mut row_data, mut overrides, manual_scripts) = if let Some(id) = row_id {
+    let (mut row_data, mut overrides) = if let Some(id) = row_id {
         let stored = client
             .get_table_data(request.profile_name.clone(), request.table_name.clone(), id)
             .await?;
-        let manual = stored.script_overrides.iter()
-            .filter(|entry| entry.source() == common::proto::kompress::tables_data::OverrideSource::Script)
-            .map(|entry| entry.column.clone()).collect::<HashSet<_>>();
-        (stored.data, CopiedOverrides::from_stored(&stored.script_overrides), manual)
+        (stored.data, ValueWrites::from_stored(&stored.value_overrides)?)
     } else {
-        (HashMap::new(), CopiedOverrides::default(), HashSet::new())
+        (HashMap::new(), ValueWrites::default())
     };
     let stored_row = row_data.clone();
-    overlay_request_values(&mut row_data, &request.data)?;
+    overrides.submitted = overlay_request_values(&mut row_data, &request.data)?;
     let sources = details
         .tables
         .iter()
@@ -379,76 +376,91 @@ pub async fn populate_script_values(
         .map(linked_value_sources)
         .transpose()?
         .unwrap_or_default();
-    for column in sources.iter().flat_map(|source| &source.columns) {
-        if column.overridable && request.data.contains_key(&column.output) {
-            overrides.submitted.insert(
-                column.output.clone(),
-                row_data.get(&column.output).cloned().unwrap_or_default(),
-            );
+    for name in sources.iter().flat_map(|source| &source.columns)
+        .filter(|column| column.overridable).map(|column| &column.output)
+        .chain(scripts.iter().filter(|script| !script.enforcement.is_strict()).map(|script| &script.target_column))
+    {
+        if request.data.contains_key(name) && !overrides.submitted.contains_key(name) {
+            anyhow::bail!("An explicit value mode is required for '{name}'");
         }
     }
-    let accepted_links = request
-        .data
-        .iter()
-        .filter(|(_, value)| matches!(&value.kind, Some(common::proto::kompress::common::cell_value::Kind::Link(link)) if link.version.is_some()))
-        .map(|(name, _)| name.clone())
-        .collect();
-    let linked_values = saved_linked_values(
-        client,
-        &request.profile_name,
-        &sources,
-        &stored_row,
-        &row_data,
-        &accepted_links,
-        &overrides,
-    )
-    .await?;
-    let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
-    for (column, value) in &linked_values {
-        if stored_row.get(column) != Some(value) {
-            touched_columns.insert(column.clone());
-        }
+    // Automatic targets can feed a strict calculation, but their wire intent
+    // must remain untouched. Only strict targets submit a calculated result.
+    let strict_targets = scripts.iter().filter(|script| script.enforcement.is_strict())
+        .map(|script| script.target_column.clone()).collect::<HashSet<_>>();
+    if strict_targets.is_empty() {
+        return Ok(());
     }
-    row_data.extend(linked_values);
     for column in &schema.columns {
         row_data.entry(column.name.clone()).or_default();
     }
     for script in &scripts {
         row_data.entry(script.target_column.clone()).or_default();
     }
-
-    let scripts = select_scripts_for_write(
-        scripts,
-        &request.table_name,
-        row_id,
-        &request.data,
-        &manual_scripts,
-        &mut touched_columns,
-    );
-    if scripts.is_empty() {
-        return Ok(());
+    let accepted_links = accepted_link_columns(&request.data);
+    let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
+    let mut updates = HashMap::new();
+    let metadata = std::sync::Arc::new(ScriptTableMetadata::from_tables(&request.table_name, &details.tables)?);
+    let mut pending = ScriptWriteBatch { scripts, sources };
+    while !pending.scripts.is_empty() {
+        let batch = pending.take_ready(&request.table_name)?;
+        let linked_values = saved_linked_values(
+            client,
+            &request.profile_name,
+            &batch.sources,
+            &stored_row,
+            &row_data,
+            &accepted_links,
+            &overrides,
+        )
+        .await?;
+        for (column, value) in linked_values {
+            if stored_row.get(&column) != Some(&value) {
+                touched_columns.insert(column.clone());
+            }
+            row_data.insert(column, value);
+        }
+        let scripts = select_scripts_for_write(
+            batch.scripts,
+            &request.table_name,
+            row_id,
+            &overrides.submitted,
+            &overrides.manual_scripts,
+            &mut touched_columns,
+        );
+        if scripts.is_empty() {
+            continue;
+        }
+        let cache = if scripts_need_hydration(&scripts) {
+            ScriptDependencyCache::from_response(
+                client
+                    .hydrate_script_dependencies(
+                        request.profile_name.clone(),
+                        request.table_name.clone(),
+                        row_id.unwrap_or(0),
+                        crate::value::convert_hydration_data(&row_data, schema).map_err(anyhow::Error::msg)?,
+                    )
+                    .await?,
+            )?
+        } else {
+            ScriptDependencyCache::default()
+        };
+        let table_name = request.table_name.clone();
+        let metadata = metadata.clone();
+        let inputs = row_data.clone();
+        let calculated = tokio::task::spawn_blocking(move || {
+            calculate_script_field_updates(
+                &table_name, &scripts, inputs, &cache,
+                &metadata.types, &metadata.currencies, &metadata.rounding,
+            )
+        })
+        .await
+        .context("Script calculation worker failed")??;
+        if !pending.scripts.is_empty() {
+            row_data.extend(calculated.clone());
+        }
+        updates.extend(calculated);
     }
-
-    let cache = if scripts_need_hydration(&scripts) {
-        ScriptDependencyCache::from_response(
-            client
-                .hydrate_script_dependencies(
-                    request.profile_name.clone(),
-                    request.table_name.clone(),
-                    row_id.unwrap_or(0),
-                    crate::value::convert_hydration_data(&row_data, &schema).map_err(anyhow::Error::msg)?,
-                )
-                .await?,
-        )?
-    } else {
-        ScriptDependencyCache::default()
-    };
-    let table_name = request.table_name.clone();
-    let updates = tokio::task::spawn_blocking(move || {
-        calculate_script_values(&table_name, &scripts, row_data, &cache, &details.tables)
-    })
-    .await
-    .context("Script calculation worker failed")??;
 
     let sql_types: HashMap<_, _> = schema
         .columns
@@ -457,6 +469,7 @@ pub async fn populate_script_values(
         .collect();
     let updates = updates
         .into_iter()
+        .filter(|(column, _)| strict_targets.contains(column))
         .map(|(column, value)| {
             let sql_type = sql_types.get(column.as_str()).ok_or_else(|| {
                 anyhow::anyhow!("Script target '{column}' is missing from the table structure")
@@ -487,32 +500,37 @@ pub struct CopiedColumn {
     pub overridable: bool,
 }
 
-/// What a write says about its overridable copied values.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct CopiedOverrides {
-    /// Values the write submits for overridable columns. Empty resets the
-    /// column to its copied value.
-    pub submitted: HashMap<String, String>,
-    /// The copied value of each stored column the row overrides.
-    pub stored_copied: HashMap<String, String>,
+/// A submitted choice for a calculated or copied field. Omission has no entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OverrideWrite {
+    Automatic,
+    Manual(String),
+    Reset,
 }
 
-impl CopiedOverrides {
-    /// Reads the copied value behind each active override of a stored row.
-    pub fn from_stored(
-        warnings: &[common::proto::kompress::tables_data::ScriptOverrideWarning],
-    ) -> Self {
-        Self {
-            submitted: HashMap::new(),
-            stored_copied: warnings
-                .iter()
-                .filter(|warning| {
-                    warning.source()
-                        == common::proto::kompress::tables_data::OverrideSource::CopiedLinkedValue
-                })
-                .map(|warning| (warning.column.clone(), warning.expected_value.clone()))
-                .collect(),
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ValueWrites {
+    pub submitted: HashMap<String, OverrideWrite>,
+    pub stored_copied: HashMap<String, String>,
+    pub manual_scripts: HashSet<String>,
+}
+
+impl ValueWrites {
+    fn from_stored(values: &[common::proto::kompress::tables_data::ValueOverride]) -> Result<Self> {
+        use common::proto::kompress::tables_data::OverrideSource;
+        let mut writes = Self::default();
+        for value in values {
+            match common::cell_input::override_source(value).map_err(anyhow::Error::msg)? {
+                OverrideSource::Script => {
+                    writes.manual_scripts.insert(value.column.clone());
+                }
+                OverrideSource::CopiedLinkedValue => {
+                    writes.stored_copied.insert(value.column.clone(), value.expected_value.clone());
+                }
+                OverrideSource::Unspecified => anyhow::bail!("Missing override source for '{}'", value.column),
+            }
         }
+        Ok(writes)
     }
 }
 
@@ -579,20 +597,15 @@ fn copied_from(
 }
 
 /// A value the linked row does not return keeps its stored value. An
-/// overridable column keeps a submitted override, and a stored one while its
-/// link stays on the same row; otherwise it reads the copied value.
+/// overridable column keeps a submitted or saved override even when its link
+/// changes. An explicit reset reveals the copy from the selected source.
 fn copied_values(
     source: &LinkedValueSource,
     from: CopiedFrom,
     stored_row: &HashMap<String, String>,
     linked_row: &HashMap<String, String>,
-    overrides: &CopiedOverrides,
+    overrides: &ValueWrites,
 ) -> Vec<(String, String)> {
-    let same_row = match from {
-        CopiedFrom::StoredRow => true,
-        CopiedFrom::LinkedRow(id) => linked_row_id(source, stored_row) == Some(id),
-        CopiedFrom::Nothing => false,
-    };
     source
         .columns
         .iter()
@@ -608,12 +621,13 @@ fn copied_values(
             };
             let value = if !column.overridable {
                 copied
-            } else if let Some(submitted) = overrides.submitted.get(&column.output) {
-                if submitted.trim().is_empty() { copied } else { submitted.clone() }
-            } else if same_row && stored_copied.is_some() {
-                stored()
             } else {
-                copied
+                match overrides.submitted.get(&column.output) {
+                    Some(OverrideWrite::Manual(value)) => value.clone(),
+                    Some(OverrideWrite::Automatic | OverrideWrite::Reset) => copied,
+                    None if stored_copied.is_some() => stored(),
+                    None => copied,
+                }
             };
             (column.output.clone(), value)
         })
@@ -630,41 +644,104 @@ pub async fn saved_linked_values(
     stored_row: &HashMap<String, String>,
     row_data: &HashMap<String, String>,
     accepted_links: &HashSet<String>,
-    overrides: &CopiedOverrides,
+    overrides: &ValueWrites,
+) -> Result<HashMap<String, String>> {
+    resolve_linked_values(
+        sources, stored_row, row_data, accepted_links, overrides,
+        async |table: String, id: i64, version: i64| {
+            client.get_table_data_version(profile_name.to_string(), table, id, version).await
+        },
+    ).await
+}
+
+async fn resolve_linked_values(
+    sources: &[LinkedValueSource],
+    stored_row: &HashMap<String, String>,
+    row_data: &HashMap<String, String>,
+    accepted_links: &HashSet<String>,
+    overrides: &ValueWrites,
+    mut load: impl AsyncFnMut(String, i64, i64) -> Result<common::proto::kompress::tables_data::GetTableDataResponse>,
 ) -> Result<HashMap<String, String>> {
     let mut values = HashMap::new();
-    for source in sources {
-        let from = copied_from(source, stored_row, row_data, accepted_links);
+    let mut row = row_data.clone();
+    let mut versions = HashMap::new();
+    let mut selected = accepted_links.clone();
+    let mut pending = sources.iter().collect::<Vec<_>>();
+    while !pending.is_empty() {
+        // A projected link inherits the version chosen by its parent, even
+        // when the parent changed but the projected row id stayed the same.
+        let index = pending.iter().position(|source| {
+            !pending.iter().any(|parent| parent.columns.iter().any(|column| column.output == source.link_column))
+        }).context("Circular linked value dependencies")?;
+        let source = pending.remove(index);
+        let from = copied_from(source, stored_row, &row, &selected);
         let linked_row = match from {
             CopiedFrom::LinkedRow(id) => {
-                client
-                    .get_table_data_version(
-                        profile_name.to_string(),
-                        source.target_table.clone(),
-                        id,
-                        0,
-                    )
-                    .await
-                    .with_context(|| {
-                        format!("Could not load the row linked by '{}'", source.link_column)
-                    })?
-                    .data
+                let version = versions.get(&source.link_column).copied().unwrap_or(0);
+                let linked = load(source.target_table.clone(), id, version).await
+                    .with_context(|| format!("Could not load the row linked by '{}'", source.link_column))?;
+                for column in &source.columns {
+                    if pending.iter().any(|next| next.link_column == column.output)
+                        && linked.data.get(&column.source).is_some_and(|id| !id.is_empty())
+                    {
+                        let saved = linked.resolved_links.get(&column.source).and_then(|link| link.saved.as_ref())
+                            .filter(|saved| saved.version > 0)
+                            .with_context(|| format!("No saved version for copied link '{}'", column.output))?;
+                        versions.insert(column.output.clone(), saved.version);
+                        selected.insert(column.output.clone());
+                    }
+                }
+                linked.data
             }
             CopiedFrom::StoredRow | CopiedFrom::Nothing => HashMap::new(),
         };
-        values.extend(copied_values(source, from, stored_row, &linked_row, overrides));
+        for (column, value) in copied_values(source, from, stored_row, &linked_row, overrides) {
+            row.insert(column.clone(), value.clone());
+            values.insert(column, value);
+        }
     }
     Ok(values)
+}
+
+fn accepted_link_columns(
+    data: &HashMap<String, common::proto::kompress::common::CellValue>,
+) -> HashSet<String> {
+    use common::proto::kompress::common::cell_value::Kind;
+    data.iter()
+        .filter_map(|(name, value)| {
+            let input = match value.kind.as_ref()? {
+                Kind::ManualValue(cell) => cell.as_ref(),
+                _ => value,
+            };
+            matches!(&input.kind, Some(Kind::Link(link)) if link.version.is_some())
+                .then(|| name.clone())
+        })
+        .collect()
 }
 
 fn overlay_request_values(
     row_data: &mut HashMap<String, String>,
     data: &HashMap<String, common::proto::kompress::common::CellValue>,
-) -> Result<()> {
+) -> Result<HashMap<String, OverrideWrite>> {
+    use common::proto::kompress::common::cell_value::Kind;
+    let mut submitted = HashMap::new();
     for (name, value) in data {
-        row_data.insert(name.clone(), cell_value_text(value)?);
+        let mode = match &value.kind {
+            Some(Kind::AutomaticValue(_)) => OverrideWrite::Automatic,
+            Some(Kind::ResetValue(_)) => OverrideWrite::Reset,
+            Some(Kind::ManualValue(cell)) => {
+                let value = cell_value_text(cell)?;
+                row_data.insert(name.clone(), value.clone());
+                OverrideWrite::Manual(value)
+            }
+            _ => {
+                row_data.insert(name.clone(), cell_value_text(value)?);
+                continue;
+            }
+        };
+        submitted.insert(name.clone(), mode);
     }
-    Ok(())
+    Ok(submitted)
 }
 
 fn cell_value_text(value: &common::proto::kompress::common::CellValue) -> Result<String> {
@@ -678,7 +755,7 @@ fn cell_value_text(value: &common::proto::kompress::common::CellValue) -> Result
             &common::iso_money::money_from_proto(value).map_err(anyhow::Error::msg)?,
         ),
         Some(Kind::Link(value)) => value.id.to_string(),
-        Some(Kind::ManualScript(_) | Kind::ResetScript(_)) => anyhow::bail!("Cannot calculate with a wrapped script input"),
+        Some(Kind::AutomaticValue(_) | Kind::ManualValue(_) | Kind::ResetValue(_)) => anyhow::bail!("Cannot calculate with a wrapped override input"),
         None => anyhow::bail!("Script input has no value kind"),
     })
 }
@@ -712,11 +789,58 @@ fn script_reads_touched(
     })
 }
 
+/// A group of script targets and the linked values their calculations need.
+pub struct ScriptWriteBatch {
+    pub scripts: Vec<TableScript>,
+    pub sources: Vec<LinkedValueSource>,
+}
+
+impl ScriptWriteBatch {
+    /// A calculated link must settle before loading its copies or hydrating
+    /// scripts that read through it. Keep ordinary script chains in one batch.
+    pub fn take_ready(&mut self, table_name: &str) -> Result<Self> {
+        let mut pending_inputs = self.scripts.iter()
+            .filter(|script| script.target_column_type.link_target().is_some())
+            .map(|script| script.target_column.clone())
+            .collect::<HashSet<_>>();
+        if pending_inputs.is_empty() {
+            return Ok(Self {
+                scripts: std::mem::take(&mut self.scripts),
+                sources: std::mem::take(&mut self.sources),
+            });
+        }
+        loop {
+            let before = pending_inputs.len();
+            for source in &self.sources {
+                if pending_inputs.contains(&source.link_column) {
+                    pending_inputs.extend(source.columns.iter().map(|column| column.output.clone()));
+                }
+            }
+            for script in &self.scripts {
+                if script_reads_touched(script, table_name, &pending_inputs) {
+                    pending_inputs.insert(script.target_column.clone());
+                }
+            }
+            if before == pending_inputs.len() {
+                break;
+            }
+        }
+        let (later, scripts): (Vec<_>, Vec<_>) = std::mem::take(&mut self.scripts)
+            .into_iter().partition(|script| script_reads_touched(script, table_name, &pending_inputs));
+        anyhow::ensure!(!scripts.is_empty(), "Circular calculated link dependencies in '{table_name}'");
+        self.scripts = later;
+        let (later, sources) = std::mem::take(&mut self.sources)
+            .into_iter().partition(|source| pending_inputs.contains(&source.link_column));
+        self.sources = later;
+        Ok(Self { scripts, sources })
+    }
+}
+
 fn select_scripts_for_write(
     scripts: Vec<TableScript>,
     table_name: &str,
     row_id: Option<i64>,
-    submitted: &HashMap<String, common::proto::kompress::common::CellValue>,
+    submitted: &HashMap<String, OverrideWrite>,
     manual_scripts: &HashSet<String>,
     touched_columns: &mut HashSet<String>,
 ) -> Vec<TableScript> {
@@ -729,10 +853,12 @@ fn select_scripts_for_write(
             if !keep[index] {
                 let include = if script.enforcement.is_strict() {
                     true
-                } else if submitted.contains_key(&script.target_column) || manual_scripts.contains(&script.target_column) {
-                    false
                 } else {
-                    inputs_touched
+                    match submitted.get(&script.target_column) {
+                        Some(OverrideWrite::Automatic | OverrideWrite::Reset) => true,
+                        Some(OverrideWrite::Manual(_)) => false,
+                        None => inputs_touched && !manual_scripts.contains(&script.target_column),
+                    }
                 };
                 if include {
                     keep[index] = true;
@@ -813,25 +939,6 @@ impl ScriptTableMetadata {
             rounding,
         })
     }
-}
-
-fn calculate_script_values(
-    table_name: &str,
-    scripts: &[TableScript],
-    row_data: HashMap<String, String>,
-    cache: &ScriptDependencyCache,
-    tables: &[common::proto::kompress::table_definition::TableDetail],
-) -> Result<HashMap<String, String>> {
-    let metadata = ScriptTableMetadata::from_tables(table_name, tables)?;
-    calculate_script_field_updates(
-        table_name,
-        scripts,
-        row_data,
-        cache,
-        &metadata.types,
-        &metadata.currencies,
-        &metadata.rounding,
-    )
 }
 
 /// Evaluates dependent targets until an error-free pass leaves all values stable.

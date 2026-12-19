@@ -185,9 +185,11 @@ message ImportFieldDescriptor {
   // module reads as a path or an id by the row's reference_match.
   repeated kompress.common.CellKind accepted_kinds = 13;
   bool module_reference = 14;
-  // The column has a table script: omit it to calculate, send it to check.
+  // The column has a table script. Strict results may be omitted or supplied for validation.
   bool calculated = 15;
   repeated string required_by = 16;
+  // A mapped value requires an explicit automatic, manual or reset write.
+  bool overridable = 17;
 }
 
 message GetTableImportDescriptorResponse {

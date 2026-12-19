@@ -96,6 +96,8 @@ pub struct SelectCompanyResponse {
     /// A changed preview must be accepted again before selecting the reference.
     #[prost(bool, tag = "3")]
     pub preview_changed: bool,
+    #[prost(int64, tag = "4")]
+    pub version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -129,7 +131,7 @@ pub struct CompanyUpdateGroup {
     pub target: ::core::option::Option<CompanyLinkTarget>,
     #[prost(uint64, tag = "2")]
     pub count: u64,
-    /// Changes when the pending rows or registry values change, even at the same count.
+    /// Changes when the pending rows or directory versions change, even at the same count.
     #[prost(string, tag = "3")]
     pub fingerprint: ::prost::alloc::string::String,
 }
@@ -151,37 +153,39 @@ pub struct ListCompanyUpdatesRequest {
     pub page_size: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CompanyUpdateProposal {
     #[prost(int64, tag = "1")]
     pub row_id: i64,
     #[prost(int64, tag = "2")]
     pub expected_revision: i64,
     #[prost(int64, tag = "3")]
-    pub expected_snapshot_id: i64,
-    #[prost(string, tag = "4")]
-    pub proposed_content_hash: ::prost::alloc::string::String,
+    pub company_id: i64,
     #[prost(int64, tag = "5")]
     pub column_id: i64,
+    #[prost(int64, tag = "6")]
+    pub accepted_version: i64,
+    #[prost(int64, tag = "7")]
+    pub proposed_version: i64,
+    #[prost(int64, tag = "8")]
+    pub company_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CompanyUpdate {
     #[prost(int64, tag = "1")]
     pub row_id: i64,
-    #[prost(message, optional, tag = "2")]
-    pub key: ::core::option::Option<CompanyKey>,
     #[prost(enumeration = "CompanyCheckOutcome", tag = "3")]
     pub outcome: i32,
-    #[prost(message, optional, tag = "4")]
-    pub current: ::core::option::Option<CompanyDetails>,
-    #[prost(message, optional, tag = "5")]
-    pub proposed: ::core::option::Option<CompanyDetails>,
-    #[prost(enumeration = "CompanyField", repeated, tag = "6")]
-    pub changed_fields: ::prost::alloc::vec::Vec<i32>,
-    /// Absent if the registry could not supply a current record.
+    /// Only an available, newer directory version can be accepted or dismissed.
     #[prost(message, optional, tag = "7")]
     pub proposal: ::core::option::Option<CompanyUpdateProposal>,
+    #[prost(message, optional, tag = "8")]
+    pub link: ::core::option::Option<super::tables_data::ResolvedTableLink>,
+    #[prost(enumeration = "CompanySource", tag = "9")]
+    pub source: i32,
+    #[prost(bool, tag = "10")]
+    pub requires_impact_review: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -195,6 +199,18 @@ pub struct ListCompanyUpdatesResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PreviewCompanyUpdateRequest {
+    #[prost(message, optional, tag = "1")]
+    pub target: ::core::option::Option<CompanyLinkTarget>,
+    #[prost(message, optional, tag = "2")]
+    pub proposal: ::core::option::Option<CompanyUpdateProposal>,
+    #[prost(string, repeated, tag = "3")]
+    pub expected_affected_profiles: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CompanyUpdateApproval {
     #[prost(message, optional, tag = "1")]
     pub proposal: ::core::option::Option<CompanyUpdateProposal>,
@@ -203,6 +219,12 @@ pub struct CompanyUpdateApproval {
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    /// Dismiss this offer for this reference without advancing its accepted version.
+    #[prost(bool, tag = "3")]
+    pub keep_current: bool,
+    /// From PreviewCompanyUpdate when the link requires impact review.
+    #[prost(string, tag = "4")]
+    pub preview_token: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -221,11 +243,13 @@ pub struct CompanyUpdateResult {
     #[prost(enumeration = "CompanyApplyOutcome", tag = "2")]
     pub outcome: i32,
     #[prost(int64, tag = "3")]
-    pub snapshot_id: i64,
+    pub company_id: i64,
     #[prost(string, tag = "4")]
     pub error_message: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "5")]
     pub error_details: ::prost::alloc::vec::Vec<u8>,
+    #[prost(int64, tag = "6")]
+    pub version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -371,75 +395,6 @@ impl CompanyStatus {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum CompanyField {
-    Unspecified = 0,
-    Name = 1,
-    RegistrationNumber = 2,
-    CountryCode = 3,
-    Address = 4,
-    Street = 5,
-    PostalCode = 6,
-    City = 7,
-    VatId = 8,
-    LegalForm = 9,
-    Status = 10,
-    EstablishedOn = 11,
-    TerminatedOn = 12,
-    HeadquartersAddress = 13,
-    RegistrationAuthority = 14,
-    TaxId = 15,
-}
-impl CompanyField {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "COMPANY_FIELD_UNSPECIFIED",
-            Self::Name => "COMPANY_FIELD_NAME",
-            Self::RegistrationNumber => "COMPANY_FIELD_REGISTRATION_NUMBER",
-            Self::CountryCode => "COMPANY_FIELD_COUNTRY_CODE",
-            Self::Address => "COMPANY_FIELD_ADDRESS",
-            Self::Street => "COMPANY_FIELD_STREET",
-            Self::PostalCode => "COMPANY_FIELD_POSTAL_CODE",
-            Self::City => "COMPANY_FIELD_CITY",
-            Self::VatId => "COMPANY_FIELD_VAT_ID",
-            Self::LegalForm => "COMPANY_FIELD_LEGAL_FORM",
-            Self::Status => "COMPANY_FIELD_STATUS",
-            Self::EstablishedOn => "COMPANY_FIELD_ESTABLISHED_ON",
-            Self::TerminatedOn => "COMPANY_FIELD_TERMINATED_ON",
-            Self::HeadquartersAddress => "COMPANY_FIELD_HEADQUARTERS_ADDRESS",
-            Self::RegistrationAuthority => "COMPANY_FIELD_REGISTRATION_AUTHORITY",
-            Self::TaxId => "COMPANY_FIELD_TAX_ID",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "COMPANY_FIELD_UNSPECIFIED" => Some(Self::Unspecified),
-            "COMPANY_FIELD_NAME" => Some(Self::Name),
-            "COMPANY_FIELD_REGISTRATION_NUMBER" => Some(Self::RegistrationNumber),
-            "COMPANY_FIELD_COUNTRY_CODE" => Some(Self::CountryCode),
-            "COMPANY_FIELD_ADDRESS" => Some(Self::Address),
-            "COMPANY_FIELD_STREET" => Some(Self::Street),
-            "COMPANY_FIELD_POSTAL_CODE" => Some(Self::PostalCode),
-            "COMPANY_FIELD_CITY" => Some(Self::City),
-            "COMPANY_FIELD_VAT_ID" => Some(Self::VatId),
-            "COMPANY_FIELD_LEGAL_FORM" => Some(Self::LegalForm),
-            "COMPANY_FIELD_STATUS" => Some(Self::Status),
-            "COMPANY_FIELD_ESTABLISHED_ON" => Some(Self::EstablishedOn),
-            "COMPANY_FIELD_TERMINATED_ON" => Some(Self::TerminatedOn),
-            "COMPANY_FIELD_HEADQUARTERS_ADDRESS" => Some(Self::HeadquartersAddress),
-            "COMPANY_FIELD_REGISTRATION_AUTHORITY" => Some(Self::RegistrationAuthority),
-            "COMPANY_FIELD_TAX_ID" => Some(Self::TaxId),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
 pub enum CompanyCheckOutcome {
     Unspecified = 0,
     Changed = 1,
@@ -483,6 +438,7 @@ pub enum CompanyApplyOutcome {
     NotFound = 3,
     Unavailable = 4,
     Rejected = 5,
+    Kept = 6,
 }
 impl CompanyApplyOutcome {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -497,6 +453,7 @@ impl CompanyApplyOutcome {
             Self::NotFound => "COMPANY_APPLY_OUTCOME_NOT_FOUND",
             Self::Unavailable => "COMPANY_APPLY_OUTCOME_UNAVAILABLE",
             Self::Rejected => "COMPANY_APPLY_OUTCOME_REJECTED",
+            Self::Kept => "COMPANY_APPLY_OUTCOME_KEPT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -508,6 +465,7 @@ impl CompanyApplyOutcome {
             "COMPANY_APPLY_OUTCOME_NOT_FOUND" => Some(Self::NotFound),
             "COMPANY_APPLY_OUTCOME_UNAVAILABLE" => Some(Self::Unavailable),
             "COMPANY_APPLY_OUTCOME_REJECTED" => Some(Self::Rejected),
+            "COMPANY_APPLY_OUTCOME_KEPT" => Some(Self::Kept),
             _ => None,
         }
     }
@@ -685,7 +643,7 @@ pub mod companies_client {
                 );
             self.inner.server_streaming(req, path, codec).await
         }
-        /// Read only pending rows for a selected link, without changing any snapshots.
+        /// Compare saved and current directory versions without contacting a registry.
         pub async fn list_company_updates(
             &mut self,
             request: impl tonic::IntoRequest<super::ListCompanyUpdatesRequest>,
@@ -712,7 +670,37 @@ pub mod companies_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Only approved rows are sent. Each is revalidated and committed independently.
+        /// Preview the effects of accepting one whole company version without saving.
+        pub async fn preview_company_update(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PreviewCompanyUpdateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.companies.Companies/PreviewCompanyUpdate",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.companies.Companies",
+                        "PreviewCompanyUpdate",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Each decision is revalidated and committed independently.
         pub async fn apply_company_updates(
             &mut self,
             request: impl tonic::IntoRequest<super::ApplyCompanyUpdatesRequest>,
@@ -811,7 +799,7 @@ pub mod companies_server {
             tonic::Response<Self::WatchCompanyUpdatesStream>,
             tonic::Status,
         >;
-        /// Read only pending rows for a selected link, without changing any snapshots.
+        /// Compare saved and current directory versions without contacting a registry.
         async fn list_company_updates(
             &self,
             request: tonic::Request<super::ListCompanyUpdatesRequest>,
@@ -819,7 +807,15 @@ pub mod companies_server {
             tonic::Response<super::ListCompanyUpdatesResponse>,
             tonic::Status,
         >;
-        /// Only approved rows are sent. Each is revalidated and committed independently.
+        /// Preview the effects of accepting one whole company version without saving.
+        async fn preview_company_update(
+            &self,
+            request: tonic::Request<super::PreviewCompanyUpdateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        >;
+        /// Each decision is revalidated and committed independently.
         async fn apply_company_updates(
             &self,
             request: tonic::Request<super::ApplyCompanyUpdatesRequest>,
@@ -1081,6 +1077,52 @@ pub mod companies_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListCompanyUpdatesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.companies.Companies/PreviewCompanyUpdate" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewCompanyUpdateSvc<T: Companies>(pub Arc<T>);
+                    impl<
+                        T: Companies,
+                    > tonic::server::UnaryService<super::PreviewCompanyUpdateRequest>
+                    for PreviewCompanyUpdateSvc<T> {
+                        type Response = super::super::tables_data::OwnerMovePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PreviewCompanyUpdateRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Companies>::preview_company_update(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewCompanyUpdateSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

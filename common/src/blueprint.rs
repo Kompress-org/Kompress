@@ -624,14 +624,14 @@ impl ScriptDeclaration {
     }
 }
 
-/// Whether a row may keep a value that differs from what its script computes.
+/// Whether a row may keep an explicit manual value for this script target.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ScriptEnforcement {
     /// A differing value is rejected.
     #[default]
     Strict,
-    /// A differing value is kept and recorded as an override.
+    /// An explicit manual value stays pinned even when it matches the script result.
     Overridable,
 }
 
@@ -888,6 +888,42 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copy_advice_preserves_both_table_scopes_and_only_travels_with_the_plan() {
+        use crate::proto::kompress::table_definition::{
+            BlueprintCopySuggestion, BlueprintTableRef, ImportProfileBlueprintRequest,
+            PlanProfileBlueprintImportRequest, PlanProfileBlueprintImportResponse,
+        };
+        use prost::Message;
+
+        let plan = PlanProfileBlueprintImportResponse {
+            copy_suggestions: vec![BlueprintCopySuggestion {
+                table: Some(BlueprintTableRef { name: "Products".into(), global: false }),
+                column: "Price".into(),
+                link_column: "Catalog".into(),
+                source_table: Some(BlueprintTableRef { name: "Products".into(), global: true }),
+                source_column: "List price".into(),
+                overridable: true,
+            }],
+            ..Default::default()
+        };
+        let wire = plan.encode_to_vec();
+        assert_eq!(wire[0], (4 << 3) | 2);
+        let decoded = PlanProfileBlueprintImportResponse::decode(wire.as_slice()).unwrap();
+        assert_eq!(decoded, plan);
+        let json = serde_json::to_value(decoded).unwrap();
+        let advice = &json["copy_suggestions"][0];
+        assert_eq!(advice["table"]["global"], false);
+        assert_eq!(advice["source_table"]["global"], true);
+        assert_eq!(advice["overridable"], true);
+        for request in [
+            serde_json::to_value(PlanProfileBlueprintImportRequest::default()).unwrap(),
+            serde_json::to_value(ImportProfileBlueprintRequest::default()).unwrap(),
+        ] {
+            assert!(request.get("copy_suggestions").is_none());
+        }
+    }
 
     #[test]
     fn column_declarations_round_trip_through_definitions() {

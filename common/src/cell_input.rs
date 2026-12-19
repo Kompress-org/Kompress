@@ -1,6 +1,7 @@
 //! Turns user input into the column's typed row-write value.
 use crate::field_type::FieldType;
 use crate::proto::kompress::common::{CellKind, CellValue, Empty, LinkValue, cell_value::Kind};
+use crate::proto::kompress::tables_data::{OverrideSource, ValueOverride};
 
 pub const BOOLEAN_INPUT_VOCABULARY: &str =
     "must be one of true/t/yes/y/1 or false/f/no/n/0, in any case";
@@ -81,7 +82,7 @@ pub fn cell_kind_of(value: &CellValue) -> Option<CellKind> {
         Kind::Money(_) => CellKind::Money,
         Kind::Temporal(_) => CellKind::Temporal,
         Kind::Link(_) => CellKind::Link,
-        Kind::ManualScript(_) | Kind::ResetScript(_) => return None,
+        Kind::AutomaticValue(_) | Kind::ManualValue(_) | Kind::ResetValue(_) => return None,
     })
 }
 
@@ -118,6 +119,28 @@ pub fn convert_import_value(
     convert_input_value(raw, cell_kind, field_type, currency)
 }
 
+/// CSV has no mode column. A mapped blank requests the automatic source,
+/// while a supplied value is manual even if it equals that source.
+pub fn import_value_write(value: CellValue, overridable: bool) -> CellValue {
+    if !overridable {
+        return value;
+    }
+    let kind = if matches!(value.kind, Some(Kind::Empty(_))) {
+        Kind::AutomaticValue(Empty {})
+    } else {
+        Kind::ManualValue(Box::new(value))
+    };
+    CellValue { kind: Some(kind) }
+}
+
+/// Decode the raw enum without silently defaulting an unknown source.
+pub fn override_source(value: &ValueOverride) -> Result<OverrideSource, String> {
+    match OverrideSource::try_from(value.source) {
+        Ok(source @ (OverrideSource::Script | OverrideSource::CopiedLinkedValue)) => Ok(source),
+        _ => Err(format!("Invalid override source for '{}'", value.column)),
+    }
+}
+
 pub fn accepted_link_value(id: i64, version: i64) -> Result<CellValue, String> {
     if id <= 0 || version <= 0 {
         return Err("Selected link id and version must be positive".into());
@@ -133,6 +156,33 @@ pub fn accepted_link_value(id: i64, version: i64) -> Result<CellValue, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn override_source_is_required_and_must_be_known() {
+        for source in [0, -1, 3] {
+            assert!(override_source(&ValueOverride { source, ..Default::default() }).is_err());
+        }
+        for source in [OverrideSource::Script, OverrideSource::CopiedLinkedValue] {
+            let value = ValueOverride { source: source as i32, ..Default::default() };
+            assert_eq!(override_source(&value), Ok(source));
+        }
+    }
+
+    #[test]
+    fn override_writes_have_distinct_wire_tags_and_are_not_plain_cells() {
+        use prost::Message;
+        for kind in [
+            Kind::AutomaticValue(Empty {}),
+            Kind::ResetValue(Empty {}),
+            Kind::ManualValue(Box::new(CellValue { kind: Some(Kind::Integer(0)) })),
+        ] {
+            let cell = CellValue { kind: Some(kind) };
+            assert_eq!(cell_kind_of(&cell), None);
+            assert_eq!(CellValue::decode(cell.encode_to_vec().as_slice()).unwrap(), cell);
+        }
+        // A retired tag carrying a calculated result cannot become a reset.
+        assert!(CellValue::decode(&[0x52, 2, 0x20, 1][..]).unwrap().kind.is_none());
+    }
+
     #[test]
     fn column_kind_controls_module_values() {
         let ty = FieldType::parse("account").unwrap();

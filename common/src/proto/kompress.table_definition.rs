@@ -955,6 +955,24 @@ pub struct BlueprintColumnDifference {
     #[prost(bool, tag = "5")]
     pub other_settings_differ: bool,
 }
+/// A script target eligible for a COPIED linked value in this plan.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BlueprintCopySuggestion {
+    #[prost(message, optional, tag = "1")]
+    pub table: ::core::option::Option<BlueprintTableRef>,
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub source_table: ::core::option::Option<BlueprintTableRef>,
+    #[prost(string, tag = "5")]
+    pub source_column: ::prost::alloc::string::String,
+    /// Whether the suggested copy allows the same manual override as the script.
+    #[prost(bool, tag = "6")]
+    pub overridable: bool,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PlanProfileBlueprintImportResponse {
@@ -964,6 +982,9 @@ pub struct PlanProfileBlueprintImportResponse {
     pub plan_sha256: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
     pub actions: ::prost::alloc::vec::Vec<ProfileBlueprintImportAction>,
+    /// Advice for this exact plan only. Suggestions never modify the blueprint.
+    #[prost(message, repeated, tag = "4")]
+    pub copy_suggestions: ::prost::alloc::vec::Vec<BlueprintCopySuggestion>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
