@@ -71,6 +71,15 @@ message WaitingConversionsRequest {
   string profile_name = 1;
 }
 
+enum WaitingReason {
+  WAITING_REASON_UNSPECIFIED = 0;
+  WAITING_REASON_PUBLICATION = 1;
+  WAITING_REASON_COVERAGE = 2;
+  WAITING_REASON_UNSUPPORTED = 3;
+  WAITING_REASON_MISSING_CUSTOM_RATE = 4;
+  WAITING_REASON_READY = 5;
+}
+
 message WaitingConversion {
   string table_name = 1;
   int64 record_id = 2;
@@ -78,6 +87,7 @@ message WaitingConversion {
   kompress.common.Money amount = 4;
   string target_currency = 5;
   string date = 6;
+  WaitingReason reason = 7;
 }
 
 message ListWaitingConversionsResponse {

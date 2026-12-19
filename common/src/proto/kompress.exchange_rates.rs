@@ -43,6 +43,8 @@ pub struct WaitingConversion {
     pub target_currency: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub date: ::prost::alloc::string::String,
+    #[prost(enumeration = "WaitingReason", tag = "7")]
+    pub reason: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -359,6 +361,45 @@ impl ExchangeRateSource {
             "EXCHANGE_RATE_SOURCE_UNSPECIFIED" => Some(Self::Unspecified),
             "EXCHANGE_RATE_SOURCE_OFFICIAL" => Some(Self::Official),
             "EXCHANGE_RATE_SOURCE_SAVED_CUSTOM" => Some(Self::SavedCustom),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WaitingReason {
+    Unspecified = 0,
+    Publication = 1,
+    Coverage = 2,
+    Unsupported = 3,
+    MissingCustomRate = 4,
+    Ready = 5,
+}
+impl WaitingReason {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "WAITING_REASON_UNSPECIFIED",
+            Self::Publication => "WAITING_REASON_PUBLICATION",
+            Self::Coverage => "WAITING_REASON_COVERAGE",
+            Self::Unsupported => "WAITING_REASON_UNSUPPORTED",
+            Self::MissingCustomRate => "WAITING_REASON_MISSING_CUSTOM_RATE",
+            Self::Ready => "WAITING_REASON_READY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WAITING_REASON_UNSPECIFIED" => Some(Self::Unspecified),
+            "WAITING_REASON_PUBLICATION" => Some(Self::Publication),
+            "WAITING_REASON_COVERAGE" => Some(Self::Coverage),
+            "WAITING_REASON_UNSUPPORTED" => Some(Self::Unsupported),
+            "WAITING_REASON_MISSING_CUSTOM_RATE" => Some(Self::MissingCustomRate),
+            "WAITING_REASON_READY" => Some(Self::Ready),
             _ => None,
         }
     }
