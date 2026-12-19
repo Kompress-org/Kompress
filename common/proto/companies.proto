@@ -152,7 +152,6 @@ message CompanyUpdateProposal {
   int64 row_id = 1;
   int64 expected_revision = 2;
   int64 company_id = 3;
-  reserved 4;
   int64 column_id = 5;
   int64 accepted_version = 6;
   int64 proposed_version = 7;
@@ -161,7 +160,6 @@ message CompanyUpdateProposal {
 
 message CompanyUpdate {
   int64 row_id = 1;
-  reserved 2, 4, 5, 6;
   CompanyCheckOutcome outcome = 3;
   // Only an available, newer directory version can be accepted or dismissed.
   CompanyUpdateProposal proposal = 7;
