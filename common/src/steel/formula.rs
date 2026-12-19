@@ -10,6 +10,26 @@ use crate::steel::references::expand_script_reference_shorthand;
 
 const FORMULA_PREVIEW_LENGTH: usize = 64;
 
+/// Recognize a single literal two-argument column read for blueprint suggestions.
+/// The caller must resolve the link and check the source and output types.
+pub fn direct_linked_column(script: &str) -> Option<(String, String)> {
+    // Suggestions can skip long or deeply nested input before expanding shorthand.
+    if script.len() > 1024 || script.matches(['(', '[']).count() > 16 {
+        return None;
+    }
+    let forms = parse_forms(&expand_script_reference_shorthand(script))?;
+    let [Sexp::List { items, .. }] = forms.as_slice() else {
+        return None;
+    };
+    let [Sexp::Atom(head), Sexp::Str { value: link, .. }, Sexp::Str { value: column, .. }] =
+        items.as_slice()
+    else {
+        return None;
+    };
+    (head == "steel_get_column" && !link.trim().is_empty() && !column.trim().is_empty())
+        .then(|| (link.clone(), column.clone()))
+}
+
 /// One ledger-effect call found in a Steel script (`quantity-add`,
 /// `quantity-subtract`, `boolean-contribute`, `enum-push`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -568,6 +588,25 @@ pub fn preview_equation(equation: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn direct_linked_column_accepts_only_one_literal_read() {
+        assert_eq!(direct_linked_column(" @Karta.PC ; unit price\n"), Some(("Karta".into(), "PC".into())));
+        assert_eq!(
+            direct_linked_column(r#"(steel_get_column "C.Karty" "DPH %")"#),
+            Some(("C.Karty".into(), "DPH %".into())),
+        );
+        for script in [
+            "@price", "(money-mul @Karta.PC @qty)", "@Karta.PC @Karta.PC",
+            "@add(Karta.stock 1) @Karta.PC", "; @Karta.PC", "\"@Karta.PC\"",
+            r#"(steel_get_column "Karta" name)"#, r#"(steel_get_column "Karta" " ")"#,
+            r#"(steel_get_column "Karta" "PC" 1)"#, r#"(steel_get_column "Karta" "PC""#,
+        ] {
+            assert_eq!(direct_linked_column(script), None, "{script}");
+        }
+        assert_eq!(direct_linked_column(&"@add(a.b ".repeat(100)), None);
+        assert_eq!(direct_linked_column(&format!("@Karta.{}", "a".repeat(1024))), None);
+    }
 
     #[test]
     fn readable_formula_names_columns_and_infixes_arithmetic() {
