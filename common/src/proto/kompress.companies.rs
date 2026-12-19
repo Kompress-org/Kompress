@@ -96,6 +96,8 @@ pub struct SelectCompanyResponse {
     /// A changed preview must be accepted again before selecting the reference.
     #[prost(bool, tag = "3")]
     pub preview_changed: bool,
+    #[prost(int64, tag = "4")]
+    pub version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -158,11 +160,15 @@ pub struct CompanyUpdateProposal {
     #[prost(int64, tag = "2")]
     pub expected_revision: i64,
     #[prost(int64, tag = "3")]
-    pub expected_snapshot_id: i64,
+    pub company_id: i64,
     #[prost(string, tag = "4")]
     pub proposed_content_hash: ::prost::alloc::string::String,
     #[prost(int64, tag = "5")]
     pub column_id: i64,
+    #[prost(int64, tag = "6")]
+    pub accepted_version: i64,
+    #[prost(int64, tag = "7")]
+    pub proposed_version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -203,6 +209,9 @@ pub struct CompanyUpdateApproval {
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    /// Dismiss this offer for this reference without advancing its accepted version.
+    #[prost(bool, tag = "3")]
+    pub keep_current: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -221,11 +230,13 @@ pub struct CompanyUpdateResult {
     #[prost(enumeration = "CompanyApplyOutcome", tag = "2")]
     pub outcome: i32,
     #[prost(int64, tag = "3")]
-    pub snapshot_id: i64,
+    pub company_id: i64,
     #[prost(string, tag = "4")]
     pub error_message: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "5")]
     pub error_details: ::prost::alloc::vec::Vec<u8>,
+    #[prost(int64, tag = "6")]
+    pub version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -483,6 +494,7 @@ pub enum CompanyApplyOutcome {
     NotFound = 3,
     Unavailable = 4,
     Rejected = 5,
+    Kept = 6,
 }
 impl CompanyApplyOutcome {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -497,6 +509,7 @@ impl CompanyApplyOutcome {
             Self::NotFound => "COMPANY_APPLY_OUTCOME_NOT_FOUND",
             Self::Unavailable => "COMPANY_APPLY_OUTCOME_UNAVAILABLE",
             Self::Rejected => "COMPANY_APPLY_OUTCOME_REJECTED",
+            Self::Kept => "COMPANY_APPLY_OUTCOME_KEPT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -508,6 +521,7 @@ impl CompanyApplyOutcome {
             "COMPANY_APPLY_OUTCOME_NOT_FOUND" => Some(Self::NotFound),
             "COMPANY_APPLY_OUTCOME_UNAVAILABLE" => Some(Self::Unavailable),
             "COMPANY_APPLY_OUTCOME_REJECTED" => Some(Self::Rejected),
+            "COMPANY_APPLY_OUTCOME_KEPT" => Some(Self::Kept),
             _ => None,
         }
     }
@@ -712,7 +726,7 @@ pub mod companies_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Only approved rows are sent. Each is revalidated and committed independently.
+        /// Each decision is revalidated and committed independently.
         pub async fn apply_company_updates(
             &mut self,
             request: impl tonic::IntoRequest<super::ApplyCompanyUpdatesRequest>,
@@ -819,7 +833,7 @@ pub mod companies_server {
             tonic::Response<super::ListCompanyUpdatesResponse>,
             tonic::Status,
         >;
-        /// Only approved rows are sent. Each is revalidated and committed independently.
+        /// Each decision is revalidated and committed independently.
         async fn apply_company_updates(
             &self,
             request: tonic::Request<super::ApplyCompanyUpdatesRequest>,

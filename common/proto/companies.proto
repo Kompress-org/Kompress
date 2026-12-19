@@ -8,7 +8,7 @@ service Companies {
   rpc WatchCompanyUpdates(WatchCompanyUpdatesRequest) returns (stream CompanyUpdateSummary);
   // Read only pending rows for a selected link, without changing any snapshots.
   rpc ListCompanyUpdates(ListCompanyUpdatesRequest) returns (ListCompanyUpdatesResponse);
-  // Only approved rows are sent. Each is revalidated and committed independently.
+  // Each decision is revalidated and committed independently.
   rpc ApplyCompanyUpdates(ApplyCompanyUpdatesRequest) returns (ApplyCompanyUpdatesResponse);
   rpc SelectCompany(SelectCompanyRequest) returns (SelectCompanyResponse);
 }
@@ -99,6 +99,7 @@ message SelectCompanyResponse {
   CompanyDetails details = 2;
   // A changed preview must be accepted again before selecting the reference.
   bool preview_changed = 3;
+  int64 version = 4;
 }
 
 message ListCompanySourcesRequest {
@@ -165,9 +166,11 @@ enum CompanyCheckOutcome {
 message CompanyUpdateProposal {
   int64 row_id = 1;
   int64 expected_revision = 2;
-  int64 expected_snapshot_id = 3;
+  int64 company_id = 3;
   string proposed_content_hash = 4;
   int64 column_id = 5;
+  int64 accepted_version = 6;
+  int64 proposed_version = 7;
 }
 
 message CompanyUpdate {
@@ -192,6 +195,8 @@ message CompanyUpdateApproval {
   CompanyUpdateProposal proposal = 1;
   // As for PutTableDataConfirmed, populated after reviewing TableUpdateImpact.
   repeated string expected_affected_profiles = 2;
+  // Dismiss this offer for this reference without advancing its accepted version.
+  bool keep_current = 3;
 }
 
 message ApplyCompanyUpdatesRequest {
@@ -207,14 +212,16 @@ enum CompanyApplyOutcome {
   COMPANY_APPLY_OUTCOME_NOT_FOUND = 3;
   COMPANY_APPLY_OUTCOME_UNAVAILABLE = 4;
   COMPANY_APPLY_OUTCOME_REJECTED = 5;
+  COMPANY_APPLY_OUTCOME_KEPT = 6;
 }
 
 message CompanyUpdateResult {
   int64 row_id = 1;
   CompanyApplyOutcome outcome = 2;
-  int64 snapshot_id = 3;
+  int64 company_id = 3;
   string error_message = 4;
   bytes error_details = 5;
+  int64 version = 6;
 }
 
 message ApplyCompanyUpdatesResponse {
