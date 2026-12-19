@@ -197,6 +197,8 @@ message ConversionEvidence {
   optional string selected_by_user_id = 28;
   string module_id = 29;
   string provider_evidence_json = 30;
+  // Saved business version of the selected custom rate, distinct from its edit revision.
+  optional int64 custom_rate_version = 31;
 }
 
 message ListConversionEvidenceResponse {

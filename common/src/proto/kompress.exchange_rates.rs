@@ -214,6 +214,9 @@ pub struct ConversionEvidence {
     pub module_id: ::prost::alloc::string::String,
     #[prost(string, tag = "30")]
     pub provider_evidence_json: ::prost::alloc::string::String,
+    /// Saved business version of the selected custom rate, distinct from its edit revision.
+    #[prost(int64, optional, tag = "31")]
+    pub custom_rate_version: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
