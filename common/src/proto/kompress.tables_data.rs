@@ -426,6 +426,9 @@ pub struct OwnerMoveReview {
     >,
     #[prost(string, tag = "3")]
     pub preview_token: ::prost::alloc::string::String,
+    /// Original amount aliases. Each refresh covers its entire named group.
+    #[prost(string, repeated, tag = "4")]
+    pub refresh_rate_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OwnerMovePreview {
@@ -439,6 +442,28 @@ pub struct OwnerMovePreview {
     pub underlying_copies: ::prost::alloc::vec::Vec<DuplicateValueChange>,
     #[prost(message, repeated, tag = "5")]
     pub refreshed_sources: ::prost::alloc::vec::Vec<RefreshedSource>,
+    #[prost(message, repeated, tag = "6")]
+    pub conversions: ::prost::alloc::vec::Vec<ConversionChange>,
+}
+/// An affected amount on the reviewed row or one of its owned records.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConversionChange {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    #[prost(string, tag = "3")]
+    pub amount_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub rate_group: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub before: ::core::option::Option<super::exchange_rates::ConversionEvidence>,
+    /// Preview-only conversions have no committed evidence ID or creation time.
+    #[prost(message, optional, tag = "6")]
+    pub after: ::core::option::Option<super::exchange_rates::ConversionEvidence>,
+    /// Distinguishes a missing quote from a cleared or same-currency amount.
+    #[prost(bool, tag = "7")]
+    pub waiting: bool,
 }
 /// A refreshed field may change only its source position, leaving its value intact.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

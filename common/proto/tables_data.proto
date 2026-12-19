@@ -3,6 +3,7 @@ syntax = "proto3";
 package kompress.tables_data;
 
 import "common.proto";
+import "exchange_rates.proto";
 import "google/protobuf/timestamp.proto";
 
 // Read and write row data for user-defined tables inside profiles (schemas).
@@ -505,6 +506,8 @@ message OwnerMoveReview {
   OwnerDestination owner = 1;
   map<string, kompress.common.CellValue> expected_values = 2;
   string preview_token = 3;
+  // Original amount aliases. Each refresh covers its entire named group.
+  repeated string refresh_rate_columns = 4;
 }
 
 message OwnerMovePreview {
@@ -513,6 +516,20 @@ message OwnerMovePreview {
   repeated LedgerTargetChange ledgers = 3;
   repeated DuplicateValueChange underlying_copies = 4;
   repeated RefreshedSource refreshed_sources = 5;
+  repeated ConversionChange conversions = 6;
+}
+
+// An affected amount on the reviewed row or one of its owned records.
+message ConversionChange {
+  string table_name = 1;
+  int64 id = 2;
+  string amount_column = 3;
+  string rate_group = 4;
+  kompress.exchange_rates.ConversionEvidence before = 5;
+  // Preview-only conversions have no committed evidence ID or creation time.
+  kompress.exchange_rates.ConversionEvidence after = 6;
+  // Distinguishes a missing quote from a cleared or same-currency amount.
+  bool waiting = 7;
 }
 
 // A refreshed field may change only its source position, leaving its value intact.

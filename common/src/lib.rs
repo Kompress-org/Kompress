@@ -159,6 +159,36 @@ pub mod proto {
             }
 
             #[cfg(test)]
+            #[test]
+            fn review_preserves_the_requested_rate_and_each_owned_conversion() {
+                use super::exchange_rates::ConversionEvidence;
+                use prost::Message;
+
+                let review = OwnerMoveReview {
+                    refresh_rate_columns: vec!["Net".into()],
+                    ..Default::default()
+                };
+                assert_eq!(OwnerMoveReview::decode(review.encode_to_vec().as_slice()).unwrap(), review);
+                let preview = OwnerMovePreview {
+                    conversions: vec![ConversionChange {
+                        table_name: "Lines".into(),
+                        id: i64::MAX,
+                        amount_column: "Price".into(),
+                        rate_group: "Invoice".into(),
+                        before: Some(ConversionEvidence {
+                            evidence_id: i64::MAX - 1,
+                            official_observation_id: Some(i64::MAX),
+                            ..Default::default()
+                        }),
+                        after: None,
+                        waiting: true,
+                    }],
+                    ..Default::default()
+                };
+                assert_eq!(OwnerMovePreview::decode(preview.encode_to_vec().as_slice()).unwrap(), preview);
+            }
+
+            #[cfg(test)]
             mod record_time_tests {
                 use super::*;
 
