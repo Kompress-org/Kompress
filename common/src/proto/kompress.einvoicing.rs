@@ -164,6 +164,11 @@ pub struct CheckDocumentRequest {
     pub channel: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub record_id: i64,
+    /// Set instead of record_id to review draft XML or read stored issued XML.
+    #[prost(message, optional, tag = "4")]
+    pub document_revision: ::core::option::Option<
+        super::document_data::DocumentRevisionRequest,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -175,12 +180,16 @@ pub struct CheckDocumentResponse {
     /// ISO date the document must be sent by; empty without a deadline.
     #[prost(string, tag = "3")]
     pub due_date: ::prost::alloc::string::String,
-    /// False when an issue is an error.
+    /// False if validation or channel configuration prevents delivery.
     #[prost(bool, tag = "4")]
     pub can_send: bool,
-    /// The record was already sent successfully on this channel.
+    /// An accepted, pending or unconfirmed delivery may already exist.
     #[prost(bool, tag = "5")]
     pub already_sent: bool,
+    /// Present for a valid draft, even if delivery is unavailable. Pass to
+    /// FinalizeDocument to bind this revision, channel and checked XML.
+    #[prost(string, tag = "6")]
+    pub review_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -197,6 +206,11 @@ pub struct SendDocumentRequest {
     /// Keep the sent document in the legal archive when the endpoint accepts it.
     #[prost(bool, tag = "5")]
     pub archive: bool,
+    /// Set instead of record_id to send the XML stored at this exact issue.
+    #[prost(message, optional, tag = "6")]
+    pub document_revision: ::core::option::Option<
+        super::document_data::DocumentRevisionRequest,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -225,6 +239,10 @@ pub struct Delivery {
     #[prost(int64, optional, tag = "10")]
     #[serde(default)]
     pub archive_id: ::core::option::Option<i64>,
+    #[prost(message, optional, tag = "11")]
+    pub document_revision: ::core::option::Option<
+        super::document_data::DocumentRevisionRequest,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -855,7 +873,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Renders a record and checks it against the channel's format.
+        /// Check a live record, review a draft revision, or read an issue's stored XML.
         pub async fn check_document(
             &mut self,
             request: impl tonic::IntoRequest<super::CheckDocumentRequest>,
@@ -1216,7 +1234,7 @@ pub mod einvoicing_server {
             tonic::Response<super::DeleteChannelResponse>,
             tonic::Status,
         >;
-        /// Renders a record and checks it against the channel's format.
+        /// Check a live record, review a draft revision, or read an issue's stored XML.
         async fn check_document(
             &self,
             request: tonic::Request<super::CheckDocumentRequest>,
