@@ -1,13 +1,35 @@
-# Exchange rates and pricing
+# Exchange rates on records
 
-The server does not fill waiting rows automatically. Every conversion proof records the person who accepted it. A waiting row is converted by re-saving it or choosing its rate; period close blocks rows that are still waiting.
+## Share a rate
 
-Each converted amount stores a rate mode: `none`, `date`, `rate`, or `date_and_rate`. A chosen custom rate is an exact saved `custom_rates` row, pinned by its record id and version. Once written, a conversion and its proof are immutable; corrections use a storno, new row, or correcting journal entry.
+Enable exchange rates for the profile. On a money column, choose a target currency and a required date column. One side of the currency pair must be the accounting currency. Leave **Shared rate name** empty for an independent rate. Give Net and Tax the same name, such as Invoice, to select one quote per record. Group members must use the same currency or currency source, target, date column and inheritance setting.
 
-`:healthcheck` lists waiting rows with their table, row, amount, currency, and date. Opening a row lets the accountant set its rate mode, publication date, and saved custom-rate link before saving.
+Choose the automatic official rate, a specific official publication date, or a saved custom rate. You can also require the custom rate’s date to match a date you enter. Each converted amount has its own immutable proof showing the original and converted money, basis and rate dates, who accepted it, and the exact official observation or saved custom rate version.
 
-## Open gaps
+## Edit or refresh a draft
 
-1. Script totals skip waiting rows because `SUM` ignores NULL.
-2. Saving a rate does not re-run scripts that already read the converted value during that save.
-3. A row whose currency can never be published by its source waits forever.
+Editing an amount keeps the accepted quote. Refreshing one member updates the whole Invoice group.
+
+| Action | USD per EUR | Net in USD | Net in EUR | Tax in USD | Tax in EUR |
+|---|---:|---:|---:|---:|---:|
+| Save the draft | 1.10 | 110.00 | 100.00 | 22.00 | 20.00 |
+| Edit Net | 1.10 | 220.00 | 200.00 | 22.00 | 20.00 |
+| Refresh Net | 2.20 | 220.00 | 100.00 | 22.00 | 10.00 |
+
+Use **Review rate refresh and edits** in the desktop record inspector or `:exchange-rates refresh Net` in the terminal. Use an original amount column name. Review the affected records before confirming. A changed currency, basis date or rate selection also triggers a new lookup. Earlier proofs remain available. If a replacement is unavailable, the previous conversion stays in place. Record locks and accounting correction rules still apply.
+
+## Owners, copies and history
+
+On an owned table, choose **From owner** for a matching named rate and currency pair. The child still needs a local date column. Its conversion uses the owner’s accepted quote and basis date. Select or refresh the rate on the owner. The save includes affected descendants and fails as a whole if an affected record is locked or you lack access.
+
+Duplicates keep the quote or waiting state when the selection, currency and basis date stay the same. **Refresh copied fields and exchange rates** retries pending conversions and looks up current rates. Inherited amounts follow the new owner. A restore uses the historical quote or waiting state. Include affected owned records when restoring the owner. New conversions get new proofs.
+
+## Resolve missing rates
+
+Open **Pending conversions** or run `:healthcheck`. Wait for publication or synchronization, choose a supported source or saved custom rate, or resolve the owner’s rate. Save the record again to accept an available quote. Importing rates alone leaves records unchanged. Waiting amounts block period close through the closing date.
+
+Steel rejects related money sums, minima and maxima if any included amount still needs conversion. Empty originals and amounts already in the target currency need no quote. Scripts and ledger postings run before conversion. If conversion would then change one of their inputs, the save fails to avoid stale results or repeated effects. Use the original amount or calculate on a separate record after conversion.
+
+## Schema rollout
+
+The existing preproduction migration for `table_definition_conversions` now includes `selector_amount_id`, `rate_group` and `inherit_owner_rate`. Fresh databases get these fields during setup. Databases that already applied the earlier migration need a schema and migration history update before using this server. There is no automatic upgrade migration.
