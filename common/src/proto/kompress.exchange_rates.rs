@@ -378,6 +378,7 @@ pub enum WaitingReason {
     Unsupported = 3,
     MissingCustomRate = 4,
     Ready = 5,
+    Owner = 6,
 }
 impl WaitingReason {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -392,6 +393,7 @@ impl WaitingReason {
             Self::Unsupported => "WAITING_REASON_UNSUPPORTED",
             Self::MissingCustomRate => "WAITING_REASON_MISSING_CUSTOM_RATE",
             Self::Ready => "WAITING_REASON_READY",
+            Self::Owner => "WAITING_REASON_OWNER",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -403,6 +405,7 @@ impl WaitingReason {
             "WAITING_REASON_UNSUPPORTED" => Some(Self::Unsupported),
             "WAITING_REASON_MISSING_CUSTOM_RATE" => Some(Self::MissingCustomRate),
             "WAITING_REASON_READY" => Some(Self::Ready),
+            "WAITING_REASON_OWNER" => Some(Self::Owner),
             _ => None,
         }
     }

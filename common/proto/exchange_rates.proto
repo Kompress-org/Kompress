@@ -78,6 +78,7 @@ enum WaitingReason {
   WAITING_REASON_UNSUPPORTED = 3;
   WAITING_REASON_MISSING_CUSTOM_RATE = 4;
   WAITING_REASON_READY = 5;
+  WAITING_REASON_OWNER = 6;
 }
 
 message WaitingConversion {
