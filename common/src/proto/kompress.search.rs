@@ -173,8 +173,8 @@ pub mod search_response {
         pub is_saved_version: bool,
         /// Active overrides on the current row; empty for saved-version hits.
         #[prost(message, repeated, tag = "10")]
-        pub script_overrides: ::prost::alloc::vec::Vec<
-            super::super::tables_data::ScriptOverrideWarning,
+        pub value_overrides: ::prost::alloc::vec::Vec<
+            super::super::tables_data::ValueOverride,
         >,
     }
 }

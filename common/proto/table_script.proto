@@ -135,8 +135,8 @@ message PostTableScriptRequest {
   // Optional. Free-text description stored alongside the script (no functional effect).
   string description = 4;
 
-  // Strict scripts reject a submitted value that differs from the computed
-  // one. Overridable scripts accept it and record a per-row override warning.
+  // Strict scripts verify the submitted result. Overridable scripts accept
+  // explicit automatic, manual or reset writes.
   ScriptEnforcement enforcement = 5;
 
   // Optional. The script as the human-readable math equation clients show for

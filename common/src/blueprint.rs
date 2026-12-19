@@ -616,14 +616,14 @@ impl ScriptDeclaration {
     }
 }
 
-/// Whether a row may keep a value that differs from what its script computes.
+/// Whether a row may keep an explicit manual value for this script target.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ScriptEnforcement {
     /// A differing value is rejected.
     #[default]
     Strict,
-    /// A differing value is kept and recorded as an override.
+    /// An explicit manual value stays pinned even when it matches the script result.
     Overridable,
 }
 

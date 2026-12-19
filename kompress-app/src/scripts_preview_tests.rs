@@ -285,13 +285,58 @@ fn saves_copy_again_only_for_changed_or_accepted_links() {
     assert_eq!(copied_from(source, &HashMap::new(), &HashMap::new(), &HashSet::new()), CopiedFrom::StoredRow);
 }
 
+#[tokio::test]
+async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_unchanged() {
+    use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkVersion};
+    let source = |link: &str, output: &str, input: &str| LinkedValueSource {
+        link_column: link.into(),
+        target_table: link.into(),
+        columns: vec![CopiedColumn { output: output.into(), source: input.into(), overridable: false }],
+    };
+    let sources = [
+        source("category", "copied_rate", "rate"),
+        source("product", "category", "category_id"),
+    ];
+    for old_id in ["12", "13"] {
+        let stored = HashMap::from([
+            ("product".into(), "1".into()), ("category".into(), old_id.into()),
+            ("copied_rate".into(), "5".into()),
+        ]);
+        let mut row = stored.clone();
+        row.insert("product".into(), "2".into());
+        let values = resolve_linked_values(
+            &sources, &stored, &row, &HashSet::new(), &ValueWrites::default(),
+            async |table: String, id: i64, version: i64| {
+                let mut linked = GetTableDataResponse::default();
+                match (table.as_str(), id, version) {
+                    ("product", 2, 0) => {
+                        linked.data.insert("category_id".into(), "12".into());
+                        linked.resolved_links.insert("category_id".into(), ResolvedTableLink {
+                            id: 12,
+                            saved: Some(ResolvedTableLinkVersion { version: 3, ..Default::default() }),
+                            ..Default::default()
+                        });
+                    }
+                    ("category", 12, 3) => {
+                        linked.data.insert("rate".into(), "9".into());
+                    }
+                    _ => panic!("unexpected lookup for {table} {id} at version {version}"),
+                }
+                Ok(linked)
+            },
+        ).await.unwrap();
+        assert_eq!(values["category"], "12");
+        assert_eq!(values["copied_rate"], "9");
+    }
+}
+
 #[test]
 fn copied_values_come_from_where_the_server_takes_them() {
     let source = &linked_value_sources(&projected_invoice()).unwrap()[0];
     let stored = HashMap::from([("price".to_string(), "5".to_string())]);
     let linked = HashMap::from([("price".to_string(), "9".to_string())]);
     let price = |from, linked_row: &HashMap<String, String>| {
-        copied_values(source, from, &stored, linked_row, &CopiedOverrides::default())
+        copied_values(source, from, &stored, linked_row, &ValueWrites::default())
     };
 
     assert_eq!(price(CopiedFrom::StoredRow, &linked), vec![("price".into(), "5".into())]);
@@ -316,51 +361,93 @@ fn an_overridable_copied_value_keeps_its_override_across_link_changes_until_rese
     assert!(source.columns[0].overridable);
     let stored = HashMap::from([("product".to_string(), "1".to_string()), ("price".to_string(), "7".to_string())]);
     let linked = HashMap::from([("price".to_string(), "9".to_string())]);
-    let overridden = CopiedOverrides {
+    let overridden = ValueWrites {
         stored_copied: HashMap::from([("price".to_string(), "5".to_string())]),
         ..Default::default()
     };
-    let price = |from, overrides: &CopiedOverrides| {
+    let price = |from, overrides: &ValueWrites| {
         copied_values(&source, from, &stored, &linked, overrides).remove(0).1
     };
 
     assert_eq!(price(CopiedFrom::StoredRow, &overridden), "7", "the stored override stays");
     assert_eq!(price(CopiedFrom::LinkedRow(1), &overridden), "7", "a newer version of the same row keeps it");
-    assert_eq!(price(CopiedFrom::LinkedRow(1), &CopiedOverrides::default()), "9", "no override follows the version");
+    assert_eq!(price(CopiedFrom::LinkedRow(1), &ValueWrites::default()), "9", "no override follows the version");
     assert_eq!(price(CopiedFrom::LinkedRow(2), &overridden), "7", "a negotiated price survives a move");
     assert_eq!(price(CopiedFrom::Nothing, &overridden), "7");
 
     let mut reset = overridden.clone();
-    reset.submitted.insert("price".into(), String::new());
-    assert_eq!(price(CopiedFrom::StoredRow, &reset), "5", "an empty submission restores the copied value");
+    reset.submitted.insert("price".into(), OverrideWrite::Reset);
+    assert_eq!(price(CopiedFrom::StoredRow, &reset), "5", "an explicit reset restores the copied value");
     assert_eq!(price(CopiedFrom::LinkedRow(2), &reset), "9");
     assert_eq!(price(CopiedFrom::Nothing, &reset), "");
+    let mut automatic = overridden.clone();
+    automatic.submitted.insert("price".into(), OverrideWrite::Automatic);
+    assert_eq!(price(CopiedFrom::StoredRow, &automatic), "5");
     let mut submitted = overridden;
-    submitted.submitted.insert("price".into(), "23".into());
+    submitted.submitted.insert("price".into(), OverrideWrite::Manual("23".into()));
     assert_eq!(price(CopiedFrom::StoredRow, &submitted), "23");
     assert_eq!(price(CopiedFrom::LinkedRow(2), &submitted), "23", "an override in the same write wins");
 }
 
 #[test]
-fn copied_overrides_read_only_copied_warnings() {
-    use common::proto::kompress::tables_data::{OverrideSource, ScriptOverrideWarning};
-    let overrides = CopiedOverrides::from_stored(&[
-        ScriptOverrideWarning {
+fn stored_manual_choices_are_partitioned_by_validated_source() {
+    use common::proto::kompress::tables_data::{OverrideSource, ValueOverride};
+    let overrides = ValueWrites::from_stored(&[
+        ValueOverride {
             column: "price".into(),
             expected_value: "5".into(),
             actual_value: "7".into(),
             source: OverrideSource::CopiedLinkedValue as i32,
             ..Default::default()
         },
-        ScriptOverrideWarning {
+        ValueOverride {
             column: "total".into(),
             expected_value: "1".into(),
             actual_value: "2".into(),
+            source: OverrideSource::Script as i32,
             ..Default::default()
         },
-    ]);
+    ]).unwrap();
+    assert_eq!(overrides.manual_scripts, HashSet::from(["total".to_string()]));
+    assert!(ValueWrites::from_stored(&[ValueOverride::default()]).is_err());
     assert_eq!(overrides.stored_copied, HashMap::from([("price".to_string(), "5".to_string())]));
     assert!(overrides.submitted.is_empty());
+}
+
+#[test]
+fn explicit_version_acceptance_includes_manually_pinned_links() {
+    use common::proto::kompress::common::{CellValue, Empty, LinkValue, cell_value::Kind};
+    let cell = |kind| CellValue { kind: Some(kind) };
+    let accepted = common::cell_input::accepted_link_value(1, 2).unwrap();
+    let data = HashMap::from([
+        ("direct".into(), accepted.clone()),
+        ("manual".into(), cell(Kind::ManualValue(Box::new(accepted)))),
+        ("unversioned".into(), cell(Kind::Link(LinkValue { id: 1, version: None }))),
+        ("automatic".into(), cell(Kind::AutomaticValue(Empty {}))),
+        ("reset".into(), cell(Kind::ResetValue(Empty {}))),
+    ]);
+    assert_eq!(accepted_link_columns(&data), HashSet::from(["direct".into(), "manual".into()]));
+}
+
+#[test]
+fn write_overlay_separates_modes_before_calculating_strict_dependents() {
+    use common::proto::kompress::common::{CellValue, Empty, cell_value::Kind};
+    let cell = |kind| CellValue { kind: Some(kind) };
+    let request = HashMap::from([
+        ("quantity".into(), cell(Kind::Integer(3))),
+        ("price".into(), cell(Kind::ManualValue(Box::new(cell(Kind::Integer(5)))))),
+        ("margin".into(), cell(Kind::ResetValue(Empty {}))),
+        ("batch".into(), cell(Kind::AutomaticValue(Empty {}))),
+    ]);
+    let mut row = HashMap::new();
+    let modes = overlay_request_values(&mut row, &request).unwrap();
+    assert_eq!(row, HashMap::from([("quantity".into(), "3".into()), ("price".into(), "5".into())]));
+    assert_eq!(modes["price"], OverrideWrite::Manual("5".into()));
+    assert_eq!(modes["margin"], OverrideWrite::Reset);
+    assert_eq!(modes["batch"], OverrideWrite::Automatic);
+    assert!(!modes.contains_key("quantity"));
+    let nested = cell(Kind::ManualValue(Box::new(cell(Kind::ResetValue(Empty {})))));
+    assert!(overlay_request_values(&mut row, &HashMap::from([("price".into(), nested)])).is_err());
 }
 
 #[test]
@@ -487,6 +574,47 @@ fn self_referencing_link_dependencies_require_hydration() {
 }
 
 #[test]
+fn calculated_link_settles_before_reloading_copies_and_dependent_scripts() {
+    let mut product = script(
+        "product", "link(product)", "@order_product",
+        vec![dependency("invoice", "invoice", "", "order_product")],
+    );
+    product.enforcement = ScriptEnforcement::Overridable.to_proto();
+    let mut pending = ScriptWriteBatch {
+        scripts: scripts_from_response(GetTableScriptsResponse {
+            scripts: vec![
+                script("total", "int", "@subtotal", vec![dependency("invoice", "invoice", "", "subtotal")]),
+                script("subtotal", "int", "@price", vec![dependency("invoice", "invoice", "", "price")]),
+                script("name", "text", r#"(steel_get_column "product" "name")"#,
+                    vec![dependency("product", "product", "product", "name")]),
+                product,
+            ],
+        }).unwrap(),
+        sources: linked_value_sources(&projected_invoice()).unwrap(),
+    };
+
+    let first = pending.take_ready("invoice").unwrap();
+    assert!(first.sources.is_empty());
+    assert_eq!(first.scripts.len(), 1);
+    assert_eq!(first.scripts[0].target_column, "product");
+    let stored_manual = HashSet::from(["product".to_string()]);
+    for mode in [OverrideWrite::Automatic, OverrideWrite::Reset] {
+        let selected = select_scripts_for_write(
+            first.scripts.clone(), "invoice", Some(42),
+            &HashMap::from([("product".into(), mode)]), &stored_manual, &mut HashSet::new(),
+        );
+        assert_eq!(selected.len(), 1);
+    }
+
+    let second = pending.take_ready("invoice").unwrap();
+    assert_eq!(second.sources[0].link_column, "product");
+    assert_eq!(second.scripts.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
+        vec!["total", "subtotal", "name"]);
+    assert!(scripts_need_hydration(&second.scripts));
+    assert!(pending.scripts.is_empty());
+}
+
+#[test]
 fn write_selection_respects_touched_chains_without_recomputing_untouched_overridables() {
     let strict_nc = TableScript::try_from(script(
         "nc",
@@ -534,6 +662,16 @@ fn write_selection_respects_touched_chains_without_recomputing_untouched_overrid
     );
     assert_eq!(selected.len(), 1);
     assert_eq!(selected[0].target_column, "nc");
+
+    for mode in [OverrideWrite::Automatic, OverrideWrite::Reset, OverrideWrite::Manual("10".into())] {
+        let recalculate = !matches!(mode, OverrideWrite::Manual(_));
+        let selected = select_scripts_for_write(
+            vec![overridable_margin.clone()], "tovar", Some(42),
+            &HashMap::from([("margin".to_string(), mode)]),
+            &HashSet::from(["margin".to_string()]), &mut HashSet::new(),
+        );
+        assert_eq!(!selected.is_empty(), recalculate);
+    }
 
     // Changing copied linked value `jnc` flows through strict `nc` into overridable `margin`.
     let mut touched = HashSet::from(["jnc".to_string()]);

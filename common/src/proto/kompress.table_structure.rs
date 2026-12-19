@@ -178,11 +178,14 @@ pub struct ImportFieldDescriptor {
     pub accepted_kinds: ::prost::alloc::vec::Vec<i32>,
     #[prost(bool, tag = "14")]
     pub module_reference: bool,
-    /// The column has a table script: omit it to calculate, send it to check.
+    /// The column has a table script. Strict results may be omitted or supplied for validation.
     #[prost(bool, tag = "15")]
     pub calculated: bool,
     #[prost(string, repeated, tag = "16")]
     pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// A mapped value requires an explicit automatic, manual or reset write.
+    #[prost(bool, tag = "17")]
+    pub overridable: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

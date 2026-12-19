@@ -64,8 +64,8 @@ pub struct PostTableScriptRequest {
     /// Optional. Free-text description stored alongside the script (no functional effect).
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
-    /// Strict scripts reject a submitted value that differs from the computed
-    /// one. Overridable scripts accept it and record a per-row override warning.
+    /// Strict scripts verify the submitted result. Overridable scripts accept
+    /// explicit automatic, manual or reset writes.
     #[prost(enumeration = "ScriptEnforcement", tag = "5")]
     pub enforcement: i32,
     /// Optional. The script as the human-readable math equation clients show for
