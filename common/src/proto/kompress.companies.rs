@@ -184,6 +184,8 @@ pub struct CompanyUpdate {
     pub link: ::core::option::Option<super::tables_data::ResolvedTableLink>,
     #[prost(enumeration = "CompanySource", tag = "9")]
     pub source: i32,
+    #[prost(bool, tag = "10")]
+    pub requires_impact_review: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -194,6 +196,18 @@ pub struct ListCompanyUpdatesResponse {
     /// Zero marks the last page.
     #[prost(int64, tag = "2")]
     pub next_after_row_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PreviewCompanyUpdateRequest {
+    #[prost(message, optional, tag = "1")]
+    pub target: ::core::option::Option<CompanyLinkTarget>,
+    #[prost(message, optional, tag = "2")]
+    pub proposal: ::core::option::Option<CompanyUpdateProposal>,
+    #[prost(string, repeated, tag = "3")]
+    pub expected_affected_profiles: ::prost::alloc::vec::Vec<
+        ::prost::alloc::string::String,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -208,6 +222,9 @@ pub struct CompanyUpdateApproval {
     /// Dismiss this offer for this reference without advancing its accepted version.
     #[prost(bool, tag = "3")]
     pub keep_current: bool,
+    /// From PreviewCompanyUpdate when the link requires impact review.
+    #[prost(string, tag = "4")]
+    pub preview_token: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -653,6 +670,36 @@ pub mod companies_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Preview the effects of accepting one whole company version without saving.
+        pub async fn preview_company_update(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PreviewCompanyUpdateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.companies.Companies/PreviewCompanyUpdate",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.companies.Companies",
+                        "PreviewCompanyUpdate",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Each decision is revalidated and committed independently.
         pub async fn apply_company_updates(
             &mut self,
@@ -758,6 +805,14 @@ pub mod companies_server {
             request: tonic::Request<super::ListCompanyUpdatesRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListCompanyUpdatesResponse>,
+            tonic::Status,
+        >;
+        /// Preview the effects of accepting one whole company version without saving.
+        async fn preview_company_update(
+            &self,
+            request: tonic::Request<super::PreviewCompanyUpdateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
             tonic::Status,
         >;
         /// Each decision is revalidated and committed independently.
@@ -1022,6 +1077,52 @@ pub mod companies_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListCompanyUpdatesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.companies.Companies/PreviewCompanyUpdate" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewCompanyUpdateSvc<T: Companies>(pub Arc<T>);
+                    impl<
+                        T: Companies,
+                    > tonic::server::UnaryService<super::PreviewCompanyUpdateRequest>
+                    for PreviewCompanyUpdateSvc<T> {
+                        type Response = super::super::tables_data::OwnerMovePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PreviewCompanyUpdateRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Companies>::preview_company_update(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewCompanyUpdateSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
