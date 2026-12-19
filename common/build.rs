@@ -178,7 +178,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Only response-side types cross into the GUI.
         .type_attribute(".kompress.tables_data.PostTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.PutTableDataResponse", serde)
-        .type_attribute(".kompress.tables_data.ScriptOverrideWarning", serde)
+        .type_attribute(".kompress.tables_data.ValueOverride", serde)
         .type_attribute(".kompress.tables_data.OverrideSource", serde)
         .type_attribute(".kompress.tables_data.TableUpdateImpactResponse", serde)
         .type_attribute(".kompress.tables_data.SaveRowVersionResponse", serde)
