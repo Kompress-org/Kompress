@@ -463,6 +463,17 @@ pub struct ConversionChange {
     #[prost(bool, tag = "10")]
     pub before_waiting: bool,
 }
+/// A blocked rate review identifies the affected table and any known public column names.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RateDependencyBlocker {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub input_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub calculation_column: ::prost::alloc::string::String,
+}
 /// A refreshed field may change only its source position, leaving its value intact.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RefreshedSource {

@@ -529,6 +529,13 @@ message ConversionChange {
   bool before_waiting = 10;
 }
 
+// A blocked rate review identifies the affected table and any known public column names.
+message RateDependencyBlocker {
+  string table_name = 1;
+  string input_column = 2;
+  string calculation_column = 3;
+}
+
 // A refreshed field may change only its source position, leaving its value intact.
 message RefreshedSource {
   string column = 1;
