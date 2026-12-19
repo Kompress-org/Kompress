@@ -617,7 +617,8 @@
           "linked_value": {
             "link_column": "C.Karty",
             "source_column": "PC",
-            "mode": "Copied"
+            "mode": "Copied",
+            "overridable": true
           }
         },
         {
@@ -625,7 +626,8 @@
           "linked_value": {
             "link_column": "C.Karty",
             "source_column": "DPH %",
-            "mode": "Copied"
+            "mode": "Copied",
+            "overridable": true
           }
         },
         {
@@ -638,14 +640,16 @@
           "name": "Sarza",
           "linked_value": {
             "link_column": "C.Karty",
-            "source_column": "Sarza"
+            "source_column": "Sarza",
+            "mode": "Copied"
           }
         },
         {
           "name": "Ks v Kart",
           "linked_value": {
             "link_column": "C.Karty",
-            "source_column": "Balenie"
+            "source_column": "Balenie",
+            "mode": "Copied"
           }
         },
         {
