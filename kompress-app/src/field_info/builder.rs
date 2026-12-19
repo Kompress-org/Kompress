@@ -420,6 +420,25 @@ fn is_fx_role(role: i32) -> bool {
     )
 }
 
+/// Follow the selector's actual origin, even after its controls have been renamed
+/// or the client has reordered the amount columns.
+pub fn rate_group_source<'a>(
+    columns: &'a [TableColumn],
+    definitions: &[ColumnDefinition],
+    group: &str,
+) -> Option<&'a str> {
+    if group.is_empty() {
+        return None;
+    }
+    columns.iter().find(|column| {
+        column.generated_role == CompanionRole::RateMode as i32
+            && definitions.iter().any(|source| {
+                source.name == column.generated_from
+                    && source.conversion.as_ref().is_some_and(|rate| rate.rate_group == group)
+            })
+    }).map(|column| column.generated_from.as_str())
+}
+
 fn is_system_column(name: &str) -> bool {
     LEADING_SYSTEM_COLUMNS
         .iter()
@@ -647,6 +666,20 @@ pub fn build_table_column_info(
         let mut conversion_inputs = Vec::new();
         if let Some(conversion) = definition.and_then(|definition| definition.conversion.as_ref()) {
             push_unique(&mut conversion_inputs, [conversion.date_column.clone()]);
+            if let Some(table) = detail && !conversion.rate_group.is_empty() {
+                if conversion.inherit_owner_rate {
+                    push_unique(&mut conversion_inputs, table.owner_link_column.iter().cloned());
+                } else if let Some(source) = rate_group_source(
+                    &structure.columns, &table.columns, &conversion.rate_group,
+                ) {
+                    push_unique(&mut conversion_inputs, columns.iter().filter(|input| {
+                        input.generated_from == source && matches!(
+                            CompanionRole::try_from(input.generated_role),
+                            Ok(CompanionRole::RateMode | CompanionRole::RateDate | CompanionRole::Rate)
+                        )
+                    }).map(|input| input.name.clone()));
+                }
+            }
         }
         push_unique(&mut conversion_inputs, [column.currency_column.clone()]);
         let currency_source = if column.currency_source_link.is_empty() {

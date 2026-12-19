@@ -12,7 +12,7 @@ pub mod model;
 
 pub use builder::{
     build_table_column_info, downstream_script_targets, link_display_key, parse_link_display_key,
-    script_reads_column,
+    rate_group_source, script_reads_column,
 };
 pub use common::steel::formula::{formula_preview, preview_equation, readable_formula};
 pub use model::{

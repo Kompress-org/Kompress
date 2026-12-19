@@ -157,6 +157,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".kompress.table_definition.AccountingDefinition",
             "#[serde(default)]",
         )
+        .field_attribute(
+            ".kompress.table_definition.ConversionDefinition.rate_group",
+            "#[serde(default)]",
+        )
+        .field_attribute(
+            ".kompress.table_definition.ConversionDefinition.inherit_owner_rate",
+            "#[serde(default)]",
+        )
         .type_attribute(
             ".kompress.table_definition.LedgerPostingDefinition",
             "#[serde(default)]",

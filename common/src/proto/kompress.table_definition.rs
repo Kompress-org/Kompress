@@ -632,9 +632,7 @@ pub struct LedgerPostingDefinition {
     #[prost(enumeration = "LedgerPostingDirection", tag = "4")]
     pub direction: i32,
 }
-/// Where a per-row money column keeps its currency and who fills it.
-/// Converts a money column on every save. Generates two read-only columns the
-/// server fills: the converted amount, and a link to the conversion proving it.
+/// Each money column keeps its own converted amount and immutable proof.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ConversionDefinition {
@@ -650,6 +648,15 @@ pub struct ConversionDefinition {
     /// is used.
     #[prost(string, tag = "3")]
     pub date_column: ::prost::alloc::string::String,
+    /// Empty selects a rate independently. Amounts with the same name share
+    /// a single rate selection on each row, for the same date and currency pair.
+    #[prost(string, tag = "4")]
+    #[serde(default)]
+    pub rate_group: ::prost::alloc::string::String,
+    /// Take this named selection from the row's explicit owner.
+    #[prost(bool, tag = "5")]
+    #[serde(default)]
+    pub inherit_owner_rate: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -358,6 +358,7 @@ fn money_currency_and_conversion_inputs() {
         column: "amount_eur".to_string(),
         target_currency: "EUR".to_string(),
         date_column: "issued".to_string(),
+        ..Default::default()
     });
     let structure = TableStructureResponse {
         columns: vec![fixed, amount, currency],
@@ -377,6 +378,37 @@ fn money_currency_and_conversion_inputs() {
     let currency = info(&infos, "currency");
     assert_eq!(currency.origin, FieldOriginKind::Fx);
     assert_eq!(currency.editability, FieldEditability::Editable);
+}
+
+#[test]
+fn shared_rate_inputs_follow_control_aliases_and_the_selected_owner() {
+    let mut vat = definition("VAT", "money");
+    vat.conversion = Some(ConversionDefinition {
+        date_column: "Issued".into(), target_currency: "EUR".into(),
+        rate_group: "Supplier".into(), inherit_owner_rate: false, ..Default::default()
+    });
+    let mut net = vat.clone();
+    net.name = "Net".into();
+    let mut mode = structure_column("Treatment", "exchange_rate_mode");
+    mode.generated_from = "Net".into();
+    mode.generated_role = CompanionRole::RateMode as i32;
+    let mut rate_date = structure_column("Publication", "date");
+    rate_date.generated_from = "Net".into();
+    rate_date.generated_role = CompanionRole::RateDate as i32;
+    let structure = TableStructureResponse {
+        columns: vec![structure_column("VAT", "money"), structure_column("Net", "money"), mode, rate_date],
+    };
+    let mut tables = [table("t", vec![vat, net])];
+    let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
+    for name in ["Net", "VAT"] {
+        assert_eq!(info(&infos, name).conversion_inputs, ["Issued", "Treatment", "Publication"]);
+    }
+    tables[0].owner_link_column = Some("Invoice".into());
+    for column in &mut tables[0].columns {
+        column.conversion.as_mut().unwrap().inherit_owner_rate = true;
+    }
+    let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
+    assert_eq!(info(&infos, "VAT").conversion_inputs, ["Issued", "Invoice"]);
 }
 
 #[test]

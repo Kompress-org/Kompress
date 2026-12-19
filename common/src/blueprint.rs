@@ -323,6 +323,8 @@ impl ColumnDeclaration {
                 column: conversion.column.clone(),
                 target_currency: conversion.target_currency.clone(),
                 date_column: conversion.date_column.clone(),
+                rate_group: conversion.rate_group.clone(),
+                inherit_owner_rate: conversion.inherit_owner_rate,
             }),
             ledger_postings: self
                 .ledger_postings
@@ -486,6 +488,10 @@ pub struct ConversionDeclaration {
     pub column: String,
     pub target_currency: String,
     pub date_column: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub rate_group: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inherit_owner_rate: bool,
 }
 
 /// How a quantity or money column posts into a quantity ledger: `add` posts
@@ -554,6 +560,8 @@ impl ConversionDeclaration {
             column: definition.column.clone(),
             target_currency: definition.target_currency.clone(),
             date_column: definition.date_column.clone(),
+            rate_group: definition.rate_group.clone(),
+            inherit_owner_rate: definition.inherit_owner_rate,
         }
     }
 }
@@ -907,6 +915,7 @@ mod tests {
         conversion.currency = Some("EUR".into());
         conversion.conversion = Some(ConversionDeclaration {
             column: "Converted".into(), target_currency: "USD".into(), date_column: "Date".into(),
+            rate_group: "Supplier quote".into(), inherit_owner_rate: true,
         });
         let mut posting = ColumnDeclaration::new("Posted", FieldType::Boolean);
         posting.boolean_ledger = Some(BooleanLedger::All);
@@ -930,6 +939,22 @@ mod tests {
         link.link_mode = LinkMode::Copied;
         for column in [plain, manual, locked, defaulted, conversion, posting, linked, overridable, link] {
             assert_eq!(ColumnDeclaration::from_definition(&column.to_definition()), Ok(column));
+        }
+    }
+
+    #[test]
+    fn independent_and_named_rates_keep_their_selection_in_blueprints() {
+        for extra in [
+            serde_json::json!({}),
+            serde_json::json!({"rate_group": "Invoice"}),
+            serde_json::json!({"rate_group": "Invoice", "inherit_owner_rate": true}),
+        ] {
+            let mut fields = serde_json::json!({"target_currency": "EUR", "date_column": "Issued"});
+            fields.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            let mut column = ColumnDeclaration::new("VAT", FieldType::Money);
+            column.conversion = Some(serde_json::from_value(fields.clone()).unwrap());
+            let restored = ColumnDeclaration::from_definition(&column.to_definition()).unwrap();
+            assert_eq!(serde_json::to_value(restored.conversion.unwrap()).unwrap(), fields);
         }
     }
 
