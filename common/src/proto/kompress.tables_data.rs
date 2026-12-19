@@ -1069,6 +1069,8 @@ pub struct RowRestoreItem {
     /// shares one decision and never exposes temporary database IDs.
     #[prost(uint32, optional, tag = "12")]
     pub recreate_parent_index: ::core::option::Option<u32>,
+    #[prost(message, repeated, tag = "13")]
+    pub conversions: ::prost::alloc::vec::Vec<ConversionChange>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RowRestoreResponse {
@@ -1084,6 +1086,8 @@ pub struct RowRestoreResponse {
     pub items: ::prost::alloc::vec::Vec<RowRestoreItem>,
     #[prost(message, repeated, tag = "6")]
     pub conflicts: ::prost::alloc::vec::Vec<RowRestoreConflict>,
+    #[prost(message, repeated, tag = "7")]
+    pub conversions: ::prost::alloc::vec::Vec<ConversionChange>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetTableDataVersionRequest {
@@ -1366,6 +1370,8 @@ pub struct DuplicateSourceRow {
     pub movements: ::prost::alloc::vec::Vec<DuplicateMovement>,
     #[prost(message, repeated, tag = "5")]
     pub underlying_copies: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+    #[prost(message, repeated, tag = "6")]
+    pub conversions: ::prost::alloc::vec::Vec<ConversionChange>,
 }
 /// A calendar date on an enum-ledger entry has no time of day or offset.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

@@ -999,6 +999,7 @@ message RowRestoreItem {
   // Zero-based index of an earlier item in this preview. A missing branch
   // shares one decision and never exposes temporary database IDs.
   optional uint32 recreate_parent_index = 12;
+  repeated ConversionChange conversions = 13;
 }
 
 message RowRestoreResponse {
@@ -1008,6 +1009,7 @@ message RowRestoreResponse {
   int64 row_revision = 4;
   repeated RowRestoreItem items = 5;
   repeated RowRestoreConflict conflicts = 6;
+  repeated ConversionChange conversions = 7;
 }
 
 message GetTableDataVersionRequest {
@@ -1230,6 +1232,7 @@ message DuplicateSourceRow {
   repeated DuplicateValueChange changes = 3;
   repeated DuplicateMovement movements = 4;
   repeated DuplicateValueChange underlying_copies = 5;
+  repeated ConversionChange conversions = 6;
 }
 
 // A calendar date on an enum-ledger entry has no time of day or offset.
