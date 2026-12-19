@@ -18,6 +18,12 @@ Editing an amount keeps the accepted quote. Refreshing one member updates the wh
 
 Use **Review rate refresh and edits** in the desktop record inspector or `:exchange-rates refresh Net` in the terminal. Use an original amount column name. Review the affected records before confirming. A changed currency, basis date or rate selection also triggers a new lookup. Earlier proofs remain available. If a replacement is unavailable, the previous conversion stays in place. Record locks and accounting correction rules still apply.
 
+## Review where a saved custom rate is used
+
+In the desktop app, open a saved custom rate or select it in the grid and choose **Rate usage**. Compare the current rate version with the version each amount uses. Only records you can view appear here. Counts update as you choose **Load more**.
+
+Select eligible drafts and choose **Review selected**. Review the conversions and ledger effects for each record, then choose **Refresh this record** or **Skip**. Each confirmation applies to one draft and any affected records shown in its review. Locked, sealed and read-only records cannot be selected. Refresh inherited amounts on their owner.
+
 ## Owners, copies and history
 
 On an owned table, choose **From owner** for a matching named rate and currency pair. The child still needs a local date column. Its conversion uses the owner’s accepted quote and basis date. Select or refresh the rate on the owner. The save includes affected descendants and fails as a whole if an affected record is locked or you lack access.
