@@ -80,13 +80,9 @@ pub struct PostTableDataRequest {
     ///   • "account" (required, non-null account number of ASCII digits) on
     ///   ACCOUNTING-enabled tables
     ///
-    /// Each value uses the CellValue kind of its column's type; see CellValue.
-    ///
-    /// Script validation rules:
-    ///
-    /// * If a script exists for a target column, that column MUST be present here,
-    ///   and its provided value MUST equal the script’s computed value (type-aware
-    ///   comparison, e.g., decimals are compared numerically).
+    /// Strict scripts require their calculated result as a plain cell.
+    /// Overridable fields default to automatic when absent. Submitted values
+    /// must specify automatic, manual or reset through CellValue.
     ///
     /// Notes:
     ///
@@ -127,16 +123,14 @@ pub struct PostTableDataResponse {
     pub row_revision: i64,
     #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
-    /// Overridable values that differ from what their script computes or their
-    /// linked value copies.
+    /// Every active override of this row, including manual values equal to their source.
     #[prost(message, repeated, tag = "6")]
-    pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
+    pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
 }
-/// A stored row value that differs from what its overridable script computes,
-/// or from what its overridable COPIED linked value copies.
+/// A manual row value and the automatic value it overrides. They can be equal.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ScriptOverrideWarning {
+pub struct ValueOverride {
     /// Display name of the overridden column.
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
@@ -150,7 +144,8 @@ pub struct ScriptOverrideWarning {
     /// linked value, whose changes the row's saved versions record.
     #[prost(string, tag = "4")]
     pub overridden_at: ::prost::alloc::string::String,
-    #[prost(enumeration = "OverrideSource", tag = "5")]
+    /// Required. Unspecified or unknown sources are invalid.
+    #[prost(enumeration = "OverrideSource", tag = "6")]
     pub source: i32,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -346,13 +341,9 @@ pub struct PutTableDataRequest {
     /// Required. Columns to update (same typing rules as PostTableDataRequest.data).
     /// "account" may be omitted, but cannot be null when supplied.
     ///
-    /// Special script rules:
-    ///
-    /// * If a script targets column X and X is included here, the value for X must
-    ///   equal the script’s result (type-aware).
-    /// * If X is not included here but the update would cause the script’s result
-    ///   to change compared to the current stored value, the update is rejected with
-    ///   FAILED_PRECONDITION, instructing the caller to include X explicitly.
+    /// A changed strict result must be supplied as a matching plain cell.
+    /// An omitted overridable field preserves a manual value or follows its
+    /// automatic source when inputs change. Reset removes the override.
     ///
     /// Passing an empty map results in a no-op success response.
     /// A link with a version explicitly accepts its target's current version,
@@ -476,7 +467,7 @@ pub struct PutTableDataResponse {
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
     /// Every active override of this row.
     #[prost(message, repeated, tag = "6")]
-    pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
+    pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableUpdateImpactRequest {
@@ -1184,7 +1175,7 @@ pub struct GetTableDataResponse {
     pub navigation: ::core::option::Option<RowNavigation>,
     /// Every active override of this row.
     #[prost(message, repeated, tag = "8")]
-    pub script_overrides: ::prost::alloc::vec::Vec<ScriptOverrideWarning>,
+    pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
     /// Present only when ownership was captured. Never infer past membership
     /// from current rows. Only readable child tables are included.
     #[prost(message, optional, tag = "9")]
@@ -1308,9 +1299,6 @@ pub struct RecordDuplicateRequest {
     /// Requires a new preview. Otherwise omit each posting child and its subtree.
     #[prost(bool, tag = "8")]
     pub include_posting_children: bool,
-    /// Root script fields explicitly reset to their calculated values in the duplicate.
-    #[prost(string, repeated, tag = "9")]
-    pub reset_script_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DuplicateValueChange {
@@ -1573,16 +1561,17 @@ impl RecordChangeKind {
         }
     }
 }
-/// What an override departs from.
+/// Which source provides the automatic value.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum OverrideSource {
+    Unspecified = 0,
     /// The value an overridable script computes.
-    Script = 0,
+    Script = 1,
     /// The value an overridable COPIED linked value copies from the version its
     /// link saved.
-    CopiedLinkedValue = 1,
+    CopiedLinkedValue = 2,
 }
 impl OverrideSource {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1591,6 +1580,7 @@ impl OverrideSource {
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
+            Self::Unspecified => "OVERRIDE_SOURCE_UNSPECIFIED",
             Self::Script => "OVERRIDE_SOURCE_SCRIPT",
             Self::CopiedLinkedValue => "OVERRIDE_SOURCE_COPIED_LINKED_VALUE",
         }
@@ -1598,6 +1588,7 @@ impl OverrideSource {
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
+            "OVERRIDE_SOURCE_UNSPECIFIED" => Some(Self::Unspecified),
             "OVERRIDE_SOURCE_SCRIPT" => Some(Self::Script),
             "OVERRIDE_SOURCE_COPIED_LINKED_VALUE" => Some(Self::CopiedLinkedValue),
             _ => None,
@@ -2187,8 +2178,8 @@ pub mod tables_data_client {
         ///
         /// * Validates that profile (schema) exists and table is defined for it
         /// * Validates provided columns exist (user-defined or allowed system/FK columns)
-        /// * For columns targeted by scripts in this table, the client MUST provide the
-        ///  value, and it MUST equal the script’s calculated value (compared type-safely)
+        /// * Strict script results must match the calculation
+        /// * Overridable fields use explicit writes and default to automatic on insert
         /// * Binds values with correct SQL types, rejects invalid formats/ranges
         /// * Inserts the row and returns the new id; queues search indexing (best effort)
         /// * If the physical table is missing but the definition exists, returns INTERNAL
@@ -2407,10 +2398,8 @@ pub mod tables_data_client {
         ///
         /// * Validates profile and table, and that the record exists
         /// * If request data is empty, returns success without changing the row
-        /// * For columns targeted by scripts:
-        ///  • If included in update, provided value must equal the script result
-        ///  • If not included, update must not cause the script result to differ
-        ///  from the current stored value; otherwise FAILED_PRECONDITION is returned
+        /// * Strict script results must match the calculation
+        /// * Omitted overridable fields keep their mode and automatic values follow changed inputs
         /// * Binds values with correct SQL types; rejects invalid formats/ranges
         /// * Updates the row and returns the id; queues search indexing (best effort)
         pub async fn put_table_data(
@@ -3607,8 +3596,8 @@ pub mod tables_data_server {
         ///
         /// * Validates that profile (schema) exists and table is defined for it
         /// * Validates provided columns exist (user-defined or allowed system/FK columns)
-        /// * For columns targeted by scripts in this table, the client MUST provide the
-        ///  value, and it MUST equal the script’s calculated value (compared type-safely)
+        /// * Strict script results must match the calculation
+        /// * Overridable fields use explicit writes and default to automatic on insert
         /// * Binds values with correct SQL types, rejects invalid formats/ranges
         /// * Inserts the row and returns the new id; queues search indexing (best effort)
         /// * If the physical table is missing but the definition exists, returns INTERNAL
@@ -3676,10 +3665,8 @@ pub mod tables_data_server {
         ///
         /// * Validates profile and table, and that the record exists
         /// * If request data is empty, returns success without changing the row
-        /// * For columns targeted by scripts:
-        ///  • If included in update, provided value must equal the script result
-        ///  • If not included, update must not cause the script result to differ
-        ///  from the current stored value; otherwise FAILED_PRECONDITION is returned
+        /// * Strict script results must match the calculation
+        /// * Omitted overridable fields keep their mode and automatic values follow changed inputs
         /// * Binds values with correct SQL types; rejects invalid formats/ranges
         /// * Updates the row and returns the id; queues search indexing (best effort)
         async fn put_table_data(

@@ -31,6 +31,7 @@ pub struct ImportTable {
     pub source_currencies: std::sync::Arc<std::sync::Mutex<SourceCurrencyCache>>,
     /// Columns holding an account number, sent to the server as digits only.
     pub account_columns: HashSet<String>,
+    pub overridable: HashSet<String>,
     pub revision: i64,
 }
 
@@ -53,6 +54,8 @@ impl ImportTable {
             currency_sources: HashMap::new(),
             source_currencies: Default::default(),
             columns: writable.iter().map(|field| field.name.clone()).collect(),
+            overridable: writable.iter().filter(|field| field.overridable)
+                .map(|field| field.name.clone()).collect(),
             // A linked account is matched by the link; every other account
             // column, reference or definition, holds the account's number.
             account_columns: type_map
@@ -526,7 +529,9 @@ pub fn row_to_table_data(
         };
         let value = common::cell_input::convert_import_value(raw, cell_kind, data_type, currency, common::cell_input::ImportedLinks::IdsOrLabels)
             .map_err(|error| anyhow::anyhow!("Invalid value for '{target_column}': {error}"))?;
-        data.insert(target_column.clone(), value);
+        data.insert(target_column.clone(), common::cell_input::import_value_write(
+            value, table.overridable.contains(target_column),
+        ));
     }
     Ok(TableDataImportRow {
         data,
@@ -556,6 +561,27 @@ mod tests {
     use super::*;
     use common::proto::kompress::common::{CellKind, cell_value::Kind};
     use common::proto::kompress::table_structure::ImportFieldDescriptor;
+
+    #[test]
+    fn imports_distinguish_mapped_automatic_manual_and_omitted_fields() {
+        let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
+            table_name: "items".into(),
+            fields: ["amount", "batch", "omitted"].into_iter().map(|name| ImportFieldDescriptor {
+                name: name.into(), logical_type: "int".into(), writable: true, overridable: true,
+                ..Default::default()
+            }).collect(),
+            ..Default::default()
+        }).unwrap();
+        table.cell_kinds.insert("amount".into(), CellKind::Integer);
+        table.cell_kinds.insert("batch".into(), CellKind::Integer);
+        let header = ImportHeader {
+            table_headers: Vec::new(), columns: vec!["amount".into(), "batch".into()],
+        };
+        let row = row_to_table_data(&table, &header, &["0".into(), "".into()], &HashMap::new()).unwrap();
+        assert!(matches!(&row.data["amount"].kind, Some(Kind::ManualValue(value)) if value.kind == Some(Kind::Integer(0))));
+        assert!(matches!(&row.data["batch"].kind, Some(Kind::AutomaticValue(_))));
+        assert!(!row.data.contains_key("omitted"));
+    }
 
     #[test]
     fn an_amount_uses_the_currency_column_of_its_own_table() {

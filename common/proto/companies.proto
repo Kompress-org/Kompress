@@ -1,13 +1,17 @@
 syntax = "proto3";
 package kompress.companies;
 
+import "tables_data.proto";
+
 service Companies {
   rpc ListCompanySources(ListCompanySourcesRequest) returns (ListCompanySourcesResponse);
   rpc SearchCompanies(SearchCompaniesRequest) returns (SearchCompaniesResponse);
   // Initial totals and subsequent replacements across all authorized profiles.
   rpc WatchCompanyUpdates(WatchCompanyUpdatesRequest) returns (stream CompanyUpdateSummary);
-  // Read only pending rows for a selected link, without changing any snapshots.
+  // Compare saved and current directory versions without contacting a registry.
   rpc ListCompanyUpdates(ListCompanyUpdatesRequest) returns (ListCompanyUpdatesResponse);
+  // Preview the effects of accepting one whole company version without saving.
+  rpc PreviewCompanyUpdate(PreviewCompanyUpdateRequest) returns (kompress.tables_data.OwnerMovePreview);
   // Each decision is revalidated and committed independently.
   rpc ApplyCompanyUpdates(ApplyCompanyUpdatesRequest) returns (ApplyCompanyUpdatesResponse);
   rpc SelectCompany(SelectCompanyRequest) returns (SelectCompanyResponse);
@@ -121,7 +125,7 @@ message WatchCompanyUpdatesRequest {}
 message CompanyUpdateGroup {
   CompanyLinkTarget target = 1;
   uint64 count = 2;
-  // Changes when the pending rows or registry values change, even at the same count.
+  // Changes when the pending rows or directory versions change, even at the same count.
   string fingerprint = 3;
 }
 
@@ -136,25 +140,6 @@ message ListCompanyUpdatesRequest {
   uint32 page_size = 3;
 }
 
-enum CompanyField {
-  COMPANY_FIELD_UNSPECIFIED = 0;
-  COMPANY_FIELD_NAME = 1;
-  COMPANY_FIELD_REGISTRATION_NUMBER = 2;
-  COMPANY_FIELD_COUNTRY_CODE = 3;
-  COMPANY_FIELD_ADDRESS = 4;
-  COMPANY_FIELD_STREET = 5;
-  COMPANY_FIELD_POSTAL_CODE = 6;
-  COMPANY_FIELD_CITY = 7;
-  COMPANY_FIELD_VAT_ID = 8;
-  COMPANY_FIELD_LEGAL_FORM = 9;
-  COMPANY_FIELD_STATUS = 10;
-  COMPANY_FIELD_ESTABLISHED_ON = 11;
-  COMPANY_FIELD_TERMINATED_ON = 12;
-  COMPANY_FIELD_HEADQUARTERS_ADDRESS = 13;
-  COMPANY_FIELD_REGISTRATION_AUTHORITY = 14;
-  COMPANY_FIELD_TAX_ID = 15;
-}
-
 enum CompanyCheckOutcome {
   COMPANY_CHECK_OUTCOME_UNSPECIFIED = 0;
   COMPANY_CHECK_OUTCOME_CHANGED = 1;
@@ -167,21 +152,22 @@ message CompanyUpdateProposal {
   int64 row_id = 1;
   int64 expected_revision = 2;
   int64 company_id = 3;
-  string proposed_content_hash = 4;
+  reserved 4;
   int64 column_id = 5;
   int64 accepted_version = 6;
   int64 proposed_version = 7;
+  int64 company_revision = 8;
 }
 
 message CompanyUpdate {
   int64 row_id = 1;
-  CompanyKey key = 2;
+  reserved 2, 4, 5, 6;
   CompanyCheckOutcome outcome = 3;
-  CompanyDetails current = 4;
-  CompanyDetails proposed = 5;
-  repeated CompanyField changed_fields = 6;
-  // Absent if the registry could not supply a current record.
+  // Only an available, newer directory version can be accepted or dismissed.
   CompanyUpdateProposal proposal = 7;
+  kompress.tables_data.ResolvedTableLink link = 8;
+  CompanySource source = 9;
+  bool requires_impact_review = 10;
 }
 
 message ListCompanyUpdatesResponse {
@@ -191,12 +177,20 @@ message ListCompanyUpdatesResponse {
   int64 next_after_row_id = 2;
 }
 
+message PreviewCompanyUpdateRequest {
+  CompanyLinkTarget target = 1;
+  CompanyUpdateProposal proposal = 2;
+  repeated string expected_affected_profiles = 3;
+}
+
 message CompanyUpdateApproval {
   CompanyUpdateProposal proposal = 1;
   // As for PutTableDataConfirmed, populated after reviewing TableUpdateImpact.
   repeated string expected_affected_profiles = 2;
   // Dismiss this offer for this reference without advancing its accepted version.
   bool keep_current = 3;
+  // From PreviewCompanyUpdate when the link requires impact review.
+  string preview_token = 4;
 }
 
 message ApplyCompanyUpdatesRequest {
