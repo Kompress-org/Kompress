@@ -1,6 +1,7 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
+import "common.proto";
 import "document_data.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
@@ -32,13 +33,15 @@ service Einvoicing {
 
   // Signs in to the channel's endpoint without sending anything.
   rpc TestChannel(TestChannelRequest) returns (TestChannelResponse);
-  // Fetches the documents waiting at the channel's endpoint, keeps them,
-  // imports them through the channel's inbound mapping and acknowledges them.
+  // Stores the original XML before acknowledging receipt to the provider.
+  // Receipt never imports records, approves invoices or creates journals.
   rpc ReceiveDocuments(ReceiveDocumentsRequest) returns (ReceiveDocumentsResponse);
   // Received documents newest first, a page at a time, without their XML.
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
+  rpc CreateReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedDocument);
   // Archives the stored XML of a settled inbound inbox entry.
   rpc ArchiveInboxEntry(ArchiveInboxEntryRequest) returns (ArchiveInboxEntryResponse);
   // Access points known to speak a protocol, to fill a channel from.
@@ -122,8 +125,7 @@ message Channel {
   // The profile's own Peppol participant id (`0245:2020123456`). Receiving
   // needs it; sent documents must come from it when it is set.
   string participant_id = 9;
-  // An XML mapping received documents are imported through. Empty: they are
-  // only kept.
+  // Optional mapping for inbound XML. Receiving a document does not run it.
   string inbound_mapping = 10;
 }
 
@@ -264,6 +266,27 @@ message ReceiveDocumentsRequest {
   bool archive = 3;
 }
 
+enum ReceivedStatus {
+  RECEIVED_STATUS_UNSPECIFIED = 0;
+  RECEIVED_STATUS_PENDING = 1;
+  RECEIVED_STATUS_APPROVED = 2;
+  RECEIVED_STATUS_REJECTED = 3;
+  RECEIVED_STATUS_JOURNALED = 4;
+  RECEIVED_STATUS_BLOCKED = 5;
+}
+
+enum ReceivedDecision {
+  RECEIVED_DECISION_UNSPECIFIED = 0;
+  RECEIVED_DECISION_APPROVE = 1;
+  RECEIVED_DECISION_REJECT = 2;
+}
+
+enum ReceivedKind {
+  RECEIVED_KIND_UNSPECIFIED = 0;
+  RECEIVED_KIND_INVOICE = 1;
+  RECEIVED_KIND_CREDIT_NOTE = 2;
+}
+
 // A document received on a channel. It is kept as received; its XML comes
 // from GetReceivedDocument.
 message ReceivedDocument {
@@ -286,14 +309,21 @@ message ReceivedDocument {
   optional int64 archive_id = 13;
   // RFC 3339 timestamp.
   string received_at = 14;
-  // Imported and archived as asked, so acknowledged. False: kept, and the
-  // next receive finishes it.
+  // Stored and ready for provider acknowledgement, independent of approval.
   bool settled = 15;
   // The document's entry in the XML import history, when it was imported.
   optional int64 import_id = 16;
   // Values of the document the import had no place for; the import entry
   // lists them.
   uint32 problem_count = 17;
+  ReceivedStatus status = 18;
+  string decided_by = 19;
+  string decided_at = 20;
+  string rejection_reason = 21;
+  optional int64 journal_id = 22;
+  string journaled_by = 23;
+  string journaled_at = 24;
+  string review_error = 25;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -332,6 +362,76 @@ message GetReceivedDocumentRequest {
 message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
   string xml = 2;
+  // Read directly from the stored XML. Absent if the invoice cannot be read safely.
+  ReceivedInvoice invoice = 3;
+}
+
+message ReceivedInvoice {
+  ReceivedKind kind = 1;
+  string number = 2;
+  string issue_date = 3;
+  string due_date = 4;
+  string supplier = 5;
+  // Participant identifiers include their scheme.
+  string supplier_id = 6;
+  string customer = 7;
+  string customer_id = 8;
+  string currency = 9;
+  kompress.common.Money net = 10;
+  kompress.common.Money tax = 11;
+  kompress.common.Money gross = 12;
+  kompress.common.Money payable = 13;
+  repeated ReceivedLine lines = 14;
+  kompress.common.Money prepaid = 15;
+  kompress.common.Money rounding = 16;
+  string buyer_reference = 17;
+  string order_reference = 18;
+  repeated string prior_invoice_numbers = 19;
+  repeated ReceivedVat vat_breakdown = 20;
+  kompress.common.Money allowances = 21;
+  kompress.common.Money charges = 22;
+}
+
+message ReceivedVat {
+  string category = 1;
+  string rate = 2;
+  kompress.common.Money taxable = 3;
+  kompress.common.Money tax = 4;
+}
+
+message ReceivedLine {
+  string id = 1;
+  string description = 2;
+  string quantity = 3;
+  string unit = 4;
+  kompress.common.Money net = 5;
+  string vat_rate = 6;
+}
+
+message DecideReceivedDocumentRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  ReceivedDecision decision = 5;
+  string reason = 6;
+}
+
+message CreateReceivedJournalRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string journal_name = 5;
+  string accounting_date = 6;
+  string supplier_account = 7;
+  repeated ReceivedAllocation allocations = 8;
+}
+
+message ReceivedAllocation {
+  string account = 1;
+  kompress.common.Money amount = 2;
+  string description = 3;
 }
 
 message ArchiveInboxEntryRequest {

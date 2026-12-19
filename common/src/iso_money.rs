@@ -74,6 +74,12 @@ fn pad_to_currency(money: IsoMoney) -> IsoMoney {
     IsoMoney::from_decimal(amount, money.currency())
 }
 
+/// Near the decimal limit, padding can stop short of the currency's exponent.
+/// Check the output representation without changing the amount's stored scale.
+pub fn can_pad_to_currency(money: &IsoMoney) -> bool {
+    pad_to_currency(*money).amount().scale() >= money.currency().exponent
+}
+
 /// The amount as text, padded to its currency's decimals: `10.50` EUR. Every
 /// amount that becomes text goes through this.
 pub fn money_text(money: &IsoMoney) -> String {
@@ -169,6 +175,17 @@ mod tests {
         for currency in ["USD", "eur", ""] {
             assert!(money_from_proto_in(&proto, currency).is_err());
         }
+    }
+
+    #[test]
+    fn padding_capacity_depends_on_the_currency_and_preserves_input_scale() {
+        let value = money_from_strings("EUR", "10.5").unwrap();
+        assert!(can_pad_to_currency(&value));
+        assert_eq!(money_text(&value), "10.50");
+        assert_eq!(value.amount().scale(), 1);
+        assert!(can_pad_to_currency(&money_from_strings("EUR", "10.505").unwrap()));
+        assert!(can_pad_to_currency(&money_from_decimal(Decimal::MAX, "JPY").unwrap()));
+        assert!(!can_pad_to_currency(&money_from_decimal(Decimal::MAX, "EUR").unwrap()));
     }
 
     #[test]
