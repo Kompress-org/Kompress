@@ -27,7 +27,7 @@ use crate::proto::kompress::analytics::ReportDefinition;
 use crate::proto::kompress::common::CurrencyFill;
 use crate::proto::kompress::table_definition::{
     AccountingDefinition, BooleanLedgerOperator, ColumnDefinition, ConversionDefinition,
-    GeneratedColumnAlias, LedgerPostingDefinition,
+    ExchangeRateDefinition, GeneratedColumnAlias, LedgerPostingDefinition,
     LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode, LinkedValueDefinition,
     PostTableDefinitionRequest, RowCurrencyDefinition,
 };
@@ -36,7 +36,7 @@ use crate::row_currency::CurrencySource;
 
 pub const FORMAT: &str = "kompress-profile-blueprint";
 /// The current, and only accepted, profile blueprint contract.
-pub const VERSION: u32 = 5;
+pub const VERSION: u32 = 6;
 /// The largest blueprint file accepted, in bytes.
 pub const MAX_SIZE: usize = 16 * 1024 * 1024;
 
@@ -207,6 +207,8 @@ pub struct ColumnDeclaration {
     pub row_currency: Option<RowCurrencyDeclaration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conversion: Option<ConversionDeclaration>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exchange_rate: Option<ExchangeRateDeclaration>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub quantity_ledger: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -231,6 +233,7 @@ impl ColumnDeclaration {
             currency: None,
             row_currency: None,
             conversion: None,
+            exchange_rate: None,
             quantity_ledger: false,
             boolean_ledger: None,
             ledger_postings: Vec::new(),
@@ -280,6 +283,7 @@ impl ColumnDeclaration {
                 .map(RowCurrencyDeclaration::from_definition)
                 .transpose()?,
             conversion: definition.conversion.as_ref().map(ConversionDeclaration::from_definition),
+            exchange_rate: definition.exchange_rate.as_ref().map(ExchangeRateDeclaration::from_definition),
             quantity_ledger: definition.quantity_ledger,
             boolean_ledger: BooleanLedger::from_proto(definition.boolean_ledger),
             ledger_postings: definition
@@ -321,10 +325,14 @@ impl ColumnDeclaration {
             row_currency: self.row_currency.as_ref().map(RowCurrencyDeclaration::to_definition),
             conversion: self.conversion.as_ref().map(|conversion| ConversionDefinition {
                 column: conversion.column.clone(),
-                target_currency: conversion.target_currency.clone(),
-                date_column: conversion.date_column.clone(),
-                rate_group: conversion.rate_group.clone(),
-                inherit_owner_rate: conversion.inherit_owner_rate,
+                rate_column: conversion.rate_column.clone(),
+            }),
+            exchange_rate: self.exchange_rate.as_ref().map(|rate| ExchangeRateDefinition {
+                source_currency: rate.source_currency.clone(),
+                source_currency_column: rate.source_currency_column.clone(),
+                target_currency: rate.target_currency.clone(),
+                date_column: rate.date_column.clone(),
+                owner_rate_column: rate.owner_rate_column.clone(),
             }),
             ledger_postings: self
                 .ledger_postings
@@ -486,12 +494,22 @@ pub struct ConversionDeclaration {
     /// The name of the converted amount column; empty for the server's.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub column: String,
+    pub rate_column: String,
+}
+
+/// A named rate on the row, either selected here or inherited from its owner.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExchangeRateDeclaration {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub source_currency: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub source_currency_column: String,
     pub target_currency: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub date_column: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub rate_group: String,
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub inherit_owner_rate: bool,
+    pub owner_rate_column: String,
 }
 
 /// How a quantity or money column posts into a quantity ledger: `add` posts
@@ -558,10 +576,19 @@ impl ConversionDeclaration {
     pub fn from_definition(definition: &ConversionDefinition) -> Self {
         Self {
             column: definition.column.clone(),
+            rate_column: definition.rate_column.clone(),
+        }
+    }
+}
+
+impl ExchangeRateDeclaration {
+    pub fn from_definition(definition: &ExchangeRateDefinition) -> Self {
+        Self {
+            source_currency: definition.source_currency.clone(),
+            source_currency_column: definition.source_currency_column.clone(),
             target_currency: definition.target_currency.clone(),
             date_column: definition.date_column.clone(),
-            rate_group: definition.rate_group.clone(),
-            inherit_owner_rate: definition.inherit_owner_rate,
+            owner_rate_column: definition.owner_rate_column.clone(),
         }
     }
 }
@@ -804,6 +831,31 @@ fn check_column_types(table: &TableDeclaration) -> Result<(), ParseError> {
                 table.name, column.name
             )));
         }
+        if let Some(rate) = &column.exchange_rate {
+            if column.field_type.as_ref().and_then(FieldType::link_target) != Some("rate_evidence")
+                || column.link_mode != LinkMode::Copied
+                || rate.target_currency.trim().is_empty()
+                || rate.source_currency.trim().is_empty() == rate.source_currency_column.trim().is_empty()
+                || rate.date_column.trim().is_empty() == rate.owner_rate_column.trim().is_empty()
+            {
+                return Err(ParseError::Invalid(format!(
+                    "table '{}', column '{}': a rate needs a copied evidence link, one source currency, a target and either a date or an owner rate",
+                    table.name, column.name
+                )));
+            }
+        }
+        if let Some(conversion) = &column.conversion {
+            if column.field_type != Some(FieldType::Money) || conversion.rate_column.trim().is_empty()
+                || !table.columns.iter().any(|candidate| {
+                    candidate.name == conversion.rate_column && candidate.exchange_rate.is_some()
+                })
+            {
+                return Err(ParseError::Invalid(format!(
+                    "table '{}', column '{}': a money conversion must reference a declared rate column",
+                    table.name, column.name
+                )));
+            }
+        }
         if let Some(linked) = &column.linked_value {
             linked.check().map_err(|error| {
                 ParseError::Invalid(format!(
@@ -950,8 +1002,7 @@ mod tests {
         let mut conversion = ColumnDeclaration::new("Net", FieldType::Money);
         conversion.currency = Some("EUR".into());
         conversion.conversion = Some(ConversionDeclaration {
-            column: "Converted".into(), target_currency: "USD".into(), date_column: "Date".into(),
-            rate_group: "Supplier quote".into(), inherit_owner_rate: true,
+            column: "Converted".into(), rate_column: "Supplier quote".into(),
         });
         let mut posting = ColumnDeclaration::new("Posted", FieldType::Boolean);
         posting.boolean_ledger = Some(BooleanLedger::All);
@@ -979,18 +1030,40 @@ mod tests {
     }
 
     #[test]
-    fn independent_and_named_rates_keep_their_selection_in_blueprints() {
-        for extra in [
-            serde_json::json!({}),
-            serde_json::json!({"rate_group": "Invoice"}),
-            serde_json::json!({"rate_group": "Invoice", "inherit_owner_rate": true}),
+    fn rate_definitions_stand_alone_and_reject_ambiguous_or_inline_selections() {
+        let local = serde_json::json!({
+            "source_currency": "CZK", "target_currency": "EUR", "date_column": "Issued"
+        });
+        let inherited = serde_json::json!({
+            "source_currency_column": "Currency", "target_currency": "EUR", "owner_rate_column": "Invoice"
+        });
+        let rate_table = |rate: serde_json::Value| serde_json::json!([{
+            "name": "Invoices", "columns": [
+                {"name": "Issued", "field_type": "date", "required": true},
+                {"name": "Invoice", "field_type": "link(rate_evidence)", "link_mode": "Copied", "exchange_rate": rate}
+            ]
+        }]);
+        for fields in [local.clone(), inherited.clone()] {
+            let tables = rate_table(fields);
+            let blueprint = with_tables(tables.clone()).unwrap();
+            let rate = &blueprint.tables[0].columns[1];
+            assert_eq!(ColumnDeclaration::from_definition(&rate.to_definition()).unwrap(), *rate);
+            assert_eq!(serde_json::to_value(blueprint).unwrap()["tables"], tables);
+        }
+        for (mut rate, conflict) in [(local, "source_currency_column"), (inherited, "date_column")] {
+            rate[conflict] = "Other".into();
+            assert!(matches!(with_tables(rate_table(rate)), Err(ParseError::Invalid(_))));
+        }
+        for conversion in [
+            serde_json::json!({"target_currency": "EUR", "date_column": "Issued"}),
+            serde_json::json!({"rate_column": "Invoice", "rate_group": "Invoice"}),
+            serde_json::json!({"rate_column": "Missing"}),
+            serde_json::json!({"rate_column": ""}),
         ] {
-            let mut fields = serde_json::json!({"target_currency": "EUR", "date_column": "Issued"});
-            fields.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
-            let mut column = ColumnDeclaration::new("VAT", FieldType::Money);
-            column.conversion = Some(serde_json::from_value(fields.clone()).unwrap());
-            let restored = ColumnDeclaration::from_definition(&column.to_definition()).unwrap();
-            assert_eq!(serde_json::to_value(restored.conversion.unwrap()).unwrap(), fields);
+            let tables = serde_json::json!([{"name":"Lines", "columns":[
+                {"name":"Net", "field_type":"money", "conversion":conversion}
+            ]}]);
+            assert!(matches!(with_tables(tables), Err(ParseError::Invalid(_))));
         }
     }
 
@@ -1064,11 +1137,14 @@ mod tests {
                     "link_column": "Customer", "source_column": "Note", "mode": "Copied",
                     "overridable": true } },
                 { "name": "Code", "field_type": "text", "unique": true },
-                { "name": "Ordered", "field_type": "date" },
+                { "name": "Ordered", "field_type": "date", "required": true },
+                { "name": "Invoice", "field_type": "link(rate_evidence)", "link_mode": "Copied",
+                  "exchange_rate": { "source_currency_column": "Order currency", "target_currency": "EUR",
+                                     "date_column": "Ordered" } },
                 { "name": "Total", "field_type": "money", "rounding": "half_up",
                   "row_currency": { "fill": { "kind": "default_from_source", "source": {
                       "link_column": "Customer", "source_column": "Currency" } } },
-                  "conversion": { "target_currency": "EUR", "date_column": "Ordered" } },
+                  "conversion": { "rate_column": "Invoice" } },
                 { "name": "Pieces", "field_type": "int", "ledger_postings": [
                     { "link_column": "Customer", "target_column": "Ordered pieces" }] },
                 { "name": "Paid", "field_type": "boolean", "boolean_ledger": "all" },
@@ -1095,7 +1171,7 @@ mod tests {
         assert_eq!(table.columns[1].field_type, None);
         assert!(!table.columns[1].linked_value.as_ref().unwrap().overridable);
         assert!(table.columns[2].linked_value.as_ref().unwrap().overridable);
-        assert_eq!(table.link_targets().collect::<Vec<_>>(), ["customers"]);
+        assert_eq!(table.link_targets().collect::<Vec<_>>(), ["customers", "rate_evidence"]);
         assert!(table.has_column_type(&FieldType::Money));
         assert_eq!(table.generated_name("currency"), "Order currency");
         assert_eq!(table.scripts[0].enforcement, ScriptEnforcement::Strict);

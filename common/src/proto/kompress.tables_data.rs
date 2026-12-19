@@ -417,7 +417,7 @@ pub struct OwnerMoveReview {
     >,
     #[prost(string, tag = "3")]
     pub preview_token: ::prost::alloc::string::String,
-    /// Original amount aliases. Each refresh covers its entire named group.
+    /// Rate column aliases. Each refresh covers all dependent amounts and owned records.
     #[prost(string, repeated, tag = "4")]
     pub refresh_rate_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
@@ -436,7 +436,7 @@ pub struct OwnerMovePreview {
     #[prost(message, repeated, tag = "6")]
     pub conversions: ::prost::alloc::vec::Vec<ConversionChange>,
 }
-/// An affected amount on the reviewed row or one of its owned records.
+/// An affected amount or a rate on the reviewed row or one of its owned records.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ConversionChange {
     #[prost(string, tag = "1")]
@@ -446,7 +446,7 @@ pub struct ConversionChange {
     #[prost(string, tag = "3")]
     pub amount_column: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
-    pub rate_group: ::prost::alloc::string::String,
+    pub rate_column: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "5")]
     pub before: ::core::option::Option<super::exchange_rates::ConversionEvidence>,
     /// Preview-only conversions have no committed evidence ID or creation time.
@@ -455,6 +455,13 @@ pub struct ConversionChange {
     /// Distinguishes a missing quote from a cleared or same-currency amount.
     #[prost(bool, tag = "7")]
     pub waiting: bool,
+    /// A rate change has an empty amount_column and carries the quote directly.
+    #[prost(message, optional, tag = "8")]
+    pub before_rate: ::core::option::Option<super::exchange_rates::AcceptedRate>,
+    #[prost(message, optional, tag = "9")]
+    pub after_rate: ::core::option::Option<super::exchange_rates::AcceptedRate>,
+    #[prost(bool, tag = "10")]
+    pub before_waiting: bool,
 }
 /// A refreshed field may change only its source position, leaving its value intact.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

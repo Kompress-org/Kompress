@@ -45,6 +45,38 @@ pub struct WaitingConversion {
     pub date: ::prost::alloc::string::String,
     #[prost(enumeration = "WaitingReason", tag = "7")]
     pub reason: i32,
+    /// A rate waiting without an amount has no amount_column_name or amount.
+    #[prost(string, tag = "8")]
+    pub rate_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub source_currency: ::prost::alloc::string::String,
+}
+/// Exact quote on a rate column, independent of any conversion amount.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AcceptedRate {
+    #[prost(string, tag = "1")]
+    pub original_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub target_currency: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub conversion_basis_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub rate_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub source_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub target_units: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub source_units: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "8")]
+    pub official_observation_id: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "9")]
+    pub custom_rate_table_definition_id: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "10")]
+    pub custom_rate_record_id: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "11")]
+    pub custom_rate_version: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -73,13 +105,13 @@ pub struct CustomRateUsageAmount {
     #[prost(string, tag = "1")]
     pub amount_column: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
-    pub rate_group: ::prost::alloc::string::String,
-    /// Version recorded by this amount's current accepted conversion proof.
+    pub rate_column: ::prost::alloc::string::String,
+    /// Version accepted by the rate or recorded by the current conversion proof.
     #[prost(int64, tag = "3")]
     pub custom_rate_version: i64,
     #[prost(bool, tag = "4")]
     pub inherit_owner_rate: bool,
-    /// Whether this amount supports an explicit refresh through the row editor.
+    /// Whether this rate supports an explicit refresh through the row editor.
     #[prost(bool, tag = "5")]
     pub refreshable: bool,
 }

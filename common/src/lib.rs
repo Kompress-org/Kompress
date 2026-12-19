@@ -189,11 +189,11 @@ pub mod proto {
             #[cfg(test)]
             #[test]
             fn review_preserves_the_requested_rate_and_each_owned_conversion() {
-                use super::exchange_rates::ConversionEvidence;
+                use super::exchange_rates::{AcceptedRate, ConversionEvidence};
                 use prost::Message;
 
                 let review = OwnerMoveReview {
-                    refresh_rate_columns: vec!["Net".into()],
+                    refresh_rate_columns: vec!["Invoice".into()],
                     ..Default::default()
                 };
                 assert_eq!(OwnerMoveReview::decode(review.encode_to_vec().as_slice()).unwrap(), review);
@@ -202,7 +202,7 @@ pub mod proto {
                         table_name: "Lines".into(),
                         id: i64::MAX,
                         amount_column: "Price".into(),
-                        rate_group: "Invoice".into(),
+                        rate_column: "Invoice".into(),
                         before: Some(ConversionEvidence {
                             evidence_id: i64::MAX - 1,
                             official_observation_id: Some(i64::MAX),
@@ -210,6 +210,19 @@ pub mod proto {
                         }),
                         after: None,
                         waiting: true,
+                        ..Default::default()
+                    }, ConversionChange {
+                        table_name: "Header".into(),
+                        id: 17,
+                        rate_column: "Invoice".into(),
+                        before_waiting: true,
+                        after_rate: Some(AcceptedRate {
+                            original_currency: "USD".into(),
+                            target_currency: "EUR".into(),
+                            official_observation_id: Some(i64::MAX),
+                            ..Default::default()
+                        }),
+                        ..Default::default()
                     }],
                     ..Default::default()
                 };

@@ -499,7 +499,7 @@ message OwnerMoveReview {
   OwnerDestination owner = 1;
   map<string, kompress.common.CellValue> expected_values = 2;
   string preview_token = 3;
-  // Original amount aliases. Each refresh covers its entire named group.
+  // Rate column aliases. Each refresh covers all dependent amounts and owned records.
   repeated string refresh_rate_columns = 4;
 }
 
@@ -512,17 +512,21 @@ message OwnerMovePreview {
   repeated ConversionChange conversions = 6;
 }
 
-// An affected amount on the reviewed row or one of its owned records.
+// An affected amount or a rate on the reviewed row or one of its owned records.
 message ConversionChange {
   string table_name = 1;
   int64 id = 2;
   string amount_column = 3;
-  string rate_group = 4;
+  string rate_column = 4;
   kompress.exchange_rates.ConversionEvidence before = 5;
   // Preview-only conversions have no committed evidence ID or creation time.
   kompress.exchange_rates.ConversionEvidence after = 6;
   // Distinguishes a missing quote from a cleared or same-currency amount.
   bool waiting = 7;
+  // A rate change has an empty amount_column and carries the quote directly.
+  kompress.exchange_rates.AcceptedRate before_rate = 8;
+  kompress.exchange_rates.AcceptedRate after_rate = 9;
+  bool before_waiting = 10;
 }
 
 // A refreshed field may change only its source position, leaving its value intact.

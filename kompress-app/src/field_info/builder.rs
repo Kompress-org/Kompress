@@ -420,25 +420,6 @@ fn is_fx_role(role: i32) -> bool {
     )
 }
 
-/// Follow the selector's actual origin, even after its controls have been renamed
-/// or the client has reordered the amount columns.
-pub fn rate_group_source<'a>(
-    columns: &'a [TableColumn],
-    definitions: &[ColumnDefinition],
-    group: &str,
-) -> Option<&'a str> {
-    if group.is_empty() {
-        return None;
-    }
-    columns.iter().find(|column| {
-        column.generated_role == CompanionRole::RateMode as i32
-            && definitions.iter().any(|source| {
-                source.name == column.generated_from
-                    && source.conversion.as_ref().is_some_and(|rate| rate.rate_group == group)
-            })
-    }).map(|column| column.generated_from.as_str())
-}
-
 fn is_system_column(name: &str) -> bool {
     LEADING_SYSTEM_COLUMNS
         .iter()
@@ -549,8 +530,9 @@ pub fn build_table_column_info(
         let definition = definitions.get(name).copied();
         let behavior = detail.and_then(|table| table.column_behaviors.get(name));
         let generated_from = generated_from_of(column);
-        let server_read_only =
-            column.read_only || behavior.is_some_and(|behavior| behavior.read_only);
+        let accepted_rate = definition.is_some_and(|column| column.exchange_rate.is_some());
+        let server_read_only = accepted_rate || column.read_only
+            || behavior.is_some_and(|behavior| behavior.read_only);
 
         let link_target = link_target_of(name);
         let link_mode = match link_target {
@@ -608,6 +590,8 @@ pub fn build_table_column_info(
             FieldOriginKind::ChildReference
         } else if linked_value.is_some() {
             FieldOriginKind::LinkedValue
+        } else if accepted_rate {
+            FieldOriginKind::Fx
         } else if let Some(mode) = link_mode {
             match mode {
                 ColumnLinkMode::Lookup => FieldOriginKind::LinkLookup,
@@ -664,23 +648,19 @@ pub fn build_table_column_info(
         };
 
         let mut conversion_inputs = Vec::new();
-        if let Some(conversion) = definition.and_then(|definition| definition.conversion.as_ref()) {
-            if !conversion.inherit_owner_rate {
-                push_unique(&mut conversion_inputs, [conversion.date_column.clone()]);
-            }
-            if let Some(table) = detail && !conversion.rate_group.is_empty() {
-                if conversion.inherit_owner_rate {
-                    push_unique(&mut conversion_inputs, table.owner_link_column.iter().cloned());
-                } else if let Some(source) = rate_group_source(
-                    &structure.columns, &table.columns, &conversion.rate_group,
-                ) {
-                    push_unique(&mut conversion_inputs, columns.iter().filter(|input| {
-                        input.generated_from == source && matches!(
-                            CompanionRole::try_from(input.generated_role),
-                            Ok(CompanionRole::RateMode | CompanionRole::RateDate | CompanionRole::Rate)
-                        )
-                    }).map(|input| input.name.clone()));
-                }
+        let rate_name = definition.and_then(|column| column.conversion.as_ref())
+            .map(|conversion| conversion.rate_column.as_str()).unwrap_or(name);
+        if let Some(rate) = definitions.get(rate_name).and_then(|column| column.exchange_rate.as_ref()) {
+            push_unique(&mut conversion_inputs, [rate.date_column.clone(), rate.source_currency_column.clone()]);
+            if rate.owner_rate_column.is_empty() {
+                push_unique(&mut conversion_inputs, columns.iter().filter(|input| {
+                    input.generated_from == rate_name && matches!(
+                        CompanionRole::try_from(input.generated_role),
+                        Ok(CompanionRole::RateMode | CompanionRole::RateDate | CompanionRole::Rate)
+                    )
+                }).map(|input| input.name.clone()));
+            } else if let Some(table) = detail {
+                push_unique(&mut conversion_inputs, table.owner_link_column.iter().cloned());
             }
         }
         push_unique(&mut conversion_inputs, [column.currency_column.clone()]);

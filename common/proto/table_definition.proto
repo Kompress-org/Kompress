@@ -599,6 +599,9 @@ message ColumnDefinition {
   // in the same table (plain, LINK, or linked value) instead of generating new
   // plain columns for them.
   optional AccountingDefinition accounting = 16;
+
+  // COPIED link to rate_evidence. Only the server writes the accepted quote.
+  optional ExchangeRateDefinition exchange_rate = 17;
 }
 
 // Optional column bindings for an ACCOUNTING definition column.
@@ -662,24 +665,24 @@ message LedgerPostingDefinition {
 
 // Each money column keeps its own converted amount and immutable proof.
 message ConversionDefinition {
-  // Name of the generated amount column. Empty means "<column> in <target>".
-  // The proof link is named "<this name> conversion".
+  // Name of the generated amount. Empty means "<column> in <target>".
   string column = 1;
+  reserved 2 to 5;
+  // Required name of the exchange rate column on this table.
+  string rate_column = 6;
+}
 
-  // Currency to convert to. The amount or this target must be in the
-  // accounting currency, because rates are quoted against it.
-  string target_currency = 2;
-
-  // Display name of a required DATE column in this table: the date whose rate
-  // is used.
-  string date_column = 3;
-
-  // Empty selects a rate independently. Amounts with the same name share
-  // a single rate selection on each row, for the same date and currency pair.
-  string rate_group = 4;
-
-  // Take this named selection from the row's explicit owner.
-  bool inherit_owner_rate = 5;
+// A rate can exist before any amount uses it. Its accepted quote belongs to the row.
+message ExchangeRateDefinition {
+  // Supply either a fixed ISO currency or the name of a row currency column.
+  string source_currency = 1;
+  string source_currency_column = 2;
+  // One side of the pair must be the accounting currency.
+  string target_currency = 3;
+  // Local rate only. Name of a required DATE column on this table.
+  string date_column = 4;
+  // For inheritance, supply the rate column on the explicit owner and omit date_column.
+  string owner_rate_column = 5;
 }
 
 message RowCurrencyDefinition {

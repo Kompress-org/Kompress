@@ -570,6 +570,9 @@ pub struct ColumnDefinition {
     /// plain columns for them.
     #[prost(message, optional, tag = "16")]
     pub accounting: ::core::option::Option<AccountingDefinition>,
+    /// COPIED link to rate_evidence. Only the server writes the accepted quote.
+    #[prost(message, optional, tag = "17")]
+    pub exchange_rate: ::core::option::Option<ExchangeRateDefinition>,
 }
 /// Optional column bindings for an ACCOUNTING definition column.
 /// Empty fields generate the default plain columns under their default (or
@@ -634,29 +637,35 @@ pub struct LedgerPostingDefinition {
 }
 /// Each money column keeps its own converted amount and immutable proof.
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ConversionDefinition {
-    /// Name of the generated amount column. Empty means "<column> in <target>".
-    /// The proof link is named "<this name> conversion".
+    /// Name of the generated amount. Empty means "<column> in <target>".
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    /// Currency to convert to. The amount or this target must be in the
-    /// accounting currency, because rates are quoted against it.
+    /// Required name of the exchange rate column on this table.
+    #[prost(string, tag = "6")]
+    pub rate_column: ::prost::alloc::string::String,
+}
+/// A rate can exist before any amount uses it. Its accepted quote belongs to the row.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExchangeRateDefinition {
+    /// Supply either a fixed ISO currency or the name of a row currency column.
+    #[prost(string, tag = "1")]
+    pub source_currency: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
-    pub target_currency: ::prost::alloc::string::String,
-    /// Display name of a required DATE column in this table: the date whose rate
-    /// is used.
+    pub source_currency_column: ::prost::alloc::string::String,
+    /// One side of the pair must be the accounting currency.
     #[prost(string, tag = "3")]
-    pub date_column: ::prost::alloc::string::String,
-    /// Empty selects a rate independently. Amounts with the same name share
-    /// a single rate selection on each row, for the same date and currency pair.
+    pub target_currency: ::prost::alloc::string::String,
+    /// Local rate only. Name of a required DATE column on this table.
     #[prost(string, tag = "4")]
-    #[serde(default)]
-    pub rate_group: ::prost::alloc::string::String,
-    /// Take this named selection from the row's explicit owner.
-    #[prost(bool, tag = "5")]
-    #[serde(default)]
-    pub inherit_owner_rate: bool,
+    pub date_column: ::prost::alloc::string::String,
+    /// For inheritance, supply the rate column on the explicit owner and omit date_column.
+    #[prost(string, tag = "5")]
+    pub owner_rate_column: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

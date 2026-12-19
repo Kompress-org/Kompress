@@ -89,6 +89,24 @@ message WaitingConversion {
   string target_currency = 5;
   string date = 6;
   WaitingReason reason = 7;
+  // A rate waiting without an amount has no amount_column_name or amount.
+  string rate_column = 8;
+  string source_currency = 9;
+}
+
+// Exact quote on a rate column, independent of any conversion amount.
+message AcceptedRate {
+  string original_currency = 1;
+  string target_currency = 2;
+  string conversion_basis_date = 3;
+  string rate_date = 4;
+  string source_id = 5;
+  string target_units = 6;
+  string source_units = 7;
+  optional int64 official_observation_id = 8;
+  optional int64 custom_rate_table_definition_id = 9;
+  optional int64 custom_rate_record_id = 10;
+  optional int64 custom_rate_version = 11;
 }
 
 message ListWaitingConversionsResponse {
@@ -114,11 +132,11 @@ enum CustomRateUsageState {
 
 message CustomRateUsageAmount {
   string amount_column = 1;
-  string rate_group = 2;
-  // Version recorded by this amount's current accepted conversion proof.
+  string rate_column = 2;
+  // Version accepted by the rate or recorded by the current conversion proof.
   int64 custom_rate_version = 3;
   bool inherit_owner_rate = 4;
-  // Whether this amount supports an explicit refresh through the row editor.
+  // Whether this rate supports an explicit refresh through the row editor.
   bool refreshable = 5;
 }
 

@@ -6,7 +6,7 @@ use common::field_type::FieldType;
 use common::proto::kompress::carry_rules as carry_proto;
 use common::proto::kompress::table_definition::{
     BooleanLedgerOperator as ProtoBooleanLedgerOperator, ChildReferenceDefinition, ColumnBehavior,
-    ColumnDefinition, ConversionDefinition, LedgerPostingDefinition, LedgerPostingDirection,
+    ColumnDefinition, ConversionDefinition, ExchangeRateDefinition, LedgerPostingDefinition, LedgerPostingDirection,
     LinkMode, LinkedValueDefinition, MoneyRounding, ScriptInfo, TableDetail,
 };
 use common::proto::kompress::table_structure::{CompanionRole, TableColumn, TableStructureResponse};
@@ -356,14 +356,20 @@ fn money_currency_and_conversion_inputs() {
     let mut amount_definition = definition("amount", "money");
     amount_definition.conversion = Some(ConversionDefinition {
         column: "amount_eur".to_string(),
+        rate_column: "Invoice".into(),
+    });
+    let mut invoice = definition("Invoice", "link(rate_evidence)");
+    invoice.link_mode = LinkMode::Copied as i32;
+    invoice.exchange_rate = Some(ExchangeRateDefinition {
         target_currency: "EUR".to_string(),
         date_column: "issued".to_string(),
+        source_currency_column: "currency".into(),
         ..Default::default()
     });
     let structure = TableStructureResponse {
         columns: vec![fixed, amount, currency],
     };
-    let tables = [table("t", vec![amount_definition])];
+    let tables = [table("t", vec![amount_definition, invoice])];
     let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
     assert_eq!(info(&infos, "fee").fixed_currency.as_deref(), Some("EUR"));
     assert_eq!(info(&infos, "amount").fixed_currency, None);
@@ -384,29 +390,36 @@ fn money_currency_and_conversion_inputs() {
 fn shared_rate_inputs_follow_control_aliases_and_the_selected_owner() {
     let mut vat = definition("VAT", "money");
     vat.conversion = Some(ConversionDefinition {
-        date_column: "Issued".into(), target_currency: "EUR".into(),
-        rate_group: "Supplier".into(), inherit_owner_rate: false, ..Default::default()
+        rate_column: "Supplier".into(), ..Default::default()
+    });
+    let mut supplier = definition("Supplier", "link(rate_evidence)");
+    supplier.link_mode = LinkMode::Copied as i32;
+    supplier.exchange_rate = Some(ExchangeRateDefinition {
+        source_currency: "USD".into(), date_column: "Issued".into(), target_currency: "EUR".into(),
+        ..Default::default()
     });
     let mut net = vat.clone();
     net.name = "Net".into();
     let mut mode = structure_column("Treatment", "exchange_rate_mode");
-    mode.generated_from = "Net".into();
+    mode.generated_from = "Supplier".into();
     mode.generated_role = CompanionRole::RateMode as i32;
     let mut rate_date = structure_column("Publication", "date");
-    rate_date.generated_from = "Net".into();
+    rate_date.generated_from = "Supplier".into();
     rate_date.generated_role = CompanionRole::RateDate as i32;
     let structure = TableStructureResponse {
-        columns: vec![structure_column("VAT", "money"), structure_column("Net", "money"), mode, rate_date],
+        columns: vec![structure_column("VAT", "money"), structure_column("Net", "money"),
+                      structure_column("Supplier", "link(rate_evidence)"), mode, rate_date],
     };
-    let mut tables = [table("t", vec![vat, net])];
+    let mut tables = [table("t", vec![vat, net, supplier])];
     let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
-    for name in ["Net", "VAT"] {
+    assert_eq!(info(&infos, "Supplier").editability, FieldEditability::ReadOnly);
+    for name in ["Net", "VAT", "Supplier"] {
         assert_eq!(info(&infos, name).conversion_inputs, ["Issued", "Treatment", "Publication"]);
     }
     tables[0].owner_link_column = Some("Invoice".into());
-    for column in &mut tables[0].columns {
-        column.conversion.as_mut().unwrap().inherit_owner_rate = true;
-    }
+    let rate = tables[0].columns[2].exchange_rate.as_mut().unwrap();
+    rate.date_column.clear();
+    rate.owner_rate_column = "Header rate".into();
     let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
     assert_eq!(info(&infos, "VAT").conversion_inputs, ["Invoice"]);
 }
