@@ -131,7 +131,7 @@ pub struct CompanyUpdateGroup {
     pub target: ::core::option::Option<CompanyLinkTarget>,
     #[prost(uint64, tag = "2")]
     pub count: u64,
-    /// Changes when the pending rows or registry values change, even at the same count.
+    /// Changes when the pending rows or directory versions change, even at the same count.
     #[prost(string, tag = "3")]
     pub fingerprint: ::prost::alloc::string::String,
 }
@@ -153,7 +153,7 @@ pub struct ListCompanyUpdatesRequest {
     pub page_size: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CompanyUpdateProposal {
     #[prost(int64, tag = "1")]
     pub row_id: i64,
@@ -161,33 +161,29 @@ pub struct CompanyUpdateProposal {
     pub expected_revision: i64,
     #[prost(int64, tag = "3")]
     pub company_id: i64,
-    #[prost(string, tag = "4")]
-    pub proposed_content_hash: ::prost::alloc::string::String,
     #[prost(int64, tag = "5")]
     pub column_id: i64,
     #[prost(int64, tag = "6")]
     pub accepted_version: i64,
     #[prost(int64, tag = "7")]
     pub proposed_version: i64,
+    #[prost(int64, tag = "8")]
+    pub company_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CompanyUpdate {
     #[prost(int64, tag = "1")]
     pub row_id: i64,
-    #[prost(message, optional, tag = "2")]
-    pub key: ::core::option::Option<CompanyKey>,
     #[prost(enumeration = "CompanyCheckOutcome", tag = "3")]
     pub outcome: i32,
-    #[prost(message, optional, tag = "4")]
-    pub current: ::core::option::Option<CompanyDetails>,
-    #[prost(message, optional, tag = "5")]
-    pub proposed: ::core::option::Option<CompanyDetails>,
-    #[prost(enumeration = "CompanyField", repeated, tag = "6")]
-    pub changed_fields: ::prost::alloc::vec::Vec<i32>,
-    /// Absent if the registry could not supply a current record.
+    /// Only an available, newer directory version can be accepted or dismissed.
     #[prost(message, optional, tag = "7")]
     pub proposal: ::core::option::Option<CompanyUpdateProposal>,
+    #[prost(message, optional, tag = "8")]
+    pub link: ::core::option::Option<super::tables_data::ResolvedTableLink>,
+    #[prost(enumeration = "CompanySource", tag = "9")]
+    pub source: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -375,75 +371,6 @@ impl CompanyStatus {
             "COMPANY_STATUS_ACTIVE" => Some(Self::Active),
             "COMPANY_STATUS_INACTIVE" => Some(Self::Inactive),
             "COMPANY_STATUS_TERMINATED" => Some(Self::Terminated),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum CompanyField {
-    Unspecified = 0,
-    Name = 1,
-    RegistrationNumber = 2,
-    CountryCode = 3,
-    Address = 4,
-    Street = 5,
-    PostalCode = 6,
-    City = 7,
-    VatId = 8,
-    LegalForm = 9,
-    Status = 10,
-    EstablishedOn = 11,
-    TerminatedOn = 12,
-    HeadquartersAddress = 13,
-    RegistrationAuthority = 14,
-    TaxId = 15,
-}
-impl CompanyField {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Unspecified => "COMPANY_FIELD_UNSPECIFIED",
-            Self::Name => "COMPANY_FIELD_NAME",
-            Self::RegistrationNumber => "COMPANY_FIELD_REGISTRATION_NUMBER",
-            Self::CountryCode => "COMPANY_FIELD_COUNTRY_CODE",
-            Self::Address => "COMPANY_FIELD_ADDRESS",
-            Self::Street => "COMPANY_FIELD_STREET",
-            Self::PostalCode => "COMPANY_FIELD_POSTAL_CODE",
-            Self::City => "COMPANY_FIELD_CITY",
-            Self::VatId => "COMPANY_FIELD_VAT_ID",
-            Self::LegalForm => "COMPANY_FIELD_LEGAL_FORM",
-            Self::Status => "COMPANY_FIELD_STATUS",
-            Self::EstablishedOn => "COMPANY_FIELD_ESTABLISHED_ON",
-            Self::TerminatedOn => "COMPANY_FIELD_TERMINATED_ON",
-            Self::HeadquartersAddress => "COMPANY_FIELD_HEADQUARTERS_ADDRESS",
-            Self::RegistrationAuthority => "COMPANY_FIELD_REGISTRATION_AUTHORITY",
-            Self::TaxId => "COMPANY_FIELD_TAX_ID",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "COMPANY_FIELD_UNSPECIFIED" => Some(Self::Unspecified),
-            "COMPANY_FIELD_NAME" => Some(Self::Name),
-            "COMPANY_FIELD_REGISTRATION_NUMBER" => Some(Self::RegistrationNumber),
-            "COMPANY_FIELD_COUNTRY_CODE" => Some(Self::CountryCode),
-            "COMPANY_FIELD_ADDRESS" => Some(Self::Address),
-            "COMPANY_FIELD_STREET" => Some(Self::Street),
-            "COMPANY_FIELD_POSTAL_CODE" => Some(Self::PostalCode),
-            "COMPANY_FIELD_CITY" => Some(Self::City),
-            "COMPANY_FIELD_VAT_ID" => Some(Self::VatId),
-            "COMPANY_FIELD_LEGAL_FORM" => Some(Self::LegalForm),
-            "COMPANY_FIELD_STATUS" => Some(Self::Status),
-            "COMPANY_FIELD_ESTABLISHED_ON" => Some(Self::EstablishedOn),
-            "COMPANY_FIELD_TERMINATED_ON" => Some(Self::TerminatedOn),
-            "COMPANY_FIELD_HEADQUARTERS_ADDRESS" => Some(Self::HeadquartersAddress),
-            "COMPANY_FIELD_REGISTRATION_AUTHORITY" => Some(Self::RegistrationAuthority),
-            "COMPANY_FIELD_TAX_ID" => Some(Self::TaxId),
             _ => None,
         }
     }
@@ -699,7 +626,7 @@ pub mod companies_client {
                 );
             self.inner.server_streaming(req, path, codec).await
         }
-        /// Read only pending rows for a selected link, without changing any snapshots.
+        /// Compare saved and current directory versions without contacting a registry.
         pub async fn list_company_updates(
             &mut self,
             request: impl tonic::IntoRequest<super::ListCompanyUpdatesRequest>,
@@ -825,7 +752,7 @@ pub mod companies_server {
             tonic::Response<Self::WatchCompanyUpdatesStream>,
             tonic::Status,
         >;
-        /// Read only pending rows for a selected link, without changing any snapshots.
+        /// Compare saved and current directory versions without contacting a registry.
         async fn list_company_updates(
             &self,
             request: tonic::Request<super::ListCompanyUpdatesRequest>,
