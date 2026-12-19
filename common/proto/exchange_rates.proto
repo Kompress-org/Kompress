@@ -154,6 +154,8 @@ message ListConversionEvidenceRequest {
   string column_name = 4;
   int32 limit = 5;
   optional int64 before_evidence_id = 6;
+  // Resolve a single proof within the requested profile, row and column.
+  optional int64 evidence_id = 7;
 }
 
 message ConversionEvidence {

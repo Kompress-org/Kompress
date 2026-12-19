@@ -149,6 +149,9 @@ pub struct ListConversionEvidenceRequest {
     pub limit: i32,
     #[prost(int64, optional, tag = "6")]
     pub before_evidence_id: ::core::option::Option<i64>,
+    /// Resolve a single proof within the requested profile, row and column.
+    #[prost(int64, optional, tag = "7")]
+    pub evidence_id: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
