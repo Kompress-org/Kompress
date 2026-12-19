@@ -4,7 +4,9 @@
 
 Enable exchange rates for the profile. Define **Invoice** on the invoice table with a fixed source currency or a row currency column, a target currency and a required date column. One side of the currency pair must be the accounting currency. You can save the header with its own quote even if all the amounts are on invoice lines.
 
-For each money column, choose the rate to use. Net and Tax can both reference Invoice. Removing Net leaves Invoice available to Tax. The rate cannot be removed while it has dependents. For an independent payment quote, define a second rate on the same pair. **Convert** can also create a rate while adding an amount.
+For each money column, choose the rate to use. Net and Tax can both reference Invoice. During schema design, removing Net leaves Invoice available to Tax. The general restriction on removing columns from populated tables still applies. The rate cannot be removed while it has dependents. For an independent payment quote, define a second rate on the same pair. **Convert** can also create a rate while adding an amount.
+
+A local rate has three selection fields and its own accepted quote. Each amount adds one converted value and one proof. Net, Tax and Total therefore need ten additional columns when they share one local rate.
 
 Choose the automatic official rate, a specific official publication date, or a saved custom rate. You can also require the custom rate’s date to match a date you enter. Each converted amount has its own immutable proof showing the original and converted money, basis and rate dates, who accepted it, and the exact official observation or saved custom rate version.
 
