@@ -739,3 +739,43 @@ fn preview_keeps_own_and_linked_columns_separate_when_link_names_own_table() {
     let result = evaluate_script_preview(snapshot, HashMap::new()).unwrap();
     assert_eq!(result["Spolu"], "42");
 }
+
+#[test]
+fn approval_covers_only_the_strict_results_the_user_reviewed() {
+    use common::proto::kompress::common::CellKind;
+    use common::proto::kompress::table_structure::{TableColumn, TableStructureResponse};
+    let schema = TableStructureResponse { columns: vec![
+        TableColumn { name: "total".into(), field_type: "money".into(), currency: "EUR".into(),
+            cell_kind: CellKind::Money as i32, ..Default::default() },
+        TableColumn { name: "units".into(), field_type: "numeric".into(),
+            cell_kind: CellKind::Decimal as i32, ..Default::default() },
+    ] };
+    let writes = |total: &str| common::cell_input::value_writes([
+        ("total".into(), common::cell_input::convert_input_value(
+            total, CellKind::Money, &FieldType::parse("money").unwrap(), "EUR",
+        ).unwrap()),
+        ("units".into(), common::cell_input::convert_input_value(
+            "1.0", CellKind::Decimal, &FieldType::parse("numeric").unwrap(), "",
+        ).unwrap()),
+    ]);
+    let mut reviewed = HashMap::from([("total".into(), "50".into()), ("units".into(), "1".into())]);
+    assert!(script_changes(&reviewed, &writes("50.00"), &schema).unwrap().is_empty());
+    let changes = script_changes(&reviewed, &writes("55"), &schema).unwrap();
+    assert_eq!(changes, [ScriptChange {
+        column: "total".into(), before: "50.00".into(), after: "55.00".into(), currency: "EUR".into(),
+    }]);
+    reviewed.insert("total".into(), changes[0].after.clone());
+    assert!(script_changes(&reviewed, &writes("55.00"), &schema).unwrap().is_empty());
+    assert_eq!(script_changes(&reviewed, &writes("56"), &schema).unwrap()[0].after, "56.00");
+    assert_eq!(script_changes(&reviewed, &writes(""), &schema).unwrap()[0].after, "");
+    reviewed.insert("total".into(), String::new());
+    assert_eq!(script_changes(&reviewed, &writes("0"), &schema).unwrap()[0].after, "0.00");
+    assert!(script_changes(&reviewed, &HashMap::new(), &schema).is_err());
+    let mut invalid = writes("0");
+    invalid.insert("total".into(), common::cell_input::convert_input_value(
+        "55", CellKind::Money, &FieldType::parse("money").unwrap(), "USD",
+    ).unwrap().into());
+    assert!(script_changes(&reviewed, &invalid, &schema).is_err());
+    invalid.insert("total".into(), CellWrite::automatic());
+    assert!(script_changes(&reviewed, &invalid, &schema).is_err());
+}

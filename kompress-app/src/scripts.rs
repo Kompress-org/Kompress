@@ -755,6 +755,57 @@ fn cell_value_text(value: &common::proto::kompress::common::CellValue) -> Result
     })
 }
 
+/// A visible strict output changed while preparing the exact write to send.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct ScriptChange {
+    pub column: String,
+    pub before: String,
+    pub after: String,
+    pub currency: String,
+}
+
+/// Compare the reviewed preview with the final assertions, before any write RPC.
+/// Each attempt supplies the displayed values or the exact last approved results.
+/// Hidden targets still participate in the independent server comparison.
+pub fn script_changes(
+    reviewed: &HashMap<String, String>,
+    writes: &HashMap<String, CellWrite>,
+    schema: &common::proto::kompress::table_structure::TableStructureResponse,
+) -> Result<Vec<ScriptChange>> {
+    use common::proto::kompress::common::{CellKind, cell_value::Kind};
+    let mut changes = Vec::new();
+    for (name, shown) in reviewed {
+        let column = schema.columns.iter().find(|column| column.name == *name)
+            .ok_or_else(|| anyhow::anyhow!("Missing reviewed column '{name}'"))?;
+        let actual = writes.get(name).and_then(CellWrite::plain_value)
+            .ok_or_else(|| anyhow::anyhow!("Missing strict calculation for '{name}'"))?;
+        let expected = crate::value::convert_input_value(
+            shown, CellKind::try_from(column.cell_kind)?, &FieldType::parse(&column.field_type)?,
+            &column.currency, name,
+        ).map_err(anyhow::Error::msg)?;
+        if let Some(Kind::Money(money)) = &actual.kind {
+            common::iso_money::money_from_proto_in(money, &column.currency).map_err(anyhow::Error::msg)?;
+        }
+        let same = match (&expected.kind, &actual.kind) {
+            (Some(Kind::Decimal(a)), Some(Kind::Decimal(b))) => {
+                common::decimal::parse_decimal_exact(a).map_err(anyhow::Error::msg)?
+                    == common::decimal::parse_decimal_exact(b).map_err(anyhow::Error::msg)?
+            }
+            _ => &expected == actual,
+        };
+        if !same {
+            changes.push(ScriptChange {
+                column: name.clone(),
+                before: cell_value_text(&expected)?,
+                after: cell_value_text(actual)?,
+                currency: column.currency.clone(),
+            });
+        }
+    }
+    changes.sort_by(|a, b| a.column.cmp(&b.column));
+    Ok(changes)
+}
+
 fn scripts_need_hydration(scripts: &[TableScript]) -> bool {
     scripts
         .iter()
