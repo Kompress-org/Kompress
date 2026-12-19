@@ -362,7 +362,7 @@ fn an_overridable_copied_value_keeps_its_override_across_link_changes_until_rese
     let stored = HashMap::from([("product".to_string(), "1".to_string()), ("price".to_string(), "7".to_string())]);
     let linked = HashMap::from([("price".to_string(), "9".to_string())]);
     let overridden = ValueWrites {
-        stored_copied: HashMap::from([("price".to_string(), "5".to_string())]),
+        stored_manual: HashMap::from([("price".to_string(), "5".to_string())]),
         ..Default::default()
     };
     let price = |from, overrides: &ValueWrites| {
@@ -376,13 +376,14 @@ fn an_overridable_copied_value_keeps_its_override_across_link_changes_until_rese
     assert_eq!(price(CopiedFrom::Nothing, &overridden), "7");
 
     let mut reset = overridden.clone();
-    reset.submitted.insert("price".into(), OverrideWrite::Reset);
+    reset.submitted.insert("price".into(), OverrideWrite::Automatic);
     assert_eq!(price(CopiedFrom::StoredRow, &reset), "5", "an explicit reset restores the copied value");
     assert_eq!(price(CopiedFrom::LinkedRow(2), &reset), "9");
     assert_eq!(price(CopiedFrom::Nothing, &reset), "");
-    let mut automatic = overridden.clone();
-    automatic.submitted.insert("price".into(), OverrideWrite::Automatic);
-    assert_eq!(price(CopiedFrom::StoredRow, &automatic), "5");
+    let mut cleared = overridden.clone();
+    cleared.submitted.insert("price".into(), OverrideWrite::Manual(String::new()));
+    assert_eq!(price(CopiedFrom::StoredRow, &cleared), "");
+    assert_eq!(price(CopiedFrom::LinkedRow(2), &cleared), "");
     let mut submitted = overridden;
     submitted.submitted.insert("price".into(), OverrideWrite::Manual("23".into()));
     assert_eq!(price(CopiedFrom::StoredRow, &submitted), "23");
@@ -390,7 +391,7 @@ fn an_overridable_copied_value_keeps_its_override_across_link_changes_until_rese
 }
 
 #[test]
-fn stored_manual_choices_are_partitioned_by_validated_source() {
+fn stored_manual_choices_share_a_baseline_and_require_a_valid_source() {
     use common::proto::kompress::tables_data::{OverrideSource, ValueOverride};
     let overrides = ValueWrites::from_stored(&[
         ValueOverride {
@@ -408,23 +409,23 @@ fn stored_manual_choices_are_partitioned_by_validated_source() {
             ..Default::default()
         },
     ]).unwrap();
-    assert_eq!(overrides.manual_scripts, HashSet::from(["total".to_string()]));
     assert!(ValueWrites::from_stored(&[ValueOverride::default()]).is_err());
-    assert_eq!(overrides.stored_copied, HashMap::from([("price".to_string(), "5".to_string())]));
+    assert_eq!(overrides.stored_manual, HashMap::from([
+        ("price".to_string(), "5".to_string()), ("total".to_string(), "1".to_string()),
+    ]));
     assert!(overrides.submitted.is_empty());
 }
 
 #[test]
 fn explicit_version_acceptance_includes_manually_pinned_links() {
-    use common::proto::kompress::common::{CellValue, Empty, LinkValue, cell_value::Kind};
+    use common::proto::kompress::common::{CellValue, LinkValue, cell_value::Kind};
     let cell = |kind| CellValue { kind: Some(kind) };
     let accepted = common::cell_input::accepted_link_value(1, 2).unwrap();
     let data = HashMap::from([
-        ("direct".into(), accepted.clone()),
-        ("manual".into(), cell(Kind::ManualValue(Box::new(accepted)))),
-        ("unversioned".into(), cell(Kind::Link(LinkValue { id: 1, version: None }))),
-        ("automatic".into(), cell(Kind::AutomaticValue(Empty {}))),
-        ("reset".into(), cell(Kind::ResetValue(Empty {}))),
+        ("direct".into(), accepted.clone().into()),
+        ("manual".into(), CellWrite::manual(accepted)),
+        ("unversioned".into(), cell(Kind::Link(LinkValue { id: 1, version: None })).into()),
+        ("automatic".into(), CellWrite::automatic()),
     ]);
     assert_eq!(accepted_link_columns(&data), HashSet::from(["direct".into(), "manual".into()]));
 }
@@ -434,20 +435,23 @@ fn write_overlay_separates_modes_before_calculating_strict_dependents() {
     use common::proto::kompress::common::{CellValue, Empty, cell_value::Kind};
     let cell = |kind| CellValue { kind: Some(kind) };
     let request = HashMap::from([
-        ("quantity".into(), cell(Kind::Integer(3))),
-        ("price".into(), cell(Kind::ManualValue(Box::new(cell(Kind::Integer(5)))))),
-        ("margin".into(), cell(Kind::ResetValue(Empty {}))),
-        ("batch".into(), cell(Kind::AutomaticValue(Empty {}))),
+        ("quantity".into(), cell(Kind::Integer(3)).into()),
+        ("price".into(), CellWrite::manual(cell(Kind::Integer(5)))),
+        ("margin".into(), CellWrite::manual(cell(Kind::Empty(Empty {})))),
+        ("batch".into(), CellWrite::automatic()),
     ]);
     let mut row = HashMap::new();
     let modes = overlay_request_values(&mut row, &request).unwrap();
-    assert_eq!(row, HashMap::from([("quantity".into(), "3".into()), ("price".into(), "5".into())]));
+    assert_eq!(row, HashMap::from([
+        ("quantity".into(), "3".into()), ("price".into(), "5".into()), ("margin".into(), String::new()),
+    ]));
     assert_eq!(modes["price"], OverrideWrite::Manual("5".into()));
-    assert_eq!(modes["margin"], OverrideWrite::Reset);
+    assert_eq!(modes["margin"], OverrideWrite::Manual(String::new()));
     assert_eq!(modes["batch"], OverrideWrite::Automatic);
     assert!(!modes.contains_key("quantity"));
-    let nested = cell(Kind::ManualValue(Box::new(cell(Kind::ResetValue(Empty {})))));
-    assert!(overlay_request_values(&mut row, &HashMap::from([("price".into(), nested)])).is_err());
+    for invalid in [CellWrite::default(), CellWrite::manual(CellValue::default())] {
+        assert!(overlay_request_values(&mut row, &HashMap::from([("price".into(), invalid)])).is_err());
+    }
 }
 
 #[test]
@@ -597,14 +601,12 @@ fn calculated_link_settles_before_reloading_copies_and_dependent_scripts() {
     assert!(first.sources.is_empty());
     assert_eq!(first.scripts.len(), 1);
     assert_eq!(first.scripts[0].target_column, "product");
-    let stored_manual = HashSet::from(["product".to_string()]);
-    for mode in [OverrideWrite::Automatic, OverrideWrite::Reset] {
-        let selected = select_scripts_for_write(
-            first.scripts.clone(), "invoice", Some(42),
-            &HashMap::from([("product".into(), mode)]), &stored_manual, &mut HashSet::new(),
-        );
-        assert_eq!(selected.len(), 1);
-    }
+    let stored_manual = HashMap::from([("product".to_string(), "5".into())]);
+    let selected = select_scripts_for_write(
+        first.scripts.clone(), "invoice", Some(42),
+        &HashMap::from([("product".into(), OverrideWrite::Automatic)]), &stored_manual, &mut HashSet::new(),
+    );
+    assert_eq!(selected.len(), 1);
 
     let second = pending.take_ready("invoice").unwrap();
     assert_eq!(second.sources[0].link_column, "product");
@@ -642,7 +644,7 @@ fn write_selection_respects_touched_chains_without_recomputing_untouched_overrid
         "tovar",
         Some(42),
         &HashMap::new(),
-        &HashSet::new(),
+        &HashMap::new(),
         &mut touched,
     );
     assert_eq!(
@@ -657,18 +659,18 @@ fn write_selection_respects_touched_chains_without_recomputing_untouched_overrid
         "tovar",
         Some(42),
         &HashMap::new(),
-        &HashSet::from(["margin".to_string()]),
+        &HashMap::from([("margin".to_string(), "10".into())]),
         &mut HashSet::from(["jnc".to_string()]),
     );
     assert_eq!(selected.len(), 1);
     assert_eq!(selected[0].target_column, "nc");
 
-    for mode in [OverrideWrite::Automatic, OverrideWrite::Reset, OverrideWrite::Manual("10".into())] {
+    for mode in [OverrideWrite::Automatic, OverrideWrite::Manual("10".into()), OverrideWrite::Manual(String::new())] {
         let recalculate = !matches!(mode, OverrideWrite::Manual(_));
         let selected = select_scripts_for_write(
             vec![overridable_margin.clone()], "tovar", Some(42),
             &HashMap::from([("margin".to_string(), mode)]),
-            &HashSet::from(["margin".to_string()]), &mut HashSet::new(),
+            &HashMap::from([("margin".to_string(), "10".into())]), &mut HashSet::new(),
         );
         assert_eq!(!selected.is_empty(), recalculate);
     }
@@ -680,7 +682,7 @@ fn write_selection_respects_touched_chains_without_recomputing_untouched_overrid
         "tovar",
         Some(42),
         &HashMap::new(),
-        &HashSet::new(),
+        &HashMap::new(),
         &mut touched,
     );
     assert_eq!(

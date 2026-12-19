@@ -7,18 +7,17 @@ pub struct Money {
     #[prost(string, tag = "2")]
     pub currency: ::prost::alloc::string::String,
 }
-/// Ordinary and strict fields use a plain typed cell. Overridable fields take
-/// only automatic, manual or reset writes. Omit a key to preserve its mode.
+/// A typed cell in a record, history entry or calculation.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CellValue {
-    #[prost(oneof = "cell_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12")]
+    #[prost(oneof = "cell_value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
     pub kind: ::core::option::Option<cell_value::Kind>,
 }
 /// Nested message and enum types in `CellValue`.
 pub mod cell_value {
     #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Kind {
         /// No value: the column is cleared (NULL).
         #[prost(message, tag = "1")]
@@ -46,16 +45,29 @@ pub mod cell_value {
         /// Link columns.
         #[prost(message, tag = "8")]
         Link(super::LinkValue),
-        /// Row writes only. Pin a plain cell even if it equals the calculation
-        /// or saved copy. An overridable copied value requires a nonempty cell.
-        #[prost(message, tag = "9")]
-        ManualValue(::prost::alloc::boxed::Box<super::CellValue>),
-        /// Use the server calculation or copied value.
-        #[prost(message, tag = "11")]
-        AutomaticValue(super::Empty),
-        /// Explicitly remove the stored override and return to the source.
-        #[prost(message, tag = "12")]
-        ResetValue(super::Empty),
+    }
+}
+/// Omit a field to preserve its mode on update. Inserts default to automatic.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CellWrite {
+    #[prost(oneof = "cell_write::Operation", tags = "13, 14, 15")]
+    pub operation: ::core::option::Option<cell_write::Operation>,
+}
+/// Nested message and enum types in `CellWrite`.
+pub mod cell_write {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Operation {
+        /// Ordinary input or the client's assertion of a strict result.
+        #[prost(message, tag = "13")]
+        Value(super::CellValue),
+        /// Keep this value even when empty or equal to the automatic value.
+        #[prost(message, tag = "14")]
+        Manual(super::CellValue),
+        /// Remove any manual choice and use the calculation or saved copy.
+        #[prost(message, tag = "15")]
+        Automatic(super::Empty),
     }
 }
 /// The row a link column points to.

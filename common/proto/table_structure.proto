@@ -188,7 +188,7 @@ message ImportFieldDescriptor {
   // The column has a table script. Strict results may be omitted or supplied for validation.
   bool calculated = 15;
   repeated string required_by = 16;
-  // A mapped value requires an explicit automatic, manual or reset write.
+  // A mapped value requires an explicit automatic or manual write.
   bool overridable = 17;
 }
 
