@@ -630,6 +630,53 @@ pub struct CreateReceivedJournalRequest {
     pub supplier_account: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "8")]
     pub allocations: ::prost::alloc::vec::Vec<ReceivedAllocation>,
+    /// One explicit rate policy for the whole foreign invoice. Omit for domestic amounts.
+    #[prost(message, optional, tag = "9")]
+    pub conversion_options: ::core::option::Option<
+        super::common::CurrencyConversionOptions,
+    >,
+    /// Required when posting foreign amounts. Empty when requesting a preview.
+    #[prost(string, tag = "10")]
+    pub conversion_review_sha256: ::prost::alloc::string::String,
+    /// Optional account for a nonzero conversion difference. No client-supplied adjustment amount.
+    #[prost(string, tag = "11")]
+    pub rounding_account: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReceivedJournalPreview {
+    /// If different from the invoice currency, select a rate and preview again.
+    #[prost(string, tag = "1")]
+    pub accounting_currency: ::prost::alloc::string::String,
+    /// Present after an explicit selection on a foreign invoice.
+    #[prost(message, optional, tag = "2")]
+    pub conversion: ::core::option::Option<ReceivedJournalConversion>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReceivedJournalConversion {
+    #[prost(string, tag = "1")]
+    pub source_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub rate_date: ::prost::alloc::string::String,
+    /// The direct rate as a pair of quantities, without rounding the rate itself.
+    #[prost(message, optional, tag = "3")]
+    pub original_units: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "4")]
+    pub accounting_units: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub supplier_amount: ::core::option::Option<super::common::Money>,
+    #[prost(message, repeated, tag = "6")]
+    pub allocation_amounts: ::prost::alloc::vec::Vec<super::common::Money>,
+    /// Converted supplier amount minus the sum of converted allocations.
+    #[prost(message, optional, tag = "7")]
+    pub difference: ::core::option::Option<super::common::Money>,
+    /// Binds the exact request, amounts and rate evidence. Empty for an unresolved difference.
+    #[prost(string, tag = "8")]
+    pub review_sha256: ::prost::alloc::string::String,
+    /// When selected, the signed difference is posted on the allocations' side in accounting currency.
+    #[prost(string, tag = "9")]
+    pub rounding_account: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1513,6 +1560,36 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Preview an approved invoice in the profile's books, without posting or saving evidence.
+        pub async fn preview_received_journal(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CreateReceivedJournalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedJournalPreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/PreviewReceivedJournal",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "PreviewReceivedJournal",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn create_received_journal(
             &mut self,
             request: impl tonic::IntoRequest<super::CreateReceivedJournalRequest>,
@@ -1755,6 +1832,14 @@ pub mod einvoicing_server {
             request: tonic::Request<super::DecideReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        >;
+        /// Preview an approved invoice in the profile's books, without posting or saving evidence.
+        async fn preview_received_journal(
+            &self,
+            request: tonic::Request<super::CreateReceivedJournalRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedJournalPreview>,
             tonic::Status,
         >;
         async fn create_received_journal(
@@ -2628,6 +2713,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = DecideReceivedDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/PreviewReceivedJournal" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewReceivedJournalSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::CreateReceivedJournalRequest>
+                    for PreviewReceivedJournalSvc<T> {
+                        type Response = super::ReceivedJournalPreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CreateReceivedJournalRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::preview_received_journal(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewReceivedJournalSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

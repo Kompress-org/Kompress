@@ -43,6 +43,8 @@ service Einvoicing {
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
   rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
+  // Preview an approved invoice in the profile's books, without posting or saving evidence.
+  rpc PreviewReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedJournalPreview);
   rpc CreateReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedDocument);
   // Archives the stored XML of a settled inbound inbox entry.
   rpc ArchiveInboxEntry(ArchiveInboxEntryRequest) returns (ArchiveInboxEntryResponse);
@@ -475,6 +477,35 @@ message CreateReceivedJournalRequest {
   string accounting_date = 6;
   string supplier_account = 7;
   repeated ReceivedAllocation allocations = 8;
+  // One explicit rate policy for the whole foreign invoice. Omit for domestic amounts.
+  kompress.common.CurrencyConversionOptions conversion_options = 9;
+  // Required when posting foreign amounts. Empty when requesting a preview.
+  string conversion_review_sha256 = 10;
+  // Optional account for a nonzero conversion difference. No client-supplied adjustment amount.
+  string rounding_account = 11;
+}
+
+message ReceivedJournalPreview {
+  // If different from the invoice currency, select a rate and preview again.
+  string accounting_currency = 1;
+  // Present after an explicit selection on a foreign invoice.
+  ReceivedJournalConversion conversion = 2;
+}
+
+message ReceivedJournalConversion {
+  string source_id = 1;
+  string rate_date = 2;
+  // The direct rate as a pair of quantities, without rounding the rate itself.
+  kompress.common.Money original_units = 3;
+  kompress.common.Money accounting_units = 4;
+  kompress.common.Money supplier_amount = 5;
+  repeated kompress.common.Money allocation_amounts = 6;
+  // Converted supplier amount minus the sum of converted allocations.
+  kompress.common.Money difference = 7;
+  // Binds the exact request, amounts and rate evidence. Empty for an unresolved difference.
+  string review_sha256 = 8;
+  // When selected, the signed difference is posted on the allocations' side in accounting currency.
+  string rounding_account = 9;
 }
 
 message ReceivedAllocation {
