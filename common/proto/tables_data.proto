@@ -296,7 +296,6 @@ message ValueOverride {
   // When the override was recorded (RFC 3339 timestamp). Empty for a copied
   // linked value, whose changes the row's saved versions record.
   string overridden_at = 4;
-  reserved 5;
   // Required. Unspecified or unknown sources are invalid.
   OverrideSource source = 6;
 }
@@ -1179,7 +1178,6 @@ message RecordDuplicateRequest {
   map<string, kompress.common.CellValue> data = 7;
   // Requires a new preview. Otherwise omit each posting child and its subtree.
   bool include_posting_children = 8;
-  reserved 9;
 }
 
 enum RecordValueMode {

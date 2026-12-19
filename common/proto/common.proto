@@ -10,7 +10,6 @@ message Money {
 // Ordinary and strict fields use a plain typed cell. Overridable fields take
 // only automatic, manual or reset writes. Omit a key to preserve its mode.
 message CellValue {
-  reserved 10;
   oneof kind {
     // No value: the column is cleared (NULL).
     Empty empty = 1;
