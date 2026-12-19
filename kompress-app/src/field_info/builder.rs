@@ -665,7 +665,9 @@ pub fn build_table_column_info(
 
         let mut conversion_inputs = Vec::new();
         if let Some(conversion) = definition.and_then(|definition| definition.conversion.as_ref()) {
-            push_unique(&mut conversion_inputs, [conversion.date_column.clone()]);
+            if !conversion.inherit_owner_rate {
+                push_unique(&mut conversion_inputs, [conversion.date_column.clone()]);
+            }
             if let Some(table) = detail && !conversion.rate_group.is_empty() {
                 if conversion.inherit_owner_rate {
                     push_unique(&mut conversion_inputs, table.owner_link_column.iter().cloned());

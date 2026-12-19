@@ -408,7 +408,7 @@ fn shared_rate_inputs_follow_control_aliases_and_the_selected_owner() {
         column.conversion.as_mut().unwrap().inherit_owner_rate = true;
     }
     let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
-    assert_eq!(info(&infos, "VAT").conversion_inputs, ["Issued", "Invoice"]);
+    assert_eq!(info(&infos, "VAT").conversion_inputs, ["Invoice"]);
 }
 
 #[test]
