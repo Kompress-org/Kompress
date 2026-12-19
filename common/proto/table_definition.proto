@@ -917,10 +917,23 @@ enum BlueprintTablePart {
   BLUEPRINT_TABLE_PART_LEDGER_POSTINGS = 10;
 }
 
+// A script target eligible for a COPIED linked value in this plan.
+message BlueprintCopySuggestion {
+  BlueprintTableRef table = 1;
+  string column = 2;
+  string link_column = 3;
+  BlueprintTableRef source_table = 4;
+  string source_column = 5;
+  // Whether the suggested copy allows the same manual override as the script.
+  bool overridable = 6;
+}
+
 message PlanProfileBlueprintImportResponse {
   bool can_import = 1;
   string plan_sha256 = 2;
   repeated ProfileBlueprintImportAction actions = 3;
+  // Advice for this exact plan only. Suggestions never modify the blueprint.
+  repeated BlueprintCopySuggestion copy_suggestions = 4;
 }
 
 message ImportProfileBlueprintRequest {
