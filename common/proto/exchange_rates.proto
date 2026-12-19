@@ -96,8 +96,50 @@ message ListWaitingConversionsResponse {
   bool has_more = 2;
 }
 
+message ListCustomRateUsageRequest {
+  string profile_name = 1;
+  int64 custom_rate_record_id = 2;
+  // Start with ("", 0). Continue with the last returned table name and record ID.
+  string after_table_name = 3;
+  int64 after_record_id = 4;
+}
+
+enum CustomRateUsageState {
+  CUSTOM_RATE_USAGE_STATE_UNSPECIFIED = 0;
+  CUSTOM_RATE_USAGE_STATE_EDITABLE = 1;
+  CUSTOM_RATE_USAGE_STATE_LOCKED = 2;
+  CUSTOM_RATE_USAGE_STATE_SEALED = 3;
+  CUSTOM_RATE_USAGE_STATE_READ_ONLY = 4;
+}
+
+message CustomRateUsageAmount {
+  string amount_column = 1;
+  string rate_group = 2;
+  // Version recorded by this amount's current accepted conversion proof.
+  int64 custom_rate_version = 3;
+  bool inherit_owner_rate = 4;
+  // Whether this amount supports an explicit refresh through the row editor.
+  bool refreshable = 5;
+}
+
+message CustomRateUsageRow {
+  string table_name = 1;
+  int64 record_id = 2;
+  int64 row_revision = 3;
+  CustomRateUsageState state = 4;
+  repeated CustomRateUsageAmount amounts = 5;
+}
+
+message ListCustomRateUsageResponse {
+  // Up to 100 live rows ordered by table_name (C collation), then record_id.
+  repeated CustomRateUsageRow rows = 1;
+  bool has_more = 2;
+  int64 current_rate_version = 3;
+}
+
 service ExchangeRateService {
   rpc ListWaitingConversions(WaitingConversionsRequest) returns (ListWaitingConversionsResponse);
+  rpc ListCustomRateUsage(ListCustomRateUsageRequest) returns (ListCustomRateUsageResponse);
   // Lists the direct-rate providers compiled into and registered by this
   // server instance. Clients use these stable IDs when configuring profiles.
   rpc ListRateSources(kompress.common.Empty)
