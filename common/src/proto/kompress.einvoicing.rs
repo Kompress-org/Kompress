@@ -276,6 +276,12 @@ pub struct CheckDocumentResponse {
     /// Local findings frozen at issue. A subsequent check can use a newer release.
     #[prost(message, optional, tag = "8")]
     pub issued_official_validation: ::core::option::Option<OfficialValidation>,
+    /// The channel requires provider validation on Send, including for issued XML.
+    #[prost(bool, tag = "9")]
+    pub requires_provider_validation: bool,
+    /// Number of provider findings omitted from issues in the Send response.
+    #[prost(uint32, tag = "10")]
+    pub provider_findings_omitted: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

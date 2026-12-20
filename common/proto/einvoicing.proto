@@ -253,6 +253,10 @@ message CheckDocumentResponse {
   OfficialValidation official_validation = 7;
   // Local findings frozen at issue. A subsequent check can use a newer release.
   OfficialValidation issued_official_validation = 8;
+  // The channel requires provider validation on Send, including for issued XML.
+  bool requires_provider_validation = 9;
+  // Number of provider findings omitted from issues in the Send response.
+  uint32 provider_findings_omitted = 10;
 }
 
 message SendDocumentRequest {
