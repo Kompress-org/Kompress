@@ -51,7 +51,7 @@ install -m 755 target/release/kompress-peppol-check /usr/local/bin/
    time. Changes to the trusted paths still require a server restart.
 
 The six rule assets can also be provisioned on a connected build host from
-[the manifest](../packaging/peppol-rules.json). Point `KOMPRESS_PEPPOL_RULES`
+[the manifest](peppol-rules.json). Point `KOMPRESS_PEPPOL_RULES`
 to the directory containing the six named files. The build rechecks every
 SHA-256 digest and embeds the verified rules. There are no runtime rule
 downloads, external schema lookups or per-document files. Install the matching

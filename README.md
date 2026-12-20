@@ -9,6 +9,7 @@ libraries.
 |-------|------|-----------|
 | `client` | TUI application, uses `tui-pages` + `tui-canvas` | No - GPLv3 |
 | `server` | Backend, gRPC services | No - AGPLv3 |
+| [`kompress-peppol-check`](peppol-validator/) | Optional offline Peppol validator with its own Cargo workspace | No - MPL-2.0 |
 | `common` | Shared protobuf types | No - GPLv3 |
 | `search` | Full-text search (Tantivy) | No - AGPLv3 |
 | [`tui-pages`](https://crates.io/crates/tui-pages) | Multi-page TUI navigation framework | Yes — MIT, [docs](https://tui-pages.farmeris.sk) |
@@ -66,6 +67,10 @@ sample invoices, choose a primary and backups, or turn off local checks for
 all profiles in the database. Save the default selection to keep newly
 registered helpers inactive until explicitly selected. Peppol delivery still
 requires validation by the selected digital postman.
+
+The [server](server/src/modules/einvoicing/local_validation/) and
+[desktop](client-gui2/src/modules/einvoicing/local_validation/) integrations
+each live in the invoicing module's `local_validation` directory.
 
 Client with tracing:
 

@@ -6,7 +6,7 @@ dest=${1:?Supply a destination directory}
 mkdir -p "$dest"
 temp=$(mktemp -d "$dest/.fetch.XXXXXXXX")
 trap 'rm -rf "$temp"' EXIT
-manifest="$(dirname "$0")/../packaging/peppol-rules.json"
+manifest="$(dirname "$0")/peppol-rules.json"
 jq -er 'to_entries[] | [.key, .value.url, .value.sha256] | @tsv' "$manifest" > "$temp/inputs"
 while read -r name url sha; do
     case "$name" in ''|*/*|.|..) exit 1 ;; esac

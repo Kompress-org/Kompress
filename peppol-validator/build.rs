@@ -8,14 +8,14 @@ use zip::ZipArchive;
 fn directory(name: &str) -> PathBuf {
     println!("cargo:rerun-if-env-changed={name}");
     let path =
-        env::var_os(name).unwrap_or_else(|| panic!("Set {name}, see peppol-validator/README.md"));
+        env::var_os(name).unwrap_or_else(|| panic!("Set {name}, see the validator's README.md"));
     fs::canonicalize(path).unwrap_or_else(|_| panic!("Cannot open {name}"))
 }
 
 fn embed_rules(out: &Path) {
     // The pinned manifest is part of the checkout, never supplied by a caller.
-    const MANIFEST: &str = include_str!("../packaging/peppol-rules.json");
-    println!("cargo:rerun-if-changed=../packaging/peppol-rules.json");
+    const MANIFEST: &str = include_str!("peppol-rules.json");
+    println!("cargo:rerun-if-changed=peppol-rules.json");
     let inputs: serde_json::Value = serde_json::from_str(MANIFEST).unwrap();
     let rules = directory("KOMPRESS_PEPPOL_RULES");
     let verified = |name: &str| {
