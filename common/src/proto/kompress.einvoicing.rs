@@ -156,6 +156,29 @@ pub struct Issue {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OfficialIssue {
+    #[prost(enumeration = "OfficialLayer", tag = "1")]
+    pub layer: i32,
+    #[prost(enumeration = "Severity", tag = "2")]
+    pub severity: i32,
+    #[prost(string, tag = "3")]
+    pub rule_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub location: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub message: ::prost::alloc::string::String,
+}
+/// A completed run of the official rules. Absence never implies a pass.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OfficialValidation {
+    #[prost(string, tag = "1")]
+    pub version: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub issues: ::prost::alloc::vec::Vec<OfficialIssue>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CheckDocumentRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -189,6 +212,11 @@ pub struct CheckDocumentResponse {
     /// FinalizeDocument to bind this revision, channel and checked XML.
     #[prost(string, tag = "6")]
     pub review_sha256: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "7")]
+    pub official_validation: ::core::option::Option<OfficialValidation>,
+    /// Frozen at issue. A subsequent validation can use a newer release.
+    #[prost(message, optional, tag = "8")]
+    pub issued_official_validation: ::core::option::Option<OfficialValidation>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -472,6 +500,13 @@ pub struct ReceivedDocument {
     pub refreshed_by: ::prost::alloc::string::String,
     #[prost(string, tag = "37")]
     pub refreshed_at: ::prost::alloc::string::String,
+    /// Immutable report from the verified receipt snapshot. Omitted from lists
+    /// and receive batches. GetReceivedDocument returns the complete review.
+    #[prost(message, optional, tag = "50")]
+    pub official_validation: ::core::option::Option<OfficialValidation>,
+    /// The pending or blocked receipt needs a review with the current rules.
+    #[prost(bool, tag = "51")]
+    pub validation_refresh_required: bool,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -544,6 +579,7 @@ pub struct RefreshReceivedDocumentRequest {
     pub channel: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub id: i64,
+    /// Both digests must match the verified review that needs refreshing.
     #[prost(string, tag = "4")]
     pub xml_sha256: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
@@ -974,6 +1010,39 @@ impl Protocol {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
+pub enum OfficialLayer {
+    Unspecified = 0,
+    Xsd = 1,
+    En16931 = 2,
+    Peppol = 3,
+}
+impl OfficialLayer {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "OFFICIAL_LAYER_UNSPECIFIED",
+            Self::Xsd => "OFFICIAL_LAYER_XSD",
+            Self::En16931 => "OFFICIAL_LAYER_EN16931",
+            Self::Peppol => "OFFICIAL_LAYER_PEPPOL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "OFFICIAL_LAYER_UNSPECIFIED" => Some(Self::Unspecified),
+            "OFFICIAL_LAYER_XSD" => Some(Self::Xsd),
+            "OFFICIAL_LAYER_EN16931" => Some(Self::En16931),
+            "OFFICIAL_LAYER_PEPPOL" => Some(Self::Peppol),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
 pub enum DeliveryStatus {
     Unspecified = 0,
     /// The endpoint accepted the document (2xx).
@@ -1145,9 +1214,11 @@ impl ReceivedKind {
         }
     }
 }
-/// Validation recorded on receipt, independent of any later human decision.
+/// Validation recorded on receipt or refresh, independent of a human decision.
 /// V1 checks local invoice data and participants. V2 also records VAT midpoint
-/// differences while retaining the supplier's declared amounts.
+/// differences while retaining the supplier's declared amounts. V3 adds price,
+/// adjustment and total checks. V4 also records the official XML rules and
+/// their findings. Official warnings alone need no calculation acknowledgement.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1163,6 +1234,9 @@ pub enum ReceivedValidation {
     V3Passed = 8,
     V3Blocked = 9,
     V3Warnings = 10,
+    V4Passed = 11,
+    V4Blocked = 12,
+    V4Warnings = 13,
 }
 impl ReceivedValidation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1182,6 +1256,9 @@ impl ReceivedValidation {
             Self::V3Passed => "RECEIVED_VALIDATION_V3_PASSED",
             Self::V3Blocked => "RECEIVED_VALIDATION_V3_BLOCKED",
             Self::V3Warnings => "RECEIVED_VALIDATION_V3_WARNINGS",
+            Self::V4Passed => "RECEIVED_VALIDATION_V4_PASSED",
+            Self::V4Blocked => "RECEIVED_VALIDATION_V4_BLOCKED",
+            Self::V4Warnings => "RECEIVED_VALIDATION_V4_WARNINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1198,6 +1275,9 @@ impl ReceivedValidation {
             "RECEIVED_VALIDATION_V3_PASSED" => Some(Self::V3Passed),
             "RECEIVED_VALIDATION_V3_BLOCKED" => Some(Self::V3Blocked),
             "RECEIVED_VALIDATION_V3_WARNINGS" => Some(Self::V3Warnings),
+            "RECEIVED_VALIDATION_V4_PASSED" => Some(Self::V4Passed),
+            "RECEIVED_VALIDATION_V4_BLOCKED" => Some(Self::V4Blocked),
+            "RECEIVED_VALIDATION_V4_WARNINGS" => Some(Self::V4Warnings),
             _ => None,
         }
     }
@@ -1809,7 +1889,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Review a pending pre-price snapshot against the original XML before approval.
+        /// Recheck a pending or blocked receipt with outdated evidence against its original XML.
         pub async fn refresh_received_document(
             &mut self,
             request: impl tonic::IntoRequest<super::RefreshReceivedDocumentRequest>,
@@ -2135,7 +2215,7 @@ pub mod einvoicing_server {
             tonic::Response<super::GetReceivedDocumentResponse>,
             tonic::Status,
         >;
-        /// Review a pending pre-price snapshot against the original XML before approval.
+        /// Recheck a pending or blocked receipt with outdated evidence against its original XML.
         async fn refresh_received_document(
             &self,
             request: tonic::Request<super::RefreshReceivedDocumentRequest>,

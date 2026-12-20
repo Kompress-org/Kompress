@@ -42,7 +42,7 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
-  // Review a pending pre-price snapshot against the original XML before approval.
+  // Recheck a pending or blocked receipt with outdated evidence against its original XML.
   rpc RefreshReceivedDocument(RefreshReceivedDocumentRequest) returns (ReceivedDocument);
   rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
   // Preview an approved invoice in the profile's books, without posting or saving evidence.
@@ -150,6 +150,27 @@ message Issue {
   string message = 3;
 }
 
+enum OfficialLayer {
+  OFFICIAL_LAYER_UNSPECIFIED = 0;
+  OFFICIAL_LAYER_XSD = 1;
+  OFFICIAL_LAYER_EN16931 = 2;
+  OFFICIAL_LAYER_PEPPOL = 3;
+}
+
+message OfficialIssue {
+  OfficialLayer layer = 1;
+  Severity severity = 2;
+  string rule_id = 3;
+  string location = 4;
+  string message = 5;
+}
+
+// A completed run of the official rules. Absence never implies a pass.
+message OfficialValidation {
+  string version = 1;
+  repeated OfficialIssue issues = 2;
+}
+
 message CheckDocumentRequest {
   string profile_name = 1;
   string channel = 2;
@@ -170,6 +191,9 @@ message CheckDocumentResponse {
   // Present for a valid draft, even if delivery is unavailable. Pass to
   // FinalizeDocument to bind this revision, channel and checked XML.
   string review_sha256 = 6;
+  OfficialValidation official_validation = 7;
+  // Frozen at issue. A subsequent validation can use a newer release.
+  OfficialValidation issued_official_validation = 8;
 }
 
 message SendDocumentRequest {
@@ -325,9 +349,11 @@ enum ReceivedKind {
   RECEIVED_KIND_CREDIT_NOTE = 2;
 }
 
-// Validation recorded on receipt, independent of any later human decision.
+// Validation recorded on receipt or refresh, independent of a human decision.
 // V1 checks local invoice data and participants. V2 also records VAT midpoint
-// differences while retaining the supplier's declared amounts.
+// differences while retaining the supplier's declared amounts. V3 adds price,
+// adjustment and total checks. V4 also records the official XML rules and
+// their findings. Official warnings alone need no calculation acknowledgement.
 enum ReceivedValidation {
   RECEIVED_VALIDATION_UNSPECIFIED = 0;
   RECEIVED_VALIDATION_V1_PASSED = 1;
@@ -340,6 +366,9 @@ enum ReceivedValidation {
   RECEIVED_VALIDATION_V3_PASSED = 8;
   RECEIVED_VALIDATION_V3_BLOCKED = 9;
   RECEIVED_VALIDATION_V3_WARNINGS = 10;
+  RECEIVED_VALIDATION_V4_PASSED = 11;
+  RECEIVED_VALIDATION_V4_BLOCKED = 12;
+  RECEIVED_VALIDATION_V4_WARNINGS = 13;
 }
 
 // A document received on a channel. It is kept as received; its XML comes
@@ -393,6 +422,11 @@ message ReceivedDocument {
   string calculation_acknowledged_at = 35;
   string refreshed_by = 36;
   string refreshed_at = 37;
+  // Immutable report from the verified receipt snapshot. Omitted from lists
+  // and receive batches. GetReceivedDocument returns the complete review.
+  OfficialValidation official_validation = 50;
+  // The pending or blocked receipt needs a review with the current rules.
+  bool validation_refresh_required = 51;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -439,6 +473,7 @@ message RefreshReceivedDocumentRequest {
   string profile_name = 1;
   string channel = 2;
   int64 id = 3;
+  // Both digests must match the verified review that needs refreshing.
   string xml_sha256 = 4;
   string snapshot_sha256 = 5;
 }

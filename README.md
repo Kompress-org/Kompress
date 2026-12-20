@@ -59,6 +59,9 @@ an error. Rerun the submodule jobs if only the Kompress branch changed.
 All builds contain and apply the SQLx migrations. See
 [`server/README.md`](server/README.md) for configuration.
 
+For Peppol invoice validation, release and portable binaries also require the
+[offline validation helper](server/peppol/README.md) installed on the server.
+
 Client with tracing:
 
 ```

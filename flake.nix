@@ -10,6 +10,21 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+        # Nixpkgs classifies the prebuilt SaxonC-HE wheel as unfree. Keep
+        # that exception local to the offline Peppol validator interpreter.
+        validatorPkgs = import nixpkgs {
+          inherit system;
+          config.allowUnfreePredicate = pkg: (pkg.pname or null) == "saxonche";
+        };
+        validatorPython = validatorPkgs.python3.withPackages (ps: [ ps.lxml ps.saxonche ]);
+        ruleManifest = ./packaging/peppol-rules.json;
+        validatorRules = pkgs.linkFarm "peppol-rules" (
+          [{ name = "peppol-rules.json"; path = ruleManifest; }]
+          ++ pkgs.lib.mapAttrsToList (name: source: {
+            inherit name;
+            path = pkgs.fetchurl source;
+          }) (pkgs.lib.importJSON ruleManifest)
+        );
         portableServer = import ./packaging/musl {
           inherit pkgs;
           source = self;
@@ -21,7 +36,10 @@
           portable-server = portableServer;
         };
 
-        devShells.default = pkgs.mkShell {
+        devShells.default = pkgs.mkShell (pkgs.lib.optionalAttrs (system == "x86_64-linux") {
+          KOMPRESS_PEPPOL_PYTHON = "${validatorPython}/bin/python3";
+          KOMPRESS_PEPPOL_RULES = validatorRules;
+        } // {
           # Runtime libraries needed by the Slint/Winit desktop client.
           LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [
             pkgs.openssl
@@ -89,7 +107,7 @@
             echo "🦀 Rust development environment loaded"
             echo "OpenSSL and PostgreSQL available"
           '';
-        };
+        });
       }
     );
 }
