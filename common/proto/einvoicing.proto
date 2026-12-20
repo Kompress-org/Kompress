@@ -23,6 +23,12 @@ service Einvoicing {
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
 
+  // Local checks apply to every profile in this database. Only administrators can manage or test helpers.
+  rpc GetLocalValidatorSettings(GetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  rpc SetLocalValidatorSettings(SetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  // Runs the selected helper on synthetic invoices without contacting a postman.
+  rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
+
   // Check a live record, review a draft revision, or read an issue's stored XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
@@ -42,9 +48,12 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
-  // Recheck a pending or blocked receipt with outdated evidence against its original XML.
+  rpc ListReceivedHistory(ListReceivedHistoryRequest) returns (ListReceivedHistoryResponse);
+  // Re-evaluate the original XML for a blocked receipt or a pending pre-price review.
   rpc RefreshReceivedDocument(RefreshReceivedDocumentRequest) returns (ReceivedDocument);
   rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
+  rpc WithdrawReceivedDecision(WithdrawReceivedDecisionRequest) returns (ReceivedDocument);
+  rpc CloseReceivedWithoutPosting(CloseReceivedWithoutPostingRequest) returns (ReceivedDocument);
   // Preview an approved invoice in the profile's books, without posting or saving evidence.
   rpc PreviewReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedJournalPreview);
   rpc CreateReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedDocument);
@@ -144,6 +153,56 @@ message DeleteChannelRequest {
 }
 message DeleteChannelResponse {}
 
+enum LocalValidatorStatus {
+  LOCAL_VALIDATOR_STATUS_UNSPECIFIED = 0;
+  // Found on the server. Only a successful test establishes that the helper works.
+  LOCAL_VALIDATOR_STATUS_AVAILABLE = 1;
+  LOCAL_VALIDATOR_STATUS_MISSING = 2;
+  LOCAL_VALIDATOR_STATUS_NOT_EXECUTABLE = 3;
+  LOCAL_VALIDATOR_STATUS_PASSED = 4;
+  LOCAL_VALIDATOR_STATUS_TIMED_OUT = 5;
+  LOCAL_VALIDATOR_STATUS_FAILED = 6;
+  LOCAL_VALIDATOR_STATUS_INVALID_REPORT = 7;
+  LOCAL_VALIDATOR_STATUS_WRONG_VERSION = 8;
+  LOCAL_VALIDATOR_STATUS_INCORRECT_RESULT = 9;
+  LOCAL_VALIDATOR_STATUS_BUSY = 10;
+}
+
+message LocalValidator {
+  // Opaque server-issued identifier. Clients cannot supply executable paths.
+  string id = 1;
+  string name = 2;
+  LocalValidatorStatus status = 3;
+}
+
+message GetLocalValidatorSettingsRequest {}
+
+message LocalValidatorSettings {
+  bool enabled = 1;
+  // Primary first, then backups in the order to try.
+  repeated string ordered_ids = 2;
+  repeated LocalValidator validators = 3;
+  string rules_version = 4;
+  string revision = 5;
+  // True at revision zero, before the first save pins the selection and order.
+  bool using_server_defaults = 6;
+}
+
+message SetLocalValidatorSettingsRequest {
+  bool enabled = 1;
+  repeated string ordered_ids = 2;
+  // Revision from the settings the administrator reviewed.
+  string expected_revision = 3;
+}
+
+message TestLocalValidatorRequest { string id = 1; }
+
+message TestLocalValidatorResponse {
+  string id = 1;
+  LocalValidatorStatus status = 2;
+  string rules_version = 3;
+}
+
 message Issue {
   Severity severity = 1;
   string path = 2;
@@ -165,7 +224,7 @@ message OfficialIssue {
   string message = 5;
 }
 
-// A completed run of the official rules. Absence never implies a pass.
+// A completed advisory check by a local helper. Absence never implies a pass.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;
@@ -208,9 +267,13 @@ message CheckDocumentResponse {
   // For a standalone correction, pass this to SendDocument to bind the review.
   string review_sha256 = 6;
   OfficialValidation official_validation = 7;
-  // Frozen at issue. A subsequent validation can use a newer release.
+  // Local findings frozen at issue. A subsequent check can use a newer release.
   OfficialValidation issued_official_validation = 8;
-  InvoiceCorrection correction = 9;
+  // The channel requires provider validation on Send, including for issued XML.
+  bool requires_provider_validation = 9;
+  // Number of provider findings omitted from issues in the Send response.
+  uint32 provider_findings_omitted = 10;
+  InvoiceCorrection correction = 11;
 }
 
 message SendDocumentRequest {
@@ -354,8 +417,29 @@ enum ReceivedStatus {
   RECEIVED_STATUS_REJECTED = 3;
   RECEIVED_STATUS_JOURNALED = 4;
   RECEIVED_STATUS_BLOCKED = 5;
+  RECEIVED_STATUS_CLOSED_WITHOUT_POSTING = 6;
   // Terminal acceptance of nonfinancial changes without another journal.
   RECEIVED_STATUS_CORRECTION_ACCEPTED = 10;
+}
+
+enum ReceivedAccounting {
+  RECEIVED_ACCOUNTING_UNSPECIFIED = 0;
+  RECEIVED_ACCOUNTING_JOURNAL = 1;
+  RECEIVED_ACCOUNTING_NO_IMPACT = 2;
+  RECEIVED_ACCOUNTING_NEEDS_REVIEW = 3;
+}
+
+enum ReceivedHistoryKind {
+  RECEIVED_HISTORY_KIND_UNSPECIFIED = 0;
+  RECEIVED_HISTORY_KIND_RECEIVED = 1;
+  RECEIVED_HISTORY_KIND_REFRESHED = 2;
+  RECEIVED_HISTORY_KIND_RECHECKED = 3;
+  RECEIVED_HISTORY_KIND_APPROVED = 4;
+  RECEIVED_HISTORY_KIND_REJECTED = 5;
+  RECEIVED_HISTORY_KIND_WITHDRAWN = 6;
+  RECEIVED_HISTORY_KIND_JOURNALED = 7;
+  RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING = 8;
+  RECEIVED_HISTORY_KIND_CORRECTION_ACCEPTED = 9;
 }
 
 enum ReceivedDecision {
@@ -374,8 +458,7 @@ enum ReceivedKind {
 // Validation recorded on receipt or refresh, independent of a human decision.
 // V1 checks local invoice data and participants. V2 also records VAT midpoint
 // differences while retaining the supplier's declared amounts. V3 adds price,
-// adjustment and total checks. V4 also records the official XML rules and
-// their findings. Official warnings alone need no calculation acknowledgement.
+// adjustment and total checks. Local advisory reports do not affect these states.
 // V5 binds a correction to the original XML and the reviewed differences.
 enum ReceivedValidation {
   RECEIVED_VALIDATION_UNSPECIFIED = 0;
@@ -389,9 +472,6 @@ enum ReceivedValidation {
   RECEIVED_VALIDATION_V3_PASSED = 8;
   RECEIVED_VALIDATION_V3_BLOCKED = 9;
   RECEIVED_VALIDATION_V3_WARNINGS = 10;
-  RECEIVED_VALIDATION_V4_PASSED = 11;
-  RECEIVED_VALIDATION_V4_BLOCKED = 12;
-  RECEIVED_VALIDATION_V4_WARNINGS = 13;
   RECEIVED_VALIDATION_V5_PASSED = 14;
   RECEIVED_VALIDATION_V5_BLOCKED = 15;
   RECEIVED_VALIDATION_V5_WARNINGS = 16;
@@ -448,14 +528,22 @@ message ReceivedDocument {
   string calculation_acknowledged_at = 35;
   string refreshed_by = 36;
   string refreshed_at = 37;
-  // Immutable report from the verified receipt snapshot. Omitted from lists
-  // and receive batches. GetReceivedDocument returns the complete review.
+  // 1 on initial settlement. Each subsequent review action increments this
+  // even when the XML, snapshot or resulting status have not changed.
+  int64 review_revision = 38;
+  // Only for a verified, approved detail. The server rechecks on every action.
+  ReceivedAccounting accounting = 39;
+  // Current local advice on verified detail reads only, outside the stored review.
   OfficialValidation official_validation = 50;
-  // The pending or blocked receipt needs a review with the current rules.
-  bool validation_refresh_required = 51;
   InvoiceCorrection correction = 60;
   optional int64 correction_original_id = 61;
   bool payment_change_acknowledged = 62;
+  // Current payment instructions on verified originals and related corrections.
+  optional int64 active_payment_correction_id = 63;
+  optional int64 replaces_payment_correction_id = 64;
+  bool has_accepted_correction = 65;
+  // Only payment changes on the active correction are included here.
+  InvoiceCorrection active_payment_correction = 66;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -498,13 +586,67 @@ message GetReceivedDocumentResponse {
   ReceivedInvoice invoice = 3;
 }
 
+message ListReceivedHistoryRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  // Exclusive upper bound, or 0 to start at the newest event.
+  int64 before_revision = 4;
+  int32 page_size = 5;
+}
+
+message ListReceivedHistoryResponse {
+  repeated ReceivedHistoryEvent events = 1;
+  // 0 at the end of the history.
+  int64 next_before_revision = 2;
+}
+
+message ReceivedHistoryEvent {
+  int64 revision = 1;
+  ReceivedHistoryKind kind = 2;
+  ReceivedStatus status = 3;
+  ReceivedValidation validation = 4;
+  // The receiving user on the first event, even when settlement was resumed.
+  string actor = 5;
+  string occurred_at = 6;
+  string reason = 7;
+  string snapshot_sha256 = 8;
+  bool vat_acknowledged = 9;
+  bool calculation_acknowledged = 10;
+  optional int64 journal_id = 11;
+  string review_error = 12;
+  bool payment_change_acknowledged = 13;
+  optional int64 replaces_payment_correction_id = 14;
+}
+
 message RefreshReceivedDocumentRequest {
   string profile_name = 1;
   string channel = 2;
   int64 id = 3;
-  // Both digests must match the verified review that needs refreshing.
   string xml_sha256 = 4;
   string snapshot_sha256 = 5;
+  int64 review_revision = 21;
+}
+
+message WithdrawReceivedDecisionRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+  int64 review_revision = 6;
+  string reason = 7;
+}
+
+message CloseReceivedWithoutPostingRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+  int64 review_revision = 6;
+  string reason = 7;
+  bool confirm_no_impact = 8;
 }
 
 message ReceivedInvoice {
@@ -643,6 +785,7 @@ message DecideReceivedDocumentRequest {
   int64 id = 3;
   string xml_sha256 = 4;
   string snapshot_sha256 = 20;
+  int64 review_revision = 21;
   ReceivedDecision decision = 5;
   string reason = 6;
   // Required only to approve a review with a VAT rounding warning.
@@ -650,6 +793,8 @@ message DecideReceivedDocumentRequest {
   bool acknowledge_calculation_warning = 8;
   // Required only to accept a correction with payment-sensitive changes.
   bool acknowledge_payment_change = 30;
+  // Set to the current payment correction ID when explicitly replacing it.
+  optional int64 replaces_payment_correction_id = 31;
 }
 
 message CreateReceivedJournalRequest {
@@ -658,6 +803,7 @@ message CreateReceivedJournalRequest {
   int64 id = 3;
   string xml_sha256 = 4;
   string snapshot_sha256 = 20;
+  int64 review_revision = 21;
   string journal_name = 5;
   string accounting_date = 6;
   string supplier_account = 7;

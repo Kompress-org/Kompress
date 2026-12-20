@@ -15,6 +15,12 @@
 - For dependent changes, add commits to the existing PR targeting `main` or open a separate PR against `main` that includes its prerequisites. Only report work as merged into `main` after verifying it on the remote `main` branch.
 - Make the first PR commit a clean, reviewable implementation. Put additional features in separate commits. Do not squash or rewrite earlier commits unless the user explicitly requests it.
 
+## Feature layout
+
+- Keep one feature per directory. Use nested directories when they make the feature easier to navigate.
+- Give each standalone Rust feature its own crate.
+- Keep the feature's tests, fixtures, and resources in its directory. Limit changes in shared files to the integration points the feature needs.
+
 ## Merging
 
 - Resolve merge conflicts so the diff against the target branch stays readable for a human. When one side only reformatted code (for example a `cargo fmt` pass) and the other side changed it, keep the reformatted layout and hand-apply just the semantic change, e.g. only `-    now: i64,` / `+    now: jiff::Timestamp,`. Never take a side verbatim over a formatting-only change: that reverts the formatting and buries the real change in churn.
