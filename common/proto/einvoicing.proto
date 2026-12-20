@@ -42,9 +42,12 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
-  // Recheck a pending or blocked receipt with outdated evidence against its original XML.
+  rpc ListReceivedHistory(ListReceivedHistoryRequest) returns (ListReceivedHistoryResponse);
+  // Re-evaluate the original XML for a blocked receipt or a pending pre-price review.
   rpc RefreshReceivedDocument(RefreshReceivedDocumentRequest) returns (ReceivedDocument);
   rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
+  rpc WithdrawReceivedDecision(WithdrawReceivedDecisionRequest) returns (ReceivedDocument);
+  rpc CloseReceivedWithoutPosting(CloseReceivedWithoutPostingRequest) returns (ReceivedDocument);
   // Preview an approved invoice in the profile's books, without posting or saving evidence.
   rpc PreviewReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedJournalPreview);
   rpc CreateReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedDocument);
@@ -165,7 +168,7 @@ message OfficialIssue {
   string message = 5;
 }
 
-// A completed run of the official rules. Absence never implies a pass.
+// A completed advisory check by a local helper. Absence never implies a pass.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;
@@ -192,7 +195,7 @@ message CheckDocumentResponse {
   // FinalizeDocument to bind this revision, channel and checked XML.
   string review_sha256 = 6;
   OfficialValidation official_validation = 7;
-  // Frozen at issue. A subsequent validation can use a newer release.
+  // Local findings frozen at issue. A subsequent check can use a newer release.
   OfficialValidation issued_official_validation = 8;
 }
 
@@ -335,6 +338,26 @@ enum ReceivedStatus {
   RECEIVED_STATUS_REJECTED = 3;
   RECEIVED_STATUS_JOURNALED = 4;
   RECEIVED_STATUS_BLOCKED = 5;
+  RECEIVED_STATUS_CLOSED_WITHOUT_POSTING = 6;
+}
+
+enum ReceivedAccounting {
+  RECEIVED_ACCOUNTING_UNSPECIFIED = 0;
+  RECEIVED_ACCOUNTING_JOURNAL = 1;
+  RECEIVED_ACCOUNTING_NO_IMPACT = 2;
+  RECEIVED_ACCOUNTING_NEEDS_REVIEW = 3;
+}
+
+enum ReceivedHistoryKind {
+  RECEIVED_HISTORY_KIND_UNSPECIFIED = 0;
+  RECEIVED_HISTORY_KIND_RECEIVED = 1;
+  RECEIVED_HISTORY_KIND_REFRESHED = 2;
+  RECEIVED_HISTORY_KIND_RECHECKED = 3;
+  RECEIVED_HISTORY_KIND_APPROVED = 4;
+  RECEIVED_HISTORY_KIND_REJECTED = 5;
+  RECEIVED_HISTORY_KIND_WITHDRAWN = 6;
+  RECEIVED_HISTORY_KIND_JOURNALED = 7;
+  RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING = 8;
 }
 
 enum ReceivedDecision {
@@ -352,8 +375,7 @@ enum ReceivedKind {
 // Validation recorded on receipt or refresh, independent of a human decision.
 // V1 checks local invoice data and participants. V2 also records VAT midpoint
 // differences while retaining the supplier's declared amounts. V3 adds price,
-// adjustment and total checks. V4 also records the official XML rules and
-// their findings. Official warnings alone need no calculation acknowledgement.
+// adjustment and total checks. Local advisory reports do not affect these states.
 enum ReceivedValidation {
   RECEIVED_VALIDATION_UNSPECIFIED = 0;
   RECEIVED_VALIDATION_V1_PASSED = 1;
@@ -366,9 +388,6 @@ enum ReceivedValidation {
   RECEIVED_VALIDATION_V3_PASSED = 8;
   RECEIVED_VALIDATION_V3_BLOCKED = 9;
   RECEIVED_VALIDATION_V3_WARNINGS = 10;
-  RECEIVED_VALIDATION_V4_PASSED = 11;
-  RECEIVED_VALIDATION_V4_BLOCKED = 12;
-  RECEIVED_VALIDATION_V4_WARNINGS = 13;
 }
 
 // A document received on a channel. It is kept as received; its XML comes
@@ -422,11 +441,13 @@ message ReceivedDocument {
   string calculation_acknowledged_at = 35;
   string refreshed_by = 36;
   string refreshed_at = 37;
-  // Immutable report from the verified receipt snapshot. Omitted from lists
-  // and receive batches. GetReceivedDocument returns the complete review.
+  // 1 on initial settlement. Each subsequent review action increments this
+  // even when the XML, snapshot or resulting status have not changed.
+  int64 review_revision = 38;
+  // Only for a verified, approved detail. The server rechecks on every action.
+  ReceivedAccounting accounting = 39;
+  // Current local advice on verified detail reads only, outside the stored review.
   OfficialValidation official_validation = 50;
-  // The pending or blocked receipt needs a review with the current rules.
-  bool validation_refresh_required = 51;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -469,13 +490,65 @@ message GetReceivedDocumentResponse {
   ReceivedInvoice invoice = 3;
 }
 
+message ListReceivedHistoryRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  // Exclusive upper bound, or 0 to start at the newest event.
+  int64 before_revision = 4;
+  int32 page_size = 5;
+}
+
+message ListReceivedHistoryResponse {
+  repeated ReceivedHistoryEvent events = 1;
+  // 0 at the end of the history.
+  int64 next_before_revision = 2;
+}
+
+message ReceivedHistoryEvent {
+  int64 revision = 1;
+  ReceivedHistoryKind kind = 2;
+  ReceivedStatus status = 3;
+  ReceivedValidation validation = 4;
+  // The receiving user on the first event, even when settlement was resumed.
+  string actor = 5;
+  string occurred_at = 6;
+  string reason = 7;
+  string snapshot_sha256 = 8;
+  bool vat_acknowledged = 9;
+  bool calculation_acknowledged = 10;
+  optional int64 journal_id = 11;
+  string review_error = 12;
+}
+
 message RefreshReceivedDocumentRequest {
   string profile_name = 1;
   string channel = 2;
   int64 id = 3;
-  // Both digests must match the verified review that needs refreshing.
   string xml_sha256 = 4;
   string snapshot_sha256 = 5;
+  int64 review_revision = 21;
+}
+
+message WithdrawReceivedDecisionRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+  int64 review_revision = 6;
+  string reason = 7;
+}
+
+message CloseReceivedWithoutPostingRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+  int64 review_revision = 6;
+  string reason = 7;
+  bool confirm_no_impact = 8;
 }
 
 message ReceivedInvoice {
@@ -614,6 +687,7 @@ message DecideReceivedDocumentRequest {
   int64 id = 3;
   string xml_sha256 = 4;
   string snapshot_sha256 = 20;
+  int64 review_revision = 21;
   ReceivedDecision decision = 5;
   string reason = 6;
   // Required only to approve a review with a VAT rounding warning.
@@ -627,6 +701,7 @@ message CreateReceivedJournalRequest {
   int64 id = 3;
   string xml_sha256 = 4;
   string snapshot_sha256 = 20;
+  int64 review_revision = 21;
   string journal_name = 5;
   string accounting_date = 6;
   string supplier_account = 7;

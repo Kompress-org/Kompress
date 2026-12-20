@@ -59,8 +59,10 @@ an error. Rerun the submodule jobs if only the Kompress branch changed.
 All builds contain and apply the SQLx migrations. See
 [`server/README.md`](server/README.md) for configuration.
 
-For Peppol invoice validation, release and portable binaries also require the
-[offline validation helper](server/peppol/README.md) installed on the server.
+For offline Peppol feedback, install the optional [standalone validator](peppol-validator/README.md)
+and [configure one or more local checks](server/docs/peppol_validation.md) on the server.
+The server works without a local validator. Peppol delivery still requires
+validation by the selected digital postman.
 
 Client with tracing:
 

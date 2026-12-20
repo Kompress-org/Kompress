@@ -168,7 +168,7 @@ pub struct OfficialIssue {
     #[prost(string, tag = "5")]
     pub message: ::prost::alloc::string::String,
 }
-/// A completed run of the official rules. Absence never implies a pass.
+/// A completed advisory check by a local helper. Absence never implies a pass.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OfficialValidation {
@@ -214,7 +214,7 @@ pub struct CheckDocumentResponse {
     pub review_sha256: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "7")]
     pub official_validation: ::core::option::Option<OfficialValidation>,
-    /// Frozen at issue. A subsequent validation can use a newer release.
+    /// Local findings frozen at issue. A subsequent check can use a newer release.
     #[prost(message, optional, tag = "8")]
     pub issued_official_validation: ::core::option::Option<OfficialValidation>,
 }
@@ -500,13 +500,16 @@ pub struct ReceivedDocument {
     pub refreshed_by: ::prost::alloc::string::String,
     #[prost(string, tag = "37")]
     pub refreshed_at: ::prost::alloc::string::String,
-    /// Immutable report from the verified receipt snapshot. Omitted from lists
-    /// and receive batches. GetReceivedDocument returns the complete review.
+    /// 1 on initial settlement. Each subsequent review action increments this
+    /// even when the XML, snapshot or resulting status have not changed.
+    #[prost(int64, tag = "38")]
+    pub review_revision: i64,
+    /// Only for a verified, approved detail. The server rechecks on every action.
+    #[prost(enumeration = "ReceivedAccounting", tag = "39")]
+    pub accounting: i32,
+    /// Current local advice on verified detail reads only, outside the stored review.
     #[prost(message, optional, tag = "50")]
     pub official_validation: ::core::option::Option<OfficialValidation>,
-    /// The pending or blocked receipt needs a review with the current rules.
-    #[prost(bool, tag = "51")]
-    pub validation_refresh_required: bool,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -572,6 +575,59 @@ pub struct GetReceivedDocumentResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListReceivedHistoryRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    /// Exclusive upper bound, or 0 to start at the newest event.
+    #[prost(int64, tag = "4")]
+    pub before_revision: i64,
+    #[prost(int32, tag = "5")]
+    pub page_size: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListReceivedHistoryResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub events: ::prost::alloc::vec::Vec<ReceivedHistoryEvent>,
+    /// 0 at the end of the history.
+    #[prost(int64, tag = "2")]
+    pub next_before_revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedHistoryEvent {
+    #[prost(int64, tag = "1")]
+    pub revision: i64,
+    #[prost(enumeration = "ReceivedHistoryKind", tag = "2")]
+    pub kind: i32,
+    #[prost(enumeration = "ReceivedStatus", tag = "3")]
+    pub status: i32,
+    #[prost(enumeration = "ReceivedValidation", tag = "4")]
+    pub validation: i32,
+    /// The receiving user on the first event, even when settlement was resumed.
+    #[prost(string, tag = "5")]
+    pub actor: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub occurred_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub snapshot_sha256: ::prost::alloc::string::String,
+    #[prost(bool, tag = "9")]
+    pub vat_acknowledged: bool,
+    #[prost(bool, tag = "10")]
+    pub calculation_acknowledged: bool,
+    #[prost(int64, optional, tag = "11")]
+    pub journal_id: ::core::option::Option<i64>,
+    #[prost(string, tag = "12")]
+    pub review_error: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RefreshReceivedDocumentRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -579,11 +635,50 @@ pub struct RefreshReceivedDocumentRequest {
     pub channel: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub id: i64,
-    /// Both digests must match the verified review that needs refreshing.
     #[prost(string, tag = "4")]
     pub xml_sha256: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub snapshot_sha256: ::prost::alloc::string::String,
+    #[prost(int64, tag = "21")]
+    pub review_revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WithdrawReceivedDecisionRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(string, tag = "4")]
+    pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub snapshot_sha256: ::prost::alloc::string::String,
+    #[prost(int64, tag = "6")]
+    pub review_revision: i64,
+    #[prost(string, tag = "7")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CloseReceivedWithoutPostingRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(string, tag = "4")]
+    pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub snapshot_sha256: ::prost::alloc::string::String,
+    #[prost(int64, tag = "6")]
+    pub review_revision: i64,
+    #[prost(string, tag = "7")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(bool, tag = "8")]
+    pub confirm_no_impact: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -795,6 +890,8 @@ pub struct DecideReceivedDocumentRequest {
     pub xml_sha256: ::prost::alloc::string::String,
     #[prost(string, tag = "20")]
     pub snapshot_sha256: ::prost::alloc::string::String,
+    #[prost(int64, tag = "21")]
+    pub review_revision: i64,
     #[prost(enumeration = "ReceivedDecision", tag = "5")]
     pub decision: i32,
     #[prost(string, tag = "6")]
@@ -818,6 +915,8 @@ pub struct CreateReceivedJournalRequest {
     pub xml_sha256: ::prost::alloc::string::String,
     #[prost(string, tag = "20")]
     pub snapshot_sha256: ::prost::alloc::string::String,
+    #[prost(int64, tag = "21")]
+    pub review_revision: i64,
     #[prost(string, tag = "5")]
     pub journal_name: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
@@ -1125,6 +1224,7 @@ pub enum ReceivedStatus {
     Rejected = 3,
     Journaled = 4,
     Blocked = 5,
+    ClosedWithoutPosting = 6,
 }
 impl ReceivedStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1139,6 +1239,7 @@ impl ReceivedStatus {
             Self::Rejected => "RECEIVED_STATUS_REJECTED",
             Self::Journaled => "RECEIVED_STATUS_JOURNALED",
             Self::Blocked => "RECEIVED_STATUS_BLOCKED",
+            Self::ClosedWithoutPosting => "RECEIVED_STATUS_CLOSED_WITHOUT_POSTING",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1150,6 +1251,90 @@ impl ReceivedStatus {
             "RECEIVED_STATUS_REJECTED" => Some(Self::Rejected),
             "RECEIVED_STATUS_JOURNALED" => Some(Self::Journaled),
             "RECEIVED_STATUS_BLOCKED" => Some(Self::Blocked),
+            "RECEIVED_STATUS_CLOSED_WITHOUT_POSTING" => Some(Self::ClosedWithoutPosting),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReceivedAccounting {
+    Unspecified = 0,
+    Journal = 1,
+    NoImpact = 2,
+    NeedsReview = 3,
+}
+impl ReceivedAccounting {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECEIVED_ACCOUNTING_UNSPECIFIED",
+            Self::Journal => "RECEIVED_ACCOUNTING_JOURNAL",
+            Self::NoImpact => "RECEIVED_ACCOUNTING_NO_IMPACT",
+            Self::NeedsReview => "RECEIVED_ACCOUNTING_NEEDS_REVIEW",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVED_ACCOUNTING_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECEIVED_ACCOUNTING_JOURNAL" => Some(Self::Journal),
+            "RECEIVED_ACCOUNTING_NO_IMPACT" => Some(Self::NoImpact),
+            "RECEIVED_ACCOUNTING_NEEDS_REVIEW" => Some(Self::NeedsReview),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReceivedHistoryKind {
+    Unspecified = 0,
+    Received = 1,
+    Refreshed = 2,
+    Rechecked = 3,
+    Approved = 4,
+    Rejected = 5,
+    Withdrawn = 6,
+    Journaled = 7,
+    ClosedWithoutPosting = 8,
+}
+impl ReceivedHistoryKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECEIVED_HISTORY_KIND_UNSPECIFIED",
+            Self::Received => "RECEIVED_HISTORY_KIND_RECEIVED",
+            Self::Refreshed => "RECEIVED_HISTORY_KIND_REFRESHED",
+            Self::Rechecked => "RECEIVED_HISTORY_KIND_RECHECKED",
+            Self::Approved => "RECEIVED_HISTORY_KIND_APPROVED",
+            Self::Rejected => "RECEIVED_HISTORY_KIND_REJECTED",
+            Self::Withdrawn => "RECEIVED_HISTORY_KIND_WITHDRAWN",
+            Self::Journaled => "RECEIVED_HISTORY_KIND_JOURNALED",
+            Self::ClosedWithoutPosting => "RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVED_HISTORY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECEIVED_HISTORY_KIND_RECEIVED" => Some(Self::Received),
+            "RECEIVED_HISTORY_KIND_REFRESHED" => Some(Self::Refreshed),
+            "RECEIVED_HISTORY_KIND_RECHECKED" => Some(Self::Rechecked),
+            "RECEIVED_HISTORY_KIND_APPROVED" => Some(Self::Approved),
+            "RECEIVED_HISTORY_KIND_REJECTED" => Some(Self::Rejected),
+            "RECEIVED_HISTORY_KIND_WITHDRAWN" => Some(Self::Withdrawn),
+            "RECEIVED_HISTORY_KIND_JOURNALED" => Some(Self::Journaled),
+            "RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING" => {
+                Some(Self::ClosedWithoutPosting)
+            }
             _ => None,
         }
     }
@@ -1217,8 +1402,7 @@ impl ReceivedKind {
 /// Validation recorded on receipt or refresh, independent of a human decision.
 /// V1 checks local invoice data and participants. V2 also records VAT midpoint
 /// differences while retaining the supplier's declared amounts. V3 adds price,
-/// adjustment and total checks. V4 also records the official XML rules and
-/// their findings. Official warnings alone need no calculation acknowledgement.
+/// adjustment and total checks. Local advisory reports do not affect these states.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1234,9 +1418,6 @@ pub enum ReceivedValidation {
     V3Passed = 8,
     V3Blocked = 9,
     V3Warnings = 10,
-    V4Passed = 11,
-    V4Blocked = 12,
-    V4Warnings = 13,
 }
 impl ReceivedValidation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1256,9 +1437,6 @@ impl ReceivedValidation {
             Self::V3Passed => "RECEIVED_VALIDATION_V3_PASSED",
             Self::V3Blocked => "RECEIVED_VALIDATION_V3_BLOCKED",
             Self::V3Warnings => "RECEIVED_VALIDATION_V3_WARNINGS",
-            Self::V4Passed => "RECEIVED_VALIDATION_V4_PASSED",
-            Self::V4Blocked => "RECEIVED_VALIDATION_V4_BLOCKED",
-            Self::V4Warnings => "RECEIVED_VALIDATION_V4_WARNINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1275,9 +1453,6 @@ impl ReceivedValidation {
             "RECEIVED_VALIDATION_V3_PASSED" => Some(Self::V3Passed),
             "RECEIVED_VALIDATION_V3_BLOCKED" => Some(Self::V3Blocked),
             "RECEIVED_VALIDATION_V3_WARNINGS" => Some(Self::V3Warnings),
-            "RECEIVED_VALIDATION_V4_PASSED" => Some(Self::V4Passed),
-            "RECEIVED_VALIDATION_V4_BLOCKED" => Some(Self::V4Blocked),
-            "RECEIVED_VALIDATION_V4_WARNINGS" => Some(Self::V4Warnings),
             _ => None,
         }
     }
@@ -1889,7 +2064,36 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Recheck a pending or blocked receipt with outdated evidence against its original XML.
+        pub async fn list_received_history(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListReceivedHistoryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReceivedHistoryResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/ListReceivedHistory",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "ListReceivedHistory",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Re-evaluate the original XML for a blocked receipt or a pending pre-price review.
         pub async fn refresh_received_document(
             &mut self,
             request: impl tonic::IntoRequest<super::RefreshReceivedDocumentRequest>,
@@ -1944,6 +2148,64 @@ pub mod einvoicing_client {
                     GrpcMethod::new(
                         "kompress.einvoicing.Einvoicing",
                         "DecideReceivedDocument",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn withdraw_received_decision(
+            &mut self,
+            request: impl tonic::IntoRequest<super::WithdrawReceivedDecisionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/WithdrawReceivedDecision",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "WithdrawReceivedDecision",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn close_received_without_posting(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CloseReceivedWithoutPostingRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/CloseReceivedWithoutPosting",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "CloseReceivedWithoutPosting",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2215,7 +2477,14 @@ pub mod einvoicing_server {
             tonic::Response<super::GetReceivedDocumentResponse>,
             tonic::Status,
         >;
-        /// Recheck a pending or blocked receipt with outdated evidence against its original XML.
+        async fn list_received_history(
+            &self,
+            request: tonic::Request<super::ListReceivedHistoryRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListReceivedHistoryResponse>,
+            tonic::Status,
+        >;
+        /// Re-evaluate the original XML for a blocked receipt or a pending pre-price review.
         async fn refresh_received_document(
             &self,
             request: tonic::Request<super::RefreshReceivedDocumentRequest>,
@@ -2226,6 +2495,20 @@ pub mod einvoicing_server {
         async fn decide_received_document(
             &self,
             request: tonic::Request<super::DecideReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        >;
+        async fn withdraw_received_decision(
+            &self,
+            request: tonic::Request<super::WithdrawReceivedDecisionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        >;
+        async fn close_received_without_posting(
+            &self,
+            request: tonic::Request<super::CloseReceivedWithoutPostingRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ReceivedDocument>,
             tonic::Status,
@@ -3078,6 +3361,52 @@ pub mod einvoicing_server {
                     };
                     Box::pin(fut)
                 }
+                "/kompress.einvoicing.Einvoicing/ListReceivedHistory" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListReceivedHistorySvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ListReceivedHistoryRequest>
+                    for ListReceivedHistorySvc<T> {
+                        type Response = super::ListReceivedHistoryResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListReceivedHistoryRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::list_received_history(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListReceivedHistorySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
                 "/kompress.einvoicing.Einvoicing/RefreshReceivedDocument" => {
                     #[allow(non_camel_case_types)]
                     struct RefreshReceivedDocumentSvc<T: Einvoicing>(pub Arc<T>);
@@ -3160,6 +3489,109 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = DecideReceivedDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/WithdrawReceivedDecision" => {
+                    #[allow(non_camel_case_types)]
+                    struct WithdrawReceivedDecisionSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::WithdrawReceivedDecisionRequest>
+                    for WithdrawReceivedDecisionSvc<T> {
+                        type Response = super::ReceivedDocument;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::WithdrawReceivedDecisionRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::withdraw_received_decision(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = WithdrawReceivedDecisionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/CloseReceivedWithoutPosting" => {
+                    #[allow(non_camel_case_types)]
+                    struct CloseReceivedWithoutPostingSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<
+                        super::CloseReceivedWithoutPostingRequest,
+                    > for CloseReceivedWithoutPostingSvc<T> {
+                        type Response = super::ReceivedDocument;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::CloseReceivedWithoutPostingRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::close_received_without_posting(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CloseReceivedWithoutPostingSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
