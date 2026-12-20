@@ -7,8 +7,7 @@ message Money {
   string currency = 2;
 }
 
-// Ordinary and strict fields use a plain typed cell. Overridable fields take
-// only automatic, manual or reset writes. Omit a key to preserve its mode.
+// A typed cell in a record, history entry or calculation.
 message CellValue {
   oneof kind {
     // No value: the column is cleared (NULL).
@@ -29,13 +28,19 @@ message CellValue {
     string temporal = 7;
     // Link columns.
     LinkValue link = 8;
-    // Row writes only. Pin a plain cell even if it equals the calculation
-    // or saved copy. An overridable copied value requires a nonempty cell.
-    CellValue manual_value = 9;
-    // Use the server calculation or copied value.
-    Empty automatic_value = 11;
-    // Explicitly remove the stored override and return to the source.
-    Empty reset_value = 12;
+  }
+}
+
+// Omit a field to preserve its mode on update. Inserts default to automatic.
+message CellWrite {
+  // Avoid reinterpreting a CellValue as a write when decoding row maps.
+  oneof operation {
+    // Ordinary input or the client's assertion of a strict result.
+    CellValue value = 13;
+    // Keep this value even when empty or equal to the automatic value.
+    CellValue manual = 14;
+    // Remove any manual choice and use the calculation or saved copy.
+    Empty automatic = 15;
   }
 }
 
