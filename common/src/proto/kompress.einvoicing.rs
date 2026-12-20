@@ -460,6 +460,18 @@ pub struct ReceivedDocument {
     pub vat_acknowledged_by: ::prost::alloc::string::String,
     #[prost(string, tag = "31")]
     pub vat_acknowledged_at: ::prost::alloc::string::String,
+    #[prost(bool, tag = "32")]
+    pub has_calculation_warning: bool,
+    #[prost(message, repeated, tag = "33")]
+    pub discrepancies: ::prost::alloc::vec::Vec<ReceivedDiscrepancy>,
+    #[prost(string, tag = "34")]
+    pub calculation_acknowledged_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "35")]
+    pub calculation_acknowledged_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "36")]
+    pub refreshed_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "37")]
+    pub refreshed_at: ::prost::alloc::string::String,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -524,6 +536,20 @@ pub struct GetReceivedDocumentResponse {
     pub invoice: ::core::option::Option<ReceivedInvoice>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RefreshReceivedDocumentRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+    #[prost(string, tag = "4")]
+    pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub snapshot_sha256: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReceivedInvoice {
     #[prost(enumeration = "ReceivedKind", tag = "1")]
@@ -571,6 +597,97 @@ pub struct ReceivedInvoice {
     pub allowances: ::core::option::Option<super::common::Money>,
     #[prost(message, optional, tag = "22")]
     pub charges: ::core::option::Option<super::common::Money>,
+    #[prost(string, repeated, tag = "23")]
+    pub supplier_vat_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag = "24")]
+    pub customer_vat_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "25")]
+    pub supplier_address: ::core::option::Option<ReceivedAddress>,
+    #[prost(message, optional, tag = "26")]
+    pub customer_address: ::core::option::Option<ReceivedAddress>,
+    #[prost(message, repeated, tag = "27")]
+    pub payments: ::prost::alloc::vec::Vec<ReceivedPayment>,
+    #[prost(message, repeated, tag = "28")]
+    pub adjustments: ::prost::alloc::vec::Vec<ReceivedAdjustment>,
+    #[prost(string, tag = "29")]
+    pub payee_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "30")]
+    pub tax_representative: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "31")]
+    pub representative_vat_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "32")]
+    pub representative_address: ::core::option::Option<ReceivedAddress>,
+    #[prost(message, optional, tag = "33")]
+    pub delivery_address: ::core::option::Option<ReceivedAddress>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedAddress {
+    #[prost(string, tag = "1")]
+    pub street: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub additional_street: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "3")]
+    pub lines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag = "4")]
+    pub city: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub postal_zone: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub subdivision: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub country: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedPayment {
+    #[prost(string, tag = "1")]
+    pub code: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub account_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub reference: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub account_name: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedAdjustment {
+    #[prost(enumeration = "AdjustmentKind", tag = "1")]
+    pub kind: i32,
+    #[prost(message, optional, tag = "2")]
+    pub amount: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub base: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "4")]
+    pub percentage: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub reason_code: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub vat_category: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub vat_rate: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedDiscrepancy {
+    #[prost(enumeration = "InvoiceRule", tag = "1")]
+    pub rule: i32,
+    #[prost(enumeration = "Severity", tag = "2")]
+    pub severity: i32,
+    #[prost(string, tag = "3")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub line_id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub declared: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "6")]
+    pub calculated: ::core::option::Option<super::common::Money>,
+    /// Signed supplier amount minus the local calculation in invoice currency.
+    #[prost(message, optional, tag = "7")]
+    pub difference: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -602,7 +719,7 @@ pub struct ReceivedVatDifference {
     pub difference: ::core::option::Option<super::common::Money>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReceivedLine {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -616,6 +733,18 @@ pub struct ReceivedLine {
     pub net: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "6")]
     pub vat_rate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "7")]
+    pub unit_price: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "8")]
+    pub base_quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub vat_category: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "10")]
+    pub gross_price: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "11")]
+    pub price_discount: ::core::option::Option<super::common::Money>,
+    #[prost(message, repeated, tag = "12")]
+    pub adjustments: ::prost::alloc::vec::Vec<ReceivedAdjustment>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -637,6 +766,8 @@ pub struct DecideReceivedDocumentRequest {
     /// Required only to approve a review with a VAT rounding warning.
     #[prost(bool, tag = "7")]
     pub acknowledge_vat_rounding: bool,
+    #[prost(bool, tag = "8")]
+    pub acknowledge_calculation_warning: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -673,6 +804,8 @@ pub struct CreateReceivedJournalRequest {
     /// Explicit accountant confirmation at posting. Leave false for previews.
     #[prost(bool, tag = "12")]
     pub acknowledge_vat_rounding: bool,
+    #[prost(bool, tag = "13")]
+    pub acknowledge_calculation_warning: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -685,6 +818,8 @@ pub struct ReceivedJournalPreview {
     pub conversion: ::core::option::Option<ReceivedJournalConversion>,
     #[prost(message, repeated, tag = "3")]
     pub vat_differences: ::prost::alloc::vec::Vec<ReceivedVatDifference>,
+    #[prost(message, repeated, tag = "4")]
+    pub discrepancies: ::prost::alloc::vec::Vec<ReceivedDiscrepancy>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1025,6 +1160,9 @@ pub enum ReceivedValidation {
     V2Passed = 5,
     V2Blocked = 6,
     V2VatRounding = 7,
+    V3Passed = 8,
+    V3Blocked = 9,
+    V3Warnings = 10,
 }
 impl ReceivedValidation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1041,6 +1179,9 @@ impl ReceivedValidation {
             Self::V2Passed => "RECEIVED_VALIDATION_V2_PASSED",
             Self::V2Blocked => "RECEIVED_VALIDATION_V2_BLOCKED",
             Self::V2VatRounding => "RECEIVED_VALIDATION_V2_VAT_ROUNDING",
+            Self::V3Passed => "RECEIVED_VALIDATION_V3_PASSED",
+            Self::V3Blocked => "RECEIVED_VALIDATION_V3_BLOCKED",
+            Self::V3Warnings => "RECEIVED_VALIDATION_V3_WARNINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1054,6 +1195,99 @@ impl ReceivedValidation {
             "RECEIVED_VALIDATION_V2_PASSED" => Some(Self::V2Passed),
             "RECEIVED_VALIDATION_V2_BLOCKED" => Some(Self::V2Blocked),
             "RECEIVED_VALIDATION_V2_VAT_ROUNDING" => Some(Self::V2VatRounding),
+            "RECEIVED_VALIDATION_V3_PASSED" => Some(Self::V3Passed),
+            "RECEIVED_VALIDATION_V3_BLOCKED" => Some(Self::V3Blocked),
+            "RECEIVED_VALIDATION_V3_WARNINGS" => Some(Self::V3Warnings),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum AdjustmentKind {
+    Unspecified = 0,
+    Allowance = 1,
+    Charge = 2,
+}
+impl AdjustmentKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ADJUSTMENT_KIND_UNSPECIFIED",
+            Self::Allowance => "ADJUSTMENT_KIND_ALLOWANCE",
+            Self::Charge => "ADJUSTMENT_KIND_CHARGE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ADJUSTMENT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "ADJUSTMENT_KIND_ALLOWANCE" => Some(Self::Allowance),
+            "ADJUSTMENT_KIND_CHARGE" => Some(Self::Charge),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum InvoiceRule {
+    Unspecified = 0,
+    Price = 1,
+    Adjustment = 2,
+    LineNet = 3,
+    LineTotal = 4,
+    AllowanceTotal = 5,
+    ChargeTotal = 6,
+    Net = 7,
+    VatTaxable = 8,
+    VatTax = 9,
+    VatTotal = 10,
+    Gross = 11,
+    Payable = 12,
+}
+impl InvoiceRule {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "INVOICE_RULE_UNSPECIFIED",
+            Self::Price => "INVOICE_RULE_PRICE",
+            Self::Adjustment => "INVOICE_RULE_ADJUSTMENT",
+            Self::LineNet => "INVOICE_RULE_LINE_NET",
+            Self::LineTotal => "INVOICE_RULE_LINE_TOTAL",
+            Self::AllowanceTotal => "INVOICE_RULE_ALLOWANCE_TOTAL",
+            Self::ChargeTotal => "INVOICE_RULE_CHARGE_TOTAL",
+            Self::Net => "INVOICE_RULE_NET",
+            Self::VatTaxable => "INVOICE_RULE_VAT_TAXABLE",
+            Self::VatTax => "INVOICE_RULE_VAT_TAX",
+            Self::VatTotal => "INVOICE_RULE_VAT_TOTAL",
+            Self::Gross => "INVOICE_RULE_GROSS",
+            Self::Payable => "INVOICE_RULE_PAYABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "INVOICE_RULE_UNSPECIFIED" => Some(Self::Unspecified),
+            "INVOICE_RULE_PRICE" => Some(Self::Price),
+            "INVOICE_RULE_ADJUSTMENT" => Some(Self::Adjustment),
+            "INVOICE_RULE_LINE_NET" => Some(Self::LineNet),
+            "INVOICE_RULE_LINE_TOTAL" => Some(Self::LineTotal),
+            "INVOICE_RULE_ALLOWANCE_TOTAL" => Some(Self::AllowanceTotal),
+            "INVOICE_RULE_CHARGE_TOTAL" => Some(Self::ChargeTotal),
+            "INVOICE_RULE_NET" => Some(Self::Net),
+            "INVOICE_RULE_VAT_TAXABLE" => Some(Self::VatTaxable),
+            "INVOICE_RULE_VAT_TAX" => Some(Self::VatTax),
+            "INVOICE_RULE_VAT_TOTAL" => Some(Self::VatTotal),
+            "INVOICE_RULE_GROSS" => Some(Self::Gross),
+            "INVOICE_RULE_PAYABLE" => Some(Self::Payable),
             _ => None,
         }
     }
@@ -1575,6 +1809,36 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Review a pending pre-price snapshot against the original XML before approval.
+        pub async fn refresh_received_document(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RefreshReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/RefreshReceivedDocument",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "RefreshReceivedDocument",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn decide_received_document(
             &mut self,
             request: impl tonic::IntoRequest<super::DecideReceivedDocumentRequest>,
@@ -1869,6 +2133,14 @@ pub mod einvoicing_server {
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetReceivedDocumentResponse>,
+            tonic::Status,
+        >;
+        /// Review a pending pre-price snapshot against the original XML before approval.
+        async fn refresh_received_document(
+            &self,
+            request: tonic::Request<super::RefreshReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
             tonic::Status,
         >;
         async fn decide_received_document(
@@ -2711,6 +2983,57 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetReceivedDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/RefreshReceivedDocument" => {
+                    #[allow(non_camel_case_types)]
+                    struct RefreshReceivedDocumentSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::RefreshReceivedDocumentRequest>
+                    for RefreshReceivedDocumentSvc<T> {
+                        type Response = super::ReceivedDocument;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::RefreshReceivedDocumentRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::refresh_received_document(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RefreshReceivedDocumentSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
