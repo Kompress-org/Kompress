@@ -23,6 +23,12 @@ service Einvoicing {
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
 
+  // Local checks apply to every profile in this database. Only administrators can manage or test helpers.
+  rpc GetLocalValidatorSettings(GetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  rpc SetLocalValidatorSettings(SetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  // Runs the selected helper on synthetic invoices without contacting a postman.
+  rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
+
   // Check a live record, review a draft revision, or read an issue's stored XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
@@ -147,10 +153,81 @@ message DeleteChannelRequest {
 }
 message DeleteChannelResponse {}
 
+enum LocalValidatorStatus {
+  LOCAL_VALIDATOR_STATUS_UNSPECIFIED = 0;
+  // Found on the server. Only a successful test establishes that the helper works.
+  LOCAL_VALIDATOR_STATUS_AVAILABLE = 1;
+  LOCAL_VALIDATOR_STATUS_MISSING = 2;
+  LOCAL_VALIDATOR_STATUS_NOT_EXECUTABLE = 3;
+  LOCAL_VALIDATOR_STATUS_PASSED = 4;
+  LOCAL_VALIDATOR_STATUS_TIMED_OUT = 5;
+  LOCAL_VALIDATOR_STATUS_FAILED = 6;
+  LOCAL_VALIDATOR_STATUS_INVALID_REPORT = 7;
+  LOCAL_VALIDATOR_STATUS_WRONG_VERSION = 8;
+  LOCAL_VALIDATOR_STATUS_INCORRECT_RESULT = 9;
+  LOCAL_VALIDATOR_STATUS_BUSY = 10;
+}
+
+message LocalValidator {
+  // Opaque server-issued identifier. Clients cannot supply executable paths.
+  string id = 1;
+  string name = 2;
+  LocalValidatorStatus status = 3;
+}
+
+message GetLocalValidatorSettingsRequest {}
+
+message LocalValidatorSettings {
+  bool enabled = 1;
+  // Primary first, then backups in the order to try.
+  repeated string ordered_ids = 2;
+  repeated LocalValidator validators = 3;
+  string rules_version = 4;
+  string revision = 5;
+  // True at revision zero, before the first save pins the selection and order.
+  bool using_server_defaults = 6;
+}
+
+message SetLocalValidatorSettingsRequest {
+  bool enabled = 1;
+  repeated string ordered_ids = 2;
+  // Revision from the settings the administrator reviewed.
+  string expected_revision = 3;
+}
+
+message TestLocalValidatorRequest { string id = 1; }
+
+message TestLocalValidatorResponse {
+  string id = 1;
+  LocalValidatorStatus status = 2;
+  string rules_version = 3;
+}
+
 message Issue {
   Severity severity = 1;
   string path = 2;
   string message = 3;
+}
+
+enum OfficialLayer {
+  OFFICIAL_LAYER_UNSPECIFIED = 0;
+  OFFICIAL_LAYER_XSD = 1;
+  OFFICIAL_LAYER_EN16931 = 2;
+  OFFICIAL_LAYER_PEPPOL = 3;
+}
+
+message OfficialIssue {
+  OfficialLayer layer = 1;
+  Severity severity = 2;
+  string rule_id = 3;
+  string location = 4;
+  string message = 5;
+}
+
+// A completed advisory check by a local helper. Absence never implies a pass.
+message OfficialValidation {
+  string version = 1;
+  repeated OfficialIssue issues = 2;
 }
 
 message CheckDocumentRequest {
@@ -173,6 +250,13 @@ message CheckDocumentResponse {
   // Present for a valid draft, even if delivery is unavailable. Pass to
   // FinalizeDocument to bind this revision, channel and checked XML.
   string review_sha256 = 6;
+  OfficialValidation official_validation = 7;
+  // Local findings frozen at issue. A subsequent check can use a newer release.
+  OfficialValidation issued_official_validation = 8;
+  // The channel requires provider validation on Send, including for issued XML.
+  bool requires_provider_validation = 9;
+  // Number of provider findings omitted from issues in the Send response.
+  uint32 provider_findings_omitted = 10;
 }
 
 message SendDocumentRequest {
@@ -348,9 +432,10 @@ enum ReceivedKind {
   RECEIVED_KIND_CREDIT_NOTE = 2;
 }
 
-// Validation recorded on receipt, independent of any later human decision.
+// Validation recorded on receipt or refresh, independent of a human decision.
 // V1 checks local invoice data and participants. V2 also records VAT midpoint
-// differences while retaining the supplier's declared amounts.
+// differences while retaining the supplier's declared amounts. V3 adds price,
+// adjustment and total checks. Local advisory reports do not affect these states.
 enum ReceivedValidation {
   RECEIVED_VALIDATION_UNSPECIFIED = 0;
   RECEIVED_VALIDATION_V1_PASSED = 1;
@@ -421,6 +506,8 @@ message ReceivedDocument {
   int64 review_revision = 38;
   // Only for a verified, approved detail. The server rechecks on every action.
   ReceivedAccounting accounting = 39;
+  // Current local advice on verified detail reads only, outside the stored review.
+  OfficialValidation official_validation = 50;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
