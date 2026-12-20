@@ -635,7 +635,7 @@ fn copied_values(
 /// scripts calculate from them as the server does. `accepted_links` names the
 /// links whose selection carries an accepted version.
 pub async fn saved_linked_values(
-    client: &mut crate::grpc::GrpcClient,
+    client: &crate::grpc::GrpcClient,
     profile_name: &str,
     sources: &[LinkedValueSource],
     stored_row: &HashMap<String, String>,
@@ -645,20 +645,21 @@ pub async fn saved_linked_values(
 ) -> Result<HashMap<String, String>> {
     resolve_linked_values(
         sources, stored_row, row_data, accepted_links, overrides,
-        async |table: String, id: i64, version: i64| {
-            client.get_table_data_version(profile_name.to_string(), table, id, version).await
-        },
+        |table, id, version| client.get_table_data_version(profile_name.to_owned(), table, id, version),
     ).await
 }
 
-async fn resolve_linked_values(
+async fn resolve_linked_values<F>(
     sources: &[LinkedValueSource],
     stored_row: &HashMap<String, String>,
     row_data: &HashMap<String, String>,
     accepted_links: &HashSet<String>,
     overrides: &ValueWrites,
-    mut load: impl AsyncFnMut(String, i64, i64) -> Result<common::proto::kompress::tables_data::GetTableDataResponse>,
-) -> Result<HashMap<String, String>> {
+    load: impl Fn(String, i64, i64) -> F + Send,
+) -> Result<HashMap<String, String>>
+where
+    F: Future<Output = Result<common::proto::kompress::tables_data::GetTableDataResponse>> + Send,
+{
     let mut values = HashMap::new();
     let mut row = row_data.clone();
     let mut versions = HashMap::new();
