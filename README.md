@@ -60,9 +60,12 @@ All builds contain and apply the SQLx migrations. See
 [`server/README.md`](server/README.md) for configuration.
 
 For offline Peppol feedback, install the optional [standalone validator](peppol-validator/README.md)
-and [configure one or more local checks](server/docs/peppol_validation.md) on the server.
-The server works without a local validator. Peppol delivery still requires
-validation by the selected digital postman.
+and [register trusted programs on the server](server/docs/peppol_validation.md).
+In **Admin → Invoice validation**, administrators can test each program with
+sample invoices, choose a primary and backups, or turn off local checks for
+all profiles in the database. Save the default selection to keep newly
+registered helpers inactive until explicitly selected. Peppol delivery still
+requires validation by the selected digital postman.
 
 Client with tracing:
 

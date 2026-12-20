@@ -34,11 +34,21 @@ cargo build --release --locked
 install -m 755 target/release/kompress-peppol-check /usr/local/bin/
 ```
 
-3. Configure the Kompress server with
-   `KOMPRESS_PEPPOL_VALIDATORS=/usr/local/bin/kompress-peppol-check`.
-   Append trusted backup executable paths separated by a colon on Linux.
-   Each executable receives the full invoice, so restrict these paths to
-   administrator-controlled programs. Leave the variable unset to disable local checks.
+3. Set `KOMPRESS_PEPPOL_VALIDATORS=/usr/local/bin/kompress-peppol-check` in the
+   Kompress server's environment and restart the server. On Linux, separate
+   additional absolute paths with a colon. Only register trusted programs
+   under administrator control. Selected helpers receive full invoice data.
+   The environment order applies until an administrator first saves settings.
+4. Open **Admin → Invoice validation** in the desktop app. Test one helper or
+   choose **Test all**. Finding the executable alone does not confirm it works.
+   The server checks that each tested helper accepts a valid sample and flags
+   a second sample missing its buyer reference. The supplied helper runs both
+   tests offline without using customer data or contacting the postman.
+5. Choose the primary helper and any backups in priority order. Select **Save**
+   even if the defaults already match your choice. This fixes the selection
+   and order for all profiles in the database. Newly registered helpers stay
+   unselected until you add them here. You can turn off local checks at any
+   time. Changes to the trusted paths still require a server restart.
 
 The six rule assets can also be provisioned on a connected build host from
 [the manifest](../packaging/peppol-rules.json). Point `KOMPRESS_PEPPOL_RULES`

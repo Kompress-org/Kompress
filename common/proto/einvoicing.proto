@@ -23,6 +23,12 @@ service Einvoicing {
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
 
+  // Local checks apply to every profile in this database. Only administrators can manage or test helpers.
+  rpc GetLocalValidatorSettings(GetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  rpc SetLocalValidatorSettings(SetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  // Runs the selected helper on synthetic invoices without contacting a postman.
+  rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
+
   // Check a live record, review a draft revision, or read an issue's stored XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
@@ -146,6 +152,56 @@ message DeleteChannelRequest {
   string name = 2;
 }
 message DeleteChannelResponse {}
+
+enum LocalValidatorStatus {
+  LOCAL_VALIDATOR_STATUS_UNSPECIFIED = 0;
+  // Found on the server. Only a successful test establishes that the helper works.
+  LOCAL_VALIDATOR_STATUS_AVAILABLE = 1;
+  LOCAL_VALIDATOR_STATUS_MISSING = 2;
+  LOCAL_VALIDATOR_STATUS_NOT_EXECUTABLE = 3;
+  LOCAL_VALIDATOR_STATUS_PASSED = 4;
+  LOCAL_VALIDATOR_STATUS_TIMED_OUT = 5;
+  LOCAL_VALIDATOR_STATUS_FAILED = 6;
+  LOCAL_VALIDATOR_STATUS_INVALID_REPORT = 7;
+  LOCAL_VALIDATOR_STATUS_WRONG_VERSION = 8;
+  LOCAL_VALIDATOR_STATUS_INCORRECT_RESULT = 9;
+  LOCAL_VALIDATOR_STATUS_BUSY = 10;
+}
+
+message LocalValidator {
+  // Opaque server-issued identifier. Clients cannot supply executable paths.
+  string id = 1;
+  string name = 2;
+  LocalValidatorStatus status = 3;
+}
+
+message GetLocalValidatorSettingsRequest {}
+
+message LocalValidatorSettings {
+  bool enabled = 1;
+  // Primary first, then backups in the order to try.
+  repeated string ordered_ids = 2;
+  repeated LocalValidator validators = 3;
+  string rules_version = 4;
+  string revision = 5;
+  // True at revision zero, before the first save pins the selection and order.
+  bool using_server_defaults = 6;
+}
+
+message SetLocalValidatorSettingsRequest {
+  bool enabled = 1;
+  repeated string ordered_ids = 2;
+  // Revision from the settings the administrator reviewed.
+  string expected_revision = 3;
+}
+
+message TestLocalValidatorRequest { string id = 1; }
+
+message TestLocalValidatorResponse {
+  string id = 1;
+  LocalValidatorStatus status = 2;
+  string rules_version = 3;
+}
 
 message Issue {
   Severity severity = 1;

@@ -58,6 +58,21 @@ fn detects_schema_errors_without_mistaking_them_for_processor_failures() {
 }
 
 #[test]
+fn admin_probe_accepts_sample_and_flags_missing_reference() {
+    let missing = SAMPLE.replace("<cbc:BuyerReference>Order-42</cbc:BuyerReference>", "");
+    for version in RELEASES {
+        assert!(issues(version, SAMPLE).is_empty());
+        let found = issues(version, &missing);
+        assert!(
+            found.iter().any(|issue| issue["layer"] == "peppol"
+                && issue["severity"] == "error"
+                && issue["rule_id"] == "PEPPOL-EN16931-R003"),
+            "{found:?}"
+        );
+    }
+}
+
+#[test]
 fn errors_from_both_schematrons_and_order_reference_alternative() {
     let buyer = "<cbc:BuyerReference>Order-42</cbc:BuyerReference>";
     let missing = SAMPLE
