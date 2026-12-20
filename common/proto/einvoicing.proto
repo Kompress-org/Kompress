@@ -42,6 +42,8 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  // Review a pending pre-price snapshot against the original XML before approval.
+  rpc RefreshReceivedDocument(RefreshReceivedDocumentRequest) returns (ReceivedDocument);
   rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
   // Preview an approved invoice in the profile's books, without posting or saving evidence.
   rpc PreviewReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedJournalPreview);
@@ -335,6 +337,9 @@ enum ReceivedValidation {
   RECEIVED_VALIDATION_V2_PASSED = 5;
   RECEIVED_VALIDATION_V2_BLOCKED = 6;
   RECEIVED_VALIDATION_V2_VAT_ROUNDING = 7;
+  RECEIVED_VALIDATION_V3_PASSED = 8;
+  RECEIVED_VALIDATION_V3_BLOCKED = 9;
+  RECEIVED_VALIDATION_V3_WARNINGS = 10;
 }
 
 // A document received on a channel. It is kept as received; its XML comes
@@ -382,6 +387,12 @@ message ReceivedDocument {
   repeated ReceivedVatDifference vat_differences = 29;
   string vat_acknowledged_by = 30;
   string vat_acknowledged_at = 31;
+  bool has_calculation_warning = 32;
+  repeated ReceivedDiscrepancy discrepancies = 33;
+  string calculation_acknowledged_by = 34;
+  string calculation_acknowledged_at = 35;
+  string refreshed_by = 36;
+  string refreshed_at = 37;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -424,6 +435,14 @@ message GetReceivedDocumentResponse {
   ReceivedInvoice invoice = 3;
 }
 
+message RefreshReceivedDocumentRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+}
+
 message ReceivedInvoice {
   ReceivedKind kind = 1;
   string number = 2;
@@ -448,6 +467,78 @@ message ReceivedInvoice {
   repeated ReceivedVat vat_breakdown = 20;
   kompress.common.Money allowances = 21;
   kompress.common.Money charges = 22;
+  repeated string supplier_vat_ids = 23;
+  repeated string customer_vat_ids = 24;
+  ReceivedAddress supplier_address = 25;
+  ReceivedAddress customer_address = 26;
+  repeated ReceivedPayment payments = 27;
+  repeated ReceivedAdjustment adjustments = 28;
+  string payee_name = 29;
+  string tax_representative = 30;
+  repeated string representative_vat_ids = 31;
+  ReceivedAddress representative_address = 32;
+  ReceivedAddress delivery_address = 33;
+}
+
+message ReceivedAddress {
+  string street = 1;
+  string additional_street = 2;
+  repeated string lines = 3;
+  string city = 4;
+  string postal_zone = 5;
+  string subdivision = 6;
+  string country = 7;
+}
+
+message ReceivedPayment {
+  string code = 1;
+  string account_id = 2;
+  string reference = 3;
+  string account_name = 4;
+}
+
+enum AdjustmentKind {
+  ADJUSTMENT_KIND_UNSPECIFIED = 0;
+  ADJUSTMENT_KIND_ALLOWANCE = 1;
+  ADJUSTMENT_KIND_CHARGE = 2;
+}
+
+message ReceivedAdjustment {
+  AdjustmentKind kind = 1;
+  kompress.common.Money amount = 2;
+  kompress.common.Money base = 3;
+  string percentage = 4;
+  string reason = 5;
+  string reason_code = 6;
+  string vat_category = 7;
+  string vat_rate = 8;
+}
+
+enum InvoiceRule {
+  INVOICE_RULE_UNSPECIFIED = 0;
+  INVOICE_RULE_PRICE = 1;
+  INVOICE_RULE_ADJUSTMENT = 2;
+  INVOICE_RULE_LINE_NET = 3;
+  INVOICE_RULE_LINE_TOTAL = 4;
+  INVOICE_RULE_ALLOWANCE_TOTAL = 5;
+  INVOICE_RULE_CHARGE_TOTAL = 6;
+  INVOICE_RULE_NET = 7;
+  INVOICE_RULE_VAT_TAXABLE = 8;
+  INVOICE_RULE_VAT_TAX = 9;
+  INVOICE_RULE_VAT_TOTAL = 10;
+  INVOICE_RULE_GROSS = 11;
+  INVOICE_RULE_PAYABLE = 12;
+}
+
+message ReceivedDiscrepancy {
+  InvoiceRule rule = 1;
+  Severity severity = 2;
+  string path = 3;
+  string line_id = 4;
+  kompress.common.Money declared = 5;
+  kompress.common.Money calculated = 6;
+  // Signed supplier amount minus the local calculation in invoice currency.
+  kompress.common.Money difference = 7;
 }
 
 message ReceivedVat {
@@ -474,6 +565,12 @@ message ReceivedLine {
   string unit = 4;
   kompress.common.Money net = 5;
   string vat_rate = 6;
+  kompress.common.Money unit_price = 7;
+  string base_quantity = 8;
+  string vat_category = 9;
+  kompress.common.Money gross_price = 10;
+  kompress.common.Money price_discount = 11;
+  repeated ReceivedAdjustment adjustments = 12;
 }
 
 message DecideReceivedDocumentRequest {
@@ -486,6 +583,7 @@ message DecideReceivedDocumentRequest {
   string reason = 6;
   // Required only to approve a review with a VAT rounding warning.
   bool acknowledge_vat_rounding = 7;
+  bool acknowledge_calculation_warning = 8;
 }
 
 message CreateReceivedJournalRequest {
@@ -506,6 +604,7 @@ message CreateReceivedJournalRequest {
   string rounding_account = 11;
   // Explicit accountant confirmation at posting. Leave false for previews.
   bool acknowledge_vat_rounding = 12;
+  bool acknowledge_calculation_warning = 13;
 }
 
 message ReceivedJournalPreview {
@@ -514,6 +613,7 @@ message ReceivedJournalPreview {
   // Present after an explicit selection on a foreign invoice.
   ReceivedJournalConversion conversion = 2;
   repeated ReceivedVatDifference vat_differences = 3;
+  repeated ReceivedDiscrepancy discrepancies = 4;
 }
 
 message ReceivedJournalConversion {
