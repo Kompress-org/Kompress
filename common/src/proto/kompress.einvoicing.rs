@@ -242,6 +242,52 @@ pub struct Delivery {
     pub document_revision: ::core::option::Option<
         super::document_data::DocumentRevisionRequest,
     >,
+    #[prost(bool, tag = "12")]
+    pub archive_requested: bool,
+    /// An exact retry is a separate attempt using the same submission key.
+    #[prost(bool, tag = "13")]
+    pub retried: bool,
+    #[prost(bool, tag = "14")]
+    pub can_reconcile: bool,
+    #[prost(message, optional, tag = "15")]
+    pub reconciliation: ::core::option::Option<DeliveryReconciliation>,
+    #[prost(string, tag = "16")]
+    pub submission_key: ::prost::alloc::string::String,
+    #[prost(enumeration = "Protocol", tag = "17")]
+    pub protocol: i32,
+    /// Original HTTP origin only. Paths and credentials can contain secrets.
+    #[prost(string, tag = "18")]
+    pub submission_origin: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReconcileDeliveryRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub delivery_id: i64,
+    #[prost(string, tag = "3")]
+    pub document_sha256: ::prost::alloc::string::String,
+    #[prost(enumeration = "DeliveryStatus", tag = "4")]
+    pub expected_status: i32,
+    #[prost(enumeration = "DeliveryResolution", tag = "5")]
+    pub resolution: i32,
+    #[prost(string, tag = "6")]
+    pub evidence: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub provider_document_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeliveryReconciliation {
+    #[prost(enumeration = "DeliveryStatus", tag = "1")]
+    pub previous_status: i32,
+    #[prost(string, tag = "2")]
+    pub evidence: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub decided_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub decided_at: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -748,6 +794,36 @@ impl DeliveryStatus {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
+pub enum DeliveryResolution {
+    Unspecified = 0,
+    Accepted = 1,
+    NotAccepted = 2,
+}
+impl DeliveryResolution {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DELIVERY_RESOLUTION_UNSPECIFIED",
+            Self::Accepted => "DELIVERY_RESOLUTION_ACCEPTED",
+            Self::NotAccepted => "DELIVERY_RESOLUTION_NOT_ACCEPTED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DELIVERY_RESOLUTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "DELIVERY_RESOLUTION_ACCEPTED" => Some(Self::Accepted),
+            "DELIVERY_RESOLUTION_NOT_ACCEPTED" => Some(Self::NotAccepted),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
 pub enum ReceivedStatus {
     Unspecified = 0,
     Pending = 1,
@@ -1192,6 +1268,33 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Records the provider's verified decision. No submission takes place.
+        pub async fn reconcile_delivery(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReconcileDeliveryRequest>,
+        ) -> std::result::Result<tonic::Response<super::Delivery>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/ReconcileDelivery",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "ReconcileDelivery",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Archives the stored XML of an already-accepted outbound delivery.
         pub async fn archive_delivery(
             &mut self,
@@ -1554,6 +1657,11 @@ pub mod einvoicing_server {
             tonic::Response<super::ListDeliveriesResponse>,
             tonic::Status,
         >;
+        /// Records the provider's verified decision. No submission takes place.
+        async fn reconcile_delivery(
+            &self,
+            request: tonic::Request<super::ReconcileDeliveryRequest>,
+        ) -> std::result::Result<tonic::Response<super::Delivery>, tonic::Status>;
         /// Archives the stored XML of an already-accepted outbound delivery.
         async fn archive_delivery(
             &self,
@@ -2155,6 +2263,51 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListDeliveriesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/ReconcileDelivery" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReconcileDeliverySvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ReconcileDeliveryRequest>
+                    for ReconcileDeliverySvc<T> {
+                        type Response = super::Delivery;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReconcileDeliveryRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::reconcile_delivery(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReconcileDeliverySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

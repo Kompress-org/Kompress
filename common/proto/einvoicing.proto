@@ -28,6 +28,8 @@ service Einvoicing {
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+  // Records the provider's verified decision. No submission takes place.
+  rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
   // Archives the stored XML of an already-accepted outbound delivery.
   rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
 
@@ -208,6 +210,38 @@ message Delivery {
   // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 10;
   kompress.document_data.DocumentRevisionRequest document_revision = 11;
+  bool archive_requested = 12;
+  // An exact retry is a separate attempt using the same submission key.
+  bool retried = 13;
+  bool can_reconcile = 14;
+  DeliveryReconciliation reconciliation = 15;
+  string submission_key = 16;
+  Protocol protocol = 17;
+  // Original HTTP origin only. Paths and credentials can contain secrets.
+  string submission_origin = 18;
+}
+
+enum DeliveryResolution {
+  DELIVERY_RESOLUTION_UNSPECIFIED = 0;
+  DELIVERY_RESOLUTION_ACCEPTED = 1;
+  DELIVERY_RESOLUTION_NOT_ACCEPTED = 2;
+}
+
+message ReconcileDeliveryRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+  string document_sha256 = 3;
+  DeliveryStatus expected_status = 4;
+  DeliveryResolution resolution = 5;
+  string evidence = 6;
+  string provider_document_id = 7;
+}
+
+message DeliveryReconciliation {
+  DeliveryStatus previous_status = 1;
+  string evidence = 2;
+  string decided_by = 3;
+  string decided_at = 4;
 }
 
 message SendDocumentResponse {
