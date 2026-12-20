@@ -136,7 +136,7 @@ message PostTableScriptRequest {
   string description = 4;
 
   // Strict scripts verify the submitted result. Overridable scripts accept
-  // explicit automatic, manual or reset writes.
+  // explicit automatic or manual writes.
   ScriptEnforcement enforcement = 5;
 
   // Optional. The script as the human-readable math equation clients show for

@@ -51,13 +51,13 @@ class Loader(base.Loader):
             journal_ids = set()
             for index, (side, account, amount) in enumerate(journal.lines, 1):
                 def post(side=side, account=account, amount=amount):
-                    payload = {"row": {"profile_name": profile, "table_name": TABLE, "data": {
+                    payload = {"row": {"profile_name": profile, "table_name": TABLE, "data": base.value_writes({
                         "name": base.text(journal.name), "popis": base.text(journal.description),
                         "tax_point_date": {"temporal": journal.day.isoformat()},
                         "account": base.text(account),
                         "debit" if side == "D" else "credit": {
                             "money": {"amount": str(amount), "currency": "EUR"}},
-                    }}}
+                    })}}
                     key = uuid.uuid5(uuid.NAMESPACE_URL, f"{profile}/{TABLE}/{journal.name}/{index}")
                     return self.api.call("tables_data.proto",
                         "kompress.tables_data.TablesData/PostAccountingTableData", payload,
