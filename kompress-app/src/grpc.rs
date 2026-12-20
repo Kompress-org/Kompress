@@ -1172,7 +1172,7 @@ impl GrpcClient {
     }
 
     pub async fn get_table_data_version(
-        &mut self,
+        &self,
         profile_name: String,
         table_name: String,
         id: i64,
@@ -1188,6 +1188,7 @@ impl GrpcClient {
         )?;
         Ok(self
             .tables_data_client
+            .clone()
             .get_table_data_version(request)
             .await
             .context("gRPC GetTableDataVersion call failed")?
