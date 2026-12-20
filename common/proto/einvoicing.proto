@@ -324,13 +324,17 @@ enum ReceivedKind {
 }
 
 // Validation recorded on receipt, independent of any later human decision.
-// V1 covers the local invoice and participant checks, not Peppol certification.
+// V1 checks local invoice data and participants. V2 also records VAT midpoint
+// differences while retaining the supplier's declared amounts.
 enum ReceivedValidation {
   RECEIVED_VALIDATION_UNSPECIFIED = 0;
   RECEIVED_VALIDATION_V1_PASSED = 1;
   RECEIVED_VALIDATION_V1_BLOCKED = 2;
   RECEIVED_VALIDATION_UNSUPPORTED_VERSION = 3;
   RECEIVED_VALIDATION_DAMAGED = 4;
+  RECEIVED_VALIDATION_V2_PASSED = 5;
+  RECEIVED_VALIDATION_V2_BLOCKED = 6;
+  RECEIVED_VALIDATION_V2_VAT_ROUNDING = 7;
 }
 
 // A document received on a channel. It is kept as received; its XML comes
@@ -373,6 +377,11 @@ message ReceivedDocument {
   // Verified on a detailed read. List entries never authorize a decision.
   string snapshot_sha256 = 26;
   ReceivedValidation validation = 27;
+  // The list shows the flag. The verified detail includes each affected VAT group.
+  bool has_vat_rounding = 28;
+  repeated ReceivedVatDifference vat_differences = 29;
+  string vat_acknowledged_by = 30;
+  string vat_acknowledged_at = 31;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -448,6 +457,16 @@ message ReceivedVat {
   kompress.common.Money tax = 4;
 }
 
+message ReceivedVatDifference {
+  string category = 1;
+  string rate = 2;
+  kompress.common.Money taxable = 3;
+  kompress.common.Money declared = 4;
+  kompress.common.Money calculated = 5;
+  // Signed supplier amount minus the local calculation in invoice currency.
+  kompress.common.Money difference = 6;
+}
+
 message ReceivedLine {
   string id = 1;
   string description = 2;
@@ -465,6 +484,8 @@ message DecideReceivedDocumentRequest {
   string snapshot_sha256 = 20;
   ReceivedDecision decision = 5;
   string reason = 6;
+  // Required only to approve a review with a VAT rounding warning.
+  bool acknowledge_vat_rounding = 7;
 }
 
 message CreateReceivedJournalRequest {
@@ -483,6 +504,8 @@ message CreateReceivedJournalRequest {
   string conversion_review_sha256 = 10;
   // Optional account for a nonzero conversion difference. No client-supplied adjustment amount.
   string rounding_account = 11;
+  // Explicit accountant confirmation at posting. Leave false for previews.
+  bool acknowledge_vat_rounding = 12;
 }
 
 message ReceivedJournalPreview {
@@ -490,6 +513,7 @@ message ReceivedJournalPreview {
   string accounting_currency = 1;
   // Present after an explicit selection on a foreign invoice.
   ReceivedJournalConversion conversion = 2;
+  repeated ReceivedVatDifference vat_differences = 3;
 }
 
 message ReceivedJournalConversion {

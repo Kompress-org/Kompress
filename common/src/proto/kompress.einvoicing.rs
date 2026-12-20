@@ -385,7 +385,7 @@ pub struct ReceiveDocumentsRequest {
 /// A document received on a channel. It is kept as received; its XML comes
 /// from GetReceivedDocument.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReceivedDocument {
     #[prost(int64, tag = "1")]
     pub id: i64,
@@ -451,6 +451,15 @@ pub struct ReceivedDocument {
     pub snapshot_sha256: ::prost::alloc::string::String,
     #[prost(enumeration = "ReceivedValidation", tag = "27")]
     pub validation: i32,
+    /// The list shows the flag. The verified detail includes each affected VAT group.
+    #[prost(bool, tag = "28")]
+    pub has_vat_rounding: bool,
+    #[prost(message, repeated, tag = "29")]
+    pub vat_differences: ::prost::alloc::vec::Vec<ReceivedVatDifference>,
+    #[prost(string, tag = "30")]
+    pub vat_acknowledged_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "31")]
+    pub vat_acknowledged_at: ::prost::alloc::string::String,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -577,6 +586,23 @@ pub struct ReceivedVat {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedVatDifference {
+    #[prost(string, tag = "1")]
+    pub category: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub rate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub taxable: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "4")]
+    pub declared: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub calculated: ::core::option::Option<super::common::Money>,
+    /// Signed supplier amount minus the local calculation in invoice currency.
+    #[prost(message, optional, tag = "6")]
+    pub difference: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReceivedLine {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -608,6 +634,9 @@ pub struct DecideReceivedDocumentRequest {
     pub decision: i32,
     #[prost(string, tag = "6")]
     pub reason: ::prost::alloc::string::String,
+    /// Required only to approve a review with a VAT rounding warning.
+    #[prost(bool, tag = "7")]
+    pub acknowledge_vat_rounding: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -641,6 +670,9 @@ pub struct CreateReceivedJournalRequest {
     /// Optional account for a nonzero conversion difference. No client-supplied adjustment amount.
     #[prost(string, tag = "11")]
     pub rounding_account: ::prost::alloc::string::String,
+    /// Explicit accountant confirmation at posting. Leave false for previews.
+    #[prost(bool, tag = "12")]
+    pub acknowledge_vat_rounding: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -651,6 +683,8 @@ pub struct ReceivedJournalPreview {
     /// Present after an explicit selection on a foreign invoice.
     #[prost(message, optional, tag = "2")]
     pub conversion: ::core::option::Option<ReceivedJournalConversion>,
+    #[prost(message, repeated, tag = "3")]
+    pub vat_differences: ::prost::alloc::vec::Vec<ReceivedVatDifference>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -977,7 +1011,8 @@ impl ReceivedKind {
     }
 }
 /// Validation recorded on receipt, independent of any later human decision.
-/// V1 covers the local invoice and participant checks, not Peppol certification.
+/// V1 checks local invoice data and participants. V2 also records VAT midpoint
+/// differences while retaining the supplier's declared amounts.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -987,6 +1022,9 @@ pub enum ReceivedValidation {
     V1Blocked = 2,
     UnsupportedVersion = 3,
     Damaged = 4,
+    V2Passed = 5,
+    V2Blocked = 6,
+    V2VatRounding = 7,
 }
 impl ReceivedValidation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1000,6 +1038,9 @@ impl ReceivedValidation {
             Self::V1Blocked => "RECEIVED_VALIDATION_V1_BLOCKED",
             Self::UnsupportedVersion => "RECEIVED_VALIDATION_UNSUPPORTED_VERSION",
             Self::Damaged => "RECEIVED_VALIDATION_DAMAGED",
+            Self::V2Passed => "RECEIVED_VALIDATION_V2_PASSED",
+            Self::V2Blocked => "RECEIVED_VALIDATION_V2_BLOCKED",
+            Self::V2VatRounding => "RECEIVED_VALIDATION_V2_VAT_ROUNDING",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1010,6 +1051,9 @@ impl ReceivedValidation {
             "RECEIVED_VALIDATION_V1_BLOCKED" => Some(Self::V1Blocked),
             "RECEIVED_VALIDATION_UNSUPPORTED_VERSION" => Some(Self::UnsupportedVersion),
             "RECEIVED_VALIDATION_DAMAGED" => Some(Self::Damaged),
+            "RECEIVED_VALIDATION_V2_PASSED" => Some(Self::V2Passed),
+            "RECEIVED_VALIDATION_V2_BLOCKED" => Some(Self::V2Blocked),
+            "RECEIVED_VALIDATION_V2_VAT_ROUNDING" => Some(Self::V2VatRounding),
             _ => None,
         }
     }
