@@ -239,18 +239,23 @@ class Bootstrap:
                 raise ValueError(f"Unsupported input kind for {table}.{alias}: {kinds}")
         return result
 
+    def writes(self, table, values):
+        manual = {f["name"] for f in self.descriptor(table)["fields"] if f.get("overridable")}
+        return {name: {"manual" if name in manual else "value": cell} for name, cell in values.items()}
+
     def insert(self, table, key, data, priced=False):
         if key in self.state["rows"].get(table, {}):
             if table == "accounts" and key not in self.state["rows"].get("ledger_accounts", {}):
                 self.remember_account(key, data["Account"])
             return self.row_id(table, key)
-        row = dict(profileName=self.args.profile, tableName=table, data=self.encode(table, data))
+        values = self.encode(table, data)
+        row = dict(profileName=self.args.profile, tableName=table, data=self.writes(table, values))
         operation = table+"/"+key
         pending = self.state.get("pending", {}).get(operation)
         if pending:
             method, request = pending["method"], pending["request"]
         elif priced:
-            preview = self.call(PRICING + "PreviewPricing", row)
+            preview = self.call(PRICING + "PreviewPricing", dict(row, data=values))
             prices = preview.get("prices", [])
             if not prices or any(p.get("outcome") != "PRICING_OUTCOME_SUGGESTED" for p in prices):
                 raise RuntimeError(f"Missing published price for {table}/{key}")
@@ -286,7 +291,7 @@ class Bootstrap:
         impact = self.call(ROWS + "GetTableUpdateImpact", target).get("affectedProfiles", [])
         if any(profile != self.args.profile for profile in impact):
             raise RuntimeError("Refusing an update referenced by a profile outside this Moonforge installation")
-        request = dict(**target, expectedRevision=revision, data=self.encode(table, data))
+        request = dict(**target, expectedRevision=revision, data=self.writes(table, self.encode(table, data)))
         if impact:
             return self.call(ROWS + "PutTableDataConfirmed", dict(update=request, expectedAffectedProfiles=impact))
         return self.call(ROWS + "PutTableData", request)

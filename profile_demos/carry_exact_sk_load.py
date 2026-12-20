@@ -63,12 +63,16 @@ class Api:
         return self.call("accounting.proto", f"kompress.accounting.Accounting/{method}", payload, token)
 
     def insert(self, profile, table, values):
-        payload = {"profile_name": profile, "table_name": table, "data": values}
+        payload = {"profile_name": profile, "table_name": table, "data": value_writes(values)}
         # The same row always sends the same key, so a retried insert cannot duplicate it.
         key = uuid.uuid5(uuid.NAMESPACE_URL, json.dumps(payload, ensure_ascii=False, sort_keys=True))
         return int(self.call("tables_data.proto", "kompress.tables_data.TablesData/PostTableData",
                              payload, headers=[f"idempotency-key: {key}",
                                                f"operation-created-at: {datetime.now(timezone.utc):%Y-%m-%dT%H:%M:%SZ}"])["insertedId"])
+
+
+def value_writes(values):
+    return {name: {"value": cell} for name, cell in values.items()}
 
 
 def text(value):
