@@ -1,6 +1,7 @@
 use anyhow::{Context, Result};
 use common::blueprint::ScriptEnforcement;
 use common::field_type::FieldType;
+use common::proto::kompress::common::{CellWrite, cell_write::Operation};
 use common::proto::kompress::table_definition::MoneyRounding;
 use common::proto::kompress::table_script::{
     GetTableScriptsResponse, ScriptDependency as PbScriptDependency, StoredTableScript,
@@ -388,6 +389,11 @@ pub async fn populate_script_values(
     // must remain untouched. Only strict targets submit a calculated result.
     let strict_targets = scripts.iter().filter(|script| script.enforcement.is_strict())
         .map(|script| script.target_column.clone()).collect::<HashSet<_>>();
+    for target in &strict_targets {
+        if overrides.submitted.contains_key(target) {
+            anyhow::bail!("Cannot override strict result '{target}'");
+        }
+    }
     if strict_targets.is_empty() {
         return Ok(());
     }
@@ -425,7 +431,7 @@ pub async fn populate_script_values(
             &request.table_name,
             row_id,
             &overrides.submitted,
-            &overrides.manual_scripts,
+            &overrides.stored_manual,
             &mut touched_columns,
         );
         if scripts.is_empty() {
@@ -475,7 +481,7 @@ pub async fn populate_script_values(
                 anyhow::anyhow!("Script target '{column}' is missing from the table structure")
             })?;
             crate::value::convert_input_value(&value, common::proto::kompress::common::CellKind::try_from(sql_type.cell_kind)?, &FieldType::parse(&sql_type.field_type)?, &sql_type.currency, &column)
-                .map(|value| (column, value))
+                .map(|value| (column, CellWrite::from(value)))
                 .map_err(anyhow::Error::msg)
         })
         .collect::<Result<HashMap<_, _>>>()?;
@@ -505,30 +511,21 @@ pub struct CopiedColumn {
 pub enum OverrideWrite {
     Automatic,
     Manual(String),
-    Reset,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ValueWrites {
     pub submitted: HashMap<String, OverrideWrite>,
-    pub stored_copied: HashMap<String, String>,
-    pub manual_scripts: HashSet<String>,
+    /// Saved automatic values keyed by every manually overridden field, even when blank.
+    pub stored_manual: HashMap<String, String>,
 }
 
 impl ValueWrites {
     fn from_stored(values: &[common::proto::kompress::tables_data::ValueOverride]) -> Result<Self> {
-        use common::proto::kompress::tables_data::OverrideSource;
         let mut writes = Self::default();
         for value in values {
-            match common::cell_input::override_source(value).map_err(anyhow::Error::msg)? {
-                OverrideSource::Script => {
-                    writes.manual_scripts.insert(value.column.clone());
-                }
-                OverrideSource::CopiedLinkedValue => {
-                    writes.stored_copied.insert(value.column.clone(), value.expected_value.clone());
-                }
-                OverrideSource::Unspecified => anyhow::bail!("Missing override source for '{}'", value.column),
-            }
+            common::cell_input::override_source(value).map_err(anyhow::Error::msg)?;
+            writes.stored_manual.insert(value.column.clone(), value.expected_value.clone());
         }
         Ok(writes)
     }
@@ -611,7 +608,7 @@ fn copied_values(
         .iter()
         .map(|column| {
             let stored = || stored_row.get(&column.output).cloned().unwrap_or_default();
-            let stored_copied = overrides.stored_copied.get(&column.output);
+            let stored_copied = overrides.stored_manual.get(&column.output);
             let copied = match from {
                 CopiedFrom::StoredRow => stored_copied.cloned().unwrap_or_else(stored),
                 CopiedFrom::LinkedRow(_) => {
@@ -624,7 +621,7 @@ fn copied_values(
             } else {
                 match overrides.submitted.get(&column.output) {
                     Some(OverrideWrite::Manual(value)) => value.clone(),
-                    Some(OverrideWrite::Automatic | OverrideWrite::Reset) => copied,
+                    Some(OverrideWrite::Automatic) => copied,
                     None if stored_copied.is_some() => stored(),
                     None => copied,
                 }
@@ -705,14 +702,14 @@ where
 }
 
 fn accepted_link_columns(
-    data: &HashMap<String, common::proto::kompress::common::CellValue>,
+    data: &HashMap<String, CellWrite>,
 ) -> HashSet<String> {
     use common::proto::kompress::common::cell_value::Kind;
     data.iter()
         .filter_map(|(name, value)| {
-            let input = match value.kind.as_ref()? {
-                Kind::ManualValue(cell) => cell.as_ref(),
-                _ => value,
+            let input = match value.operation.as_ref()? {
+                Operation::Value(cell) | Operation::Manual(cell) => cell,
+                Operation::Automatic(_) => return None,
             };
             matches!(&input.kind, Some(Kind::Link(link)) if link.version.is_some())
                 .then(|| name.clone())
@@ -722,20 +719,19 @@ fn accepted_link_columns(
 
 fn overlay_request_values(
     row_data: &mut HashMap<String, String>,
-    data: &HashMap<String, common::proto::kompress::common::CellValue>,
+    data: &HashMap<String, CellWrite>,
 ) -> Result<HashMap<String, OverrideWrite>> {
-    use common::proto::kompress::common::cell_value::Kind;
     let mut submitted = HashMap::new();
-    for (name, value) in data {
-        let mode = match &value.kind {
-            Some(Kind::AutomaticValue(_)) => OverrideWrite::Automatic,
-            Some(Kind::ResetValue(_)) => OverrideWrite::Reset,
-            Some(Kind::ManualValue(cell)) => {
+    for (name, write) in data {
+        let mode = match &write.operation {
+            None => anyhow::bail!("Missing write operation for '{name}'"),
+            Some(Operation::Automatic(_)) => OverrideWrite::Automatic,
+            Some(Operation::Manual(cell)) => {
                 let value = cell_value_text(cell)?;
                 row_data.insert(name.clone(), value.clone());
                 OverrideWrite::Manual(value)
             }
-            _ => {
+            Some(Operation::Value(value)) => {
                 row_data.insert(name.clone(), cell_value_text(value)?);
                 continue;
             }
@@ -756,9 +752,59 @@ fn cell_value_text(value: &common::proto::kompress::common::CellValue) -> Result
             &common::iso_money::money_from_proto(value).map_err(anyhow::Error::msg)?,
         ),
         Some(Kind::Link(value)) => value.id.to_string(),
-        Some(Kind::AutomaticValue(_) | Kind::ManualValue(_) | Kind::ResetValue(_)) => anyhow::bail!("Cannot calculate with a wrapped override input"),
         None => anyhow::bail!("Script input has no value kind"),
     })
+}
+
+/// A visible strict output changed while preparing the exact write to send.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct ScriptChange {
+    pub column: String,
+    pub before: String,
+    pub after: String,
+    pub currency: String,
+}
+
+/// Compare the reviewed preview with the final assertions, before any write RPC.
+/// Each attempt supplies the displayed values or the exact last approved results.
+/// Hidden targets still participate in the independent server comparison.
+pub fn script_changes(
+    reviewed: &HashMap<String, String>,
+    writes: &HashMap<String, CellWrite>,
+    schema: &common::proto::kompress::table_structure::TableStructureResponse,
+) -> Result<Vec<ScriptChange>> {
+    use common::proto::kompress::common::{CellKind, cell_value::Kind};
+    let mut changes = Vec::new();
+    for (name, shown) in reviewed {
+        let column = schema.columns.iter().find(|column| column.name == *name)
+            .ok_or_else(|| anyhow::anyhow!("Missing reviewed column '{name}'"))?;
+        let actual = writes.get(name).and_then(CellWrite::plain_value)
+            .ok_or_else(|| anyhow::anyhow!("Missing strict calculation for '{name}'"))?;
+        let expected = crate::value::convert_input_value(
+            shown, CellKind::try_from(column.cell_kind)?, &FieldType::parse(&column.field_type)?,
+            &column.currency, name,
+        ).map_err(anyhow::Error::msg)?;
+        if let Some(Kind::Money(money)) = &actual.kind {
+            common::iso_money::money_from_proto_in(money, &column.currency).map_err(anyhow::Error::msg)?;
+        }
+        let same = match (&expected.kind, &actual.kind) {
+            (Some(Kind::Decimal(a)), Some(Kind::Decimal(b))) => {
+                common::decimal::parse_decimal_exact(a).map_err(anyhow::Error::msg)?
+                    == common::decimal::parse_decimal_exact(b).map_err(anyhow::Error::msg)?
+            }
+            _ => &expected == actual,
+        };
+        if !same {
+            changes.push(ScriptChange {
+                column: name.clone(),
+                before: cell_value_text(&expected)?,
+                after: cell_value_text(actual)?,
+                currency: column.currency.clone(),
+            });
+        }
+    }
+    changes.sort_by(|a, b| a.column.cmp(&b.column));
+    Ok(changes)
 }
 
 fn scripts_need_hydration(scripts: &[TableScript]) -> bool {
@@ -842,7 +888,7 @@ fn select_scripts_for_write(
     table_name: &str,
     row_id: Option<i64>,
     submitted: &HashMap<String, OverrideWrite>,
-    manual_scripts: &HashSet<String>,
+    stored_manual: &HashMap<String, String>,
     touched_columns: &mut HashSet<String>,
 ) -> Vec<TableScript> {
     let mut keep = vec![false; scripts.len()];
@@ -856,9 +902,9 @@ fn select_scripts_for_write(
                     true
                 } else {
                     match submitted.get(&script.target_column) {
-                        Some(OverrideWrite::Automatic | OverrideWrite::Reset) => true,
+                        Some(OverrideWrite::Automatic) => true,
                         Some(OverrideWrite::Manual(_)) => false,
-                        None => inputs_touched && !manual_scripts.contains(&script.target_column),
+                        None => inputs_touched && !stored_manual.contains_key(&script.target_column),
                     }
                 };
                 if include {

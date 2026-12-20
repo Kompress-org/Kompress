@@ -87,7 +87,7 @@ use common::proto::kompress::tables_data::{
     RowNavigationMode, StageTableDataImportRequest, StageTableDataImportResponse,
     TableUpdateImpactRequest, TableUpdateImpactResponse, tables_data_client::TablesDataClient,
 };
-use common::proto::kompress::common::CellValue;
+use common::proto::kompress::common::CellWrite;
 use std::collections::HashMap;
 use tonic::Request;
 use tonic::transport::Channel;
@@ -1324,7 +1324,7 @@ impl GrpcClient {
         &mut self,
         profile_name: String,
         table_name: String,
-        data: HashMap<String, CellValue>,
+        data: HashMap<String, CellWrite>,
         operation: PostOperation,
     ) -> Result<PostTableDataResponse> {
         let grpc_request = PostTableDataRequest {
@@ -1409,7 +1409,7 @@ impl GrpcClient {
         profile_name: String,
         table_name: String,
         id: i64,
-        data: HashMap<String, CellValue>,
+        data: HashMap<String, CellWrite>,
         expected_revision: i64,
     ) -> Result<PutTableDataResponse> {
         let grpc_request = PutTableDataRequest {
@@ -1433,7 +1433,7 @@ impl GrpcClient {
         profile_name: String,
         table_name: String,
         id: i64,
-        data: HashMap<String, CellValue>,
+        data: HashMap<String, CellWrite>,
         expected_revision: i64,
         expected_affected_profiles: Vec<String>,
     ) -> Result<PutTableDataResponse> {

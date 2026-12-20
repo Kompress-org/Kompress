@@ -1,6 +1,6 @@
 //! Turns user input into the column's typed row-write value.
 use crate::field_type::FieldType;
-use crate::proto::kompress::common::{CellKind, CellValue, Empty, LinkValue, cell_value::Kind};
+use crate::proto::kompress::common::{CellKind, CellValue, CellWrite, Empty, LinkValue, cell_value::Kind, cell_write::Operation};
 use crate::proto::kompress::tables_data::{OverrideSource, ValueOverride};
 
 pub const BOOLEAN_INPUT_VOCABULARY: &str =
@@ -82,7 +82,6 @@ pub fn cell_kind_of(value: &CellValue) -> Option<CellKind> {
         Kind::Money(_) => CellKind::Money,
         Kind::Temporal(_) => CellKind::Temporal,
         Kind::Link(_) => CellKind::Link,
-        Kind::AutomaticValue(_) | Kind::ManualValue(_) | Kind::ResetValue(_) => return None,
     })
 }
 
@@ -119,18 +118,46 @@ pub fn convert_import_value(
     convert_input_value(raw, cell_kind, field_type, currency)
 }
 
+impl From<CellValue> for CellWrite {
+    fn from(value: CellValue) -> Self {
+        Self { operation: Some(Operation::Value(value)) }
+    }
+}
+
+impl CellWrite {
+    pub fn manual(value: CellValue) -> Self {
+        Self { operation: Some(Operation::Manual(value)) }
+    }
+
+    pub fn automatic() -> Self {
+        Self { operation: Some(Operation::Automatic(Empty {})) }
+    }
+
+    /// The plain value for an ordinary column or a strict result assertion.
+    pub fn plain_value(&self) -> Option<&CellValue> {
+        match self.operation.as_ref()? {
+            Operation::Value(value) => Some(value),
+            Operation::Manual(_) | Operation::Automatic(_) => None,
+        }
+    }
+}
+
+pub fn value_writes(
+    values: impl IntoIterator<Item = (String, CellValue)>,
+) -> std::collections::HashMap<String, CellWrite> {
+    values.into_iter().map(|(name, value)| (name, value.into())).collect()
+}
+
 /// CSV has no mode column. A mapped blank requests the automatic source,
 /// while a supplied value is manual even if it equals that source.
-pub fn import_value_write(value: CellValue, overridable: bool) -> CellValue {
+pub fn import_value_write(value: CellValue, overridable: bool) -> CellWrite {
     if !overridable {
-        return value;
-    }
-    let kind = if matches!(value.kind, Some(Kind::Empty(_))) {
-        Kind::AutomaticValue(Empty {})
+        value.into()
+    } else if matches!(value.kind, Some(Kind::Empty(_))) {
+        CellWrite::automatic()
     } else {
-        Kind::ManualValue(Box::new(value))
-    };
-    CellValue { kind: Some(kind) }
+        CellWrite::manual(value)
+    }
 }
 
 /// Decode the raw enum without silently defaulting an unknown source.
@@ -168,19 +195,22 @@ mod tests {
     }
 
     #[test]
-    fn override_writes_have_distinct_wire_tags_and_are_not_plain_cells() {
+    fn writes_round_trip_without_turning_empty_values_into_automatic_instructions() {
         use prost::Message;
-        for kind in [
-            Kind::AutomaticValue(Empty {}),
-            Kind::ResetValue(Empty {}),
-            Kind::ManualValue(Box::new(CellValue { kind: Some(Kind::Integer(0)) })),
-        ] {
-            let cell = CellValue { kind: Some(kind) };
-            assert_eq!(cell_kind_of(&cell), None);
-            assert_eq!(CellValue::decode(cell.encode_to_vec().as_slice()).unwrap(), cell);
+        let empty = CellValue { kind: Some(Kind::Empty(Empty {})) };
+        let plain = CellWrite::from(empty.clone());
+        let manual = CellWrite::manual(empty.clone());
+        let automatic = CellWrite::automatic();
+        assert_ne!(plain, manual);
+        assert_ne!(manual, automatic);
+        assert_eq!(plain.plain_value(), Some(&empty));
+        assert_eq!(manual.plain_value(), None);
+        for write in [plain, manual, automatic] {
+            let bytes = write.encode_to_vec();
+            assert_eq!(CellWrite::decode(bytes.as_slice()).unwrap(), write);
+            assert!(CellValue::decode(bytes.as_slice()).unwrap().kind.is_none());
         }
-        // A retired tag carrying a calculated result cannot become a reset.
-        assert!(CellValue::decode(&[0x52, 2, 0x20, 1][..]).unwrap().kind.is_none());
+        assert!(CellWrite::decode(empty.encode_to_vec().as_slice()).unwrap().operation.is_none());
     }
 
     #[test]
