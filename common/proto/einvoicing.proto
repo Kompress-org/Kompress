@@ -171,6 +171,22 @@ message OfficialValidation {
   repeated OfficialIssue issues = 2;
 }
 
+// A change to a nonfinancial field. The path is for display only.
+message CorrectionChange {
+  string path = 1;
+  string before = 2;
+  string after = 3;
+  bool payment_sensitive = 4;
+}
+
+// Slovak invoice type 384 refers to a specific, unchanged type 380 invoice.
+message InvoiceCorrection {
+  string original_number = 1;
+  string original_issue_date = 2;
+  string original_xml_sha256 = 3;
+  repeated CorrectionChange changes = 4;
+}
+
 message CheckDocumentRequest {
   string profile_name = 1;
   string channel = 2;
@@ -188,12 +204,13 @@ message CheckDocumentResponse {
   bool can_send = 4;
   // An accepted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
-  // Present for a valid draft, even if delivery is unavailable. Pass to
-  // FinalizeDocument to bind this revision, channel and checked XML.
+  // Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
+  // For a standalone correction, pass this to SendDocument to bind the review.
   string review_sha256 = 6;
   OfficialValidation official_validation = 7;
   // Frozen at issue. A subsequent validation can use a newer release.
   OfficialValidation issued_official_validation = 8;
+  InvoiceCorrection correction = 9;
 }
 
 message SendDocumentRequest {
@@ -206,6 +223,8 @@ message SendDocumentRequest {
   bool archive = 5;
   // Set instead of record_id to send the XML stored at this exact issue.
   kompress.document_data.DocumentRevisionRequest document_revision = 6;
+  // Required for a standalone 384 only. Issued XML already has a frozen review.
+  string correction_review_sha256 = 20;
 }
 
 enum DeliveryStatus {
@@ -335,6 +354,8 @@ enum ReceivedStatus {
   RECEIVED_STATUS_REJECTED = 3;
   RECEIVED_STATUS_JOURNALED = 4;
   RECEIVED_STATUS_BLOCKED = 5;
+  // Terminal acceptance of nonfinancial changes without another journal.
+  RECEIVED_STATUS_CORRECTION_ACCEPTED = 10;
 }
 
 enum ReceivedDecision {
@@ -347,6 +368,7 @@ enum ReceivedKind {
   RECEIVED_KIND_UNSPECIFIED = 0;
   RECEIVED_KIND_INVOICE = 1;
   RECEIVED_KIND_CREDIT_NOTE = 2;
+  RECEIVED_KIND_CORRECTION = 3;
 }
 
 // Validation recorded on receipt or refresh, independent of a human decision.
@@ -354,6 +376,7 @@ enum ReceivedKind {
 // differences while retaining the supplier's declared amounts. V3 adds price,
 // adjustment and total checks. V4 also records the official XML rules and
 // their findings. Official warnings alone need no calculation acknowledgement.
+// V5 binds a correction to the original XML and the reviewed differences.
 enum ReceivedValidation {
   RECEIVED_VALIDATION_UNSPECIFIED = 0;
   RECEIVED_VALIDATION_V1_PASSED = 1;
@@ -369,6 +392,9 @@ enum ReceivedValidation {
   RECEIVED_VALIDATION_V4_PASSED = 11;
   RECEIVED_VALIDATION_V4_BLOCKED = 12;
   RECEIVED_VALIDATION_V4_WARNINGS = 13;
+  RECEIVED_VALIDATION_V5_PASSED = 14;
+  RECEIVED_VALIDATION_V5_BLOCKED = 15;
+  RECEIVED_VALIDATION_V5_WARNINGS = 16;
 }
 
 // A document received on a channel. It is kept as received; its XML comes
@@ -427,6 +453,9 @@ message ReceivedDocument {
   OfficialValidation official_validation = 50;
   // The pending or blocked receipt needs a review with the current rules.
   bool validation_refresh_required = 51;
+  InvoiceCorrection correction = 60;
+  optional int64 correction_original_id = 61;
+  bool payment_change_acknowledged = 62;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -619,6 +648,8 @@ message DecideReceivedDocumentRequest {
   // Required only to approve a review with a VAT rounding warning.
   bool acknowledge_vat_rounding = 7;
   bool acknowledge_calculation_warning = 8;
+  // Required only to accept a correction with payment-sensitive changes.
+  bool acknowledge_payment_change = 30;
 }
 
 message CreateReceivedJournalRequest {

@@ -177,6 +177,32 @@ pub struct OfficialValidation {
     #[prost(message, repeated, tag = "2")]
     pub issues: ::prost::alloc::vec::Vec<OfficialIssue>,
 }
+/// A change to a nonfinancial field. The path is for display only.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CorrectionChange {
+    #[prost(string, tag = "1")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub before: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub after: ::prost::alloc::string::String,
+    #[prost(bool, tag = "4")]
+    pub payment_sensitive: bool,
+}
+/// Slovak invoice type 384 refers to a specific, unchanged type 380 invoice.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct InvoiceCorrection {
+    #[prost(string, tag = "1")]
+    pub original_number: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub original_issue_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub original_xml_sha256: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "4")]
+    pub changes: ::prost::alloc::vec::Vec<CorrectionChange>,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CheckDocumentRequest {
@@ -208,8 +234,8 @@ pub struct CheckDocumentResponse {
     /// An accepted, pending or unconfirmed delivery may already exist.
     #[prost(bool, tag = "5")]
     pub already_sent: bool,
-    /// Present for a valid draft, even if delivery is unavailable. Pass to
-    /// FinalizeDocument to bind this revision, channel and checked XML.
+    /// Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
+    /// For a standalone correction, pass this to SendDocument to bind the review.
     #[prost(string, tag = "6")]
     pub review_sha256: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "7")]
@@ -217,6 +243,8 @@ pub struct CheckDocumentResponse {
     /// Frozen at issue. A subsequent validation can use a newer release.
     #[prost(message, optional, tag = "8")]
     pub issued_official_validation: ::core::option::Option<OfficialValidation>,
+    #[prost(message, optional, tag = "9")]
+    pub correction: ::core::option::Option<InvoiceCorrection>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -238,6 +266,9 @@ pub struct SendDocumentRequest {
     pub document_revision: ::core::option::Option<
         super::document_data::DocumentRevisionRequest,
     >,
+    /// Required for a standalone 384 only. Issued XML already has a frozen review.
+    #[prost(string, tag = "20")]
+    pub correction_review_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -507,6 +538,12 @@ pub struct ReceivedDocument {
     /// The pending or blocked receipt needs a review with the current rules.
     #[prost(bool, tag = "51")]
     pub validation_refresh_required: bool,
+    #[prost(message, optional, tag = "60")]
+    pub correction: ::core::option::Option<InvoiceCorrection>,
+    #[prost(int64, optional, tag = "61")]
+    pub correction_original_id: ::core::option::Option<i64>,
+    #[prost(bool, tag = "62")]
+    pub payment_change_acknowledged: bool,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -804,6 +841,9 @@ pub struct DecideReceivedDocumentRequest {
     pub acknowledge_vat_rounding: bool,
     #[prost(bool, tag = "8")]
     pub acknowledge_calculation_warning: bool,
+    /// Required only to accept a correction with payment-sensitive changes.
+    #[prost(bool, tag = "30")]
+    pub acknowledge_payment_change: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1125,6 +1165,8 @@ pub enum ReceivedStatus {
     Rejected = 3,
     Journaled = 4,
     Blocked = 5,
+    /// Terminal acceptance of nonfinancial changes without another journal.
+    CorrectionAccepted = 10,
 }
 impl ReceivedStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1139,6 +1181,7 @@ impl ReceivedStatus {
             Self::Rejected => "RECEIVED_STATUS_REJECTED",
             Self::Journaled => "RECEIVED_STATUS_JOURNALED",
             Self::Blocked => "RECEIVED_STATUS_BLOCKED",
+            Self::CorrectionAccepted => "RECEIVED_STATUS_CORRECTION_ACCEPTED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1150,6 +1193,7 @@ impl ReceivedStatus {
             "RECEIVED_STATUS_REJECTED" => Some(Self::Rejected),
             "RECEIVED_STATUS_JOURNALED" => Some(Self::Journaled),
             "RECEIVED_STATUS_BLOCKED" => Some(Self::Blocked),
+            "RECEIVED_STATUS_CORRECTION_ACCEPTED" => Some(Self::CorrectionAccepted),
             _ => None,
         }
     }
@@ -1191,6 +1235,7 @@ pub enum ReceivedKind {
     Unspecified = 0,
     Invoice = 1,
     CreditNote = 2,
+    Correction = 3,
 }
 impl ReceivedKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1202,6 +1247,7 @@ impl ReceivedKind {
             Self::Unspecified => "RECEIVED_KIND_UNSPECIFIED",
             Self::Invoice => "RECEIVED_KIND_INVOICE",
             Self::CreditNote => "RECEIVED_KIND_CREDIT_NOTE",
+            Self::Correction => "RECEIVED_KIND_CORRECTION",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1210,6 +1256,7 @@ impl ReceivedKind {
             "RECEIVED_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "RECEIVED_KIND_INVOICE" => Some(Self::Invoice),
             "RECEIVED_KIND_CREDIT_NOTE" => Some(Self::CreditNote),
+            "RECEIVED_KIND_CORRECTION" => Some(Self::Correction),
             _ => None,
         }
     }
@@ -1219,6 +1266,7 @@ impl ReceivedKind {
 /// differences while retaining the supplier's declared amounts. V3 adds price,
 /// adjustment and total checks. V4 also records the official XML rules and
 /// their findings. Official warnings alone need no calculation acknowledgement.
+/// V5 binds a correction to the original XML and the reviewed differences.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1237,6 +1285,9 @@ pub enum ReceivedValidation {
     V4Passed = 11,
     V4Blocked = 12,
     V4Warnings = 13,
+    V5Passed = 14,
+    V5Blocked = 15,
+    V5Warnings = 16,
 }
 impl ReceivedValidation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1259,6 +1310,9 @@ impl ReceivedValidation {
             Self::V4Passed => "RECEIVED_VALIDATION_V4_PASSED",
             Self::V4Blocked => "RECEIVED_VALIDATION_V4_BLOCKED",
             Self::V4Warnings => "RECEIVED_VALIDATION_V4_WARNINGS",
+            Self::V5Passed => "RECEIVED_VALIDATION_V5_PASSED",
+            Self::V5Blocked => "RECEIVED_VALIDATION_V5_BLOCKED",
+            Self::V5Warnings => "RECEIVED_VALIDATION_V5_WARNINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1278,6 +1332,9 @@ impl ReceivedValidation {
             "RECEIVED_VALIDATION_V4_PASSED" => Some(Self::V4Passed),
             "RECEIVED_VALIDATION_V4_BLOCKED" => Some(Self::V4Blocked),
             "RECEIVED_VALIDATION_V4_WARNINGS" => Some(Self::V4Warnings),
+            "RECEIVED_VALIDATION_V5_PASSED" => Some(Self::V5Passed),
+            "RECEIVED_VALIDATION_V5_BLOCKED" => Some(Self::V5Blocked),
+            "RECEIVED_VALIDATION_V5_WARNINGS" => Some(Self::V5Warnings),
             _ => None,
         }
     }
