@@ -446,6 +446,11 @@ pub struct ReceivedDocument {
     pub journaled_at: ::prost::alloc::string::String,
     #[prost(string, tag = "25")]
     pub review_error: ::prost::alloc::string::String,
+    /// Verified on a detailed read. List entries never authorize a decision.
+    #[prost(string, tag = "26")]
+    pub snapshot_sha256: ::prost::alloc::string::String,
+    #[prost(enumeration = "ReceivedValidation", tag = "27")]
+    pub validation: i32,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -505,7 +510,7 @@ pub struct GetReceivedDocumentResponse {
     pub document: ::core::option::Option<ReceivedDocument>,
     #[prost(string, tag = "2")]
     pub xml: ::prost::alloc::string::String,
-    /// Read directly from the stored XML. Absent if the invoice cannot be read safely.
+    /// The exact stored review. Absent if unavailable or unsafe to use.
     #[prost(message, optional, tag = "3")]
     pub invoice: ::core::option::Option<ReceivedInvoice>,
 }
@@ -597,6 +602,8 @@ pub struct DecideReceivedDocumentRequest {
     pub id: i64,
     #[prost(string, tag = "4")]
     pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "20")]
+    pub snapshot_sha256: ::prost::alloc::string::String,
     #[prost(enumeration = "ReceivedDecision", tag = "5")]
     pub decision: i32,
     #[prost(string, tag = "6")]
@@ -613,6 +620,8 @@ pub struct CreateReceivedJournalRequest {
     pub id: i64,
     #[prost(string, tag = "4")]
     pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "20")]
+    pub snapshot_sha256: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub journal_name: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
@@ -916,6 +925,44 @@ impl ReceivedKind {
             "RECEIVED_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "RECEIVED_KIND_INVOICE" => Some(Self::Invoice),
             "RECEIVED_KIND_CREDIT_NOTE" => Some(Self::CreditNote),
+            _ => None,
+        }
+    }
+}
+/// Validation recorded on receipt, independent of any later human decision.
+/// V1 covers the local invoice and participant checks, not Peppol certification.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReceivedValidation {
+    Unspecified = 0,
+    V1Passed = 1,
+    V1Blocked = 2,
+    UnsupportedVersion = 3,
+    Damaged = 4,
+}
+impl ReceivedValidation {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECEIVED_VALIDATION_UNSPECIFIED",
+            Self::V1Passed => "RECEIVED_VALIDATION_V1_PASSED",
+            Self::V1Blocked => "RECEIVED_VALIDATION_V1_BLOCKED",
+            Self::UnsupportedVersion => "RECEIVED_VALIDATION_UNSUPPORTED_VERSION",
+            Self::Damaged => "RECEIVED_VALIDATION_DAMAGED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVED_VALIDATION_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECEIVED_VALIDATION_V1_PASSED" => Some(Self::V1Passed),
+            "RECEIVED_VALIDATION_V1_BLOCKED" => Some(Self::V1Blocked),
+            "RECEIVED_VALIDATION_UNSUPPORTED_VERSION" => Some(Self::UnsupportedVersion),
+            "RECEIVED_VALIDATION_DAMAGED" => Some(Self::Damaged),
             _ => None,
         }
     }

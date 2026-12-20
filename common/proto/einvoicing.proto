@@ -321,6 +321,16 @@ enum ReceivedKind {
   RECEIVED_KIND_CREDIT_NOTE = 2;
 }
 
+// Validation recorded on receipt, independent of any later human decision.
+// V1 covers the local invoice and participant checks, not Peppol certification.
+enum ReceivedValidation {
+  RECEIVED_VALIDATION_UNSPECIFIED = 0;
+  RECEIVED_VALIDATION_V1_PASSED = 1;
+  RECEIVED_VALIDATION_V1_BLOCKED = 2;
+  RECEIVED_VALIDATION_UNSUPPORTED_VERSION = 3;
+  RECEIVED_VALIDATION_DAMAGED = 4;
+}
+
 // A document received on a channel. It is kept as received; its XML comes
 // from GetReceivedDocument.
 message ReceivedDocument {
@@ -358,6 +368,9 @@ message ReceivedDocument {
   string journaled_by = 23;
   string journaled_at = 24;
   string review_error = 25;
+  // Verified on a detailed read. List entries never authorize a decision.
+  string snapshot_sha256 = 26;
+  ReceivedValidation validation = 27;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -396,7 +409,7 @@ message GetReceivedDocumentRequest {
 message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
   string xml = 2;
-  // Read directly from the stored XML. Absent if the invoice cannot be read safely.
+  // The exact stored review. Absent if unavailable or unsafe to use.
   ReceivedInvoice invoice = 3;
 }
 
@@ -447,6 +460,7 @@ message DecideReceivedDocumentRequest {
   string channel = 2;
   int64 id = 3;
   string xml_sha256 = 4;
+  string snapshot_sha256 = 20;
   ReceivedDecision decision = 5;
   string reason = 6;
 }
@@ -456,6 +470,7 @@ message CreateReceivedJournalRequest {
   string channel = 2;
   int64 id = 3;
   string xml_sha256 = 4;
+  string snapshot_sha256 = 20;
   string journal_name = 5;
   string accounting_date = 6;
   string supplier_account = 7;
