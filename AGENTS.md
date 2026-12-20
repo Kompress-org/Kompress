@@ -10,7 +10,7 @@
 - Check if what you are doing is running. Server can be running, tauri app might be running. No need to turn on redundant systems.
 - Create Git worktrees for this repository and any of its submodules, including nested submodules, as direct children of `/mnt/disk-b/programming/komp_ac_dev`.
 - You may freely create separate worktrees, stage and commit changes there, push feature branches, and open or update PRs. This permission also applies to submodule worktrees. Leave staging and commits in the original root checkout and its submodule checkouts to the user. Never commit directly to main.
-- Never watch or monitor pull requests. The user handles all PR monitoring, including CI and reviews.
+- Never watch or monitor pull requests, and ignore CI status and checks entirely. Do not inspect, mention, or treat CI results as a blocker unless explicitly asked.
 - Always set the base of every pull request to `main`, including in submodules. Verify the base before pushing to an existing PR and after opening or updating a PR. Never target a feature branch.
 - For dependent changes, add commits to the existing PR targeting `main` or open a separate PR against `main` that includes its prerequisites. Only report work as merged into `main` after verifying it on the remote `main` branch.
 - Make the first PR commit a clean, reviewable implementation. Put additional features in separate commits. Do not squash or rewrite earlier commits unless the user explicitly requests it.

@@ -559,7 +559,7 @@ pub fn exportable_columns(schema: &TableStructureResponse) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use common::proto::kompress::common::{CellKind, cell_value::Kind};
+    use common::proto::kompress::common::{CellKind, cell_value::Kind, cell_write::Operation};
     use common::proto::kompress::table_structure::ImportFieldDescriptor;
 
     #[test]
@@ -578,8 +578,8 @@ mod tests {
             table_headers: Vec::new(), columns: vec!["amount".into(), "batch".into()],
         };
         let row = row_to_table_data(&table, &header, &["0".into(), "".into()], &HashMap::new()).unwrap();
-        assert!(matches!(&row.data["amount"].kind, Some(Kind::ManualValue(value)) if value.kind == Some(Kind::Integer(0))));
-        assert!(matches!(&row.data["batch"].kind, Some(Kind::AutomaticValue(_))));
+        assert!(matches!(&row.data["amount"].operation, Some(Operation::Manual(value)) if value.kind == Some(Kind::Integer(0))));
+        assert!(matches!(&row.data["batch"].operation, Some(Operation::Automatic(_))));
         assert!(!row.data.contains_key("omitted"));
     }
 
@@ -604,7 +604,7 @@ mod tests {
 
         let converted = row_to_table_data(&table, &header, &row, &HashMap::new()).unwrap();
 
-        let Some(Kind::Money(amount)) = &converted.data["amount"].kind else {
+        let Some(Kind::Money(amount)) = &converted.data["amount"].plain_value().unwrap().kind else {
             panic!("the amount is money");
         };
         assert_eq!(amount.currency, "EUR");
@@ -625,7 +625,7 @@ mod tests {
         let currencies = HashMap::from([("amount".into(), "EUR".into())]);
         let converted = row_to_table_data(&table, &header, &row, &currencies).unwrap();
         assert_eq!(converted.data.len(), 1);
-        let Some(Kind::Money(money)) = &converted.data["amount"].kind else { panic!("money expected") };
+        let Some(Kind::Money(money)) = &converted.data["amount"].plain_value().unwrap().kind else { panic!("money expected") };
         assert_eq!(money.currency, "EUR");
         assert!(row_to_table_data(&table, &header, &row, &HashMap::new()).is_err());
         assert!(row_to_table_data(&table, &header, &[String::new()], &HashMap::new()).is_ok());
@@ -644,7 +644,7 @@ mod tests {
         table.cell_kinds.insert("quantity".into(), CellKind::Unspecified);
         assert!(row_to_table_data(&table, &header, &row, &HashMap::new()).is_err());
         table.cell_kinds.insert("quantity".into(), CellKind::Decimal);
-        assert_eq!(row_to_table_data(&table, &header, &row, &HashMap::new()).unwrap().data["quantity"].kind,
+        assert_eq!(row_to_table_data(&table, &header, &row, &HashMap::new()).unwrap().data["quantity"].plain_value().unwrap().kind,
             Some(Kind::Decimal("9007199254740993.125".into())));
     }
 
@@ -664,8 +664,8 @@ mod tests {
 
         let converted = row_to_table_data(&table, &header, &["311/40/2".to_string(), "A/B".to_string()], &HashMap::new()).unwrap();
 
-        assert_eq!(converted.data["number"].kind, Some(Kind::Text("311402".into())));
-        assert_eq!(converted.data["name"].kind, Some(Kind::Text("A/B".into())));
+        assert_eq!(converted.data["number"].plain_value().unwrap().kind, Some(Kind::Text("311402".into())));
+        assert_eq!(converted.data["name"].plain_value().unwrap().kind, Some(Kind::Text("A/B".into())));
         assert!(row_to_table_data(&table, &header, &["311a".to_string(), "A".to_string()], &HashMap::new()).is_err());
     }
 
@@ -678,7 +678,7 @@ mod tests {
         }).unwrap();
         table.cell_kinds.insert("customer".into(), CellKind::Link);
         let header = ImportHeader { table_headers: vec!["orders".into()], columns: vec!["customer".into()] };
-        let kind = |raw: &str| row_to_table_data(&table, &header, &[raw.to_string()], &HashMap::new()).unwrap().data["customer"].kind.clone();
+        let kind = |raw: &str| row_to_table_data(&table, &header, &[raw.to_string()], &HashMap::new()).unwrap().data["customer"].plain_value().unwrap().kind.clone();
         assert_eq!(kind("KUPE SRO"), Some(Kind::Text("KUPE SRO".into())));
         assert_eq!(
             kind("12"),

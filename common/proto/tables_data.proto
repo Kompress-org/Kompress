@@ -238,13 +238,13 @@ message PostTableDataRequest {
   //
   // Strict scripts require their calculated result as a plain cell.
   // Overridable fields default to automatic when absent. Submitted values
-  // must specify automatic, manual or reset through CellValue.
+  // must specify automatic or manual through CellWrite.
   //
   // Notes:
 // - Unknown/invalid column names are rejected
 // - Some application-specific validations may apply (e.g., max length for
 //   certain fields like "telefon")
-map<string, kompress.common.CellValue> data = 3;
+map<string, kompress.common.CellWrite> data = 3;
 }
 
 message PostAccountingTableDataRequest {
@@ -293,11 +293,12 @@ message ValueOverride {
   string expected_value = 2;
   // Value the row keeps.
   string actual_value = 3;
-  // When the override was recorded (RFC 3339 timestamp). Empty for a copied
-  // linked value, whose changes the row's saved versions record.
+  // When the override was recorded (RFC 3339 timestamp).
   string overridden_at = 4;
   // Required. Unspecified or unknown sources are invalid.
   OverrideSource source = 6;
+  // UUID of the actor who made the manual choice, when known.
+  optional string overridden_by = 7;
 }
 
 message BeginTableDataImportRequest {
@@ -338,7 +339,7 @@ message ImportLinkMatch {
 
 message TableDataImportRow {
   // Required. Data payload for one staged row.
-  map<string, kompress.common.CellValue> data = 1;
+  map<string, kompress.common.CellWrite> data = 1;
   // Link columns whose text names the linked row, including text made only of
   // digits. The text must equal the looked-up value exactly and belong to one
   // row. Unlisted columns retain the normal table-write link semantics.
@@ -450,7 +451,7 @@ message PutTableDataRequest {
   //
   // A changed strict result must be supplied as a matching plain cell.
   // An omitted overridable field preserves a manual value or follows its
-  // automatic source when inputs change. Reset removes the override.
+  // automatic source when inputs change. An automatic write removes the override.
   //
   // Passing an empty map results in a no-op success response.
   // A link with a version explicitly accepts its target's current version,
@@ -460,7 +461,7 @@ message PutTableDataRequest {
   // unchanged row id keeps the previously saved version and values.
   // Use PreviewOwnerMove and PutTableDataConfirmed for accepted versions
   // of reviewed links, including a refresh of the same target.
-  map<string, kompress.common.CellValue> data = 4;
+  map<string, kompress.common.CellWrite> data = 4;
 
   // Required. Revision returned when this row was loaded or last saved.
   int64 expected_revision = 5;
@@ -1175,7 +1176,7 @@ message RecordDuplicateRequest {
   int64 expected_revision = 4;
   bool refresh_copied = 5;
   string preview_token = 6;
-  map<string, kompress.common.CellValue> data = 7;
+  map<string, kompress.common.CellWrite> data = 7;
   // Requires a new preview. Otherwise omit each posting child and its subtree.
   bool include_posting_children = 8;
 }
