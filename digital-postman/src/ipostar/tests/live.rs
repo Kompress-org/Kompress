@@ -6,7 +6,7 @@ use crate::ipostar::{Request, object};
 use crate::{
     DeliveryStatus, Direction, Failure, Metadata, MlsStatus, Provider, Severity, TransferStatus,
 };
-use crate::{IPOSTAR_ENDPOINT, http::client};
+use crate::{IPOSTAR_ENDPOINT, Issue, ValidationResult, http::client};
 use jiff::{Timestamp, tz::TimeZone};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
@@ -33,6 +33,32 @@ fn checked<T>(step: &str, result: Result<T, Failure>) -> T {
             failure.kind, failure.http_status
         )
     })
+}
+
+// A finding path also contains an untrusted XPath. Keep only a recognized
+// rule token, excluding long digit sequences such as company identifiers.
+fn rule_id(issue: &Issue) -> Option<&str> {
+    let rule = issue.path.strip_prefix("iPoštár ")?.split_ascii_whitespace().next()?;
+    if matches!(rule, "XSD" | "IPOSTAR-SIZE" | "IPOSTAR-LINES" | "IPOSTAR-STRUCTURE") {
+        return Some(rule);
+    }
+    let (family, suffix) = rule.split_once('-')?;
+    if !matches!(family, "SK" | "BR" | "PEPPOL" | "UBL" | "EN16931" | "CIUS" | "IPOSTAR")
+        || rule.len() > 40 || !suffix.ends_with(|ch: char| ch.is_ascii_digit())
+    {
+        return None;
+    }
+    suffix.split('-').all(|part| {
+        let digits = part.trim_start_matches(|ch: char| ch.is_ascii_uppercase());
+        !part.is_empty() && part.len() <= 8 && digits.len() <= 5
+            && digits.bytes().all(|byte| byte.is_ascii_digit())
+    }).then_some(rule)
+}
+
+fn diagnostics(report: &ValidationResult) -> String {
+    report.issues.iter().take(12)
+        .map(|issue| format!("{:?} {}", issue.severity, rule_id(issue).unwrap_or("[redacted]")))
+        .collect::<Vec<_>>().join(", ")
 }
 
 async fn require_sandbox(provider: Provider<'_>, expected: &str) {
@@ -95,6 +121,13 @@ async fn run_invoice(provider: Provider<'_>, own: &str, case: Scenario) {
     };
 
     require_sandbox(provider, own).await;
+    let report = checked("positive validation", provider.validate(own, &xml).await);
+    assert!(
+        report.accepted,
+        "{case:?} synthetic XML rejected, {} findings ({})",
+        report.issues.len(),
+        diagnostics(&report)
+    );
     if case == Scenario::OwnInbox {
         let invalid = xml.replace("<cbc:BuyerReference>SANDBOX</cbc:BuyerReference>", "");
         assert!(invalid != xml);
@@ -103,19 +136,13 @@ async fn run_invoice(provider: Provider<'_>, own: &str, case: Scenario) {
             provider.validate(own, &invalid).await,
         );
         assert!(
-            !report.accepted
-                && report
-                    .issues
-                    .iter()
-                    .any(|issue| issue.severity == Severity::Error)
+            !report.accepted && report.issues.iter().any(|issue| {
+                issue.severity == Severity::Error && rule_id(issue) == Some("PEPPOL-EN16931-R003")
+            }),
+            "Expected missing buyer reference rule PEPPOL-EN16931-R003 ({})",
+            diagnostics(&report)
         );
     }
-    let report = checked("positive validation", provider.validate(own, &xml).await);
-    assert!(
-        report.accepted,
-        "{case:?} synthetic XML rejected, {} findings",
-        report.issues.len()
-    );
     let body = provider.submission(&metadata, &xml);
     assert!(body == xml);
     let mut id = String::new();
