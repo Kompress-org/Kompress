@@ -395,10 +395,10 @@ Invoice checks and sending
   Check documents against a configured format, send them through a channel, and inspect delivery outcomes.
 
 Received electronic documents
-  Receive documents through the supported receiving protocol and inspect stored incoming documents.
+  Keep the original XML, inspect the review history, recheck blocked receipts, and optionally archive documents.
 
 Incoming invoice processing
-  Import supported received electronic documents into business tables through a configured inbound XML mapping, with optional legal archiving.
+  Review warnings, approve or reject invoices, and post approved invoices to a journal. Compare type 384 corrections with the original invoice and accept nonfinancial changes without another journal.
 
 Duplicate-send protection
   Detect previously sent electronic documents and require an explicit resend choice.

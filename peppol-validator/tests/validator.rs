@@ -48,6 +48,31 @@ fn invoice_and_credit_note_pass_both_releases() {
 }
 
 #[test]
+fn slovak_correction_reference_is_a_warning_only_on_the_newer_release() {
+    let corrected = SAMPLE
+        .replace("InvoiceTypeCode>380", "InvoiceTypeCode>384")
+        .replace(">Demo-19<", ">Demo-20<")
+        .replace("IssueDate>2027-03-01", "IssueDate>2027-03-02")
+        .replace(">81101<", ">81102<");
+    let linked = corrected.replace(
+        "<cac:AccountingSupplierParty>",
+        concat!(
+            "<cac:BillingReference><cac:InvoiceDocumentReference>",
+            "<cbc:ID>Demo-19</cbc:ID><cbc:IssueDate>2027-03-01</cbc:IssueDate>",
+            "</cac:InvoiceDocumentReference></cac:BillingReference><cac:AccountingSupplierParty>"
+        ),
+    );
+    for version in RELEASES {
+        assert!(issues(version, &linked).is_empty());
+    }
+    assert!(issues("3.0.22", &corrected).is_empty());
+    let found = issues("3.1.0", &corrected);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0]["rule_id"], "SK-R-001");
+    assert_eq!(found[0]["severity"], "warning");
+}
+
+#[test]
 fn detects_schema_errors_without_mistaking_them_for_processor_failures() {
     let invalid = SAMPLE.replace("2027-03-01", "2027-13-01");
     let found = issues("3.1.0", &invalid);

@@ -49,8 +49,8 @@ service Einvoicing {
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
   rpc ListReceivedHistory(ListReceivedHistoryRequest) returns (ListReceivedHistoryResponse);
-  // Re-evaluate the original XML for a blocked receipt or a pending pre-price review.
-  rpc RefreshReceivedDocument(RefreshReceivedDocumentRequest) returns (ReceivedDocument);
+  // Recheck the original XML of a blocked receipt.
+  rpc RecheckReceivedDocument(RecheckReceivedDocumentRequest) returns (ReceivedDocument);
   rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
   rpc WithdrawReceivedDecision(WithdrawReceivedDecisionRequest) returns (ReceivedDocument);
   rpc CloseReceivedWithoutPosting(CloseReceivedWithoutPostingRequest) returns (ReceivedDocument);
@@ -140,8 +140,6 @@ message Channel {
   // The profile's own Peppol participant id (`0245:2020123456`). Receiving
   // needs it; sent documents must come from it when it is set.
   string participant_id = 9;
-  // Optional mapping for inbound XML. Receiving a document does not run it.
-  string inbound_mapping = 10;
 }
 
 message PutChannelRequest { Channel channel = 1; }
@@ -230,6 +228,22 @@ message OfficialValidation {
   repeated OfficialIssue issues = 2;
 }
 
+// A change to a nonfinancial field. The path is for display only.
+message CorrectionChange {
+  string path = 1;
+  string before = 2;
+  string after = 3;
+  bool payment_sensitive = 4;
+}
+
+// Slovak invoice type 384 refers to a specific, unchanged type 380 invoice.
+message InvoiceCorrection {
+  string original_number = 1;
+  string original_issue_date = 2;
+  string original_xml_sha256 = 3;
+  repeated CorrectionChange changes = 4;
+}
+
 message CheckDocumentRequest {
   string profile_name = 1;
   string channel = 2;
@@ -247,8 +261,8 @@ message CheckDocumentResponse {
   bool can_send = 4;
   // An accepted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
-  // Present for a valid draft, even if delivery is unavailable. Pass to
-  // FinalizeDocument to bind this revision, channel and checked XML.
+  // Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
+  // For a standalone correction, pass this to SendDocument to bind the review.
   string review_sha256 = 6;
   OfficialValidation official_validation = 7;
   // Local findings frozen at issue. A subsequent check can use a newer release.
@@ -257,6 +271,7 @@ message CheckDocumentResponse {
   bool requires_provider_validation = 9;
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
+  InvoiceCorrection correction = 11;
 }
 
 message SendDocumentRequest {
@@ -269,6 +284,8 @@ message SendDocumentRequest {
   bool archive = 5;
   // Set instead of record_id to send the XML stored at this exact issue.
   kompress.document_data.DocumentRevisionRequest document_revision = 6;
+  // Required for a standalone 384 only. Issued XML already has a frozen review.
+  string correction_review_sha256 = 20;
 }
 
 enum DeliveryStatus {
@@ -399,6 +416,8 @@ enum ReceivedStatus {
   RECEIVED_STATUS_JOURNALED = 4;
   RECEIVED_STATUS_BLOCKED = 5;
   RECEIVED_STATUS_CLOSED_WITHOUT_POSTING = 6;
+  // Terminal acceptance of nonfinancial changes without another journal.
+  RECEIVED_STATUS_CORRECTION_ACCEPTED = 7;
 }
 
 enum ReceivedAccounting {
@@ -411,13 +430,13 @@ enum ReceivedAccounting {
 enum ReceivedHistoryKind {
   RECEIVED_HISTORY_KIND_UNSPECIFIED = 0;
   RECEIVED_HISTORY_KIND_RECEIVED = 1;
-  RECEIVED_HISTORY_KIND_REFRESHED = 2;
-  RECEIVED_HISTORY_KIND_RECHECKED = 3;
-  RECEIVED_HISTORY_KIND_APPROVED = 4;
-  RECEIVED_HISTORY_KIND_REJECTED = 5;
-  RECEIVED_HISTORY_KIND_WITHDRAWN = 6;
-  RECEIVED_HISTORY_KIND_JOURNALED = 7;
-  RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING = 8;
+  RECEIVED_HISTORY_KIND_RECHECKED = 2;
+  RECEIVED_HISTORY_KIND_APPROVED = 3;
+  RECEIVED_HISTORY_KIND_REJECTED = 4;
+  RECEIVED_HISTORY_KIND_WITHDRAWN = 5;
+  RECEIVED_HISTORY_KIND_JOURNALED = 6;
+  RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING = 7;
+  RECEIVED_HISTORY_KIND_CORRECTION_ACCEPTED = 8;
 }
 
 enum ReceivedDecision {
@@ -430,24 +449,22 @@ enum ReceivedKind {
   RECEIVED_KIND_UNSPECIFIED = 0;
   RECEIVED_KIND_INVOICE = 1;
   RECEIVED_KIND_CREDIT_NOTE = 2;
+  RECEIVED_KIND_CORRECTION = 3;
 }
 
-// Validation recorded on receipt or refresh, independent of a human decision.
-// V1 checks local invoice data and participants. V2 also records VAT midpoint
-// differences while retaining the supplier's declared amounts. V3 adds price,
-// adjustment and total checks. Local advisory reports do not affect these states.
+// Validation on receipt or recheck is independent of human decisions and local advice.
+// Warnings preserve the supplier's declared amounts. Type 384 corrections also
+// require a comparison with the original invoice.
 enum ReceivedValidation {
   RECEIVED_VALIDATION_UNSPECIFIED = 0;
-  RECEIVED_VALIDATION_V1_PASSED = 1;
-  RECEIVED_VALIDATION_V1_BLOCKED = 2;
-  RECEIVED_VALIDATION_UNSUPPORTED_VERSION = 3;
-  RECEIVED_VALIDATION_DAMAGED = 4;
-  RECEIVED_VALIDATION_V2_PASSED = 5;
-  RECEIVED_VALIDATION_V2_BLOCKED = 6;
-  RECEIVED_VALIDATION_V2_VAT_ROUNDING = 7;
-  RECEIVED_VALIDATION_V3_PASSED = 8;
-  RECEIVED_VALIDATION_V3_BLOCKED = 9;
-  RECEIVED_VALIDATION_V3_WARNINGS = 10;
+  RECEIVED_VALIDATION_PASSED = 1;
+  RECEIVED_VALIDATION_BLOCKED = 2;
+  RECEIVED_VALIDATION_WARNINGS = 3;
+  RECEIVED_VALIDATION_CORRECTION_PASSED = 4;
+  RECEIVED_VALIDATION_CORRECTION_BLOCKED = 5;
+  RECEIVED_VALIDATION_CORRECTION_WARNINGS = 6;
+  RECEIVED_VALIDATION_UNSUPPORTED_FORMAT = 7;
+  RECEIVED_VALIDATION_DAMAGED = 8;
 }
 
 // A document received on a channel. It is kept as received; its XML comes
@@ -465,49 +482,49 @@ message ReceivedDocument {
   string receiver_participant_id = 8;
   string xml_sha256 = 9;
   int64 xml_bytes = 10;
-  // The record the inbound mapping imported.
-  optional int64 record_id = 11;
-  // Why the import failed; the document is kept anyway.
-  string import_error = 12;
-  optional int64 archive_id = 13;
+  optional int64 archive_id = 11;
   // RFC 3339 timestamp.
-  string received_at = 14;
+  string received_at = 12;
   // Stored and ready for provider acknowledgement, independent of approval.
-  bool settled = 15;
-  // The document's entry in the XML import history, when it was imported.
-  optional int64 import_id = 16;
-  // Values of the document the import had no place for; the import entry
-  // lists them.
-  uint32 problem_count = 17;
-  ReceivedStatus status = 18;
-  string decided_by = 19;
-  string decided_at = 20;
-  string rejection_reason = 21;
-  optional int64 journal_id = 22;
-  string journaled_by = 23;
-  string journaled_at = 24;
-  string review_error = 25;
+  bool settled = 13;
+  ReceivedStatus status = 14;
+  string decided_by = 15;
+  string decided_at = 16;
+  string rejection_reason = 17;
+  optional int64 journal_id = 18;
+  string journaled_by = 19;
+  string journaled_at = 20;
+  string review_error = 21;
   // Verified on a detailed read. List entries never authorize a decision.
-  string snapshot_sha256 = 26;
-  ReceivedValidation validation = 27;
+  string snapshot_sha256 = 22;
+  ReceivedValidation validation = 23;
   // The list shows the flag. The verified detail includes each affected VAT group.
-  bool has_vat_rounding = 28;
-  repeated ReceivedVatDifference vat_differences = 29;
-  string vat_acknowledged_by = 30;
-  string vat_acknowledged_at = 31;
-  bool has_calculation_warning = 32;
-  repeated ReceivedDiscrepancy discrepancies = 33;
-  string calculation_acknowledged_by = 34;
-  string calculation_acknowledged_at = 35;
-  string refreshed_by = 36;
-  string refreshed_at = 37;
+  bool has_vat_rounding = 24;
+  repeated ReceivedVatDifference vat_differences = 25;
+  string vat_acknowledged_by = 26;
+  string vat_acknowledged_at = 27;
+  bool has_calculation_warning = 28;
+  repeated ReceivedDiscrepancy discrepancies = 29;
+  string calculation_acknowledged_by = 30;
+  string calculation_acknowledged_at = 31;
+  string rechecked_by = 32;
+  string rechecked_at = 33;
   // 1 on initial settlement. Each subsequent review action increments this
   // even when the XML, snapshot or resulting status have not changed.
-  int64 review_revision = 38;
+  int64 review_revision = 34;
   // Only for a verified, approved detail. The server rechecks on every action.
-  ReceivedAccounting accounting = 39;
+  ReceivedAccounting accounting = 35;
   // Current local advice on verified detail reads only, outside the stored review.
-  OfficialValidation official_validation = 50;
+  OfficialValidation official_validation = 36;
+  InvoiceCorrection correction = 37;
+  optional int64 correction_original_id = 38;
+  bool payment_change_acknowledged = 39;
+  // Current payment instructions on verified originals and related corrections.
+  optional int64 active_payment_correction_id = 40;
+  optional int64 replaces_payment_correction_id = 41;
+  bool has_accepted_correction = 42;
+  // Only payment changes on the active correction are included here.
+  InvoiceCorrection active_payment_correction = 43;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -518,6 +535,7 @@ message ReceiveFailure {
 }
 
 message ReceiveDocumentsResponse {
+  // Newly settled summaries, as in ListReceivedDocuments. Open each review with GetReceivedDocument.
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
 }
@@ -579,15 +597,17 @@ message ReceivedHistoryEvent {
   bool calculation_acknowledged = 10;
   optional int64 journal_id = 11;
   string review_error = 12;
+  bool payment_change_acknowledged = 13;
+  optional int64 replaces_payment_correction_id = 14;
 }
 
-message RefreshReceivedDocumentRequest {
+message RecheckReceivedDocumentRequest {
   string profile_name = 1;
   string channel = 2;
   int64 id = 3;
   string xml_sha256 = 4;
   string snapshot_sha256 = 5;
-  int64 review_revision = 21;
+  int64 review_revision = 6;
 }
 
 message WithdrawReceivedDecisionRequest {
@@ -753,6 +773,10 @@ message DecideReceivedDocumentRequest {
   // Required only to approve a review with a VAT rounding warning.
   bool acknowledge_vat_rounding = 7;
   bool acknowledge_calculation_warning = 8;
+  // Required only to accept a correction with payment-sensitive changes.
+  bool acknowledge_payment_change = 30;
+  // Set to the current payment correction ID when explicitly replacing it.
+  optional int64 replaces_payment_correction_id = 31;
 }
 
 message CreateReceivedJournalRequest {
