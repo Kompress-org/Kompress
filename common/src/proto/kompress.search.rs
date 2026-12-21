@@ -176,6 +176,11 @@ pub mod search_response {
         pub value_overrides: ::prost::alloc::vec::Vec<
             super::super::tables_data::ValueOverride,
         >,
+        #[prost(map = "string, message", tag = "11")]
+        pub field_states: ::std::collections::HashMap<
+            ::prost::alloc::string::String,
+            super::super::tables_data::FieldState,
+        >,
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]

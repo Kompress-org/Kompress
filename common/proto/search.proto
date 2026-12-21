@@ -149,6 +149,7 @@ message SearchResponse {
     bool is_saved_version = 9;
     // Active overrides on the current row; empty for saved-version hits.
     repeated kompress.tables_data.ValueOverride value_overrides = 10;
+    map<string, kompress.tables_data.FieldState> field_states = 11;
   }
   repeated Hit hits = 1;
 }

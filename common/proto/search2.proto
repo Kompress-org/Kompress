@@ -2,6 +2,8 @@
 syntax = "proto3";
 package kompress.search2;
 
+import "tables_data.proto";
+
 service Search2 {
   rpc SearchTable(Search2Request) returns (Search2Response);
 }
@@ -45,6 +47,8 @@ message Search2Response {
     // The row each link column points at, by link column. A link with no
     // entry shows its id.
     map<string, LinkedRow> linked_rows = 6;
+    map<string, kompress.tables_data.FieldState> field_states = 7;
+    repeated kompress.tables_data.ValueOverride value_overrides = 8;
   }
   message LinkedRow {
     // What the linked row is called, in its table's display order. A part

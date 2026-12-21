@@ -67,6 +67,15 @@ pub mod search2_response {
             ::prost::alloc::string::String,
             LinkedRow,
         >,
+        #[prost(map = "string, message", tag = "7")]
+        pub field_states: ::std::collections::HashMap<
+            ::prost::alloc::string::String,
+            super::super::tables_data::FieldState,
+        >,
+        #[prost(message, repeated, tag = "8")]
+        pub value_overrides: ::prost::alloc::vec::Vec<
+            super::super::tables_data::ValueOverride,
+        >,
     }
     #[derive(serde::Serialize, serde::Deserialize)]
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
