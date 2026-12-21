@@ -794,6 +794,19 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
+    pub async fn create_owned_table(
+        &mut self,
+        request: common::proto::kompress::table_definition::CreateOwnedTableRequest,
+    ) -> Result<TableDefinitionResponse> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .table_definition_client
+            .create_owned_table(request)
+            .await
+            .context("gRPC CreateOwnedTable call failed")?
+            .into_inner())
+    }
+
     pub async fn put_table_definition(
         &mut self,
         request: PutTableDefinitionRequest,
