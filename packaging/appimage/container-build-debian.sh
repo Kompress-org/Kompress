@@ -90,6 +90,7 @@ tar \
         client \
         client-gui2 \
         common \
+        digital-postman \
         kompress-app \
         packaging \
         search \

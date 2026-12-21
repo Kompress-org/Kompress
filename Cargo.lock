@@ -2800,6 +2800,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "digital-postman"
+version = "0.8.71"
+dependencies = [
+ "jiff",
+ "reqwest 0.12.28",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "uuid",
+]
+
+[[package]]
 name = "directories"
 version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8051,6 +8064,7 @@ dependencies = [
  "data-encoding",
  "datafusion",
  "datafusion-table-providers",
+ "digital-postman",
  "dotenvy",
  "email_address",
  "flate2",
