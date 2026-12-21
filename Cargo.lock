@@ -4503,6 +4503,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "invoice-calculation"
+version = "0.8.71"
+dependencies = [
+ "jiff",
+ "num-bigint 0.4.6",
+ "rust_decimal",
+]
+
+[[package]]
 name = "ipconfig"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8074,6 +8083,7 @@ dependencies = [
  "gtin-validate",
  "http",
  "iban_validate",
+ "invoice-calculation",
  "jiff",
  "jiff-sqlx",
  "jsonwebtoken",

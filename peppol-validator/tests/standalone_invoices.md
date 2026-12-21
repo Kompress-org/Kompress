@@ -29,9 +29,11 @@ The server command above includes the non-ignored outgoing VAT, payment, documen
 ```sh
 cargo test -p server --lib reconciles_fractional_prices_and_signed_quantities_without_rounding_unit_prices
 cargo test -p server --lib checks_signed_vat_midpoints_and_rejects_lost_precision
-cargo test --manifest-path client-gui2/src-tauri/Cargo.toml --lib invoice_reservation_excludes_competing_imports_until_drop
+cargo test -p invoice-calculation
+cargo test -p server --lib einvoicing::source
+cargo test --manifest-path client-gui2/src-tauri/Cargo.toml --lib einvoicing::source
 node --experimental-strip-types --test client-gui2/src/modules/einvoicing/erp/labels.test.ts
-node --experimental-strip-types --test --test-name-pattern='draft access follows|mapped currency and translations|invoice review rejects noncanonical|empty optional links|Slovak party addresses|binds every XML source' client-gui2/src/modules/einvoicing/erp/erp.test.ts
+node --experimental-strip-types --test --test-name-pattern='creating follows|mapped currency and translations|keep the numbers of the API|round-trips|binds every XML source' client-gui2/src/modules/einvoicing/erp/erp.test.ts
 ```
 
 ## Expected results
