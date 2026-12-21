@@ -111,9 +111,6 @@ pub struct Channel {
     /// needs it; sent documents must come from it when it is set.
     #[prost(string, tag = "9")]
     pub participant_id: ::prost::alloc::string::String,
-    /// Optional mapping for inbound XML. Receiving a document does not run it.
-    #[prost(string, tag = "10")]
-    pub inbound_mapping: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -533,94 +530,81 @@ pub struct ReceivedDocument {
     pub xml_sha256: ::prost::alloc::string::String,
     #[prost(int64, tag = "10")]
     pub xml_bytes: i64,
-    /// The record the inbound mapping imported.
     #[prost(int64, optional, tag = "11")]
-    pub record_id: ::core::option::Option<i64>,
-    /// Why the import failed; the document is kept anyway.
-    #[prost(string, tag = "12")]
-    pub import_error: ::prost::alloc::string::String,
-    #[prost(int64, optional, tag = "13")]
     pub archive_id: ::core::option::Option<i64>,
     /// RFC 3339 timestamp.
-    #[prost(string, tag = "14")]
+    #[prost(string, tag = "12")]
     pub received_at: ::prost::alloc::string::String,
     /// Stored and ready for provider acknowledgement, independent of approval.
-    #[prost(bool, tag = "15")]
+    #[prost(bool, tag = "13")]
     pub settled: bool,
-    /// The document's entry in the XML import history, when it was imported.
-    #[prost(int64, optional, tag = "16")]
-    pub import_id: ::core::option::Option<i64>,
-    /// Values of the document the import had no place for; the import entry
-    /// lists them.
-    #[prost(uint32, tag = "17")]
-    pub problem_count: u32,
-    #[prost(enumeration = "ReceivedStatus", tag = "18")]
+    #[prost(enumeration = "ReceivedStatus", tag = "14")]
     pub status: i32,
-    #[prost(string, tag = "19")]
+    #[prost(string, tag = "15")]
     pub decided_by: ::prost::alloc::string::String,
-    #[prost(string, tag = "20")]
+    #[prost(string, tag = "16")]
     pub decided_at: ::prost::alloc::string::String,
-    #[prost(string, tag = "21")]
+    #[prost(string, tag = "17")]
     pub rejection_reason: ::prost::alloc::string::String,
-    #[prost(int64, optional, tag = "22")]
+    #[prost(int64, optional, tag = "18")]
     pub journal_id: ::core::option::Option<i64>,
-    #[prost(string, tag = "23")]
+    #[prost(string, tag = "19")]
     pub journaled_by: ::prost::alloc::string::String,
-    #[prost(string, tag = "24")]
+    #[prost(string, tag = "20")]
     pub journaled_at: ::prost::alloc::string::String,
-    #[prost(string, tag = "25")]
+    #[prost(string, tag = "21")]
     pub review_error: ::prost::alloc::string::String,
     /// Verified on a detailed read. List entries never authorize a decision.
-    #[prost(string, tag = "26")]
+    #[prost(string, tag = "22")]
     pub snapshot_sha256: ::prost::alloc::string::String,
-    #[prost(enumeration = "ReceivedValidation", tag = "27")]
+    #[prost(enumeration = "ReceivedValidation", tag = "23")]
     pub validation: i32,
     /// The list shows the flag. The verified detail includes each affected VAT group.
-    #[prost(bool, tag = "28")]
+    #[prost(bool, tag = "24")]
     pub has_vat_rounding: bool,
-    #[prost(message, repeated, tag = "29")]
+    #[prost(message, repeated, tag = "25")]
     pub vat_differences: ::prost::alloc::vec::Vec<ReceivedVatDifference>,
-    #[prost(string, tag = "30")]
+    #[prost(string, tag = "26")]
     pub vat_acknowledged_by: ::prost::alloc::string::String,
-    #[prost(string, tag = "31")]
+    #[prost(string, tag = "27")]
     pub vat_acknowledged_at: ::prost::alloc::string::String,
-    #[prost(bool, tag = "32")]
+    #[prost(bool, tag = "28")]
     pub has_calculation_warning: bool,
-    #[prost(message, repeated, tag = "33")]
+    #[prost(message, repeated, tag = "29")]
     pub discrepancies: ::prost::alloc::vec::Vec<ReceivedDiscrepancy>,
-    #[prost(string, tag = "34")]
+    #[prost(string, tag = "30")]
     pub calculation_acknowledged_by: ::prost::alloc::string::String,
-    #[prost(string, tag = "35")]
+    #[prost(string, tag = "31")]
     pub calculation_acknowledged_at: ::prost::alloc::string::String,
-    #[prost(string, tag = "36")]
-    pub refreshed_by: ::prost::alloc::string::String,
-    #[prost(string, tag = "37")]
-    pub refreshed_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "32")]
+    pub rechecked_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "33")]
+    pub rechecked_at: ::prost::alloc::string::String,
     /// 1 on initial settlement. Each subsequent review action increments this
     /// even when the XML, snapshot or resulting status have not changed.
-    #[prost(int64, tag = "38")]
+    #[prost(int64, tag = "34")]
     pub review_revision: i64,
     /// Only for a verified, approved detail. The server rechecks on every action.
-    #[prost(enumeration = "ReceivedAccounting", tag = "39")]
+    #[prost(enumeration = "ReceivedAccounting", tag = "35")]
     pub accounting: i32,
     /// Current local advice on verified detail reads only, outside the stored review.
-    #[prost(message, optional, tag = "50")]
+    #[prost(message, optional, tag = "36")]
     pub official_validation: ::core::option::Option<OfficialValidation>,
-    #[prost(message, optional, tag = "60")]
+    #[prost(message, optional, tag = "37")]
     pub correction: ::core::option::Option<InvoiceCorrection>,
-    #[prost(int64, optional, tag = "61")]
+    #[prost(int64, optional, tag = "38")]
     pub correction_original_id: ::core::option::Option<i64>,
-    #[prost(bool, tag = "62")]
+    #[prost(bool, tag = "39")]
     pub payment_change_acknowledged: bool,
     /// Current payment instructions on verified originals and related corrections.
-    #[prost(int64, optional, tag = "63")]
+    #[prost(int64, optional, tag = "40")]
     pub active_payment_correction_id: ::core::option::Option<i64>,
-    #[prost(int64, optional, tag = "64")]
+    #[prost(int64, optional, tag = "41")]
     pub replaces_payment_correction_id: ::core::option::Option<i64>,
-    #[prost(bool, tag = "65")]
+    #[prost(bool, tag = "42")]
     pub has_accepted_correction: bool,
     /// Only payment changes on the active correction are included here.
-    #[prost(message, optional, tag = "66")]
+    #[prost(message, optional, tag = "43")]
     pub active_payment_correction: ::core::option::Option<InvoiceCorrection>,
 }
 /// A document the endpoint listed but that could not be kept or finished.
@@ -745,7 +729,7 @@ pub struct ReceivedHistoryEvent {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RefreshReceivedDocumentRequest {
+pub struct RecheckReceivedDocumentRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
@@ -756,7 +740,7 @@ pub struct RefreshReceivedDocumentRequest {
     pub xml_sha256: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub snapshot_sha256: ::prost::alloc::string::String,
-    #[prost(int64, tag = "21")]
+    #[prost(int64, tag = "6")]
     pub review_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1404,7 +1388,7 @@ pub enum ReceivedStatus {
     Blocked = 5,
     ClosedWithoutPosting = 6,
     /// Terminal acceptance of nonfinancial changes without another journal.
-    CorrectionAccepted = 10,
+    CorrectionAccepted = 7,
 }
 impl ReceivedStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1477,14 +1461,13 @@ impl ReceivedAccounting {
 pub enum ReceivedHistoryKind {
     Unspecified = 0,
     Received = 1,
-    Refreshed = 2,
-    Rechecked = 3,
-    Approved = 4,
-    Rejected = 5,
-    Withdrawn = 6,
-    Journaled = 7,
-    ClosedWithoutPosting = 8,
-    CorrectionAccepted = 9,
+    Rechecked = 2,
+    Approved = 3,
+    Rejected = 4,
+    Withdrawn = 5,
+    Journaled = 6,
+    ClosedWithoutPosting = 7,
+    CorrectionAccepted = 8,
 }
 impl ReceivedHistoryKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1495,7 +1478,6 @@ impl ReceivedHistoryKind {
         match self {
             Self::Unspecified => "RECEIVED_HISTORY_KIND_UNSPECIFIED",
             Self::Received => "RECEIVED_HISTORY_KIND_RECEIVED",
-            Self::Refreshed => "RECEIVED_HISTORY_KIND_REFRESHED",
             Self::Rechecked => "RECEIVED_HISTORY_KIND_RECHECKED",
             Self::Approved => "RECEIVED_HISTORY_KIND_APPROVED",
             Self::Rejected => "RECEIVED_HISTORY_KIND_REJECTED",
@@ -1510,7 +1492,6 @@ impl ReceivedHistoryKind {
         match value {
             "RECEIVED_HISTORY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "RECEIVED_HISTORY_KIND_RECEIVED" => Some(Self::Received),
-            "RECEIVED_HISTORY_KIND_REFRESHED" => Some(Self::Refreshed),
             "RECEIVED_HISTORY_KIND_RECHECKED" => Some(Self::Rechecked),
             "RECEIVED_HISTORY_KIND_APPROVED" => Some(Self::Approved),
             "RECEIVED_HISTORY_KIND_REJECTED" => Some(Self::Rejected),
@@ -1587,29 +1568,22 @@ impl ReceivedKind {
         }
     }
 }
-/// Validation recorded on receipt or refresh, independent of a human decision.
-/// V1 checks local invoice data and participants. V2 also records VAT midpoint
-/// differences while retaining the supplier's declared amounts. V3 adds price,
-/// adjustment and total checks. Local advisory reports do not affect these states.
-/// V4 binds a correction to the original XML and the reviewed differences.
+/// Validation on receipt or recheck is independent of human decisions and local advice.
+/// Warnings preserve the supplier's declared amounts. Type 384 corrections also
+/// require a comparison with the original invoice.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum ReceivedValidation {
     Unspecified = 0,
-    V1Passed = 1,
-    V1Blocked = 2,
-    UnsupportedVersion = 3,
-    Damaged = 4,
-    V2Passed = 5,
-    V2Blocked = 6,
-    V2VatRounding = 7,
-    V3Passed = 8,
-    V3Blocked = 9,
-    V3Warnings = 10,
-    V4Passed = 11,
-    V4Blocked = 12,
-    V4Warnings = 13,
+    Passed = 1,
+    Blocked = 2,
+    Warnings = 3,
+    CorrectionPassed = 4,
+    CorrectionBlocked = 5,
+    CorrectionWarnings = 6,
+    UnsupportedFormat = 7,
+    Damaged = 8,
 }
 impl ReceivedValidation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1619,38 +1593,28 @@ impl ReceivedValidation {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "RECEIVED_VALIDATION_UNSPECIFIED",
-            Self::V1Passed => "RECEIVED_VALIDATION_V1_PASSED",
-            Self::V1Blocked => "RECEIVED_VALIDATION_V1_BLOCKED",
-            Self::UnsupportedVersion => "RECEIVED_VALIDATION_UNSUPPORTED_VERSION",
+            Self::Passed => "RECEIVED_VALIDATION_PASSED",
+            Self::Blocked => "RECEIVED_VALIDATION_BLOCKED",
+            Self::Warnings => "RECEIVED_VALIDATION_WARNINGS",
+            Self::CorrectionPassed => "RECEIVED_VALIDATION_CORRECTION_PASSED",
+            Self::CorrectionBlocked => "RECEIVED_VALIDATION_CORRECTION_BLOCKED",
+            Self::CorrectionWarnings => "RECEIVED_VALIDATION_CORRECTION_WARNINGS",
+            Self::UnsupportedFormat => "RECEIVED_VALIDATION_UNSUPPORTED_FORMAT",
             Self::Damaged => "RECEIVED_VALIDATION_DAMAGED",
-            Self::V2Passed => "RECEIVED_VALIDATION_V2_PASSED",
-            Self::V2Blocked => "RECEIVED_VALIDATION_V2_BLOCKED",
-            Self::V2VatRounding => "RECEIVED_VALIDATION_V2_VAT_ROUNDING",
-            Self::V3Passed => "RECEIVED_VALIDATION_V3_PASSED",
-            Self::V3Blocked => "RECEIVED_VALIDATION_V3_BLOCKED",
-            Self::V3Warnings => "RECEIVED_VALIDATION_V3_WARNINGS",
-            Self::V4Passed => "RECEIVED_VALIDATION_V4_PASSED",
-            Self::V4Blocked => "RECEIVED_VALIDATION_V4_BLOCKED",
-            Self::V4Warnings => "RECEIVED_VALIDATION_V4_WARNINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "RECEIVED_VALIDATION_UNSPECIFIED" => Some(Self::Unspecified),
-            "RECEIVED_VALIDATION_V1_PASSED" => Some(Self::V1Passed),
-            "RECEIVED_VALIDATION_V1_BLOCKED" => Some(Self::V1Blocked),
-            "RECEIVED_VALIDATION_UNSUPPORTED_VERSION" => Some(Self::UnsupportedVersion),
+            "RECEIVED_VALIDATION_PASSED" => Some(Self::Passed),
+            "RECEIVED_VALIDATION_BLOCKED" => Some(Self::Blocked),
+            "RECEIVED_VALIDATION_WARNINGS" => Some(Self::Warnings),
+            "RECEIVED_VALIDATION_CORRECTION_PASSED" => Some(Self::CorrectionPassed),
+            "RECEIVED_VALIDATION_CORRECTION_BLOCKED" => Some(Self::CorrectionBlocked),
+            "RECEIVED_VALIDATION_CORRECTION_WARNINGS" => Some(Self::CorrectionWarnings),
+            "RECEIVED_VALIDATION_UNSUPPORTED_FORMAT" => Some(Self::UnsupportedFormat),
             "RECEIVED_VALIDATION_DAMAGED" => Some(Self::Damaged),
-            "RECEIVED_VALIDATION_V2_PASSED" => Some(Self::V2Passed),
-            "RECEIVED_VALIDATION_V2_BLOCKED" => Some(Self::V2Blocked),
-            "RECEIVED_VALIDATION_V2_VAT_ROUNDING" => Some(Self::V2VatRounding),
-            "RECEIVED_VALIDATION_V3_PASSED" => Some(Self::V3Passed),
-            "RECEIVED_VALIDATION_V3_BLOCKED" => Some(Self::V3Blocked),
-            "RECEIVED_VALIDATION_V3_WARNINGS" => Some(Self::V3Warnings),
-            "RECEIVED_VALIDATION_V4_PASSED" => Some(Self::V4Passed),
-            "RECEIVED_VALIDATION_V4_BLOCKED" => Some(Self::V4Blocked),
-            "RECEIVED_VALIDATION_V4_WARNINGS" => Some(Self::V4Warnings),
             _ => None,
         }
     }
@@ -2380,10 +2344,10 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Re-evaluate the original XML for a blocked receipt or a pending pre-price review.
-        pub async fn refresh_received_document(
+        /// Recheck the original XML of a blocked receipt.
+        pub async fn recheck_received_document(
             &mut self,
-            request: impl tonic::IntoRequest<super::RefreshReceivedDocumentRequest>,
+            request: impl tonic::IntoRequest<super::RecheckReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ReceivedDocument>,
             tonic::Status,
@@ -2398,14 +2362,14 @@ pub mod einvoicing_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.einvoicing.Einvoicing/RefreshReceivedDocument",
+                "/kompress.einvoicing.Einvoicing/RecheckReceivedDocument",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.einvoicing.Einvoicing",
-                        "RefreshReceivedDocument",
+                        "RecheckReceivedDocument",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2794,10 +2758,10 @@ pub mod einvoicing_server {
             tonic::Response<super::ListReceivedHistoryResponse>,
             tonic::Status,
         >;
-        /// Re-evaluate the original XML for a blocked receipt or a pending pre-price review.
-        async fn refresh_received_document(
+        /// Recheck the original XML of a blocked receipt.
+        async fn recheck_received_document(
             &self,
-            request: tonic::Request<super::RefreshReceivedDocumentRequest>,
+            request: tonic::Request<super::RecheckReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ReceivedDocument>,
             tonic::Status,
@@ -3867,13 +3831,13 @@ pub mod einvoicing_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.einvoicing.Einvoicing/RefreshReceivedDocument" => {
+                "/kompress.einvoicing.Einvoicing/RecheckReceivedDocument" => {
                     #[allow(non_camel_case_types)]
-                    struct RefreshReceivedDocumentSvc<T: Einvoicing>(pub Arc<T>);
+                    struct RecheckReceivedDocumentSvc<T: Einvoicing>(pub Arc<T>);
                     impl<
                         T: Einvoicing,
-                    > tonic::server::UnaryService<super::RefreshReceivedDocumentRequest>
-                    for RefreshReceivedDocumentSvc<T> {
+                    > tonic::server::UnaryService<super::RecheckReceivedDocumentRequest>
+                    for RecheckReceivedDocumentSvc<T> {
                         type Response = super::ReceivedDocument;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -3882,12 +3846,12 @@ pub mod einvoicing_server {
                         fn call(
                             &mut self,
                             request: tonic::Request<
-                                super::RefreshReceivedDocumentRequest,
+                                super::RecheckReceivedDocumentRequest,
                             >,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Einvoicing>::refresh_received_document(
+                                <T as Einvoicing>::recheck_received_document(
                                         &inner,
                                         request,
                                     )
@@ -3902,7 +3866,7 @@ pub mod einvoicing_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = RefreshReceivedDocumentSvc(inner);
+                        let method = RecheckReceivedDocumentSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
