@@ -1591,7 +1591,7 @@ impl ReceivedKind {
 /// V1 checks local invoice data and participants. V2 also records VAT midpoint
 /// differences while retaining the supplier's declared amounts. V3 adds price,
 /// adjustment and total checks. Local advisory reports do not affect these states.
-/// V5 binds a correction to the original XML and the reviewed differences.
+/// V4 binds a correction to the original XML and the reviewed differences.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1607,9 +1607,9 @@ pub enum ReceivedValidation {
     V3Passed = 8,
     V3Blocked = 9,
     V3Warnings = 10,
-    V5Passed = 14,
-    V5Blocked = 15,
-    V5Warnings = 16,
+    V4Passed = 11,
+    V4Blocked = 12,
+    V4Warnings = 13,
 }
 impl ReceivedValidation {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1629,9 +1629,9 @@ impl ReceivedValidation {
             Self::V3Passed => "RECEIVED_VALIDATION_V3_PASSED",
             Self::V3Blocked => "RECEIVED_VALIDATION_V3_BLOCKED",
             Self::V3Warnings => "RECEIVED_VALIDATION_V3_WARNINGS",
-            Self::V5Passed => "RECEIVED_VALIDATION_V5_PASSED",
-            Self::V5Blocked => "RECEIVED_VALIDATION_V5_BLOCKED",
-            Self::V5Warnings => "RECEIVED_VALIDATION_V5_WARNINGS",
+            Self::V4Passed => "RECEIVED_VALIDATION_V4_PASSED",
+            Self::V4Blocked => "RECEIVED_VALIDATION_V4_BLOCKED",
+            Self::V4Warnings => "RECEIVED_VALIDATION_V4_WARNINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1648,9 +1648,9 @@ impl ReceivedValidation {
             "RECEIVED_VALIDATION_V3_PASSED" => Some(Self::V3Passed),
             "RECEIVED_VALIDATION_V3_BLOCKED" => Some(Self::V3Blocked),
             "RECEIVED_VALIDATION_V3_WARNINGS" => Some(Self::V3Warnings),
-            "RECEIVED_VALIDATION_V5_PASSED" => Some(Self::V5Passed),
-            "RECEIVED_VALIDATION_V5_BLOCKED" => Some(Self::V5Blocked),
-            "RECEIVED_VALIDATION_V5_WARNINGS" => Some(Self::V5Warnings),
+            "RECEIVED_VALIDATION_V4_PASSED" => Some(Self::V4Passed),
+            "RECEIVED_VALIDATION_V4_BLOCKED" => Some(Self::V4Blocked),
+            "RECEIVED_VALIDATION_V4_WARNINGS" => Some(Self::V4Warnings),
             _ => None,
         }
     }
