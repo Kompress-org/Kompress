@@ -389,10 +389,10 @@ Electronic-invoice formats
   Configure expected XML structure, required values, and supported sending deadlines.
 
 Delivery channels
-  Configure document-exchange endpoints and protocols and test configured channels.
+  Choose iPoštár or a SAPI-SK access point per profile channel, test the connection, and disable exchange while retaining history. Use HTTP POST for independent XML deliveries.
 
 Invoice checks and sending
-  Check documents against a configured format, send them through a channel, and inspect delivery outcomes.
+  Check documents locally and validate the exact XML with the selected digital postman before sending. Track iPoštár transfers and recipient responses separately and retrieve available evidence and AS4 receipts.
 
 Received electronic documents
   Keep the original XML, inspect the review history, recheck blocked receipts, and optionally archive documents.

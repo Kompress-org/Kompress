@@ -34,6 +34,10 @@ service Einvoicing {
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+  // Reads provider status for one submission. Never resends the document.
+  rpc SyncDelivery(SyncDeliveryRequest) returns (Delivery);
+  // Stored evidence remains available while the channel is disabled.
+  rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
   // Records the provider's verified decision. No submission takes place.
   rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
   // Archives the stored XML of an already-accepted outbound delivery.
@@ -121,6 +125,24 @@ enum Protocol {
   // base URL (ending in /sapi); credentials client_id and client_secret.
   // Sends and receives.
   PROTOCOL_SAPI_SK = 2;
+  // iPoštár account REST API. Fixed endpoint, credential api_key.
+  PROTOCOL_IPOSTAR = 3;
+}
+
+enum ProviderCapability {
+  PROVIDER_CAPABILITY_UNSPECIFIED = 0;
+  PROVIDER_CAPABILITY_SEND = 1;
+  PROVIDER_CAPABILITY_RECEIVE = 2;
+  PROVIDER_CAPABILITY_VALIDATE = 3;
+  PROVIDER_CAPABILITY_TRACK = 4;
+  PROVIDER_CAPABILITY_EVIDENCE = 5;
+  PROVIDER_CAPABILITY_RECEIPT = 6;
+}
+
+enum ProviderEnvironment {
+  PROVIDER_ENVIRONMENT_UNSPECIFIED = 0;
+  PROVIDER_ENVIRONMENT_SANDBOX = 1;
+  PROVIDER_ENVIRONMENT_PRODUCTION = 2;
 }
 
 message Channel {
@@ -140,6 +162,8 @@ message Channel {
   // The profile's own Peppol participant id (`0245:2020123456`). Receiving
   // needs it; sent documents must come from it when it is set.
   string participant_id = 9;
+  // Only an explicit connection test may contact a disabled channel.
+  bool disabled = 10;
 }
 
 message PutChannelRequest { Channel channel = 1; }
@@ -327,6 +351,37 @@ message Delivery {
   Protocol protocol = 17;
   // Original HTTP origin only. Paths and credentials can contain secrets.
   string submission_origin = 18;
+  DeliveryTracking tracking = 19;
+}
+
+enum TransferStatus {
+  TRANSFER_STATUS_UNSPECIFIED = 0;
+  TRANSFER_STATUS_QUEUED = 1;
+  TRANSFER_STATUS_SENDING = 2;
+  TRANSFER_STATUS_SENT = 3;
+  TRANSFER_STATUS_FAILED = 4;
+  TRANSFER_STATUS_ISSUED = 5;
+}
+
+enum MlsStatus {
+  MLS_STATUS_UNSPECIFIED = 0;
+  MLS_STATUS_ACCEPTED = 1;
+  MLS_STATUS_REJECTED = 2;
+  MLS_STATUS_SIMULATED = 3;
+}
+
+// Neither AS4 nor MLS establishes tax reporting or business approval.
+message DeliveryTracking {
+  TransferStatus transfer = 1;
+  MlsStatus mls = 2;
+  ProviderEnvironment environment = 3;
+  string failure = 4;
+  string mls_reason = 5;
+  string mls_at = 6;
+  string synced_at = 7;
+  bool has_evidence = 8;
+  bool has_receipt = 9;
+  optional bool receipt_received = 10;
 }
 
 enum DeliveryResolution {
@@ -368,6 +423,23 @@ message ListDeliveriesRequest {
 
 message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
 
+message SyncDeliveryRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+}
+
+message GetDeliveryEvidenceRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+}
+
+message DeliveryEvidence {
+  // Up to 50 most recent snapshots, newest first.
+  repeated DeliveryTracking history = 1;
+  string evidence_json = 2;
+  bytes receipt_xml = 3;
+}
+
 message ArchiveDeliveryRequest {
   string profile_name = 1;
   int64 delivery_id = 2;
@@ -399,6 +471,10 @@ message TestChannelResponse {
   int64 token_seconds = 1;
   // The participant's inbox was read; false without a participant id.
   bool inbox_readable = 2;
+  ProviderEnvironment environment = 3;
+  string company_name = 4;
+  string company_id = 5;
+  string participant_id = 6;
 }
 
 message ReceiveDocumentsRequest {
@@ -467,6 +543,14 @@ enum ReceivedValidation {
   RECEIVED_VALIDATION_DAMAGED = 8;
 }
 
+// Provider-side state only, independent of the local review.
+enum ProviderApproval {
+  PROVIDER_APPROVAL_UNSPECIFIED = 0;
+  PROVIDER_APPROVAL_PENDING = 1;
+  PROVIDER_APPROVAL_APPROVED = 2;
+  PROVIDER_APPROVAL_REJECTED = 3;
+}
+
 // A document received on a channel. It is kept as received; its XML comes
 // from GetReceivedDocument.
 message ReceivedDocument {
@@ -525,6 +609,8 @@ message ReceivedDocument {
   bool has_accepted_correction = 42;
   // Only payment changes on the active correction are included here.
   InvoiceCorrection active_payment_correction = 43;
+  ProviderApproval provider_approval = 44;
+  string provider_updated_at = 45;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -538,6 +624,7 @@ message ReceiveDocumentsResponse {
   // Newly settled summaries, as in ListReceivedDocuments. Open each review with GetReceivedDocument.
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
+  bool has_more = 3;
 }
 
 message ListReceivedDocumentsRequest {
@@ -566,6 +653,7 @@ message GetReceivedDocumentResponse {
   string xml = 2;
   // The exact stored review. Absent if unavailable or unsafe to use.
   ReceivedInvoice invoice = 3;
+  string evidence_json = 4;
 }
 
 message ListReceivedHistoryRequest {
@@ -853,6 +941,8 @@ message Provider {
   // Credentials for a public test service; empty for real providers.
   map<string, string> test_credentials = 6;
   string test_participant_id = 7;
+  repeated ProviderCapability capabilities = 8;
+  repeated string credential_names = 9;
 }
 
 message ListProvidersResponse { repeated Provider providers = 1; }
