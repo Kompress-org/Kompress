@@ -196,13 +196,32 @@ impl Ipostar<'_> {
             sent: Option<bool>,
             xml_available: Option<bool>,
             sandbox: Option<bool>,
+            message_id: Option<String>,
+            ref_to_message_id: Option<String>,
+            received_at: Option<Timestamp>,
+            timestamp: Option<Timestamp>,
+        }
+        fn wire_direction<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<Direction>, D::Error> {
+            match String::deserialize(input)?.as_str() {
+                "inbound" => Ok(Some(Direction::Incoming)),
+                "outbound" => Ok(Some(Direction::Outgoing)),
+                _ => Err(serde::de::Error::custom("invalid evidence direction")),
+            }
+        }
+        fn present_flag<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Option<bool>, D::Error> {
+            bool::deserialize(input).map(Some)
         }
         #[derive(Deserialize)]
         struct Record {
             id: Option<NonZeroU64>,
+            #[serde(default, deserialize_with = "wire_direction")]
+            direction: Option<Direction>,
             sender_id: String,
             receiver_id: String,
-            simulated: bool,
+            #[serde(default, deserialize_with = "present_flag")]
+            simulated: Option<bool>,
+            #[serde(default, deserialize_with = "present_flag")]
+            sandbox: Option<bool>,
             receipt: Option<JsonObject<Receipt>>,
         }
         let collection = match direction {
@@ -213,7 +232,13 @@ impl Ipostar<'_> {
             .get(&[collection, provider_id(id)?, "evidence"])
             .await?;
         let record: Record = object(&raw)?;
+        // The inbox may omit the environment. Only accept that omission
+        // when the evidence itself identifies this inbound document.
         if record.id.is_some_and(|returned| returned.to_string() != id)
+            || record.direction.is_some_and(|reported| reported != direction)
+            || (record.simulated.is_none()
+                && (record.id.is_none() || record.direction != Some(Direction::Incoming)))
+            || (record.sandbox.is_some() && record.sandbox != record.simulated)
             || !valid_participant(&record.sender_id)
             || !valid_participant(&record.receiver_id)
             || contains_nul(&object::<Value>(&raw)?)
@@ -222,10 +247,20 @@ impl Ipostar<'_> {
         }
         let (receipt_received, receipt_xml_available) = match record.receipt {
             Some(JsonObject(receipt)) => {
-                if receipt
-                    .sandbox
-                    .is_some_and(|sandbox| sandbox != record.simulated)
-                {
+                // For a failed sandbox transfer, a false receipt flag means
+                // no sample was generated. The transfer is still simulated.
+                let no_sample = record.direction == Some(Direction::Outgoing)
+                    && record.id.is_some()
+                    && record.simulated == Some(true)
+                    && record.sandbox == Some(true)
+                    && receipt.sandbox == Some(false)
+                    && receipt.received == Some(false)
+                    && receipt.xml_available == Some(false)
+                    && receipt.message_id.is_none()
+                    && receipt.ref_to_message_id.is_none()
+                    && receipt.received_at.is_none()
+                    && receipt.timestamp.is_none();
+                if !no_sample && receipt.sandbox.is_some_and(|flag| Some(flag) != record.simulated) {
                     return Err(Failure::invalid_response());
                 }
                 match direction {

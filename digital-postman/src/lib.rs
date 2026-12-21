@@ -187,7 +187,8 @@ pub enum Direction {
 pub struct Evidence {
     pub sender_id: String,
     pub receiver_id: String,
-    pub simulated: bool,
+    /// An identified inbound transfer may omit its environment.
+    pub simulated: Option<bool>,
     pub receipt_received: Option<bool>,
     pub receipt_xml_available: bool,
     pub raw: String,

@@ -210,7 +210,7 @@ async fn silent_inbox_and_outgoing_changes_preserve_distinct_receipt_and_mls() {
     let (url,requests)=mock(vec![
         json(r#"{"documents":[{"id":15,"updated_at":"2026-12-01T10:00:00Z","approval":"pending"}],"nextCursor":"page+/=","hasMore":true}"#),
         json(r#"{"documents":[{"id":15,"updated_at":"2026-12-01T10:00:02Z","approval":"approved"}],"nextCursor":"last","hasMore":false}"#),
-        json(r#"{"sender_id":"0245:9999999997","receiver_id":"0245:2020123456","simulated":true,"receipt":{"sent":true}}"#),
+        json(r#"{"id":15,"direction":"inbound","source":"PEPPOL","sender_id":"0245:9999999997","receiver_id":"0245:2020123456","receipt":{"sent":true,"sent_at":"2026-12-01T10:00:00Z","xml_available":false}}"#),
         json(XML),
         json(r#"{"items":[{"id":812,"updated_at":"2026-12-01T10:00:02Z","status":"SENT","mls_status":"REJECTED","mls_reason":"Test rejection","sandbox":true}],"nextCursor":"out","hasMore":false}"#),
         json(EVIDENCE),
@@ -230,7 +230,9 @@ async fn silent_inbox_and_outgoing_changes_preserve_distinct_receipt_and_mls() {
     assert_eq!(last.items[0].approval, Some(Approval::Approved));
     let (metadata, xml) = provider.fetch(COMPANY, "15").await.unwrap();
     assert_eq!(metadata["senderParticipantId"], "0245:9999999997");
-    assert_eq!(metadata["evidence"]["simulated"], true);
+    assert_eq!(metadata["evidence"]["id"], 15);
+    assert_eq!(metadata["evidence"]["direction"], "inbound");
+    assert!(metadata["evidence"].get("simulated").is_none());
     assert_eq!(xml, XML);
     provider.acknowledge(COMPANY, "15").await.unwrap();
     let outgoing = provider.outgoing(None).await.unwrap();
@@ -238,7 +240,7 @@ async fn silent_inbox_and_outgoing_changes_preserve_distinct_receipt_and_mls() {
     assert_eq!(outgoing.items[0].mls_status, Some(MlsStatus::Rejected));
     let evidence = provider.evidence(Direction::Outgoing, "812").await.unwrap();
     assert!(
-        evidence.simulated
+        evidence.simulated == Some(true)
             && evidence.receipt_received == Some(true)
             && evidence.receipt_xml_available
     );
@@ -351,3 +353,50 @@ async fn verifies_evidence_id_and_distinguishes_unknown_receipt_from_refusal() {
 }
 
 mod live;
+
+#[tokio::test]
+async fn only_identified_inbound_evidence_may_omit_simulated() {
+    let (url, requests) = mock(vec![
+        json(r#"{"id":7,"direction":"inbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456"}"#),
+        json(r#"{"id":7,"direction":"outbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456"}"#),
+        json(r#"{"id":7,"direction":"outbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456","simulated":null}"#),
+        json(r#"{"id":7,"direction":"inbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456","simulated":true}"#),
+        json(r#"{"id":7,"direction":"outbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456","simulated":true}"#),
+        json(r#"{"direction":"inbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456"}"#),
+        json(r#"{"id":7,"sender_id":"0245:9999999997","receiver_id":"0245:2020123456"}"#),
+        json(r#"{"id":8,"direction":"inbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456"}"#),
+        json(r#"{"id":7,"direction":"inbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456","simulated":null}"#),
+        json(r#"{"id":7,"direction":"inbound","sender_id":"0245:9999999997","receiver_id":"0245:2020123456","simulated":true,"receipt":{"sandbox":false}}"#),
+    ]).await;
+    let provider = test_provider(&url);
+    let incoming = provider.evidence(Direction::Incoming, "7").await.unwrap();
+    assert_eq!(incoming.simulated, None);
+    assert!(!incoming.raw.contains("simulated"));
+    for _ in 0..3 {
+        assert!(provider.evidence(Direction::Outgoing, "7").await.is_err());
+    }
+    for _ in 0..6 {
+        assert!(provider.evidence(Direction::Incoming, "7").await.is_err());
+    }
+    requests.await.unwrap();
+}
+
+#[tokio::test]
+async fn failed_sandbox_transfer_has_no_receipt_sample() {
+    let (url, requests) = mock(vec![
+        json(r#"{"id":7,"direction":"outbound","sender_id":"0245:2020123456","receiver_id":"0245:9999999998","sandbox":true,"simulated":true,"receipt":{"received":false,"xml_available":false,"sandbox":false,"message_id":null,"ref_to_message_id":null,"received_at":null,"timestamp":null}}"#),
+        json(r#"{"id":7,"direction":"outbound","sender_id":"0245:2020123456","receiver_id":"0245:9999999998","sandbox":false,"simulated":true}"#),
+        json(r#"{"id":7,"direction":"outbound","sender_id":"0245:2020123456","receiver_id":"0245:9999999998","sandbox":true,"simulated":true,"receipt":{"received":true,"xml_available":true,"sandbox":false}}"#),
+        json(r#"{"id":7,"direction":"outbound","sender_id":"0245:2020123456","receiver_id":"0245:9999999998","sandbox":true,"simulated":true,"receipt":{"received":false,"xml_available":false,"sandbox":false,"message_id":"unexpected"}}"#),
+        json(r#"{"direction":"outbound","sender_id":"0245:2020123456","receiver_id":"0245:9999999998","sandbox":true,"simulated":true,"receipt":{"received":false,"xml_available":false,"sandbox":false}}"#),
+    ]).await;
+    let provider = test_provider(&url);
+    let failed = provider.evidence(Direction::Outgoing, "7").await.unwrap();
+    assert_eq!(failed.simulated, Some(true));
+    assert_eq!(failed.receipt_received, Some(false));
+    assert!(!failed.receipt_xml_available);
+    for _ in 0..4 {
+        assert!(provider.evidence(Direction::Outgoing, "7").await.is_err());
+    }
+    requests.await.unwrap();
+}

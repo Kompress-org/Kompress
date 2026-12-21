@@ -207,7 +207,7 @@ async fn run_invoice(provider: Provider<'_>, own: &str, case: Scenario) {
         "outgoing evidence",
         provider.evidence(Direction::Outgoing, &id).await,
     );
-    assert!(evidence.simulated && evidence.sender_id == own && evidence.receiver_id == target);
+    assert!(evidence.simulated == Some(true) && evidence.sender_id == own && evidence.receiver_id == target);
     if case == Scenario::FailedTransfer {
         assert!(evidence.receipt_received != Some(true) && !evidence.receipt_xml_available);
     } else {
@@ -298,7 +298,10 @@ async fn check_inbox(provider: Provider<'_>, own: &str, number: &str, xml: &str)
             assert!(
                 received == xml
                     && metadata["senderParticipantId"] == own
-                    && metadata["evidence"]["simulated"] == true
+                    && metadata["receiverParticipantId"] == own
+                    && metadata["evidence"]["id"].as_u64() == Some(row.id.get())
+                    && metadata["evidence"]["direction"] == "inbound"
+                    && metadata["evidence"].get("simulated").is_none_or(|flag| flag == true)
             );
             original = Some(row);
         } else {

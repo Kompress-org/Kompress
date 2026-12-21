@@ -16,7 +16,7 @@
       <cac:Country><cbc:IdentificationCode>SK</cbc:IdentificationCode></cac:Country>
     </cac:PostalAddress>
     <cac:PartyTaxScheme><cbc:CompanyID>SK{sender}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
-    <cac:PartyLegalEntity><cbc:RegistrationName>Kompress Sandbox A</cbc:RegistrationName></cac:PartyLegalEntity>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Kompress Sandbox A</cbc:RegistrationName><cbc:CompanyID>12345679</cbc:CompanyID></cac:PartyLegalEntity>
   </cac:Party></cac:AccountingSupplierParty>
   <cac:AccountingCustomerParty><cac:Party>
     <cbc:EndpointID schemeID="0245">{receiver}</cbc:EndpointID>
@@ -25,7 +25,8 @@
       <cbc:PostalZone>01001</cbc:PostalZone>
       <cac:Country><cbc:IdentificationCode>SK</cbc:IdentificationCode></cac:Country>
     </cac:PostalAddress>
-    <cac:PartyLegalEntity><cbc:RegistrationName>Kompress Sandbox B</cbc:RegistrationName></cac:PartyLegalEntity>
+    <cac:PartyTaxScheme><cbc:CompanyID>SK{receiver}</cbc:CompanyID><cac:TaxScheme><cbc:ID>VAT</cbc:ID></cac:TaxScheme></cac:PartyTaxScheme>
+    <cac:PartyLegalEntity><cbc:RegistrationName>Kompress Sandbox B</cbc:RegistrationName><cbc:CompanyID>12345679</cbc:CompanyID></cac:PartyLegalEntity>
   </cac:Party></cac:AccountingCustomerParty>
   <cac:Delivery><cbc:ActualDeliveryDate>{date}</cbc:ActualDeliveryDate></cac:Delivery>
   <cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode></cac:PaymentMeans>
