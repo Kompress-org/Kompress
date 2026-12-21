@@ -473,7 +473,7 @@ fn process_string_results(
 
 /// Column types a script may not read.
 pub fn is_prohibited_type(field_type: &FieldType) -> bool {
-    matches!(field_type, FieldType::BigInt)
+    matches!(field_type, FieldType::BigInt) || field_type.is_exchange_rate()
 }
 
 #[cfg(test)]

@@ -357,9 +357,9 @@ fn money_currency_and_conversion_inputs() {
     amount_definition.conversion = Some(ConversionDefinition {
         column: "amount_eur".to_string(),
         rate_column: "Invoice".into(),
+        ledger_postings: Vec::new(),
     });
-    let mut invoice = definition("Invoice", "link(rate_evidence)");
-    invoice.link_mode = LinkMode::Copied as i32;
+    let mut invoice = definition("Invoice", "exchange_rate");
     invoice.exchange_rate = Some(ExchangeRateDefinition {
         target_currency: "EUR".to_string(),
         date_column: "issued".to_string(),
@@ -392,8 +392,7 @@ fn shared_rate_inputs_follow_control_aliases_and_the_selected_owner() {
     vat.conversion = Some(ConversionDefinition {
         rate_column: "Supplier".into(), ..Default::default()
     });
-    let mut supplier = definition("Supplier", "link(rate_evidence)");
-    supplier.link_mode = LinkMode::Copied as i32;
+    let mut supplier = definition("Supplier", "exchange_rate");
     supplier.exchange_rate = Some(ExchangeRateDefinition {
         source_currency: "USD".into(), date_column: "Issued".into(), target_currency: "EUR".into(),
         ..Default::default()
@@ -408,11 +407,12 @@ fn shared_rate_inputs_follow_control_aliases_and_the_selected_owner() {
     rate_date.generated_role = CompanionRole::RateDate as i32;
     let structure = TableStructureResponse {
         columns: vec![structure_column("VAT", "money"), structure_column("Net", "money"),
-                      structure_column("Supplier", "link(rate_evidence)"), mode, rate_date],
+                      structure_column("Supplier", "exchange_rate"), mode, rate_date],
     };
     let mut tables = [table("t", vec![vat, net, supplier])];
     let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
     assert_eq!(info(&infos, "Supplier").editability, FieldEditability::ReadOnly);
+    assert_eq!(info(&infos, "Supplier").link_target, None);
     for name in ["Net", "VAT", "Supplier"] {
         assert_eq!(info(&infos, name).conversion_inputs, ["Issued", "Treatment", "Publication"]);
     }

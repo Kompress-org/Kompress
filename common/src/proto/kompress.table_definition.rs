@@ -570,7 +570,7 @@ pub struct ColumnDefinition {
     /// plain columns for them.
     #[prost(message, optional, tag = "16")]
     pub accounting: ::core::option::Option<AccountingDefinition>,
-    /// COPIED link to rate_evidence. Only the server writes the accepted quote.
+    /// Required on an exchange_rate column. Only the server writes the accepted quote.
     #[prost(message, optional, tag = "17")]
     pub exchange_rate: ::core::option::Option<ExchangeRateDefinition>,
 }
@@ -638,14 +638,17 @@ pub struct LedgerPostingDefinition {
 /// Each money column keeps its own converted amount and immutable proof.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ConversionDefinition {
     /// Name of the generated amount. Empty means "<column> in <target>".
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
     /// Required name of the exchange rate column on this table.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag = "2")]
     pub rate_column: ::prost::alloc::string::String,
+    /// Post the generated converted amount in its target currency.
+    #[prost(message, repeated, tag = "3")]
+    pub ledger_postings: ::prost::alloc::vec::Vec<LedgerPostingDefinition>,
 }
 /// A rate can exist before any amount uses it. Its accepted quote belongs to the row.
 #[derive(serde::Serialize, serde::Deserialize)]

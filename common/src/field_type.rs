@@ -225,6 +225,7 @@ module_field_types! {
 module_field_types! {
     /// Types owned by the exchange rates module.
     ExchangeRatesField {
+        Rate => "exchange_rate",
         Source => "exchange_rate_source",
         RateMode => "exchange_rate_mode",
         Currency => "exchange_rate_currency",
@@ -531,6 +532,10 @@ impl FieldType {
 
     pub fn is_money(&self) -> bool {
         matches!(self, Self::Money)
+    }
+
+    pub fn is_exchange_rate(&self) -> bool {
+        matches!(self, Self::ExchangeRates(ExchangeRatesField::Rate))
     }
 
     pub fn is_currency(&self) -> bool {
@@ -874,6 +879,15 @@ impl RateMode {
 #[cfg(test)]
 mod rate_mode_tests {
     use super::*;
+
+    #[test]
+    fn exchange_rates_are_named_fields_without_a_link_target() {
+        let rate = FieldType::parse("exchange_rate").unwrap();
+        assert_eq!(rate, FieldType::ExchangeRates(ExchangeRatesField::Rate));
+        assert!(rate.is_exchange_rate());
+        assert_eq!(rate.link_target(), None);
+        assert_eq!(rate.to_string(), "exchange_rate");
+    }
 
     #[test]
     fn rate_mode_storage_values_are_typed_and_exact() {

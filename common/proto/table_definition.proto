@@ -600,7 +600,7 @@ message ColumnDefinition {
   // plain columns for them.
   optional AccountingDefinition accounting = 16;
 
-  // COPIED link to rate_evidence. Only the server writes the accepted quote.
+  // Required on an exchange_rate column. Only the server writes the accepted quote.
   optional ExchangeRateDefinition exchange_rate = 17;
 }
 
@@ -667,9 +667,10 @@ message LedgerPostingDefinition {
 message ConversionDefinition {
   // Name of the generated amount. Empty means "<column> in <target>".
   string column = 1;
-  reserved 2 to 5;
   // Required name of the exchange rate column on this table.
-  string rate_column = 6;
+  string rate_column = 2;
+  // Post the generated converted amount in its target currency.
+  repeated LedgerPostingDefinition ledger_postings = 3;
 }
 
 // A rate can exist before any amount uses it. Its accepted quote belongs to the row.

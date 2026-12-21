@@ -530,7 +530,7 @@ pub fn build_table_column_info(
         let definition = definitions.get(name).copied();
         let behavior = detail.and_then(|table| table.column_behaviors.get(name));
         let generated_from = generated_from_of(column);
-        let accepted_rate = definition.is_some_and(|column| column.exchange_rate.is_some());
+        let accepted_rate = declared_type.is_exchange_rate();
         let server_read_only = accepted_rate || column.read_only
             || behavior.is_some_and(|behavior| behavior.read_only);
 
