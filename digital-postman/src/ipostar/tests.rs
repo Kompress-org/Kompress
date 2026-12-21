@@ -349,3 +349,5 @@ async fn verifies_evidence_id_and_distinguishes_unknown_receipt_from_refusal() {
     assert!(provider.evidence(Direction::Outgoing, "812").await.is_err());
     assert_eq!(requests.await.unwrap().len(), 4);
 }
+
+mod live;
