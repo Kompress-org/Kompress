@@ -3,6 +3,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let custom_eshop = std::env::var_os("CARGO_FEATURE_CUSTOM_ESHOP").is_some();
     let mut protos = vec![
         "proto/sales.proto",
+        "proto/vat.proto",
         "proto/accounting.proto",
         "proto/bank_reconciliation.proto",
         "proto/single_entry_accounting.proto",
@@ -46,6 +47,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // These packages cross the native-client boundary. Keeping the derives
         // here makes the root common crate usable by TUI and Tauri alike.
         .type_attribute(".kompress.sales", serde)
+        .type_attribute(".kompress.vat", serde)
         .type_attribute(".kompress.eshop", serde)
         .type_attribute(".kompress.accounting", serde)
         .type_attribute(".kompress.bank_reconciliation", serde)

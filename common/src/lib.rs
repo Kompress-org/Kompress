@@ -49,6 +49,9 @@ pub mod proto {
         pub mod inventory_valuation {
             include!("proto/kompress.inventory_valuation.rs");
         }
+        pub mod vat {
+            include!("proto/kompress.vat.rs");
+        }
         pub mod sales {
             include!("proto/kompress.sales.rs");
         }

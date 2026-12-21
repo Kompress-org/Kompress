@@ -1,0 +1,87 @@
+syntax = "proto3";
+package kompress.vat;
+
+service Vat {
+  rpc GetVatSetup(Profile) returns (Setup);
+  rpc EnableVat(EnableRequest) returns (Result);
+  rpc DisableVat(DisableRequest) returns (Result);
+}
+
+message Profile { string profile_name = 1; }
+message EnableRequest {
+  string profile_name = 1;
+  Document document = 2;
+}
+message DisableRequest {
+  string profile_name = 1;
+  string header = 2;
+}
+message Result {}
+message Setup {
+  bool enabled = 1;
+  repeated Document documents = 2;
+  repeated Table tables = 3;
+  string rates = 4;
+}
+message Table {
+  string name = 1;
+  repeated Column columns = 2;
+}
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_DATE = 1;
+  KIND_NUMBER = 2;
+  KIND_TEXT = 3;
+  KIND_CURRENCY = 4;
+  KIND_LINK = 5;
+  KIND_MONEY = 6;
+}
+message Column {
+  string name = 1;
+  Kind kind = 2;
+  string target = 3;
+  string currency = 4;
+  bool computed = 5;
+}
+
+// Names are resolved once on installation. Omit summary and totals to create them.
+message Document {
+  string header = 1;
+  string lines = 2;
+  string summary = 3;
+  // Supply either a fixed ISO code or a CURRENCY binding.
+  string fixed_currency = 4;
+  repeated Binding columns = 5;
+  string rates = 6;
+}
+message Binding {
+  Role role = 1;
+  string name = 2;
+}
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_DATE = 1;
+  ROLE_CURRENCY = 2;
+  ROLE_OWNER = 3;
+  ROLE_AMOUNT = 4;
+  ROLE_RATE = 5;
+  ROLE_CATEGORY = 6;
+  ROLE_NET = 7;
+  ROLE_TAX = 8;
+  ROLE_GROSS = 9;
+  ROLE_SUMMARY_OWNER = 10;
+  ROLE_SUMMARY_CATEGORY = 11;
+  ROLE_SUMMARY_RATE = 12;
+  ROLE_BASE = 13;
+  ROLE_VAT = 14;
+  ROLE_REASON = 15;
+  // Optional additional net and gross fields.
+  ROLE_LINE_TOTAL = 16;
+  ROLE_PAYABLE = 17;
+  ROLE_RATE_NAME = 18;
+  ROLE_RATE_VALUE = 19;
+  ROLE_RATE_CATEGORY = 20;
+  ROLE_VALID_FROM = 21;
+  ROLE_VALID_TO = 22;
+  ROLE_EXEMPTION = 23;
+}
