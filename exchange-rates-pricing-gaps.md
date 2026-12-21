@@ -42,9 +42,11 @@ When lines use their own currencies, **Price in EUR** includes lines already in 
 
 An empty original contributes nothing. If a foreign amount is waiting for a rate, Steel blocks the sum, minimum and maximum until the target amount is available.
 
+If a linked target amount is blank, check the source record for a missing rate. A linked field can hide whether the original amount is empty or waiting. If the original is optional, calculate the total directly on the source table’s target amount column.
+
 ## Return to a blocked draft
 
-Saving a new line with an amount is blocked if it would invalidate a saved calculated total, even while the line is waiting for a rate. Scripts and ledger postings run before conversion. A save also stops if conversion would change an input they already used.
+Saving a new line with an amount is blocked if it would invalidate a saved calculated total, even while the line is waiting for a rate. The same protection applies when you move, relink or remove a populated line. Scripts and ledger postings run before conversion. A save also stops if conversion would change an input they already used.
 
 Return to the draft to keep your edits. If you requested a refresh and only unrelated edits remain, use **Save** without refreshing to keep the accepted rate. Otherwise, undo the conflicting edit or ask the table designer to review the calculation or posting. The designer can use the original amount or calculate on a separate record after conversion.
 
