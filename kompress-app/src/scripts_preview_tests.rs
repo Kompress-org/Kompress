@@ -495,10 +495,37 @@ fn hydration_keeps_the_server_value_kind_and_requires_a_value() {
     };
     let cache = ScriptDependencyCache::from_response(response.clone()).unwrap();
     assert_eq!(cache.column_values[&("customers".into(), 7, "code".into())].value,
-        CellValue { kind: Some(Kind::Text("001".into())) });
+        Some(CellValue { kind: Some(Kind::Text("001".into())) }));
     let mut missing = response;
     missing.columns[0].value = None;
     assert!(ScriptDependencyCache::from_response(missing).is_err());
+}
+
+#[test]
+fn unresolved_hydration_preserves_the_reason_without_supplying_a_cell() {
+    use common::proto::kompress::table_script::{AggregateOperation as Operation, HydratedAggregateValue};
+    for state in [ValueState::Waiting, ValueState::Invalid] {
+        let issue = FieldState {
+            state: state.into(), reason: "Missing quote".into(),
+            source_table: "lines".into(), source_id: 7, source_column: "Rate".into(),
+        };
+        let cache = ScriptDependencyCache::from_response(HydrateScriptDependenciesResponse {
+            columns: vec![HydratedColumnValue {
+                target_table: "lines".into(), row_id: 7, column: "Price".into(),
+                field_type: "money".into(), value: None, field_state: Some(issue.clone()),
+            }],
+            aggregates: vec![HydratedAggregateValue {
+                operation: Operation::Sum.into(), target_table: "lines".into(),
+                column: "Price".into(), via_table: "lines".into(),
+                field_type: "money".into(), value: None, field_state: Some(issue.clone()),
+            }],
+        }).unwrap();
+        for value in cache.column_values.values().chain(cache.aggregate_values.values()) {
+            assert!(value.value.is_none());
+            assert_eq!(value.field_state.as_ref(), Some(&issue));
+            assert!(value.resolved().unwrap_err().contains("Missing quote"));
+        }
+    }
 }
 
 #[test]

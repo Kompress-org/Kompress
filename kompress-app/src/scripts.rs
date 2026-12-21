@@ -1,6 +1,7 @@
 use anyhow::{Context, Result};
 use common::blueprint::ScriptEnforcement;
 use common::field_type::FieldType;
+use common::proto::kompress::common::CellValue;
 use common::proto::kompress::tables_data::{FieldState, ValueState};
 use common::proto::kompress::table_definition::MoneyRounding;
 use common::proto::kompress::table_script::{
@@ -54,9 +55,29 @@ pub enum ScriptDependencyKind {
 
 #[derive(Debug, Clone)]
 pub struct HydratedScriptValue {
-    pub value: common::proto::kompress::common::CellValue,
+    pub value: Option<CellValue>,
     pub field_type: Option<FieldType>,
     pub field_state: Option<FieldState>,
+}
+
+impl HydratedScriptValue {
+    fn from_wire(
+        value: Option<CellValue>,
+        field_type: Option<FieldType>,
+        field_state: Option<FieldState>,
+    ) -> Result<Self> {
+        let state = field_state.as_ref().map(|state| ValueState::try_from(state.state)).transpose()?;
+        let value = match state {
+            Some(ValueState::Waiting | ValueState::Invalid) => None,
+            _ => Some(value.context("Hydrated input has no value")?),
+        };
+        Ok(Self { value, field_type, field_state })
+    }
+
+    fn resolved(&self) -> std::result::Result<&CellValue, String> {
+        require_resolved_input(self.field_state.as_ref())?;
+        self.value.as_ref().ok_or_else(|| "Hydrated input has no value".to_owned())
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -167,6 +188,9 @@ fn require_resolved_input(state: Option<&FieldState>) -> std::result::Result<(),
         ValueState::Waiting => "Waiting",
         ValueState::Invalid => "Invalid",
     };
+    if state.source_table.is_empty() {
+        return Err(format!("{label}. {}", state.reason));
+    }
     Err(format!(
         "{label} ({} #{} · {}) {}",
         state.source_table, state.source_id, state.source_column, state.reason,
@@ -230,12 +254,12 @@ pub fn prepare_client_script_context(
                                 dependency.target_table, column, row_id
                             )
                         })?;
-                    require_resolved_input(hydrated.field_state.as_ref())?;
+                    let cell = hydrated.resolved()?;
                     let field_type = hydrated.field_type.as_ref().ok_or_else(|| "Hydrated script input has no type metadata".to_string())?;
                     if common::steel::client_runtime::is_prohibited_type(field_type) {
                         return Err("Hydrated script input has a prohibited type".into());
                     }
-                    let value = common::steel::ScriptValue::from_cell(&hydrated.value, Some(field_type))?;
+                    let value = common::steel::ScriptValue::from_cell(cell, Some(field_type))?;
                     column_values.insert((dependency.name_in_script.clone(), column.clone()), value);
                 }
             }
@@ -277,14 +301,13 @@ pub fn prepare_client_script_context(
                         )
                     })?;
 
-                require_resolved_input(hydrated.field_state.as_ref())?;
                 // A count is a number whatever column it counts.
                 let counts = matches!(
                     operation,
                     AggregateOperation::CountRows | AggregateOperation::Count | AggregateOperation::CountDistinct
                 );
                 let field_type = if counts { None } else { hydrated.field_type.as_ref() };
-                let value = common::steel::ScriptValue::from_cell(&hydrated.value, field_type)?;
+                let value = common::steel::ScriptValue::from_cell(hydrated.resolved()?, field_type)?;
                 aggregate_values.insert(
                     (
                         *operation,
@@ -326,11 +349,9 @@ impl ScriptDependencyCache {
         for column in response.columns {
             cache.column_values.insert(
                 (column.target_table, column.row_id, column.column),
-                HydratedScriptValue {
-                    field_state: column.field_state,
-                    value: column.value.ok_or_else(|| anyhow::anyhow!("Hydrated column has no value"))?,
-                    field_type: Some(FieldType::parse(&column.field_type)?),
-                },
+                HydratedScriptValue::from_wire(
+                    column.value, Some(FieldType::parse(&column.field_type)?), column.field_state,
+                )?,
             );
         }
         for aggregate in response.aggregates {
@@ -349,13 +370,13 @@ impl ScriptDependencyCache {
                     aggregate.column,
                     aggregate.via_table,
                 ),
-                HydratedScriptValue {
-                    field_state: aggregate.field_state,
-                    value: aggregate.value.ok_or_else(|| anyhow::anyhow!("Hydrated aggregate has no value"))?,
-                    field_type: (!aggregate.field_type.is_empty())
+                HydratedScriptValue::from_wire(
+                    aggregate.value,
+                    (!aggregate.field_type.is_empty())
                         .then(|| FieldType::parse(&aggregate.field_type))
                         .transpose()?,
-                },
+                    aggregate.field_state,
+                )?,
             );
         }
         Ok(cache)
