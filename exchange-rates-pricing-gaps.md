@@ -32,7 +32,7 @@ Select eligible drafts and choose **Review selected**. Review the conversions an
 
 ## Owners, copies and history
 
-On an owned table, choose **From owner** and select the rate on the owner. The currency pair must match. The child uses the owner’s accepted quote and basis date. It has no local rate selectors. Select or refresh the rate on the owner.
+On an owned table, choose **From owner** and select the rate on the owner. The child uses the owner’s accepted quote and basis date. It has no local rate selectors. Select or refresh the rate on the owner. A foreign amount must match the owner’s currency pair. A line already in the target currency keeps its exact amount even while the owner is waiting for a quote.
 
 Duplicates keep the quote or waiting state when the selection, currency and basis date stay the same. **Refresh copied fields and exchange rates** retries pending conversions and looks up current rates. Inherited amounts follow the new owner. A restore uses the historical quote or waiting state. Include affected owned records when restoring the owner. New conversions get new proofs.
 
