@@ -3,7 +3,7 @@ syntax = "proto3";
 package kompress.table_definition;
 
 import "common.proto";
-import "companies.proto";
+import "company_directory.proto";
 import "carry_rules.proto";
 
 // The TableDefinition service manages the entire lifecycle of user-defined

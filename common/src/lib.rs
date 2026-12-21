@@ -188,6 +188,34 @@ pub mod proto {
 
             #[cfg(test)]
             #[test]
+            fn affected_records_preserve_waiting_origins_and_revisions() {
+                use prost::Message;
+
+                let affected = AffectedRecord {
+                    table_name: "Invoice".into(),
+                    id: 8,
+                    row_revision: i64::MAX,
+                    field_states: [("Total".to_owned(), FieldState {
+                        state: ValueState::Waiting.into(),
+                        reason: "Missing quote".into(),
+                        source_table: "Lines".into(),
+                        source_id: 33,
+                        source_column: "Price".into(),
+                    })].into(),
+                    ..Default::default()
+                };
+                let response = PutTableDataResponse {
+                    affected_records: vec![affected],
+                    ..Default::default()
+                };
+                let wire = response.encode_to_vec();
+                assert_eq!(PutTableDataResponse::decode(wire.as_slice()).unwrap(), response);
+                let json = serde_json::to_string(&response).unwrap();
+                assert_eq!(serde_json::from_str::<PutTableDataResponse>(&json).unwrap(), response);
+            }
+
+            #[cfg(test)]
+            #[test]
             fn review_preserves_the_requested_rate_and_each_owned_conversion() {
                 use super::exchange_rates::{AcceptedRate, ConversionEvidence};
                 use prost::Message;

@@ -138,6 +138,7 @@ fn preview_snapshot_transport_preserves_large_ids_and_link_aliases() {
     snapshot.dependencies.columns = [(i64::MAX, "2"), (9, "40")]
         .into_iter()
         .map(|(row_id, value)| HydratedColumnValue {
+            field_state: None,
             target_table: "customers".into(),
             row_id,
             column: "bonus".into(),
@@ -519,6 +520,7 @@ fn hydration_keeps_the_server_value_kind_and_requires_a_value() {
     use common::proto::kompress::common::{CellValue, cell_value::Kind};
     let response = HydrateScriptDependenciesResponse {
         columns: vec![HydratedColumnValue {
+            field_state: None,
             target_table: "customers".into(),
             row_id: 7,
             column: "code".into(),
@@ -723,6 +725,7 @@ fn preview_keeps_own_and_linked_columns_separate_when_link_names_own_table() {
         tables: vec![tovar_table, osnova_table],
         dependencies: HydrateScriptDependenciesResponse {
             columns: vec![HydratedColumnValue {
+                field_state: None,
                 target_table: "Sk_Osnova".into(),
                 row_id: 7,
                 column: "Cena".into(),

@@ -80,7 +80,7 @@ pub struct PostTableDataRequest {
     ///   • "account" (required, non-null account number of ASCII digits) on
     ///   ACCOUNTING-enabled tables
     ///
-    /// Strict scripts require their calculated result as a plain cell.
+    /// Strict results are calculated by the server. An optional assertion must match.
     /// Overridable fields default to automatic when absent. Submitted values
     /// must specify automatic or manual through CellWrite.
     ///
@@ -126,6 +126,43 @@ pub struct PostTableDataResponse {
     /// Every active override of this row, including manual values equal to their source.
     #[prost(message, repeated, tag = "6")]
     pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
+    #[prost(message, repeated, tag = "7")]
+    pub affected_records: ::prost::alloc::vec::Vec<AffectedRecord>,
+}
+/// The original unresolved input follows a value through every calculation.
+/// Reason is for display. Only the typed state controls calculation.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct FieldState {
+    #[prost(enumeration = "ValueState", tag = "1")]
+    pub state: i32,
+    #[prost(string, tag = "2")]
+    pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub source_table: ::prost::alloc::string::String,
+    #[prost(int64, tag = "4")]
+    pub source_id: i64,
+    #[prost(string, tag = "5")]
+    pub source_column: ::prost::alloc::string::String,
+}
+/// One entry per readable row, including the edited row. Preview revisions
+/// describe the proposed result. A save returns the committed revisions.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AffectedRecord {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    #[prost(int64, tag = "3")]
+    pub row_revision: i64,
+    #[prost(map = "string, message", tag = "4")]
+    pub field_states: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        FieldState,
+    >,
+    #[prost(message, repeated, tag = "5")]
+    pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
 }
 /// A manual row value and the automatic value it overrides. They can be equal.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -311,12 +348,14 @@ pub struct CommitTableDataImportRequest {
     #[prost(string, tag = "1")]
     pub import_id: ::prost::alloc::string::String,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CommitTableDataImportResponse {
     #[prost(bool, tag = "1")]
     pub success: bool,
     #[prost(int64, tag = "2")]
     pub inserted_rows: i64,
+    #[prost(message, repeated, tag = "3")]
+    pub affected_records: ::prost::alloc::vec::Vec<AffectedRecord>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AbortTableDataImportRequest {
@@ -343,7 +382,7 @@ pub struct PutTableDataRequest {
     /// Required. Columns to update (same typing rules as PostTableDataRequest.data).
     /// "account" may be omitted, but cannot be null when supplied.
     ///
-    /// A changed strict result must be supplied as a matching plain cell.
+    /// Strict results are calculated by the server. An optional assertion must match.
     /// An omitted overridable field preserves a manual value or follows its
     /// automatic source when inputs change. An automatic write removes the override.
     ///
@@ -437,6 +476,8 @@ pub struct OwnerMovePreview {
     pub refreshed_sources: ::prost::alloc::vec::Vec<RefreshedSource>,
     #[prost(message, repeated, tag = "6")]
     pub conversions: ::prost::alloc::vec::Vec<ConversionChange>,
+    #[prost(message, repeated, tag = "7")]
+    pub affected_records: ::prost::alloc::vec::Vec<AffectedRecord>,
 }
 /// An affected amount or a rate on the reviewed row or one of its owned records.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -513,6 +554,8 @@ pub struct PutTableDataResponse {
     /// Every active override of this row.
     #[prost(message, repeated, tag = "6")]
     pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
+    #[prost(message, repeated, tag = "7")]
+    pub affected_records: ::prost::alloc::vec::Vec<AffectedRecord>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TableUpdateImpactRequest {
@@ -855,11 +898,13 @@ pub struct DeleteTableDataRequest {
 }
 /// Soft-delete response.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DeleteTableDataResponse {
     /// True when the row was successfully marked deleted.
     #[prost(bool, tag = "1")]
     pub success: bool,
+    #[prost(message, repeated, tag = "2")]
+    pub affected_records: ::prost::alloc::vec::Vec<AffectedRecord>,
 }
 /// Fetch a single non-deleted row by id.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1232,6 +1277,11 @@ pub struct GetTableDataResponse {
     /// Live record state, independent of the table's configured link modes.
     #[prost(bool, tag = "10")]
     pub lookups_suspended: bool,
+    #[prost(map = "string, message", tag = "11")]
+    pub field_states: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        FieldState,
+    >,
 }
 /// Count non-deleted rows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1349,6 +1399,7 @@ pub struct RecordDuplicateRequest {
     #[prost(bool, tag = "8")]
     pub include_posting_children: bool,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DuplicateValueChange {
     #[prost(string, tag = "1")]
@@ -1608,6 +1659,40 @@ impl RecordChangeKind {
             "RECORD_CHANGE_KIND_ROW" => Some(Self::Row),
             "RECORD_CHANGE_KIND_DATA_MENU" => Some(Self::DataMenu),
             "RECORD_CHANGE_KIND_TABLE" => Some(Self::Table),
+            _ => None,
+        }
+    }
+}
+/// Waiting is a valid draft. Invalid can only be returned by a read.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ValueState {
+    Ready = 0,
+    Empty = 1,
+    Waiting = 2,
+    Invalid = 3,
+}
+impl ValueState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Ready => "VALUE_STATE_READY",
+            Self::Empty => "VALUE_STATE_EMPTY",
+            Self::Waiting => "VALUE_STATE_WAITING",
+            Self::Invalid => "VALUE_STATE_INVALID",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VALUE_STATE_READY" => Some(Self::Ready),
+            "VALUE_STATE_EMPTY" => Some(Self::Empty),
+            "VALUE_STATE_WAITING" => Some(Self::Waiting),
+            "VALUE_STATE_INVALID" => Some(Self::Invalid),
             _ => None,
         }
     }

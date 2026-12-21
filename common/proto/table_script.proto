@@ -3,6 +3,7 @@ syntax = "proto3";
 package kompress.table_script;
 
 import "common.proto";
+import "tables_data.proto";
 
 // Manages column-computation scripts for user-defined tables and supplies the
 // dependency data used by the client-side Steel runtime.
@@ -275,6 +276,7 @@ message HydratedColumnValue {
   kompress.common.CellValue value = 4;
   // Logical database type of the related column.
   string field_type = 5;
+  kompress.tables_data.FieldState field_state = 6;
 }
 
 // One declared related-collection aggregate input for the client Steel context.
@@ -291,6 +293,7 @@ message HydratedAggregateValue {
   kompress.common.CellValue value = 5;
   // Logical source-column type; empty for row-only aggregates.
   string field_type = 6;
+  kompress.tables_data.FieldState field_state = 7;
 }
 
 // Complete external dependency snapshot for client-side Steel execution.

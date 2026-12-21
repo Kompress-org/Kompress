@@ -219,6 +219,8 @@ pub struct HydratedColumnValue {
     /// Logical database type of the related column.
     #[prost(string, tag = "5")]
     pub field_type: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub field_state: ::core::option::Option<super::tables_data::FieldState>,
 }
 /// One declared related-collection aggregate input for the client Steel context.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -242,6 +244,8 @@ pub struct HydratedAggregateValue {
     /// Logical source-column type; empty for row-only aggregates.
     #[prost(string, tag = "6")]
     pub field_type: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "7")]
+    pub field_state: ::core::option::Option<super::tables_data::FieldState>,
 }
 /// Complete external dependency snapshot for client-side Steel execution.
 #[derive(serde::Serialize, serde::Deserialize)]

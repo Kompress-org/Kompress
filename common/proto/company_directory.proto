@@ -1,0 +1,10 @@
+syntax = "proto3";
+package kompress.companies;
+
+enum CompanyDirectory {
+  COMPANY_DIRECTORY_UNSPECIFIED = 0;
+  COMPANY_DIRECTORY_SK = 1;
+  COMPANY_DIRECTORY_INTERNATIONAL = 2;
+  COMPANY_DIRECTORY_MANUAL = 3;
+  COMPANY_DIRECTORY_CZ = 4;
+}

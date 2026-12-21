@@ -8,6 +8,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/single_entry_accounting.proto",
         "proto/inventory_valuation.proto",
         "proto/common.proto",
+        "proto/company_directory.proto",
         "proto/companies.proto",
         "proto/pricing.proto",
         "proto/posting_templates.proto",
@@ -187,6 +188,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.tables_data.PostTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.PutTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.RateDependencyBlocker", serde)
+        .type_attribute(".kompress.tables_data.ValueState", serde)
+        .type_attribute(".kompress.tables_data.FieldState", serde)
+        .type_attribute(".kompress.tables_data.AffectedRecord", serde)
+        .type_attribute(".kompress.tables_data.DuplicateValueChange", serde)
         .type_attribute(".kompress.tables_data.ValueOverride", serde)
         .type_attribute(".kompress.tables_data.OverrideSource", serde)
         .type_attribute(".kompress.tables_data.TableUpdateImpactResponse", serde)

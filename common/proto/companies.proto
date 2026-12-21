@@ -1,6 +1,7 @@
 syntax = "proto3";
 package kompress.companies;
 
+import "company_directory.proto";
 import "tables_data.proto";
 
 service Companies {
@@ -29,14 +30,6 @@ enum RegistryLookup {
   REGISTRY_LOOKUP_UNSPECIFIED = 0;
   REGISTRY_LOOKUP_SAVED_ONLY = 1;
   REGISTRY_LOOKUP_FALLBACK = 2;
-}
-
-enum CompanyDirectory {
-  COMPANY_DIRECTORY_UNSPECIFIED = 0;
-  COMPANY_DIRECTORY_SK = 1;
-  COMPANY_DIRECTORY_INTERNATIONAL = 2;
-  COMPANY_DIRECTORY_MANUAL = 3;
-  COMPANY_DIRECTORY_CZ = 4;
 }
 
 enum CompanyStatus {

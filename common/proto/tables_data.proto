@@ -237,7 +237,7 @@ message PostTableDataRequest {
   //    • "account" (required, non-null account number of ASCII digits) on
   //      ACCOUNTING-enabled tables
   //
-  // Strict scripts require their calculated result as a plain cell.
+  // Strict results are calculated by the server. An optional assertion must match.
   // Overridable fields default to automatic when absent. Submitted values
   // must specify automatic or manual through CellWrite.
   //
@@ -274,6 +274,35 @@ message PostTableDataResponse {
 
   // Every active override of this row, including manual values equal to their source.
   repeated ValueOverride value_overrides = 6;
+  repeated AffectedRecord affected_records = 7;
+}
+
+// Waiting is a valid draft. Invalid can only be returned by a read.
+enum ValueState {
+  VALUE_STATE_READY = 0;
+  VALUE_STATE_EMPTY = 1;
+  VALUE_STATE_WAITING = 2;
+  VALUE_STATE_INVALID = 3;
+}
+
+// The original unresolved input follows a value through every calculation.
+// Reason is for display. Only the typed state controls calculation.
+message FieldState {
+  ValueState state = 1;
+  string reason = 2;
+  string source_table = 3;
+  int64 source_id = 4;
+  string source_column = 5;
+}
+
+// One entry per readable row, including the edited row. Preview revisions
+// describe the proposed result. A save returns the committed revisions.
+message AffectedRecord {
+  string table_name = 1;
+  int64 id = 2;
+  int64 row_revision = 3;
+  map<string, FieldState> field_states = 4;
+  repeated DuplicateValueChange changes = 5;
 }
 
 // Which source provides the automatic value.
@@ -426,6 +455,7 @@ message CommitTableDataImportRequest {
 message CommitTableDataImportResponse {
   bool success = 1;
   int64 inserted_rows = 2;
+  repeated AffectedRecord affected_records = 3;
 }
 
 message AbortTableDataImportRequest {
@@ -450,7 +480,7 @@ message PutTableDataRequest {
   // Required. Columns to update (same typing rules as PostTableDataRequest.data).
   // "account" may be omitted, but cannot be null when supplied.
   //
-  // A changed strict result must be supplied as a matching plain cell.
+  // Strict results are calculated by the server. An optional assertion must match.
   // An omitted overridable field preserves a manual value or follows its
   // automatic source when inputs change. An automatic write removes the override.
   //
@@ -510,6 +540,7 @@ message OwnerMovePreview {
   repeated DuplicateValueChange underlying_copies = 4;
   repeated RefreshedSource refreshed_sources = 5;
   repeated ConversionChange conversions = 6;
+  repeated AffectedRecord affected_records = 7;
 }
 
 // An affected amount or a rate on the reviewed row or one of its owned records.
@@ -564,6 +595,7 @@ message PutTableDataResponse {
 
   // Every active override of this row.
   repeated ValueOverride value_overrides = 6;
+  repeated AffectedRecord affected_records = 7;
 }
 
 message TableUpdateImpactRequest {
@@ -832,6 +864,7 @@ message DeleteTableDataRequest {
 message DeleteTableDataResponse {
   // True when the row was successfully marked deleted.
   bool success = 1;
+  repeated AffectedRecord affected_records = 2;
 }
 
 // Fetch a single non-deleted row by id.
@@ -1115,6 +1148,7 @@ message GetTableDataResponse {
   OwnedChildren owned_children = 9;
   // Live record state, independent of the table's configured link modes.
   bool lookups_suspended = 10;
+  map<string, FieldState> field_states = 11;
 }
 
 // Count non-deleted rows.
