@@ -20,7 +20,9 @@ Editing an amount keeps the accepted quote. Refreshing Invoice reviews every amo
 | Edit Net | 1.10 | 220.00 | 200.00 | 22.00 | 20.00 |
 | Refresh Invoice | 2.20 | 220.00 | 100.00 | 22.00 | 10.00 |
 
-Use **Review rate refresh and edits** in the desktop record inspector or `:exchange-rates refresh Invoice` in the terminal. Use the rate column name. Review the affected records before confirming. A changed currency, basis date or rate selection also triggers a new lookup. Earlier proofs remain available. If a replacement is unavailable, the previous conversion stays in place. Record locks and accounting correction rules still apply.
+Use **Review rate refresh and edits** in the desktop record inspector or `:exchange-rates refresh Invoice` in the terminal. Use the rate column name. A changed currency, basis date or rate selection also triggers a new lookup. Earlier proofs remain available. If a replacement is unavailable, the previous conversion stays in place.
+
+Edits, moves and refreshes share one review. For example, a 10% commission on the edited Net above changes from €20.00 to €10.00 on refresh. Review the affected records, amounts, calculations and ledger changes together. The preview runs the save and rolls it back. Confirmation repeats the calculation and checks the result against the preview. If a line has changed or become locked, the whole change fails. Keep the draft and review the current values before trying again.
 
 ## Review where a saved custom rate is used
 
@@ -30,7 +32,7 @@ Select eligible drafts and choose **Review selected**. Review the conversions an
 
 ## Owners, copies and history
 
-On an owned table, choose **From owner** and select the rate on the owner. The currency pair must match. The child uses the owner’s accepted quote and basis date without a local date column. Select or refresh the rate on the owner. The save includes affected descendants and fails as a whole if an affected record is locked or you lack access.
+On an owned table, choose **From owner** and select the rate on the owner. The currency pair must match. The child uses the owner’s accepted quote and basis date. It has no local rate selectors. Select or refresh the rate on the owner.
 
 Duplicates keep the quote or waiting state when the selection, currency and basis date stay the same. **Refresh copied fields and exchange rates** retries pending conversions and looks up current rates. Inherited amounts follow the new owner. A restore uses the historical quote or waiting state. Include affected owned records when restoring the owner. New conversions get new proofs.
 
@@ -40,29 +42,38 @@ Open **Pending conversions** or run `:healthcheck`. Wait for publication or sync
 
 When lines use their own currencies, **Price in EUR** includes lines already in euros. At 1.10 USD per EUR, a $220.00 line contributes €200.00 and a €25.00 line contributes exactly €25.00, for a total of **€225.00**. The euro amount is copied without rounding, a rate or a conversion proof.
 
-An empty original contributes nothing. If a foreign amount is waiting for a rate, Steel blocks the sum, minimum and maximum until the target amount is available.
+**Waiting** means a calculation still needs an input. You can save the draft. Inspect the reason and source shown on the field. A waiting amount keeps dependent formulas, sums, minimums, maximums and ledger balances waiting too. Counting rows still works. A truly empty amount contributes nothing. A missing rate stays visible even if another input is empty. A manual value can resolve a field where overrides are allowed.
 
-If a linked target amount is blank, check the source record for a missing rate. A linked field can hide whether the original amount is empty or waiting. If the original is optional, calculate the total directly on the source table’s target amount column.
+If the invoice already totals €100.00 and you add a line whose conversion is waiting, the total shows **Waiting**. Once the rate is available, save or refresh the draft. The new amount contributes to the total and ledger once. Resolve waiting values before issuing the document or closing the period.
 
-## Return to a blocked draft
+**Invalid** means a calculation failed. An invalid result during a save rejects the change. A live calculation can fail while you view a record. Inspect the indicated formula or input before using that result.
 
-Saving a new line with an amount is blocked if it would invalidate a saved calculated total, even while the line is waiting for a rate. The same protection applies when you move, relink or remove a populated line. Scripts and ledger postings run before conversion. A save also stops if conversion would change an input they already used.
+## Which values follow a change
 
-Return to the draft to keep your edits. If you requested a refresh and only unrelated edits remain, use **Save** without refreshing to keep the accepted rate. Otherwise, undo the conflicting edit or ask the table designer to review the calculation or posting. The designer can use the original amount or calculate on a separate record after conversion.
+The server determines dependencies from ownership, links and postings. It calculates conversions and formulas in dependency order, then reconciles each record’s final ledger contributions once. This implements [dependent calculation review, issue #40](https://git.farmeris.sk/filipriec/Kompress/issues/40).
+
+| Value | When it changes |
+|---|---|
+| Owned line total | Adding, editing or deleting a line updates the invoice in the same transaction. Moving a line updates both invoices. An import collects the lines before recalculating each invoice. |
+| Ledger balance | The final postings change the balance and recalculate formulas that use it in the same transaction. An original amount and its converted amount can have separate postings in their own currencies. |
+| Live payment total | Opening the invoice calculates Paid from linked bank and cash payments. Due follows Paid. Payments can change these values on a sealed invoice without editing it. The issued version keeps the figures at issue. Live calculations cannot post to a ledger. |
+| Copied value or accepted rate | A later source change leaves the accepted value in place until you refresh it. |
+
+Permission to edit a line lets the server update its calculated invoice total. It grants no other editing rights on the invoice. Locks, seals and accounting correction rules still apply.
 
 ## Follow-up work
 
-- [TODO #40, recalculate dependent scripts during review](https://git.farmeris.sk/filipriec/Kompress/issues/40). A blocked save keeps the draft open. Inspect the affected calculation before trying the refresh again. No script or posting is replayed automatically.
+- Sorting and filtering by live formulas remain future work.
 - [TODO #41, reconcile rounding differences](https://git.farmeris.sk/filipriec/Kompress/issues/41). Inspect the short side of an unbalanced journal and its lines. A difference of one cent does not establish a rounding error. Closing still requires a balanced journal. No correction account or adjustment is chosen automatically.
 
 ## Schema rollout
 
-Profile blueprints use version 6 only. Each rate is a copied link to `rate_evidence` with an `exchange_rate` definition. Each converted money column references its rate by name. A minimal fixed-currency example follows.
+Profile blueprints use version 6 only. Declare the rate as an `exchange_rate` column. Each converted money column references its rate by name. The following example shows the columns for an invoice in USD.
 
 ```json
 [
   { "name": "Issued", "field_type": "date", "required": true },
-  { "name": "Invoice", "field_type": "link(rate_evidence)", "link_mode": "Copied",
+  { "name": "Invoice", "field_type": "exchange_rate",
     "exchange_rate": { "source_currency": "USD", "target_currency": "EUR", "date_column": "Issued" } },
   { "name": "Net", "field_type": "money", "currency": "USD", "conversion": { "rate_column": "Invoice" } },
   { "name": "Tax", "field_type": "money", "currency": "USD", "conversion": { "rate_column": "Invoice" } }
