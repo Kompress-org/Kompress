@@ -12,7 +12,7 @@ service Companies {
   // Compare saved and current directory versions without contacting a registry.
   rpc ListCompanyUpdates(ListCompanyUpdatesRequest) returns (ListCompanyUpdatesResponse);
   // Preview the effects of accepting one whole company version without saving.
-  rpc PreviewCompanyUpdate(PreviewCompanyUpdateRequest) returns (kompress.tables_data.OwnerMovePreview);
+  rpc PreviewCompanyUpdate(PreviewCompanyUpdateRequest) returns (kompress.tables_data.RecordChangePreview);
   // Each decision is revalidated and committed independently.
   rpc ApplyCompanyUpdates(ApplyCompanyUpdatesRequest) returns (ApplyCompanyUpdatesResponse);
   rpc SelectCompany(SelectCompanyRequest) returns (SelectCompanyResponse);

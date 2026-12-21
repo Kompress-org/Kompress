@@ -675,7 +675,7 @@ pub mod companies_client {
             &mut self,
             request: impl tonic::IntoRequest<super::PreviewCompanyUpdateRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Response<super::super::tables_data::RecordChangePreview>,
             tonic::Status,
         > {
             self.inner
@@ -812,7 +812,7 @@ pub mod companies_server {
             &self,
             request: tonic::Request<super::PreviewCompanyUpdateRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Response<super::super::tables_data::RecordChangePreview>,
             tonic::Status,
         >;
         /// Each decision is revalidated and committed independently.
@@ -1099,7 +1099,7 @@ pub mod companies_server {
                         T: Companies,
                     > tonic::server::UnaryService<super::PreviewCompanyUpdateRequest>
                     for PreviewCompanyUpdateSvc<T> {
-                        type Response = super::super::tables_data::OwnerMovePreview;
+                        type Response = super::super::tables_data::RecordChangePreview;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,

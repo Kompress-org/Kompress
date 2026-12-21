@@ -187,7 +187,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // Only response-side types cross into the GUI.
         .type_attribute(".kompress.tables_data.PostTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.PutTableDataResponse", serde)
-        .type_attribute(".kompress.tables_data.RateDependencyBlocker", serde)
         .type_attribute(".kompress.tables_data.ValueState", serde)
         .type_attribute(".kompress.tables_data.FieldState", serde)
         .type_attribute(".kompress.tables_data.AffectedRecord", serde)

@@ -239,7 +239,7 @@ pub struct PutPricedRecordRequest {
         ::prost::alloc::string::String,
     >,
     #[prost(message, optional, tag = "5")]
-    pub owner_move: ::core::option::Option<super::tables_data::OwnerMoveReview>,
+    pub change_review: ::core::option::Option<super::tables_data::RecordChangeReview>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -684,11 +684,11 @@ pub mod pricing_client {
                 .insert(GrpcMethod::new("kompress.pricing.Pricing", "PostPricedRecord"));
             self.inner.unary(req, path, codec).await
         }
-        pub async fn preview_priced_owner_move(
+        pub async fn preview_priced_record_change(
             &mut self,
             request: impl tonic::IntoRequest<super::PutPricedRecordRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Response<super::super::tables_data::RecordChangePreview>,
             tonic::Status,
         > {
             self.inner
@@ -701,12 +701,12 @@ pub mod pricing_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.pricing.Pricing/PreviewPricedOwnerMove",
+                "/kompress.pricing.Pricing/PreviewPricedRecordChange",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.pricing.Pricing", "PreviewPricedOwnerMove"),
+                    GrpcMethod::new("kompress.pricing.Pricing", "PreviewPricedRecordChange"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -797,11 +797,11 @@ pub mod pricing_server {
             tonic::Response<super::super::tables_data::PostTableDataResponse>,
             tonic::Status,
         >;
-        async fn preview_priced_owner_move(
+        async fn preview_priced_record_change(
             &self,
             request: tonic::Request<super::PutPricedRecordRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Response<super::super::tables_data::RecordChangePreview>,
             tonic::Status,
         >;
         async fn put_priced_record(
@@ -1072,14 +1072,14 @@ pub mod pricing_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.pricing.Pricing/PreviewPricedOwnerMove" => {
+                "/kompress.pricing.Pricing/PreviewPricedRecordChange" => {
                     #[allow(non_camel_case_types)]
-                    struct PreviewPricedOwnerMoveSvc<T: Pricing>(pub Arc<T>);
+                    struct PreviewPricedRecordChangeSvc<T: Pricing>(pub Arc<T>);
                     impl<
                         T: Pricing,
                     > tonic::server::UnaryService<super::PutPricedRecordRequest>
-                    for PreviewPricedOwnerMoveSvc<T> {
-                        type Response = super::super::tables_data::OwnerMovePreview;
+                    for PreviewPricedRecordChangeSvc<T> {
+                        type Response = super::super::tables_data::RecordChangePreview;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -1090,7 +1090,7 @@ pub mod pricing_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Pricing>::preview_priced_owner_move(&inner, request)
+                                <T as Pricing>::preview_priced_record_change(&inner, request)
                                     .await
                             };
                             Box::pin(fut)
@@ -1102,7 +1102,7 @@ pub mod pricing_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = PreviewPricedOwnerMoveSvc(inner);
+                        let method = PreviewPricedRecordChangeSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

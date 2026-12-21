@@ -83,7 +83,7 @@ use common::proto::kompress::tables_data::{
     DeleteTableDataResponse, GetAdjacentTableDataRequest, GetAdjacentTableDataResponse,
     GetLastTableDataRequest, GetLastTableDataResponse, GetTableDataByPositionRequest,
     GetTableDataCountRequest, GetTableDataRequest, GetTableDataResponse, PostTableDataRequest,
-    OwnerMovePreview, PostTableDataResponse, PutTableDataConfirmedRequest,
+    RecordChangePreview, PostTableDataResponse, PutTableDataConfirmedRequest,
     PutTableDataRequest, PutTableDataResponse, RowIdDirection,
     RowNavigationMode, StageTableDataImportRequest, StageTableDataImportResponse,
     TableUpdateImpactRequest, TableUpdateImpactResponse, tables_data_client::TablesDataClient,
@@ -1439,7 +1439,7 @@ impl GrpcClient {
         expected_affected_profiles: Vec<String>,
     ) -> Result<PutTableDataResponse> {
         self.put_reviewed_table_data(PutTableDataConfirmedRequest {
-            owner_move: None,
+            change_review: None,
             update: Some(PutTableDataRequest {
                 profile_name,
                 table_name,
@@ -1451,16 +1451,16 @@ impl GrpcClient {
         }).await
     }
 
-    pub async fn preview_owner_move(
+    pub async fn preview_record_change(
         &mut self,
         request: PutTableDataConfirmedRequest,
-    ) -> Result<OwnerMovePreview> {
+    ) -> Result<RecordChangePreview> {
         let request = self.authenticated_request(request)?;
         Ok(self
             .tables_data_client
-            .preview_owner_move(request)
+            .preview_record_change(request)
             .await
-            .context("gRPC PreviewOwnerMove call failed")?
+            .context("gRPC PreviewRecordChange call failed")?
             .into_inner())
     }
 

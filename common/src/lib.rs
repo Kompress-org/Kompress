@@ -220,12 +220,23 @@ pub mod proto {
                 use super::exchange_rates::{AcceptedRate, ConversionEvidence};
                 use prost::Message;
 
-                let review = OwnerMoveReview {
+                let review = RecordChangeReview {
                     refresh_rate_columns: vec!["Invoice".into()],
                     ..Default::default()
                 };
-                assert_eq!(OwnerMoveReview::decode(review.encode_to_vec().as_slice()).unwrap(), review);
-                let preview = OwnerMovePreview {
+                assert_eq!(RecordChangeReview::decode(review.encode_to_vec().as_slice()).unwrap(), review);
+                assert!(review.owner.is_none());
+                let preview = RecordChangePreview {
+                    affected_records: vec![AffectedRecord {
+                        table_name: "Invoice".into(),
+                        id: 17,
+                        row_revision: 23,
+                        changes: vec![DuplicateValueChange {
+                            column: "Commission".into(),
+                            ..Default::default()
+                        }],
+                        ..Default::default()
+                    }],
                     conversions: vec![ConversionChange {
                         table_name: "Lines".into(),
                         id: i64::MAX,
@@ -254,7 +265,7 @@ pub mod proto {
                     }],
                     ..Default::default()
                 };
-                assert_eq!(OwnerMovePreview::decode(preview.encode_to_vec().as_slice()).unwrap(), preview);
+                assert_eq!(RecordChangePreview::decode(preview.encode_to_vec().as_slice()).unwrap(), preview);
             }
 
             #[cfg(test)]

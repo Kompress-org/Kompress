@@ -392,7 +392,7 @@ pub struct PutTableDataRequest {
     /// server rejects a stale version and atomically updates the saved FK version
     /// and all its stored linked values. A link without a version and with an
     /// unchanged row id keeps the previously saved version and values.
-    /// Use PreviewOwnerMove and PutTableDataConfirmed for accepted versions
+    /// Use PreviewRecordChange and PutTableDataConfirmed for accepted versions
     /// of reviewed links, including a refresh of the same target.
     #[prost(map = "string, message", tag = "4")]
     pub data: ::std::collections::HashMap<
@@ -434,7 +434,7 @@ pub struct PutTableDataConfirmedRequest {
         ::prost::alloc::string::String,
     >,
     #[prost(message, optional, tag = "3")]
-    pub owner_move: ::core::option::Option<OwnerMoveReview>,
+    pub change_review: ::core::option::Option<RecordChangeReview>,
 }
 /// The destination's business version alone cannot detect an in-place edit.
 /// An ordinary change of reference carries no owner destination.
@@ -445,10 +445,10 @@ pub struct OwnerDestination {
     #[prost(int64, tag = "2")]
     pub revision: i64,
 }
-/// One review covers every changed reference and its effects on this row.
-/// The server checks whether this edit must also include an ownership move.
+/// One review covers edits, accepted references, owner moves and rate refreshes.
+/// Only a change of owner needs a destination. The token covers the whole result.
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct OwnerMoveReview {
+pub struct RecordChangeReview {
     #[prost(message, optional, tag = "1")]
     pub owner: ::core::option::Option<OwnerDestination>,
     #[prost(map = "string, message", tag = "2")]
@@ -463,7 +463,7 @@ pub struct OwnerMoveReview {
     pub refresh_rate_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct OwnerMovePreview {
+pub struct RecordChangePreview {
     #[prost(string, tag = "1")]
     pub preview_token: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "2")]
@@ -505,17 +505,6 @@ pub struct ConversionChange {
     pub after_rate: ::core::option::Option<super::exchange_rates::AcceptedRate>,
     #[prost(bool, tag = "10")]
     pub before_waiting: bool,
-}
-/// A blocked rate review identifies the affected table and any known public column names.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RateDependencyBlocker {
-    #[prost(string, tag = "1")]
-    pub table_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub input_column: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub calculation_column: ::prost::alloc::string::String,
 }
 /// A refreshed field may change only its source position, leaving its value intact.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3548,11 +3537,11 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn preview_owner_move(
+        pub async fn preview_record_change(
             &mut self,
             request: impl tonic::IntoRequest<super::PutTableDataConfirmedRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::OwnerMovePreview>,
+            tonic::Response<super::RecordChangePreview>,
             tonic::Status,
         > {
             self.inner
@@ -3565,14 +3554,14 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/PreviewOwnerMove",
+                "/kompress.tables_data.TablesData/PreviewRecordChange",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
-                        "PreviewOwnerMove",
+                        "PreviewRecordChange",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -4090,11 +4079,11 @@ pub mod tables_data_server {
             tonic::Response<super::LedgerSourcesResponse>,
             tonic::Status,
         >;
-        async fn preview_owner_move(
+        async fn preview_record_change(
             &self,
             request: tonic::Request<super::PutTableDataConfirmedRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::OwnerMovePreview>,
+            tonic::Response<super::RecordChangePreview>,
             tonic::Status,
         >;
         async fn preview_ledger_correction(
@@ -6147,14 +6136,14 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/PreviewOwnerMove" => {
+                "/kompress.tables_data.TablesData/PreviewRecordChange" => {
                     #[allow(non_camel_case_types)]
-                    struct PreviewOwnerMoveSvc<T: TablesData>(pub Arc<T>);
+                    struct PreviewRecordChangeSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
                     > tonic::server::UnaryService<super::PutTableDataConfirmedRequest>
-                    for PreviewOwnerMoveSvc<T> {
-                        type Response = super::OwnerMovePreview;
+                    for PreviewRecordChangeSvc<T> {
+                        type Response = super::RecordChangePreview;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -6165,7 +6154,7 @@ pub mod tables_data_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::preview_owner_move(&inner, request).await
+                                <T as TablesData>::preview_record_change(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -6176,7 +6165,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = PreviewOwnerMoveSvc(inner);
+                        let method = PreviewRecordChangeSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
