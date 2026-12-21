@@ -23,11 +23,23 @@ service Einvoicing {
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
 
+  // Local checks apply to every profile in this database. Only administrators can manage or test helpers.
+  rpc GetLocalValidatorSettings(GetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  rpc SetLocalValidatorSettings(SetLocalValidatorSettingsRequest) returns (LocalValidatorSettings);
+  // Runs the selected helper on synthetic invoices without contacting a postman.
+  rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
+
   // Check a live record, review a draft revision, or read an issue's stored XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+  // Reads provider status for one submission. Never resends the document.
+  rpc SyncDelivery(SyncDeliveryRequest) returns (Delivery);
+  // Stored evidence remains available while the channel is disabled.
+  rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
+  // Records the provider's verified decision. No submission takes place.
+  rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
   // Archives the stored XML of an already-accepted outbound delivery.
   rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
 
@@ -40,7 +52,14 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  rpc ListReceivedHistory(ListReceivedHistoryRequest) returns (ListReceivedHistoryResponse);
+  // Recheck the original XML of a blocked receipt.
+  rpc RecheckReceivedDocument(RecheckReceivedDocumentRequest) returns (ReceivedDocument);
   rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
+  rpc WithdrawReceivedDecision(WithdrawReceivedDecisionRequest) returns (ReceivedDocument);
+  rpc CloseReceivedWithoutPosting(CloseReceivedWithoutPostingRequest) returns (ReceivedDocument);
+  // Preview an approved invoice in the profile's books, without posting or saving evidence.
+  rpc PreviewReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedJournalPreview);
   rpc CreateReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedDocument);
   // Archives the stored XML of a settled inbound inbox entry.
   rpc ArchiveInboxEntry(ArchiveInboxEntryRequest) returns (ArchiveInboxEntryResponse);
@@ -106,6 +125,24 @@ enum Protocol {
   // base URL (ending in /sapi); credentials client_id and client_secret.
   // Sends and receives.
   PROTOCOL_SAPI_SK = 2;
+  // iPoštár account REST API. Fixed endpoint, credential api_key.
+  PROTOCOL_IPOSTAR = 3;
+}
+
+enum ProviderCapability {
+  PROVIDER_CAPABILITY_UNSPECIFIED = 0;
+  PROVIDER_CAPABILITY_SEND = 1;
+  PROVIDER_CAPABILITY_RECEIVE = 2;
+  PROVIDER_CAPABILITY_VALIDATE = 3;
+  PROVIDER_CAPABILITY_TRACK = 4;
+  PROVIDER_CAPABILITY_EVIDENCE = 5;
+  PROVIDER_CAPABILITY_RECEIPT = 6;
+}
+
+enum ProviderEnvironment {
+  PROVIDER_ENVIRONMENT_UNSPECIFIED = 0;
+  PROVIDER_ENVIRONMENT_SANDBOX = 1;
+  PROVIDER_ENVIRONMENT_PRODUCTION = 2;
 }
 
 message Channel {
@@ -125,8 +162,8 @@ message Channel {
   // The profile's own Peppol participant id (`0245:2020123456`). Receiving
   // needs it; sent documents must come from it when it is set.
   string participant_id = 9;
-  // Optional mapping for inbound XML. Receiving a document does not run it.
-  string inbound_mapping = 10;
+  // Only an explicit connection test may contact a disabled channel.
+  bool disabled = 10;
 }
 
 message PutChannelRequest { Channel channel = 1; }
@@ -138,10 +175,97 @@ message DeleteChannelRequest {
 }
 message DeleteChannelResponse {}
 
+enum LocalValidatorStatus {
+  LOCAL_VALIDATOR_STATUS_UNSPECIFIED = 0;
+  // Found on the server. Only a successful test establishes that the helper works.
+  LOCAL_VALIDATOR_STATUS_AVAILABLE = 1;
+  LOCAL_VALIDATOR_STATUS_MISSING = 2;
+  LOCAL_VALIDATOR_STATUS_NOT_EXECUTABLE = 3;
+  LOCAL_VALIDATOR_STATUS_PASSED = 4;
+  LOCAL_VALIDATOR_STATUS_TIMED_OUT = 5;
+  LOCAL_VALIDATOR_STATUS_FAILED = 6;
+  LOCAL_VALIDATOR_STATUS_INVALID_REPORT = 7;
+  LOCAL_VALIDATOR_STATUS_WRONG_VERSION = 8;
+  LOCAL_VALIDATOR_STATUS_INCORRECT_RESULT = 9;
+  LOCAL_VALIDATOR_STATUS_BUSY = 10;
+}
+
+message LocalValidator {
+  // Opaque server-issued identifier. Clients cannot supply executable paths.
+  string id = 1;
+  string name = 2;
+  LocalValidatorStatus status = 3;
+}
+
+message GetLocalValidatorSettingsRequest {}
+
+message LocalValidatorSettings {
+  bool enabled = 1;
+  // Primary first, then backups in the order to try.
+  repeated string ordered_ids = 2;
+  repeated LocalValidator validators = 3;
+  string rules_version = 4;
+  string revision = 5;
+  // True at revision zero, before the first save pins the selection and order.
+  bool using_server_defaults = 6;
+}
+
+message SetLocalValidatorSettingsRequest {
+  bool enabled = 1;
+  repeated string ordered_ids = 2;
+  // Revision from the settings the administrator reviewed.
+  string expected_revision = 3;
+}
+
+message TestLocalValidatorRequest { string id = 1; }
+
+message TestLocalValidatorResponse {
+  string id = 1;
+  LocalValidatorStatus status = 2;
+  string rules_version = 3;
+}
+
 message Issue {
   Severity severity = 1;
   string path = 2;
   string message = 3;
+}
+
+enum OfficialLayer {
+  OFFICIAL_LAYER_UNSPECIFIED = 0;
+  OFFICIAL_LAYER_XSD = 1;
+  OFFICIAL_LAYER_EN16931 = 2;
+  OFFICIAL_LAYER_PEPPOL = 3;
+}
+
+message OfficialIssue {
+  OfficialLayer layer = 1;
+  Severity severity = 2;
+  string rule_id = 3;
+  string location = 4;
+  string message = 5;
+}
+
+// A completed advisory check by a local helper. Absence never implies a pass.
+message OfficialValidation {
+  string version = 1;
+  repeated OfficialIssue issues = 2;
+}
+
+// A change to a nonfinancial field. The path is for display only.
+message CorrectionChange {
+  string path = 1;
+  string before = 2;
+  string after = 3;
+  bool payment_sensitive = 4;
+}
+
+// Slovak invoice type 384 refers to a specific, unchanged type 380 invoice.
+message InvoiceCorrection {
+  string original_number = 1;
+  string original_issue_date = 2;
+  string original_xml_sha256 = 3;
+  repeated CorrectionChange changes = 4;
 }
 
 message CheckDocumentRequest {
@@ -161,9 +285,17 @@ message CheckDocumentResponse {
   bool can_send = 4;
   // An accepted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
-  // Present for a valid draft, even if delivery is unavailable. Pass to
-  // FinalizeDocument to bind this revision, channel and checked XML.
+  // Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
+  // For a standalone correction, pass this to SendDocument to bind the review.
   string review_sha256 = 6;
+  OfficialValidation official_validation = 7;
+  // Local findings frozen at issue. A subsequent check can use a newer release.
+  OfficialValidation issued_official_validation = 8;
+  // The channel requires provider validation on Send, including for issued XML.
+  bool requires_provider_validation = 9;
+  // Number of provider findings omitted from issues in the Send response.
+  uint32 provider_findings_omitted = 10;
+  InvoiceCorrection correction = 11;
 }
 
 message SendDocumentRequest {
@@ -176,6 +308,8 @@ message SendDocumentRequest {
   bool archive = 5;
   // Set instead of record_id to send the XML stored at this exact issue.
   kompress.document_data.DocumentRevisionRequest document_revision = 6;
+  // Required for a standalone 384 only. Issued XML already has a frozen review.
+  string correction_review_sha256 = 20;
 }
 
 enum DeliveryStatus {
@@ -208,6 +342,69 @@ message Delivery {
   // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 10;
   kompress.document_data.DocumentRevisionRequest document_revision = 11;
+  bool archive_requested = 12;
+  // An exact retry is a separate attempt using the same submission key.
+  bool retried = 13;
+  bool can_reconcile = 14;
+  DeliveryReconciliation reconciliation = 15;
+  string submission_key = 16;
+  Protocol protocol = 17;
+  // Original HTTP origin only. Paths and credentials can contain secrets.
+  string submission_origin = 18;
+  DeliveryTracking tracking = 19;
+}
+
+enum TransferStatus {
+  TRANSFER_STATUS_UNSPECIFIED = 0;
+  TRANSFER_STATUS_QUEUED = 1;
+  TRANSFER_STATUS_SENDING = 2;
+  TRANSFER_STATUS_SENT = 3;
+  TRANSFER_STATUS_FAILED = 4;
+  TRANSFER_STATUS_ISSUED = 5;
+}
+
+enum MlsStatus {
+  MLS_STATUS_UNSPECIFIED = 0;
+  MLS_STATUS_ACCEPTED = 1;
+  MLS_STATUS_REJECTED = 2;
+  MLS_STATUS_SIMULATED = 3;
+}
+
+// Neither AS4 nor MLS establishes tax reporting or business approval.
+message DeliveryTracking {
+  TransferStatus transfer = 1;
+  MlsStatus mls = 2;
+  ProviderEnvironment environment = 3;
+  string failure = 4;
+  string mls_reason = 5;
+  string mls_at = 6;
+  string synced_at = 7;
+  bool has_evidence = 8;
+  bool has_receipt = 9;
+  optional bool receipt_received = 10;
+}
+
+enum DeliveryResolution {
+  DELIVERY_RESOLUTION_UNSPECIFIED = 0;
+  DELIVERY_RESOLUTION_ACCEPTED = 1;
+  DELIVERY_RESOLUTION_NOT_ACCEPTED = 2;
+}
+
+message ReconcileDeliveryRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+  string document_sha256 = 3;
+  DeliveryStatus expected_status = 4;
+  DeliveryResolution resolution = 5;
+  string evidence = 6;
+  string provider_document_id = 7;
+}
+
+message DeliveryReconciliation {
+  DeliveryStatus previous_status = 1;
+  string evidence = 2;
+  string decided_by = 3;
+  string decided_at = 4;
 }
 
 message SendDocumentResponse {
@@ -225,6 +422,23 @@ message ListDeliveriesRequest {
 }
 
 message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
+
+message SyncDeliveryRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+}
+
+message GetDeliveryEvidenceRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+}
+
+message DeliveryEvidence {
+  // Up to 50 most recent snapshots, newest first.
+  repeated DeliveryTracking history = 1;
+  string evidence_json = 2;
+  bytes receipt_xml = 3;
+}
 
 message ArchiveDeliveryRequest {
   string profile_name = 1;
@@ -257,6 +471,10 @@ message TestChannelResponse {
   int64 token_seconds = 1;
   // The participant's inbox was read; false without a participant id.
   bool inbox_readable = 2;
+  ProviderEnvironment environment = 3;
+  string company_name = 4;
+  string company_id = 5;
+  string participant_id = 6;
 }
 
 message ReceiveDocumentsRequest {
@@ -273,6 +491,28 @@ enum ReceivedStatus {
   RECEIVED_STATUS_REJECTED = 3;
   RECEIVED_STATUS_JOURNALED = 4;
   RECEIVED_STATUS_BLOCKED = 5;
+  RECEIVED_STATUS_CLOSED_WITHOUT_POSTING = 6;
+  // Terminal acceptance of nonfinancial changes without another journal.
+  RECEIVED_STATUS_CORRECTION_ACCEPTED = 7;
+}
+
+enum ReceivedAccounting {
+  RECEIVED_ACCOUNTING_UNSPECIFIED = 0;
+  RECEIVED_ACCOUNTING_JOURNAL = 1;
+  RECEIVED_ACCOUNTING_NO_IMPACT = 2;
+  RECEIVED_ACCOUNTING_NEEDS_REVIEW = 3;
+}
+
+enum ReceivedHistoryKind {
+  RECEIVED_HISTORY_KIND_UNSPECIFIED = 0;
+  RECEIVED_HISTORY_KIND_RECEIVED = 1;
+  RECEIVED_HISTORY_KIND_RECHECKED = 2;
+  RECEIVED_HISTORY_KIND_APPROVED = 3;
+  RECEIVED_HISTORY_KIND_REJECTED = 4;
+  RECEIVED_HISTORY_KIND_WITHDRAWN = 5;
+  RECEIVED_HISTORY_KIND_JOURNALED = 6;
+  RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING = 7;
+  RECEIVED_HISTORY_KIND_CORRECTION_ACCEPTED = 8;
 }
 
 enum ReceivedDecision {
@@ -285,6 +525,30 @@ enum ReceivedKind {
   RECEIVED_KIND_UNSPECIFIED = 0;
   RECEIVED_KIND_INVOICE = 1;
   RECEIVED_KIND_CREDIT_NOTE = 2;
+  RECEIVED_KIND_CORRECTION = 3;
+}
+
+// Validation on receipt or recheck is independent of human decisions and local advice.
+// Warnings preserve the supplier's declared amounts. Type 384 corrections also
+// require a comparison with the original invoice.
+enum ReceivedValidation {
+  RECEIVED_VALIDATION_UNSPECIFIED = 0;
+  RECEIVED_VALIDATION_PASSED = 1;
+  RECEIVED_VALIDATION_BLOCKED = 2;
+  RECEIVED_VALIDATION_WARNINGS = 3;
+  RECEIVED_VALIDATION_CORRECTION_PASSED = 4;
+  RECEIVED_VALIDATION_CORRECTION_BLOCKED = 5;
+  RECEIVED_VALIDATION_CORRECTION_WARNINGS = 6;
+  RECEIVED_VALIDATION_UNSUPPORTED_FORMAT = 7;
+  RECEIVED_VALIDATION_DAMAGED = 8;
+}
+
+// Provider-side state only, independent of the local review.
+enum ProviderApproval {
+  PROVIDER_APPROVAL_UNSPECIFIED = 0;
+  PROVIDER_APPROVAL_PENDING = 1;
+  PROVIDER_APPROVAL_APPROVED = 2;
+  PROVIDER_APPROVAL_REJECTED = 3;
 }
 
 // A document received on a channel. It is kept as received; its XML comes
@@ -302,28 +566,51 @@ message ReceivedDocument {
   string receiver_participant_id = 8;
   string xml_sha256 = 9;
   int64 xml_bytes = 10;
-  // The record the inbound mapping imported.
-  optional int64 record_id = 11;
-  // Why the import failed; the document is kept anyway.
-  string import_error = 12;
-  optional int64 archive_id = 13;
+  optional int64 archive_id = 11;
   // RFC 3339 timestamp.
-  string received_at = 14;
+  string received_at = 12;
   // Stored and ready for provider acknowledgement, independent of approval.
-  bool settled = 15;
-  // The document's entry in the XML import history, when it was imported.
-  optional int64 import_id = 16;
-  // Values of the document the import had no place for; the import entry
-  // lists them.
-  uint32 problem_count = 17;
-  ReceivedStatus status = 18;
-  string decided_by = 19;
-  string decided_at = 20;
-  string rejection_reason = 21;
-  optional int64 journal_id = 22;
-  string journaled_by = 23;
-  string journaled_at = 24;
-  string review_error = 25;
+  bool settled = 13;
+  ReceivedStatus status = 14;
+  string decided_by = 15;
+  string decided_at = 16;
+  string rejection_reason = 17;
+  optional int64 journal_id = 18;
+  string journaled_by = 19;
+  string journaled_at = 20;
+  string review_error = 21;
+  // Verified on a detailed read. List entries never authorize a decision.
+  string snapshot_sha256 = 22;
+  ReceivedValidation validation = 23;
+  // The list shows the flag. The verified detail includes each affected VAT group.
+  bool has_vat_rounding = 24;
+  repeated ReceivedVatDifference vat_differences = 25;
+  string vat_acknowledged_by = 26;
+  string vat_acknowledged_at = 27;
+  bool has_calculation_warning = 28;
+  repeated ReceivedDiscrepancy discrepancies = 29;
+  string calculation_acknowledged_by = 30;
+  string calculation_acknowledged_at = 31;
+  string rechecked_by = 32;
+  string rechecked_at = 33;
+  // 1 on initial settlement. Each subsequent review action increments this
+  // even when the XML, snapshot or resulting status have not changed.
+  int64 review_revision = 34;
+  // Only for a verified, approved detail. The server rechecks on every action.
+  ReceivedAccounting accounting = 35;
+  // Current local advice on verified detail reads only, outside the stored review.
+  OfficialValidation official_validation = 36;
+  InvoiceCorrection correction = 37;
+  optional int64 correction_original_id = 38;
+  bool payment_change_acknowledged = 39;
+  // Current payment instructions on verified originals and related corrections.
+  optional int64 active_payment_correction_id = 40;
+  optional int64 replaces_payment_correction_id = 41;
+  bool has_accepted_correction = 42;
+  // Only payment changes on the active correction are included here.
+  InvoiceCorrection active_payment_correction = 43;
+  ProviderApproval provider_approval = 44;
+  string provider_updated_at = 45;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -334,8 +621,10 @@ message ReceiveFailure {
 }
 
 message ReceiveDocumentsResponse {
+  // Newly settled summaries, as in ListReceivedDocuments. Open each review with GetReceivedDocument.
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
+  bool has_more = 3;
 }
 
 message ListReceivedDocumentsRequest {
@@ -362,8 +651,72 @@ message GetReceivedDocumentRequest {
 message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
   string xml = 2;
-  // Read directly from the stored XML. Absent if the invoice cannot be read safely.
+  // The exact stored review. Absent if unavailable or unsafe to use.
   ReceivedInvoice invoice = 3;
+  string evidence_json = 4;
+}
+
+message ListReceivedHistoryRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  // Exclusive upper bound, or 0 to start at the newest event.
+  int64 before_revision = 4;
+  int32 page_size = 5;
+}
+
+message ListReceivedHistoryResponse {
+  repeated ReceivedHistoryEvent events = 1;
+  // 0 at the end of the history.
+  int64 next_before_revision = 2;
+}
+
+message ReceivedHistoryEvent {
+  int64 revision = 1;
+  ReceivedHistoryKind kind = 2;
+  ReceivedStatus status = 3;
+  ReceivedValidation validation = 4;
+  // The receiving user on the first event, even when settlement was resumed.
+  string actor = 5;
+  string occurred_at = 6;
+  string reason = 7;
+  string snapshot_sha256 = 8;
+  bool vat_acknowledged = 9;
+  bool calculation_acknowledged = 10;
+  optional int64 journal_id = 11;
+  string review_error = 12;
+  bool payment_change_acknowledged = 13;
+  optional int64 replaces_payment_correction_id = 14;
+}
+
+message RecheckReceivedDocumentRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+  int64 review_revision = 6;
+}
+
+message WithdrawReceivedDecisionRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+  int64 review_revision = 6;
+  string reason = 7;
+}
+
+message CloseReceivedWithoutPostingRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 id = 3;
+  string xml_sha256 = 4;
+  string snapshot_sha256 = 5;
+  int64 review_revision = 6;
+  string reason = 7;
+  bool confirm_no_impact = 8;
 }
 
 message ReceivedInvoice {
@@ -390,6 +743,78 @@ message ReceivedInvoice {
   repeated ReceivedVat vat_breakdown = 20;
   kompress.common.Money allowances = 21;
   kompress.common.Money charges = 22;
+  repeated string supplier_vat_ids = 23;
+  repeated string customer_vat_ids = 24;
+  ReceivedAddress supplier_address = 25;
+  ReceivedAddress customer_address = 26;
+  repeated ReceivedPayment payments = 27;
+  repeated ReceivedAdjustment adjustments = 28;
+  string payee_name = 29;
+  string tax_representative = 30;
+  repeated string representative_vat_ids = 31;
+  ReceivedAddress representative_address = 32;
+  ReceivedAddress delivery_address = 33;
+}
+
+message ReceivedAddress {
+  string street = 1;
+  string additional_street = 2;
+  repeated string lines = 3;
+  string city = 4;
+  string postal_zone = 5;
+  string subdivision = 6;
+  string country = 7;
+}
+
+message ReceivedPayment {
+  string code = 1;
+  string account_id = 2;
+  string reference = 3;
+  string account_name = 4;
+}
+
+enum AdjustmentKind {
+  ADJUSTMENT_KIND_UNSPECIFIED = 0;
+  ADJUSTMENT_KIND_ALLOWANCE = 1;
+  ADJUSTMENT_KIND_CHARGE = 2;
+}
+
+message ReceivedAdjustment {
+  AdjustmentKind kind = 1;
+  kompress.common.Money amount = 2;
+  kompress.common.Money base = 3;
+  string percentage = 4;
+  string reason = 5;
+  string reason_code = 6;
+  string vat_category = 7;
+  string vat_rate = 8;
+}
+
+enum InvoiceRule {
+  INVOICE_RULE_UNSPECIFIED = 0;
+  INVOICE_RULE_PRICE = 1;
+  INVOICE_RULE_ADJUSTMENT = 2;
+  INVOICE_RULE_LINE_NET = 3;
+  INVOICE_RULE_LINE_TOTAL = 4;
+  INVOICE_RULE_ALLOWANCE_TOTAL = 5;
+  INVOICE_RULE_CHARGE_TOTAL = 6;
+  INVOICE_RULE_NET = 7;
+  INVOICE_RULE_VAT_TAXABLE = 8;
+  INVOICE_RULE_VAT_TAX = 9;
+  INVOICE_RULE_VAT_TOTAL = 10;
+  INVOICE_RULE_GROSS = 11;
+  INVOICE_RULE_PAYABLE = 12;
+}
+
+message ReceivedDiscrepancy {
+  InvoiceRule rule = 1;
+  Severity severity = 2;
+  string path = 3;
+  string line_id = 4;
+  kompress.common.Money declared = 5;
+  kompress.common.Money calculated = 6;
+  // Signed supplier amount minus the local calculation in invoice currency.
+  kompress.common.Money difference = 7;
 }
 
 message ReceivedVat {
@@ -399,6 +824,16 @@ message ReceivedVat {
   kompress.common.Money tax = 4;
 }
 
+message ReceivedVatDifference {
+  string category = 1;
+  string rate = 2;
+  kompress.common.Money taxable = 3;
+  kompress.common.Money declared = 4;
+  kompress.common.Money calculated = 5;
+  // Signed supplier amount minus the local calculation in invoice currency.
+  kompress.common.Money difference = 6;
+}
+
 message ReceivedLine {
   string id = 1;
   string description = 2;
@@ -406,6 +841,12 @@ message ReceivedLine {
   string unit = 4;
   kompress.common.Money net = 5;
   string vat_rate = 6;
+  kompress.common.Money unit_price = 7;
+  string base_quantity = 8;
+  string vat_category = 9;
+  kompress.common.Money gross_price = 10;
+  kompress.common.Money price_discount = 11;
+  repeated ReceivedAdjustment adjustments = 12;
 }
 
 message DecideReceivedDocumentRequest {
@@ -413,8 +854,17 @@ message DecideReceivedDocumentRequest {
   string channel = 2;
   int64 id = 3;
   string xml_sha256 = 4;
+  string snapshot_sha256 = 20;
+  int64 review_revision = 21;
   ReceivedDecision decision = 5;
   string reason = 6;
+  // Required only to approve a review with a VAT rounding warning.
+  bool acknowledge_vat_rounding = 7;
+  bool acknowledge_calculation_warning = 8;
+  // Required only to accept a correction with payment-sensitive changes.
+  bool acknowledge_payment_change = 30;
+  // Set to the current payment correction ID when explicitly replacing it.
+  optional int64 replaces_payment_correction_id = 31;
 }
 
 message CreateReceivedJournalRequest {
@@ -422,10 +872,46 @@ message CreateReceivedJournalRequest {
   string channel = 2;
   int64 id = 3;
   string xml_sha256 = 4;
+  string snapshot_sha256 = 20;
+  int64 review_revision = 21;
   string journal_name = 5;
   string accounting_date = 6;
   string supplier_account = 7;
   repeated ReceivedAllocation allocations = 8;
+  // One explicit rate policy for the whole foreign invoice. Omit for domestic amounts.
+  kompress.common.CurrencyConversionOptions conversion_options = 9;
+  // Required when posting foreign amounts. Empty when requesting a preview.
+  string conversion_review_sha256 = 10;
+  // Optional account for a nonzero conversion difference. No client-supplied adjustment amount.
+  string rounding_account = 11;
+  // Explicit accountant confirmation at posting. Leave false for previews.
+  bool acknowledge_vat_rounding = 12;
+  bool acknowledge_calculation_warning = 13;
+}
+
+message ReceivedJournalPreview {
+  // If different from the invoice currency, select a rate and preview again.
+  string accounting_currency = 1;
+  // Present after an explicit selection on a foreign invoice.
+  ReceivedJournalConversion conversion = 2;
+  repeated ReceivedVatDifference vat_differences = 3;
+  repeated ReceivedDiscrepancy discrepancies = 4;
+}
+
+message ReceivedJournalConversion {
+  string source_id = 1;
+  string rate_date = 2;
+  // The direct rate as a pair of quantities, without rounding the rate itself.
+  kompress.common.Money original_units = 3;
+  kompress.common.Money accounting_units = 4;
+  kompress.common.Money supplier_amount = 5;
+  repeated kompress.common.Money allocation_amounts = 6;
+  // Converted supplier amount minus the sum of converted allocations.
+  kompress.common.Money difference = 7;
+  // Binds the exact request, amounts and rate evidence. Empty for an unresolved difference.
+  string review_sha256 = 8;
+  // When selected, the signed difference is posted on the allocations' side in accounting currency.
+  string rounding_account = 9;
 }
 
 message ReceivedAllocation {
@@ -455,6 +941,8 @@ message Provider {
   // Credentials for a public test service; empty for real providers.
   map<string, string> test_credentials = 6;
   string test_participant_id = 7;
+  repeated ProviderCapability capabilities = 8;
+  repeated string credential_names = 9;
 }
 
 message ListProvidersResponse { repeated Provider providers = 1; }

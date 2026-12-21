@@ -65,7 +65,7 @@ pub struct PostTableScriptRequest {
     #[prost(string, tag = "4")]
     pub description: ::prost::alloc::string::String,
     /// Strict scripts verify the submitted result. Overridable scripts accept
-    /// explicit automatic, manual or reset writes.
+    /// explicit automatic or manual writes.
     #[prost(enumeration = "ScriptEnforcement", tag = "5")]
     pub enforcement: i32,
     /// Optional. The script as the human-readable math equation clients show for
@@ -202,7 +202,7 @@ pub struct HydrateScriptDependenciesRequest {
 }
 /// One declared cross-table column input for the client Steel context.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HydratedColumnValue {
     /// Logical related-table name used by steel_get_column.
     #[prost(string, tag = "1")]
@@ -222,7 +222,7 @@ pub struct HydratedColumnValue {
 }
 /// One declared related-collection aggregate input for the client Steel context.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HydratedAggregateValue {
     #[prost(enumeration = "AggregateOperation", tag = "1")]
     pub operation: i32,
