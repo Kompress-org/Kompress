@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use common::blueprint::ScriptEnforcement;
 use common::field_type::FieldType;
-use common::proto::kompress::common::{CellWrite, cell_write::Operation};
+use common::proto::kompress::tables_data::{FieldState, ValueState};
 use common::proto::kompress::table_definition::MoneyRounding;
 use common::proto::kompress::table_script::{
     GetTableScriptsResponse, ScriptDependency as PbScriptDependency, StoredTableScript,
@@ -56,10 +56,12 @@ pub enum ScriptDependencyKind {
 pub struct HydratedScriptValue {
     pub value: common::proto::kompress::common::CellValue,
     pub field_type: Option<FieldType>,
+    pub field_state: Option<FieldState>,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct ScriptDependencyCache {
+    pub field_states: HashMap<String, FieldState>,
     pub column_values: HashMap<(String, i64, String), HydratedScriptValue>,
     pub aggregate_values:
         HashMap<(AggregateOperation, String, String, String), HydratedScriptValue>,
@@ -158,6 +160,19 @@ impl TryFrom<PbScriptDependency> for ScriptDependency {
     }
 }
 
+fn require_resolved_input(state: Option<&FieldState>) -> std::result::Result<(), String> {
+    let Some(state) = state else { return Ok(()) };
+    let label = match ValueState::try_from(state.state).map_err(|error| error.to_string())? {
+        ValueState::Ready | ValueState::Empty => return Ok(()),
+        ValueState::Waiting => "Waiting",
+        ValueState::Invalid => "Invalid",
+    };
+    Err(format!(
+        "{label} ({} #{} · {}) {}",
+        state.source_table, state.source_id, state.source_column, state.reason,
+    ))
+}
+
 pub fn prepare_client_script_context(
     script: &TableScript,
     current_table: &str,
@@ -174,6 +189,7 @@ pub fn prepare_client_script_context(
         match &dependency.kind {
             ScriptDependencyKind::ColumnAccess { column } => {
                 if dependency.link_column.is_empty() {
+                    require_resolved_input(dependency_cache.field_states.get(column))?;
                     let field_type = table_column_types
                         .get(&dependency.target_table)
                         .and_then(|columns| columns.get(column))
@@ -196,6 +212,7 @@ pub fn prepare_client_script_context(
                     )?;
                     own_column_values.insert(column.clone(), value);
                 } else {
+                    require_resolved_input(dependency_cache.field_states.get(&dependency.link_column))?;
                     let foreign_key = dependency.link_column.clone();
                     let raw_link = row_data.get(&foreign_key).map(String::as_str).unwrap_or("");
                     if raw_link.is_empty() {
@@ -213,6 +230,7 @@ pub fn prepare_client_script_context(
                                 dependency.target_table, column, row_id
                             )
                         })?;
+                    require_resolved_input(hydrated.field_state.as_ref())?;
                     let field_type = hydrated.field_type.as_ref().ok_or_else(|| "Hydrated script input has no type metadata".to_string())?;
                     if common::steel::client_runtime::is_prohibited_type(field_type) {
                         return Err("Hydrated script input has a prohibited type".into());
@@ -259,6 +277,7 @@ pub fn prepare_client_script_context(
                         )
                     })?;
 
+                require_resolved_input(hydrated.field_state.as_ref())?;
                 // A count is a number whatever column it counts.
                 let counts = matches!(
                     operation,
@@ -308,6 +327,7 @@ impl ScriptDependencyCache {
             cache.column_values.insert(
                 (column.target_table, column.row_id, column.column),
                 HydratedScriptValue {
+                    field_state: column.field_state,
                     value: column.value.ok_or_else(|| anyhow::anyhow!("Hydrated column has no value"))?,
                     field_type: Some(FieldType::parse(&column.field_type)?),
                 },
@@ -330,6 +350,7 @@ impl ScriptDependencyCache {
                     aggregate.via_table,
                 ),
                 HydratedScriptValue {
+                    field_state: aggregate.field_state,
                     value: aggregate.value.ok_or_else(|| anyhow::anyhow!("Hydrated aggregate has no value"))?,
                     field_type: (!aggregate.field_type.is_empty())
                         .then(|| FieldType::parse(&aggregate.field_type))
@@ -339,154 +360,6 @@ impl ScriptDependencyCache {
         }
         Ok(cache)
     }
-}
-
-/// Adds computed targets to a write without submitting unrelated stored fields.
-/// Updates evaluate against the stored row overlaid with the pending changes.
-pub async fn populate_script_values(
-    client: &mut crate::grpc::GrpcClient,
-    request: &mut common::proto::kompress::tables_data::PostTableDataRequest,
-    row_id: Option<i64>,
-    schema: &common::proto::kompress::table_structure::TableStructureResponse,
-) -> Result<()> {
-    let scripts = scripts_from_response(
-        client
-            .get_table_scripts(request.profile_name.clone(), request.table_name.clone())
-            .await?,
-    )?;
-    if scripts.is_empty() {
-        return Ok(());
-    }
-    let details = client
-        .get_profile_details(request.profile_name.clone())
-        .await?;
-    let (mut row_data, mut overrides) = if let Some(id) = row_id {
-        let stored = client
-            .get_table_data(request.profile_name.clone(), request.table_name.clone(), id)
-            .await?;
-        (stored.data, ValueWrites::from_stored(&stored.value_overrides)?)
-    } else {
-        (HashMap::new(), ValueWrites::default())
-    };
-    let stored_row = row_data.clone();
-    overrides.submitted = overlay_request_values(&mut row_data, &request.data)?;
-    let sources = details
-        .tables
-        .iter()
-        .find(|table| table.name == request.table_name)
-        .map(linked_value_sources)
-        .transpose()?
-        .unwrap_or_default();
-    for name in sources.iter().flat_map(|source| &source.columns)
-        .filter(|column| column.overridable).map(|column| &column.output)
-        .chain(scripts.iter().filter(|script| !script.enforcement.is_strict()).map(|script| &script.target_column))
-    {
-        if request.data.contains_key(name) && !overrides.submitted.contains_key(name) {
-            anyhow::bail!("An explicit value mode is required for '{name}'");
-        }
-    }
-    // Automatic targets can feed a strict calculation, but their wire intent
-    // must remain untouched. Only strict targets submit a calculated result.
-    let strict_targets = scripts.iter().filter(|script| script.enforcement.is_strict())
-        .map(|script| script.target_column.clone()).collect::<HashSet<_>>();
-    for target in &strict_targets {
-        if overrides.submitted.contains_key(target) {
-            anyhow::bail!("Cannot override strict result '{target}'");
-        }
-    }
-    if strict_targets.is_empty() {
-        return Ok(());
-    }
-    for column in &schema.columns {
-        row_data.entry(column.name.clone()).or_default();
-    }
-    for script in &scripts {
-        row_data.entry(script.target_column.clone()).or_default();
-    }
-    let accepted_links = accepted_link_columns(&request.data);
-    let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
-    let mut updates = HashMap::new();
-    let metadata = std::sync::Arc::new(ScriptTableMetadata::from_tables(&request.table_name, &details.tables)?);
-    let mut pending = ScriptWriteBatch { scripts, sources };
-    while !pending.scripts.is_empty() {
-        let batch = pending.take_ready(&request.table_name)?;
-        let linked_values = saved_linked_values(
-            client,
-            &request.profile_name,
-            &batch.sources,
-            &stored_row,
-            &row_data,
-            &accepted_links,
-            &overrides,
-        )
-        .await?;
-        for (column, value) in linked_values {
-            if stored_row.get(&column) != Some(&value) {
-                touched_columns.insert(column.clone());
-            }
-            row_data.insert(column, value);
-        }
-        let scripts = select_scripts_for_write(
-            batch.scripts,
-            &request.table_name,
-            row_id,
-            &overrides.submitted,
-            &overrides.stored_manual,
-            &mut touched_columns,
-        );
-        if scripts.is_empty() {
-            continue;
-        }
-        let cache = if scripts_need_hydration(&scripts) {
-            ScriptDependencyCache::from_response(
-                client
-                    .hydrate_script_dependencies(
-                        request.profile_name.clone(),
-                        request.table_name.clone(),
-                        row_id.unwrap_or(0),
-                        crate::value::convert_hydration_data(&row_data, schema).map_err(anyhow::Error::msg)?,
-                    )
-                    .await?,
-            )?
-        } else {
-            ScriptDependencyCache::default()
-        };
-        let table_name = request.table_name.clone();
-        let metadata = metadata.clone();
-        let inputs = row_data.clone();
-        let calculated = tokio::task::spawn_blocking(move || {
-            calculate_script_field_updates(
-                &table_name, &scripts, inputs, &cache,
-                &metadata.types, &metadata.currencies, &metadata.rounding,
-            )
-        })
-        .await
-        .context("Script calculation worker failed")??;
-        if !pending.scripts.is_empty() {
-            row_data.extend(calculated.clone());
-        }
-        updates.extend(calculated);
-    }
-
-    let sql_types: HashMap<_, _> = schema
-        .columns
-        .iter()
-        .map(|column| (column.name.as_str(), column))
-        .collect();
-    let updates = updates
-        .into_iter()
-        .filter(|(column, _)| strict_targets.contains(column))
-        .map(|(column, value)| {
-            let sql_type = sql_types.get(column.as_str()).ok_or_else(|| {
-                anyhow::anyhow!("Script target '{column}' is missing from the table structure")
-            })?;
-            crate::value::convert_input_value(&value, common::proto::kompress::common::CellKind::try_from(sql_type.cell_kind)?, &FieldType::parse(&sql_type.field_type)?, &sql_type.currency, &column)
-                .map(|value| (column, CellWrite::from(value)))
-                .map_err(anyhow::Error::msg)
-        })
-        .collect::<Result<HashMap<_, _>>>()?;
-    request.data.extend(updates);
-    Ok(())
 }
 
 /// A link and the columns its row copies from the linked row.
@@ -521,7 +394,7 @@ pub struct ValueWrites {
 }
 
 impl ValueWrites {
-    fn from_stored(values: &[common::proto::kompress::tables_data::ValueOverride]) -> Result<Self> {
+    pub fn from_stored(values: &[common::proto::kompress::tables_data::ValueOverride]) -> Result<Self> {
         let mut writes = Self::default();
         for value in values {
             common::cell_input::override_source(value).map_err(anyhow::Error::msg)?;
@@ -679,6 +552,15 @@ where
                 let linked = load(source.target_table.clone(), id, version).await
                     .with_context(|| format!("Could not load the row linked by '{}'", source.link_column))?;
                 for column in &source.columns {
+                    let pinned = match overrides.submitted.get(&column.output) {
+                        Some(OverrideWrite::Manual(_)) => true,
+                        Some(OverrideWrite::Automatic) => false,
+                        None => overrides.stored_manual.contains_key(&column.output),
+                    };
+                    if !pinned {
+                        require_resolved_input(linked.field_states.get(&column.source))
+                            .map_err(anyhow::Error::msg)?;
+                    }
                     if pending.iter().any(|next| next.link_column == column.output)
                         && linked.data.get(&column.source).is_some_and(|id| !id.is_empty())
                     {
@@ -699,112 +581,6 @@ where
         }
     }
     Ok(values)
-}
-
-fn accepted_link_columns(
-    data: &HashMap<String, CellWrite>,
-) -> HashSet<String> {
-    use common::proto::kompress::common::cell_value::Kind;
-    data.iter()
-        .filter_map(|(name, value)| {
-            let input = match value.operation.as_ref()? {
-                Operation::Value(cell) | Operation::Manual(cell) => cell,
-                Operation::Automatic(_) => return None,
-            };
-            matches!(&input.kind, Some(Kind::Link(link)) if link.version.is_some())
-                .then(|| name.clone())
-        })
-        .collect()
-}
-
-fn overlay_request_values(
-    row_data: &mut HashMap<String, String>,
-    data: &HashMap<String, CellWrite>,
-) -> Result<HashMap<String, OverrideWrite>> {
-    let mut submitted = HashMap::new();
-    for (name, write) in data {
-        let mode = match &write.operation {
-            None => anyhow::bail!("Missing write operation for '{name}'"),
-            Some(Operation::Automatic(_)) => OverrideWrite::Automatic,
-            Some(Operation::Manual(cell)) => {
-                let value = cell_value_text(cell)?;
-                row_data.insert(name.clone(), value.clone());
-                OverrideWrite::Manual(value)
-            }
-            Some(Operation::Value(value)) => {
-                row_data.insert(name.clone(), cell_value_text(value)?);
-                continue;
-            }
-        };
-        submitted.insert(name.clone(), mode);
-    }
-    Ok(submitted)
-}
-
-fn cell_value_text(value: &common::proto::kompress::common::CellValue) -> Result<String> {
-    use common::proto::kompress::common::cell_value::Kind;
-    Ok(match &value.kind {
-        Some(Kind::Empty(_)) => String::new(),
-        Some(Kind::Text(value) | Kind::Decimal(value) | Kind::Temporal(value)) => value.clone(),
-        Some(Kind::Boolean(value)) => value.to_string(),
-        Some(Kind::Integer(value)) => value.to_string(),
-        Some(Kind::Money(value)) => common::iso_money::money_text(
-            &common::iso_money::money_from_proto(value).map_err(anyhow::Error::msg)?,
-        ),
-        Some(Kind::Link(value)) => value.id.to_string(),
-        None => anyhow::bail!("Script input has no value kind"),
-    })
-}
-
-/// A visible strict output changed while preparing the exact write to send.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
-pub struct ScriptChange {
-    pub column: String,
-    pub before: String,
-    pub after: String,
-    pub currency: String,
-}
-
-/// Compare the reviewed preview with the final assertions, before any write RPC.
-/// Each attempt supplies the displayed values or the exact last approved results.
-/// Hidden targets still participate in the independent server comparison.
-pub fn script_changes(
-    reviewed: &HashMap<String, String>,
-    writes: &HashMap<String, CellWrite>,
-    schema: &common::proto::kompress::table_structure::TableStructureResponse,
-) -> Result<Vec<ScriptChange>> {
-    use common::proto::kompress::common::{CellKind, cell_value::Kind};
-    let mut changes = Vec::new();
-    for (name, shown) in reviewed {
-        let column = schema.columns.iter().find(|column| column.name == *name)
-            .ok_or_else(|| anyhow::anyhow!("Missing reviewed column '{name}'"))?;
-        let actual = writes.get(name).and_then(CellWrite::plain_value)
-            .ok_or_else(|| anyhow::anyhow!("Missing strict calculation for '{name}'"))?;
-        let expected = crate::value::convert_input_value(
-            shown, CellKind::try_from(column.cell_kind)?, &FieldType::parse(&column.field_type)?,
-            &column.currency, name,
-        ).map_err(anyhow::Error::msg)?;
-        if let Some(Kind::Money(money)) = &actual.kind {
-            common::iso_money::money_from_proto_in(money, &column.currency).map_err(anyhow::Error::msg)?;
-        }
-        let same = match (&expected.kind, &actual.kind) {
-            (Some(Kind::Decimal(a)), Some(Kind::Decimal(b))) => {
-                common::decimal::parse_decimal_exact(a).map_err(anyhow::Error::msg)?
-                    == common::decimal::parse_decimal_exact(b).map_err(anyhow::Error::msg)?
-            }
-            _ => &expected == actual,
-        };
-        if !same {
-            changes.push(ScriptChange {
-                column: name.clone(),
-                before: cell_value_text(&expected)?,
-                after: cell_value_text(actual)?,
-                currency: column.currency.clone(),
-            });
-        }
-    }
-    changes.sort_by(|a, b| a.column.cmp(&b.column));
-    Ok(changes)
 }
 
 fn scripts_need_hydration(scripts: &[TableScript]) -> bool {
@@ -881,50 +657,6 @@ impl ScriptWriteBatch {
         self.sources = later;
         Ok(Self { scripts, sources })
     }
-}
-
-fn select_scripts_for_write(
-    scripts: Vec<TableScript>,
-    table_name: &str,
-    row_id: Option<i64>,
-    submitted: &HashMap<String, OverrideWrite>,
-    stored_manual: &HashMap<String, String>,
-    touched_columns: &mut HashSet<String>,
-) -> Vec<TableScript> {
-    let mut keep = vec![false; scripts.len()];
-    loop {
-        let mut progressed = false;
-        for (index, script) in scripts.iter().enumerate() {
-            let inputs_touched = row_id.is_none()
-                || script_reads_touched(script, table_name, touched_columns);
-            if !keep[index] {
-                let include = if script.enforcement.is_strict() {
-                    true
-                } else {
-                    match submitted.get(&script.target_column) {
-                        Some(OverrideWrite::Automatic) => true,
-                        Some(OverrideWrite::Manual(_)) => false,
-                        None => inputs_touched && !stored_manual.contains_key(&script.target_column),
-                    }
-                };
-                if include {
-                    keep[index] = true;
-                    progressed = true;
-                }
-            }
-            if keep[index] && inputs_touched && touched_columns.insert(script.target_column.clone()) {
-                progressed = true;
-            }
-        }
-        if !progressed {
-            break;
-        }
-    }
-    scripts
-        .into_iter()
-        .zip(keep)
-        .filter_map(|(script, include)| include.then_some(script))
-        .collect()
 }
 
 struct ScriptTableMetadata {
@@ -1072,6 +804,7 @@ pub struct ScriptPreviewSnapshot {
     scripts: GetTableScriptsResponse,
     tables: Vec<common::proto::kompress::table_definition::TableDetail>,
     dependencies: common::proto::kompress::table_script::HydrateScriptDependenciesResponse,
+    field_states: HashMap<String, FieldState>,
     row_data: HashMap<String, String>,
 }
 
@@ -1092,14 +825,11 @@ pub async fn load_script_preview(
     } else {
         client.get_profile_details(profile_name.clone()).await?.tables
     };
-    let mut complete_row = if !parsed.is_empty() {
-        if let Some(id) = row_id {
-            client.get_table_data(profile_name.clone(), table_name.clone(), id).await?.data
-        } else {
-            HashMap::new()
-        }
+    let (mut complete_row, field_states) = if let Some(id) = row_id.filter(|_| !parsed.is_empty()) {
+        let saved = client.get_table_data(profile_name.clone(), table_name.clone(), id).await?;
+        (saved.data, saved.field_states)
     } else {
-        HashMap::new()
+        (HashMap::new(), HashMap::new())
     };
     complete_row.extend(row_data);
     let dependencies = if needs_hydration {
@@ -1115,6 +845,7 @@ pub async fn load_script_preview(
         scripts,
         tables,
         dependencies,
+        field_states,
         row_data: complete_row,
     })
 }
@@ -1135,7 +866,9 @@ pub fn evaluate_script_preview_with_overrides(
     if scripts.is_empty() {
         return Ok(HashMap::new());
     }
-    let cache = ScriptDependencyCache::from_response(snapshot.dependencies)?;
+    let mut cache = ScriptDependencyCache::from_response(snapshot.dependencies)?;
+    cache.field_states = snapshot.field_states;
+    cache.field_states.retain(|name, _| !overridden.contains(name));
     let metadata = ScriptTableMetadata::from_tables(&snapshot.table_name, &snapshot.tables)?;
     let mut complete_row = snapshot.row_data;
     complete_row.extend(row_data);

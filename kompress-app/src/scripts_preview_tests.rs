@@ -44,6 +44,7 @@ fn snapshot(
     scripts: Vec<StoredTableScript>,
 ) -> ScriptPreviewSnapshot {
     ScriptPreviewSnapshot {
+        field_states: HashMap::new(),
         table_name: "invoice".into(),
         scripts: GetTableScriptsResponse { scripts },
         tables: vec![TableDetail {
@@ -418,48 +419,11 @@ fn stored_manual_choices_share_a_baseline_and_require_a_valid_source() {
 }
 
 #[test]
-fn explicit_version_acceptance_includes_manually_pinned_links() {
-    use common::proto::kompress::common::{CellValue, LinkValue, cell_value::Kind};
-    let cell = |kind| CellValue { kind: Some(kind) };
-    let accepted = common::cell_input::accepted_link_value(1, 2).unwrap();
-    let data = HashMap::from([
-        ("direct".into(), accepted.clone().into()),
-        ("manual".into(), CellWrite::manual(accepted)),
-        ("unversioned".into(), cell(Kind::Link(LinkValue { id: 1, version: None })).into()),
-        ("automatic".into(), CellWrite::automatic()),
-    ]);
-    assert_eq!(accepted_link_columns(&data), HashSet::from(["direct".into(), "manual".into()]));
-}
-
-#[test]
-fn write_overlay_separates_modes_before_calculating_strict_dependents() {
-    use common::proto::kompress::common::{CellValue, Empty, cell_value::Kind};
-    let cell = |kind| CellValue { kind: Some(kind) };
-    let request = HashMap::from([
-        ("quantity".into(), cell(Kind::Integer(3)).into()),
-        ("price".into(), CellWrite::manual(cell(Kind::Integer(5)))),
-        ("margin".into(), CellWrite::manual(cell(Kind::Empty(Empty {})))),
-        ("batch".into(), CellWrite::automatic()),
-    ]);
-    let mut row = HashMap::new();
-    let modes = overlay_request_values(&mut row, &request).unwrap();
-    assert_eq!(row, HashMap::from([
-        ("quantity".into(), "3".into()), ("price".into(), "5".into()), ("margin".into(), String::new()),
-    ]));
-    assert_eq!(modes["price"], OverrideWrite::Manual("5".into()));
-    assert_eq!(modes["margin"], OverrideWrite::Manual(String::new()));
-    assert_eq!(modes["batch"], OverrideWrite::Automatic);
-    assert!(!modes.contains_key("quantity"));
-    for invalid in [CellWrite::default(), CellWrite::manual(CellValue::default())] {
-        assert!(overlay_request_values(&mut row, &HashMap::from([("price".into(), invalid)])).is_err());
-    }
-}
-
-#[test]
 fn preview_calculates_from_an_overridden_copied_value() {
     let mut table = projected_invoice();
     table.columns[2].linked_value.as_mut().unwrap().overridable = true;
     let snapshot = ScriptPreviewSnapshot {
+        field_states: HashMap::new(),
         table_name: "invoice".into(),
         scripts: GetTableScriptsResponse {
             scripts: vec![script(
@@ -603,94 +567,12 @@ fn calculated_link_settles_before_reloading_copies_and_dependent_scripts() {
     assert!(first.sources.is_empty());
     assert_eq!(first.scripts.len(), 1);
     assert_eq!(first.scripts[0].target_column, "product");
-    let stored_manual = HashMap::from([("product".to_string(), "5".into())]);
-    let selected = select_scripts_for_write(
-        first.scripts.clone(), "invoice", Some(42),
-        &HashMap::from([("product".into(), OverrideWrite::Automatic)]), &stored_manual, &mut HashSet::new(),
-    );
-    assert_eq!(selected.len(), 1);
-
     let second = pending.take_ready("invoice").unwrap();
     assert_eq!(second.sources[0].link_column, "product");
     assert_eq!(second.scripts.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
         vec!["total", "subtotal", "name"]);
     assert!(scripts_need_hydration(&second.scripts));
     assert!(pending.scripts.is_empty());
-}
-
-#[test]
-fn write_selection_respects_touched_chains_without_recomputing_untouched_overridables() {
-    let strict_nc = TableScript::try_from(script(
-        "nc",
-        "int",
-        "(decimal-mul @jnc @qty)",
-        vec![
-            dependency("tovar", "tovar", "", "jnc"),
-            dependency("tovar", "tovar", "", "qty"),
-        ],
-    ))
-    .unwrap();
-    let mut margin_proto = script(
-        "margin",
-        "int",
-        "@nc",
-        vec![dependency("tovar", "tovar", "", "nc")],
-    );
-    margin_proto.enforcement = common::blueprint::ScriptEnforcement::Overridable.to_proto();
-    let overridable_margin = TableScript::try_from(margin_proto).unwrap();
-
-    // Unrelated edit ("note"): strict `nc` still runs, but untouched `margin` does not.
-    let mut touched = HashSet::from(["note".to_string()]);
-    let selected = select_scripts_for_write(
-        vec![strict_nc.clone(), overridable_margin.clone()],
-        "tovar",
-        Some(42),
-        &HashMap::new(),
-        &HashMap::new(),
-        &mut touched,
-    );
-    assert_eq!(
-        selected.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
-        vec!["nc"]
-    );
-
-    // A partial reference refresh keeps the negotiated margin, even when
-    // its dependency changed. Downstream calculations read the stored value.
-    let selected = select_scripts_for_write(
-        vec![overridable_margin.clone(), strict_nc.clone()],
-        "tovar",
-        Some(42),
-        &HashMap::new(),
-        &HashMap::from([("margin".to_string(), "10".into())]),
-        &mut HashSet::from(["jnc".to_string()]),
-    );
-    assert_eq!(selected.len(), 1);
-    assert_eq!(selected[0].target_column, "nc");
-
-    for mode in [OverrideWrite::Automatic, OverrideWrite::Manual("10".into()), OverrideWrite::Manual(String::new())] {
-        let recalculate = !matches!(mode, OverrideWrite::Manual(_));
-        let selected = select_scripts_for_write(
-            vec![overridable_margin.clone()], "tovar", Some(42),
-            &HashMap::from([("margin".to_string(), mode)]),
-            &HashMap::from([("margin".to_string(), "10".into())]), &mut HashSet::new(),
-        );
-        assert_eq!(!selected.is_empty(), recalculate);
-    }
-
-    // Changing copied linked value `jnc` flows through strict `nc` into overridable `margin`.
-    let mut touched = HashSet::from(["jnc".to_string()]);
-    let selected = select_scripts_for_write(
-        vec![overridable_margin, strict_nc],
-        "tovar",
-        Some(42),
-        &HashMap::new(),
-        &HashMap::new(),
-        &mut touched,
-    );
-    assert_eq!(
-        selected.iter().map(|script| script.target_column.as_str()).collect::<Vec<_>>(),
-        vec!["margin", "nc"]
-    );
 }
 
 #[test]
@@ -710,6 +592,7 @@ fn preview_keeps_own_and_linked_columns_separate_when_link_names_own_table() {
         ..Default::default()
     };
     let snapshot = ScriptPreviewSnapshot {
+        field_states: HashMap::new(),
         table_name: "Tovar".into(),
         scripts: GetTableScriptsResponse {
             scripts: vec![script(
@@ -744,41 +627,31 @@ fn preview_keeps_own_and_linked_columns_separate_when_link_names_own_table() {
 }
 
 #[test]
-fn approval_covers_only_the_strict_results_the_user_reviewed() {
-    use common::proto::kompress::common::CellKind;
-    use common::proto::kompress::table_structure::{TableColumn, TableStructureResponse};
-    let schema = TableStructureResponse { columns: vec![
-        TableColumn { name: "total".into(), field_type: "money".into(), currency: "EUR".into(),
-            cell_kind: CellKind::Money as i32, ..Default::default() },
-        TableColumn { name: "units".into(), field_type: "numeric".into(),
-            cell_kind: CellKind::Decimal as i32, ..Default::default() },
-    ] };
-    let writes = |total: &str| common::cell_input::value_writes([
-        ("total".into(), common::cell_input::convert_input_value(
-            total, CellKind::Money, &FieldType::parse("money").unwrap(), "EUR",
-        ).unwrap()),
-        ("units".into(), common::cell_input::convert_input_value(
-            "1.0", CellKind::Decimal, &FieldType::parse("numeric").unwrap(), "",
-        ).unwrap()),
-    ]);
-    let mut reviewed = HashMap::from([("total".into(), "50".into()), ("units".into(), "1".into())]);
-    assert!(script_changes(&reviewed, &writes("50.00"), &schema).unwrap().is_empty());
-    let changes = script_changes(&reviewed, &writes("55"), &schema).unwrap();
-    assert_eq!(changes, [ScriptChange {
-        column: "total".into(), before: "50.00".into(), after: "55.00".into(), currency: "EUR".into(),
-    }]);
-    reviewed.insert("total".into(), changes[0].after.clone());
-    assert!(script_changes(&reviewed, &writes("55.00"), &schema).unwrap().is_empty());
-    assert_eq!(script_changes(&reviewed, &writes("56"), &schema).unwrap()[0].after, "56.00");
-    assert_eq!(script_changes(&reviewed, &writes(""), &schema).unwrap()[0].after, "");
-    reviewed.insert("total".into(), String::new());
-    assert_eq!(script_changes(&reviewed, &writes("0"), &schema).unwrap()[0].after, "0.00");
-    assert!(script_changes(&reviewed, &HashMap::new(), &schema).is_err());
-    let mut invalid = writes("0");
-    invalid.insert("total".into(), common::cell_input::convert_input_value(
-        "55", CellKind::Money, &FieldType::parse("money").unwrap(), "USD",
-    ).unwrap().into());
-    assert!(script_changes(&reviewed, &invalid, &schema).is_err());
-    invalid.insert("total".into(), CellWrite::automatic());
-    assert!(script_changes(&reviewed, &invalid, &schema).is_err());
+fn previews_do_not_run_with_unresolved_inputs_even_if_a_stale_value_is_present() {
+    for state in [ValueState::Waiting, ValueState::Invalid] {
+        let mut preview = snapshot(
+            vec![column("price", "int"), column("total", "int")],
+            vec![script(
+                "total", "int", "(decimal-mul @price 2)",
+                vec![dependency("invoice", "invoice", "", "price")],
+            )],
+        );
+        preview.row_data.insert("price".into(), "17".into());
+        preview.field_states.insert("price".into(), FieldState {
+            state: state.into(),
+            reason: "Missing quote".into(),
+            source_table: "Invoice".into(),
+            source_column: "Rate".into(),
+            source_id: 81,
+        });
+        let error = evaluate_script_preview(preview.clone(), HashMap::new()).unwrap_err();
+        assert!(error.to_string().contains("Missing quote"));
+        assert!(error.to_string().contains("Invoice #81"));
+        let resolved = evaluate_script_preview_with_overrides(
+            preview,
+            HashMap::from([("price".into(), "15".into())]),
+            &HashSet::from(["price".into()]),
+        ).unwrap();
+        assert_eq!(resolved["total"], "30");
+    }
 }
