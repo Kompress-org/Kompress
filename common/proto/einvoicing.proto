@@ -557,6 +557,7 @@ message ReceiveFailure {
 }
 
 message ReceiveDocumentsResponse {
+  // Newly settled summaries, as in ListReceivedDocuments. Open each review with GetReceivedDocument.
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
 }

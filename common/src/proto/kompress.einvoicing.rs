@@ -636,6 +636,7 @@ pub struct ReceiveFailure {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReceiveDocumentsResponse {
+    /// Newly settled summaries, as in ListReceivedDocuments. Open each review with GetReceivedDocument.
     #[prost(message, repeated, tag = "1")]
     pub documents: ::prost::alloc::vec::Vec<ReceivedDocument>,
     #[prost(message, repeated, tag = "2")]
