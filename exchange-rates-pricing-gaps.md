@@ -66,7 +66,7 @@ The server determines dependencies from ownership, links and postings. It calcul
 | Live payment total | Opening the invoice calculates Paid from linked bank and cash payments. Due follows Paid. Payments can change these values on a sealed invoice without editing it. The issued version keeps the figures at issue. Live calculations cannot post to a ledger. |
 | Copied value or accepted rate | A later source change leaves the accepted value in place until you refresh it. |
 
-A formula can read a field of the record that owns it. For any other link the formula needs a copied value, because a linked record can change at any time. Turning ownership on fills in the totals of existing records. If one of them is locked, the change is refused and the record is named. Ownership cannot be turned off while a formula reads the owner.
+A formula can read a field of the record that owns it. For any other link the formula needs a copied value, because a linked record can change at any time. A new formula applies only to records created after it was saved. Changing ownership is refused if it would switch existing records between live and stored totals. Ownership cannot be turned off while a formula reads the owner.
 
 The review of a change lists every record that would be written and at most 50 records that only read the changed value. The rest are counted.
 

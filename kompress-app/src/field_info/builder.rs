@@ -378,6 +378,7 @@ pub(super) fn column_script_info(
     let (readable, preview) = formula_pair(&script.display_equation, &script.script);
     ColumnScriptInfo {
         id: script.id,
+        applies_after_id: script.applies_after_id.to_string(),
         script: script.script.clone(),
         readable_formula: readable,
         formula_preview: preview,

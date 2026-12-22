@@ -219,6 +219,7 @@ pub enum ScriptInputKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ColumnScriptInfo {
     pub id: i64,
+    pub applies_after_id: String,
     pub script: String,
     /// The script as readable math: its stored display equation, or
     /// [`super::readable_formula`] for a script stored without one.

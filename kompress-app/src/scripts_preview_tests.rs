@@ -58,6 +58,17 @@ fn snapshot(
 }
 
 #[test]
+fn a_new_formula_skips_existing_records_even_after_an_edit() {
+    let mut stored = script("status", "text", r#""ready""#, vec![]);
+    stored.applies_after_id = 9_007_199_254_740_993;
+    let formula = TableScript::try_from(stored).unwrap();
+    assert!(formula.applies_to(0));
+    assert!(!formula.applies_to(1));
+    assert!(!formula.applies_to(9_007_199_254_740_993));
+    assert!(formula.applies_to(9_007_199_254_740_994));
+}
+
+#[test]
 fn previews_use_shared_money_rounding_and_native_booleans() {
     let mut total = column("total", "MONEY");
     total.currency = "EUR".into();
@@ -507,6 +518,7 @@ fn unresolved_hydration_preserves_the_reason_without_supplying_a_cell() {
     for state in [ValueState::Waiting, ValueState::Invalid] {
         let issue = FieldState {
             state: state.into(), reason: "Missing quote".into(),
+            basis_date: None,
             source_table: "lines".into(), source_id: 7, source_column: "Rate".into(),
         };
         let cache = ScriptDependencyCache::from_response(HydrateScriptDependenciesResponse {
@@ -670,6 +682,7 @@ fn previews_do_not_run_with_unresolved_inputs_even_if_a_stale_value_is_present()
             source_table: "Invoice".into(),
             source_column: "Rate".into(),
             source_id: 81,
+            basis_date: None,
         });
         let error = evaluate_script_preview(preview.clone(), HashMap::new()).unwrap_err();
         assert!(error.to_string().contains("Missing quote"));

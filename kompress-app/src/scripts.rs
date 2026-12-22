@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Debug, Clone)]
 pub struct TableScript {
     pub id: i64,
+    pub applies_after_id: i64,
     pub target_column: String,
     pub target_column_type: FieldType,
     pub script: String,
@@ -22,6 +23,12 @@ pub struct TableScript {
     pub dependencies: Vec<ScriptDependency>,
     pub client_evaluable: bool,
     pub enforcement: ScriptEnforcement,
+}
+
+impl TableScript {
+    pub fn applies_to(&self, row_id: i64) -> bool {
+        row_id <= 0 || row_id > self.applies_after_id
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -116,6 +123,7 @@ impl TryFrom<StoredTableScript> for TableScript {
 
         Ok(Self {
             id: value.id,
+            applies_after_id: value.applies_after_id,
             target_column: value.target_column,
             target_column_type: FieldType::parse(&value.target_column_type)?,
             script: value.script,
@@ -836,9 +844,12 @@ pub async fn load_script_preview(
     row_id: Option<i64>,
     row_data: HashMap<String, String>,
 ) -> Result<ScriptPreviewSnapshot> {
-    let scripts = client
+    let mut scripts = client
         .get_table_scripts(profile_name.clone(), table_name.clone())
         .await?;
+    if let Some(id) = row_id.filter(|id| *id > 0) {
+        scripts.scripts.retain(|script| id > script.applies_after_id);
+    }
     let parsed = scripts_from_response(scripts.clone())?;
     let needs_hydration = scripts_need_hydration(&parsed);
     let tables = if parsed.is_empty() {
