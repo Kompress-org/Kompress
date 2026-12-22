@@ -293,6 +293,8 @@ message FieldState {
   string source_table = 3;
   int64 source_id = 4;
   string source_column = 5;
+  // Original rate basis, retained when the unresolved value is copied.
+  optional string basis_date = 6;
 }
 
 // One entry per readable row, including the edited row. Preview revisions
