@@ -17,6 +17,8 @@ pub struct XmlNamespace {
 /// * `column`: a column of the scope table; `value` is its export default.
 ///   With `via_column`, the column belongs to the table that link points at.
 /// * `value` alone: a constant.
+/// * `row_number`: the one-based position among emitted rows of the
+///   innermost repeat. Export only.
 /// * `repeat_table`: the element repeats once per row of that table, and
 ///   `column` names its link to the enclosing scope's table. Paths below it
 ///   read from that table.
@@ -35,6 +37,8 @@ pub struct XmlMappingNode {
     pub repeat_table: ::prost::alloc::string::String,
     #[prost(enumeration = "XmlDirection", tag = "6")]
     pub direction: i32,
+    #[prost(bool, tag = "7")]
+    pub row_number: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -281,7 +285,7 @@ pub struct ReviseXmlImportRequest {
 #[repr(i32)]
 pub enum XmlDirection {
     Unspecified = 0,
-    /// Export and import. Linked and constant values are export only.
+    /// Export and import. Linked values, constants and row numbers are export only.
     Both = 1,
     Export = 2,
     Import = 3,
