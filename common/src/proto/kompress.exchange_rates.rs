@@ -142,6 +142,37 @@ pub struct ListCustomRateUsageResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListChangedRatesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub record_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChangedRate {
+    #[prost(string, tag = "1")]
+    pub rate_column: ::prost::alloc::string::String,
+    /// The rate the record keeps until the change is reviewed.
+    #[prost(message, optional, tag = "2")]
+    pub used: ::core::option::Option<AcceptedRate>,
+    /// What the same choice gives now, after a correction of the source.
+    #[prost(message, optional, tag = "3")]
+    pub current: ::core::option::Option<AcceptedRate>,
+    /// Whether this record can still take the new rate through a review.
+    #[prost(bool, tag = "4")]
+    pub refreshable: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListChangedRatesResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub rates: ::prost::alloc::vec::Vec<ChangedRate>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RateSourceProvider {
     #[prost(string, tag = "1")]
     pub id: ::prost::alloc::string::String,
@@ -681,6 +712,37 @@ pub mod exchange_rate_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Rates of one record that would be different if they were picked again now.
+        /// Reading them never changes the record.
+        pub async fn list_changed_rates(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListChangedRatesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListChangedRatesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.exchange_rates.ExchangeRateService/ListChangedRates",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.exchange_rates.ExchangeRateService",
+                        "ListChangedRates",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Lists the direct-rate providers compiled into and registered by this
         /// server instance. Clients use these stable IDs when configuring profiles.
         pub async fn list_rate_sources(
@@ -830,6 +892,15 @@ pub mod exchange_rate_service_server {
             request: tonic::Request<super::ListCustomRateUsageRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListCustomRateUsageResponse>,
+            tonic::Status,
+        >;
+        /// Rates of one record that would be different if they were picked again now.
+        /// Reading them never changes the record.
+        async fn list_changed_rates(
+            &self,
+            request: tonic::Request<super::ListChangedRatesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListChangedRatesResponse>,
             tonic::Status,
         >;
         /// Lists the direct-rate providers compiled into and registered by this
@@ -1024,6 +1095,55 @@ pub mod exchange_rate_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListCustomRateUsageSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.exchange_rates.ExchangeRateService/ListChangedRates" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListChangedRatesSvc<T: ExchangeRateService>(pub Arc<T>);
+                    impl<
+                        T: ExchangeRateService,
+                    > tonic::server::UnaryService<super::ListChangedRatesRequest>
+                    for ListChangedRatesSvc<T> {
+                        type Response = super::ListChangedRatesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListChangedRatesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ExchangeRateService>::list_changed_rates(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListChangedRatesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

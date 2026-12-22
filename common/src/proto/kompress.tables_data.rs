@@ -163,6 +163,9 @@ pub struct AffectedRecord {
     >,
     #[prost(message, repeated, tag = "5")]
     pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
+    /// Entered amounts of this record that still wait for an exchange rate.
+    #[prost(uint32, tag = "6")]
+    pub waiting_amounts: u32,
 }
 /// A manual row value and the automatic value it overrides. They can be equal.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -478,6 +481,9 @@ pub struct RecordChangePreview {
     pub conversions: ::prost::alloc::vec::Vec<ConversionChange>,
     #[prost(message, repeated, tag = "7")]
     pub affected_records: ::prost::alloc::vec::Vec<AffectedRecord>,
+    /// More records that only read a changed value. They are too many to list.
+    #[prost(uint32, tag = "8")]
+    pub unlisted_records: u32,
 }
 /// An affected amount or a rate on the reviewed row or one of its owned records.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -6154,7 +6160,8 @@ pub mod tables_data_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::preview_record_change(&inner, request).await
+                                <T as TablesData>::preview_record_change(&inner, request)
+                                    .await
                             };
                             Box::pin(fut)
                         }

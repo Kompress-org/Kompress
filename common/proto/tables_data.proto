@@ -303,6 +303,8 @@ message AffectedRecord {
   int64 row_revision = 3;
   map<string, FieldState> field_states = 4;
   repeated DuplicateValueChange changes = 5;
+  // Entered amounts of this record that still wait for an exchange rate.
+  uint32 waiting_amounts = 6;
 }
 
 // Which source provides the automatic value.
@@ -541,6 +543,8 @@ message RecordChangePreview {
   repeated RefreshedSource refreshed_sources = 5;
   repeated ConversionChange conversions = 6;
   repeated AffectedRecord affected_records = 7;
+  // More records that only read a changed value. They are too many to list.
+  uint32 unlisted_records = 8;
 }
 
 // An affected amount or a rate on the reviewed row or one of its owned records.

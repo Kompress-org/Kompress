@@ -2034,6 +2034,19 @@ impl GrpcClient {
         Ok(self.exchange_rate_client.list_waiting_conversions(request).await?.into_inner())
     }
 
+    pub async fn list_changed_rates(
+        &mut self,
+        request: common::proto::kompress::exchange_rates::ListChangedRatesRequest,
+    ) -> Result<common::proto::kompress::exchange_rates::ListChangedRatesResponse> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .exchange_rate_client
+            .list_changed_rates(request)
+            .await
+            .context("gRPC ListChangedRates call failed")?
+            .into_inner())
+    }
+
     pub async fn list_custom_rate_usage(
         &mut self,
         request: common::proto::kompress::exchange_rates::ListCustomRateUsageRequest,
