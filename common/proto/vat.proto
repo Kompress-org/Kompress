@@ -1,10 +1,14 @@
 syntax = "proto3";
 package kompress.vat;
 
+import "common.proto";
+
 service Vat {
   rpc GetVatSetup(Profile) returns (Setup);
   rpc EnableVat(EnableRequest) returns (Result);
   rpc DisableVat(DisableRequest) returns (Disabled);
+  // How the VAT of one document comes about, including both rounding steps.
+  rpc GetVatBreakdown(BreakdownRequest) returns (Breakdown);
 }
 
 message Profile { string profile_name = 1; }
@@ -19,6 +23,36 @@ message DisableRequest {
   string header = 2;
 }
 message Disabled {}
+message BreakdownRequest {
+  string profile_name = 1;
+  string header = 2;
+  int64 record_id = 3;
+}
+message Breakdown {
+  repeated RateBreakdown rates = 1;
+  // All three are absent while the VAT cannot be calculated.
+  kompress.common.Money net = 2;
+  kompress.common.Money tax = 3;
+  kompress.common.Money gross = 4;
+  // Why it cannot be calculated.
+  Problem problem = 5;
+}
+message RateBreakdown {
+  string category = 1;
+  // Percent. Empty outside the scope of VAT.
+  string rate = 2;
+  // Sum of the rounded line amounts.
+  kompress.common.Money base = 3;
+  // Before rounding, such as 0.6625.
+  string exact_tax = 4;
+  kompress.common.Money tax = 5;
+  string reason = 6;
+}
+message Problem {
+  // A server message key with its arguments.
+  string message_key = 1;
+  map<string, string> message_args = 2;
+}
 message Result {
   // False when existing values would be lost. Nothing was changed then, and
   // the same request with overwrite set applies it.

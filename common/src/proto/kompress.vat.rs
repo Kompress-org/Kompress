@@ -28,6 +28,63 @@ pub struct DisableRequest {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Disabled {}
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BreakdownRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub header: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub record_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Breakdown {
+    #[prost(message, repeated, tag = "1")]
+    pub rates: ::prost::alloc::vec::Vec<RateBreakdown>,
+    /// All three are absent while the VAT cannot be calculated.
+    #[prost(message, optional, tag = "2")]
+    pub net: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub tax: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "4")]
+    pub gross: ::core::option::Option<super::common::Money>,
+    /// Why it cannot be calculated.
+    #[prost(message, optional, tag = "5")]
+    pub problem: ::core::option::Option<Problem>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RateBreakdown {
+    #[prost(string, tag = "1")]
+    pub category: ::prost::alloc::string::String,
+    /// Percent. Empty outside the scope of VAT.
+    #[prost(string, tag = "2")]
+    pub rate: ::prost::alloc::string::String,
+    /// Sum of the rounded line amounts.
+    #[prost(message, optional, tag = "3")]
+    pub base: ::core::option::Option<super::common::Money>,
+    /// Before rounding, such as 0.6625.
+    #[prost(string, tag = "4")]
+    pub exact_tax: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub tax: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "6")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Problem {
+    /// A server message key with its arguments.
+    #[prost(string, tag = "1")]
+    pub message_key: ::prost::alloc::string::String,
+    #[prost(map = "string, string", tag = "2")]
+    pub message_args: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Result {
     /// False when existing values would be lost. Nothing was changed then, and
@@ -428,6 +485,28 @@ pub mod vat_client {
                 .insert(GrpcMethod::new("kompress.vat.Vat", "DisableVat"));
             self.inner.unary(req, path, codec).await
         }
+        /// How the VAT of one document comes about, including both rounding steps.
+        pub async fn get_vat_breakdown(
+            &mut self,
+            request: impl tonic::IntoRequest<super::BreakdownRequest>,
+        ) -> std::result::Result<tonic::Response<super::Breakdown>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.vat.Vat/GetVatBreakdown",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(GrpcMethod::new("kompress.vat.Vat", "GetVatBreakdown"));
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -455,6 +534,11 @@ pub mod vat_server {
             &self,
             request: tonic::Request<super::DisableRequest>,
         ) -> std::result::Result<tonic::Response<super::Disabled>, tonic::Status>;
+        /// How the VAT of one document comes about, including both rounding steps.
+        async fn get_vat_breakdown(
+            &self,
+            request: tonic::Request<super::BreakdownRequest>,
+        ) -> std::result::Result<tonic::Response<super::Breakdown>, tonic::Status>;
     }
     #[derive(Debug)]
     pub struct VatServer<T> {
@@ -646,6 +730,49 @@ pub mod vat_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = DisableVatSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.vat.Vat/GetVatBreakdown" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetVatBreakdownSvc<T: Vat>(pub Arc<T>);
+                    impl<T: Vat> tonic::server::UnaryService<super::BreakdownRequest>
+                    for GetVatBreakdownSvc<T> {
+                        type Response = super::Breakdown;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::BreakdownRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Vat>::get_vat_breakdown(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetVatBreakdownSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

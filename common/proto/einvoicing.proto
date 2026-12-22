@@ -45,6 +45,9 @@ service Einvoicing {
   // Records the provider's verified decision. Releasing an accepted upload asks
   // the provider again and needs its final failure. No submission takes place.
   rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
+  // Opens a credit note for a sent invoice, filled from its issued data. The
+  // number stays empty. It is a normal draft until the user issues and sends it.
+  rpc CreateCreditNote(CreateCreditNoteRequest) returns (CreateCreditNoteResponse);
   // Archives the stored XML of an already-accepted outbound delivery.
   rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
 
@@ -169,6 +172,10 @@ message Channel {
   string participant_id = 9;
   // Only an explicit connection test may contact a disabled channel.
   bool disabled = 10;
+  // Both or neither. The document decides whether it goes out as an invoice or
+  // a credit note, over the same account.
+  string credit_note_format = 11;
+  string credit_note_mapping = 12;
 }
 
 message PutChannelRequest { Channel channel = 1; }
@@ -234,6 +241,19 @@ message Issue {
   Severity severity = 1;
   string path = 2;
   string message = 3;
+  // The table and column the value at `path` comes from, when it has one.
+  string table_name = 4;
+  string column_name = 5;
+}
+
+// The provider's own validation of a draft. Errors prevent Issue.
+enum ProviderCheck {
+  // The channel's provider does not validate, or local errors come first.
+  PROVIDER_CHECK_UNSPECIFIED = 0;
+  PROVIDER_CHECK_PASSED = 1;
+  PROVIDER_CHECK_FAILED = 2;
+  // The provider could not be asked. Issue stays possible, Send asks again.
+  PROVIDER_CHECK_UNAVAILABLE = 3;
 }
 
 enum OfficialLayer {
@@ -304,6 +324,7 @@ message CheckDocumentResponse {
   // For a draft: the state this version would have once issued with this XML.
   // Unspecified for a standalone record.
   InvoiceSendingState sending_state = 12;
+  ProviderCheck provider_check = 13;
 }
 
 message SendDocumentRequest {
@@ -512,6 +533,16 @@ message DeliveryEvidence {
   repeated DeliveryTracking history = 1;
   string evidence_json = 2;
   bytes receipt_xml = 3;
+}
+
+message CreateCreditNoteRequest {
+  // The issue that was sent.
+  kompress.document_data.DocumentRevisionRequest document_revision = 1;
+}
+
+message CreateCreditNoteResponse {
+  string table_name = 1;
+  int64 record_id = 2;
 }
 
 message ArchiveDeliveryRequest {

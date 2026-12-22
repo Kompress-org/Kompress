@@ -114,6 +114,12 @@ pub struct Channel {
     /// Only an explicit connection test may contact a disabled channel.
     #[prost(bool, tag = "10")]
     pub disabled: bool,
+    /// Both or neither. The document decides whether it goes out as an invoice or
+    /// a credit note, over the same account.
+    #[prost(string, tag = "11")]
+    pub credit_note_format: ::prost::alloc::string::String,
+    #[prost(string, tag = "12")]
+    pub credit_note_mapping: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -212,6 +218,11 @@ pub struct Issue {
     pub path: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub message: ::prost::alloc::string::String,
+    /// The table and column the value at `path` comes from, when it has one.
+    #[prost(string, tag = "4")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub column_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -314,6 +325,8 @@ pub struct CheckDocumentResponse {
     /// Unspecified for a standalone record.
     #[prost(enumeration = "InvoiceSendingState", tag = "12")]
     pub sending_state: i32,
+    #[prost(enumeration = "ProviderCheck", tag = "13")]
+    pub provider_check: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -573,6 +586,23 @@ pub struct DeliveryEvidence {
     pub evidence_json: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "3")]
     pub receipt_xml: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreateCreditNoteRequest {
+    /// The issue that was sent.
+    #[prost(message, optional, tag = "1")]
+    pub document_revision: ::core::option::Option<
+        super::document_data::DocumentRevisionRequest,
+    >,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CreateCreditNoteResponse {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub record_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1496,6 +1526,42 @@ impl LocalValidatorStatus {
             "LOCAL_VALIDATOR_STATUS_WRONG_VERSION" => Some(Self::WrongVersion),
             "LOCAL_VALIDATOR_STATUS_INCORRECT_RESULT" => Some(Self::IncorrectResult),
             "LOCAL_VALIDATOR_STATUS_BUSY" => Some(Self::Busy),
+            _ => None,
+        }
+    }
+}
+/// The provider's own validation of a draft. Errors prevent Issue.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ProviderCheck {
+    /// The channel's provider does not validate, or local errors come first.
+    Unspecified = 0,
+    Passed = 1,
+    Failed = 2,
+    /// The provider could not be asked. Issue stays possible, Send asks again.
+    Unavailable = 3,
+}
+impl ProviderCheck {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PROVIDER_CHECK_UNSPECIFIED",
+            Self::Passed => "PROVIDER_CHECK_PASSED",
+            Self::Failed => "PROVIDER_CHECK_FAILED",
+            Self::Unavailable => "PROVIDER_CHECK_UNAVAILABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PROVIDER_CHECK_UNSPECIFIED" => Some(Self::Unspecified),
+            "PROVIDER_CHECK_PASSED" => Some(Self::Passed),
+            "PROVIDER_CHECK_FAILED" => Some(Self::Failed),
+            "PROVIDER_CHECK_UNAVAILABLE" => Some(Self::Unavailable),
             _ => None,
         }
     }
@@ -2692,6 +2758,34 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Opens a credit note for a sent invoice, filled from its issued data. The
+        /// number stays empty. It is a normal draft until the user issues and sends it.
+        pub async fn create_credit_note(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CreateCreditNoteRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CreateCreditNoteResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/CreateCreditNote",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "CreateCreditNote"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Archives the stored XML of an already-accepted outbound delivery.
         pub async fn archive_delivery(
             &mut self,
@@ -3259,6 +3353,15 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::ReconcileDeliveryRequest>,
         ) -> std::result::Result<tonic::Response<super::Delivery>, tonic::Status>;
+        /// Opens a credit note for a sent invoice, filled from its issued data. The
+        /// number stays empty. It is a normal draft until the user issues and sends it.
+        async fn create_credit_note(
+            &self,
+            request: tonic::Request<super::CreateCreditNoteRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CreateCreditNoteResponse>,
+            tonic::Status,
+        >;
         /// Archives the stored XML of an already-accepted outbound delivery.
         async fn archive_delivery(
             &self,
@@ -4281,6 +4384,51 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ReconcileDeliverySvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/CreateCreditNote" => {
+                    #[allow(non_camel_case_types)]
+                    struct CreateCreditNoteSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::CreateCreditNoteRequest>
+                    for CreateCreditNoteSvc<T> {
+                        type Response = super::CreateCreditNoteResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CreateCreditNoteRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::create_credit_note(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CreateCreditNoteSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
