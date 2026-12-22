@@ -230,6 +230,9 @@ pub struct DocumentEdition {
 pub struct GetDocumentsResponse {
     #[prost(message, repeated, tag = "1")]
     pub documents: ::prost::alloc::vec::Vec<Document>,
+    /// The limit cut off older documents.
+    #[prost(bool, tag = "2")]
+    pub has_more: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
