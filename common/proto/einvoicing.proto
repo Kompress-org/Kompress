@@ -1,7 +1,6 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
-import "common.proto";
 import "document_data.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
@@ -45,22 +44,13 @@ service Einvoicing {
 
   // Signs in to the channel's endpoint without sending anything.
   rpc TestChannel(TestChannelRequest) returns (TestChannelResponse);
-  // Stores the original XML before acknowledging receipt to the provider.
-  // Receipt never imports records, approves invoices or creates journals.
+  // Stores the original XML, then imports it into the received tables
+  // through their XML mapping, before acknowledging receipt to the provider.
   rpc ReceiveDocuments(ReceiveDocumentsRequest) returns (ReceiveDocumentsResponse);
   // Received documents newest first, a page at a time, without their XML.
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
-  rpc ListReceivedHistory(ListReceivedHistoryRequest) returns (ListReceivedHistoryResponse);
-  // Recheck the original XML of a blocked receipt.
-  rpc RecheckReceivedDocument(RecheckReceivedDocumentRequest) returns (ReceivedDocument);
-  rpc DecideReceivedDocument(DecideReceivedDocumentRequest) returns (ReceivedDocument);
-  rpc WithdrawReceivedDecision(WithdrawReceivedDecisionRequest) returns (ReceivedDocument);
-  rpc CloseReceivedWithoutPosting(CloseReceivedWithoutPostingRequest) returns (ReceivedDocument);
-  // Preview an approved invoice in the profile's books, without posting or saving evidence.
-  rpc PreviewReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedJournalPreview);
-  rpc CreateReceivedJournal(CreateReceivedJournalRequest) returns (ReceivedDocument);
   // Archives the stored XML of a settled inbound inbox entry.
   rpc ArchiveInboxEntry(ArchiveInboxEntryRequest) returns (ArchiveInboxEntryResponse);
   // Access points known to speak a protocol, to fill a channel from.
@@ -484,66 +474,7 @@ message ReceiveDocumentsRequest {
   bool archive = 3;
 }
 
-enum ReceivedStatus {
-  RECEIVED_STATUS_UNSPECIFIED = 0;
-  RECEIVED_STATUS_PENDING = 1;
-  RECEIVED_STATUS_APPROVED = 2;
-  RECEIVED_STATUS_REJECTED = 3;
-  RECEIVED_STATUS_JOURNALED = 4;
-  RECEIVED_STATUS_BLOCKED = 5;
-  RECEIVED_STATUS_CLOSED_WITHOUT_POSTING = 6;
-  // Terminal acceptance of nonfinancial changes without another journal.
-  RECEIVED_STATUS_CORRECTION_ACCEPTED = 7;
-}
-
-enum ReceivedAccounting {
-  RECEIVED_ACCOUNTING_UNSPECIFIED = 0;
-  RECEIVED_ACCOUNTING_JOURNAL = 1;
-  RECEIVED_ACCOUNTING_NO_IMPACT = 2;
-  RECEIVED_ACCOUNTING_NEEDS_REVIEW = 3;
-}
-
-enum ReceivedHistoryKind {
-  RECEIVED_HISTORY_KIND_UNSPECIFIED = 0;
-  RECEIVED_HISTORY_KIND_RECEIVED = 1;
-  RECEIVED_HISTORY_KIND_RECHECKED = 2;
-  RECEIVED_HISTORY_KIND_APPROVED = 3;
-  RECEIVED_HISTORY_KIND_REJECTED = 4;
-  RECEIVED_HISTORY_KIND_WITHDRAWN = 5;
-  RECEIVED_HISTORY_KIND_JOURNALED = 6;
-  RECEIVED_HISTORY_KIND_CLOSED_WITHOUT_POSTING = 7;
-  RECEIVED_HISTORY_KIND_CORRECTION_ACCEPTED = 8;
-}
-
-enum ReceivedDecision {
-  RECEIVED_DECISION_UNSPECIFIED = 0;
-  RECEIVED_DECISION_APPROVE = 1;
-  RECEIVED_DECISION_REJECT = 2;
-}
-
-enum ReceivedKind {
-  RECEIVED_KIND_UNSPECIFIED = 0;
-  RECEIVED_KIND_INVOICE = 1;
-  RECEIVED_KIND_CREDIT_NOTE = 2;
-  RECEIVED_KIND_CORRECTION = 3;
-}
-
-// Validation on receipt or recheck is independent of human decisions and local advice.
-// Warnings preserve the supplier's declared amounts. Type 384 corrections also
-// require a comparison with the original invoice.
-enum ReceivedValidation {
-  RECEIVED_VALIDATION_UNSPECIFIED = 0;
-  RECEIVED_VALIDATION_PASSED = 1;
-  RECEIVED_VALIDATION_BLOCKED = 2;
-  RECEIVED_VALIDATION_WARNINGS = 3;
-  RECEIVED_VALIDATION_CORRECTION_PASSED = 4;
-  RECEIVED_VALIDATION_CORRECTION_BLOCKED = 5;
-  RECEIVED_VALIDATION_CORRECTION_WARNINGS = 6;
-  RECEIVED_VALIDATION_UNSUPPORTED_FORMAT = 7;
-  RECEIVED_VALIDATION_DAMAGED = 8;
-}
-
-// Provider-side state only, independent of the local review.
+// The provider's own state of a received document.
 enum ProviderApproval {
   PROVIDER_APPROVAL_UNSPECIFIED = 0;
   PROVIDER_APPROVAL_PENDING = 1;
@@ -569,48 +500,15 @@ message ReceivedDocument {
   optional int64 archive_id = 11;
   // RFC 3339 timestamp.
   string received_at = 12;
-  // Stored and ready for provider acknowledgement, independent of approval.
+  // Stored and ready for provider acknowledgement.
   bool settled = 13;
-  ReceivedStatus status = 14;
-  string decided_by = 15;
-  string decided_at = 16;
-  string rejection_reason = 17;
-  optional int64 journal_id = 18;
-  string journaled_by = 19;
-  string journaled_at = 20;
-  string review_error = 21;
-  // Verified on a detailed read. List entries never authorize a decision.
-  string snapshot_sha256 = 22;
-  ReceivedValidation validation = 23;
-  // The list shows the flag. The verified detail includes each affected VAT group.
-  bool has_vat_rounding = 24;
-  repeated ReceivedVatDifference vat_differences = 25;
-  string vat_acknowledged_by = 26;
-  string vat_acknowledged_at = 27;
-  bool has_calculation_warning = 28;
-  repeated ReceivedDiscrepancy discrepancies = 29;
-  string calculation_acknowledged_by = 30;
-  string calculation_acknowledged_at = 31;
-  string rechecked_by = 32;
-  string rechecked_at = 33;
-  // 1 on initial settlement. Each subsequent review action increments this
-  // even when the XML, snapshot or resulting status have not changed.
-  int64 review_revision = 34;
-  // Only for a verified, approved detail. The server rechecks on every action.
-  ReceivedAccounting accounting = 35;
-  // Current local advice on verified detail reads only, outside the stored review.
-  OfficialValidation official_validation = 36;
-  InvoiceCorrection correction = 37;
-  optional int64 correction_original_id = 38;
-  bool payment_change_acknowledged = 39;
-  // Current payment instructions on verified originals and related corrections.
-  optional int64 active_payment_correction_id = 40;
-  optional int64 replaces_payment_correction_id = 41;
-  bool has_accepted_correction = 42;
-  // Only payment changes on the active correction are included here.
-  InvoiceCorrection active_payment_correction = 43;
-  ProviderApproval provider_approval = 44;
-  string provider_updated_at = 45;
+  ProviderApproval provider_approval = 14;
+  string provider_updated_at = 15;
+  // The record it became in the received tables. Absent when it was not
+  // imported or the record's import history is gone.
+  optional int64 record_id = 16;
+  // Why it was not imported. The original XML is kept either way.
+  string import_error = 17;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -621,7 +519,7 @@ message ReceiveFailure {
 }
 
 message ReceiveDocumentsResponse {
-  // Newly settled summaries, as in ListReceivedDocuments. Open each review with GetReceivedDocument.
+  // Newly settled documents, as in ListReceivedDocuments.
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
   bool has_more = 3;
@@ -651,273 +549,7 @@ message GetReceivedDocumentRequest {
 message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
   string xml = 2;
-  // The exact stored review. Absent if unavailable or unsafe to use.
-  ReceivedInvoice invoice = 3;
-  string evidence_json = 4;
-}
-
-message ListReceivedHistoryRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 id = 3;
-  // Exclusive upper bound, or 0 to start at the newest event.
-  int64 before_revision = 4;
-  int32 page_size = 5;
-}
-
-message ListReceivedHistoryResponse {
-  repeated ReceivedHistoryEvent events = 1;
-  // 0 at the end of the history.
-  int64 next_before_revision = 2;
-}
-
-message ReceivedHistoryEvent {
-  int64 revision = 1;
-  ReceivedHistoryKind kind = 2;
-  ReceivedStatus status = 3;
-  ReceivedValidation validation = 4;
-  // The receiving user on the first event, even when settlement was resumed.
-  string actor = 5;
-  string occurred_at = 6;
-  string reason = 7;
-  string snapshot_sha256 = 8;
-  bool vat_acknowledged = 9;
-  bool calculation_acknowledged = 10;
-  optional int64 journal_id = 11;
-  string review_error = 12;
-  bool payment_change_acknowledged = 13;
-  optional int64 replaces_payment_correction_id = 14;
-}
-
-message RecheckReceivedDocumentRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 id = 3;
-  string xml_sha256 = 4;
-  string snapshot_sha256 = 5;
-  int64 review_revision = 6;
-}
-
-message WithdrawReceivedDecisionRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 id = 3;
-  string xml_sha256 = 4;
-  string snapshot_sha256 = 5;
-  int64 review_revision = 6;
-  string reason = 7;
-}
-
-message CloseReceivedWithoutPostingRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 id = 3;
-  string xml_sha256 = 4;
-  string snapshot_sha256 = 5;
-  int64 review_revision = 6;
-  string reason = 7;
-  bool confirm_no_impact = 8;
-}
-
-message ReceivedInvoice {
-  ReceivedKind kind = 1;
-  string number = 2;
-  string issue_date = 3;
-  string due_date = 4;
-  string supplier = 5;
-  // Participant identifiers include their scheme.
-  string supplier_id = 6;
-  string customer = 7;
-  string customer_id = 8;
-  string currency = 9;
-  kompress.common.Money net = 10;
-  kompress.common.Money tax = 11;
-  kompress.common.Money gross = 12;
-  kompress.common.Money payable = 13;
-  repeated ReceivedLine lines = 14;
-  kompress.common.Money prepaid = 15;
-  kompress.common.Money rounding = 16;
-  string buyer_reference = 17;
-  string order_reference = 18;
-  repeated string prior_invoice_numbers = 19;
-  repeated ReceivedVat vat_breakdown = 20;
-  kompress.common.Money allowances = 21;
-  kompress.common.Money charges = 22;
-  repeated string supplier_vat_ids = 23;
-  repeated string customer_vat_ids = 24;
-  ReceivedAddress supplier_address = 25;
-  ReceivedAddress customer_address = 26;
-  repeated ReceivedPayment payments = 27;
-  repeated ReceivedAdjustment adjustments = 28;
-  string payee_name = 29;
-  string tax_representative = 30;
-  repeated string representative_vat_ids = 31;
-  ReceivedAddress representative_address = 32;
-  ReceivedAddress delivery_address = 33;
-}
-
-message ReceivedAddress {
-  string street = 1;
-  string additional_street = 2;
-  repeated string lines = 3;
-  string city = 4;
-  string postal_zone = 5;
-  string subdivision = 6;
-  string country = 7;
-}
-
-message ReceivedPayment {
-  string code = 1;
-  string account_id = 2;
-  string reference = 3;
-  string account_name = 4;
-}
-
-enum AdjustmentKind {
-  ADJUSTMENT_KIND_UNSPECIFIED = 0;
-  ADJUSTMENT_KIND_ALLOWANCE = 1;
-  ADJUSTMENT_KIND_CHARGE = 2;
-}
-
-message ReceivedAdjustment {
-  AdjustmentKind kind = 1;
-  kompress.common.Money amount = 2;
-  kompress.common.Money base = 3;
-  string percentage = 4;
-  string reason = 5;
-  string reason_code = 6;
-  string vat_category = 7;
-  string vat_rate = 8;
-}
-
-enum InvoiceRule {
-  INVOICE_RULE_UNSPECIFIED = 0;
-  INVOICE_RULE_PRICE = 1;
-  INVOICE_RULE_ADJUSTMENT = 2;
-  INVOICE_RULE_LINE_NET = 3;
-  INVOICE_RULE_LINE_TOTAL = 4;
-  INVOICE_RULE_ALLOWANCE_TOTAL = 5;
-  INVOICE_RULE_CHARGE_TOTAL = 6;
-  INVOICE_RULE_NET = 7;
-  INVOICE_RULE_VAT_TAXABLE = 8;
-  INVOICE_RULE_VAT_TAX = 9;
-  INVOICE_RULE_VAT_TOTAL = 10;
-  INVOICE_RULE_GROSS = 11;
-  INVOICE_RULE_PAYABLE = 12;
-}
-
-message ReceivedDiscrepancy {
-  InvoiceRule rule = 1;
-  Severity severity = 2;
-  string path = 3;
-  string line_id = 4;
-  kompress.common.Money declared = 5;
-  kompress.common.Money calculated = 6;
-  // Signed supplier amount minus the local calculation in invoice currency.
-  kompress.common.Money difference = 7;
-}
-
-message ReceivedVat {
-  string category = 1;
-  string rate = 2;
-  kompress.common.Money taxable = 3;
-  kompress.common.Money tax = 4;
-}
-
-message ReceivedVatDifference {
-  string category = 1;
-  string rate = 2;
-  kompress.common.Money taxable = 3;
-  kompress.common.Money declared = 4;
-  kompress.common.Money calculated = 5;
-  // Signed supplier amount minus the local calculation in invoice currency.
-  kompress.common.Money difference = 6;
-}
-
-message ReceivedLine {
-  string id = 1;
-  string description = 2;
-  string quantity = 3;
-  string unit = 4;
-  kompress.common.Money net = 5;
-  string vat_rate = 6;
-  kompress.common.Money unit_price = 7;
-  string base_quantity = 8;
-  string vat_category = 9;
-  kompress.common.Money gross_price = 10;
-  kompress.common.Money price_discount = 11;
-  repeated ReceivedAdjustment adjustments = 12;
-}
-
-message DecideReceivedDocumentRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 id = 3;
-  string xml_sha256 = 4;
-  string snapshot_sha256 = 20;
-  int64 review_revision = 21;
-  ReceivedDecision decision = 5;
-  string reason = 6;
-  // Required only to approve a review with a VAT rounding warning.
-  bool acknowledge_vat_rounding = 7;
-  bool acknowledge_calculation_warning = 8;
-  // Required only to accept a correction with payment-sensitive changes.
-  bool acknowledge_payment_change = 30;
-  // Set to the current payment correction ID when explicitly replacing it.
-  optional int64 replaces_payment_correction_id = 31;
-}
-
-message CreateReceivedJournalRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 id = 3;
-  string xml_sha256 = 4;
-  string snapshot_sha256 = 20;
-  int64 review_revision = 21;
-  string journal_name = 5;
-  string accounting_date = 6;
-  string supplier_account = 7;
-  repeated ReceivedAllocation allocations = 8;
-  // One explicit rate policy for the whole foreign invoice. Omit for domestic amounts.
-  kompress.common.CurrencyConversionOptions conversion_options = 9;
-  // Required when posting foreign amounts. Empty when requesting a preview.
-  string conversion_review_sha256 = 10;
-  // Optional account for a nonzero conversion difference. No client-supplied adjustment amount.
-  string rounding_account = 11;
-  // Explicit accountant confirmation at posting. Leave false for previews.
-  bool acknowledge_vat_rounding = 12;
-  bool acknowledge_calculation_warning = 13;
-}
-
-message ReceivedJournalPreview {
-  // If different from the invoice currency, select a rate and preview again.
-  string accounting_currency = 1;
-  // Present after an explicit selection on a foreign invoice.
-  ReceivedJournalConversion conversion = 2;
-  repeated ReceivedVatDifference vat_differences = 3;
-  repeated ReceivedDiscrepancy discrepancies = 4;
-}
-
-message ReceivedJournalConversion {
-  string source_id = 1;
-  string rate_date = 2;
-  // The direct rate as a pair of quantities, without rounding the rate itself.
-  kompress.common.Money original_units = 3;
-  kompress.common.Money accounting_units = 4;
-  kompress.common.Money supplier_amount = 5;
-  repeated kompress.common.Money allocation_amounts = 6;
-  // Converted supplier amount minus the sum of converted allocations.
-  kompress.common.Money difference = 7;
-  // Binds the exact request, amounts and rate evidence. Empty for an unresolved difference.
-  string review_sha256 = 8;
-  // When selected, the signed difference is posted on the allocations' side in accounting currency.
-  string rounding_account = 9;
-}
-
-message ReceivedAllocation {
-  string account = 1;
-  kompress.common.Money amount = 2;
-  string description = 3;
+  string evidence_json = 3;
 }
 
 message ArchiveInboxEntryRequest {
