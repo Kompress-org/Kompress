@@ -10216,7 +10216,8 @@ checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
 name = "vat-calculation"
 version = "0.8.71"
 dependencies = [
- "num-bigint 0.4.6",
+ "bigdecimal",
+ "common",
  "rust_decimal",
  "rust_decimal_macros",
  "rusty-money",
