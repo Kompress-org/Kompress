@@ -20,8 +20,8 @@ pub struct XmlNamespace {
 /// * `row_number`: the one-based position among emitted rows of the
 ///   innermost repeat. Export only.
 /// * `repeat_table`: the element repeats once per row of that table, and
-///   `column` names its link to the enclosing scope's table. Paths below it
-///   read from that table.
+///   `column` names its link to the enclosing table or to the record both
+///   tables link to. Paths below it read from the repeated table.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct XmlMappingNode {
