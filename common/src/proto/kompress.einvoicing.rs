@@ -601,6 +601,8 @@ pub struct CreateCreditNoteResponse {
     pub table_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub record_id: i64,
+    #[prost(string, repeated, tag = "3")]
+    pub not_copied: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

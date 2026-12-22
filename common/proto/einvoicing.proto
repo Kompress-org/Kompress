@@ -545,6 +545,7 @@ message CreateCreditNoteRequest {
 message CreateCreditNoteResponse {
   string table_name = 1;
   int64 record_id = 2;
+  repeated string not_copied = 3;
 }
 
 message ArchiveDeliveryRequest {
