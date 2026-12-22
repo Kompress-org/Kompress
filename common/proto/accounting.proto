@@ -483,6 +483,7 @@ message ListPeriodBalancesResponse {
   // JSON array of proposed valuations for an open period, or the frozen
   // evidence for a closed period. Pass the open-period value unchanged to close.
   string revaluation_preview = 3;
+  repeated kompress.common.WaitingRecord waiting_records = 4;
 }
 
 message GetTrialBalanceRequest {

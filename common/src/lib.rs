@@ -201,6 +201,7 @@ pub mod proto {
                         source_table: "Lines".into(),
                         source_id: 33,
                         source_column: "Price".into(),
+                        basis_date: Some("2026-11-25".into()),
                     })].into(),
                     ..Default::default()
                 };

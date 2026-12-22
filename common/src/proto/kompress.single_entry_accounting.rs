@@ -633,6 +633,8 @@ pub struct ClosingCheck {
 pub struct ClosingChecklist {
     #[prost(message, repeated, tag = "1")]
     pub checks: ::prost::alloc::vec::Vec<ClosingCheck>,
+    #[prost(message, repeated, tag = "2")]
+    pub waiting_records: ::prost::alloc::vec::Vec<super::common::WaitingRecord>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

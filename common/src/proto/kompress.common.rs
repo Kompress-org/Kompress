@@ -7,6 +7,22 @@ pub struct Money {
     #[prost(string, tag = "2")]
     pub currency: ::prost::alloc::string::String,
 }
+/// An unresolved field on the document that prevents period close. A restricted
+/// record carries only a reason, with no identity or conversion date.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WaitingRecord {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub record_id: i64,
+    #[prost(string, tag = "3")]
+    pub column_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub basis_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub reason: ::prost::alloc::string::String,
+}
 /// A typed cell in a record, history entry or calculation.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -51,11 +67,13 @@ pub mod cell_value {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CellWrite {
+    /// Avoid reinterpreting a CellValue as a write when decoding row maps.
     #[prost(oneof = "cell_write::Operation", tags = "13, 14, 15")]
     pub operation: ::core::option::Option<cell_write::Operation>,
 }
 /// Nested message and enum types in `CellWrite`.
 pub mod cell_write {
+    /// Avoid reinterpreting a CellValue as a write when decoding row maps.
     #[derive(serde::Serialize, serde::Deserialize)]
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Operation {

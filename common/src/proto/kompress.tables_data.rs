@@ -144,6 +144,9 @@ pub struct FieldState {
     pub source_id: i64,
     #[prost(string, tag = "5")]
     pub source_column: ::prost::alloc::string::String,
+    /// Original rate basis, retained when the unresolved value is copied.
+    #[prost(string, optional, tag = "6")]
+    pub basis_date: ::core::option::Option<::prost::alloc::string::String>,
 }
 /// One entry per readable row, including the edited row. Preview revisions
 /// describe the proposed result. A save returns the committed revisions.
@@ -484,6 +487,24 @@ pub struct RecordChangePreview {
     /// More records that only read a changed value. They are too many to list.
     #[prost(uint32, tag = "8")]
     pub unlisted_records: u32,
+    #[prost(message, repeated, tag = "9")]
+    pub dependencies: ::prost::alloc::vec::Vec<ChangeDependency>,
+}
+/// A changed input of a changed calculation, limited to visible preview values.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChangeDependency {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub id: i64,
+    #[prost(string, tag = "3")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub input_table: ::prost::alloc::string::String,
+    #[prost(int64, tag = "5")]
+    pub input_id: i64,
+    #[prost(string, tag = "6")]
+    pub input_column: ::prost::alloc::string::String,
 }
 /// An affected amount or a rate on the reviewed row or one of its owned records.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -547,6 +547,8 @@ pub struct ListPeriodBalancesResponse {
     /// evidence for a closed period. Pass the open-period value unchanged to close.
     #[prost(string, tag = "3")]
     pub revaluation_preview: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "4")]
+    pub waiting_records: ::prost::alloc::vec::Vec<super::common::WaitingRecord>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

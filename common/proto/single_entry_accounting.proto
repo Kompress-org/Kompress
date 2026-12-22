@@ -401,7 +401,10 @@ message ClosingCheck {
   // Display references of the items that fail the check.
   repeated string items = 4;
 }
-message ClosingChecklist { repeated ClosingCheck checks = 1; }
+message ClosingChecklist {
+  repeated ClosingCheck checks = 1;
+  repeated kompress.common.WaitingRecord waiting_records = 2;
+}
 
 message InventoryCountLine {
   string item_id = 1;

@@ -7,6 +7,16 @@ message Money {
   string currency = 2;
 }
 
+// An unresolved field on the document that prevents period close. A restricted
+// record carries only a reason, with no identity or conversion date.
+message WaitingRecord {
+  string table_name = 1;
+  int64 record_id = 2;
+  string column_name = 3;
+  string basis_date = 4;
+  string reason = 5;
+}
+
 // A typed cell in a record, history entry or calculation.
 message CellValue {
   oneof kind {
