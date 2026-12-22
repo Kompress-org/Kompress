@@ -18,7 +18,6 @@
 ## Feature layout
 
 - Keep one feature per directory. Use nested directories when they make the feature easier to navigate.
-- Give each standalone Rust feature its own crate.
 - Keep the feature's tests, fixtures, and resources in its directory. Limit changes in shared files to the integration points the feature needs.
 
 ## Merging
