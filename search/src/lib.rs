@@ -247,6 +247,7 @@ impl SearcherService {
             &normalized.profile_name,
             table_name,
             &*query,
+            &constraints,
         )
         .await
     }
@@ -311,7 +312,7 @@ async fn matching_current_ids(
         &profile.index, &profile.fields, text, &[], Some(table_name),
         SearchVersionScope::Current, None,
     )?;
-    let (current, _) = collect_matching_candidates(profile, &*query)?;
+    let (current, _) = collect_matching_candidates(profile, &*query, &[])?;
     Ok(validated_current_ids(pool, profile_name, table_name, &current)
         .await?.into_iter().collect())
 }
@@ -354,14 +355,23 @@ async fn count_authoritative_matches(
     profile_name: &str,
     table_name: &str,
     query: &dyn Query,
+    must: &[SearchConstraint],
 ) -> Result<u64, Status> {
-    let (current_rows, saved_versions) = collect_matching_candidates(profile, query)?;
+    let (current_rows, saved_versions) = collect_matching_candidates(profile, query, must)?;
     count_validated_candidates(pool, profile_name, table_name, &current_rows, &saved_versions).await
+}
+
+/// A waiting row matches without a relevance of its own, so no score may
+/// drop it again.
+fn relative_floor(must: &[SearchConstraint]) -> f32 {
+    let waiting = must.iter().flat_map(|constraint| &constraint.targets).any(|target| !target.waiting.is_empty());
+    if waiting { 0.0 } else { SEARCH_SCORE_RELATIVE_FLOOR }
 }
 
 fn collect_matching_candidates(
     profile: &ProfileIndex,
     query: &dyn Query,
+    must: &[SearchConstraint],
 ) -> Result<(Vec<(i64, i64)>, Vec<(i64, i64, i64)>), Status> {
     let searcher = profile.reader.searcher();
     let documents = top_documents_for_count(&searcher, query)?;
@@ -370,7 +380,7 @@ fn collect_matching_candidates(
         .map(|(score, _)| *score)
         .unwrap_or_default();
     let score_floor = if best_score > 0.0 {
-        best_score * SEARCH_SCORE_RELATIVE_FLOOR
+        best_score * relative_floor(must)
     } else {
         0.0
     };
@@ -1059,7 +1069,9 @@ async fn resolve_constraint_targets(
     let rows = if let Some(table_name) = table_filter {
         sqlx::query(
             r#"
-            SELECT td.table_name, tdc.display_name, tdc.physical_name, tdc.field_type
+            SELECT td.table_name, tdc.display_name, tdc.physical_name, tdc.field_type,
+                   ARRAY(SELECT row_id FROM table_row_waiting
+                         WHERE table_definition_id = td.id AND target_column = tdc.physical_name) AS waiting
             FROM schemas s
             JOIN table_definitions td ON td.schema_id = s.id
             JOIN table_definition_columns tdc ON tdc.table_definition_id = td.id
@@ -1083,7 +1095,9 @@ async fn resolve_constraint_targets(
     } else {
         sqlx::query(
             r#"
-            SELECT td.table_name, tdc.display_name, tdc.physical_name, tdc.field_type
+            SELECT td.table_name, tdc.display_name, tdc.physical_name, tdc.field_type,
+                   ARRAY(SELECT row_id FROM table_row_waiting
+                         WHERE table_definition_id = td.id AND target_column = tdc.physical_name) AS waiting
             FROM schemas s
             JOIN table_definitions td ON td.schema_id = s.id
             JOIN table_definition_columns tdc ON tdc.table_definition_id = td.id
@@ -1147,6 +1161,7 @@ async fn resolve_constraint_targets(
                 table_name: table_filter.is_none().then_some(table_name),
                 column: requested_key.clone(),
                 query: query.clone(),
+                waiting: Vec::new(),
             })
             .collect());
     } else {
@@ -1183,6 +1198,8 @@ async fn resolve_constraint_targets(
                 } else {
                     canonical_fuzzy_search_value(query, &field_type)
                 },
+                waiting: row.try_get("waiting")
+                    .map_err(|e| Status::internal(format!("Waiting row read failed: {e}")))?,
             });
         }
     }
@@ -1577,7 +1594,7 @@ async fn run_search(
             .map(|(score, _)| *score)
             .unwrap_or_default();
         let score_floor = if best_score > 0.0 {
-            best_score * SEARCH_SCORE_RELATIVE_FLOOR
+            best_score * relative_floor(must)
         } else {
             0.0
         };

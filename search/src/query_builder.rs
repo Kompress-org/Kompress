@@ -28,6 +28,9 @@ pub struct SearchConstraintTarget {
     pub table_name: Option<String>,
     pub column: String,
     pub query: String,
+    /// Current rows whose value is still waiting. They have nothing to
+    /// compare, so they stay in the result instead of disappearing from it.
+    pub waiting: Vec<i64>,
 }
 
 pub fn build_master_query(
@@ -115,6 +118,24 @@ fn constraint_predicate(
         let column_predicate = match constraint.mode {
             ConstraintMode::Exact => exact_predicate(fields, &target.column, &target.query)?,
             ConstraintMode::Fuzzy => fuzzy_predicate_scoped(fields, &target.column, &target.query)?,
+        };
+        let column_predicate = if target.waiting.is_empty() {
+            column_predicate
+        } else {
+            let rows = TermSetQuery::new(
+                target.waiting.iter().map(|id| Term::from_field_u64(fields.pg_id, *id as u64)),
+            );
+            let current = TermQuery::new(
+                Term::from_field_u64(fields.is_saved_version, 0),
+                IndexRecordOption::Basic,
+            );
+            Box::new(BooleanQuery::new(vec![
+                (Occur::Should, column_predicate),
+                (Occur::Should, Box::new(BooleanQuery::new(vec![
+                    (Occur::Must, Box::new(rows) as Box<dyn Query>),
+                    (Occur::Must, Box::new(current)),
+                ]))),
+            ])) as Box<dyn Query>
         };
 
         if let Some(table_name) = &target.table_name {
@@ -435,6 +456,7 @@ mod tests {
                 table_name: None,
                 column: "1".to_string(),
                 query: "old".to_string(),
+                waiting: Vec::new(),
             }],
             mode: ConstraintMode::Exact,
         };
@@ -465,6 +487,29 @@ mod tests {
     }
 
     #[test]
+    fn a_waiting_row_stays_in_a_filtered_result() {
+        let (index, fields) = index_versions();
+        for (scope, expected) in [
+            (SearchVersionScope::Current, 1),
+            (SearchVersionScope::SavedVersions, 0),
+        ] {
+            let constraint = SearchConstraint {
+                targets: vec![SearchConstraintTarget {
+                    table_name: None,
+                    column: "1".to_string(),
+                    query: "other".to_string(),
+                    waiting: vec![7],
+                }],
+                mode: ConstraintMode::Exact,
+            };
+            let query = build_master_query(
+                &index, &fields, "", &[constraint], Some("customers"), scope, None,
+            ).unwrap();
+            assert_eq!(count(&index, &*query), expected);
+        }
+    }
+
+    #[test]
     fn physical_constraint_survives_any_display_alias_rename() {
         let (index, fields) = index_versions();
         for public_alias in ["adresar", "customer", "renamed_again"] {
@@ -482,6 +527,7 @@ mod tests {
                         table_name: None,
                         column: resolved_physical_column.to_string(),
                         query: "new".to_string(),
+                        waiting: Vec::new(),
                     }],
                     mode: ConstraintMode::Exact,
                 }],
@@ -522,6 +568,7 @@ mod tests {
                     table_name: None,
                     column: "1".to_string(),
                     query: "Alice Example".to_string(),
+                    waiting: Vec::new(),
                 }],
                 mode: ConstraintMode::Exact,
             },
@@ -530,6 +577,7 @@ mod tests {
                     table_name: None,
                     column: "2".to_string(),
                     query: "Bratislava".to_string(),
+                    waiting: Vec::new(),
                 }],
                 mode: ConstraintMode::Exact,
             },
@@ -569,6 +617,7 @@ mod tests {
                 table_name: None,
                 column: column.to_string(),
                 query: "Bratislva".to_string(),
+                waiting: Vec::new(),
             }],
             mode: ConstraintMode::Fuzzy,
         };
