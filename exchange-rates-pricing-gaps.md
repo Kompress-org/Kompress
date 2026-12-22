@@ -28,6 +28,8 @@ Edits, moves and refreshes share one review. For example, a 10% commission on th
 
 A saved record keeps the rate it accepted. If a custom rate or an ECB rate it used is corrected afterwards, the open record shows the rate it used and the current one. Choose **Review the change** in the desktop app or run `:exchange-rates refresh Invoice` in the terminal. All new amounts are shown before you confirm. Nothing changes until then. A locked or issued record shows the same notice, but its amounts stay as they are.
 
+In a desktop review, expand **Why did these values change?** to see which inputs changed for each calculation. When editing one record, choose **Revert** beside the date name to restore that date and keep your other edits, then save again to review the revised draft. In **Copied values**, select the fields to refresh and choose **Preview** to check the affected rates, records and balances together.
+
 ## Review where a saved custom rate is used
 
 In the desktop app, open a saved custom rate or select it in the grid and choose **Rate usage**. Compare the current rate version with the version each rate or amount uses. Only records you can view appear here. Counts update as you choose **Load more**.
@@ -50,7 +52,7 @@ When lines use their own currencies, **Price in EUR** includes lines already in 
 
 Waiting records stay visible in grids, also when you sort or filter by the waiting field. A report fails only if it includes such a record. The message names the field, the table and the records to complete.
 
-If the invoice already totals €100.00 and you add a line whose conversion is waiting, the total shows **Waiting**. Once the rate is available, save or refresh the draft. The new amount contributes to the total and ledger once. Resolve waiting values before issuing the document or closing the period.
+If the invoice already totals €100.00 and you add a line whose conversion is waiting, the total shows **Waiting**. Once the rate is available, save or refresh the draft. The new amount contributes to the total and ledger once. Resolve waiting values before issuing the document or closing the period. In the period checklist, choose a record under **Pending conversions** to open it and resolve the missing input, then recheck the period.
 
 **Invalid** means a calculation failed. An invalid result during a save rejects the change. A live calculation can fail while you view a record. Inspect the indicated formula or input before using that result.
 
