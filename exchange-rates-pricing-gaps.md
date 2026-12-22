@@ -24,6 +24,10 @@ Use **Review rate refresh and edits** in the desktop record inspector or `:excha
 
 Edits, moves and refreshes share one review. For example, a 10% commission on the edited Net above changes from €20.00 to €10.00 on refresh. Review the affected records, amounts, calculations and ledger changes together. The preview runs the save and rolls it back. Confirmation repeats the calculation and checks the result against the preview. If a line has changed or become locked, the whole change fails. Keep the draft and review the current values before trying again.
 
+## When a rate is corrected later
+
+A saved record keeps the rate it accepted. If a custom rate or an ECB rate it used is corrected afterwards, the open record shows the rate it used and the current one. Choose **Review the change** in the desktop app or run `:exchange-rates refresh Invoice` in the terminal. All new amounts are shown before you confirm. Nothing changes until then. A locked or issued record shows the same notice, but its amounts stay as they are.
+
 ## Review where a saved custom rate is used
 
 In the desktop app, open a saved custom rate or select it in the grid and choose **Rate usage**. Compare the current rate version with the version each rate or amount uses. Only records you can view appear here. Counts update as you choose **Load more**.
@@ -38,11 +42,13 @@ Duplicates keep the quote or waiting state when the selection, currency and basi
 
 ## Resolve missing rates
 
-Open **Pending conversions** or run `:healthcheck`. Wait for publication or synchronization, choose a supported source or saved custom rate, or resolve the owner’s rate. Save the record again to accept an available quote. Importing rates alone leaves records unchanged. Waiting amounts block period close through the closing date.
+After a save, a message says how many amounts still wait for a rate. **Show them** opens the list. You can also open **Pending conversions** or run `:healthcheck` at any time. Wait for publication or synchronization, choose a supported source or saved custom rate, or resolve the owner’s rate. Save the record again to accept an available quote. Importing rates alone leaves records unchanged. Waiting amounts block period close through the closing date.
 
 When lines use their own currencies, **Price in EUR** includes lines already in euros. At 1.10 USD per EUR, a $220.00 line contributes €200.00 and a €25.00 line contributes exactly €25.00, for a total of **€225.00**. The euro amount is copied without rounding, a rate or a conversion proof.
 
 **Waiting** means a calculation still needs an input. You can save the draft. Inspect the reason and source shown on the field. A waiting amount keeps dependent formulas, sums, minimums, maximums and ledger balances waiting too. Counting rows still works. A truly empty amount contributes nothing. A missing rate stays visible even if another input is empty. A manual value can resolve a field where overrides are allowed.
+
+Waiting records stay visible in grids, also when you sort or filter by the waiting field. A report fails only if it includes such a record. The message names the field, the table and the records to complete.
 
 If the invoice already totals €100.00 and you add a line whose conversion is waiting, the total shows **Waiting**. Once the rate is available, save or refresh the draft. The new amount contributes to the total and ledger once. Resolve waiting values before issuing the document or closing the period.
 
@@ -50,14 +56,19 @@ If the invoice already totals €100.00 and you add a line whose conversion is w
 
 ## Which values follow a change
 
-The server determines dependencies from ownership, links and postings. It calculates conversions and formulas in dependency order, then reconciles each record’s final ledger contributions once. This implements [dependent calculation review, issue #40](https://git.farmeris.sk/filipriec/Kompress/issues/40).
+The server determines dependencies from ownership, links and postings. It calculates conversions and formulas in one order that is compiled from the definitions, then reconciles each record’s final ledger contributions once. This implements [dependent calculation review, issue #40](https://git.farmeris.sk/filipriec/Kompress/issues/40).
 
 | Value | When it changes |
 |---|---|
 | Owned line total | Adding, editing or deleting a line updates the invoice in the same transaction. Moving a line updates both invoices. An import collects the lines before recalculating each invoice. |
+| Owner field used by a line | Changing an invoice field that its lines calculate with updates the lines, the invoice total and the ledger in the same save. A field the lines only show does not write them. If such a line is locked, the whole change is refused. A line that was unlocked follows again after you restore its LOOKUPs. |
 | Ledger balance | The final postings change the balance and recalculate formulas that use it in the same transaction. An original amount and its converted amount can have separate postings in their own currencies. |
 | Live payment total | Opening the invoice calculates Paid from linked bank and cash payments. Due follows Paid. Payments can change these values on a sealed invoice without editing it. The issued version keeps the figures at issue. Live calculations cannot post to a ledger. |
 | Copied value or accepted rate | A later source change leaves the accepted value in place until you refresh it. |
+
+A formula can read a field of the record that owns it. For any other link the formula needs a copied value, because a linked record can change at any time. Turning ownership on fills in the totals of existing records. If one of them is locked, the change is refused and the record is named. Ownership cannot be turned off while a formula reads the owner.
+
+The review of a change lists every record that would be written and at most 50 records that only read the changed value. The rest are counted.
 
 Permission to edit a line lets the server update its calculated invoice total. It grants no other editing rights on the invoice. Locks, seals and accounting correction rules still apply.
 
