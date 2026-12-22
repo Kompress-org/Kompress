@@ -635,6 +635,9 @@ pub struct PresetBuyerColumn {
     pub role: i32,
     #[prost(string, tag = "2")]
     pub column: ::prost::alloc::string::String,
+    /// Link on the parent to the buyer table. Empty for a column on the parent.
+    #[prost(string, tag = "3")]
+    pub link_column: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -652,7 +655,7 @@ pub struct PreparePresetRequest {
     /// means the standard one when the rate is above zero.
     #[prost(message, repeated, tag = "5")]
     pub lines: ::prost::alloc::vec::Vec<PresetLineColumn>,
-    /// Optional columns on the table targeted by parent_link.
+    /// Optional columns on the parent or a table it links to.
     #[prost(message, repeated, tag = "6")]
     pub buyer: ::prost::alloc::vec::Vec<PresetBuyerColumn>,
 }

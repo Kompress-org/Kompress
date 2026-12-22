@@ -593,6 +593,8 @@ message PresetLineColumn {
 message PresetBuyerColumn {
   PresetBuyerRole role = 1;
   string column = 2;
+  // Link on the parent to the buyer table. Empty for a column on the parent.
+  string link_column = 3;
 }
 
 message PreparePresetRequest {
@@ -604,7 +606,7 @@ message PreparePresetRequest {
   // lines without a number are numbered in the XML. An empty VAT category
   // means the standard one when the rate is above zero.
   repeated PresetLineColumn lines = 5;
-  // Optional columns on the table targeted by parent_link.
+  // Optional columns on the parent or a table it links to.
   repeated PresetBuyerColumn buyer = 6;
 }
 
