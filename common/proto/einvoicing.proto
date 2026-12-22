@@ -4,6 +4,7 @@ package kompress.einvoicing;
 import "common.proto";
 import "document_data.proto";
 import "xml.proto";
+import "table_definition.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
@@ -77,6 +78,8 @@ service Einvoicing {
 
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
+  // Read only. Pass both results unchanged to blueprint planning and import.
+  rpc PreparePreset(PreparePresetRequest) returns (PreparePresetResponse);
 }
 
 message Namespace {
@@ -552,6 +555,59 @@ message ArchiveDeliveryRequest {
 message ArchiveDeliveryResponse {
   int64 archive_id = 1;
   bool already_archived = 2;
+}
+
+enum PresetLineRole {
+  PRESET_LINE_ROLE_UNSPECIFIED = 0;
+  PRESET_LINE_ROLE_ITEM = 1;
+  PRESET_LINE_ROLE_QUANTITY = 2;
+  PRESET_LINE_ROLE_UNIT = 3;
+  PRESET_LINE_ROLE_UNIT_CODE = 4;
+  PRESET_LINE_ROLE_UNIT_PRICE = 5;
+  PRESET_LINE_ROLE_LINE_AMOUNT = 6;
+  PRESET_LINE_ROLE_VAT_RATE = 7;
+  PRESET_LINE_ROLE_VAT_CATEGORY = 8;
+  PRESET_LINE_ROLE_LINE_NUMBER = 9;
+}
+
+enum PresetBuyerRole {
+  PRESET_BUYER_ROLE_UNSPECIFIED = 0;
+  PRESET_BUYER_ROLE_NAME = 1;
+  PRESET_BUYER_ROLE_STREET = 2;
+  PRESET_BUYER_ROLE_CITY = 3;
+  PRESET_BUYER_ROLE_POSTAL_CODE = 4;
+  PRESET_BUYER_ROLE_COUNTRY_CODE = 5;
+  PRESET_BUYER_ROLE_REGISTRATION_ID = 6;
+  PRESET_BUYER_ROLE_TAX_ID = 7;
+  PRESET_BUYER_ROLE_VAT_ID = 8;
+  PRESET_BUYER_ROLE_ELECTRONIC_ADDRESS = 9;
+  PRESET_BUYER_ROLE_ORDER_REFERENCE = 10;
+}
+
+message PresetLineColumn {
+  PresetLineRole role = 1;
+  string column = 2;
+}
+
+message PresetBuyerColumn {
+  PresetBuyerRole role = 1;
+  string column = 2;
+}
+
+message PreparePresetRequest {
+  string profile_name = 1;
+  string preset_name = 2;
+  string lines_table = 3;
+  string parent_link = 4;
+  // All roles except unit code are required. The default unit code is C62.
+  repeated PresetLineColumn lines = 5;
+  // Optional columns on the table targeted by parent_link.
+  repeated PresetBuyerColumn buyer = 6;
+}
+
+message PreparePresetResponse {
+  string blueprint_json = 1;
+  repeated kompress.table_definition.BlueprintTableRef keep_existing_tables = 2;
 }
 
 message ListPresetsRequest {}

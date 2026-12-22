@@ -619,6 +619,50 @@ pub struct ArchiveDeliveryResponse {
     pub already_archived: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PresetLineColumn {
+    #[prost(enumeration = "PresetLineRole", tag = "1")]
+    pub role: i32,
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PresetBuyerColumn {
+    #[prost(enumeration = "PresetBuyerRole", tag = "1")]
+    pub role: i32,
+    #[prost(string, tag = "2")]
+    pub column: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PreparePresetRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub preset_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub lines_table: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub parent_link: ::prost::alloc::string::String,
+    /// All roles except unit code are required. The default unit code is C62.
+    #[prost(message, repeated, tag = "5")]
+    pub lines: ::prost::alloc::vec::Vec<PresetLineColumn>,
+    /// Optional columns on the table targeted by parent_link.
+    #[prost(message, repeated, tag = "6")]
+    pub buyer: ::prost::alloc::vec::Vec<PresetBuyerColumn>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PreparePresetResponse {
+    #[prost(string, tag = "1")]
+    pub blueprint_json: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub keep_existing_tables: ::prost::alloc::vec::Vec<
+        super::table_definition::BlueprintTableRef,
+    >,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListPresetsRequest {}
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1806,6 +1850,111 @@ impl InvoiceSendingState {
             "INVOICE_SENDING_STATE_NOT_DELIVERED" => Some(Self::NotDelivered),
             "INVOICE_SENDING_STATE_EARLIER_SENT" => Some(Self::EarlierSent),
             "INVOICE_SENDING_STATE_EARLIER_UNCONFIRMED" => Some(Self::EarlierUnconfirmed),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PresetLineRole {
+    Unspecified = 0,
+    Item = 1,
+    Quantity = 2,
+    Unit = 3,
+    UnitCode = 4,
+    UnitPrice = 5,
+    LineAmount = 6,
+    VatRate = 7,
+    VatCategory = 8,
+    LineNumber = 9,
+}
+impl PresetLineRole {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PRESET_LINE_ROLE_UNSPECIFIED",
+            Self::Item => "PRESET_LINE_ROLE_ITEM",
+            Self::Quantity => "PRESET_LINE_ROLE_QUANTITY",
+            Self::Unit => "PRESET_LINE_ROLE_UNIT",
+            Self::UnitCode => "PRESET_LINE_ROLE_UNIT_CODE",
+            Self::UnitPrice => "PRESET_LINE_ROLE_UNIT_PRICE",
+            Self::LineAmount => "PRESET_LINE_ROLE_LINE_AMOUNT",
+            Self::VatRate => "PRESET_LINE_ROLE_VAT_RATE",
+            Self::VatCategory => "PRESET_LINE_ROLE_VAT_CATEGORY",
+            Self::LineNumber => "PRESET_LINE_ROLE_LINE_NUMBER",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PRESET_LINE_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
+            "PRESET_LINE_ROLE_ITEM" => Some(Self::Item),
+            "PRESET_LINE_ROLE_QUANTITY" => Some(Self::Quantity),
+            "PRESET_LINE_ROLE_UNIT" => Some(Self::Unit),
+            "PRESET_LINE_ROLE_UNIT_CODE" => Some(Self::UnitCode),
+            "PRESET_LINE_ROLE_UNIT_PRICE" => Some(Self::UnitPrice),
+            "PRESET_LINE_ROLE_LINE_AMOUNT" => Some(Self::LineAmount),
+            "PRESET_LINE_ROLE_VAT_RATE" => Some(Self::VatRate),
+            "PRESET_LINE_ROLE_VAT_CATEGORY" => Some(Self::VatCategory),
+            "PRESET_LINE_ROLE_LINE_NUMBER" => Some(Self::LineNumber),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PresetBuyerRole {
+    Unspecified = 0,
+    Name = 1,
+    Street = 2,
+    City = 3,
+    PostalCode = 4,
+    CountryCode = 5,
+    RegistrationId = 6,
+    TaxId = 7,
+    VatId = 8,
+    ElectronicAddress = 9,
+    OrderReference = 10,
+}
+impl PresetBuyerRole {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PRESET_BUYER_ROLE_UNSPECIFIED",
+            Self::Name => "PRESET_BUYER_ROLE_NAME",
+            Self::Street => "PRESET_BUYER_ROLE_STREET",
+            Self::City => "PRESET_BUYER_ROLE_CITY",
+            Self::PostalCode => "PRESET_BUYER_ROLE_POSTAL_CODE",
+            Self::CountryCode => "PRESET_BUYER_ROLE_COUNTRY_CODE",
+            Self::RegistrationId => "PRESET_BUYER_ROLE_REGISTRATION_ID",
+            Self::TaxId => "PRESET_BUYER_ROLE_TAX_ID",
+            Self::VatId => "PRESET_BUYER_ROLE_VAT_ID",
+            Self::ElectronicAddress => "PRESET_BUYER_ROLE_ELECTRONIC_ADDRESS",
+            Self::OrderReference => "PRESET_BUYER_ROLE_ORDER_REFERENCE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PRESET_BUYER_ROLE_UNSPECIFIED" => Some(Self::Unspecified),
+            "PRESET_BUYER_ROLE_NAME" => Some(Self::Name),
+            "PRESET_BUYER_ROLE_STREET" => Some(Self::Street),
+            "PRESET_BUYER_ROLE_CITY" => Some(Self::City),
+            "PRESET_BUYER_ROLE_POSTAL_CODE" => Some(Self::PostalCode),
+            "PRESET_BUYER_ROLE_COUNTRY_CODE" => Some(Self::CountryCode),
+            "PRESET_BUYER_ROLE_REGISTRATION_ID" => Some(Self::RegistrationId),
+            "PRESET_BUYER_ROLE_TAX_ID" => Some(Self::TaxId),
+            "PRESET_BUYER_ROLE_VAT_ID" => Some(Self::VatId),
+            "PRESET_BUYER_ROLE_ELECTRONIC_ADDRESS" => Some(Self::ElectronicAddress),
+            "PRESET_BUYER_ROLE_ORDER_REFERENCE" => Some(Self::OrderReference),
             _ => None,
         }
     }
@@ -3215,6 +3364,33 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Read only. Pass both results unchanged to blueprint planning and import.
+        pub async fn prepare_preset(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PreparePresetRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::PreparePresetResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/PreparePreset",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "PreparePreset"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -3474,6 +3650,14 @@ pub mod einvoicing_server {
             request: tonic::Request<super::ListPresetsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListPresetsResponse>,
+            tonic::Status,
+        >;
+        /// Read only. Pass both results unchanged to blueprint planning and import.
+        async fn prepare_preset(
+            &self,
+            request: tonic::Request<super::PreparePresetRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::PreparePresetResponse>,
             tonic::Status,
         >;
     }
@@ -5128,6 +5312,51 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListPresetsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/PreparePreset" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreparePresetSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::PreparePresetRequest>
+                    for PreparePresetSvc<T> {
+                        type Response = super::PreparePresetResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PreparePresetRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::prepare_preset(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreparePresetSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
