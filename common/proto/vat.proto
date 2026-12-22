@@ -121,7 +121,7 @@ enum Role {
   ROLE_UNSPECIFIED = 0;
   ROLE_DATE = 1;
   ROLE_CURRENCY = 2;
-  ROLE_OWNER = 3;
+  reserved 3;
   ROLE_AMOUNT = 4;
   ROLE_RATE = 5;
   ROLE_CATEGORY = 6;
