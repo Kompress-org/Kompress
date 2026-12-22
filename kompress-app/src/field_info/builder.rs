@@ -657,7 +657,7 @@ pub fn build_table_column_info(
                 push_unique(&mut conversion_inputs, columns.iter().filter(|input| {
                     input.generated_from == rate_name && matches!(
                         CompanionRole::try_from(input.generated_role),
-                        Ok(CompanionRole::RateMode | CompanionRole::RateDate | CompanionRole::Rate)
+                        Ok(CompanionRole::RateMode | CompanionRole::RateDate)
                     )
                 }).map(|input| input.name.clone()));
             } else if let Some(table) = detail {

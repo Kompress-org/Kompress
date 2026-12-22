@@ -27,8 +27,8 @@ enum ExchangeRateDateRule {
   // Latest valid publication on or before the financial-statement date.
   EXCHANGE_RATE_DATE_RULE_ON_OR_BEFORE_DATE = 2;
 
-  // An explicitly chosen publication date. Requires specific_rate_date; an
-  // official date must be a real provider publication date.
+  // Use the last publication on or before specific_rate_date, or the exact
+  // calendar date for a saved manual rate.
   EXCHANGE_RATE_DATE_RULE_SPECIFIC_PUBLICATION_DATE = 3;
 }
 
@@ -162,6 +162,7 @@ message ListRateSourcesResponse {
 }
 
 message PreviewDirectConversionRequest {
+  // Omit original and selection to preview only the automatic rate_date.
   kompress.common.Money original = 1;
   string conversion_basis_date = 3;
   string profile_name = 4;

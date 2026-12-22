@@ -6,9 +6,11 @@ Enable exchange rates for the profile. Define **Invoice** on the invoice table w
 
 For each money column, choose the rate to use. Net and Tax can both reference Invoice. During schema design, removing Net leaves Invoice available to Tax. The general restriction on removing columns from populated tables still applies. The rate cannot be removed while it has dependents. For an independent payment quote, define a second rate on the same pair. **Convert** can also create a rate while adding an amount.
 
-A local rate has three selection fields and its own accepted quote. Each amount adds two columns, one for the target amount and one for the conversion proof. Net, Tax and Total therefore need ten additional columns when they share one local rate.
+A local rate has two selection fields, a recorded rate and its own accepted quote. Each amount adds two columns, one for the target amount and one for the conversion proof. Net, Tax and Total therefore need ten additional columns when they share one local rate.
 
-Choose the automatic official rate, a specific official publication date, or a saved custom rate. You can also require the custom rate’s date to match a date you enter. Each converted amount has its own immutable proof showing the original and converted money, basis and rate dates, who accepted it, and the exact official observation or saved custom rate version.
+**Automatic** uses the last ECB publication before the document date. **ECB for a date** uses the last publication on or before the entered date. **Manual** starts with the date Automatic would use and finds the saved rate for exactly that day and currency pair, including weekends. Missing rates or imports leave the amount Waiting.
+
+The entered date stays as entered, even when it follows the document date. The proof shows the date actually used. Changing the document date replaces an accepted Automatic rate after confirmation. The other choices keep their accepted rates. Each converted amount has its own immutable proof showing the original and converted money, basis and rate dates, who accepted it, and the exact official observation or saved custom rate version.
 
 ## Edit or refresh a draft
 
@@ -20,7 +22,7 @@ Editing an amount keeps the accepted quote. Refreshing Invoice reviews every amo
 | Edit Net | 1.10 | 220.00 | 200.00 | 22.00 | 20.00 |
 | Refresh Invoice | 2.20 | 220.00 | 100.00 | 22.00 | 10.00 |
 
-Use **Review rate refresh and edits** in the desktop record inspector or `:exchange-rates refresh Invoice` in the terminal. Use the rate column name. A changed currency, basis date or rate selection also triggers a new lookup. Earlier proofs remain available. If a replacement is unavailable, the previous conversion stays in place.
+Use **Review rate refresh and edits** in the desktop record inspector or `:exchange-rates refresh Invoice` in the terminal. Use the rate column name. A changed currency or rate selection triggers a new lookup. Automatic also follows the document date. Earlier proofs remain available. If a replacement is unavailable, the previous conversion stays in place.
 
 Edits, moves and refreshes share one review. For example, a 10% commission on the edited Net above changes from €20.00 to €10.00 on refresh. Review the affected records, amounts, calculations and ledger changes together. The preview runs the save and rolls it back. Confirmation repeats the calculation and checks the result against the preview. If a line has changed or become locked, the whole change fails. Keep the draft and review the current values before trying again.
 
@@ -34,7 +36,7 @@ In a desktop review, expand **Why did these values change?** to see which inputs
 
 On an owned table, choose **From owner** and select the rate on the owner. The child uses the owner’s accepted quote and basis date. It has no local rate selectors. Select or refresh the rate on the owner. A foreign amount must match the owner’s currency pair. A line already in the target currency keeps its exact amount even while the owner is waiting for a quote.
 
-Duplicates keep the quote or waiting state when the selection, currency and basis date stay the same. **Refresh copied fields and exchange rates** retries pending conversions and looks up current rates. Inherited amounts follow the new owner. A restore uses the historical quote or waiting state. Include affected owned records when restoring the owner. New conversions get new proofs.
+Duplicates keep the quote or waiting state when the selection and currency stay the same and, for Automatic, the document date stays the same. **Refresh copied fields and exchange rates** retries pending conversions and looks up current rates. Inherited amounts follow the new owner. A restore uses the historical quote or waiting state. Include affected owned records when restoring the owner. New conversions get new proofs.
 
 ## Resolve missing rates
 

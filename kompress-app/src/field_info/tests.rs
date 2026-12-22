@@ -406,9 +406,12 @@ fn shared_rate_inputs_follow_control_aliases_and_the_selected_owner() {
     let mut rate_date = structure_column("Publication", "date");
     rate_date.generated_from = "Supplier".into();
     rate_date.generated_role = CompanionRole::RateDate as i32;
+    let mut saved = structure_column("Saved", "link(custom_rates)");
+    saved.generated_from = "Supplier".into();
+    saved.generated_role = CompanionRole::Rate as i32;
     let structure = TableStructureResponse {
         columns: vec![structure_column("VAT", "money"), structure_column("Net", "money"),
-                      structure_column("Supplier", "exchange_rate"), mode, rate_date],
+                      structure_column("Supplier", "exchange_rate"), mode, rate_date, saved],
     };
     let mut tables = [table("t", vec![vat, net, supplier])];
     let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();

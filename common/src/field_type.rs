@@ -849,29 +849,26 @@ mod tests {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum RateMode {
     #[default]
-    None,
-    Date,
-    Rate,
-    DateAndRate,
+    Automatic,
+    EcbForDate,
+    Manual,
 }
 
 impl RateMode {
     pub fn parse(value: &str) -> Result<Self, &'static str> {
         match value {
-            "none" => Ok(Self::None),
-            "date" => Ok(Self::Date),
-            "rate" => Ok(Self::Rate),
-            "date_and_rate" => Ok(Self::DateAndRate),
+            "automatic" => Ok(Self::Automatic),
+            "ecb_for_date" => Ok(Self::EcbForDate),
+            "manual" => Ok(Self::Manual),
             _ => Err("Invalid exchange rate mode"),
         }
     }
 
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::None => "none",
-            Self::Date => "date",
-            Self::Rate => "rate",
-            Self::DateAndRate => "date_and_rate",
+            Self::Automatic => "automatic",
+            Self::EcbForDate => "ecb_for_date",
+            Self::Manual => "manual",
         }
     }
 }
@@ -891,10 +888,11 @@ mod rate_mode_tests {
 
     #[test]
     fn rate_mode_storage_values_are_typed_and_exact() {
-        for mode in [RateMode::None, RateMode::Date, RateMode::Rate, RateMode::DateAndRate] {
+        assert_eq!(RateMode::default(), RateMode::Automatic);
+        for mode in [RateMode::Automatic, RateMode::EcbForDate, RateMode::Manual] {
             assert_eq!(RateMode::parse(mode.as_str()), Ok(mode));
         }
-        for invalid in ["", "automatic", "None", " date", "manual"] {
+        for invalid in ["", "none", "date", "rate", "date_and_rate", "Automatic", " manual"] {
             assert!(RateMode::parse(invalid).is_err());
         }
         assert_eq!(FieldType::parse("exchange_rate_mode").unwrap(), FieldType::ExchangeRates(ExchangeRatesField::RateMode));

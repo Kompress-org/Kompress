@@ -132,6 +132,7 @@ pub struct ListRateSourcesResponse {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PreviewDirectConversionRequest {
+    /// Omit original and selection to preview only the automatic rate_date.
     #[prost(message, optional, tag = "1")]
     pub original: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "3")]
@@ -354,8 +355,8 @@ pub enum ExchangeRateDateRule {
     PreviousPublication = 1,
     /// Latest valid publication on or before the financial-statement date.
     OnOrBeforeDate = 2,
-    /// An explicitly chosen publication date. Requires specific_rate_date; an
-    /// official date must be a real provider publication date.
+    /// Use the last publication on or before specific_rate_date, or the exact
+    /// calendar date for a saved manual rate.
     SpecificPublicationDate = 3,
 }
 impl ExchangeRateDateRule {
