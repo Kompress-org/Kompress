@@ -34,11 +34,16 @@ service Einvoicing {
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+  // Where the given issued invoices stand. Revisions without issued XML have no state.
+  rpc ListInvoiceSendings(ListInvoiceSendingsRequest) returns (ListInvoiceSendingsResponse);
+  // Latest issued invoices that still need a person, oldest deadline first.
+  rpc ListInvoicesNeedingAction(ListInvoicesNeedingActionRequest) returns (ListInvoicesNeedingActionResponse);
   // Reads provider status for one submission. Never resends the document.
   rpc SyncDelivery(SyncDeliveryRequest) returns (Delivery);
   // Stored evidence remains available while the channel is disabled.
   rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
-  // Records the provider's verified decision. No submission takes place.
+  // Records the provider's verified decision. Releasing an accepted upload asks
+  // the provider again and needs its final failure. No submission takes place.
   rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
   // Archives the stored XML of an already-accepted outbound delivery.
   rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
@@ -296,6 +301,9 @@ message CheckDocumentResponse {
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
   InvoiceCorrection correction = 11;
+  // For a draft: the state this version would have once issued with this XML.
+  // Unspecified for a standalone record.
+  InvoiceSendingState sending_state = 12;
 }
 
 message SendDocumentRequest {
@@ -405,6 +413,9 @@ message DeliveryReconciliation {
   string evidence = 2;
   string decided_by = 3;
   string decided_at = 4;
+  // A later provider report no longer shows the final failure recorded here.
+  // The invoice cannot be sent again while this holds.
+  bool contradicted = 5;
 }
 
 message SendDocumentResponse {
@@ -422,6 +433,69 @@ message ListDeliveriesRequest {
 }
 
 message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
+
+// Decided by every delivery of the same source record, across its versions,
+// documents and channels. Identical XML counts as the same invoice.
+enum InvoiceSendingState {
+  INVOICE_SENDING_STATE_UNSPECIFIED = 0;
+  INVOICE_SENDING_STATE_NOT_SENT = 1;
+  INVOICE_SENDING_STATE_SENDING = 2;
+  // It may have been accepted, or a send never finished. Check with the provider first.
+  INVOICE_SENDING_STATE_UNCONFIRMED = 3;
+  INVOICE_SENDING_STATE_SENT = 4;
+  // The provider keeps the invoice and never transfers it.
+  INVOICE_SENDING_STATE_ISSUED_WITHOUT_TRANSFER = 5;
+  INVOICE_SENDING_STATE_REJECTED = 6;
+  // The same submission can be sent again.
+  INVOICE_SENDING_STATE_FAILED = 7;
+  // The provider's final answer to an accepted upload is a failed transfer or
+  // a rejection. Reconcile the delivery before sending again.
+  INVOICE_SENDING_STATE_NOT_DELIVERED = 8;
+  // Another version was sent. This one can never be sent.
+  INVOICE_SENDING_STATE_EARLIER_SENT = 9;
+  INVOICE_SENDING_STATE_EARLIER_UNCONFIRMED = 10;
+}
+
+message InvoiceSending {
+  kompress.document_data.DocumentRevisionRequest document_revision = 1;
+  InvoiceSendingState state = 2;
+  // Nothing sent earlier prevents sending. CheckDocument still checks the XML.
+  bool can_send = 3;
+  // ISO date to send by. Empty without a deadline and once no action is needed.
+  string due_date = 4;
+  // The delivery behind the state, when the caller may read it.
+  optional int64 delivery_id = 5;
+  string delivery_channel = 6;
+  ProviderEnvironment environment = 7;
+}
+
+message ListInvoiceSendingsRequest {
+  string profile_name = 1;
+  repeated kompress.document_data.DocumentRevisionRequest document_revisions = 2;
+}
+
+message ListInvoiceSendingsResponse { repeated InvoiceSending sendings = 1; }
+
+message ListInvoicesNeedingActionRequest {
+  string profile_name = 1;
+  // Only invoices with a source record in this table.
+  optional string source_table_name = 2;
+  // 0 uses the server's default.
+  uint32 page_size = 3;
+  // `next` of the previous page.
+  kompress.document_data.DocumentRevisionRequest after = 4;
+}
+
+message InvoiceNeedingAction {
+  InvoiceSending sending = 1;
+  kompress.document_data.Document document = 2;
+}
+
+message ListInvoicesNeedingActionResponse {
+  repeated InvoiceNeedingAction invoices = 1;
+  // Present only when more invoices follow this page.
+  kompress.document_data.DocumentRevisionRequest next = 2;
+}
 
 message SyncDeliveryRequest {
   string profile_name = 1;

@@ -185,6 +185,8 @@ message DocumentEdition {
 
 message GetDocumentsResponse {
   repeated Document documents = 1;
+  // The limit cut off older documents.
+  bool has_more = 2;
 }
 
 message GetDocumentRequest {
