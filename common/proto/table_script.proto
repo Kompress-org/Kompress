@@ -194,6 +194,8 @@ message StoredTableScript {
   // wrote, or the one the server suggested. Empty when there is none, and the
   // client then reads "script" itself.
   string display_equation = 8;
+  // Only new drafts and saved records with a higher ID use this formula.
+  int64 applies_after_id = 9;
 }
 
 enum ScriptDependencyKind {
