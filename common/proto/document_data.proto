@@ -55,6 +55,8 @@ message SourceRecord {
   optional int64 row_version = 5;
   // A pinned link can carry different ledger balances for the same row_version.
   SourcePath via = 6;
+  // Parent link selecting this record as the source of a collection.
+  optional int64 collection_link_column_id = 7;
 }
 
 message PrepareDocumentRequest {
@@ -170,6 +172,8 @@ message Document {
 message IssuedInvoiceXml {
   string channel = 1;
   string xml_sha256 = 2;
+  string mapping_name = 3;
+  string mapping_sha256 = 4;
 }
 
 message DocumentEdition {

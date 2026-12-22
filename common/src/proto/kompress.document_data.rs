@@ -40,6 +40,9 @@ pub struct SourceRecord {
     /// A pinned link can carry different ledger balances for the same row_version.
     #[prost(message, optional, tag = "6")]
     pub via: ::core::option::Option<SourcePath>,
+    /// Parent link selecting this record as the source of a collection.
+    #[prost(int64, optional, tag = "7")]
+    pub collection_link_column_id: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -206,6 +209,10 @@ pub struct IssuedInvoiceXml {
     pub channel: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub mapping_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub mapping_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
