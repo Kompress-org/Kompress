@@ -4,19 +4,43 @@ package kompress.vat;
 service Vat {
   rpc GetVatSetup(Profile) returns (Setup);
   rpc EnableVat(EnableRequest) returns (Result);
-  rpc DisableVat(DisableRequest) returns (Result);
+  rpc DisableVat(DisableRequest) returns (Disabled);
 }
 
 message Profile { string profile_name = 1; }
 message EnableRequest {
   string profile_name = 1;
   Document document = 2;
+  // Accept that totals and summary rows already stored are replaced or cleared.
+  bool overwrite = 3;
 }
 message DisableRequest {
   string profile_name = 1;
   string header = 2;
 }
-message Result {}
+message Disabled {}
+message Result {
+  // False when existing values would be lost. Nothing was changed then, and
+  // the same request with overwrite set applies it.
+  bool applied = 1;
+  // Documents whose stored totals or summary rows are replaced or cleared.
+  Affected replaced = 2;
+  // Documents without totals until their VAT data is corrected.
+  Affected uncalculable = 3;
+  // Locked documents keep their values.
+  int64 locked = 4;
+}
+message Affected {
+  int64 count = 1;
+  // Only the first few.
+  repeated AffectedDocument documents = 2;
+}
+message AffectedDocument {
+  string name = 1;
+  // Why it cannot be calculated, as a server message key with its arguments.
+  string message_key = 2;
+  map<string, string> message_args = 3;
+}
 message Setup {
   bool enabled = 1;
   repeated Document documents = 2;
@@ -44,7 +68,8 @@ message Column {
   bool computed = 5;
 }
 
-// Names are resolved once on installation. Omit summary and totals to create them.
+// Names are resolved once on installation. The server creates the summary, the
+// totals and the line rate and category that are left out, under free names.
 message Document {
   string header = 1;
   string lines = 2;
@@ -86,4 +111,6 @@ enum Role {
   ROLE_EXEMPTION = 23;
   ROLE_REASON_CODE = 24;
   ROLE_EXEMPTION_CODE = 25;
+  // Used for documents whose DATE is empty, such as an issue date.
+  ROLE_DATE_FALLBACK = 26;
 }
