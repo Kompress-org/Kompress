@@ -488,6 +488,8 @@ message InvoiceSending {
   optional int64 delivery_id = 5;
   string delivery_channel = 6;
   ProviderEnvironment environment = 7;
+  // The transfer of this ordinary invoice is confirmed and the account maps credit notes.
+  bool can_credit = 8;
 }
 
 message ListInvoiceSendingsRequest {
