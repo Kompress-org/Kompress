@@ -238,7 +238,7 @@ pub struct OfficialIssue {
     #[prost(string, tag = "5")]
     pub message: ::prost::alloc::string::String,
 }
-/// A completed advisory check by a local helper. Absence never implies a pass.
+/// A completed check by a local helper. Absence never implies a pass.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OfficialValidation {
@@ -280,9 +280,6 @@ pub struct CheckDocumentRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub channel: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
-    pub record_id: i64,
-    /// Set instead of record_id to review draft XML or read stored issued XML.
     #[prost(message, optional, tag = "4")]
     pub document_revision: ::core::option::Option<
         super::document_data::DocumentRevisionRequest,
@@ -305,7 +302,6 @@ pub struct CheckDocumentResponse {
     #[prost(bool, tag = "5")]
     pub already_sent: bool,
     /// Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
-    /// For a standalone correction, pass this to SendDocument to bind the review.
     #[prost(string, tag = "6")]
     pub review_sha256: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "7")]
@@ -316,13 +312,12 @@ pub struct CheckDocumentResponse {
     /// The channel requires provider validation on Send, including for issued XML.
     #[prost(bool, tag = "9")]
     pub requires_provider_validation: bool,
-    /// Number of provider findings omitted from issues in the Send response.
+    /// Number of provider findings omitted from issues.
     #[prost(uint32, tag = "10")]
     pub provider_findings_omitted: u32,
     #[prost(message, optional, tag = "11")]
     pub correction: ::core::option::Option<InvoiceCorrection>,
     /// For a draft: the state this version would have once issued with this XML.
-    /// Unspecified for a standalone record.
     #[prost(enumeration = "InvoiceSendingState", tag = "12")]
     pub sending_state: i32,
     #[prost(enumeration = "ProviderCheck", tag = "13")]
@@ -335,22 +330,11 @@ pub struct SendDocumentRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub channel: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
-    pub record_id: i64,
-    /// Send although the record was already sent on this channel.
-    #[prost(bool, tag = "4")]
-    pub resend: bool,
-    /// Keep the sent document in the legal archive when the endpoint accepts it.
-    #[prost(bool, tag = "5")]
-    pub archive: bool,
-    /// Set instead of record_id to send the XML stored at this exact issue.
+    /// Send the XML stored at this exact issue.
     #[prost(message, optional, tag = "6")]
     pub document_revision: ::core::option::Option<
         super::document_data::DocumentRevisionRequest,
     >,
-    /// Required for a standalone 384 only. Issued XML already has a frozen review.
-    #[prost(string, tag = "20")]
-    pub correction_review_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -468,7 +452,7 @@ pub struct SendDocumentResponse {
     pub check: ::core::option::Option<CheckDocumentResponse>,
     #[prost(message, optional, tag = "2")]
     pub delivery: ::core::option::Option<Delivery>,
-    /// The legal archive entry of the sent document, when one was requested.
+    /// The legal archive entry of the sent document, once it is archived.
     #[prost(int64, optional, tag = "3")]
     pub archive_id: ::core::option::Option<i64>,
 }
@@ -2536,7 +2520,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Check a live record, review a draft revision, or read an issue's stored XML.
+        /// Review a draft revision or read an issue's stored XML.
         pub async fn check_document(
             &mut self,
             request: impl tonic::IntoRequest<super::CheckDocumentRequest>,
@@ -2563,7 +2547,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Checks, then sends. Errors block sending; warnings do not.
+        /// Validate and send one issued invoice.
         pub async fn send_document(
             &mut self,
             request: impl tonic::IntoRequest<super::SendDocumentRequest>,
@@ -3295,7 +3279,7 @@ pub mod einvoicing_server {
             tonic::Response<super::TestLocalValidatorResponse>,
             tonic::Status,
         >;
-        /// Check a live record, review a draft revision, or read an issue's stored XML.
+        /// Review a draft revision or read an issue's stored XML.
         async fn check_document(
             &self,
             request: tonic::Request<super::CheckDocumentRequest>,
@@ -3303,7 +3287,7 @@ pub mod einvoicing_server {
             tonic::Response<super::CheckDocumentResponse>,
             tonic::Status,
         >;
-        /// Checks, then sends. Errors block sending; warnings do not.
+        /// Validate and send one issued invoice.
         async fn send_document(
             &self,
             request: tonic::Request<super::SendDocumentRequest>,
