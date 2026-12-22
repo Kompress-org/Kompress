@@ -547,6 +547,17 @@ message RecordChangePreview {
   repeated AffectedRecord affected_records = 7;
   // More records that only read a changed value. They are too many to list.
   uint32 unlisted_records = 8;
+  repeated ChangeDependency dependencies = 9;
+}
+
+// A changed input of a changed calculation, limited to visible preview values.
+message ChangeDependency {
+  string table_name = 1;
+  int64 id = 2;
+  string column = 3;
+  string input_table = 4;
+  int64 input_id = 5;
+  string input_column = 6;
 }
 
 // An affected amount or a rate on the reviewed row or one of its owned records.
