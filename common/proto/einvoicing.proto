@@ -364,7 +364,7 @@ message Delivery {
   // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 10;
   kompress.document_data.DocumentRevisionRequest document_revision = 11;
-  bool archive_requested = 12;
+  reserved 12;
   // An exact retry is a separate attempt using the same submission key.
   bool retried = 13;
   bool can_reconcile = 14;

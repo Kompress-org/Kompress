@@ -367,8 +367,6 @@ pub struct Delivery {
     pub document_revision: ::core::option::Option<
         super::document_data::DocumentRevisionRequest,
     >,
-    #[prost(bool, tag = "12")]
-    pub archive_requested: bool,
     /// An exact retry is a separate attempt using the same submission key.
     #[prost(bool, tag = "13")]
     pub retried: bool,
