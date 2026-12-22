@@ -401,6 +401,12 @@ pub struct Delivery {
     pub submission_origin: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "19")]
     pub tracking: ::core::option::Option<DeliveryTracking>,
+    /// The operator who dispatched this issue, independently of reconciliation.
+    #[prost(string, tag = "20")]
+    pub sent_by: ::prost::alloc::string::String,
+    /// When transfer confirmation was recorded, RFC 3339.
+    #[prost(string, tag = "21")]
+    pub confirmed_at: ::prost::alloc::string::String,
 }
 /// Neither AS4 nor MLS establishes tax reporting or business approval.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -586,6 +592,11 @@ pub struct DeliveryEvidence {
     pub evidence_json: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "3")]
     pub receipt_xml: ::prost::alloc::vec::Vec<u8>,
+    /// Original payload and frozen mapping, independent of subsequent edits.
+    #[prost(string, tag = "4")]
+    pub xml: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub mapping: ::core::option::Option<super::xml::XmlMapping>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

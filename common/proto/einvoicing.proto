@@ -3,6 +3,7 @@ package kompress.einvoicing;
 
 import "common.proto";
 import "document_data.proto";
+import "xml.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
@@ -381,6 +382,10 @@ message Delivery {
   // Original HTTP origin only. Paths and credentials can contain secrets.
   string submission_origin = 18;
   DeliveryTracking tracking = 19;
+  // The operator who dispatched this issue, independently of reconciliation.
+  string sent_by = 20;
+  // When transfer confirmation was recorded, RFC 3339.
+  string confirmed_at = 21;
 }
 
 enum TransferStatus {
@@ -533,6 +538,9 @@ message DeliveryEvidence {
   repeated DeliveryTracking history = 1;
   string evidence_json = 2;
   bytes receipt_xml = 3;
+  // Original payload and frozen mapping, independent of subsequent edits.
+  string xml = 4;
+  kompress.xml.XmlMapping mapping = 5;
 }
 
 message CreateCreditNoteRequest {
