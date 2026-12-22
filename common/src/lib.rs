@@ -108,34 +108,6 @@ pub mod proto {
         }
         pub mod exchange_rates {
             include!("proto/kompress.exchange_rates.rs");
-
-            #[cfg(test)]
-            #[test]
-            fn custom_rate_usage_is_in_the_exchange_rate_service_descriptor() {
-                use prost::Message;
-
-                let descriptor =
-                    prost_types::FileDescriptorSet::decode(super::FILE_DESCRIPTOR_SET).unwrap();
-                let method = descriptor
-                    .file
-                    .iter()
-                    .filter(|file| file.package.as_deref() == Some("kompress.exchange_rates"))
-                    .flat_map(|file| &file.service)
-                    .filter(|service| service.name.as_deref() == Some("ExchangeRateService"))
-                    .flat_map(|service| &service.method)
-                    .find(|method| method.name.as_deref() == Some("ListCustomRateUsage"))
-                    .unwrap();
-                assert_eq!(
-                    method.input_type.as_deref(),
-                    Some(".kompress.exchange_rates.ListCustomRateUsageRequest")
-                );
-                assert_eq!(
-                    method.output_type.as_deref(),
-                    Some(".kompress.exchange_rates.ListCustomRateUsageResponse")
-                );
-                assert!(!method.client_streaming.unwrap_or_default());
-                assert!(!method.server_streaming.unwrap_or_default());
-            }
         }
         pub mod table_structure {
             include!("proto/kompress.table_structure.rs");

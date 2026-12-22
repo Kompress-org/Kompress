@@ -30,12 +30,6 @@ A saved record keeps the rate it accepted. If a custom rate or an ECB rate it us
 
 In a desktop review, expand **Why did these values change?** to see which inputs changed for each calculation. When editing one record, choose **Revert** beside the date name to restore that date and keep your other edits, then save again to review the revised draft. In **Copied values**, select the fields to refresh and choose **Preview** to check the affected rates, records and balances together.
 
-## Review where a saved custom rate is used
-
-In the desktop app, open a saved custom rate or select it in the grid and choose **Rate usage**. Compare the current rate version with the version each rate or amount uses. Only records you can view appear here. Counts update as you choose **Load more**.
-
-Select eligible drafts and choose **Review selected**. Review the conversions and ledger effects for each record, then choose **Refresh this record** or **Skip**. Each confirmation applies to one draft and any affected records shown in its review. Locked, sealed and read-only records cannot be selected. Refresh inherited amounts on their owner.
-
 ## Owners, copies and history
 
 On an owned table, choose **From owner** and select the rate on the owner. The child uses the owner’s accepted quote and basis date. It has no local rate selectors. Select or refresh the rate on the owner. A foreign amount must match the owner’s currency pair. A line already in the target currency keeps its exact amount even while the owner is waiting for a quote.

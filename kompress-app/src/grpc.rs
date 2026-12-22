@@ -2047,19 +2047,6 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn list_custom_rate_usage(
-        &mut self,
-        request: common::proto::kompress::exchange_rates::ListCustomRateUsageRequest,
-    ) -> Result<common::proto::kompress::exchange_rates::ListCustomRateUsageResponse> {
-        let request = self.authenticated_request(request)?;
-        Ok(self
-            .exchange_rate_client
-            .list_custom_rate_usage(request)
-            .await
-            .context("gRPC ListCustomRateUsage call failed")?
-            .into_inner())
-    }
-
     pub async fn list_conversion_evidence(
         &mut self,
         request: common::proto::kompress::exchange_rates::ListConversionEvidenceRequest,
