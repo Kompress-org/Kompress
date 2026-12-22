@@ -443,6 +443,10 @@ pub struct DeliveryReconciliation {
     pub decided_by: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub decided_at: ::prost::alloc::string::String,
+    /// A later provider report no longer shows the final failure recorded here.
+    /// The invoice cannot be sent again while this holds.
+    #[prost(bool, tag = "5")]
+    pub contradicted: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1685,7 +1689,7 @@ pub enum InvoiceSendingState {
     Unspecified = 0,
     NotSent = 1,
     Sending = 2,
-    /// It may have been accepted. Check with the provider first.
+    /// It may have been accepted, or a send never finished. Check with the provider first.
     Unconfirmed = 3,
     Sent = 4,
     /// The provider keeps the invoice and never transfers it.
@@ -2662,8 +2666,8 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Records the provider's verified decision, also after a final failure of an
-        /// accepted upload. No submission takes place.
+        /// Records the provider's verified decision. Releasing an accepted upload asks
+        /// the provider again and needs its final failure. No submission takes place.
         pub async fn reconcile_delivery(
             &mut self,
             request: impl tonic::IntoRequest<super::ReconcileDeliveryRequest>,
@@ -3251,8 +3255,8 @@ pub mod einvoicing_server {
             tonic::Response<super::DeliveryEvidence>,
             tonic::Status,
         >;
-        /// Records the provider's verified decision, also after a final failure of an
-        /// accepted upload. No submission takes place.
+        /// Records the provider's verified decision. Releasing an accepted upload asks
+        /// the provider again and needs its final failure. No submission takes place.
         async fn reconcile_delivery(
             &self,
             request: tonic::Request<super::ReconcileDeliveryRequest>,

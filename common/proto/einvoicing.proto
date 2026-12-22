@@ -42,8 +42,8 @@ service Einvoicing {
   rpc SyncDelivery(SyncDeliveryRequest) returns (Delivery);
   // Stored evidence remains available while the channel is disabled.
   rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
-  // Records the provider's verified decision, also after a final failure of an
-  // accepted upload. No submission takes place.
+  // Records the provider's verified decision. Releasing an accepted upload asks
+  // the provider again and needs its final failure. No submission takes place.
   rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
   // Archives the stored XML of an already-accepted outbound delivery.
   rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
@@ -413,6 +413,9 @@ message DeliveryReconciliation {
   string evidence = 2;
   string decided_by = 3;
   string decided_at = 4;
+  // A later provider report no longer shows the final failure recorded here.
+  // The invoice cannot be sent again while this holds.
+  bool contradicted = 5;
 }
 
 message SendDocumentResponse {
@@ -437,7 +440,7 @@ enum InvoiceSendingState {
   INVOICE_SENDING_STATE_UNSPECIFIED = 0;
   INVOICE_SENDING_STATE_NOT_SENT = 1;
   INVOICE_SENDING_STATE_SENDING = 2;
-  // It may have been accepted. Check with the provider first.
+  // It may have been accepted, or a send never finished. Check with the provider first.
   INVOICE_SENDING_STATE_UNCONFIRMED = 3;
   INVOICE_SENDING_STATE_SENT = 4;
   // The provider keeps the invoice and never transfers it.
