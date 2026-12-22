@@ -30,9 +30,9 @@ service Einvoicing {
   // Runs the selected helper on synthetic invoices without contacting a postman.
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
-  // Check a live record, review a draft revision, or read an issue's stored XML.
+  // Review a draft revision or read an issue's stored XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
-  // Checks, then sends. Errors block sending; warnings do not.
+  // Validate and send one issued invoice.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
   // Where the given issued invoices stand. Revisions without issued XML have no state.
@@ -272,7 +272,7 @@ message OfficialIssue {
   string message = 5;
 }
 
-// A completed advisory check by a local helper. Absence never implies a pass.
+// A completed check by a local helper. Absence never implies a pass.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;
@@ -297,8 +297,6 @@ message InvoiceCorrection {
 message CheckDocumentRequest {
   string profile_name = 1;
   string channel = 2;
-  int64 record_id = 3;
-  // Set instead of record_id to review draft XML or read stored issued XML.
   kompress.document_data.DocumentRevisionRequest document_revision = 4;
 }
 
@@ -312,18 +310,16 @@ message CheckDocumentResponse {
   // An accepted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
   // Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
-  // For a standalone correction, pass this to SendDocument to bind the review.
   string review_sha256 = 6;
   OfficialValidation official_validation = 7;
   // Local findings frozen at issue. A subsequent check can use a newer release.
   OfficialValidation issued_official_validation = 8;
   // The channel requires provider validation on Send, including for issued XML.
   bool requires_provider_validation = 9;
-  // Number of provider findings omitted from issues in the Send response.
+  // Number of provider findings omitted from issues.
   uint32 provider_findings_omitted = 10;
   InvoiceCorrection correction = 11;
   // For a draft: the state this version would have once issued with this XML.
-  // Unspecified for a standalone record.
   InvoiceSendingState sending_state = 12;
   ProviderCheck provider_check = 13;
 }
@@ -331,15 +327,8 @@ message CheckDocumentResponse {
 message SendDocumentRequest {
   string profile_name = 1;
   string channel = 2;
-  int64 record_id = 3;
-  // Send although the record was already sent on this channel.
-  bool resend = 4;
-  // Keep the sent document in the legal archive when the endpoint accepts it.
-  bool archive = 5;
-  // Set instead of record_id to send the XML stored at this exact issue.
+  // Send the XML stored at this exact issue.
   kompress.document_data.DocumentRevisionRequest document_revision = 6;
-  // Required for a standalone 384 only. Issued XML already has a frozen review.
-  string correction_review_sha256 = 20;
 }
 
 enum DeliveryStatus {
@@ -447,7 +436,7 @@ message DeliveryReconciliation {
 message SendDocumentResponse {
   CheckDocumentResponse check = 1;
   Delivery delivery = 2;
-  // The legal archive entry of the sent document, when one was requested.
+  // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 3;
 }
 
