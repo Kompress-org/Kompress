@@ -34,6 +34,26 @@ fn issues(version: &str, xml: &str) -> Vec<Value> {
 }
 
 #[test]
+#[ignore = "requires KOMPRESS_INVOICE_CASES from the server's Slovak preset tests"]
+fn slovak_preset_exports_pass_both_releases() {
+    let cases = std::path::PathBuf::from(std::env::var_os("KOMPRESS_INVOICE_CASES").unwrap());
+    for name in [
+        "invoice-standard-rates",
+        "invoice-not-subject-to-vat",
+        "invoice-reverse-charge",
+        "invoice-correction",
+        "credit-note",
+    ] {
+        let xml = std::fs::read_to_string(cases.join(format!("{name}.xml")))
+            .unwrap_or_else(|error| panic!("Missing export {name}: {error}"));
+        for version in RELEASES {
+            let findings = issues(version, &xml);
+            assert!(findings.is_empty(), "{name} on {version}: {findings:?}");
+        }
+    }
+}
+
+#[test]
 fn invoice_and_credit_note_pass_both_releases() {
     let credit = SAMPLE.replace("<cbc:DueDate>2027-03-15</cbc:DueDate>", "")
         .replace("InvoiceTypeCode>380", "InvoiceTypeCode>381")
