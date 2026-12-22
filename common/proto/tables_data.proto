@@ -1404,8 +1404,8 @@ message CopiedField {
 message CopiedFieldsResponse {
   repeated CopiedField fields = 1;
   string preview_token = 2;
-  repeated DuplicateValueChange changes = 3;
-  repeated LedgerTargetChange ledgers = 4;
+  // The token above covers the field choices and this entire review.
+  RecordChangePreview review = 3;
 }
 
 message LedgerTargetChange {

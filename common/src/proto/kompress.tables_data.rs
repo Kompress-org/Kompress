@@ -1626,10 +1626,9 @@ pub struct CopiedFieldsResponse {
     pub fields: ::prost::alloc::vec::Vec<CopiedField>,
     #[prost(string, tag = "2")]
     pub preview_token: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "3")]
-    pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
-    #[prost(message, repeated, tag = "4")]
-    pub ledgers: ::prost::alloc::vec::Vec<LedgerTargetChange>,
+    /// The token above covers the field choices and this entire review.
+    #[prost(message, optional, tag = "3")]
+    pub review: ::core::option::Option<RecordChangePreview>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LedgerTargetChange {
