@@ -1741,9 +1741,7 @@ impl InvoiceSendingState {
             "INVOICE_SENDING_STATE_FAILED" => Some(Self::Failed),
             "INVOICE_SENDING_STATE_NOT_DELIVERED" => Some(Self::NotDelivered),
             "INVOICE_SENDING_STATE_EARLIER_SENT" => Some(Self::EarlierSent),
-            "INVOICE_SENDING_STATE_EARLIER_UNCONFIRMED" => {
-                Some(Self::EarlierUnconfirmed)
-            }
+            "INVOICE_SENDING_STATE_EARLIER_UNCONFIRMED" => Some(Self::EarlierUnconfirmed),
             _ => None,
         }
     }
@@ -4115,8 +4113,9 @@ pub mod einvoicing_server {
                     struct ListInvoicesNeedingActionSvc<T: Einvoicing>(pub Arc<T>);
                     impl<
                         T: Einvoicing,
-                    > tonic::server::UnaryService<super::ListInvoicesNeedingActionRequest>
-                    for ListInvoicesNeedingActionSvc<T> {
+                    > tonic::server::UnaryService<
+                        super::ListInvoicesNeedingActionRequest,
+                    > for ListInvoicesNeedingActionSvc<T> {
                         type Response = super::ListInvoicesNeedingActionResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -4124,7 +4123,9 @@ pub mod einvoicing_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ListInvoicesNeedingActionRequest>,
+                            request: tonic::Request<
+                                super::ListInvoicesNeedingActionRequest,
+                            >,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
