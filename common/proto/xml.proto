@@ -37,7 +37,7 @@ message XmlNamespace {
 
 enum XmlDirection {
   XML_DIRECTION_UNSPECIFIED = 0;
-  // Export and import. Linked and constant values are export only.
+  // Export and import. Linked values, constants and row numbers are export only.
   XML_DIRECTION_BOTH = 1;
   XML_DIRECTION_EXPORT = 2;
   XML_DIRECTION_IMPORT = 3;
@@ -51,6 +51,8 @@ enum XmlDirection {
 // - `column`: a column of the scope table; `value` is its export default.
 //   With `via_column`, the column belongs to the table that link points at.
 // - `value` alone: a constant.
+// - `row_number`: the one-based position among emitted rows of the
+//   innermost repeat. Export only.
 // - `repeat_table`: the element repeats once per row of that table, and
 //   `column` names its link to the enclosing scope's table. Paths below it
 //   read from that table.
@@ -61,6 +63,7 @@ message XmlMappingNode {
   string value = 4;
   string repeat_table = 5;
   XmlDirection direction = 6;
+  bool row_number = 7;
 }
 
 message XmlMapping {
