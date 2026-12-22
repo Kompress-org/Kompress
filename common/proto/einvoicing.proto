@@ -599,7 +599,9 @@ message PreparePresetRequest {
   string preset_name = 2;
   string lines_table = 3;
   string parent_link = 4;
-  // All roles except unit code are required. The default unit code is C62.
+  // Unit code and line number are optional. The default unit code is C62, and
+  // lines without a number are numbered in the XML. An empty VAT category
+  // means the standard one when the rate is above zero.
   repeated PresetLineColumn lines = 5;
   // Optional columns on the table targeted by parent_link.
   repeated PresetBuyerColumn buyer = 6;

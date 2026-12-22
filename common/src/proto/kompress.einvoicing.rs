@@ -645,7 +645,9 @@ pub struct PreparePresetRequest {
     pub lines_table: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub parent_link: ::prost::alloc::string::String,
-    /// All roles except unit code are required. The default unit code is C62.
+    /// Unit code and line number are optional. The default unit code is C62, and
+    /// lines without a number are numbered in the XML. An empty VAT category
+    /// means the standard one when the rate is above zero.
     #[prost(message, repeated, tag = "5")]
     pub lines: ::prost::alloc::vec::Vec<PresetLineColumn>,
     /// Optional columns on the table targeted by parent_link.
