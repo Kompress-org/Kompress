@@ -501,6 +501,9 @@ pub struct InvoiceSending {
     pub delivery_channel: ::prost::alloc::string::String,
     #[prost(enumeration = "ProviderEnvironment", tag = "7")]
     pub environment: i32,
+    /// The transfer of this ordinary invoice is confirmed and the account maps credit notes.
+    #[prost(bool, tag = "8")]
+    pub can_credit: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
