@@ -1,6 +1,6 @@
 {
   "format": "kompress-profile-blueprint",
-  "version": 5,
+  "version": 6,
   "source_profile": "rok_2017_prod3",
   "profile": {
     "description": "Rok 2017: pôvodné účtovníctvo a sklad, navyše predaj (ponuky, objednávky, faktúry), cenníky, nákup, banka, pokladňa a majetok.",

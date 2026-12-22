@@ -1,6 +1,6 @@
 # Rok 2017 prod11 inventory
 
-Import prod11 into a fresh profile. Existing prod10 records and their ledger history stay unchanged.
+Import prod11 into a fresh profile. The file uses blueprint version 6. Older profile files stay on their original version and are no longer imported. Existing prod10 records and their ledger history stay unchanged.
 
 ## Physical stock
 
