@@ -353,6 +353,8 @@ pub struct AccountingDeclaration {
     pub name_column: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tax_point_date_column: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accounting_amount_column: Option<String>,
 }
 
 impl AccountingDeclaration {
@@ -360,9 +362,12 @@ impl AccountingDeclaration {
         let name_column = (!definition.name_column.is_empty()).then(|| definition.name_column.clone());
         let tax_point_date_column = (!definition.tax_point_date_column.is_empty())
             .then(|| definition.tax_point_date_column.clone());
-        (name_column.is_some() || tax_point_date_column.is_some()).then_some(Self {
+        let accounting_amount_column = (!definition.accounting_amount_column.is_empty())
+            .then(|| definition.accounting_amount_column.clone());
+        (name_column.is_some() || tax_point_date_column.is_some() || accounting_amount_column.is_some()).then_some(Self {
             name_column,
             tax_point_date_column,
+            accounting_amount_column,
         })
     }
 
@@ -370,6 +375,7 @@ impl AccountingDeclaration {
         AccountingDefinition {
             name_column: self.name_column.clone().unwrap_or_default(),
             tax_point_date_column: self.tax_point_date_column.clone().unwrap_or_default(),
+            accounting_amount_column: self.accounting_amount_column.clone().unwrap_or_default(),
         }
     }
 }
@@ -1370,6 +1376,7 @@ mod tests {
         column.accounting = Some(AccountingDeclaration {
             name_column: Some("C.dokladu".into()),
             tax_point_date_column: Some("Datum".into()),
+            accounting_amount_column: Some("EUR".into()),
         });
         let proto = column.to_definition();
         assert_eq!(
@@ -1377,6 +1384,7 @@ mod tests {
             Some(AccountingDefinition {
                 name_column: "C.dokladu".into(),
                 tax_point_date_column: "Datum".into(),
+                accounting_amount_column: "EUR".into(),
             })
         );
         let restored = ColumnDeclaration::from_definition(&proto).unwrap();

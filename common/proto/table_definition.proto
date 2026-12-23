@@ -610,8 +610,8 @@ message ExchangeRateDefinition {
 }
 
 // Optional column bindings for an ACCOUNTING definition column.
-// Empty fields generate the default plain columns under their default (or
-// aliased) names; non-empty fields bind to an existing column in the table.
+// Empty name and date fields generate plain columns under their default or
+// aliased names.
 message AccountingDefinition {
   // Existing column in this table supplying the journal name (TEXT, LINK, or
   // linked TEXT/LINK value).
@@ -620,6 +620,9 @@ message AccountingDefinition {
   // Existing column in this table supplying the tax point date (DATE or linked
   // DATE value).
   string tax_point_date_column = 2;
+
+  // Existing MONEY column in the profile accounting currency for foreign accounts.
+  string accounting_amount_column = 3;
 }
 
 // Identifies the child table and link column behind a generated

@@ -585,8 +585,8 @@ pub struct ExchangeRateDefinition {
     pub basis_date_column: ::prost::alloc::string::String,
 }
 /// Optional column bindings for an ACCOUNTING definition column.
-/// Empty fields generate the default plain columns under their default (or
-/// aliased) names; non-empty fields bind to an existing column in the table.
+/// Empty name and date fields generate plain columns under their default or
+/// aliased names.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -599,6 +599,9 @@ pub struct AccountingDefinition {
     /// DATE value).
     #[prost(string, tag = "2")]
     pub tax_point_date_column: ::prost::alloc::string::String,
+    /// Existing MONEY column in the profile accounting currency for foreign accounts.
+    #[prost(string, tag = "3")]
+    pub accounting_amount_column: ::prost::alloc::string::String,
 }
 /// Identifies the child table and link column behind a generated
 /// `child_reference` column on a parent table.
