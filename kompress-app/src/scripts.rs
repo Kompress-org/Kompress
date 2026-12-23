@@ -293,7 +293,7 @@ pub fn prepare_client_script_context(
         aggregate_values,
         row_data.keys().cloned().collect(),
         script.target_column_type.clone(),
-        target_currency,
+        target_currency.filter(|code| !code.is_empty()),
     )
     .with_own_column_values(own_column_values)
     .with_target_column(current_table, &script.target_column))
@@ -403,6 +403,31 @@ pub async fn populate_script_values(
     for script in &scripts {
         row_data.entry(script.target_column.clone()).or_default();
     }
+    // Locked fields are displayed on the form but omitted from writes.
+    for group in common::money_layout::money_groups(&schema.columns) {
+        use common::proto::kompress::tables_data::resolve_row_currency_request::Link;
+        let common::money_layout::CurrencyField::Source { name } = group.currency else { continue };
+        let Some(source) = group.source_link else { continue };
+        let link = row_data.get(&source).map(String::as_str).unwrap_or_default();
+        if stored_row.get(&source).map(String::as_str) == Some(link) && stored_row.contains_key(&name) {
+            continue;
+        }
+        let currency = if link.is_empty() {
+            String::new()
+        } else {
+            let column = schema.columns.iter().find(|column| column.name == source)
+                .ok_or_else(|| anyhow::anyhow!("Missing currency source '{source}'"))?;
+            let link = if common::account_number::is_account_number_column(
+                &FieldType::parse(&column.field_type)?, &column.generated_from,
+            ) {
+                Link::AccountNumber(link.to_string())
+            } else {
+                Link::LinkId(link.parse()?)
+            };
+            client.resolve_import_currency(&request.profile_name, &request.table_name, &name, link).await?
+        };
+        row_data.insert(name, currency);
+    }
     let accepted_links = accepted_link_columns(&request.data);
     let mut touched_columns: HashSet<String> = request.data.keys().cloned().collect();
     let mut updates = HashMap::new();
@@ -437,6 +462,7 @@ pub async fn populate_script_values(
         if scripts.is_empty() {
             continue;
         }
+        metadata.validate_money_inputs(&row_data, &request.data)?;
         let cache = if scripts_need_hydration(&scripts) {
             ScriptDependencyCache::from_response(
                 client
@@ -454,10 +480,11 @@ pub async fn populate_script_values(
         let table_name = request.table_name.clone();
         let metadata = metadata.clone();
         let inputs = row_data.clone();
+        let currencies = metadata.currencies_for_row(&table_name, &inputs);
         let calculated = tokio::task::spawn_blocking(move || {
             calculate_script_field_updates(
                 &table_name, &scripts, inputs, &cache,
-                &metadata.types, &metadata.currencies, &metadata.rounding,
+                &metadata.types, &currencies, &metadata.rounding,
             )
         })
         .await
@@ -468,25 +495,34 @@ pub async fn populate_script_values(
         updates.extend(calculated);
     }
 
+    request.data.extend(strict_script_writes(updates, &strict_targets, &row_data, schema)?);
+    Ok(())
+}
+
+fn strict_script_writes(
+    updates: HashMap<String, String>,
+    strict_targets: &HashSet<String>,
+    row_data: &HashMap<String, String>,
+    schema: &common::proto::kompress::table_structure::TableStructureResponse,
+) -> Result<HashMap<String, CellWrite>> {
     let sql_types: HashMap<_, _> = schema
         .columns
         .iter()
         .map(|column| (column.name.as_str(), column))
         .collect();
-    let updates = updates
+    updates
         .into_iter()
         .filter(|(column, _)| strict_targets.contains(column))
         .map(|(column, value)| {
             let sql_type = sql_types.get(column.as_str()).ok_or_else(|| {
                 anyhow::anyhow!("Script target '{column}' is missing from the table structure")
             })?;
-            crate::value::convert_input_value(&value, common::proto::kompress::common::CellKind::try_from(sql_type.cell_kind)?, &FieldType::parse(&sql_type.field_type)?, &sql_type.currency, &column)
+            let currency = common::money_layout::row_currency(sql_type, |name| row_data.get(name).map(String::as_str));
+            crate::value::convert_input_value(&value, common::proto::kompress::common::CellKind::try_from(sql_type.cell_kind)?, &FieldType::parse(&sql_type.field_type)?, currency, &column)
                 .map(|value| (column, CellWrite::from(value)))
                 .map_err(anyhow::Error::msg)
         })
-        .collect::<Result<HashMap<_, _>>>()?;
-    request.data.extend(updates);
-    Ok(())
+        .collect()
 }
 
 /// A link and the columns its row copies from the linked row.
@@ -780,12 +816,22 @@ pub fn script_changes(
             .ok_or_else(|| anyhow::anyhow!("Missing reviewed column '{name}'"))?;
         let actual = writes.get(name).and_then(CellWrite::plain_value)
             .ok_or_else(|| anyhow::anyhow!("Missing strict calculation for '{name}'"))?;
+        let currency = common::money_layout::row_currency(column, |field| {
+            match writes.get(field).and_then(CellWrite::plain_value).and_then(|value| value.kind.as_ref()) {
+                Some(Kind::Text(code)) => Some(code.as_str()),
+                None => match &actual.kind {
+                    Some(Kind::Money(money)) => Some(money.currency.as_str()),
+                    _ => None,
+                },
+                _ => None,
+            }
+        });
         let expected = crate::value::convert_input_value(
             shown, CellKind::try_from(column.cell_kind)?, &FieldType::parse(&column.field_type)?,
-            &column.currency, name,
+            currency, name,
         ).map_err(anyhow::Error::msg)?;
         if let Some(Kind::Money(money)) = &actual.kind {
-            common::iso_money::money_from_proto_in(money, &column.currency).map_err(anyhow::Error::msg)?;
+            common::iso_money::money_from_proto_in(money, currency).map_err(anyhow::Error::msg)?;
         }
         let same = match (&expected.kind, &actual.kind) {
             (Some(Kind::Decimal(a)), Some(Kind::Decimal(b))) => {
@@ -799,7 +845,7 @@ pub fn script_changes(
                 column: name.clone(),
                 before: cell_value_text(&expected)?,
                 after: cell_value_text(actual)?,
-                currency: column.currency.clone(),
+                currency: currency.to_string(),
             });
         }
     }
@@ -929,7 +975,8 @@ fn select_scripts_for_write(
 
 struct ScriptTableMetadata {
     types: HashMap<String, HashMap<String, FieldType>>,
-    currencies: HashMap<String, HashMap<String, String>>,
+    currencies: HashMap<String, String>,
+    row_currencies: HashMap<String, String>,
     rounding: HashMap<String, MoneyRounding>,
 }
 
@@ -953,24 +1000,22 @@ impl ScriptTableMetadata {
                 ))
             })
             .collect::<Result<_>>()?;
-        let currencies = tables
-            .iter()
-            .map(|table| {
-                (
-                    table.name.clone(),
-                    table
-                        .columns
-                        .iter()
-                        .filter(|column| !column.currency.is_empty())
-                        .map(|column| (column.name.clone(), column.currency.clone()))
-                        .collect(),
-                )
-            })
-            .collect();
         let table = tables
             .iter()
             .find(|table| table.name == table_name)
             .ok_or_else(|| anyhow::anyhow!("No column metadata for scripted table '{table_name}'"))?;
+        let mut currencies = HashMap::new();
+        let mut row_currencies = HashMap::new();
+        for column in &table.columns {
+            if let Some(source) = &column.row_currency {
+                if types[table_name][&column.name].is_money() {
+                    let field = if source.column.is_empty() { "currency" } else { &source.column };
+                    row_currencies.insert(column.name.clone(), field.to_string());
+                }
+            } else if !column.currency.is_empty() {
+                currencies.insert(column.name.clone(), column.currency.clone());
+            }
+        }
         let rounding = table
             .columns
             .iter()
@@ -983,8 +1028,41 @@ impl ScriptTableMetadata {
         Ok(Self {
             types,
             currencies,
+            row_currencies,
             rounding,
         })
+    }
+
+    // The overlay contains amount text. Check the original money before
+    // interpreting that text in the currency selected for the row.
+    fn validate_money_inputs(
+        &self,
+        row: &HashMap<String, String>,
+        writes: &HashMap<String, CellWrite>,
+    ) -> Result<()> {
+        use common::proto::kompress::common::cell_value::Kind;
+        for (amount, field) in &self.row_currencies {
+            let Some(Operation::Value(value) | Operation::Manual(value)) =
+                writes.get(amount).and_then(|write| write.operation.as_ref()) else { continue };
+            if let Some(Kind::Money(money)) = &value.kind {
+                let currency = row.get(field).map(String::as_str).unwrap_or_default();
+                common::iso_money::money_from_proto_in(money, currency).map_err(anyhow::Error::msg)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn currencies_for_row(
+        &self,
+        table: &str,
+        row: &HashMap<String, String>,
+    ) -> HashMap<String, HashMap<String, String>> {
+        let mut currencies = self.currencies.clone();
+        for (amount, field) in &self.row_currencies {
+            // Keep an unchosen row currency distinct from missing money metadata.
+            currencies.insert(amount.clone(), row.get(field).cloned().unwrap_or_default());
+        }
+        HashMap::from([(table.to_string(), currencies)])
     }
 }
 
@@ -1139,6 +1217,7 @@ pub fn evaluate_script_preview_with_overrides(
     let metadata = ScriptTableMetadata::from_tables(&snapshot.table_name, &snapshot.tables)?;
     let mut complete_row = snapshot.row_data;
     complete_row.extend(row_data);
+    let currencies = metadata.currencies_for_row(&snapshot.table_name, &complete_row);
     let (pinned, active): (Vec<_>, Vec<_>) = scripts.into_iter().partition(|script| {
         !script.enforcement.is_strict() && overridden.contains(&script.target_column)
     });
@@ -1151,7 +1230,7 @@ pub fn evaluate_script_preview_with_overrides(
             complete_row.clone(),
             &cache,
             &metadata.types,
-            &metadata.currencies,
+            &currencies,
             &metadata.rounding,
         )?
     };
@@ -1163,7 +1242,7 @@ pub fn evaluate_script_preview_with_overrides(
             complete_row.clone(),
             &cache,
             &metadata.types,
-            &metadata.currencies,
+            &currencies,
             &metadata.rounding,
         )?);
     }
