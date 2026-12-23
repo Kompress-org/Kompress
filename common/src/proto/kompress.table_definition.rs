@@ -773,6 +773,26 @@ pub mod profile_tree_response {
         /// QR input is turned off for the table.
         #[prost(message, optional, tag = "8")]
         pub qr_input_config: ::core::option::Option<super::TableQrInputConfig>,
+        /// What this table is listed with, so a client can keep related tables
+        /// together. Unset for a table that belongs with no other.
+        #[prost(oneof = "table::Group", tags = "9, 10")]
+        pub group: ::core::option::Option<table::Group>,
+    }
+    /// Nested message and enum types in `Table`.
+    pub mod table {
+        /// What this table is listed with, so a client can keep related tables
+        /// together. Unset for a table that belongs with no other.
+        #[derive(serde::Serialize, serde::Deserialize)]
+        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+        pub enum Group {
+            /// Module that created the table.
+            #[prost(string, tag = "9")]
+            ModuleId(::prost::alloc::string::String),
+            /// Main table of the document template this table was created for. The
+            /// main table names itself.
+            #[prost(string, tag = "10")]
+            TemplateRootTable(::prost::alloc::string::String),
+        }
     }
     /// Profile (schema) entry.
     #[derive(serde::Serialize, serde::Deserialize)]

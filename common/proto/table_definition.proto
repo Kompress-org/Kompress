@@ -770,6 +770,17 @@ message ProfileTreeResponse {
     // Client-side QR scanning config for this table. Omitted or disabled when
     // QR input is turned off for the table.
     TableQrInputConfig qr_input_config = 8;
+
+    // What this table is listed with, so a client can keep related tables
+    // together. Unset for a table that belongs with no other.
+    oneof group {
+      // Module that created the table.
+      string module_id = 9;
+
+      // Main table of the document template this table was created for. The
+      // main table names itself.
+      string template_root_table = 10;
+    }
   }
 
   // Profile (schema) entry.
