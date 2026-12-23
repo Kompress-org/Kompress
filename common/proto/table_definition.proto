@@ -727,6 +727,13 @@ message TableDefinitionResponse {
   string sql = 2;
 }
 
+// Heading a module lists its tables under. Modules that belong together share one.
+message ModuleTableGroup {
+  string id = 1;
+  string title = 2;
+  map<string, string> translations = 3;
+}
+
 // Describes the tree of all profiles and their tables.
 message ProfileTreeResponse {
   // One link: the table it points at, and the column carrying it.
@@ -774,8 +781,8 @@ message ProfileTreeResponse {
     // What this table is listed with, so a client can keep related tables
     // together. Unset for a table that belongs with no other.
     oneof group {
-      // Module that created the table.
-      string module_id = 9;
+      // Group of the module that created the table.
+      ModuleTableGroup module = 9;
 
       // Main table of the document template this table was created for. The
       // main table names itself.

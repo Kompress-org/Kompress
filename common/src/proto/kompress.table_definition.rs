@@ -702,6 +702,20 @@ pub struct TableDefinitionResponse {
     #[prost(string, tag = "2")]
     pub sql: ::prost::alloc::string::String,
 }
+/// Heading a module lists its tables under. Modules that belong together share one.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModuleTableGroup {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(map = "string, string", tag = "3")]
+    pub translations: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+}
 /// Describes the tree of all profiles and their tables.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -783,11 +797,11 @@ pub mod profile_tree_response {
         /// What this table is listed with, so a client can keep related tables
         /// together. Unset for a table that belongs with no other.
         #[derive(serde::Serialize, serde::Deserialize)]
-        #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+        #[derive(Clone, PartialEq, ::prost::Oneof)]
         pub enum Group {
-            /// Module that created the table.
-            #[prost(string, tag = "9")]
-            ModuleId(::prost::alloc::string::String),
+            /// Group of the module that created the table.
+            #[prost(message, tag = "9")]
+            Module(super::super::ModuleTableGroup),
             /// Main table of the document template this table was created for. The
             /// main table names itself.
             #[prost(string, tag = "10")]
