@@ -7,7 +7,6 @@ license.workspace = true
 [features]
 default = []
 custom_eshop = []
-tantivy = ["dep:tantivy"]
 
 [dependencies]
 ui-guide = { path = "../ui-guide", default-features = false }
@@ -25,8 +24,6 @@ prost = "0.14.4"
 serde = { version = "1.0.228", features = ["derive"] }
 sha2 = "0.10.9"
 
-# Search
-tantivy = { workspace = true, optional = true }
 serde_json.workspace = true
 tonic-prost = "0.14.6"
 unicode-normalization.workspace = true
