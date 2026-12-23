@@ -1243,6 +1243,18 @@ message SetTableLifecyclePolicyRequest {
 message SetTableLifecyclePolicyResponse {
   TableLifecyclePolicy policy = 1;
   int64 table_revision = 2;
+  // The setting was saved, but these chosen columns can show a wrong amount on a locked row.
+  repeated LiveWhenLockedWarning warnings = 3;
+}
+
+// All names are public aliases of columns in the same table.
+message LiveWhenLockedWarning {
+  // A column in live_when_locked.
+  string column = 1;
+  // Formulas, ledgers and converted values it reads that stay locked.
+  repeated string locked_inputs = 2;
+  // The converted value of this amount, when it stays locked.
+  optional string locked_conversion = 3;
 }
 
 enum QrFieldKind {

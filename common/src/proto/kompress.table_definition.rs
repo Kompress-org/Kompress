@@ -1390,12 +1390,29 @@ pub struct SetTableLifecyclePolicyRequest {
     pub expected_row_version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SetTableLifecyclePolicyResponse {
     #[prost(message, optional, tag = "1")]
     pub policy: ::core::option::Option<TableLifecyclePolicy>,
     #[prost(int64, tag = "2")]
     pub table_revision: i64,
+    /// The setting was saved, but these chosen columns can show a wrong amount on a locked row.
+    #[prost(message, repeated, tag = "3")]
+    pub warnings: ::prost::alloc::vec::Vec<LiveWhenLockedWarning>,
+}
+/// All names are public aliases of columns in the same table.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LiveWhenLockedWarning {
+    /// A column in live_when_locked.
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    /// Formulas, ledgers and converted values it reads that stay locked.
+    #[prost(string, repeated, tag = "2")]
+    pub locked_inputs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The converted value of this amount, when it stays locked.
+    #[prost(string, optional, tag = "3")]
+    pub locked_conversion: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
