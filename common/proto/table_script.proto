@@ -193,6 +193,8 @@ message StoredTableScript {
   // wrote, or the one the server suggested. Empty when there is none, and the
   // client then reads "script" itself.
   string display_equation = 8;
+  // Last record excluded from this formula, or zero when it applies to all records.
+  int64 applies_after_id = 9;
 }
 
 enum ScriptDependencyKind {

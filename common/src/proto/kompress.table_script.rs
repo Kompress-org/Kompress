@@ -134,6 +134,9 @@ pub struct StoredTableScript {
     /// client then reads "script" itself.
     #[prost(string, tag = "8")]
     pub display_equation: ::prost::alloc::string::String,
+    /// Last record excluded from this formula, or zero when it applies to all records.
+    #[prost(int64, tag = "9")]
+    pub applies_after_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
