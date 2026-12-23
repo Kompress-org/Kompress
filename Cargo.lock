@@ -1442,7 +1442,6 @@ dependencies = [
  "ssh-key 0.6.7",
  "steel-core",
  "steel-decimal",
- "tantivy",
  "tokio",
  "tonic",
  "tonic-build",
@@ -7827,14 +7826,8 @@ version = "0.8.71"
 dependencies = [
  "anyhow",
  "common",
- "prost",
- "serde",
- "serde_json",
- "sqlx",
  "tantivy",
  "tokio",
- "tonic",
- "tonic-reflection",
  "tracing",
 ]
 
@@ -8107,7 +8100,6 @@ dependencies = [
  "steel-decimal",
  "steel-derive",
  "subtle",
- "tantivy",
  "tar",
  "tempfile",
  "thiserror 2.0.18",
