@@ -353,8 +353,7 @@ pub struct PutTableDataRequest {
     /// server rejects a stale version and atomically updates the saved FK version
     /// and all its stored linked values. A link without a version and with an
     /// unchanged row id keeps the previously saved version and values.
-    /// Use PreviewOwnerMove and PutTableDataConfirmed for accepted versions
-    /// of reviewed links, including a refresh of the same target.
+    /// On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
     #[prost(map = "string, message", tag = "4")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -397,28 +396,25 @@ pub struct PutTableDataConfirmedRequest {
     #[prost(message, optional, tag = "3")]
     pub owner_move: ::core::option::Option<OwnerMoveReview>,
 }
-/// The destination's business version alone cannot detect an in-place edit.
-/// An ordinary change of reference carries no owner destination.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct OwnerDestination {
-    #[prost(int64, tag = "1")]
-    pub id: i64,
-    #[prost(int64, tag = "2")]
-    pub revision: i64,
-}
-/// One review covers every changed reference and its effects on this row.
-/// The server checks whether this edit must also include an ownership move.
+/// Send an empty token to preview, then return the token with the same edit.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OwnerMoveReview {
-    #[prost(message, optional, tag = "1")]
-    pub owner: ::core::option::Option<OwnerDestination>,
-    #[prost(map = "string, message", tag = "2")]
+    #[prost(map = "string, message", tag = "1")]
     pub expected_values: ::std::collections::HashMap<
         ::prost::alloc::string::String,
         super::common::CellValue,
     >,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag = "2")]
     pub preview_token: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OwnerMove {
+    #[prost(string, tag = "1")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub old_id: i64,
+    #[prost(int64, tag = "3")]
+    pub new_id: i64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OwnerMovePreview {
@@ -427,11 +423,29 @@ pub struct OwnerMovePreview {
     #[prost(message, repeated, tag = "2")]
     pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
     #[prost(message, repeated, tag = "3")]
-    pub ledgers: ::prost::alloc::vec::Vec<LedgerTargetChange>,
+    pub records: ::prost::alloc::vec::Vec<owner_move_preview::RecordChange>,
     #[prost(message, repeated, tag = "4")]
     pub underlying_copies: ::prost::alloc::vec::Vec<DuplicateValueChange>,
     #[prost(message, repeated, tag = "5")]
     pub refreshed_sources: ::prost::alloc::vec::Vec<RefreshedSource>,
+    #[prost(message, optional, tag = "6")]
+    pub owner: ::core::option::Option<OwnerMove>,
+    #[prost(uint32, tag = "7")]
+    pub hidden_records: u32,
+}
+/// Nested message and enum types in `OwnerMovePreview`.
+pub mod owner_move_preview {
+    #[derive(Clone, PartialEq, ::prost::Message)]
+    pub struct RecordChange {
+        #[prost(string, tag = "1")]
+        pub table_name: ::prost::alloc::string::String,
+        #[prost(int64, tag = "2")]
+        pub id: i64,
+        #[prost(message, repeated, tag = "3")]
+        pub changes: ::prost::alloc::vec::Vec<super::DuplicateValueChange>,
+        #[prost(string, repeated, tag = "4")]
+        pub blocked_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    }
 }
 /// A refreshed field may change only its source position, leaving its value intact.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -587,9 +601,6 @@ pub struct RecordStatus {
     pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, tag = "11")]
     pub dynamic: bool,
-    /// References with copied, calculated or posted consequences. Aliases only.
-    #[prost(string, repeated, tag = "12")]
-    pub review_link_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RetiredRecordsRequest {
@@ -1513,18 +1524,7 @@ pub struct CopiedFieldsResponse {
     #[prost(message, repeated, tag = "3")]
     pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
     #[prost(message, repeated, tag = "4")]
-    pub ledgers: ::prost::alloc::vec::Vec<LedgerTargetChange>,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct LedgerTargetChange {
-    #[prost(string, tag = "1")]
-    pub table_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub id: i64,
-    #[prost(message, repeated, tag = "3")]
-    pub changes: ::prost::alloc::vec::Vec<DuplicateValueChange>,
-    #[prost(string, repeated, tag = "4")]
-    pub blocked_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    pub ledgers: ::prost::alloc::vec::Vec<owner_move_preview::RecordChange>,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

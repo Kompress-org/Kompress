@@ -459,8 +459,7 @@ message PutTableDataRequest {
   // server rejects a stale version and atomically updates the saved FK version
   // and all its stored linked values. A link without a version and with an
   // unchanged row id keeps the previously saved version and values.
-  // Use PreviewOwnerMove and PutTableDataConfirmed for accepted versions
-  // of reviewed links, including a refresh of the same target.
+  // On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
   map<string, kompress.common.CellWrite> data = 4;
 
   // Required. Revision returned when this row was loaded or last saved.
@@ -485,27 +484,33 @@ message PutTableDataConfirmedRequest {
   OwnerMoveReview owner_move = 3;
 }
 
-// The destination's business version alone cannot detect an in-place edit.
-// An ordinary change of reference carries no owner destination.
-message OwnerDestination {
-  int64 id = 1;
-  int64 revision = 2;
+// Send an empty token to preview, then return the token with the same edit.
+message OwnerMoveReview {
+  map<string, kompress.common.CellValue> expected_values = 1;
+  string preview_token = 2;
 }
 
-// One review covers every changed reference and its effects on this row.
-// The server checks whether this edit must also include an ownership move.
-message OwnerMoveReview {
-  OwnerDestination owner = 1;
-  map<string, kompress.common.CellValue> expected_values = 2;
-  string preview_token = 3;
+message OwnerMove {
+  string table_name = 1;
+  int64 old_id = 2;
+  int64 new_id = 3;
 }
 
 message OwnerMovePreview {
+  message RecordChange {
+    string table_name = 1;
+    int64 id = 2;
+    repeated DuplicateValueChange changes = 3;
+    repeated string blocked_columns = 4;
+  }
+
   string preview_token = 1;
   repeated DuplicateValueChange changes = 2;
-  repeated LedgerTargetChange ledgers = 3;
+  repeated RecordChange records = 3;
   repeated DuplicateValueChange underlying_copies = 4;
   repeated RefreshedSource refreshed_sources = 5;
+  OwnerMove owner = 6;
+  uint32 hidden_records = 7;
 }
 
 // A refreshed field may change only its source position, leaving its value intact.
@@ -635,8 +640,6 @@ message RecordStatus {
   int64 row_revision = 9;
   optional string owner_link_column = 10;
   bool dynamic = 11;
-  // References with copied, calculated or posted consequences. Aliases only.
-  repeated string review_link_columns = 12;
 }
 
 message RetiredRecordsRequest {
@@ -1330,12 +1333,5 @@ message CopiedFieldsResponse {
   repeated CopiedField fields = 1;
   string preview_token = 2;
   repeated DuplicateValueChange changes = 3;
-  repeated LedgerTargetChange ledgers = 4;
-}
-
-message LedgerTargetChange {
-  string table_name = 1;
-  int64 id = 2;
-  repeated DuplicateValueChange changes = 3;
-  repeated string blocked_columns = 4;
+  repeated OwnerMovePreview.RecordChange ledgers = 4;
 }

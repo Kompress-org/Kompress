@@ -83,7 +83,8 @@ use common::proto::kompress::tables_data::{
     DeleteTableDataResponse, GetAdjacentTableDataRequest, GetAdjacentTableDataResponse,
     GetLastTableDataRequest, GetLastTableDataResponse, GetTableDataByPositionRequest,
     GetTableDataCountRequest, GetTableDataRequest, GetTableDataResponse, PostTableDataRequest,
-    PostTableDataResponse, PutTableDataRequest, PutTableDataResponse, RowIdDirection,
+    OwnerMovePreview, PostTableDataResponse, PutTableDataConfirmedRequest, PutTableDataRequest,
+    PutTableDataResponse, RowIdDirection,
     RowNavigationMode, StageTableDataImportRequest, StageTableDataImportResponse,
     TableUpdateImpactRequest, TableUpdateImpactResponse, tables_data_client::TablesDataClient,
 };
@@ -1428,28 +1429,24 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
+    pub async fn preview_owner_move(
+        &mut self,
+        request: PutTableDataConfirmedRequest,
+    ) -> Result<OwnerMovePreview> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .tables_data_client
+            .preview_owner_move(request)
+            .await
+            .context("gRPC PreviewOwnerMove call failed")?
+            .into_inner())
+    }
+
     pub async fn put_table_data_confirmed(
         &mut self,
-        profile_name: String,
-        table_name: String,
-        id: i64,
-        data: HashMap<String, CellWrite>,
-        expected_revision: i64,
-        expected_affected_profiles: Vec<String>,
+        request: PutTableDataConfirmedRequest,
     ) -> Result<PutTableDataResponse> {
-        let request = self.authenticated_request(
-            common::proto::kompress::tables_data::PutTableDataConfirmedRequest {
-                owner_move: None,
-                update: Some(PutTableDataRequest {
-                    profile_name,
-                    table_name,
-                    id,
-                    data,
-                    expected_revision,
-                }),
-                expected_affected_profiles,
-            },
-        )?;
+        let request = self.authenticated_request(request)?;
         Ok(self
             .tables_data_client
             .put_table_data_confirmed(request)
