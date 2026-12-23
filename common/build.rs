@@ -242,6 +242,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[serde(default)]",
         )
         .field_attribute(
+            ".kompress.table_definition.TableLifecyclePolicy.live_when_locked",
+            "#[serde(default)]",
+        )
+        .field_attribute(
             ".kompress.table_definition.TableLifecyclePolicy.nonnegative_ledger_columns",
             "#[serde(default)]",
         )

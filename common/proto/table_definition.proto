@@ -1212,6 +1212,8 @@ message TableLifecyclePolicy {
   optional string owner_link_column = 8;
   // Public aliases of numeric ledgers that must stay nonnegative.
   repeated string nonnegative_ledger_columns = 9;
+  // Public aliases of strict formulas and ledgers that keep updating on frozen rows.
+  repeated string live_when_locked = 10;
 }
 
 // Included in the error metadata when disabling negative balances fails.
