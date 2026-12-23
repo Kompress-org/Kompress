@@ -1,195 +1,117 @@
-use std::path::{Path, PathBuf};
+//! Search spellings shared by the server and the index: how values and
+//! column names are written so a typed search finds what was indexed. The
+//! index itself lives in the `search` crate.
 
-use tantivy::Index;
-use tantivy::schema::{
-    FAST, Field, INDEXED, IndexRecordOption, JsonObjectOptions, STORED, STRING, Schema, Term,
-    TextFieldIndexing, TextOptions,
-};
-use tantivy::tokenizer::{
-    AsciiFoldingFilter, LowerCaser, NgramTokenizer, RawTokenizer, RemoveLongFilter,
-    SimpleTokenizer, TextAnalyzer, TokenStream,
-};
+use crate::field_type::FieldType;
 
-pub use crate::search_core::*;
+pub const JOURNAL_TABLE_NAME: &str = "journal_books";
 
-/// Root for the current on-disk index format. The format component prevents
-/// an executable with new projection semantics from opening old documents.
-pub fn search_index_root() -> PathBuf {
-    std::env::var_os("TANTIVY_INDEX_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("./tantivy_indexes"))
-        .join(SEARCH_INDEX_FORMAT_DIRECTORY)
-}
-
-pub const TOK_WORD: &str = "kw_word";
-pub const TOK_NGRAM: &str = "kw_ngram";
-pub const TOK_EXACT: &str = "kw_exact";
-
-/// Returns the on-disk path for a profile search index.
-pub fn search_index_path(root: &Path, profile_name: &str) -> PathBuf {
-    root.join(profile_name)
-}
-
-/// Normalizes user-entered values for exact-mode terms.
-pub fn normalize_exact(input: &str) -> String {
-    let trimmed = input.trim();
-    if trimmed.is_empty() {
-        return String::new();
+/// Canonicalizes an exact constraint with the same scalar spelling used by
+/// the indexer. Catalog field types are public type names, not PostgreSQL type
+/// names, so this deliberately matches the catalog vocabulary.
+pub fn canonical_exact_search_value(input: &str, field_type: &FieldType) -> Result<String, String> {
+    // Decimals are indexed as NUMERIC and spelled with [`canonical_search_decimal`].
+    if field_type.is_decimal() {
+        return crate::decimal::parse_decimal_exact(input)
+            .map(|value| canonical_search_decimal(&value))
+            .map_err(|error| format!("Exact numeric search value is invalid: {error}"));
     }
-
-    let mut analyzer = exact_analyzer();
-    let mut stream = analyzer.token_stream(trimmed);
-    let mut out = String::with_capacity(trimmed.len());
-    while let Some(token) = stream.next() {
-        out.push_str(&token.text);
+    if is_integer_field_type(field_type) {
+        return input
+            .parse::<i64>()
+            .map(|value| value.to_string())
+            .map_err(|error| format!("Exact integer search value is invalid: {error}"));
     }
-    out
+    Ok(input.to_string())
 }
 
-/// Creates the column-aware search schema.
-pub fn create_search_schema() -> Schema {
-    let mut schema_builder = Schema::builder();
-
-    schema_builder.add_u64_field(F_PG_ID, INDEXED | STORED | FAST);
-    schema_builder.add_u64_field(F_ROW_REVISION, STORED | FAST);
-    schema_builder.add_u64_field(F_IS_SAVED_VERSION, INDEXED | STORED | FAST);
-    schema_builder.add_u64_field(F_TABLE_DEFINITION_ID, STORED | FAST);
-    schema_builder.add_u64_field(F_VERSION_NUMBER, STORED | FAST);
-    schema_builder.add_text_field(F_TABLE_NAME, STRING | STORED | FAST);
-    schema_builder.add_text_field(F_ROW_KEY, STRING | STORED);
-    schema_builder.add_text_field(F_ALL_TEXT, text_options(TOK_WORD));
-
-    schema_builder.add_json_field(F_DATA_WORD, json_options(TOK_WORD, true, false));
-    schema_builder.add_json_field(F_DATA_NGRAM, json_options(TOK_NGRAM, true, false));
-    schema_builder.add_json_field(F_DATA_EXACT, json_options(TOK_EXACT, false, false));
-
-    schema_builder.build()
-}
-
-fn text_options(tokenizer_name: &str) -> TextOptions {
-    let indexing = TextFieldIndexing::default()
-        .set_tokenizer(tokenizer_name)
-        .set_index_option(IndexRecordOption::WithFreqsAndPositions);
-
-    TextOptions::default().set_indexing_options(indexing)
-}
-
-fn json_options(tokenizer_name: &str, with_positions: bool, stored: bool) -> JsonObjectOptions {
-    let index_option = if with_positions {
-        IndexRecordOption::WithFreqsAndPositions
+/// Canonicalizes a fuzzy constraint on a numeric column, so a typed `10.50`
+/// finds the indexed `10.5`. Other columns are searched as typed.
+pub fn canonical_fuzzy_search_value(input: &str, field_type: &FieldType) -> String {
+    if field_type.is_decimal() || is_integer_field_type(field_type) {
+        canonical_search_text(input)
     } else {
-        IndexRecordOption::Basic
+        input.to_string()
+    }
+}
+
+/// Rewrites each whitespace-separated number in free text to its canonical
+/// search spelling; every other word stays as typed.
+pub fn canonical_search_text(input: &str) -> String {
+    input
+        .split_whitespace()
+        .map(|word| {
+            crate::decimal::parse_decimal_exact(word)
+                .map(|value| canonical_search_decimal(&value))
+                .unwrap_or_else(|_| word.to_string())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Columns indexed as a whole number: integers and the row id a link holds.
+fn is_integer_field_type(field_type: &FieldType) -> bool {
+    field_type.is_integer() || field_type.link_target().is_some()
+}
+
+/// Canonical spelling of a decimal in exact search terms, shared by indexed
+/// values and exact constraints.
+pub fn canonical_search_decimal(value: &rust_decimal::Decimal) -> String {
+    crate::decimal::format_decimal(&value.normalize())
+}
+
+/// Normalizes a column name to the JSON-key form used at index time.
+pub fn normalize_column_name(column: &str) -> String {
+    crate::alias::canonical_alias(column)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        FieldType, canonical_exact_search_value, canonical_fuzzy_search_value,
+        canonical_search_decimal, canonical_search_text,
     };
 
-    let indexing = TextFieldIndexing::default()
-        .set_tokenizer(tokenizer_name)
-        .set_index_option(index_option);
-
-    let mut options = JsonObjectOptions::default().set_indexing_options(indexing);
-    if stored {
-        options = options.set_stored();
+    #[test]
+    fn exact_scalar_values_follow_catalog_field_types() {
+        assert_eq!(canonical_exact_search_value("001", &FieldType::Int).unwrap(), "1");
+        assert_eq!(canonical_exact_search_value("001", &FieldType::BigInt).unwrap(), "1");
+        assert_eq!(
+            canonical_exact_search_value("001", &FieldType::Link("adresar".into())).unwrap(),
+            "1"
+        );
+        assert_eq!(
+            canonical_exact_search_value("10.50", &FieldType::Numeric).unwrap(),
+            "10.5"
+        );
+        assert_eq!(
+            canonical_exact_search_value("10.50", &FieldType::Money).unwrap(),
+            "10.5"
+        );
     }
-    options
-}
 
-/// Registers all required tokenizers with the index.
-pub fn register_tokenizers(index: &Index) -> tantivy::Result<()> {
-    let tokenizer_manager = index.tokenizers();
-
-    tokenizer_manager.register(TOK_WORD, word_analyzer());
-    tokenizer_manager.register(TOK_NGRAM, ngram_analyzer()?);
-    tokenizer_manager.register(TOK_EXACT, exact_analyzer());
-
-    Ok(())
-}
-
-fn word_analyzer() -> TextAnalyzer {
-    TextAnalyzer::builder(SimpleTokenizer::default())
-        .filter(RemoveLongFilter::limit(80))
-        .filter(LowerCaser)
-        .filter(AsciiFoldingFilter)
-        .build()
-}
-
-fn ngram_analyzer() -> tantivy::Result<TextAnalyzer> {
-    Ok(TextAnalyzer::builder(NgramTokenizer::new(3, 3, false)?)
-        .filter(RemoveLongFilter::limit(80))
-        .filter(LowerCaser)
-        .filter(AsciiFoldingFilter)
-        .build())
-}
-
-fn exact_analyzer() -> TextAnalyzer {
-    TextAnalyzer::builder(RawTokenizer::default())
-        .filter(LowerCaser)
-        .filter(AsciiFoldingFilter)
-        .build()
-}
-
-/// Tokenizes text the same way `data_word` is indexed.
-pub fn tokenize_word(text: &str) -> Vec<String> {
-    tokenize_with(word_analyzer(), text)
-}
-
-/// Tokenizes text the same way `data_ngram` is indexed.
-pub fn tokenize_ngram(text: &str) -> Vec<String> {
-    match ngram_analyzer() {
-        Ok(analyzer) => tokenize_with(analyzer, text),
-        Err(_) => Vec::new(),
+    #[test]
+    fn numeric_terms_are_never_rounded() {
+        let too_precise = "1.00000000000000000000000000001";
+        assert!(canonical_exact_search_value(too_precise, &FieldType::Numeric).is_err());
+        assert!(canonical_exact_search_value("+1", &FieldType::Money).is_err());
+        assert_eq!(
+            canonical_search_decimal(&rust_decimal::Decimal::new(1050, 2)),
+            "10.5"
+        );
     }
-}
 
-fn tokenize_with(mut analyzer: TextAnalyzer, text: &str) -> Vec<String> {
-    let mut stream = analyzer.token_stream(text);
-    let mut out = Vec::new();
-    while let Some(token) = stream.next() {
-        out.push(token.text.clone());
+    #[test]
+    fn fuzzy_and_free_text_numbers_use_the_indexed_spelling() {
+        assert_eq!(
+            canonical_search_text("invoice 10.50  100.00 -0.0 007"),
+            "invoice 10.5 100 0 7"
+        );
+        for typed in ["ABC-10.50", "10,50", "1e2"] {
+            assert_eq!(canonical_search_text(typed), typed);
+        }
+        assert_eq!(canonical_fuzzy_search_value("10.50", &FieldType::Money), "10.5");
+        assert_eq!(canonical_fuzzy_search_value("007", &FieldType::Link("adresar".into())), "7");
+        assert_eq!(canonical_fuzzy_search_value("1.10", &FieldType::Text), "1.10");
     }
-    out
-}
-
-/// Builds a term scoped to a specific JSON path within a JSON field.
-pub fn json_path_term(field: Field, column: &str, text: &str) -> Term {
-    let mut term = Term::from_field_json_path(field, column, false);
-    term.append_type_and_str(text);
-    term
-}
-
-/// Returns all required schema fields or fails loudly on mismatch.
-pub struct SchemaFields {
-    pub pg_id: Field,
-    pub row_revision: Field,
-    pub is_saved_version: Field,
-    pub table_definition_id: Field,
-    pub version_number: Field,
-    pub table_name: Field,
-    pub row_key: Field,
-    pub all_text: Field,
-    pub data_word: Field,
-    pub data_ngram: Field,
-    pub data_exact: Field,
-}
-
-impl SchemaFields {
-    pub fn from(schema: &Schema) -> tantivy::Result<Self> {
-        Ok(Self {
-            pg_id: get_field(schema, F_PG_ID)?,
-            row_revision: get_field(schema, F_ROW_REVISION)?,
-            is_saved_version: get_field(schema, F_IS_SAVED_VERSION)?,
-            table_definition_id: get_field(schema, F_TABLE_DEFINITION_ID)?,
-            version_number: get_field(schema, F_VERSION_NUMBER)?,
-            table_name: get_field(schema, F_TABLE_NAME)?,
-            row_key: get_field(schema, F_ROW_KEY)?,
-            all_text: get_field(schema, F_ALL_TEXT)?,
-            data_word: get_field(schema, F_DATA_WORD)?,
-            data_ngram: get_field(schema, F_DATA_NGRAM)?,
-            data_exact: get_field(schema, F_DATA_EXACT)?,
-        })
-    }
-}
-
-fn get_field(schema: &Schema, name: &str) -> tantivy::Result<Field> {
-    schema.get_field(name).map_err(|e| {
-        tantivy::TantivyError::SchemaError(format!("schema is missing field '{name}': {e}"))
-    })
 }

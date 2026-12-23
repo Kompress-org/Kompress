@@ -697,6 +697,20 @@ pub struct TableDefinitionResponse {
     #[prost(string, tag = "2")]
     pub sql: ::prost::alloc::string::String,
 }
+/// Heading a module lists its tables under. Modules that belong together share one.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModuleTableGroup {
+    #[prost(string, tag = "1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(map = "string, string", tag = "3")]
+    pub translations: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+}
 /// Describes the tree of all profiles and their tables.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -768,6 +782,26 @@ pub mod profile_tree_response {
         /// QR input is turned off for the table.
         #[prost(message, optional, tag = "8")]
         pub qr_input_config: ::core::option::Option<super::TableQrInputConfig>,
+        /// What this table is listed with, so a client can keep related tables
+        /// together. Unset for a table that belongs with no other.
+        #[prost(oneof = "table::Group", tags = "9, 10")]
+        pub group: ::core::option::Option<table::Group>,
+    }
+    /// Nested message and enum types in `Table`.
+    pub mod table {
+        /// What this table is listed with, so a client can keep related tables
+        /// together. Unset for a table that belongs with no other.
+        #[derive(serde::Serialize, serde::Deserialize)]
+        #[derive(Clone, PartialEq, ::prost::Oneof)]
+        pub enum Group {
+            /// Group of the module that created the table.
+            #[prost(message, tag = "9")]
+            Module(super::super::ModuleTableGroup),
+            /// Main table of the document template this table was created for. The
+            /// main table names itself.
+            #[prost(string, tag = "10")]
+            TemplateRootTable(::prost::alloc::string::String),
+        }
     }
     /// Profile (schema) entry.
     #[derive(serde::Serialize, serde::Deserialize)]
