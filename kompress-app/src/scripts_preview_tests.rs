@@ -451,6 +451,36 @@ fn previews_receive_exact_decimals_and_currency_bearing_money() {
 }
 
 #[test]
+fn a_preview_stays_empty_while_a_related_amount_is_missing() {
+    use common::proto::kompress::common::{CellValue, Empty, Money, cell_value::Kind};
+    use common::proto::kompress::table_script::{
+        AggregateOperation as ProtoOperation, HydratedAggregateValue, script_dependency::Operation,
+    };
+
+    let mut total = column("total", "money");
+    total.currency = "EUR".into();
+    let mut sum = dependency("line", "line", "", "price");
+    sum.dependency_type = ProtoKind::RelatedAggregate.into();
+    sum.via_table = "line".into();
+    sum.operation = Some(Operation::AggregateOperation(ProtoOperation::Sum.into()));
+    let mut snapshot = snapshot(vec![total], vec![script(
+        "total", "money",
+        r#"(money-mul @sum(line.price via line) (decimal "2"))"#,
+        vec![sum],
+    )]);
+    let mut preview = |value: Kind| {
+        snapshot.dependencies.aggregates = vec![HydratedAggregateValue {
+            operation: ProtoOperation::Sum.into(),
+            target_table: "line".into(), column: "price".into(), via_table: "line".into(),
+            value: Some(CellValue { kind: Some(value) }), field_type: "money".into(),
+        }];
+        evaluate_script_preview(snapshot.clone(), HashMap::new()).unwrap()["total"].clone()
+    };
+    assert_eq!(preview(Kind::Empty(Empty {})), "");
+    assert_eq!(preview(Kind::Money(Money { amount: "10.50".into(), currency: "EUR".into() })), "21.00");
+}
+
+#[test]
 fn hydration_keeps_the_server_value_kind_and_requires_a_value() {
     use common::proto::kompress::common::{CellValue, cell_value::Kind};
     let response = HydrateScriptDependenciesResponse {

@@ -168,6 +168,7 @@ pub fn prepare_client_script_context(
     let mut own_column_values = HashMap::new();
     let mut column_values = HashMap::new();
     let mut aggregate_values = HashMap::new();
+    let mut missing_money_sum = false;
 
     for dependency in &script.dependencies {
         match &dependency.kind {
@@ -265,6 +266,9 @@ pub fn prepare_client_script_context(
                 );
                 let field_type = if counts { None } else { hydrated.field_type.as_ref() };
                 let value = common::steel::ScriptValue::from_cell(&hydrated.value, field_type)?;
+                missing_money_sum |= *operation == AggregateOperation::Sum
+                    && field_type.is_some_and(FieldType::is_money)
+                    && matches!(value, common::steel::ScriptValue::Empty);
                 aggregate_values.insert(
                     (
                         *operation,
@@ -295,6 +299,7 @@ pub fn prepare_client_script_context(
         target_currency.filter(|code| !code.is_empty()),
     )
     .with_own_column_values(own_column_values)
+    .with_missing_money_sum(missing_money_sum)
     .with_target_column(current_table, &script.target_column))
 }
 
