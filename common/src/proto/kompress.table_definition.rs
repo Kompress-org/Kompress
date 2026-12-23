@@ -552,9 +552,6 @@ pub struct ColumnDefinition {
     /// `currency`. Money columns naming the same column share it.
     #[prost(message, optional, tag = "9")]
     pub row_currency: ::core::option::Option<RowCurrencyDefinition>,
-    /// MONEY only: convert this amount on every save. Needs the exchange rates module.
-    #[prost(message, optional, tag = "10")]
-    pub conversion: ::core::option::Option<ConversionDefinition>,
     /// Posts this column's value into ledger columns of the rows LINK columns of
     /// this table point at, on every save. No script is needed. One column may
     /// post into several ledgers, each link and target pair once.
@@ -649,24 +646,6 @@ pub struct LedgerPostingDefinition {
     pub direction: i32,
 }
 /// Where a per-row money column keeps its currency and who fills it.
-/// Converts a money column on every save. Generates two read-only columns the
-/// server fills: the converted amount, and a link to the conversion proving it.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ConversionDefinition {
-    /// Name of the generated amount column. Empty means "<column> in <target>".
-    /// The proof link is named "<this name> conversion".
-    #[prost(string, tag = "1")]
-    pub column: ::prost::alloc::string::String,
-    /// Currency to convert to. The amount or this target must be in the
-    /// accounting currency, because rates are quoted against it.
-    #[prost(string, tag = "2")]
-    pub target_currency: ::prost::alloc::string::String,
-    /// Display name of a required DATE column in this table: the date whose rate
-    /// is used.
-    #[prost(string, tag = "3")]
-    pub date_column: ::prost::alloc::string::String,
-}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowCurrencyDefinition {
@@ -1994,7 +1973,6 @@ pub enum BlueprintTablePart {
     Unspecified = 0,
     Links = 1,
     Projections = 2,
-    Conversions = 4,
     Validations = 5,
     Scripts = 6,
     Indexes = 7,
@@ -2013,7 +1991,6 @@ impl BlueprintTablePart {
             Self::Unspecified => "BLUEPRINT_TABLE_PART_UNSPECIFIED",
             Self::Links => "BLUEPRINT_TABLE_PART_LINKS",
             Self::Projections => "BLUEPRINT_TABLE_PART_PROJECTIONS",
-            Self::Conversions => "BLUEPRINT_TABLE_PART_CONVERSIONS",
             Self::Validations => "BLUEPRINT_TABLE_PART_VALIDATIONS",
             Self::Scripts => "BLUEPRINT_TABLE_PART_SCRIPTS",
             Self::Indexes => "BLUEPRINT_TABLE_PART_INDEXES",
@@ -2028,7 +2005,6 @@ impl BlueprintTablePart {
             "BLUEPRINT_TABLE_PART_UNSPECIFIED" => Some(Self::Unspecified),
             "BLUEPRINT_TABLE_PART_LINKS" => Some(Self::Links),
             "BLUEPRINT_TABLE_PART_PROJECTIONS" => Some(Self::Projections),
-            "BLUEPRINT_TABLE_PART_CONVERSIONS" => Some(Self::Conversions),
             "BLUEPRINT_TABLE_PART_VALIDATIONS" => Some(Self::Validations),
             "BLUEPRINT_TABLE_PART_SCRIPTS" => Some(Self::Scripts),
             "BLUEPRINT_TABLE_PART_INDEXES" => Some(Self::Indexes),

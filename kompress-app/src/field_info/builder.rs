@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail};
 use common::account_number::is_account_number_column;
 use common::blueprint::{LedgerPostingDirection, ScriptEnforcement};
 use common::carry::{CarryDestination, CarryRules};
-use common::field_type::{AccountingField, ExchangeRatesField, FieldType};
+use common::field_type::{AccountingField, FieldType};
 use common::money_layout::is_editable_currency;
 use common::proto::kompress::table_definition::{
     ChildReferenceDefinition, ColumnDefinition, LedgerPostingDefinition, MoneyRounding, TableDetail,
@@ -405,18 +405,7 @@ fn is_fx_type(field_type: &FieldType) -> bool {
                 | A::RevaluationPolicy
                 | A::RevaluationSource
                 | A::RevaluationPeriod
-        ) | FieldType::ExchangeRates(ExchangeRatesField::RateMode)
-    )
-}
-
-fn is_fx_role(role: i32) -> bool {
-    matches!(
-        CompanionRole::try_from(role),
-        Ok(CompanionRole::Converted
-            | CompanionRole::Conversion
-            | CompanionRole::RateMode
-            | CompanionRole::RateDate
-            | CompanionRole::Rate)
+        )
     )
 }
 
@@ -585,6 +574,11 @@ pub fn build_table_column_info(
         let sourced_currency =
             declared_type.is_currency() && !column.currency_source_link.is_empty();
 
+        let exchange_rate = matches!(
+            CompanionRole::try_from(column.generated_role)
+                .with_context(|| format!("Invalid generated role for column '{name}'"))?,
+            CompanionRole::ExchangeRateDate | CompanionRole::ExchangeRate
+        );
         let origin = if child_reference.is_some() || declared_type.is_child_reference() {
             FieldOriginKind::ChildReference
         } else if linked_value.is_some() {
@@ -605,10 +599,7 @@ pub fn build_table_column_info(
             || (server_read_only && generated_from == ACCOUNTING_GROUP)
         {
             FieldOriginKind::Ledger
-        } else if sourced_currency
-            || (server_read_only
-                && (is_fx_role(column.generated_role) || is_fx_type(&declared_type)))
-        {
+        } else if exchange_rate || sourced_currency || (server_read_only && is_fx_type(&declared_type)) {
             FieldOriginKind::Fx
         } else if server_read_only {
             FieldOriginKind::ReadOnly
@@ -638,17 +629,14 @@ pub fn build_table_column_info(
             FieldEditability::ReadOnly
         } else if validation.as_ref().is_some_and(|rules| rules.locked) {
             FieldEditability::Locked
-        } else if origin == FieldOriginKind::ScriptOverridable || overridable_linked_value {
+        } else if exchange_rate || origin == FieldOriginKind::ScriptOverridable || overridable_linked_value {
             FieldEditability::AutoEditable
         } else {
             FieldEditability::Editable
         };
 
-        let mut conversion_inputs = Vec::new();
-        if let Some(conversion) = definition.and_then(|definition| definition.conversion.as_ref()) {
-            push_unique(&mut conversion_inputs, [conversion.date_column.clone()]);
-        }
-        push_unique(&mut conversion_inputs, [column.currency_column.clone()]);
+        let mut related_columns = Vec::new();
+        push_unique(&mut related_columns, [column.currency_column.clone()]);
         let currency_source = if column.currency_source_link.is_empty() {
             columns
                 .iter()
@@ -660,10 +648,10 @@ pub fn build_table_column_info(
         } else {
             column.currency_source_link.clone()
         };
-        push_unique(&mut conversion_inputs, [currency_source]);
+        push_unique(&mut related_columns, [currency_source]);
         if generated_from == ACCOUNTING_GROUP {
             push_unique(
-                &mut conversion_inputs,
+                &mut related_columns,
                 accounting_columns
                     .iter()
                     .filter(|other| other.as_str() != name)
@@ -701,7 +689,7 @@ pub fn build_table_column_info(
             ledger_targets: ledger_targets(tables, table_name, definition, table_script),
             fixed_currency: (column.currency_column.is_empty() && !column.currency.is_empty())
                 .then(|| column.currency.clone()),
-            conversion_inputs,
+            related_columns,
             validation,
             carry: carry_fields
                 .and_then(|fields| fields.get(name))
@@ -791,7 +779,7 @@ fn link_display_columns(
                 ledger_sources: Vec::new(),
                 ledger_targets: Vec::new(),
                 fixed_currency: None,
-                conversion_inputs: Vec::new(),
+                related_columns: Vec::new(),
                 validation: None,
                 carry: None,
             })

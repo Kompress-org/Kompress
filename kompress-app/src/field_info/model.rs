@@ -406,10 +406,8 @@ pub struct ColumnInfo {
     pub ledger_targets: Vec<LedgerTargetInfo>,
     /// Money columns: the currency fixed in the column definition.
     pub fixed_currency: Option<String>,
-    /// Columns that decide how this column is converted or posted: the
-    /// conversion date, the currency column and its source link, and the
-    /// other columns of an accounting group.
-    pub conversion_inputs: Vec<String>,
+    /// The currency column and its source link, and other columns of an accounting group.
+    pub related_columns: Vec<String>,
     pub validation: Option<ColumnValidationRules>,
     pub carry: Option<ColumnCarryRule>,
 }

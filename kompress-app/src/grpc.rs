@@ -750,23 +750,6 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn get_profile_accounting_currency(&mut self, profile_name: String) -> Result<String> {
-        use common::proto::kompress::table_definition::{
-            GetModuleConfigurationRequest, ModuleScope, module_scope,
-        };
-        let request = self.authenticated_request(GetModuleConfigurationRequest {
-            scope: Some(ModuleScope {
-                target: Some(module_scope::Target::ProfileName(profile_name)),
-            }),
-        })?;
-        let response = self
-            .table_definition_client
-            .get_module_configuration(request)
-            .await
-            .context("gRPC GetModuleConfiguration call failed")?;
-        Ok(response.into_inner().accounting_currency)
-    }
-
     pub async fn get_profile_exchange_rate_settings(
         &mut self,
         profile_name: String,
@@ -1256,23 +1239,6 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn has_money_conversion(&mut self, profile: String, table: String) -> Result<bool> {
-        let schema = self.get_table_structure(profile, table).await?;
-        if schema.columns.iter().any(|column| matches!(
-            common::field_type::FieldType::parse(&column.field_type),
-            Ok(common::field_type::FieldType::Accounting(common::field_type::AccountingField::Accounting))
-        ) || (column.generated_from == common::field_type::AccountingField::Accounting.as_str()
-            && matches!(common::field_type::FieldType::parse(&column.field_type),
-                Ok(common::field_type::FieldType::Link(target)) if target == "ledger_accounts"))
-        ) { return Ok(false); }
-        Ok(schema.columns.iter().any(|column| {
-            column.generated && column.read_only
-                && common::field_type::FieldType::parse(&column.field_type).ok() == Some(common::field_type::FieldType::Money)
-                && schema.columns.iter().any(|source| source.name == column.generated_from
-                    && common::field_type::FieldType::parse(&source.field_type).ok() == Some(common::field_type::FieldType::Money))
-        }))
-    }
-
     pub async fn post_accounting_table_data(
         &mut self,
         row: PostTableDataRequest,
@@ -1295,30 +1261,6 @@ impl GrpcClient {
             confirmed: affected_profiles.is_some(), expected_affected_profiles: affected_profiles.unwrap_or_default(),
         })?;
         Ok(self.tables_data_client.put_accounting_table_data(request).await?.into_inner())
-    }
-
-    pub async fn post_converted_table_data(
-        &mut self,
-        row: PostTableDataRequest,
-        operation: PostOperation,
-    ) -> Result<PostTableDataResponse> {
-        let mut request = self.authenticated_request(common::proto::kompress::tables_data::PostConvertedTableDataRequest {
-            row: Some(row),
-        })?;
-        operation.add_metadata(&mut request)?;
-        Ok(self.tables_data_client.post_converted_table_data(request).await?.into_inner())
-    }
-
-    pub async fn put_converted_table_data(
-        &mut self,
-        update: PutTableDataRequest,
-        affected_profiles: Option<Vec<String>>,
-    ) -> Result<PutTableDataResponse> {
-        let request = self.authenticated_request(common::proto::kompress::tables_data::PutConvertedTableDataRequest {
-            update: Some(update),
-            confirmed: affected_profiles.is_some(), expected_affected_profiles: affected_profiles.unwrap_or_default(),
-        })?;
-        Ok(self.tables_data_client.put_converted_table_data(request).await?.into_inner())
     }
 
     pub async fn post_table_data(
@@ -1989,14 +1931,6 @@ impl GrpcClient {
             .await
             .context("gRPC PreviewDirectConversion call failed")?
             .into_inner())
-    }
-
-    pub async fn list_waiting_conversions(
-        &mut self,
-        profile_name: String,
-    ) -> Result<common::proto::kompress::exchange_rates::ListWaitingConversionsResponse> {
-        let request = self.authenticated_request(common::proto::kompress::exchange_rates::WaitingConversionsRequest { profile_name })?;
-        Ok(self.exchange_rate_client.list_waiting_conversions(request).await?.into_inner())
     }
 
     pub async fn list_conversion_evidence(

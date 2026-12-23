@@ -163,7 +163,11 @@ pub fn import_value_write(value: CellValue, overridable: bool) -> CellWrite {
 /// Decode the raw enum without silently defaulting an unknown source.
 pub fn override_source(value: &ValueOverride) -> Result<OverrideSource, String> {
     match OverrideSource::try_from(value.source) {
-        Ok(source @ (OverrideSource::Script | OverrideSource::CopiedLinkedValue)) => Ok(source),
+        Ok(
+            source @ (OverrideSource::Script
+            | OverrideSource::CopiedLinkedValue
+            | OverrideSource::ExchangeRate),
+        ) => Ok(source),
         _ => Err(format!("Invalid override source for '{}'", value.column)),
     }
 }
@@ -185,10 +189,10 @@ mod tests {
     use super::*;
     #[test]
     fn override_source_is_required_and_must_be_known() {
-        for source in [0, -1, 3] {
+        for source in [0, -1, 4] {
             assert!(override_source(&ValueOverride { source, ..Default::default() }).is_err());
         }
-        for source in [OverrideSource::Script, OverrideSource::CopiedLinkedValue] {
+        for source in [OverrideSource::Script, OverrideSource::CopiedLinkedValue, OverrideSource::ExchangeRate] {
             let value = ValueOverride { source: source as i32, ..Default::default() };
             assert_eq!(override_source(&value), Ok(source));
         }

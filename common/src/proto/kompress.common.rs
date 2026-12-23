@@ -51,11 +51,13 @@ pub mod cell_value {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CellWrite {
+    /// Avoid reinterpreting a CellValue as a write when decoding row maps.
     #[prost(oneof = "cell_write::Operation", tags = "13, 14, 15")]
     pub operation: ::core::option::Option<cell_write::Operation>,
 }
 /// Nested message and enum types in `CellWrite`.
 pub mod cell_write {
+    /// Avoid reinterpreting a CellValue as a write when decoding row maps.
     #[derive(serde::Serialize, serde::Deserialize)]
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Operation {

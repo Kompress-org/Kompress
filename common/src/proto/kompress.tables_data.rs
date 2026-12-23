@@ -100,11 +100,6 @@ pub struct PostAccountingTableDataRequest {
     #[prost(message, optional, tag = "1")]
     pub row: ::core::option::Option<PostTableDataRequest>,
 }
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PostConvertedTableDataRequest {
-    #[prost(message, optional, tag = "1")]
-    pub row: ::core::option::Option<PostTableDataRequest>,
-}
 /// Insert response.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -365,17 +360,6 @@ pub struct PutTableDataRequest {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutAccountingTableDataRequest {
-    #[prost(message, optional, tag = "1")]
-    pub update: ::core::option::Option<PutTableDataRequest>,
-    #[prost(bool, tag = "2")]
-    pub confirmed: bool,
-    #[prost(string, repeated, tag = "3")]
-    pub expected_affected_profiles: ::prost::alloc::vec::Vec<
-        ::prost::alloc::string::String,
-    >,
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PutConvertedTableDataRequest {
     #[prost(message, optional, tag = "1")]
     pub update: ::core::option::Option<PutTableDataRequest>,
     #[prost(bool, tag = "2")]
@@ -2214,8 +2198,7 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Insert an ACCOUNTING-enabled source row with an explicit exchange-rate
-        /// treatment for the journal line created from it.
+        /// Insert an ACCOUNTING-enabled source row.
         pub async fn post_accounting_table_data(
             &mut self,
             request: impl tonic::IntoRequest<super::PostAccountingTableDataRequest>,
@@ -2241,36 +2224,6 @@ pub mod tables_data_client {
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
                         "PostAccountingTableData",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        /// Inserts a row, choosing the rate its converted money columns use.
-        pub async fn post_converted_table_data(
-            &mut self,
-            request: impl tonic::IntoRequest<super::PostConvertedTableDataRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::PostTableDataResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/PostConvertedTableData",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "kompress.tables_data.TablesData",
-                        "PostConvertedTableData",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2458,37 +2411,6 @@ pub mod tables_data_client {
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
                         "PutAccountingTableData",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        /// Updates a row, choosing the rate its converted money columns use. Converts
-        /// again even when nothing else changed.
-        pub async fn put_converted_table_data(
-            &mut self,
-            request: impl tonic::IntoRequest<super::PutConvertedTableDataRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::PutTableDataResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/PutConvertedTableData",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "kompress.tables_data.TablesData",
-                        "PutConvertedTableData",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -3613,19 +3535,10 @@ pub mod tables_data_server {
             tonic::Response<super::PostTableDataResponse>,
             tonic::Status,
         >;
-        /// Insert an ACCOUNTING-enabled source row with an explicit exchange-rate
-        /// treatment for the journal line created from it.
+        /// Insert an ACCOUNTING-enabled source row.
         async fn post_accounting_table_data(
             &self,
             request: tonic::Request<super::PostAccountingTableDataRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::PostTableDataResponse>,
-            tonic::Status,
-        >;
-        /// Inserts a row, choosing the rate its converted money columns use.
-        async fn post_converted_table_data(
-            &self,
-            request: tonic::Request<super::PostConvertedTableDataRequest>,
         ) -> std::result::Result<
             tonic::Response<super::PostTableDataResponse>,
             tonic::Status,
@@ -3684,15 +3597,6 @@ pub mod tables_data_server {
         async fn put_accounting_table_data(
             &self,
             request: tonic::Request<super::PutAccountingTableDataRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::PutTableDataResponse>,
-            tonic::Status,
-        >;
-        /// Updates a row, choosing the rate its converted money columns use. Converts
-        /// again even when nothing else changed.
-        async fn put_converted_table_data(
-            &self,
-            request: tonic::Request<super::PutConvertedTableDataRequest>,
         ) -> std::result::Result<
             tonic::Response<super::PutTableDataResponse>,
             tonic::Status,
@@ -4180,55 +4084,6 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/PostConvertedTableData" => {
-                    #[allow(non_camel_case_types)]
-                    struct PostConvertedTableDataSvc<T: TablesData>(pub Arc<T>);
-                    impl<
-                        T: TablesData,
-                    > tonic::server::UnaryService<super::PostConvertedTableDataRequest>
-                    for PostConvertedTableDataSvc<T> {
-                        type Response = super::PostTableDataResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::PostConvertedTableDataRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as TablesData>::post_converted_table_data(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = PostConvertedTableDataSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
                 "/kompress.tables_data.TablesData/BeginTableDataImport" => {
                     #[allow(non_camel_case_types)]
                     struct BeginTableDataImportSvc<T: TablesData>(pub Arc<T>);
@@ -4492,52 +4347,6 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = PutAccountingTableDataSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/kompress.tables_data.TablesData/PutConvertedTableData" => {
-                    #[allow(non_camel_case_types)]
-                    struct PutConvertedTableDataSvc<T: TablesData>(pub Arc<T>);
-                    impl<
-                        T: TablesData,
-                    > tonic::server::UnaryService<super::PutConvertedTableDataRequest>
-                    for PutConvertedTableDataSvc<T> {
-                        type Response = super::PutTableDataResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::PutConvertedTableDataRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as TablesData>::put_converted_table_data(&inner, request)
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = PutConvertedTableDataSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
