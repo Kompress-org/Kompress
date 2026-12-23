@@ -81,24 +81,26 @@ fn exact(column: &str, value: &str) -> SearchConstraint {
     }
 }
 
-/// Accepts only the keys it was given and records every batch it checked.
+/// Accepts only the keys it was given, each at its version, and records every
+/// batch it checked.
 struct Accepting {
-    valid: HashSet<CandidateKey>,
+    valid: HashMap<CandidateKey, i64>,
     checked: Mutex<Vec<usize>>,
 }
 
 impl CandidateValidator for Accepting {
     type Error = SearchError;
 
-    async fn valid_keys(
+    async fn valid_versions(
         &self,
         candidates: &[Candidate],
-    ) -> Result<HashSet<CandidateKey>, SearchError> {
+    ) -> Result<HashMap<CandidateKey, i64>, SearchError> {
         self.checked.lock().unwrap().push(candidates.len());
         Ok(candidates
             .iter()
             .map(Candidate::key)
-            .filter(|key| self.valid.contains(key))
+            .filter_map(|key| self.valid.get_key_value(&key))
+            .map(|(key, version)| (key.clone(), *version))
             .collect())
     }
 }
@@ -220,9 +222,9 @@ async fn valid_page_skips_candidates_the_caller_rejects() {
     let valid = ranked
         .iter()
         .filter(|candidate| candidate.row_id != 1)
-        .map(Candidate::key)
-        .collect::<HashSet<_>>();
-    assert!(valid.contains(&CandidateKey::Current {
+        .map(|candidate| (candidate.key(), candidate.row_id * 10))
+        .collect::<HashMap<_, _>>();
+    assert!(valid.contains_key(&CandidateKey::Current {
         table_name: "customers".to_string(),
         row_id: 2,
         row_revision: 1,
@@ -234,11 +236,15 @@ async fn valid_page_skips_candidates_the_caller_rejects() {
 
     let page = run.valid_page(0, 1, &validator).await.unwrap();
     assert_eq!(page.len(), 1);
-    assert_ne!(page[0].row_id, 1);
+    assert_ne!(page[0].candidate.row_id, 1);
 
     let rest = run.valid_page(1, 5, &validator).await.unwrap();
     assert_eq!(rest.len(), 1);
-    assert_ne!(rest[0].row_id, page[0].row_id);
+    assert_ne!(rest[0].candidate.row_id, page[0].candidate.row_id);
+    // Each one comes back at the version the caller confirmed it at.
+    for valid in page.iter().chain(&rest) {
+        assert_eq!(valid.version, valid.candidate.row_id * 10);
+    }
     assert!(
         validator
             .checked
@@ -247,4 +253,29 @@ async fn valid_page_skips_candidates_the_caller_rejects() {
             .iter()
             .all(|batch| *batch <= 3)
     );
+}
+
+#[test]
+fn candidates_of_a_profile_search_keep_their_own_table() {
+    let profile = customers();
+    for (free_query, expected) in [
+        ("Alice", vec![("customers", 1), ("invoices", 9)]),
+        ("Bratislava", vec![("customers", 1), ("customers", 2), ("customers", 3)]),
+    ] {
+        let found = profile
+            .search(IndexQuery {
+                free_query,
+                ..IndexQuery::default()
+            })
+            .unwrap()
+            .ranked_candidates()
+            .unwrap();
+        let mut rows = found
+            .iter()
+            .map(|hit| (hit.table_name.as_str(), hit.row_id))
+            .collect::<Vec<_>>();
+        rows.sort_unstable();
+
+        assert_eq!(rows, expected, "{free_query}");
+    }
 }

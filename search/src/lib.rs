@@ -18,6 +18,6 @@ pub use query_builder::{
 };
 pub use reader::{
     Candidate, CandidateKey, CandidateValidator, IndexCache, IndexedTerm, PageError, ProfileIndex,
-    QueryRun, SavedVersion, relevance_group,
+    QueryRun, SavedVersion, ValidCandidate, relevance_group,
 };
 pub use writer::{ProfileIndexWriter, RowDocument, WriterHandle, WriterThread};

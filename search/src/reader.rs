@@ -1,7 +1,7 @@
 //! Reading a profile index: the reader cache, running a query, and turning the
 //! documents it ranks into typed candidates.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::future::Future;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -258,11 +258,19 @@ pub enum CandidateKey {
 pub trait CandidateValidator {
     type Error;
 
-    /// The keys of `candidates` that are still valid.
-    fn valid_keys(
+    /// The version each still valid candidate has: the current one of a
+    /// current row, or the saved one. Candidates left out are not valid.
+    fn valid_versions(
         &self,
         candidates: &[Candidate],
-    ) -> impl Future<Output = Result<HashSet<CandidateKey>, Self::Error>> + Send;
+    ) -> impl Future<Output = Result<HashMap<CandidateKey, i64>, Self::Error>> + Send;
+}
+
+/// A candidate the source data confirmed, at the version it has there.
+#[derive(Clone, Debug)]
+pub struct ValidCandidate {
+    pub candidate: Candidate,
+    pub version: i64,
 }
 
 /// A query bound to one reader snapshot. Every page read from it sees the
@@ -292,7 +300,7 @@ impl QueryRun {
         offset: usize,
         limit: usize,
         validator: &V,
-    ) -> Result<Vec<Candidate>, PageError<V::Error>>
+    ) -> Result<Vec<ValidCandidate>, PageError<V::Error>>
     where
         V: CandidateValidator + Sync,
     {
@@ -311,25 +319,23 @@ impl QueryRun {
             let candidates = self
                 .candidates_from_documents(documents)
                 .map_err(PageError::Index)?;
-            let valid_keys = validator
-                .valid_keys(&candidates)
+            let versions = validator
+                .valid_versions(&candidates)
                 .await
                 .map_err(PageError::Validator)?;
-            let valid_count = candidates
-                .iter()
-                .filter(|candidate| valid_keys.contains(&candidate.key()))
-                .count();
-            if valid_count >= requested_candidates
+            let valid = candidates
+                .into_iter()
+                .filter_map(|candidate| {
+                    let version = *versions.get(&candidate.key())?;
+                    Some(ValidCandidate { candidate, version })
+                })
+                .collect::<Vec<_>>();
+            if valid.len() >= requested_candidates
                 || window_limit == num_docs
                 || window.reached_score_floor
                 || window.collected < window_limit
             {
-                return Ok(candidates
-                    .into_iter()
-                    .filter(|candidate| valid_keys.contains(&candidate.key()))
-                    .skip(offset)
-                    .take(limit)
-                    .collect());
+                return Ok(valid.into_iter().skip(offset).take(limit).collect());
             }
             window_limit = window_limit.saturating_mul(2).min(num_docs);
         }
@@ -386,7 +392,7 @@ impl QueryRun {
 
         let mut candidates = Vec::with_capacity(documents.len());
         for (score, address) in documents {
-            let fields = fields_by_segment.get(&address.segment_ord).ok_or_else(|| {
+            let fields = fields_by_segment.get_mut(&address.segment_ord).ok_or_else(|| {
                 SearchError::CorruptDocument(
                     "Search candidate segment fields were not loaded".to_string(),
                 )
@@ -428,6 +434,9 @@ struct CandidateSegmentFields {
     definition_ids: tantivy::columnar::Column<u64>,
     versions: tantivy::columnar::Column<u64>,
     table_names: tantivy::columnar::StrColumn,
+    /// Table names already read from the dictionary, by their ordinal. A
+    /// segment holds few tables and many documents of each.
+    read_table_names: HashMap<u64, String>,
 }
 
 fn candidate_segment_fields(
@@ -462,11 +471,12 @@ fn candidate_segment_fields(
         definition_ids: u64_column(F_TABLE_DEFINITION_ID)?,
         versions: u64_column(F_VERSION_NUMBER)?,
         table_names,
+        read_table_names: HashMap::new(),
     })
 }
 
 impl CandidateSegmentFields {
-    fn candidate(&self, score: f32, doc_id: u32) -> Result<Candidate, SearchError> {
+    fn candidate(&mut self, score: f32, doc_id: u32) -> Result<Candidate, SearchError> {
         let read = |column: &tantivy::columnar::Column<u64>, field_name: &str| {
             column
                 .first(doc_id)
@@ -480,23 +490,6 @@ impl CandidateSegmentFields {
         let row_id = read(&self.pg_ids, F_PG_ID)?;
         let row_revision = read(&self.revisions, F_ROW_REVISION)?;
         let is_saved_version = read(&self.saved_version_flags, F_IS_SAVED_VERSION)? != 0;
-        let table_name_ord = self.table_names.ords().first(doc_id).ok_or_else(|| {
-            SearchError::CorruptDocument("Search candidate document has no table name".to_string())
-        })?;
-        let mut table_name = String::new();
-        if !self
-            .table_names
-            .ord_to_str(table_name_ord, &mut table_name)
-            .map_err(|error| {
-                SearchError::CorruptDocument(format!(
-                    "Search candidate table name read failed: {error}"
-                ))
-            })?
-        {
-            return Err(SearchError::CorruptDocument(
-                "Search candidate table name dictionary entry is missing".to_string(),
-            ));
-        }
         let saved_version = if is_saved_version {
             Some(SavedVersion {
                 table_definition_id: read(&self.definition_ids, F_TABLE_DEFINITION_ID)?,
@@ -507,11 +500,36 @@ impl CandidateSegmentFields {
         };
         Ok(Candidate {
             score,
-            table_name,
+            table_name: self.table_name(doc_id)?,
             row_id,
             row_revision,
             saved_version,
         })
+    }
+
+    fn table_name(&mut self, doc_id: u32) -> Result<String, SearchError> {
+        let ord = self.table_names.ords().first(doc_id).ok_or_else(|| {
+            SearchError::CorruptDocument("Search candidate document has no table name".to_string())
+        })?;
+        if let Some(table_name) = self.read_table_names.get(&ord) {
+            return Ok(table_name.clone());
+        }
+        let mut table_name = String::new();
+        if !self
+            .table_names
+            .ord_to_str(ord, &mut table_name)
+            .map_err(|error| {
+                SearchError::CorruptDocument(format!(
+                    "Search candidate table name read failed: {error}"
+                ))
+            })?
+        {
+            return Err(SearchError::CorruptDocument(
+                "Search candidate table name dictionary entry is missing".to_string(),
+            ));
+        }
+        self.read_table_names.insert(ord, table_name.clone());
+        Ok(table_name)
     }
 }
 
