@@ -1346,6 +1346,11 @@ pub struct TableLifecyclePolicy {
     pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    /// Public aliases of strict formulas and ledgers that keep updating while their row waits:
+    /// it or its owner is locked, its journal or period is closed, or the document is past draft.
+    #[prost(string, repeated, tag = "10")]
+    #[serde(default)]
+    pub live_when_locked: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Included in the error metadata when disabling negative balances fails.
 #[derive(serde::Serialize, serde::Deserialize)]
