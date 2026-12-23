@@ -26,7 +26,7 @@ use crate::money::MoneyRounding;
 use crate::proto::kompress::analytics::ReportDefinition;
 use crate::proto::kompress::common::CurrencyFill;
 use crate::proto::kompress::table_definition::{
-    AccountingDefinition, BooleanLedgerOperator, ColumnDefinition, ConversionDefinition,
+    AccountingDefinition, BooleanLedgerOperator, ColumnDefinition, ConversionDefinition, ExchangeRateDefinition,
     GeneratedColumnAlias, LedgerPostingDefinition,
     LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode, LinkedValueDefinition,
     PostTableDefinitionRequest, RowCurrencyDefinition,
@@ -215,6 +215,8 @@ pub struct ColumnDeclaration {
     pub ledger_postings: Vec<LedgerPostingDeclaration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accounting: Option<AccountingDeclaration>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exchange_rate: Option<ExchangeRateDefinition>,
 }
 
 impl ColumnDeclaration {
@@ -235,6 +237,7 @@ impl ColumnDeclaration {
             boolean_ledger: None,
             ledger_postings: Vec::new(),
             accounting: None,
+            exchange_rate: None,
         }
     }
 
@@ -287,6 +290,7 @@ impl ColumnDeclaration {
                 .iter()
                 .map(LedgerPostingDeclaration::from_definition)
                 .collect::<Result<Vec<_>, _>>()?,
+            exchange_rate: definition.exchange_rate.clone(),
             accounting: definition
                 .accounting
                 .as_ref()
@@ -335,6 +339,7 @@ impl ColumnDeclaration {
                 })
                 .collect(),
             child_reference: None,
+            exchange_rate: self.exchange_rate.clone(),
             accounting: self.accounting.as_ref().map(AccountingDeclaration::to_definition),
         }
     }

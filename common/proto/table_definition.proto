@@ -599,6 +599,14 @@ message ColumnDefinition {
   // in the same table (plain, LINK, or linked value) instead of generating new
   // plain columns for them.
   optional AccountingDefinition accounting = 16;
+
+  // EXCHANGE_RATE only. Both columns belong to this table.
+  optional ExchangeRateDefinition exchange_rate = 17;
+}
+
+message ExchangeRateDefinition {
+  string currency_column = 1;
+  string basis_date_column = 2;
 }
 
 // Optional column bindings for an ACCOUNTING definition column.

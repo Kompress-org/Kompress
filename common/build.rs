@@ -153,6 +153,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".kompress.table_definition.ColumnDefinition",
             "#[serde(default)]",
         )
+        .field_attribute(
+            ".kompress.table_definition.ColumnDefinition.exchange_rate",
+            "#[serde(skip_serializing_if = \"Option::is_none\")]",
+        )
+        .type_attribute(
+            ".kompress.table_definition.ExchangeRateDefinition",
+            "#[serde(deny_unknown_fields)]",
+        )
         .type_attribute(
             ".kompress.table_definition.AccountingDefinition",
             "#[serde(default)]",

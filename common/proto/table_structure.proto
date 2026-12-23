@@ -73,6 +73,8 @@ enum CompanionRole {
   COMPANION_ROLE_RATE_MODE = 11;
   COMPANION_ROLE_RATE_DATE = 12;
   COMPANION_ROLE_RATE = 13;
+  COMPANION_ROLE_EXCHANGE_RATE_DATE = 14;
+  COMPANION_ROLE_EXCHANGE_RATE = 15;
 }
 
 // One physical column entry as reported by information_schema.

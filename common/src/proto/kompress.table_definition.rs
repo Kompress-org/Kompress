@@ -570,6 +570,19 @@ pub struct ColumnDefinition {
     /// plain columns for them.
     #[prost(message, optional, tag = "16")]
     pub accounting: ::core::option::Option<AccountingDefinition>,
+    /// EXCHANGE_RATE only. Both columns belong to this table.
+    #[prost(message, optional, tag = "17")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exchange_rate: ::core::option::Option<ExchangeRateDefinition>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExchangeRateDefinition {
+    #[prost(string, tag = "1")]
+    pub currency_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub basis_date_column: ::prost::alloc::string::String,
 }
 /// Optional column bindings for an ACCOUNTING definition column.
 /// Empty fields generate the default plain columns under their default (or

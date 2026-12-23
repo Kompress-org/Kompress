@@ -283,6 +283,7 @@ enum OverrideSource {
   // The value an overridable COPIED linked value copies from the version its
   // link saved.
   OVERRIDE_SOURCE_COPIED_LINKED_VALUE = 2;
+  OVERRIDE_SOURCE_EXCHANGE_RATE = 3;
 }
 
 // A manual row value and the automatic value it overrides. They can be equal.

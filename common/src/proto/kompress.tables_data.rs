@@ -1574,6 +1574,7 @@ pub enum OverrideSource {
     /// The value an overridable COPIED linked value copies from the version its
     /// link saved.
     CopiedLinkedValue = 2,
+    ExchangeRate = 3,
 }
 impl OverrideSource {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1585,6 +1586,7 @@ impl OverrideSource {
             Self::Unspecified => "OVERRIDE_SOURCE_UNSPECIFIED",
             Self::Script => "OVERRIDE_SOURCE_SCRIPT",
             Self::CopiedLinkedValue => "OVERRIDE_SOURCE_COPIED_LINKED_VALUE",
+            Self::ExchangeRate => "OVERRIDE_SOURCE_EXCHANGE_RATE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1593,6 +1595,7 @@ impl OverrideSource {
             "OVERRIDE_SOURCE_UNSPECIFIED" => Some(Self::Unspecified),
             "OVERRIDE_SOURCE_SCRIPT" => Some(Self::Script),
             "OVERRIDE_SOURCE_COPIED_LINKED_VALUE" => Some(Self::CopiedLinkedValue),
+            "OVERRIDE_SOURCE_EXCHANGE_RATE" => Some(Self::ExchangeRate),
             _ => None,
         }
     }

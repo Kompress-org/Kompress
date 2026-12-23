@@ -225,6 +225,7 @@ module_field_types! {
 module_field_types! {
     /// Types owned by the exchange rates module.
     ExchangeRatesField {
+        ExchangeRate => "exchange_rate",
         Source => "exchange_rate_source",
         RateMode => "exchange_rate_mode",
         Currency => "exchange_rate_currency",
