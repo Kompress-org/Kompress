@@ -52,7 +52,6 @@ fn script(
 ) -> TableScript {
     TableScript {
         id: 7,
-        applies_after_id: 0,
         target_column: target.to_string(),
         target_column_type: FieldType::Money,
         script: "(* price quantity)".to_string(),
@@ -889,7 +888,6 @@ fn ledger_sources_targets_and_formula_ledger_inputs() {
     };
     let avg_script = TableScript {
         id: 20,
-        applies_after_id: 0,
         target_column: "Nakupna_cena".to_string(),
         target_column_type: FieldType::Money,
         script: r#"(steel_get_column "Prijem_hodnota")"#.to_string(),

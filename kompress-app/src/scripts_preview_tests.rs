@@ -57,17 +57,6 @@ fn snapshot(
 }
 
 #[test]
-fn formula_applies_only_after_the_last_existing_record() {
-    let mut stored = script("status", "text", r#""ready""#, vec![]);
-    let last = 9_007_199_254_740_993;
-    stored.applies_after_id = last;
-    let formula = TableScript::try_from(stored).unwrap();
-    assert!(!formula.applies_to(last));
-    assert!(formula.applies_to(last + 1));
-    assert!(formula.applies_to(0));
-}
-
-#[test]
 fn previews_use_shared_money_rounding_and_native_booleans() {
     let mut total = column("total", "MONEY");
     total.currency = "EUR".into();

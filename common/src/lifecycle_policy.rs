@@ -22,7 +22,7 @@ pub struct TableLifecyclePolicy {
     /// Physical names in storage, public aliases in blueprints and RPCs.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub nonnegative_ledger_columns: BTreeSet<String>,
-    /// Server-calculated columns that may change on a frozen row.
+    /// Server-calculated columns that stay live while their row waits.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub live_when_locked: BTreeSet<String>,
 }
