@@ -392,10 +392,10 @@ Delivery channels
   Choose iPoštár or a SAPI-SK access point per profile channel, test the connection, and disable exchange while retaining history.
 
 Invoice checks and sending
-  Restore retired records before checking or sending. Check locks a valid invoice with its lines, VAT and firm details. Send separately after review. Only the checked XML is sent, a later change requires another check. Pending submissions prevent unlocking. Acceptance seals the invoice and allows corrections that reuse its lines and VAT. After refusal the invoice stays locked for review. Invoices sealed by approval of the books can still be sent once. Track iPoštár transfers and recipient responses separately and retrieve available evidence and AS4 receipts.
+  Restore retired records before checking or sending. Check locks a valid invoice with its lines, VAT and firm details. Send separately after review. Only the checked XML is sent, a later change requires another check. Pending submissions prevent unlocking. Acceptance seals the invoice, automatically archives its XML and allows corrections that reuse its lines and VAT. After refusal the invoice stays locked for review. Invoices sealed by approval of the books can still be sent once. Track iPoštár transfers and recipient responses separately and retrieve available evidence and AS4 receipts.
 
 Received electronic documents
-  Keep the original XML, inspect the review history, recheck blocked receipts, and optionally archive documents.
+  Automatically archive incoming XML even if import fails. Inspect the review history and recheck blocked receipts.
 
 Incoming invoice processing
   Review warnings, approve or reject invoices, and post approved invoices to a journal.

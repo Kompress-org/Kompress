@@ -39,20 +39,17 @@ service Einvoicing {
   rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
   // Records the provider's verified decision. No submission takes place.
   rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
-  // Archives the stored XML of an already-accepted outbound delivery.
+  // Retries archiving the saved XML of an accepted delivery.
   rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
 
   // Signs in to the channel's endpoint without sending anything.
   rpc TestChannel(TestChannelRequest) returns (TestChannelResponse);
-  // Stores the original XML, then imports it into the received tables
-  // through their XML mapping, before acknowledging receipt to the provider.
+  // Archives the original XML and records the import result before acknowledgement.
   rpc ReceiveDocuments(ReceiveDocumentsRequest) returns (ReceiveDocumentsResponse);
   // Received documents newest first, a page at a time, without their XML.
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
-  // Archives the stored XML of a settled inbound inbox entry.
-  rpc ArchiveInboxEntry(ArchiveInboxEntryRequest) returns (ArchiveInboxEntryResponse);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
@@ -270,8 +267,7 @@ message SendDocumentRequest {
   int64 record_id = 3;
   // From the reviewed Check. Nothing is sent if the XML has changed since.
   string xml_sha256 = 4;
-  // Keep the sent document in the legal archive when the endpoint accepts it.
-  bool archive = 5;
+  reserved 5;
 }
 
 enum DeliveryStatus {
@@ -303,7 +299,7 @@ message Delivery {
   string provider_document_id = 9;
   // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 10;
-  bool archive_requested = 12;
+  reserved 12;
   // An exact retry is a separate attempt using the same submission key.
   bool retried = 13;
   bool can_reconcile = 14;
@@ -371,7 +367,7 @@ message DeliveryReconciliation {
 message SendDocumentResponse {
   CheckDocumentResponse check = 1;
   Delivery delivery = 2;
-  // The legal archive entry of the sent document, when one was requested.
+  // The legal archive entry of the sent document, once archived.
   optional int64 archive_id = 3;
 }
 
@@ -441,8 +437,7 @@ message TestChannelResponse {
 message ReceiveDocumentsRequest {
   string profile_name = 1;
   string channel = 2;
-  // Keep each received document in the legal archive.
-  bool archive = 3;
+  reserved 3;
 }
 
 // The provider's own state of a received document.
@@ -521,16 +516,6 @@ message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
   string xml = 2;
   string evidence_json = 3;
-}
-
-message ArchiveInboxEntryRequest {
-  string profile_name = 1;
-  int64 inbox_id = 2;
-}
-
-message ArchiveInboxEntryResponse {
-  int64 archive_id = 1;
-  bool already_archived = 2;
 }
 
 message ListProvidersRequest {}
