@@ -269,6 +269,13 @@ pub struct CheckDocumentResponse {
     /// Number of provider findings omitted from issues in the Send response.
     #[prost(uint32, tag = "10")]
     pub provider_findings_omitted: u32,
+    #[prost(enumeration = "super::tables_data::RowFreezeState", tag = "11")]
+    pub freeze_state: i32,
+    #[prost(bool, tag = "12")]
+    pub awaiting_delivery: bool,
+    /// Identifies the reviewed XML when sending it.
+    #[prost(string, tag = "13")]
+    pub xml_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -279,6 +286,9 @@ pub struct SendDocumentRequest {
     pub channel: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub record_id: i64,
+    /// From the reviewed Check. Nothing is sent if the XML has changed since.
+    #[prost(string, tag = "4")]
+    pub xml_sha256: ::prost::alloc::string::String,
     /// Keep the sent document in the legal archive when the endpoint accepts it.
     #[prost(bool, tag = "5")]
     pub archive: bool,
