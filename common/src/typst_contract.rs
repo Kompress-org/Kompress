@@ -521,7 +521,7 @@ mod tests {
 
     #[test]
     fn issued_pdf_must_match_every_render_input_and_the_original_bytes() {
-        use crate::proto::kompress::document_data::{DocumentRevisionRequest, FinalizeDocumentRequest, InvoiceXmlReview};
+        use crate::proto::kompress::document_data::{DocumentRevisionRequest, FinalizeDocumentRequest};
         use prost::Message;
 
         let input = RenderInput {
@@ -537,10 +537,6 @@ mod tests {
                 expected_version_number: 1,
             }),
             pdf: Some(input.rendered_pdf(b"%PDF-1.7\n150.00\n%%EOF".to_vec(), "typst 0.13.1".into())),
-            invoice_xml: Some(InvoiceXmlReview {
-                channel: "invoices".into(),
-                review_sha256: "ab".repeat(32),
-            }),
         };
         let decoded = FinalizeDocumentRequest::decode(request.encode_to_vec().as_slice()).unwrap();
         assert_eq!(decoded, request);
