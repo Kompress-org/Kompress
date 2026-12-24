@@ -599,6 +599,8 @@ message ColumnDefinition {
 
   // EXCHANGE_RATE only. Both columns belong to this table.
   optional ExchangeRateDefinition exchange_rate = 17;
+  // Allow a separate manual amount on a money ledger.
+  bool ledger_override = 18;
 }
 
 message ExchangeRateDefinition {
@@ -666,6 +668,8 @@ message LedgerPostingDefinition {
   // Quantity ledger targets only: ADD (default) adds x, SUBTRACT adds -x.
   // Must be ADD/0 for Boolean and enum ledger targets.
   LedgerPostingDirection direction = 4;
+  // Require both amounts to follow the same currency source row.
+  bool same_currency_source = 5;
 }
 
 // Where a per-row money column keeps its currency and who fills it.

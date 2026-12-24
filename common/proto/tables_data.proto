@@ -260,6 +260,7 @@ enum OverrideSource {
   // link saved.
   OVERRIDE_SOURCE_COPIED_LINKED_VALUE = 2;
   OVERRIDE_SOURCE_EXCHANGE_RATE = 3;
+  OVERRIDE_SOURCE_QUANTITY_LEDGER = 4;
 }
 
 // A manual row value and the automatic value it overrides. They can be equal.
@@ -276,6 +277,10 @@ message ValueOverride {
   OverrideSource source = 6;
   // UUID of the actor who made the manual choice, when known.
   optional string overridden_by = 7;
+  kompress.common.LedgerPoint ledger_decision = 8;
+  kompress.common.LedgerPoint ledger_current = 9;
+  // One-time preview only. A confirmation writes an ordinary manual amount.
+  kompress.common.Money keep_difference = 10;
 }
 
 message BeginTableDataImportRequest {
@@ -1054,6 +1059,8 @@ message GetTableDataResponse {
   OwnedChildren owned_children = 9;
   // Live record state, independent of the table's configured link modes.
   bool lookups_suspended = 10;
+  // Automatic amounts available for a decision, keyed by visible alias.
+  map<string, kompress.common.LedgerPoint> ledger_points = 11;
 }
 
 // Count non-deleted rows.

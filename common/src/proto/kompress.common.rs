@@ -47,10 +47,28 @@ pub mod cell_value {
         Link(super::LinkValue),
     }
 }
+/// A present reference with no ID denotes a ledger before its first movement.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerReference {
+    #[prost(int64, optional, tag = "1")]
+    pub entry_id: ::core::option::Option<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LedgerPoint {
+    #[prost(message, optional, tag = "1")]
+    pub reference: ::core::option::Option<LedgerReference>,
+    #[prost(message, optional, tag = "2")]
+    pub balance: ::core::option::Option<Money>,
+}
 /// Omit a field to preserve its mode on update. Inserts default to automatic.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CellWrite {
+    /// Required for explicit decisions on an existing ledger amount.
+    #[prost(message, optional, tag = "16")]
+    pub ledger_reference: ::core::option::Option<LedgerReference>,
     /// Avoid reinterpreting a CellValue as a write when decoding row maps.
     #[prost(oneof = "cell_write::Operation", tags = "13, 14, 15")]
     pub operation: ::core::option::Option<cell_write::Operation>,

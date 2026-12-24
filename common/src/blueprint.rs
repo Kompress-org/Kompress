@@ -207,6 +207,8 @@ pub struct ColumnDeclaration {
     pub row_currency: Option<RowCurrencyDeclaration>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub quantity_ledger: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub ledger_override: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub boolean_ledger: Option<BooleanLedger>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -231,6 +233,7 @@ impl ColumnDeclaration {
             currency: None,
             row_currency: None,
             quantity_ledger: false,
+            ledger_override: false,
             boolean_ledger: None,
             ledger_postings: Vec::new(),
             accounting: None,
@@ -280,6 +283,7 @@ impl ColumnDeclaration {
                 .map(RowCurrencyDeclaration::from_definition)
                 .transpose()?,
             quantity_ledger: definition.quantity_ledger,
+            ledger_override: definition.ledger_override,
             boolean_ledger: BooleanLedger::from_proto(definition.boolean_ledger),
             ledger_postings: definition
                 .ledger_postings
@@ -305,6 +309,7 @@ impl ColumnDeclaration {
             link_mode: self.link_mode as i32,
             rounding: self.rounding as i32,
             quantity_ledger: self.quantity_ledger,
+            ledger_override: self.ledger_override,
             currency: self.currency.clone().unwrap_or_default(),
             required: self.required,
             unique: self.unique,
@@ -323,6 +328,7 @@ impl ColumnDeclaration {
                 .ledger_postings
                 .iter()
                 .map(|posting| LedgerPostingDefinition {
+                    same_currency_source: posting.same_currency_source,
                     link_column: posting.link_column.clone(),
                     target_column: posting.target_column.clone(),
                     date_column: posting.date_column.clone().unwrap_or_default(),
@@ -529,6 +535,8 @@ impl LedgerPostingDirection {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LedgerPostingDeclaration {
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub same_currency_source: bool,
     pub link_column: String,
     pub target_column: String,
     /// The DATE column dating each push, for ENUM_LEDGER targets only.
@@ -542,6 +550,7 @@ pub struct LedgerPostingDeclaration {
 impl LedgerPostingDeclaration {
     pub fn from_definition(definition: &LedgerPostingDefinition) -> Result<Self, String> {
         Ok(Self {
+            same_currency_source: definition.same_currency_source,
             link_column: definition.link_column.clone(),
             target_column: definition.target_column.clone(),
             date_column: (!definition.date_column.is_empty()).then(|| definition.date_column.clone()),
@@ -910,6 +919,8 @@ mod tests {
             fill: CurrencyFillDeclaration::Manual,
         });
         let mut locked = manual.clone();
+        locked.quantity_ledger = true;
+        locked.ledger_override = true;
         locked.row_currency = Some(RowCurrencyDeclaration {
             column: String::new(),
             fill: CurrencyFillDeclaration::LockedToSource {
@@ -923,9 +934,11 @@ mod tests {
         let mut posting = ColumnDeclaration::new("Posted", FieldType::Boolean);
         posting.boolean_ledger = Some(BooleanLedger::All);
         posting.ledger_postings = vec![LedgerPostingDeclaration {
+            same_currency_source: false,
             link_column: "Account".into(), target_column: "Balance".into(), date_column: Some("Date".into()),
             direction: LedgerPostingDirection::Add,
         }, LedgerPostingDeclaration {
+            same_currency_source: false,
             link_column: "Account".into(), target_column: "Total".into(), date_column: None,
             direction: LedgerPostingDirection::Subtract,
         }];
@@ -968,6 +981,7 @@ mod tests {
             },
             ColumnDefinition {
                 ledger_postings: vec![LedgerPostingDefinition {
+                    same_currency_source: false,
                     link_column: "Account".into(), target_column: "Total".into(), date_column: String::new(), direction: 99,
                 }],
                 ..valid

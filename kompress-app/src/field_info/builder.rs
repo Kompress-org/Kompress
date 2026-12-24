@@ -629,7 +629,7 @@ pub fn build_table_column_info(
             FieldEditability::ReadOnly
         } else if validation.as_ref().is_some_and(|rules| rules.locked) {
             FieldEditability::Locked
-        } else if exchange_rate || origin == FieldOriginKind::ScriptOverridable || overridable_linked_value {
+        } else if quantity_ledger || exchange_rate || origin == FieldOriginKind::ScriptOverridable || overridable_linked_value {
             FieldEditability::AutoEditable
         } else {
             FieldEditability::Editable

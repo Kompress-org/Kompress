@@ -803,12 +803,14 @@ fn ledger_sources_targets_and_formula_ledger_inputs() {
     let mut prijem_spolu = definition("Spolu", "money");
     prijem_spolu.ledger_postings = vec![
         LedgerPostingDefinition {
+            same_currency_source: false,
             link_column: "Karta".to_string(),
             target_column: "Hodnota".to_string(),
             date_column: String::new(),
             direction: LedgerPostingDirection::Add as i32,
         },
         LedgerPostingDefinition {
+            same_currency_source: false,
             link_column: "Karta".to_string(),
             target_column: "Prijem_hodnota".to_string(),
             date_column: String::new(),
@@ -836,6 +838,7 @@ fn ledger_sources_targets_and_formula_ledger_inputs() {
 
     let mut vydaj_spolu = definition("Spolu", "money");
     vydaj_spolu.ledger_postings = vec![LedgerPostingDefinition {
+        same_currency_source: false,
         link_column: "Karta".to_string(),
         target_column: "Hodnota".to_string(),
         date_column: String::new(),
@@ -856,6 +859,7 @@ fn ledger_sources_targets_and_formula_ledger_inputs() {
     });
     let mut oprava_suma = definition("Suma", "money");
     oprava_suma.ledger_postings = vec![LedgerPostingDefinition {
+        same_currency_source: false,
         link_column: "Karta_proj".to_string(),
         target_column: "Hodnota".to_string(),
         date_column: String::new(),

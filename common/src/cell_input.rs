@@ -120,17 +120,17 @@ pub fn convert_import_value(
 
 impl From<CellValue> for CellWrite {
     fn from(value: CellValue) -> Self {
-        Self { operation: Some(Operation::Value(value)) }
+        Self { ledger_reference: None, operation: Some(Operation::Value(value)) }
     }
 }
 
 impl CellWrite {
     pub fn manual(value: CellValue) -> Self {
-        Self { operation: Some(Operation::Manual(value)) }
+        Self { ledger_reference: None, operation: Some(Operation::Manual(value)) }
     }
 
     pub fn automatic() -> Self {
-        Self { operation: Some(Operation::Automatic(Empty {})) }
+        Self { ledger_reference: None, operation: Some(Operation::Automatic(Empty {})) }
     }
 
     /// The plain value for an ordinary column or a strict result assertion.
@@ -166,7 +166,8 @@ pub fn override_source(value: &ValueOverride) -> Result<OverrideSource, String> 
         Ok(
             source @ (OverrideSource::Script
             | OverrideSource::CopiedLinkedValue
-            | OverrideSource::ExchangeRate),
+            | OverrideSource::ExchangeRate
+            | OverrideSource::QuantityLedger),
         ) => Ok(source),
         _ => Err(format!("Invalid override source for '{}'", value.column)),
     }
@@ -189,10 +190,10 @@ mod tests {
     use super::*;
     #[test]
     fn override_source_is_required_and_must_be_known() {
-        for source in [0, -1, 4] {
+        for source in [0, -1, 5] {
             assert!(override_source(&ValueOverride { source, ..Default::default() }).is_err());
         }
-        for source in [OverrideSource::Script, OverrideSource::CopiedLinkedValue, OverrideSource::ExchangeRate] {
+        for source in [OverrideSource::Script, OverrideSource::CopiedLinkedValue, OverrideSource::ExchangeRate, OverrideSource::QuantityLedger] {
             let value = ValueOverride { source: source as i32, ..Default::default() };
             assert_eq!(override_source(&value), Ok(source));
         }

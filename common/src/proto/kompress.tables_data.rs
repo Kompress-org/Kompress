@@ -139,6 +139,13 @@ pub struct ValueOverride {
     /// UUID of the actor who made the manual choice, when known.
     #[prost(string, optional, tag = "7")]
     pub overridden_by: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "8")]
+    pub ledger_decision: ::core::option::Option<super::common::LedgerPoint>,
+    #[prost(message, optional, tag = "9")]
+    pub ledger_current: ::core::option::Option<super::common::LedgerPoint>,
+    /// One-time preview only. A confirmation writes an ordinary manual amount.
+    #[prost(message, optional, tag = "10")]
+    pub keep_difference: ::core::option::Option<super::common::Money>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BeginTableDataImportRequest {
@@ -1166,6 +1173,12 @@ pub struct GetTableDataResponse {
     /// Live record state, independent of the table's configured link modes.
     #[prost(bool, tag = "10")]
     pub lookups_suspended: bool,
+    /// Automatic amounts available for a decision, keyed by visible alias.
+    #[prost(map = "string, message", tag = "11")]
+    pub ledger_points: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        super::common::LedgerPoint,
+    >,
 }
 /// Count non-deleted rows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1545,6 +1558,7 @@ pub enum OverrideSource {
     /// link saved.
     CopiedLinkedValue = 2,
     ExchangeRate = 3,
+    QuantityLedger = 4,
 }
 impl OverrideSource {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1557,6 +1571,7 @@ impl OverrideSource {
             Self::Script => "OVERRIDE_SOURCE_SCRIPT",
             Self::CopiedLinkedValue => "OVERRIDE_SOURCE_COPIED_LINKED_VALUE",
             Self::ExchangeRate => "OVERRIDE_SOURCE_EXCHANGE_RATE",
+            Self::QuantityLedger => "OVERRIDE_SOURCE_QUANTITY_LEDGER",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1566,6 +1581,7 @@ impl OverrideSource {
             "OVERRIDE_SOURCE_SCRIPT" => Some(Self::Script),
             "OVERRIDE_SOURCE_COPIED_LINKED_VALUE" => Some(Self::CopiedLinkedValue),
             "OVERRIDE_SOURCE_EXCHANGE_RATE" => Some(Self::ExchangeRate),
+            "OVERRIDE_SOURCE_QUANTITY_LEDGER" => Some(Self::QuantityLedger),
             _ => None,
         }
     }

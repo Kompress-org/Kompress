@@ -571,6 +571,9 @@ pub struct ColumnDefinition {
     #[prost(message, optional, tag = "17")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exchange_rate: ::core::option::Option<ExchangeRateDefinition>,
+    /// Allow a separate manual amount on a money ledger.
+    #[prost(bool, tag = "18")]
+    pub ledger_override: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -644,6 +647,9 @@ pub struct LedgerPostingDefinition {
     /// Must be ADD/0 for Boolean and enum ledger targets.
     #[prost(enumeration = "LedgerPostingDirection", tag = "4")]
     pub direction: i32,
+    /// Require both amounts to follow the same currency source row.
+    #[prost(bool, tag = "5")]
+    pub same_currency_source: bool,
 }
 /// Where a per-row money column keeps its currency and who fills it.
 #[derive(serde::Serialize, serde::Deserialize)]

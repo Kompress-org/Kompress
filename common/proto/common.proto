@@ -31,6 +31,16 @@ message CellValue {
   }
 }
 
+// A present reference with no ID denotes a ledger before its first movement.
+message LedgerReference {
+  optional int64 entry_id = 1;
+}
+
+message LedgerPoint {
+  LedgerReference reference = 1;
+  Money balance = 2;
+}
+
 // Omit a field to preserve its mode on update. Inserts default to automatic.
 message CellWrite {
   // Avoid reinterpreting a CellValue as a write when decoding row maps.
@@ -42,6 +52,8 @@ message CellWrite {
     // Remove any manual choice and use the calculation or saved copy.
     Empty automatic = 15;
   }
+  // Required for explicit decisions on an existing ledger amount.
+  LedgerReference ledger_reference = 16;
 }
 
 // Who decides the value of a per-row currency column.
