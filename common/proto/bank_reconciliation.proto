@@ -2,6 +2,7 @@ syntax = "proto3";
 package kompress.bank_reconciliation;
 
 import "common.proto";
+import "tables_data.proto";
 
 service BankReconciliation {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
@@ -12,6 +13,7 @@ service BankReconciliation {
   rpc GetSourceFile(SourceFileRequest) returns (SourceFile);
   rpc SuggestMatches(SuggestMatchesRequest) returns (MatchSuggestions);
   rpc ConfirmMatch(ConfirmMatchRequest) returns (Match);
+  rpc PreviewUndoMatch(UndoMatchRequest) returns (kompress.tables_data.OwnerMovePreview);
   rpc UndoMatch(UndoMatchRequest) returns (Match);
   rpc Reconcile(ReconcileRequest) returns (Reconciliation);
   rpc ReviewAccount(ReviewAccountRequest) returns (AccountReview);
@@ -109,7 +111,7 @@ message Candidate { RecordReference record = 1; kompress.common.Money amount = 2
 message SuggestMatchesRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; string query = 4; }
 message MatchSuggestions { repeated Candidate candidates = 1; bool ambiguous = 2; }
 message ConfirmMatchRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; repeated Allocation allocations = 4; string reason = 5; string operation_id = 6; MatchPurpose purpose = 7; }
-message UndoMatchRequest { string profile_name = 1; string match_id = 2; string reason = 3; }
+message UndoMatchRequest { string profile_name = 1; string match_id = 2; string reason = 3; string preview_token = 4; }
 message AuditEvent { string id = 1; string created_at = 2; string actor = 3; string action = 4; string reason = 5; string match_id = 6; }
 message ReconcileRequest { string profile_name = 1; string binding_id = 2; string through_date = 3; }
 message Reconciliation {

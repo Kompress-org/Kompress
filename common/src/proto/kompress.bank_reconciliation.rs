@@ -440,6 +440,8 @@ pub struct UndoMatchRequest {
     pub match_id: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub preview_token: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1361,6 +1363,35 @@ pub mod bank_reconciliation_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn preview_undo_match(
+            &mut self,
+            request: impl tonic::IntoRequest<super::UndoMatchRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.bank_reconciliation.BankReconciliation/PreviewUndoMatch",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.bank_reconciliation.BankReconciliation",
+                        "PreviewUndoMatch",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn undo_match(
             &mut self,
             request: impl tonic::IntoRequest<super::UndoMatchRequest>,
@@ -1521,6 +1552,13 @@ pub mod bank_reconciliation_server {
             &self,
             request: tonic::Request<super::ConfirmMatchRequest>,
         ) -> std::result::Result<tonic::Response<super::Match>, tonic::Status>;
+        async fn preview_undo_match(
+            &self,
+            request: tonic::Request<super::UndoMatchRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        >;
         async fn undo_match(
             &self,
             request: tonic::Request<super::UndoMatchRequest>,
@@ -1973,6 +2011,55 @@ pub mod bank_reconciliation_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ConfirmMatchSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.bank_reconciliation.BankReconciliation/PreviewUndoMatch" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewUndoMatchSvc<T: BankReconciliation>(pub Arc<T>);
+                    impl<
+                        T: BankReconciliation,
+                    > tonic::server::UnaryService<super::UndoMatchRequest>
+                    for PreviewUndoMatchSvc<T> {
+                        type Response = super::super::tables_data::OwnerMovePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::UndoMatchRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as BankReconciliation>::preview_undo_match(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewUndoMatchSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
