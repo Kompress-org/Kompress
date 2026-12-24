@@ -562,6 +562,8 @@ pub struct ReopenPeriodRequest {
     pub expected_fingerprint: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub reason: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub preview_token: ::prost::alloc::string::String,
 }
 /// Opening state, increases, decreases and closing state of one book item in a
 /// period. Amounts are in the item's currency; quantities only for registers.
@@ -1871,6 +1873,35 @@ pub mod single_entry_accounting_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn preview_reopen_period(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ReopenPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.single_entry_accounting.SingleEntryAccounting/PreviewReopenPeriod",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.single_entry_accounting.SingleEntryAccounting",
+                        "PreviewReopenPeriod",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn reopen_period(
             &mut self,
             request: impl tonic::IntoRequest<super::ReopenPeriodRequest>,
@@ -2138,6 +2169,13 @@ pub mod single_entry_accounting_server {
             &self,
             request: tonic::Request<super::ClosePeriodRequest>,
         ) -> std::result::Result<tonic::Response<super::Statements>, tonic::Status>;
+        async fn preview_reopen_period(
+            &self,
+            request: tonic::Request<super::ReopenPeriodRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        >;
         async fn reopen_period(
             &self,
             request: tonic::Request<super::ReopenPeriodRequest>,
@@ -2991,6 +3029,55 @@ pub mod single_entry_accounting_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ClosePeriodSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.single_entry_accounting.SingleEntryAccounting/PreviewReopenPeriod" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewReopenPeriodSvc<T: SingleEntryAccounting>(pub Arc<T>);
+                    impl<
+                        T: SingleEntryAccounting,
+                    > tonic::server::UnaryService<super::ReopenPeriodRequest>
+                    for PreviewReopenPeriodSvc<T> {
+                        type Response = super::super::tables_data::OwnerMovePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ReopenPeriodRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as SingleEntryAccounting>::preview_reopen_period(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewReopenPeriodSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

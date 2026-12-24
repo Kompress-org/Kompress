@@ -2,6 +2,7 @@ syntax = "proto3";
 package kompress.accounting;
 
 import "common.proto";
+import "tables_data.proto";
 
 // Mutable informational journals. A journal may contain only debits, only
 // credits, or any non-zero balance. Balance is reported but never enforced.
@@ -50,6 +51,7 @@ service Accounting {
   // Closing an internal period protects postings through that period end.
   // A closed period may be reopened until the profile is approved.
   rpc CloseAccountingPeriod(CloseAccountingPeriodRequest) returns (AccountingPeriod);
+  rpc PreviewReopenAccountingPeriod(ReopenAccountingPeriodRequest) returns (kompress.tables_data.OwnerMovePreview);
   rpc ReopenAccountingPeriod(ReopenAccountingPeriodRequest) returns (AccountingPeriod);
 
   // Approves the profile's financial statement once for the whole financial year.
@@ -394,6 +396,7 @@ message CloseAccountingPeriodRequest {
 
 message ReopenAccountingPeriodRequest {
   int64 period_id = 1;
+  string preview_token = 2;
 }
 
 message ApproveProfileRequest {

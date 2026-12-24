@@ -27,7 +27,8 @@ import "common.proto";
 // Server-side persistence remains authoritative and recalculates affected rows.
 // Script creation and update are transactional.
 service TableScript {
-  // Create or update a script for a specific table and target column.
+  // Create or update a script only while its target column has no values.
+  // Saving fills existing rows and recalculates dependent results.
   //
   // Behavior:
   // - Fetches the table by table_definition_id (must exist)

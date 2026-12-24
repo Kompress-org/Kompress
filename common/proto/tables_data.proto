@@ -64,13 +64,12 @@ service TablesData {
   rpc GetRecordStatus(GetTableDataRequest) returns (RecordStatus);
   rpc ListRetiredRecords(RetiredRecordsRequest) returns (RetiredRecords);
   rpc FreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc PreviewUnfreezeRow(RowLifecycleActionRequest) returns (OwnerMovePreview);
   rpc UnfreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
   rpc SealRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
   rpc RetireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc PreviewUnretireRow(RowLifecycleActionRequest) returns (OwnerMovePreview);
   rpc UnretireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
-  // Preview and reconnect suspended LOOKUPs on editable records and owned children.
-  rpc PreviewLookupRestore(LookupRestoreRequest) returns (LookupRestoreResponse);
-  rpc RestoreLookups(LookupRestoreRequest) returns (LookupRestoreResponse);
   rpc ListDeletionBlockers(DeletionBlockersRequest) returns (DeletionBlockers);
   rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
   rpc GetLedgerPosition(LedgerPositionRequest) returns (LedgerPosition);
@@ -541,15 +540,6 @@ enum RowFreezeState {
   ROW_FREEZE_STATE_SEALED = 3;
 }
 
-message LookupRestoreRequest {
-  string profile_name = 1;
-  string table_name = 2;
-  // Explicit selection in this table. Never interpret an empty list as all rows.
-  repeated int64 ids = 3;
-  // Omit for a preview. Restore requires the token from the reviewed preview.
-  string preview_token = 4;
-}
-
 // Public value semantics. Keep private link targets and enum options on the server.
 // A NULL cell still has a field kind, and an instant is distinct from a civil time.
 enum RecordFieldKind {
@@ -569,28 +559,6 @@ enum RecordFieldKind {
   RECORD_FIELD_KIND_PERIOD = 13;
   RECORD_FIELD_KIND_CURRENCY = 14;
   RECORD_FIELD_KIND_ENUM_LEDGER = 15;
-}
-
-message LookupRestoreChange {
-  string column = 1;
-  kompress.common.CellValue before = 2;
-  kompress.common.CellValue after = 3;
-  RecordFieldKind field_type = 4;
-  optional string before_label = 5;
-  optional string after_label = 6;
-}
-
-message LookupRestoreRow {
-  string table_name = 1;
-  int64 id = 2;
-  // Even when the values match, this row will resume following live data.
-  repeated LookupRestoreChange changes = 3;
-}
-
-message LookupRestoreResponse {
-  repeated LookupRestoreRow rows = 1;
-  string preview_token = 2;
-  uint32 skipped_count = 3;
 }
 
 message RecordStatus {
@@ -634,6 +602,7 @@ message RowLifecycleActionRequest {
   int64 id = 3;
   int64 expected_revision = 4;
   string reason = 5;
+  string preview_token = 6;
 }
 
 message RowLifecycleActionResponse {
@@ -655,7 +624,6 @@ enum RowAuditEventKind {
   ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
   ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
   ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
-  ROW_AUDIT_EVENT_KIND_LOOKUPS_RESTORED = 11;
 }
 
 message DeletionBlockersRequest {
