@@ -544,6 +544,8 @@ pub struct LookupRestoreResponse {
     pub preview_token: ::prost::alloc::string::String,
     #[prost(uint32, tag = "3")]
     pub skipped_count: u32,
+    #[prost(message, repeated, tag = "4")]
+    pub results: ::prost::alloc::vec::Vec<LookupRestoreRow>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordStatus {
