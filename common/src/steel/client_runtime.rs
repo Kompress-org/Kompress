@@ -80,6 +80,8 @@ pub struct ClientSteelContext {
     own_column_values: HashMap<String, ScriptValue>,
     column_values: HashMap<(String, String), ScriptValue>,
     aggregate_values: HashMap<(AggregateOperation, String, String, String), ScriptValue>,
+    /// A related money sum lacks an amount, so the script has no result.
+    missing_money_sum: bool,
     present_variables: HashSet<String>,
     /// The type and currency of the column the result is for.
     target: Option<(FieldType, Option<String>)>,
@@ -143,6 +145,7 @@ impl ClientSteelContext {
             own_column_values: HashMap::new(),
             column_values,
             aggregate_values,
+            missing_money_sum: false,
             present_variables,
             target: Some((target_type, target_currency)),
             target_money_rounding: MoneyRounding::None,
@@ -156,6 +159,11 @@ impl ClientSteelContext {
         own_column_values: HashMap<String, ScriptValue>,
     ) -> Self {
         self.own_column_values = own_column_values;
+        self
+    }
+
+    pub fn with_missing_money_sum(mut self, missing: bool) -> Self {
+        self.missing_money_sum = missing;
         self
     }
 
@@ -274,8 +282,9 @@ impl ClientSteelRuntime {
                     .values()
                     .map(is_present),
             );
-        if super::presence::derivation_decision(inputs_present)
-            == super::presence::DerivationDecision::Empty
+        if context.missing_money_sum
+            || super::presence::derivation_decision(inputs_present)
+                == super::presence::DerivationDecision::Empty
         {
             return Ok(Some(String::new()));
         }

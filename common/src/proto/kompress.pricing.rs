@@ -238,6 +238,7 @@ pub struct PutPricedRecordRequest {
     pub expected_affected_profiles: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
+    /// After review-required, preview and confirm with the same row and choices.
     #[prost(message, optional, tag = "5")]
     pub owner_move: ::core::option::Option<super::tables_data::OwnerMoveReview>,
 }
