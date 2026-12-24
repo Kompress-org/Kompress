@@ -283,9 +283,6 @@ pub struct SendDocumentRequest {
     pub channel: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub record_id: i64,
-    /// Keep the sent document in the legal archive when the endpoint accepts it.
-    #[prost(bool, tag = "5")]
-    pub archive: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -314,8 +311,6 @@ pub struct Delivery {
     #[prost(int64, optional, tag = "10")]
     #[serde(default)]
     pub archive_id: ::core::option::Option<i64>,
-    #[prost(bool, tag = "12")]
-    pub archive_requested: bool,
     /// An exact retry is a separate attempt using the same submission key.
     #[prost(bool, tag = "13")]
     pub retried: bool,
@@ -395,7 +390,7 @@ pub struct SendDocumentResponse {
     pub check: ::core::option::Option<CheckDocumentResponse>,
     #[prost(message, optional, tag = "2")]
     pub delivery: ::core::option::Option<Delivery>,
-    /// The legal archive entry of the sent document, when one was requested.
+    /// The legal archive entry of the sent document, once archived.
     #[prost(int64, optional, tag = "3")]
     pub archive_id: ::core::option::Option<i64>,
 }
@@ -512,9 +507,6 @@ pub struct ReceiveDocumentsRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub channel: ::prost::alloc::string::String,
-    /// Keep each received document in the legal archive.
-    #[prost(bool, tag = "3")]
-    pub archive: bool,
 }
 /// A document received on a channel. It is kept as received; its XML comes
 /// from GetReceivedDocument.
@@ -626,22 +618,6 @@ pub struct GetReceivedDocumentResponse {
     pub xml: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub evidence_json: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ArchiveInboxEntryRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub inbox_id: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ArchiveInboxEntryResponse {
-    #[prost(int64, tag = "1")]
-    pub archive_id: i64,
-    #[prost(bool, tag = "2")]
-    pub already_archived: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1603,7 +1579,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Archives the stored XML of an already-accepted outbound delivery.
+        /// Retries archiving the saved XML of an accepted delivery.
         pub async fn archive_delivery(
             &mut self,
             request: impl tonic::IntoRequest<super::ArchiveDeliveryRequest>,
@@ -1657,8 +1633,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Stores the original XML, then imports it into the received tables
-        /// through their XML mapping, before acknowledging receipt to the provider.
+        /// Archives the original XML and records the import result before acknowledgement.
         pub async fn receive_documents(
             &mut self,
             request: impl tonic::IntoRequest<super::ReceiveDocumentsRequest>,
@@ -1741,36 +1716,6 @@ pub mod einvoicing_client {
                     GrpcMethod::new(
                         "kompress.einvoicing.Einvoicing",
                         "GetReceivedDocument",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        /// Archives the stored XML of a settled inbound inbox entry.
-        pub async fn archive_inbox_entry(
-            &mut self,
-            request: impl tonic::IntoRequest<super::ArchiveInboxEntryRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ArchiveInboxEntryResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/kompress.einvoicing.Einvoicing/ArchiveInboxEntry",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "kompress.einvoicing.Einvoicing",
-                        "ArchiveInboxEntry",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -1948,7 +1893,7 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::ReconcileDeliveryRequest>,
         ) -> std::result::Result<tonic::Response<super::Delivery>, tonic::Status>;
-        /// Archives the stored XML of an already-accepted outbound delivery.
+        /// Retries archiving the saved XML of an accepted delivery.
         async fn archive_delivery(
             &self,
             request: tonic::Request<super::ArchiveDeliveryRequest>,
@@ -1964,8 +1909,7 @@ pub mod einvoicing_server {
             tonic::Response<super::TestChannelResponse>,
             tonic::Status,
         >;
-        /// Stores the original XML, then imports it into the received tables
-        /// through their XML mapping, before acknowledging receipt to the provider.
+        /// Archives the original XML and records the import result before acknowledgement.
         async fn receive_documents(
             &self,
             request: tonic::Request<super::ReceiveDocumentsRequest>,
@@ -1987,14 +1931,6 @@ pub mod einvoicing_server {
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetReceivedDocumentResponse>,
-            tonic::Status,
-        >;
-        /// Archives the stored XML of a settled inbound inbox entry.
-        async fn archive_inbox_entry(
-            &self,
-            request: tonic::Request<super::ArchiveInboxEntryRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ArchiveInboxEntryResponse>,
             tonic::Status,
         >;
         /// Access points known to speak a protocol, to fill a channel from.
@@ -3048,52 +2984,6 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetReceivedDocumentSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/kompress.einvoicing.Einvoicing/ArchiveInboxEntry" => {
-                    #[allow(non_camel_case_types)]
-                    struct ArchiveInboxEntrySvc<T: Einvoicing>(pub Arc<T>);
-                    impl<
-                        T: Einvoicing,
-                    > tonic::server::UnaryService<super::ArchiveInboxEntryRequest>
-                    for ArchiveInboxEntrySvc<T> {
-                        type Response = super::ArchiveInboxEntryResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::ArchiveInboxEntryRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Einvoicing>::archive_inbox_entry(&inner, request)
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = ArchiveInboxEntrySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

@@ -213,8 +213,8 @@ pub mod legal_archive_client {
     use tonic::codegen::*;
     use tonic::codegen::http::Uri;
     /// Legal archive: immutable records a profile is obliged to keep (issued
-    /// documents, sent and received XML, scanned files). Nothing is archived
-    /// automatically; every record is stored on an explicit request. Records are
+    /// documents, sent and received XML, scanned files). Accepted and received eFaktúry
+    /// are archived automatically. Other records are stored on request. Records are
     /// searchable through the ordinary search as the `legal_archive` table.
     #[derive(Debug, Clone)]
     pub struct LegalArchiveClient<T> {
@@ -502,8 +502,8 @@ pub mod legal_archive_server {
         >;
     }
     /// Legal archive: immutable records a profile is obliged to keep (issued
-    /// documents, sent and received XML, scanned files). Nothing is archived
-    /// automatically; every record is stored on an explicit request. Records are
+    /// documents, sent and received XML, scanned files). Accepted and received eFaktúry
+    /// are archived automatically. Other records are stored on request. Records are
     /// searchable through the ordinary search as the `legal_archive` table.
     #[derive(Debug)]
     pub struct LegalArchiveServer<T> {

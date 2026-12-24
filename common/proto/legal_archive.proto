@@ -2,8 +2,8 @@ syntax = "proto3";
 package kompress.legal_archive;
 
 // Legal archive: immutable records a profile is obliged to keep (issued
-// documents, sent and received XML, scanned files). Nothing is archived
-// automatically; every record is stored on an explicit request. Records are
+// documents, sent and received XML, scanned files). Accepted and received eFaktúry
+// are archived automatically. Other records are stored on request. Records are
 // searchable through the ordinary search as the `legal_archive` table.
 service LegalArchive {
   // Archives a file as given.
