@@ -515,7 +515,8 @@ pub mod table_script_client {
             self.inner = self.inner.max_encoding_message_size(limit);
             self
         }
-        /// Create or update a script for a specific table and target column.
+        /// Create or update a script only while its target column has no values.
+        /// Saving fills existing rows and recalculates dependent results.
         ///
         /// Behavior:
         ///
@@ -661,7 +662,8 @@ pub mod table_script_server {
     /// Generated trait containing gRPC methods that should be implemented for use with TableScriptServer.
     #[async_trait]
     pub trait TableScript: std::marker::Send + std::marker::Sync + 'static {
-        /// Create or update a script for a specific table and target column.
+        /// Create or update a script only while its target column has no values.
+        /// Saving fills existing rows and recalculates dependent results.
         ///
         /// Behavior:
         ///

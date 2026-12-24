@@ -401,8 +401,13 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn reopen_accounting_period(&mut self, period_id: i64) -> Result<AccountingPeriod> {
-        let request = self.authenticated_request(ReopenAccountingPeriodRequest { period_id })?;
+    pub async fn preview_reopen_accounting_period(&mut self, period_id: i64) -> Result<OwnerMovePreview> {
+        let request = self.authenticated_request(ReopenAccountingPeriodRequest { period_id, ..Default::default() })?;
+        Ok(self.accounting_client.preview_reopen_accounting_period(request).await?.into_inner())
+    }
+
+    pub async fn reopen_accounting_period(&mut self, period_id: i64, preview_token: String) -> Result<AccountingPeriod> {
+        let request = self.authenticated_request(ReopenAccountingPeriodRequest { period_id, preview_token })?;
         Ok(self
             .accounting_client
             .reopen_accounting_period(request)

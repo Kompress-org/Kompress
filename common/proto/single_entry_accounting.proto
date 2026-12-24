@@ -2,6 +2,7 @@ syntax = "proto3";
 package kompress.single_entry_accounting;
 
 import "common.proto";
+import "tables_data.proto";
 
 service SingleEntryAccounting {
   rpc GetWorkspace(WorkspaceRequest) returns (Workspace);
@@ -20,6 +21,7 @@ service SingleEntryAccounting {
   rpc SaveRegisterItem(SaveRegisterItemRequest) returns (RegisterItem);
   rpc GetStatements(StatementsRequest) returns (Statements);
   rpc ClosePeriod(ClosePeriodRequest) returns (Statements);
+  rpc PreviewReopenPeriod(ReopenPeriodRequest) returns (kompress.tables_data.OwnerMovePreview);
   rpc ReopenPeriod(ReopenPeriodRequest) returns (Period);
   rpc GetTableWorkflow(TableWorkflowRequest) returns (TableWorkflow);
   rpc SaveTableWorkflow(SaveTableWorkflowRequest) returns (TableWorkflow);
@@ -368,6 +370,7 @@ message ClosePeriodRequest { string profile_name = 1; string period_id = 2; stri
 
 message ReopenPeriodRequest {
   string profile_name = 1; string period_id = 2; string expected_fingerprint = 3; string reason = 4;
+  string preview_token = 5;
 }
 
 // Opening state, increases, decreases and closing state of one book item in a
