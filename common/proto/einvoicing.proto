@@ -272,9 +272,9 @@ message SendDocumentRequest {
 
 enum DeliveryStatus {
   DELIVERY_STATUS_UNSPECIFIED = 0;
-  // The endpoint accepted the document (2xx).
+  // Issued. An iPoštár production transfer settled (SENT or FAILED), or SAPI-SK accepted.
   DELIVERY_STATUS_ACCEPTED = 1;
-  // The endpoint answered with an error status.
+  // Refused at submission or stored without dispatch (ISSUED).
   DELIVERY_STATUS_REJECTED = 2;
   // The endpoint could not be reached.
   DELIVERY_STATUS_FAILED = 3;
@@ -283,6 +283,10 @@ enum DeliveryStatus {
   DELIVERY_STATUS_UNCONFIRMED = 4;
   // Recorded with the exact outbound XML before it is sent to the endpoint.
   DELIVERY_STATUS_PENDING = 5;
+  // iPoštár queued the document or is sending it. Keep the reservation.
+  DELIVERY_STATUS_SUBMITTED = 6;
+  // Sandbox transfer settled (SENT or FAILED). No production delivery, seal or archive.
+  DELIVERY_STATUS_TESTED = 7;
 }
 
 message Delivery {

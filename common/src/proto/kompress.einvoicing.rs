@@ -891,9 +891,9 @@ impl OfficialLayer {
 #[repr(i32)]
 pub enum DeliveryStatus {
     Unspecified = 0,
-    /// The endpoint accepted the document (2xx).
+    /// Issued. An iPoštár production transfer settled (SENT or FAILED), or SAPI-SK accepted.
     Accepted = 1,
-    /// The endpoint answered with an error status.
+    /// Refused at submission or stored without dispatch (ISSUED).
     Rejected = 2,
     /// The endpoint could not be reached.
     Failed = 3,
@@ -902,6 +902,10 @@ pub enum DeliveryStatus {
     Unconfirmed = 4,
     /// Recorded with the exact outbound XML before it is sent to the endpoint.
     Pending = 5,
+    /// iPoštár queued the document or is sending it. Keep the reservation.
+    Submitted = 6,
+    /// Sandbox transfer settled (SENT or FAILED). No production delivery, seal or archive.
+    Tested = 7,
 }
 impl DeliveryStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -916,6 +920,8 @@ impl DeliveryStatus {
             Self::Failed => "DELIVERY_STATUS_FAILED",
             Self::Unconfirmed => "DELIVERY_STATUS_UNCONFIRMED",
             Self::Pending => "DELIVERY_STATUS_PENDING",
+            Self::Submitted => "DELIVERY_STATUS_SUBMITTED",
+            Self::Tested => "DELIVERY_STATUS_TESTED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -927,6 +933,8 @@ impl DeliveryStatus {
             "DELIVERY_STATUS_FAILED" => Some(Self::Failed),
             "DELIVERY_STATUS_UNCONFIRMED" => Some(Self::Unconfirmed),
             "DELIVERY_STATUS_PENDING" => Some(Self::Pending),
+            "DELIVERY_STATUS_SUBMITTED" => Some(Self::Submitted),
+            "DELIVERY_STATUS_TESTED" => Some(Self::Tested),
             _ => None,
         }
     }
