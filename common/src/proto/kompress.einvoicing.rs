@@ -259,7 +259,7 @@ pub struct CheckDocumentResponse {
     /// False if validation or channel configuration prevents delivery.
     #[prost(bool, tag = "4")]
     pub can_send: bool,
-    /// An accepted, pending or unconfirmed delivery may already exist.
+    /// An accepted, submitted, pending or unconfirmed delivery may already exist.
     #[prost(bool, tag = "5")]
     pub already_sent: bool,
     #[prost(message, optional, tag = "7")]
@@ -271,8 +271,12 @@ pub struct CheckDocumentResponse {
     pub provider_findings_omitted: u32,
     #[prost(enumeration = "super::tables_data::RowFreezeState", tag = "11")]
     pub freeze_state: i32,
-    #[prost(bool, tag = "12")]
-    pub awaiting_delivery: bool,
+    /// A refusal applies only to the same XML.
+    #[prost(enumeration = "super::tables_data::RecordDelivery", tag = "12")]
+    pub delivery_state: i32,
+    /// Disclosed only to readers of all original sources.
+    #[prost(string, tag = "14")]
+    pub delivery_reason: ::prost::alloc::string::String,
     /// Identifies the reviewed XML when sending it.
     #[prost(string, tag = "13")]
     pub xml_sha256: ::prost::alloc::string::String,
@@ -320,6 +324,7 @@ pub struct Delivery {
     /// An exact retry is a separate attempt using the same submission key.
     #[prost(bool, tag = "13")]
     pub retried: bool,
+    /// Only unresolved attempts without a verified submission can be reconciled.
     #[prost(bool, tag = "14")]
     pub can_reconcile: bool,
     #[prost(message, optional, tag = "15")]
@@ -419,14 +424,6 @@ pub struct ListDeliveriesResponse {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SyncDeliveryRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub delivery_id: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetDeliveryEvidenceRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -443,22 +440,6 @@ pub struct DeliveryEvidence {
     pub evidence_json: ::prost::alloc::string::String,
     #[prost(bytes = "vec", tag = "3")]
     pub receipt_xml: ::prost::alloc::vec::Vec<u8>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ArchiveDeliveryRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub delivery_id: i64,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ArchiveDeliveryResponse {
-    #[prost(int64, tag = "1")]
-    pub archive_id: i64,
-    #[prost(bool, tag = "2")]
-    pub already_archived: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -891,9 +872,9 @@ impl OfficialLayer {
 #[repr(i32)]
 pub enum DeliveryStatus {
     Unspecified = 0,
-    /// The endpoint accepted the document (2xx).
+    /// Issued. Production transfer settled, acceptance recorded or SAPI-SK accepted.
     Accepted = 1,
-    /// The endpoint answered with an error status.
+    /// Refused at submission or stored without dispatch (ISSUED).
     Rejected = 2,
     /// The endpoint could not be reached.
     Failed = 3,
@@ -902,6 +883,10 @@ pub enum DeliveryStatus {
     Unconfirmed = 4,
     /// Recorded with the exact outbound XML before it is sent to the endpoint.
     Pending = 5,
+    /// Identified iPoštár submission awaiting verification or transfer settlement.
+    Submitted = 6,
+    /// Sandbox transfer settled (SENT or FAILED). No production delivery, seal or archive.
+    Tested = 7,
 }
 impl DeliveryStatus {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -916,6 +901,8 @@ impl DeliveryStatus {
             Self::Failed => "DELIVERY_STATUS_FAILED",
             Self::Unconfirmed => "DELIVERY_STATUS_UNCONFIRMED",
             Self::Pending => "DELIVERY_STATUS_PENDING",
+            Self::Submitted => "DELIVERY_STATUS_SUBMITTED",
+            Self::Tested => "DELIVERY_STATUS_TESTED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -927,6 +914,8 @@ impl DeliveryStatus {
             "DELIVERY_STATUS_FAILED" => Some(Self::Failed),
             "DELIVERY_STATUS_UNCONFIRMED" => Some(Self::Unconfirmed),
             "DELIVERY_STATUS_PENDING" => Some(Self::Pending),
+            "DELIVERY_STATUS_SUBMITTED" => Some(Self::Submitted),
+            "DELIVERY_STATUS_TESTED" => Some(Self::Tested),
             _ => None,
         }
     }
@@ -1504,30 +1493,6 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Reads provider status for one submission. Never resends the document.
-        pub async fn sync_delivery(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SyncDeliveryRequest>,
-        ) -> std::result::Result<tonic::Response<super::Delivery>, tonic::Status> {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/kompress.einvoicing.Einvoicing/SyncDelivery",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "SyncDelivery"),
-                );
-            self.inner.unary(req, path, codec).await
-        }
         /// Stored evidence remains available while the channel is disabled.
         pub async fn get_delivery_evidence(
             &mut self,
@@ -1582,33 +1547,6 @@ pub mod einvoicing_client {
                         "kompress.einvoicing.Einvoicing",
                         "ReconcileDelivery",
                     ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
-        /// Retries archiving the saved XML of an accepted delivery.
-        pub async fn archive_delivery(
-            &mut self,
-            request: impl tonic::IntoRequest<super::ArchiveDeliveryRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ArchiveDeliveryResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/kompress.einvoicing.Einvoicing/ArchiveDelivery",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "ArchiveDelivery"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -1881,11 +1819,6 @@ pub mod einvoicing_server {
             tonic::Response<super::ListDeliveriesResponse>,
             tonic::Status,
         >;
-        /// Reads provider status for one submission. Never resends the document.
-        async fn sync_delivery(
-            &self,
-            request: tonic::Request<super::SyncDeliveryRequest>,
-        ) -> std::result::Result<tonic::Response<super::Delivery>, tonic::Status>;
         /// Stored evidence remains available while the channel is disabled.
         async fn get_delivery_evidence(
             &self,
@@ -1899,14 +1832,6 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::ReconcileDeliveryRequest>,
         ) -> std::result::Result<tonic::Response<super::Delivery>, tonic::Status>;
-        /// Retries archiving the saved XML of an accepted delivery.
-        async fn archive_delivery(
-            &self,
-            request: tonic::Request<super::ArchiveDeliveryRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ArchiveDeliveryResponse>,
-            tonic::Status,
-        >;
         /// Signs in to the channel's endpoint without sending anything.
         async fn test_channel(
             &self,
@@ -2642,51 +2567,6 @@ pub mod einvoicing_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.einvoicing.Einvoicing/SyncDelivery" => {
-                    #[allow(non_camel_case_types)]
-                    struct SyncDeliverySvc<T: Einvoicing>(pub Arc<T>);
-                    impl<
-                        T: Einvoicing,
-                    > tonic::server::UnaryService<super::SyncDeliveryRequest>
-                    for SyncDeliverySvc<T> {
-                        type Response = super::Delivery;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SyncDeliveryRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Einvoicing>::sync_delivery(&inner, request).await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SyncDeliverySvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
                 "/kompress.einvoicing.Einvoicing/GetDeliveryEvidence" => {
                     #[allow(non_camel_case_types)]
                     struct GetDeliveryEvidenceSvc<T: Einvoicing>(pub Arc<T>);
@@ -2763,51 +2643,6 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ReconcileDeliverySvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/kompress.einvoicing.Einvoicing/ArchiveDelivery" => {
-                    #[allow(non_camel_case_types)]
-                    struct ArchiveDeliverySvc<T: Einvoicing>(pub Arc<T>);
-                    impl<
-                        T: Einvoicing,
-                    > tonic::server::UnaryService<super::ArchiveDeliveryRequest>
-                    for ArchiveDeliverySvc<T> {
-                        type Response = super::ArchiveDeliveryResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::ArchiveDeliveryRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Einvoicing>::archive_delivery(&inner, request).await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = ArchiveDeliverySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

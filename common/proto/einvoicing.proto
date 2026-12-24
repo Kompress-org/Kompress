@@ -33,14 +33,10 @@ service Einvoicing {
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
-  // Reads provider status for one submission. Never resends the document.
-  rpc SyncDelivery(SyncDeliveryRequest) returns (Delivery);
   // Stored evidence remains available while the channel is disabled.
   rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
   // Records the provider's verified decision. No submission takes place.
   rpc ReconcileDelivery(ReconcileDeliveryRequest) returns (Delivery);
-  // Retries archiving the saved XML of an accepted delivery.
-  rpc ArchiveDelivery(ArchiveDeliveryRequest) returns (ArchiveDeliveryResponse);
 
   // Signs in to the channel's endpoint without sending anything.
   rpc TestChannel(TestChannelRequest) returns (TestChannelResponse);
@@ -249,14 +245,17 @@ message CheckDocumentResponse {
   string due_date = 3;
   // False if validation or channel configuration prevents delivery.
   bool can_send = 4;
-  // An accepted, pending or unconfirmed delivery may already exist.
+  // An accepted, submitted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
   OfficialValidation official_validation = 7;
   bool requires_provider_validation = 9;
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
   kompress.tables_data.RowFreezeState freeze_state = 11;
-  bool awaiting_delivery = 12;
+  // A refusal applies only to the same XML.
+  kompress.tables_data.RecordDelivery delivery_state = 12;
+  // Disclosed only to readers of all original sources.
+  string delivery_reason = 14;
   // Identifies the reviewed XML when sending it.
   string xml_sha256 = 13;
 }
@@ -272,9 +271,9 @@ message SendDocumentRequest {
 
 enum DeliveryStatus {
   DELIVERY_STATUS_UNSPECIFIED = 0;
-  // The endpoint accepted the document (2xx).
+  // Issued. Production transfer settled, acceptance recorded or SAPI-SK accepted.
   DELIVERY_STATUS_ACCEPTED = 1;
-  // The endpoint answered with an error status.
+  // Refused at submission or stored without dispatch (ISSUED).
   DELIVERY_STATUS_REJECTED = 2;
   // The endpoint could not be reached.
   DELIVERY_STATUS_FAILED = 3;
@@ -283,6 +282,10 @@ enum DeliveryStatus {
   DELIVERY_STATUS_UNCONFIRMED = 4;
   // Recorded with the exact outbound XML before it is sent to the endpoint.
   DELIVERY_STATUS_PENDING = 5;
+  // Identified iPoštár submission awaiting verification or transfer settlement.
+  DELIVERY_STATUS_SUBMITTED = 6;
+  // Sandbox transfer settled (SENT or FAILED). No production delivery, seal or archive.
+  DELIVERY_STATUS_TESTED = 7;
 }
 
 message Delivery {
@@ -302,6 +305,7 @@ message Delivery {
   reserved 12;
   // An exact retry is a separate attempt using the same submission key.
   bool retried = 13;
+  // Only unresolved attempts without a verified submission can be reconciled.
   bool can_reconcile = 14;
   DeliveryReconciliation reconciliation = 15;
   string submission_key = 16;
@@ -380,11 +384,6 @@ message ListDeliveriesRequest {
 
 message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
 
-message SyncDeliveryRequest {
-  string profile_name = 1;
-  int64 delivery_id = 2;
-}
-
 message GetDeliveryEvidenceRequest {
   string profile_name = 1;
   int64 delivery_id = 2;
@@ -395,16 +394,6 @@ message DeliveryEvidence {
   repeated DeliveryTracking history = 1;
   string evidence_json = 2;
   bytes receipt_xml = 3;
-}
-
-message ArchiveDeliveryRequest {
-  string profile_name = 1;
-  int64 delivery_id = 2;
-}
-
-message ArchiveDeliveryResponse {
-  int64 archive_id = 1;
-  bool already_archived = 2;
 }
 
 message ListPresetsRequest {}

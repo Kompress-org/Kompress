@@ -519,8 +519,11 @@ pub struct RecordStatus {
     pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, tag = "11")]
     pub dynamic: bool,
-    #[prost(bool, tag = "12")]
-    pub awaiting_delivery: bool,
+    #[prost(enumeration = "RecordDelivery", tag = "12")]
+    pub delivery_state: i32,
+    /// Disclosed only to readers of all original sources.
+    #[prost(string, tag = "13")]
+    pub delivery_reason: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RetiredRecordsRequest {
@@ -1649,6 +1652,56 @@ impl RecordFieldKind {
             "RECORD_FIELD_KIND_PERIOD" => Some(Self::Period),
             "RECORD_FIELD_KIND_CURRENCY" => Some(Self::Currency),
             "RECORD_FIELD_KIND_ENUM_LEDGER" => Some(Self::EnumLedger),
+            _ => None,
+        }
+    }
+}
+/// Latest delivery that was not superseded by an exact retry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RecordDelivery {
+    None = 0,
+    Waiting = 1,
+    Delivered = 2,
+    ReceiverRefused = 3,
+    Refused = 4,
+    Tested = 5,
+    Unknown = 6,
+    /// Issued and sealed despite a failed production transfer.
+    Undelivered = 7,
+    /// Provider acceptance without a verified delivery result.
+    Accepted = 8,
+}
+impl RecordDelivery {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::None => "RECORD_DELIVERY_NONE",
+            Self::Waiting => "RECORD_DELIVERY_WAITING",
+            Self::Delivered => "RECORD_DELIVERY_DELIVERED",
+            Self::ReceiverRefused => "RECORD_DELIVERY_RECEIVER_REFUSED",
+            Self::Refused => "RECORD_DELIVERY_REFUSED",
+            Self::Tested => "RECORD_DELIVERY_TESTED",
+            Self::Unknown => "RECORD_DELIVERY_UNKNOWN",
+            Self::Undelivered => "RECORD_DELIVERY_UNDELIVERED",
+            Self::Accepted => "RECORD_DELIVERY_ACCEPTED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECORD_DELIVERY_NONE" => Some(Self::None),
+            "RECORD_DELIVERY_WAITING" => Some(Self::Waiting),
+            "RECORD_DELIVERY_DELIVERED" => Some(Self::Delivered),
+            "RECORD_DELIVERY_RECEIVER_REFUSED" => Some(Self::ReceiverRefused),
+            "RECORD_DELIVERY_REFUSED" => Some(Self::Refused),
+            "RECORD_DELIVERY_TESTED" => Some(Self::Tested),
+            "RECORD_DELIVERY_UNKNOWN" => Some(Self::Unknown),
+            "RECORD_DELIVERY_UNDELIVERED" => Some(Self::Undelivered),
+            "RECORD_DELIVERY_ACCEPTED" => Some(Self::Accepted),
             _ => None,
         }
     }
