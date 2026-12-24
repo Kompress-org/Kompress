@@ -200,6 +200,16 @@ mod tests {
     }
 
     #[test]
+    fn ledger_reference_distinguishes_unseen_empty_and_reviewed_streams() {
+        use crate::proto::kompress::common::LedgerReference;
+        use prost::Message;
+        for reference in [None, Some(LedgerReference { entry_id: None }), Some(LedgerReference { entry_id: Some(i64::MAX) })] {
+            let write = CellWrite { ledger_reference: reference, ..CellWrite::automatic() };
+            assert_eq!(CellWrite::decode(write.encode_to_vec().as_slice()).unwrap(), write);
+        }
+    }
+
+    #[test]
     fn writes_round_trip_without_turning_empty_values_into_automatic_instructions() {
         use prost::Message;
         let empty = CellValue { kind: Some(Kind::Empty(Empty {})) };

@@ -293,6 +293,9 @@ fn overridable_copied_linked_value_is_auto_editable() {
 
 #[test]
 fn ledger_and_fx_columns() {
+    let mut total = structure_column("total", "money");
+    total.quantity_ledger = true;
+    total.currency = "EUR".into();
     let mut stock = structure_column("stock", "int");
     stock.quantity_ledger = true;
     stock.read_only = true;
@@ -314,6 +317,7 @@ fn ledger_and_fx_columns() {
         columns: vec![
             stock,
             debit,
+            total,
             account,
             rate,
             date,
@@ -325,6 +329,9 @@ fn ledger_and_fx_columns() {
     let infos = build_table_column_info("t", &structure, &tables, &[], &[]).unwrap();
     assert_eq!(info(&infos, "stock").origin, FieldOriginKind::Ledger);
     assert!(info(&infos, "stock").quantity_ledger);
+    assert_eq!(info(&infos, "stock").editability, FieldEditability::ReadOnly);
+    assert_eq!(info(&infos, "total").origin, FieldOriginKind::Ledger);
+    assert_eq!(info(&infos, "total").editability, FieldEditability::AutoEditable);
     assert_eq!(info(&infos, "debit").origin, FieldOriginKind::Ledger);
     assert_eq!(
         info(&infos, "debit").related_columns,
