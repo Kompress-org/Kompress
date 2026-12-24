@@ -392,7 +392,7 @@ Delivery channels
   Choose iPoštár or a SAPI-SK access point per profile channel, test the connection, and disable exchange while retaining history.
 
 Invoice checks and sending
-  Check documents locally and validate the exact XML with the selected digital postman before sending. Track iPoštár transfers and recipient responses separately and retrieve available evidence and AS4 receipts.
+  Check locks a valid invoice with its lines, VAT and firm details. Send separately after review. Pending submissions prevent unlocking. Acceptance seals the invoice. After refusal, unlock and correct it with the same number. Track iPoštár transfers and recipient responses separately and retrieve available evidence and AS4 receipts.
 
 Received electronic documents
   Keep the original XML, inspect the review history, recheck blocked receipts, and optionally archive documents.

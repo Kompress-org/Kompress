@@ -269,6 +269,10 @@ pub struct CheckDocumentResponse {
     /// Number of provider findings omitted from issues in the Send response.
     #[prost(uint32, tag = "10")]
     pub provider_findings_omitted: u32,
+    #[prost(enumeration = "super::tables_data::RowFreezeState", tag = "11")]
+    pub freeze_state: i32,
+    #[prost(bool, tag = "12")]
+    pub awaiting_delivery: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

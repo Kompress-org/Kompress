@@ -573,6 +573,7 @@ message RecordStatus {
   int64 row_revision = 9;
   optional string owner_link_column = 10;
   bool dynamic = 11;
+  bool awaiting_delivery = 12;
 }
 
 message RetiredRecordsRequest {

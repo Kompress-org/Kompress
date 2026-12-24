@@ -519,6 +519,8 @@ pub struct RecordStatus {
     pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, tag = "11")]
     pub dynamic: bool,
+    #[prost(bool, tag = "12")]
+    pub awaiting_delivery: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RetiredRecordsRequest {

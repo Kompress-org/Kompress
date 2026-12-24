@@ -1,6 +1,8 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
+import "tables_data.proto";
+
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
 // - a format is what the law requires of a document: its root element and
@@ -256,6 +258,8 @@ message CheckDocumentResponse {
   bool requires_provider_validation = 9;
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
+  kompress.tables_data.RowFreezeState freeze_state = 11;
+  bool awaiting_delivery = 12;
 }
 
 message SendDocumentRequest {
