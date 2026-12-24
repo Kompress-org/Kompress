@@ -22,9 +22,6 @@ pub struct TableLifecyclePolicy {
     /// Physical names in storage, public aliases in blueprints and RPCs.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub nonnegative_ledger_columns: BTreeSet<String>,
-    /// Server-calculated columns that stay live while their row waits.
-    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
-    pub live_when_locked: BTreeSet<String>,
 }
 
 impl TableLifecyclePolicy {
@@ -73,9 +70,6 @@ impl TableLifecyclePolicy {
         }
         if self.nonnegative_ledger_columns.iter().any(|name| name.trim().is_empty()) {
             return Err("nonnegative_ledger_columns must not contain blank names");
-        }
-        if self.live_when_locked.iter().any(|name| name.trim().is_empty()) {
-            return Err("live_when_locked must not contain blank names");
         }
         Ok(())
     }

@@ -1341,11 +1341,6 @@ pub struct TableLifecyclePolicy {
     pub nonnegative_ledger_columns: ::prost::alloc::vec::Vec<
         ::prost::alloc::string::String,
     >,
-    /// Public aliases of strict formulas and ledgers that keep updating while their row waits:
-    /// it or its owner is locked, its journal or period is closed, or the document is past draft.
-    #[prost(string, repeated, tag = "10")]
-    #[serde(default)]
-    pub live_when_locked: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Included in the error metadata when disabling negative balances fails.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1385,26 +1380,12 @@ pub struct SetTableLifecyclePolicyRequest {
     pub expected_row_version: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetTableLifecyclePolicyResponse {
     #[prost(message, optional, tag = "1")]
     pub policy: ::core::option::Option<TableLifecyclePolicy>,
     #[prost(int64, tag = "2")]
     pub table_revision: i64,
-    /// The setting was saved, but these chosen columns can show a wrong amount on a locked row.
-    #[prost(message, repeated, tag = "3")]
-    pub warnings: ::prost::alloc::vec::Vec<LiveWhenLockedWarning>,
-}
-/// All names are public aliases of columns in the same table.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LiveWhenLockedWarning {
-    /// A column in live_when_locked.
-    #[prost(string, tag = "1")]
-    pub column: ::prost::alloc::string::String,
-    /// Formulas, ledgers and exchange rates it reads that stay locked.
-    #[prost(string, repeated, tag = "2")]
-    pub locked_inputs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
