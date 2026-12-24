@@ -463,6 +463,7 @@ fn process_string_results(
             }
         };
         let value = match target {
+            Some((FieldType::Money, None)) if matches!(&value, ScriptValue::Money(money) if money.amount().is_zero()) => ScriptValue::Empty,
             Some((field_type, currency)) => value.for_column(field_type, currency.as_deref())?,
             None => value,
         };

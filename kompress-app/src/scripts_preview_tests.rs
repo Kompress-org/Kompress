@@ -779,3 +779,97 @@ fn approval_covers_only_the_strict_results_the_user_reviewed() {
     invalid.insert("total".into(), CellWrite::automatic());
     assert!(script_changes(&reviewed, &invalid, &schema).is_err());
 }
+
+fn row_money(name: &str, currency: &str) -> ColumnDefinition {
+    let mut amount = column(name, "MONEY");
+    amount.row_currency = Some(common::proto::kompress::table_definition::RowCurrencyDefinition {
+        column: currency.into(),
+        ..Default::default()
+    });
+    amount.rounding = MoneyRounding::HalfUp.into();
+    amount
+}
+
+#[test]
+fn row_currency_rounds_strict_results_using_current_form_values() {
+    let mut preview = snapshot(
+        vec![row_money("amount", "unit"), row_money("total", "unit")],
+        vec![script("total", "MONEY", "(money-div @amount 3)",
+            vec![dependency("invoice", "invoice", "", "amount")])],
+    );
+    preview.row_data.insert("unit".into(), "USD".into());
+    for (currency, expected) in [("JPY", "4"), ("EUR", "3.67")] {
+        let row = HashMap::from([("unit".into(), currency.into()), ("amount".into(), "11".into())]);
+        let result = evaluate_script_preview(preview.clone(), row).unwrap();
+        assert_eq!(result["total"], expected);
+    }
+}
+
+#[test]
+fn row_currency_missing_accepts_only_empty_or_zero_money() {
+    for (source, expected) in [
+        ("@amount", Some("")),
+        (r#"(money-new "EUR" 0)"#, Some("")),
+        (r#"(money-new "EUR" 1)"#, None),
+    ] {
+        let preview = snapshot(
+            vec![row_money("amount", "unit"), row_money("total", "unit")],
+            vec![script("total", "MONEY", source, if source == "@amount" {
+                vec![dependency("invoice", "invoice", "", "amount")]
+            } else {
+                vec![]
+            })],
+        );
+        let result = evaluate_script_preview(preview, HashMap::new());
+        match expected {
+            Some(value) => assert_eq!(result.unwrap()["total"], value),
+            None => assert!(result.is_err()),
+        }
+    }
+}
+
+#[test]
+fn row_currency_refuses_mixed_inputs_and_wrong_target_currency() {
+    for source in ["(money-add @amount @other)", "@other"] {
+        let preview = snapshot(
+            vec![row_money("amount", "unit"), row_money("other", "other_unit"), row_money("total", "unit")],
+            vec![script("total", "MONEY", source, vec![
+                dependency("invoice", "invoice", "", "amount"),
+                dependency("invoice", "invoice", "", "other"),
+            ])],
+        );
+        let row = HashMap::from([
+            ("unit".into(), "EUR".into()), ("amount".into(), "1".into()),
+            ("other_unit".into(), "JPY".into()), ("other".into(), "2".into()),
+        ]);
+        assert!(evaluate_script_preview(preview, row).is_err());
+    }
+}
+
+#[test]
+fn row_currency_strict_writes_and_review_keep_the_locked_currency() {
+    use common::proto::kompress::common::{CellKind, CurrencyFill, cell_value::Kind};
+    use common::proto::kompress::table_structure::{TableColumn, TableStructureResponse};
+    let schema = TableStructureResponse { columns: vec![
+        TableColumn {
+            name: "total".into(), field_type: "money".into(), cell_kind: CellKind::Money as i32,
+            currency_column: "unit".into(), currency_fill: CurrencyFill::LockedToSource.into(),
+            currency_source_link: "account".into(), ..Default::default()
+        },
+    ] };
+    let targets = HashSet::from(["total".into()]);
+    let row = HashMap::from([("unit".into(), "EUR".into())]);
+    let reviewed = HashMap::from([("total".into(), "5.00".into())]);
+    let writes = strict_script_writes(reviewed.clone(), &targets, &row, &schema).unwrap();
+    let Some(Kind::Money(money)) = &writes["total"].plain_value().unwrap().kind else { panic!() };
+    assert_eq!(money.currency, "EUR");
+    assert!(script_changes(&reviewed, &writes, &schema).unwrap().is_empty());
+    let preview = snapshot(vec![row_money("total", "unit")], vec![]);
+    let metadata = ScriptTableMetadata::from_tables("invoice", &preview.tables).unwrap();
+    let other = HashMap::from([("unit".into(), "JPY".into())]);
+    assert!(metadata.validate_money_inputs(&other, &writes).is_err());
+    let blank = HashMap::from([("total".into(), String::new())]);
+    let writes = strict_script_writes(blank.clone(), &targets, &HashMap::new(), &schema).unwrap();
+    assert!(matches!(writes["total"].plain_value().unwrap().kind, Some(Kind::Empty(_))));
+    assert!(script_changes(&blank, &writes, &schema).unwrap().is_empty());
+}
