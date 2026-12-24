@@ -389,7 +389,7 @@ Electronic-invoice formats
   Configure expected XML structure, required values, and supported sending deadlines.
 
 Delivery channels
-  Choose iPoštár or a SAPI-SK access point per profile channel, test the connection, and disable exchange while retaining history. Use HTTP POST for independent XML deliveries.
+  Choose iPoštár or a SAPI-SK access point per profile channel, test the connection, and disable exchange while retaining history.
 
 Invoice checks and sending
   Check documents locally and validate the exact XML with the selected digital postman before sending. Track iPoštár transfers and recipient responses separately and retrieve available evidence and AS4 receipts.
@@ -401,7 +401,7 @@ Incoming invoice processing
   Review warnings, approve or reject invoices, and post approved invoices to a journal.
 
 Duplicate-send protection
-  Detect previously sent electronic documents and require an explicit resend choice.
+  Prevent a second submission of an accepted record across all channels.
 
 Exchange presets
   Discover supplied provider information and ready-made document-exchange presets.
