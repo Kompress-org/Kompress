@@ -1442,7 +1442,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Check a live record, review a draft revision, or read an issue's stored XML.
+        /// Check a record and return its XML.
         pub async fn check_document(
             &mut self,
             request: impl tonic::IntoRequest<super::CheckDocumentRequest>,
@@ -1907,7 +1907,7 @@ pub mod einvoicing_server {
             tonic::Response<super::TestLocalValidatorResponse>,
             tonic::Status,
         >;
-        /// Check a live record, review a draft revision, or read an issue's stored XML.
+        /// Check a record and return its XML.
         async fn check_document(
             &self,
             request: tonic::Request<super::CheckDocumentRequest>,

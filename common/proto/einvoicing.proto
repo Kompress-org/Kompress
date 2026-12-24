@@ -28,7 +28,7 @@ service Einvoicing {
   // Runs the selected helper on synthetic invoices without contacting a postman.
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
-  // Check a live record, review a draft revision, or read an issue's stored XML.
+  // Check a record and return its XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
