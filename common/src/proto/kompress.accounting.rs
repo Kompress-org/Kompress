@@ -312,8 +312,8 @@ pub struct JournalLine {
     pub correction_reason: ::prost::alloc::string::String,
     #[prost(string, tag = "15")]
     pub corrected_by_user_id: ::prost::alloc::string::String,
-    /// Original foreign-currency input and immutable conversion evidence. Absent
-    /// when the line did not require conversion.
+    /// Original amount for a foreign account. Automatic postings copy the
+    /// accounting amount from the source row and have no conversion evidence.
     #[prost(message, optional, tag = "16")]
     pub original: ::core::option::Option<super::common::Money>,
     #[prost(int64, tag = "18")]

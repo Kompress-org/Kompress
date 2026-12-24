@@ -33,7 +33,7 @@ enum ExchangeRateDateRule {
 }
 
 // Selects WHERE THE RATE VALUE comes from; date selection is controlled by
-// ExchangeRateDateRule above. These are not the row rate-mode choices:
+// ExchangeRateDateRule above.
 // UNSPECIFIED is protobuf's zero-value sentinel and is rejected.
 //
 // Current user-facing mapping:
@@ -63,30 +63,11 @@ message ExchangeRateSelection {
   optional string rate_source_id = 5;
   // Select this exact saved custom_rates row, rather than selecting by date.
   optional int64 custom_rate_record_id = 6;
-  // Omit for the current version; row saves use the version pinned by the link.
+  // Omit for the current version.
   optional int64 custom_rate_version = 7;
 }
 
-message WaitingConversionsRequest {
-  string profile_name = 1;
-}
-
-message WaitingConversion {
-  string table_name = 1;
-  int64 record_id = 2;
-  string amount_column_name = 3;
-  kompress.common.Money amount = 4;
-  string target_currency = 5;
-  string date = 6;
-}
-
-message ListWaitingConversionsResponse {
-  repeated WaitingConversion rows = 1;
-  bool has_more = 2;
-}
-
 service ExchangeRateService {
-  rpc ListWaitingConversions(WaitingConversionsRequest) returns (ListWaitingConversionsResponse);
   // Lists the direct-rate providers compiled into and registered by this
   // server instance. Clients use these stable IDs when configuring profiles.
   rpc ListRateSources(kompress.common.Empty)
@@ -114,9 +95,6 @@ message PreviewDirectConversionRequest {
   string conversion_basis_date = 3;
   string profile_name = 4;
   optional ExchangeRateSelection exchange_rate_selection = 5;
-  // Set when previewing a converted column: converts into this currency and
-  // rounds as a row save does. Unset previews an accounting posting.
-  optional string target_currency = 6;
 }
 
 message PreviewDirectConversionResponse {

@@ -218,11 +218,9 @@ pub enum CompanionRole {
     Bban = 6,
     BankIdentifier = 7,
     BranchIdentifier = 8,
-    Converted = 9,
     Conversion = 10,
-    RateMode = 11,
-    RateDate = 12,
-    Rate = 13,
+    ExchangeRateDate = 14,
+    ExchangeRate = 15,
 }
 impl CompanionRole {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -240,11 +238,9 @@ impl CompanionRole {
             Self::Bban => "COMPANION_ROLE_BBAN",
             Self::BankIdentifier => "COMPANION_ROLE_BANK_IDENTIFIER",
             Self::BranchIdentifier => "COMPANION_ROLE_BRANCH_IDENTIFIER",
-            Self::Converted => "COMPANION_ROLE_CONVERTED",
             Self::Conversion => "COMPANION_ROLE_CONVERSION",
-            Self::RateMode => "COMPANION_ROLE_RATE_MODE",
-            Self::RateDate => "COMPANION_ROLE_RATE_DATE",
-            Self::Rate => "COMPANION_ROLE_RATE",
+            Self::ExchangeRateDate => "COMPANION_ROLE_EXCHANGE_RATE_DATE",
+            Self::ExchangeRate => "COMPANION_ROLE_EXCHANGE_RATE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -259,11 +255,9 @@ impl CompanionRole {
             "COMPANION_ROLE_BBAN" => Some(Self::Bban),
             "COMPANION_ROLE_BANK_IDENTIFIER" => Some(Self::BankIdentifier),
             "COMPANION_ROLE_BRANCH_IDENTIFIER" => Some(Self::BranchIdentifier),
-            "COMPANION_ROLE_CONVERTED" => Some(Self::Converted),
             "COMPANION_ROLE_CONVERSION" => Some(Self::Conversion),
-            "COMPANION_ROLE_RATE_MODE" => Some(Self::RateMode),
-            "COMPANION_ROLE_RATE_DATE" => Some(Self::RateDate),
-            "COMPANION_ROLE_RATE" => Some(Self::Rate),
+            "COMPANION_ROLE_EXCHANGE_RATE_DATE" => Some(Self::ExchangeRateDate),
+            "COMPANION_ROLE_EXCHANGE_RATE" => Some(Self::ExchangeRate),
             _ => None,
         }
     }

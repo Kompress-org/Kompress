@@ -582,9 +582,6 @@ message ColumnDefinition {
   // `currency`. Money columns naming the same column share it.
   optional RowCurrencyDefinition row_currency = 9;
 
-  // MONEY only: convert this amount on every save. Needs the exchange rates module.
-  optional ConversionDefinition conversion = 10;
-
   // Posts this column's value into ledger columns of the rows LINK columns of
   // this table point at, on every save. No script is needed. One column may
   // post into several ledgers, each link and target pair once.
@@ -599,11 +596,19 @@ message ColumnDefinition {
   // in the same table (plain, LINK, or linked value) instead of generating new
   // plain columns for them.
   optional AccountingDefinition accounting = 16;
+
+  // EXCHANGE_RATE only. Both columns belong to this table.
+  optional ExchangeRateDefinition exchange_rate = 17;
+}
+
+message ExchangeRateDefinition {
+  string currency_column = 1;
+  string basis_date_column = 2;
 }
 
 // Optional column bindings for an ACCOUNTING definition column.
-// Empty fields generate the default plain columns under their default (or
-// aliased) names; non-empty fields bind to an existing column in the table.
+// Empty name and date fields generate plain columns under their default or
+// aliased names.
 message AccountingDefinition {
   // Existing column in this table supplying the journal name (TEXT, LINK, or
   // linked TEXT/LINK value).
@@ -612,6 +617,9 @@ message AccountingDefinition {
   // Existing column in this table supplying the tax point date (DATE or linked
   // DATE value).
   string tax_point_date_column = 2;
+
+  // Existing MONEY column in the profile accounting currency for foreign accounts.
+  string accounting_amount_column = 3;
 }
 
 // Identifies the child table and link column behind a generated
@@ -661,22 +669,6 @@ message LedgerPostingDefinition {
 }
 
 // Where a per-row money column keeps its currency and who fills it.
-// Converts a money column on every save. Generates two read-only columns the
-// server fills: the converted amount, and a link to the conversion proving it.
-message ConversionDefinition {
-  // Name of the generated amount column. Empty means "<column> in <target>".
-  // The proof link is named "<this name> conversion".
-  string column = 1;
-
-  // Currency to convert to. The amount or this target must be in the
-  // accounting currency, because rates are quoted against it.
-  string target_currency = 2;
-
-  // Display name of a required DATE column in this table: the date whose rate
-  // is used.
-  string date_column = 3;
-}
-
 message RowCurrencyDefinition {
   // Name of the generated currency column. Empty means "currency". With the
   // fill LOCKED_TO_SOURCE no column is generated: this is the name the row's
@@ -925,7 +917,6 @@ enum BlueprintTablePart {
   BLUEPRINT_TABLE_PART_UNSPECIFIED = 0;
   BLUEPRINT_TABLE_PART_LINKS = 1;
   BLUEPRINT_TABLE_PART_PROJECTIONS = 2;
-  BLUEPRINT_TABLE_PART_CONVERSIONS = 4;
   BLUEPRINT_TABLE_PART_VALIDATIONS = 5;
   BLUEPRINT_TABLE_PART_SCRIPTS = 6;
   BLUEPRINT_TABLE_PART_INDEXES = 7;
@@ -1251,10 +1242,8 @@ message SetTableLifecyclePolicyResponse {
 message LiveWhenLockedWarning {
   // A column in live_when_locked.
   string column = 1;
-  // Formulas, ledgers and converted values it reads that stay locked.
+  // Formulas, ledgers and exchange rates it reads that stay locked.
   repeated string locked_inputs = 2;
-  // The converted value of this amount, when it stays locked.
-  optional string locked_conversion = 3;
 }
 
 enum QrFieldKind {

@@ -26,7 +26,7 @@ use crate::money::MoneyRounding;
 use crate::proto::kompress::analytics::ReportDefinition;
 use crate::proto::kompress::common::CurrencyFill;
 use crate::proto::kompress::table_definition::{
-    AccountingDefinition, BooleanLedgerOperator, ColumnDefinition, ConversionDefinition,
+    AccountingDefinition, BooleanLedgerOperator, ColumnDefinition, ExchangeRateDefinition,
     GeneratedColumnAlias, LedgerPostingDefinition,
     LedgerPostingDirection as ProtoLedgerPostingDirection, LinkMode, LinkedValueDefinition,
     PostTableDefinitionRequest, RowCurrencyDefinition,
@@ -205,8 +205,6 @@ pub struct ColumnDeclaration {
     pub currency: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row_currency: Option<RowCurrencyDeclaration>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub conversion: Option<ConversionDeclaration>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub quantity_ledger: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -215,6 +213,8 @@ pub struct ColumnDeclaration {
     pub ledger_postings: Vec<LedgerPostingDeclaration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accounting: Option<AccountingDeclaration>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exchange_rate: Option<ExchangeRateDefinition>,
 }
 
 impl ColumnDeclaration {
@@ -230,11 +230,11 @@ impl ColumnDeclaration {
             rounding: MoneyRounding::None,
             currency: None,
             row_currency: None,
-            conversion: None,
             quantity_ledger: false,
             boolean_ledger: None,
             ledger_postings: Vec::new(),
             accounting: None,
+            exchange_rate: None,
         }
     }
 
@@ -279,7 +279,6 @@ impl ColumnDeclaration {
                 .as_ref()
                 .map(RowCurrencyDeclaration::from_definition)
                 .transpose()?,
-            conversion: definition.conversion.as_ref().map(ConversionDeclaration::from_definition),
             quantity_ledger: definition.quantity_ledger,
             boolean_ledger: BooleanLedger::from_proto(definition.boolean_ledger),
             ledger_postings: definition
@@ -287,6 +286,7 @@ impl ColumnDeclaration {
                 .iter()
                 .map(LedgerPostingDeclaration::from_definition)
                 .collect::<Result<Vec<_>, _>>()?,
+            exchange_rate: definition.exchange_rate.clone(),
             accounting: definition
                 .accounting
                 .as_ref()
@@ -319,11 +319,6 @@ impl ColumnDeclaration {
                     overridable: linked.overridable,
                 }),
             row_currency: self.row_currency.as_ref().map(RowCurrencyDeclaration::to_definition),
-            conversion: self.conversion.as_ref().map(|conversion| ConversionDefinition {
-                column: conversion.column.clone(),
-                target_currency: conversion.target_currency.clone(),
-                date_column: conversion.date_column.clone(),
-            }),
             ledger_postings: self
                 .ledger_postings
                 .iter()
@@ -335,6 +330,7 @@ impl ColumnDeclaration {
                 })
                 .collect(),
             child_reference: None,
+            exchange_rate: self.exchange_rate.clone(),
             accounting: self.accounting.as_ref().map(AccountingDeclaration::to_definition),
         }
     }
@@ -348,6 +344,8 @@ pub struct AccountingDeclaration {
     pub name_column: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tax_point_date_column: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accounting_amount_column: Option<String>,
 }
 
 impl AccountingDeclaration {
@@ -355,9 +353,12 @@ impl AccountingDeclaration {
         let name_column = (!definition.name_column.is_empty()).then(|| definition.name_column.clone());
         let tax_point_date_column = (!definition.tax_point_date_column.is_empty())
             .then(|| definition.tax_point_date_column.clone());
-        (name_column.is_some() || tax_point_date_column.is_some()).then_some(Self {
+        let accounting_amount_column = (!definition.accounting_amount_column.is_empty())
+            .then(|| definition.accounting_amount_column.clone());
+        (name_column.is_some() || tax_point_date_column.is_some() || accounting_amount_column.is_some()).then_some(Self {
             name_column,
             tax_point_date_column,
+            accounting_amount_column,
         })
     }
 
@@ -365,6 +366,7 @@ impl AccountingDeclaration {
         AccountingDefinition {
             name_column: self.name_column.clone().unwrap_or_default(),
             tax_point_date_column: self.tax_point_date_column.clone().unwrap_or_default(),
+            accounting_amount_column: self.accounting_amount_column.clone().unwrap_or_default(),
         }
     }
 }
@@ -477,17 +479,6 @@ impl RowCurrencyDeclaration {
     }
 }
 
-/// A money column converted on every save into another currency.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct ConversionDeclaration {
-    /// The name of the converted amount column; empty for the server's.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub column: String,
-    pub target_currency: String,
-    pub date_column: String,
-}
-
 /// How a quantity or money column posts into a quantity ledger: `add` posts
 /// `x` as given, `subtract` flips the sign and posts `-x`.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
@@ -546,16 +537,6 @@ pub struct LedgerPostingDeclaration {
     /// Quantity ledger targets only: `add` (default) adds `x`, `subtract` adds `-x`.
     #[serde(default, skip_serializing_if = "LedgerPostingDirection::is_add")]
     pub direction: LedgerPostingDirection,
-}
-
-impl ConversionDeclaration {
-    pub fn from_definition(definition: &ConversionDefinition) -> Self {
-        Self {
-            column: definition.column.clone(),
-            target_currency: definition.target_currency.clone(),
-            date_column: definition.date_column.clone(),
-        }
-    }
 }
 
 impl LedgerPostingDeclaration {
@@ -939,11 +920,6 @@ mod tests {
         defaulted.row_currency.as_mut().unwrap().fill = CurrencyFillDeclaration::DefaultFromSource {
             source: CurrencySource { link_column: "Account".into(), source_column: "Currency".into() },
         };
-        let mut conversion = ColumnDeclaration::new("Net", FieldType::Money);
-        conversion.currency = Some("EUR".into());
-        conversion.conversion = Some(ConversionDeclaration {
-            column: "Converted".into(), target_currency: "USD".into(), date_column: "Date".into(),
-        });
         let mut posting = ColumnDeclaration::new("Posted", FieldType::Boolean);
         posting.boolean_ledger = Some(BooleanLedger::All);
         posting.ledger_postings = vec![LedgerPostingDeclaration {
@@ -964,7 +940,7 @@ mod tests {
         overridable.linked_value.as_mut().unwrap().overridable = true;
         let mut link = ColumnDeclaration::new("Account", FieldType::Link("Accounts".into()));
         link.link_mode = LinkMode::Copied;
-        for column in [plain, manual, locked, defaulted, conversion, posting, linked, overridable, link] {
+        for column in [plain, manual, locked, defaulted, posting, linked, overridable, link] {
             assert_eq!(ColumnDeclaration::from_definition(&column.to_definition()), Ok(column));
         }
     }
@@ -1042,8 +1018,7 @@ mod tests {
                 { "name": "Ordered", "field_type": "date" },
                 { "name": "Total", "field_type": "money", "rounding": "half_up",
                   "row_currency": { "fill": { "kind": "default_from_source", "source": {
-                      "link_column": "Customer", "source_column": "Currency" } } },
-                  "conversion": { "target_currency": "EUR", "date_column": "Ordered" } },
+                      "link_column": "Customer", "source_column": "Currency" } } } },
                 { "name": "Pieces", "field_type": "int", "ledger_postings": [
                     { "link_column": "Customer", "target_column": "Ordered pieces" }] },
                 { "name": "Paid", "field_type": "boolean", "boolean_ledger": "all" },
@@ -1365,6 +1340,7 @@ mod tests {
         column.accounting = Some(AccountingDeclaration {
             name_column: Some("C.dokladu".into()),
             tax_point_date_column: Some("Datum".into()),
+            accounting_amount_column: Some("EUR".into()),
         });
         let proto = column.to_definition();
         assert_eq!(
@@ -1372,6 +1348,7 @@ mod tests {
             Some(AccountingDefinition {
                 name_column: "C.dokladu".into(),
                 tax_point_date_column: "Datum".into(),
+                accounting_amount_column: "EUR".into(),
             })
         );
         let restored = ColumnDeclaration::from_definition(&proto).unwrap();

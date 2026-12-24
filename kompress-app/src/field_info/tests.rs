@@ -6,7 +6,7 @@ use common::field_type::FieldType;
 use common::proto::kompress::carry_rules as carry_proto;
 use common::proto::kompress::table_definition::{
     BooleanLedgerOperator as ProtoBooleanLedgerOperator, ChildReferenceDefinition, ColumnBehavior,
-    ColumnDefinition, ConversionDefinition, LedgerPostingDefinition, LedgerPostingDirection,
+    ColumnDefinition, LedgerPostingDefinition, LedgerPostingDirection,
     LinkMode, LinkedValueDefinition, MoneyRounding, ScriptInfo, TableDetail,
 };
 use common::proto::kompress::table_structure::{CompanionRole, TableColumn, TableStructureResponse};
@@ -302,8 +302,9 @@ fn ledger_and_fx_columns() {
     let mut account = structure_column("account", "link(ledger_accounts)");
     account.generated_from = "accounting".to_string();
     let mut rate = structure_column("rate", "numeric");
-    rate.read_only = true;
-    rate.generated_role = CompanionRole::Rate as i32;
+    rate.generated_role = CompanionRole::ExchangeRate as i32;
+    let mut date = structure_column("publication", "date");
+    date.generated_role = CompanionRole::ExchangeRateDate as i32;
     let mut currency = structure_column("currency", "currency");
     currency.currency_source_link = "customer".to_string();
     currency.currency_fill = common::proto::kompress::common::CurrencyFill::LockedToSource as i32;
@@ -315,6 +316,7 @@ fn ledger_and_fx_columns() {
             debit,
             account,
             rate,
+            date,
             currency,
             structure_column("paid", "boolean"),
         ],
@@ -325,13 +327,16 @@ fn ledger_and_fx_columns() {
     assert!(info(&infos, "stock").quantity_ledger);
     assert_eq!(info(&infos, "debit").origin, FieldOriginKind::Ledger);
     assert_eq!(
-        info(&infos, "debit").conversion_inputs,
+        info(&infos, "debit").related_columns,
         vec!["account".to_string()]
     );
     // An account number is no link.
     assert_eq!(info(&infos, "account").origin, FieldOriginKind::Plain);
     assert_eq!(info(&infos, "account").link_target, None);
-    assert_eq!(info(&infos, "rate").origin, FieldOriginKind::Fx);
+    for name in ["rate", "publication"] {
+        assert_eq!(info(&infos, name).origin, FieldOriginKind::Fx);
+        assert_eq!(info(&infos, name).editability, FieldEditability::AutoEditable);
+    }
     assert_eq!(info(&infos, "currency").origin, FieldOriginKind::Fx);
     assert_eq!(
         info(&infos, "currency").editability,
@@ -345,7 +350,7 @@ fn ledger_and_fx_columns() {
 }
 
 #[test]
-fn money_currency_and_conversion_inputs() {
+fn money_currency_and_related_columns() {
     let mut fixed = structure_column("fee", "money");
     fixed.currency = "EUR".to_string();
     let mut amount = structure_column("amount", "money");
@@ -353,12 +358,7 @@ fn money_currency_and_conversion_inputs() {
     let mut currency = structure_column("currency", "currency");
     currency.currency_source_link = "supplier".to_string();
     currency.currency_fill = common::proto::kompress::common::CurrencyFill::DefaultFromSource as i32;
-    let mut amount_definition = definition("amount", "money");
-    amount_definition.conversion = Some(ConversionDefinition {
-        column: "amount_eur".to_string(),
-        target_currency: "EUR".to_string(),
-        date_column: "issued".to_string(),
-    });
+    let amount_definition = definition("amount", "money");
     let structure = TableStructureResponse {
         columns: vec![fixed, amount, currency],
     };
@@ -367,9 +367,8 @@ fn money_currency_and_conversion_inputs() {
     assert_eq!(info(&infos, "fee").fixed_currency.as_deref(), Some("EUR"));
     assert_eq!(info(&infos, "amount").fixed_currency, None);
     assert_eq!(
-        info(&infos, "amount").conversion_inputs,
+        info(&infos, "amount").related_columns,
         vec![
-            "issued".to_string(),
             "currency".to_string(),
             "supplier".to_string()
         ]

@@ -552,9 +552,6 @@ pub struct ColumnDefinition {
     /// `currency`. Money columns naming the same column share it.
     #[prost(message, optional, tag = "9")]
     pub row_currency: ::core::option::Option<RowCurrencyDefinition>,
-    /// MONEY only: convert this amount on every save. Needs the exchange rates module.
-    #[prost(message, optional, tag = "10")]
-    pub conversion: ::core::option::Option<ConversionDefinition>,
     /// Posts this column's value into ledger columns of the rows LINK columns of
     /// this table point at, on every save. No script is needed. One column may
     /// post into several ledgers, each link and target pair once.
@@ -570,10 +567,23 @@ pub struct ColumnDefinition {
     /// plain columns for them.
     #[prost(message, optional, tag = "16")]
     pub accounting: ::core::option::Option<AccountingDefinition>,
+    /// EXCHANGE_RATE only. Both columns belong to this table.
+    #[prost(message, optional, tag = "17")]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub exchange_rate: ::core::option::Option<ExchangeRateDefinition>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ExchangeRateDefinition {
+    #[prost(string, tag = "1")]
+    pub currency_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub basis_date_column: ::prost::alloc::string::String,
 }
 /// Optional column bindings for an ACCOUNTING definition column.
-/// Empty fields generate the default plain columns under their default (or
-/// aliased) names; non-empty fields bind to an existing column in the table.
+/// Empty name and date fields generate plain columns under their default or
+/// aliased names.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -586,6 +596,9 @@ pub struct AccountingDefinition {
     /// DATE value).
     #[prost(string, tag = "2")]
     pub tax_point_date_column: ::prost::alloc::string::String,
+    /// Existing MONEY column in the profile accounting currency for foreign accounts.
+    #[prost(string, tag = "3")]
+    pub accounting_amount_column: ::prost::alloc::string::String,
 }
 /// Identifies the child table and link column behind a generated
 /// `child_reference` column on a parent table.
@@ -633,24 +646,6 @@ pub struct LedgerPostingDefinition {
     pub direction: i32,
 }
 /// Where a per-row money column keeps its currency and who fills it.
-/// Converts a money column on every save. Generates two read-only columns the
-/// server fills: the converted amount, and a link to the conversion proving it.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ConversionDefinition {
-    /// Name of the generated amount column. Empty means "<column> in <target>".
-    /// The proof link is named "<this name> conversion".
-    #[prost(string, tag = "1")]
-    pub column: ::prost::alloc::string::String,
-    /// Currency to convert to. The amount or this target must be in the
-    /// accounting currency, because rates are quoted against it.
-    #[prost(string, tag = "2")]
-    pub target_currency: ::prost::alloc::string::String,
-    /// Display name of a required DATE column in this table: the date whose rate
-    /// is used.
-    #[prost(string, tag = "3")]
-    pub date_column: ::prost::alloc::string::String,
-}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RowCurrencyDefinition {
@@ -1407,12 +1402,9 @@ pub struct LiveWhenLockedWarning {
     /// A column in live_when_locked.
     #[prost(string, tag = "1")]
     pub column: ::prost::alloc::string::String,
-    /// Formulas, ledgers and converted values it reads that stay locked.
+    /// Formulas, ledgers and exchange rates it reads that stay locked.
     #[prost(string, repeated, tag = "2")]
     pub locked_inputs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// The converted value of this amount, when it stays locked.
-    #[prost(string, optional, tag = "3")]
-    pub locked_conversion: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2030,7 +2022,6 @@ pub enum BlueprintTablePart {
     Unspecified = 0,
     Links = 1,
     Projections = 2,
-    Conversions = 4,
     Validations = 5,
     Scripts = 6,
     Indexes = 7,
@@ -2049,7 +2040,6 @@ impl BlueprintTablePart {
             Self::Unspecified => "BLUEPRINT_TABLE_PART_UNSPECIFIED",
             Self::Links => "BLUEPRINT_TABLE_PART_LINKS",
             Self::Projections => "BLUEPRINT_TABLE_PART_PROJECTIONS",
-            Self::Conversions => "BLUEPRINT_TABLE_PART_CONVERSIONS",
             Self::Validations => "BLUEPRINT_TABLE_PART_VALIDATIONS",
             Self::Scripts => "BLUEPRINT_TABLE_PART_SCRIPTS",
             Self::Indexes => "BLUEPRINT_TABLE_PART_INDEXES",
@@ -2064,7 +2054,6 @@ impl BlueprintTablePart {
             "BLUEPRINT_TABLE_PART_UNSPECIFIED" => Some(Self::Unspecified),
             "BLUEPRINT_TABLE_PART_LINKS" => Some(Self::Links),
             "BLUEPRINT_TABLE_PART_PROJECTIONS" => Some(Self::Projections),
-            "BLUEPRINT_TABLE_PART_CONVERSIONS" => Some(Self::Conversions),
             "BLUEPRINT_TABLE_PART_VALIDATIONS" => Some(Self::Validations),
             "BLUEPRINT_TABLE_PART_SCRIPTS" => Some(Self::Scripts),
             "BLUEPRINT_TABLE_PART_INDEXES" => Some(Self::Indexes),
