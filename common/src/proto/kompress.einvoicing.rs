@@ -245,11 +245,6 @@ pub struct CheckDocumentRequest {
     pub channel: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub record_id: i64,
-    /// Set instead of record_id to review draft XML or read stored issued XML.
-    #[prost(message, optional, tag = "4")]
-    pub document_revision: ::core::option::Option<
-        super::document_data::DocumentRevisionRequest,
-    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -267,15 +262,8 @@ pub struct CheckDocumentResponse {
     /// An accepted, pending or unconfirmed delivery may already exist.
     #[prost(bool, tag = "5")]
     pub already_sent: bool,
-    /// Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
-    #[prost(string, tag = "6")]
-    pub review_sha256: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "7")]
     pub official_validation: ::core::option::Option<OfficialValidation>,
-    /// Local findings frozen at issue. A subsequent check can use a newer release.
-    #[prost(message, optional, tag = "8")]
-    pub issued_official_validation: ::core::option::Option<OfficialValidation>,
-    /// The channel requires provider validation on Send, including for issued XML.
     #[prost(bool, tag = "9")]
     pub requires_provider_validation: bool,
     /// Number of provider findings omitted from issues in the Send response.
@@ -291,17 +279,9 @@ pub struct SendDocumentRequest {
     pub channel: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub record_id: i64,
-    /// Send although the record was already sent on this channel.
-    #[prost(bool, tag = "4")]
-    pub resend: bool,
     /// Keep the sent document in the legal archive when the endpoint accepts it.
     #[prost(bool, tag = "5")]
     pub archive: bool,
-    /// Set instead of record_id to send the XML stored at this exact issue.
-    #[prost(message, optional, tag = "6")]
-    pub document_revision: ::core::option::Option<
-        super::document_data::DocumentRevisionRequest,
-    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -330,10 +310,6 @@ pub struct Delivery {
     #[prost(int64, optional, tag = "10")]
     #[serde(default)]
     pub archive_id: ::core::option::Option<i64>,
-    #[prost(message, optional, tag = "11")]
-    pub document_revision: ::core::option::Option<
-        super::document_data::DocumentRevisionRequest,
-    >,
     #[prost(bool, tag = "12")]
     pub archive_requested: bool,
     /// An exact retry is a separate attempt using the same submission key.
@@ -734,9 +710,6 @@ impl Severity {
 #[repr(i32)]
 pub enum Protocol {
     Unspecified = 0,
-    /// The XML is POSTed to the endpoint as is, with the channel's headers.
-    /// Fits any service that takes a raw document; it cannot receive.
-    HttpPost = 1,
     /// SAPI-SK 1.0, the Slovak standard interface between software and a Peppol
     /// access point (<https://www.sapi-sk.sk>). The endpoint is the provider's
     /// base URL (ending in /sapi); credentials client_id and client_secret.
@@ -753,7 +726,6 @@ impl Protocol {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "PROTOCOL_UNSPECIFIED",
-            Self::HttpPost => "PROTOCOL_HTTP_POST",
             Self::SapiSk => "PROTOCOL_SAPI_SK",
             Self::Ipostar => "PROTOCOL_IPOSTAR",
         }
@@ -762,7 +734,6 @@ impl Protocol {
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "PROTOCOL_UNSPECIFIED" => Some(Self::Unspecified),
-            "PROTOCOL_HTTP_POST" => Some(Self::HttpPost),
             "PROTOCOL_SAPI_SK" => Some(Self::SapiSk),
             "PROTOCOL_IPOSTAR" => Some(Self::Ipostar),
             _ => None,
@@ -1467,7 +1438,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Check a live record, review a draft revision, or read an issue's stored XML.
+        /// Check a record and return its XML.
         pub async fn check_document(
             &mut self,
             request: impl tonic::IntoRequest<super::CheckDocumentRequest>,
@@ -1932,7 +1903,7 @@ pub mod einvoicing_server {
             tonic::Response<super::TestLocalValidatorResponse>,
             tonic::Status,
         >;
-        /// Check a live record, review a draft revision, or read an issue's stored XML.
+        /// Check a record and return its XML.
         async fn check_document(
             &self,
             request: tonic::Request<super::CheckDocumentRequest>,

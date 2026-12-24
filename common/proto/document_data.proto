@@ -163,13 +163,6 @@ message Document {
   // Issued editions in order, followed by any active draft. List and detail
   // reads default to the latest issue, or the draft before the first issue.
   repeated DocumentEdition history = 19;
-  // Present only on the exact edition issued with an XML counterpart.
-  IssuedInvoiceXml invoice_xml = 20;
-}
-
-message IssuedInvoiceXml {
-  string channel = 1;
-  string xml_sha256 = 2;
 }
 
 message DocumentEdition {
@@ -273,18 +266,10 @@ message RenderedDocumentPdf {
   bytes render_sha256 = 3;
 }
 
-message InvoiceXmlReview {
-  string channel = 1;
-  // Returned by CheckDocument for this draft revision and channel.
-  string review_sha256 = 2;
-}
-
 message FinalizeDocumentRequest {
   DocumentRevisionRequest revision = 1;
   // Required for Typst. Plain text is rendered on the server.
   RenderedDocumentPdf pdf = 2;
-  // When requested, store the reviewed XML atomically with the visual output.
-  InvoiceXmlReview invoice_xml = 3;
 }
 
 message FinalizeDocumentResponse {

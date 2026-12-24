@@ -1,8 +1,6 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
-import "document_data.proto";
-
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
 // - a format is what the law requires of a document: its root element and
@@ -28,7 +26,7 @@ service Einvoicing {
   // Runs the selected helper on synthetic invoices without contacting a postman.
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
-  // Check a live record, review a draft revision, or read an issue's stored XML.
+  // Check a record and return its XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
@@ -107,9 +105,6 @@ message DeleteFormatResponse {}
 // How a channel talks to its endpoint.
 enum Protocol {
   PROTOCOL_UNSPECIFIED = 0;
-  // The XML is POSTed to the endpoint as is, with the channel's headers.
-  // Fits any service that takes a raw document; it cannot receive.
-  PROTOCOL_HTTP_POST = 1;
   // SAPI-SK 1.0, the Slovak standard interface between software and a Peppol
   // access point (https://www.sapi-sk.sk). The endpoint is the provider's
   // base URL (ending in /sapi); credentials client_id and client_secret.
@@ -246,8 +241,6 @@ message CheckDocumentRequest {
   string profile_name = 1;
   string channel = 2;
   int64 record_id = 3;
-  // Set instead of record_id to review draft XML or read stored issued XML.
-  kompress.document_data.DocumentRevisionRequest document_revision = 4;
 }
 
 message CheckDocumentResponse {
@@ -259,12 +252,7 @@ message CheckDocumentResponse {
   bool can_send = 4;
   // An accepted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
-  // Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
-  string review_sha256 = 6;
   OfficialValidation official_validation = 7;
-  // Local findings frozen at issue. A subsequent check can use a newer release.
-  OfficialValidation issued_official_validation = 8;
-  // The channel requires provider validation on Send, including for issued XML.
   bool requires_provider_validation = 9;
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
@@ -274,12 +262,8 @@ message SendDocumentRequest {
   string profile_name = 1;
   string channel = 2;
   int64 record_id = 3;
-  // Send although the record was already sent on this channel.
-  bool resend = 4;
   // Keep the sent document in the legal archive when the endpoint accepts it.
   bool archive = 5;
-  // Set instead of record_id to send the XML stored at this exact issue.
-  kompress.document_data.DocumentRevisionRequest document_revision = 6;
 }
 
 enum DeliveryStatus {
@@ -311,7 +295,6 @@ message Delivery {
   string provider_document_id = 9;
   // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 10;
-  kompress.document_data.DocumentRevisionRequest document_revision = 11;
   bool archive_requested = 12;
   // An exact retry is a separate attempt using the same submission key.
   bool retried = 13;

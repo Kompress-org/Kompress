@@ -195,17 +195,6 @@ pub struct Document {
     /// reads default to the latest issue, or the draft before the first issue.
     #[prost(message, repeated, tag = "19")]
     pub history: ::prost::alloc::vec::Vec<DocumentEdition>,
-    /// Present only on the exact edition issued with an XML counterpart.
-    #[prost(message, optional, tag = "20")]
-    pub invoice_xml: ::core::option::Option<IssuedInvoiceXml>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct IssuedInvoiceXml {
-    #[prost(string, tag = "1")]
-    pub channel: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub xml_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -374,24 +363,12 @@ pub struct RenderedDocumentPdf {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct InvoiceXmlReview {
-    #[prost(string, tag = "1")]
-    pub channel: ::prost::alloc::string::String,
-    /// Returned by CheckDocument for this draft revision and channel.
-    #[prost(string, tag = "2")]
-    pub review_sha256: ::prost::alloc::string::String,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FinalizeDocumentRequest {
     #[prost(message, optional, tag = "1")]
     pub revision: ::core::option::Option<DocumentRevisionRequest>,
     /// Required for Typst. Plain text is rendered on the server.
     #[prost(message, optional, tag = "2")]
     pub pdf: ::core::option::Option<RenderedDocumentPdf>,
-    /// When requested, store the reviewed XML atomically with the visual output.
-    #[prost(message, optional, tag = "3")]
-    pub invoice_xml: ::core::option::Option<InvoiceXmlReview>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
