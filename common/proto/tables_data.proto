@@ -560,6 +560,21 @@ enum RecordFieldKind {
   RECORD_FIELD_KIND_ENUM_LEDGER = 15;
 }
 
+// Latest delivery that was not superseded by an exact retry.
+enum RecordDelivery {
+  RECORD_DELIVERY_NONE = 0;
+  RECORD_DELIVERY_WAITING = 1;
+  RECORD_DELIVERY_DELIVERED = 2;
+  RECORD_DELIVERY_RECEIVER_REFUSED = 3;
+  RECORD_DELIVERY_REFUSED = 4;
+  RECORD_DELIVERY_TESTED = 5;
+  RECORD_DELIVERY_UNKNOWN = 6;
+  // Issued and sealed despite a failed production transfer.
+  RECORD_DELIVERY_UNDELIVERED = 7;
+  // SAPI-SK confirms acceptance only.
+  RECORD_DELIVERY_ACCEPTED = 8;
+}
+
 message RecordStatus {
   bool supported = 1;
   RowFreezeState freeze_state = 2;
@@ -572,7 +587,8 @@ message RecordStatus {
   int64 row_revision = 9;
   optional string owner_link_column = 10;
   bool dynamic = 11;
-  bool awaiting_delivery = 12;
+  RecordDelivery delivery_state = 12;
+  string delivery_reason = 13;
 }
 
 message RetiredRecordsRequest {

@@ -271,8 +271,10 @@ pub struct CheckDocumentResponse {
     pub provider_findings_omitted: u32,
     #[prost(enumeration = "super::tables_data::RowFreezeState", tag = "11")]
     pub freeze_state: i32,
-    #[prost(bool, tag = "12")]
-    pub awaiting_delivery: bool,
+    #[prost(enumeration = "super::tables_data::RecordDelivery", tag = "12")]
+    pub delivery_state: i32,
+    #[prost(string, tag = "14")]
+    pub delivery_reason: ::prost::alloc::string::String,
     /// Identifies the reviewed XML when sending it.
     #[prost(string, tag = "13")]
     pub xml_sha256: ::prost::alloc::string::String,

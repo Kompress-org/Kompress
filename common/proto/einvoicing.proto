@@ -256,7 +256,8 @@ message CheckDocumentResponse {
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
   kompress.tables_data.RowFreezeState freeze_state = 11;
-  bool awaiting_delivery = 12;
+  kompress.tables_data.RecordDelivery delivery_state = 12;
+  string delivery_reason = 14;
   // Identifies the reviewed XML when sending it.
   string xml_sha256 = 13;
 }
