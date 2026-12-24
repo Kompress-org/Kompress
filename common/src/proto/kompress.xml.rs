@@ -18,8 +18,9 @@ pub struct XmlNamespace {
 ///   With `via_column`, the column belongs to the table that link points at.
 /// * `value` alone: a constant.
 /// * `repeat_table`: the element repeats once per row of that table, and
-///   `column` names its link to the enclosing scope's table. Paths below it
-///   read from that table.
+///   `column` links each row to the enclosing row. With `via_column`, it
+///   links to the row selected by that enclosing link instead (export only).
+///   Paths below the repeat read from the repeated row.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct XmlMappingNode {
