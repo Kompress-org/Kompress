@@ -242,22 +242,6 @@ message OfficialValidation {
   repeated OfficialIssue issues = 2;
 }
 
-// A change to a nonfinancial field. The path is for display only.
-message CorrectionChange {
-  string path = 1;
-  string before = 2;
-  string after = 3;
-  bool payment_sensitive = 4;
-}
-
-// Slovak invoice type 384 refers to a specific, unchanged type 380 invoice.
-message InvoiceCorrection {
-  string original_number = 1;
-  string original_issue_date = 2;
-  string original_xml_sha256 = 3;
-  repeated CorrectionChange changes = 4;
-}
-
 message CheckDocumentRequest {
   string profile_name = 1;
   string channel = 2;
@@ -276,7 +260,6 @@ message CheckDocumentResponse {
   // An accepted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
   // Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
-  // For a standalone correction, pass this to SendDocument to bind the review.
   string review_sha256 = 6;
   OfficialValidation official_validation = 7;
   // Local findings frozen at issue. A subsequent check can use a newer release.
@@ -285,7 +268,6 @@ message CheckDocumentResponse {
   bool requires_provider_validation = 9;
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
-  InvoiceCorrection correction = 11;
 }
 
 message SendDocumentRequest {
@@ -298,8 +280,6 @@ message SendDocumentRequest {
   bool archive = 5;
   // Set instead of record_id to send the XML stored at this exact issue.
   kompress.document_data.DocumentRevisionRequest document_revision = 6;
-  // Required for a standalone 384 only. Issued XML already has a frozen review.
-  string correction_review_sha256 = 20;
 }
 
 enum DeliveryStatus {

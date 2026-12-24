@@ -236,32 +236,6 @@ pub struct OfficialValidation {
     #[prost(message, repeated, tag = "2")]
     pub issues: ::prost::alloc::vec::Vec<OfficialIssue>,
 }
-/// A change to a nonfinancial field. The path is for display only.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CorrectionChange {
-    #[prost(string, tag = "1")]
-    pub path: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub before: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub after: ::prost::alloc::string::String,
-    #[prost(bool, tag = "4")]
-    pub payment_sensitive: bool,
-}
-/// Slovak invoice type 384 refers to a specific, unchanged type 380 invoice.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct InvoiceCorrection {
-    #[prost(string, tag = "1")]
-    pub original_number: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub original_issue_date: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub original_xml_sha256: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "4")]
-    pub changes: ::prost::alloc::vec::Vec<CorrectionChange>,
-}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CheckDocumentRequest {
@@ -294,7 +268,6 @@ pub struct CheckDocumentResponse {
     #[prost(bool, tag = "5")]
     pub already_sent: bool,
     /// Pass to FinalizeDocument for a valid draft, even if delivery is unavailable.
-    /// For a standalone correction, pass this to SendDocument to bind the review.
     #[prost(string, tag = "6")]
     pub review_sha256: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "7")]
@@ -308,8 +281,6 @@ pub struct CheckDocumentResponse {
     /// Number of provider findings omitted from issues in the Send response.
     #[prost(uint32, tag = "10")]
     pub provider_findings_omitted: u32,
-    #[prost(message, optional, tag = "11")]
-    pub correction: ::core::option::Option<InvoiceCorrection>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -331,9 +302,6 @@ pub struct SendDocumentRequest {
     pub document_revision: ::core::option::Option<
         super::document_data::DocumentRevisionRequest,
     >,
-    /// Required for a standalone 384 only. Issued XML already has a frozen review.
-    #[prost(string, tag = "20")]
-    pub correction_review_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
