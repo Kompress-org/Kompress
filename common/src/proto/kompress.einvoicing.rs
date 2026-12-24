@@ -259,7 +259,7 @@ pub struct CheckDocumentResponse {
     /// False if validation or channel configuration prevents delivery.
     #[prost(bool, tag = "4")]
     pub can_send: bool,
-    /// An accepted, pending or unconfirmed delivery may already exist.
+    /// An accepted, submitted, pending or unconfirmed delivery may already exist.
     #[prost(bool, tag = "5")]
     pub already_sent: bool,
     #[prost(message, optional, tag = "7")]
@@ -271,8 +271,10 @@ pub struct CheckDocumentResponse {
     pub provider_findings_omitted: u32,
     #[prost(enumeration = "super::tables_data::RowFreezeState", tag = "11")]
     pub freeze_state: i32,
+    /// A refusal applies only to the same XML.
     #[prost(enumeration = "super::tables_data::RecordDelivery", tag = "12")]
     pub delivery_state: i32,
+    /// Disclosed only to readers of all original sources.
     #[prost(string, tag = "14")]
     pub delivery_reason: ::prost::alloc::string::String,
     /// Identifies the reviewed XML when sending it.
@@ -322,6 +324,7 @@ pub struct Delivery {
     /// An exact retry is a separate attempt using the same submission key.
     #[prost(bool, tag = "13")]
     pub retried: bool,
+    /// For a submitted production invoice only acceptance can be recorded after 24 hours.
     #[prost(bool, tag = "14")]
     pub can_reconcile: bool,
     #[prost(message, optional, tag = "15")]
@@ -893,7 +896,7 @@ impl OfficialLayer {
 #[repr(i32)]
 pub enum DeliveryStatus {
     Unspecified = 0,
-    /// Issued. An iPoštár production transfer settled (SENT or FAILED), or SAPI-SK accepted.
+    /// Issued. Production transfer settled, acceptance recorded or SAPI-SK accepted.
     Accepted = 1,
     /// Refused at submission or stored without dispatch (ISSUED).
     Rejected = 2,
@@ -904,7 +907,7 @@ pub enum DeliveryStatus {
     Unconfirmed = 4,
     /// Recorded with the exact outbound XML before it is sent to the endpoint.
     Pending = 5,
-    /// iPoštár queued the document or is sending it. Keep the reservation.
+    /// Identified iPoštár submission awaiting verification or transfer settlement.
     Submitted = 6,
     /// Sandbox transfer settled (SENT or FAILED). No production delivery, seal or archive.
     Tested = 7,

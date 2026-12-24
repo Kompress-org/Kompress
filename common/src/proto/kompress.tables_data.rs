@@ -521,6 +521,7 @@ pub struct RecordStatus {
     pub dynamic: bool,
     #[prost(enumeration = "RecordDelivery", tag = "12")]
     pub delivery_state: i32,
+    /// Disclosed only to readers of all original sources.
     #[prost(string, tag = "13")]
     pub delivery_reason: ::prost::alloc::string::String,
 }
@@ -1668,7 +1669,7 @@ pub enum RecordDelivery {
     Unknown = 6,
     /// Issued and sealed despite a failed production transfer.
     Undelivered = 7,
-    /// SAPI-SK confirms acceptance only.
+    /// Provider acceptance without a verified delivery result.
     Accepted = 8,
 }
 impl RecordDelivery {

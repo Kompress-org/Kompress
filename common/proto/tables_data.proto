@@ -571,7 +571,7 @@ enum RecordDelivery {
   RECORD_DELIVERY_UNKNOWN = 6;
   // Issued and sealed despite a failed production transfer.
   RECORD_DELIVERY_UNDELIVERED = 7;
-  // SAPI-SK confirms acceptance only.
+  // Provider acceptance without a verified delivery result.
   RECORD_DELIVERY_ACCEPTED = 8;
 }
 
@@ -588,6 +588,7 @@ message RecordStatus {
   optional string owner_link_column = 10;
   bool dynamic = 11;
   RecordDelivery delivery_state = 12;
+  // Disclosed only to readers of all original sources.
   string delivery_reason = 13;
 }
 

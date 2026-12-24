@@ -249,14 +249,16 @@ message CheckDocumentResponse {
   string due_date = 3;
   // False if validation or channel configuration prevents delivery.
   bool can_send = 4;
-  // An accepted, pending or unconfirmed delivery may already exist.
+  // An accepted, submitted, pending or unconfirmed delivery may already exist.
   bool already_sent = 5;
   OfficialValidation official_validation = 7;
   bool requires_provider_validation = 9;
   // Number of provider findings omitted from issues in the Send response.
   uint32 provider_findings_omitted = 10;
   kompress.tables_data.RowFreezeState freeze_state = 11;
+  // A refusal applies only to the same XML.
   kompress.tables_data.RecordDelivery delivery_state = 12;
+  // Disclosed only to readers of all original sources.
   string delivery_reason = 14;
   // Identifies the reviewed XML when sending it.
   string xml_sha256 = 13;
@@ -273,7 +275,7 @@ message SendDocumentRequest {
 
 enum DeliveryStatus {
   DELIVERY_STATUS_UNSPECIFIED = 0;
-  // Issued. An iPoštár production transfer settled (SENT or FAILED), or SAPI-SK accepted.
+  // Issued. Production transfer settled, acceptance recorded or SAPI-SK accepted.
   DELIVERY_STATUS_ACCEPTED = 1;
   // Refused at submission or stored without dispatch (ISSUED).
   DELIVERY_STATUS_REJECTED = 2;
@@ -284,7 +286,7 @@ enum DeliveryStatus {
   DELIVERY_STATUS_UNCONFIRMED = 4;
   // Recorded with the exact outbound XML before it is sent to the endpoint.
   DELIVERY_STATUS_PENDING = 5;
-  // iPoštár queued the document or is sending it. Keep the reservation.
+  // Identified iPoštár submission awaiting verification or transfer settlement.
   DELIVERY_STATUS_SUBMITTED = 6;
   // Sandbox transfer settled (SENT or FAILED). No production delivery, seal or archive.
   DELIVERY_STATUS_TESTED = 7;
@@ -307,6 +309,7 @@ message Delivery {
   reserved 12;
   // An exact retry is a separate attempt using the same submission key.
   bool retried = 13;
+  // For a submitted production invoice only acceptance can be recorded after 24 hours.
   bool can_reconcile = 14;
   DeliveryReconciliation reconciliation = 15;
   string submission_key = 16;
