@@ -280,6 +280,8 @@ message Cell {
   bool accepted = 7;
   // The column must have a value and would stay empty.
   bool missing = 8;
+  // The value before the column's own rounding, set only when it changed it.
+  kompress.common.CellValue unrounded = 9;
 }
 enum CellState {
   CELL_STATE_UNSPECIFIED = 0;

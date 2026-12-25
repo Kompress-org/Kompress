@@ -526,6 +526,9 @@ pub struct Cell {
     /// The column must have a value and would stay empty.
     #[prost(bool, tag = "8")]
     pub missing: bool,
+    /// The value before the column's own rounding, set only when it changed it.
+    #[prost(message, optional, tag = "9")]
+    pub unrounded: ::core::option::Option<super::common::CellValue>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
