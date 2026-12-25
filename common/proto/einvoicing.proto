@@ -125,6 +125,13 @@ enum ProviderEnvironment {
   PROVIDER_ENVIRONMENT_PRODUCTION = 2;
 }
 
+// Alternative output on the same account, selected by the document type.
+message ChannelLayout {
+  repeated string type_codes = 1;
+  string format = 2;
+  string mapping = 3;
+}
+
 message Channel {
   string profile_name = 1;
   string name = 2;
@@ -144,6 +151,7 @@ message Channel {
   string participant_id = 9;
   // Only an explicit connection test may contact a disabled channel.
   bool disabled = 10;
+  repeated ChannelLayout layouts = 11;
 }
 
 message PutChannelRequest { Channel channel = 1; }

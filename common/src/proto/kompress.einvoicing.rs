@@ -77,6 +77,17 @@ pub struct DeleteFormatRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeleteFormatResponse {}
+/// Alternative output on the same account, selected by the document type.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChannelLayout {
+    #[prost(string, repeated, tag = "1")]
+    pub type_codes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag = "2")]
+    pub format: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub mapping: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Channel {
@@ -114,6 +125,9 @@ pub struct Channel {
     /// Only an explicit connection test may contact a disabled channel.
     #[prost(bool, tag = "10")]
     pub disabled: bool,
+    #[prost(message, repeated, tag = "11")]
+    #[serde(default)]
+    pub layouts: ::prost::alloc::vec::Vec<ChannelLayout>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]

@@ -54,6 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.posting_templates", serde)
         .type_attribute(".kompress.xml", serde)
         .type_attribute(".kompress.einvoicing", serde)
+        .field_attribute(".kompress.einvoicing.Channel.layouts", "#[serde(default)]")
         .field_attribute(
             ".kompress.einvoicing.Delivery.archive_id",
             "#[serde(default)]",
