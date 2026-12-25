@@ -134,7 +134,7 @@ pub struct Value {
     /// supplier abroad is not the rate the goods are sold with.
     #[prost(message, repeated, tag = "10")]
     pub only_when: ::prost::alloc::vec::Vec<Condition>,
-    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
+    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11")]
     pub kind: ::core::option::Option<value::Kind>,
 }
 /// Nested message and enum types in `Value`.
@@ -166,6 +166,9 @@ pub mod value {
         /// A value kept in a child table of the source record.
         #[prost(message, tag = "9")]
         Child(super::Child),
+        /// The row's amount after its part of a discount on the whole record.
+        #[prost(message, tag = "11")]
+        Reduced(super::Reduced),
     }
 }
 /// The one value the fitting child rows hold, such as the tax ID with scheme
@@ -182,6 +185,29 @@ pub struct Child {
     /// Which child rows count, all of them when empty.
     #[prost(message, repeated, tag = "3")]
     pub find: ::prost::alloc::vec::Vec<Match>,
+}
+/// An amount of the row less its part of amounts kept once for the whole
+/// record. A discount of 10 on rows of 60 and 40 leaves 54 and 36.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Reduced {
+    /// The amount of the group's source row. The parts follow its ratio.
+    #[prost(message, optional, tag = "1")]
+    pub amount: ::core::option::Option<Column>,
+    /// The child table's link to the source record, and the amounts to spread.
+    #[prost(message, optional, tag = "2")]
+    pub via: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "3")]
+    pub column: ::core::option::Option<Column>,
+    /// Which child rows count for this row, such as discounts with its VAT rate.
+    /// Rows that look for the same values share those amounts, and their parts
+    /// add up to them exactly.
+    #[prost(message, repeated, tag = "4")]
+    pub find: ::prost::alloc::vec::Vec<Match>,
+    /// Names the part next to the source row in the review.
+    #[prost(string, tag = "5")]
+    pub label: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

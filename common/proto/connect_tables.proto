@@ -108,6 +108,8 @@ message Value {
     Lookup lookup = 8;
     // A value kept in a child table of the source record.
     Child child = 9;
+    // The row's amount after its part of a discount on the whole record.
+    Reduced reduced = 11;
   }
   // Empty unless the source record or row meets these. A VAT rate of 0 from a
   // supplier abroad is not the rate the goods are sold with.
@@ -121,6 +123,21 @@ message Child {
   Column column = 2;
   // Which child rows count, all of them when empty.
   repeated Match find = 3;
+}
+// An amount of the row less its part of amounts kept once for the whole
+// record. A discount of 10 on rows of 60 and 40 leaves 54 and 36.
+message Reduced {
+  // The amount of the group's source row. The parts follow its ratio.
+  Column amount = 1;
+  // The child table's link to the source record, and the amounts to spread.
+  Column via = 2;
+  Column column = 3;
+  // Which child rows count for this row, such as discounts with its VAT rate.
+  // Rows that look for the same values share those amounts, and their parts
+  // add up to them exactly.
+  repeated Match find = 4;
+  // Names the part next to the source row in the review.
+  string label = 5;
 }
 message Ask {
   // Unique in its group. The same key asks once.
