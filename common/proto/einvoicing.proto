@@ -2,6 +2,7 @@ syntax = "proto3";
 package kompress.einvoicing;
 
 import "tables_data.proto";
+import "xml.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
@@ -46,6 +47,7 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
@@ -473,6 +475,7 @@ message ReceivedDocument {
   optional int64 record_id = 16;
   // Why it was not imported. The original XML is kept either way.
   string import_error = 17;
+  repeated kompress.xml.XmlUnfilledLink unfilled_links = 18;
 }
 
 // A document the endpoint listed but that could not be kept or finished.

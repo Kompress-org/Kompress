@@ -513,7 +513,7 @@ pub struct ReceiveDocumentsRequest {
 /// A document received on a channel. It is kept as received; its XML comes
 /// from GetReceivedDocument.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReceivedDocument {
     #[prost(int64, tag = "1")]
     pub id: i64,
@@ -556,6 +556,8 @@ pub struct ReceivedDocument {
     /// Why it was not imported. The original XML is kept either way.
     #[prost(string, tag = "17")]
     pub import_error: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "18")]
+    pub unfilled_links: ::prost::alloc::vec::Vec<super::xml::XmlUnfilledLink>,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -612,7 +614,7 @@ pub struct GetReceivedDocumentRequest {
     pub id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetReceivedDocumentResponse {
     #[prost(message, optional, tag = "1")]
     pub document: ::core::option::Option<ReceivedDocument>,
@@ -1679,6 +1681,35 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn import_received_again(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/ImportReceivedAgain",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "ImportReceivedAgain",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Access points known to speak a protocol, to fill a channel from.
         pub async fn list_providers(
             &mut self,
@@ -1877,6 +1908,13 @@ pub mod einvoicing_server {
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetReceivedDocumentResponse>,
+            tonic::Status,
+        >;
+        async fn import_received_again(
+            &self,
+            request: tonic::Request<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
             tonic::Status,
         >;
         /// Access points known to speak a protocol, to fill a channel from.
@@ -2840,6 +2878,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetReceivedDocumentSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/ImportReceivedAgain" => {
+                    #[allow(non_camel_case_types)]
+                    struct ImportReceivedAgainSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetReceivedDocumentRequest>
+                    for ImportReceivedAgainSvc<T> {
+                        type Response = super::ReceivedDocument;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetReceivedDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::import_received_again(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ImportReceivedAgainSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
