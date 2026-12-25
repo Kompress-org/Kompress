@@ -60,10 +60,11 @@ an error. Rerun the submodule jobs if only the Kompress branch changed.
 All builds contain and apply the SQLx migrations. See
 [`server/README.md`](server/README.md) for configuration.
 
-For outgoing Peppol invoices and credit notes, **Check** requires a current
+For outgoing Peppol Billing invoices and credit notes, **Check** requires a current
 local report without errors to lock a draft. Warnings are allowed. Without
 a valid report, the draft stays open. Use the [standalone validator](peppol-validator/README.md)
 or another compatible helper and [register it on the server](server/docs/peppol_validation.md).
+Self-Billing skips the local check. The provider validates both processes before sending.
 In **Admin → Invoice validation**, administrators can test each program with
 sample invoices, choose a primary and backups, or turn off local checks for
 all profiles in the database. Save the default selection to keep newly
