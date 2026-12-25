@@ -109,8 +109,13 @@ pub struct Target {
 #[serde(default)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Match {
+    /// All of them must be equal. A match with an empty value is not used.
     #[prost(message, repeated, tag = "1")]
     pub pairs: ::prost::alloc::vec::Vec<Pair>,
+    /// Used only for source records that meet these. The electronic address is
+    /// the DIČ only when its scheme is 0245.
+    #[prost(message, repeated, tag = "2")]
+    pub only_when: ::prost::alloc::vec::Vec<Condition>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -125,7 +130,7 @@ pub struct Pair {
 #[serde(default)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Value {
-    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8")]
+    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
     pub kind: ::core::option::Option<value::Kind>,
 }
 /// Nested message and enum types in `Value`.
@@ -154,7 +159,25 @@ pub mod value {
         /// A link to the one row of another table that matches.
         #[prost(message, tag = "8")]
         Lookup(super::Lookup),
+        /// A value kept in a child table of the source record.
+        #[prost(message, tag = "9")]
+        Child(super::Child),
     }
+}
+/// The one value the fitting child rows hold, such as the tax ID with scheme
+/// VAT. Empty when there is none or when they hold different values.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Child {
+    /// The child table's link to the source record.
+    #[prost(message, optional, tag = "1")]
+    pub via: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "2")]
+    pub column: ::core::option::Option<Column>,
+    /// Which child rows count, all of them when empty.
+    #[prost(message, repeated, tag = "3")]
+    pub find: ::prost::alloc::vec::Vec<Match>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

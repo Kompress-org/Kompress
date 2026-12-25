@@ -82,7 +82,13 @@ message Target {
   repeated Pair pairs = 8;
 }
 
-message Match { repeated Pair pairs = 1; }
+message Match {
+  // All of them must be equal. A match with an empty value is not used.
+  repeated Pair pairs = 1;
+  // Used only for source records that meet these. The electronic address is
+  // the DIČ only when its scheme is 0245.
+  repeated Condition only_when = 2;
+}
 message Pair { Column column = 1; Value value = 2; }
 
 message Value {
@@ -100,7 +106,18 @@ message Value {
     Values first = 7;
     // A link to the one row of another table that matches.
     Lookup lookup = 8;
+    // A value kept in a child table of the source record.
+    Child child = 9;
   }
+}
+// The one value the fitting child rows hold, such as the tax ID with scheme
+// VAT. Empty when there is none or when they hold different values.
+message Child {
+  // The child table's link to the source record.
+  Column via = 1;
+  Column column = 2;
+  // Which child rows count, all of them when empty.
+  repeated Match find = 3;
 }
 message Ask {
   // Unique in its group. The same key asks once.
