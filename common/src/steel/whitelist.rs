@@ -36,6 +36,7 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
     "quantity-subtract",
     "boolean-contribute",
     "enum-push",
+    "einvoice-counting-factor",
     "money?",
     "money-new",
     "money-add",
