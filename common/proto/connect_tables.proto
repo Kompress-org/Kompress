@@ -219,7 +219,10 @@ message Answer {
   map<string, kompress.common.CellValue> inputs = 7;
   // Differences the person ticked.
   repeated Accepted accepted = 8;
+  // Values of a new row the person typed instead of the suggested ones.
+  repeated Typed typed = 9;
 }
+message Typed { string target = 1; int64 column = 2; kompress.common.CellValue value = 3; }
 enum Choice {
   CHOICE_UNSPECIFIED = 0;
   LINK = 1;

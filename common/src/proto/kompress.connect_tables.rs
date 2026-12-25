@@ -404,6 +404,20 @@ pub struct Answer {
     /// Differences the person ticked.
     #[prost(message, repeated, tag = "8")]
     pub accepted: ::prost::alloc::vec::Vec<Accepted>,
+    /// Values of a new row the person typed instead of the suggested ones.
+    #[prost(message, repeated, tag = "9")]
+    pub typed: ::prost::alloc::vec::Vec<Typed>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Typed {
+    #[prost(string, tag = "1")]
+    pub target: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub column: i64,
+    #[prost(message, optional, tag = "3")]
+    pub value: ::core::option::Option<super::common::CellValue>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
