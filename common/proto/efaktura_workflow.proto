@@ -101,6 +101,8 @@ message Request {
   string delivery = 26;
   string due = 27;
   int64 zero_rule = 28;
+  optional string iban = 29;
+  optional string tax_date = 30;
 }
 message Document { int64 id = 1; bool received = 2; string number = 3; string status = 4; int64 order = 5; kompress.common.Money counted = 6; string year = 7; bool selected = 8; }
 message Goods {
@@ -156,6 +158,7 @@ message Warehouse {
   kompress.record_mapping.Column receipt_date = 7;
   kompress.record_mapping.Column receipt_number = 8;
   kompress.record_mapping.Column item_name = 9;
+  kompress.record_mapping.Column item_number = 12;
 }
 message Party { int64 id = 1; string name = 2; string iban = 3; }
 enum Phase { PHASE_UNSPECIFIED = 0; NEW_ORDER = 1; DRAFT = 2; WAITING = 3; ISSUED = 4; UNPAID = 5; PAID = 6; REFUSED = 7; UNCLAIMED = 8; UNRECEIVED = 9; UNCERTAIN = 10; CREDIT_DUE = 11; }

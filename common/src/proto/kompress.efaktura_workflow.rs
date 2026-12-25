@@ -196,6 +196,10 @@ pub struct Request {
     pub due: ::prost::alloc::string::String,
     #[prost(int64, tag = "28")]
     pub zero_rule: i64,
+    #[prost(string, optional, tag = "29")]
+    pub iban: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "30")]
+    pub tax_date: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -354,6 +358,8 @@ pub struct Warehouse {
     pub receipt_number: ::core::option::Option<super::record_mapping::Column>,
     #[prost(message, optional, tag = "9")]
     pub item_name: ::core::option::Option<super::record_mapping::Column>,
+    #[prost(message, optional, tag = "12")]
+    pub item_number: ::core::option::Option<super::record_mapping::Column>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
