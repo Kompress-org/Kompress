@@ -54,11 +54,36 @@ pub struct XmlMapping {
     #[prost(message, repeated, tag = "6")]
     pub nodes: ::prost::alloc::vec::Vec<XmlMappingNode>,
 }
+/// The document layout and its import-only link lookups.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PutXmlMappingRequest {
+pub struct XmlMappingDefinition {
     #[prost(message, optional, tag = "1")]
     pub mapping: ::core::option::Option<XmlMapping>,
+    #[prost(message, repeated, tag = "2")]
+    pub link_rules: ::prost::alloc::vec::Vec<XmlLinkRule>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct XmlLinkRule {
+    #[prost(string, tag = "1")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub pairs: ::prost::alloc::vec::Vec<XmlLinkPair>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct XmlLinkPair {
+    #[prost(string, tag = "1")]
+    pub target_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub source_column: ::prost::alloc::string::String,
+    /// Absent means the current row. Otherwise use the nearest enclosing
+    /// row of this table.
+    #[prost(string, optional, tag = "3")]
+    pub enclosing_table: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -159,6 +184,28 @@ pub struct XmlImportProblem {
     #[prost(string, tag = "4")]
     pub expected: ::prost::alloc::string::String,
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct XmlSearchValue {
+    #[prost(string, tag = "1")]
+    pub target_column: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub value: ::core::option::Option<super::common::CellValue>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct XmlUnfilledLink {
+    #[prost(string, tag = "1")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub row_id: i64,
+    #[prost(string, tag = "3")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "4")]
+    pub values: ::prost::alloc::vec::Vec<XmlSearchValue>,
+    #[prost(enumeration = "XmlLinkMiss", tag = "5")]
+    pub reason: i32,
+}
 /// A document kept by an import.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -190,6 +237,8 @@ pub struct XmlImport {
     pub imported_at: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]
     pub revised_at: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "12")]
+    pub unfilled_links: ::prost::alloc::vec::Vec<XmlUnfilledLink>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -379,6 +428,36 @@ impl XmlImportProblemKind {
         }
     }
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum XmlLinkMiss {
+    Unspecified = 0,
+    None = 1,
+    Several = 2,
+}
+impl XmlLinkMiss {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "XML_LINK_MISS_UNSPECIFIED",
+            Self::None => "XML_LINK_MISS_NONE",
+            Self::Several => "XML_LINK_MISS_SEVERAL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "XML_LINK_MISS_UNSPECIFIED" => Some(Self::Unspecified),
+            "XML_LINK_MISS_NONE" => Some(Self::None),
+            "XML_LINK_MISS_SEVERAL" => Some(Self::Several),
+            _ => None,
+        }
+    }
+}
 /// Generated client implementations.
 pub mod xml_client {
     #![allow(
@@ -477,8 +556,11 @@ pub mod xml_client {
         /// public names; the server stores them by identity, so renames keep working.
         pub async fn put_xml_mapping(
             &mut self,
-            request: impl tonic::IntoRequest<super::PutXmlMappingRequest>,
-        ) -> std::result::Result<tonic::Response<super::XmlMapping>, tonic::Status> {
+            request: impl tonic::IntoRequest<super::XmlMappingDefinition>,
+        ) -> std::result::Result<
+            tonic::Response<super::XmlMappingDefinition>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -499,7 +581,10 @@ pub mod xml_client {
         pub async fn get_xml_mapping(
             &mut self,
             request: impl tonic::IntoRequest<super::GetXmlMappingRequest>,
-        ) -> std::result::Result<tonic::Response<super::XmlMapping>, tonic::Status> {
+        ) -> std::result::Result<
+            tonic::Response<super::XmlMappingDefinition>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -735,12 +820,18 @@ pub mod xml_server {
         /// public names; the server stores them by identity, so renames keep working.
         async fn put_xml_mapping(
             &self,
-            request: tonic::Request<super::PutXmlMappingRequest>,
-        ) -> std::result::Result<tonic::Response<super::XmlMapping>, tonic::Status>;
+            request: tonic::Request<super::XmlMappingDefinition>,
+        ) -> std::result::Result<
+            tonic::Response<super::XmlMappingDefinition>,
+            tonic::Status,
+        >;
         async fn get_xml_mapping(
             &self,
             request: tonic::Request<super::GetXmlMappingRequest>,
-        ) -> std::result::Result<tonic::Response<super::XmlMapping>, tonic::Status>;
+        ) -> std::result::Result<
+            tonic::Response<super::XmlMappingDefinition>,
+            tonic::Status,
+        >;
         async fn list_xml_mappings(
             &self,
             request: tonic::Request<super::ListXmlMappingsRequest>,
@@ -887,16 +978,16 @@ pub mod xml_server {
                 "/kompress.xml.Xml/PutXmlMapping" => {
                     #[allow(non_camel_case_types)]
                     struct PutXmlMappingSvc<T: Xml>(pub Arc<T>);
-                    impl<T: Xml> tonic::server::UnaryService<super::PutXmlMappingRequest>
+                    impl<T: Xml> tonic::server::UnaryService<super::XmlMappingDefinition>
                     for PutXmlMappingSvc<T> {
-                        type Response = super::XmlMapping;
+                        type Response = super::XmlMappingDefinition;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::PutXmlMappingRequest>,
+                            request: tonic::Request<super::XmlMappingDefinition>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
@@ -932,7 +1023,7 @@ pub mod xml_server {
                     struct GetXmlMappingSvc<T: Xml>(pub Arc<T>);
                     impl<T: Xml> tonic::server::UnaryService<super::GetXmlMappingRequest>
                     for GetXmlMappingSvc<T> {
-                        type Response = super::XmlMapping;
+                        type Response = super::XmlMappingDefinition;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
