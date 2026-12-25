@@ -109,6 +109,9 @@ message Value {
     // A value kept in a child table of the source record.
     Child child = 9;
   }
+  // Empty unless the source record or row meets these. A VAT rate of 0 from a
+  // supplier abroad is not the rate the goods are sold with.
+  repeated Condition only_when = 10;
 }
 // The one value the fitting child rows hold, such as the tax ID with scheme
 // VAT. Empty when there is none or when they hold different values.
@@ -123,8 +126,8 @@ message Ask {
   // Unique in its group. The same key asks once.
   string key = 1;
   string label = 2;
-  // Used until the person types another value.
-  kompress.common.CellValue initial = 3;
+  // Suggested until the person types another value.
+  Value initial = 3;
   // Suggests the highest number in the column plus one, keeping leading zeros.
   bool suggest_next = 4;
 }

@@ -130,6 +130,10 @@ pub struct Pair {
 #[serde(default)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Value {
+    /// Empty unless the source record or row meets these. A VAT rate of 0 from a
+    /// supplier abroad is not the rate the goods are sold with.
+    #[prost(message, repeated, tag = "10")]
+    pub only_when: ::prost::alloc::vec::Vec<Condition>,
     #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9")]
     pub kind: ::core::option::Option<value::Kind>,
 }
@@ -148,7 +152,7 @@ pub mod value {
         Row(::prost::alloc::string::String),
         /// Typed in the review.
         #[prost(message, tag = "4")]
-        Ask(super::Ask),
+        Ask(::prost::alloc::boxed::Box<super::Ask>),
         #[prost(message, tag = "5")]
         Multiply(::prost::alloc::boxed::Box<super::Operands>),
         #[prost(message, tag = "6")]
@@ -181,16 +185,16 @@ pub struct Child {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Ask {
     /// Unique in its group. The same key asks once.
     #[prost(string, tag = "1")]
     pub key: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub label: ::prost::alloc::string::String,
-    /// Used until the person types another value.
-    #[prost(message, optional, tag = "3")]
-    pub initial: ::core::option::Option<super::common::CellValue>,
+    /// Suggested until the person types another value.
+    #[prost(message, optional, boxed, tag = "3")]
+    pub initial: ::core::option::Option<::prost::alloc::boxed::Box<Value>>,
     /// Suggests the highest number in the column plus one, keeping leading zeros.
     #[prost(bool, tag = "4")]
     pub suggest_next: bool,
