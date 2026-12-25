@@ -2,6 +2,7 @@ syntax = "proto3";
 package kompress.einvoicing;
 
 import "tables_data.proto";
+import "xml.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
@@ -32,6 +33,7 @@ service Einvoicing {
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
+  rpc CreateInvoiceDraft(CreateInvoiceDraftRequest) returns (InvoiceDraft);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
   // Stored evidence remains available while the channel is disabled.
   rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
@@ -46,6 +48,7 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
@@ -125,6 +128,13 @@ enum ProviderEnvironment {
   PROVIDER_ENVIRONMENT_PRODUCTION = 2;
 }
 
+// Alternative output on the same account, selected by the document type.
+message ChannelLayout {
+  repeated string type_codes = 1;
+  string format = 2;
+  string mapping = 3;
+}
+
 message Channel {
   string profile_name = 1;
   string name = 2;
@@ -144,6 +154,7 @@ message Channel {
   string participant_id = 9;
   // Only an explicit connection test may contact a disabled channel.
   bool disabled = 10;
+  repeated ChannelLayout layouts = 11;
 }
 
 message PutChannelRequest { Channel channel = 1; }
@@ -226,7 +237,8 @@ message OfficialIssue {
   string message = 5;
 }
 
-// A completed advisory check by a local helper. Absence never implies a pass.
+// An optional local Billing report. Only errors in a current report block
+// locking. The provider validates Billing and Self-Billing before sending.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;
@@ -288,6 +300,23 @@ enum DeliveryStatus {
   DELIVERY_STATUS_TESTED = 7;
 }
 
+enum DraftKind {
+  DRAFT_KIND_UNSPECIFIED = 0;
+  DRAFT_KIND_CREDIT_NOTE = 1;
+  DRAFT_KIND_CORRECTION = 2;
+}
+
+message CreateInvoiceDraftRequest {
+  string profile_name = 1;
+  int64 delivery_id = 2;
+  DraftKind kind = 3;
+  string operation_id = 4;
+}
+
+message InvoiceDraft {
+  int64 record_id = 1;
+}
+
 message Delivery {
   int64 id = 1;
   string channel = 2;
@@ -313,6 +342,7 @@ message Delivery {
   // Original HTTP origin only. Paths and credentials can contain secrets.
   string submission_origin = 18;
   DeliveryTracking tracking = 19;
+  repeated DraftKind draft_kinds = 20;
 }
 
 enum TransferStatus {
@@ -464,6 +494,7 @@ message ReceivedDocument {
   optional int64 record_id = 16;
   // Why it was not imported. The original XML is kept either way.
   string import_error = 17;
+  repeated kompress.xml.XmlUnfilledLink unfilled_links = 18;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
