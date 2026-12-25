@@ -1,0 +1,331 @@
+syntax = "proto3";
+package kompress.connect_tables;
+
+import "common.proto";
+
+// Connects a source record and its child rows, such as a received invoice and
+// its lines, with the tables a person already works with. A connection is set
+// up once in a profile. Its source is never changed, and nothing is written to
+// a target table until a person has reviewed the rows and allowed them.
+service ConnectTablesSetup {
+  rpc ListConnections(ConnectionsRequest) returns (Connections);
+  // Creates or replaces a connection. A link back or remembered table given
+  // with a name and no id is created in the same transaction.
+  rpc PutConnection(PutConnectionRequest) returns (Connection);
+  rpc DeleteConnection(DeleteConnectionRequest) returns (DeleteConnectionResponse);
+  // Ready connections whose tables and columns exist in the profile. They are
+  // suggestions for the setup and are not saved.
+  rpc ListPresets(ConnectionsRequest) returns (Connections);
+}
+
+service ConnectTablesReview {
+  // Source records of a connection, newest first, with what was already taken.
+  rpc ListSources(SourcesRequest) returns (Sources);
+  // Works out the whole review again from the answers given so far. Writes nothing.
+  rpc PreviewReview(ReviewRequest) returns (Review);
+  // Writes exactly what the digest describes, all of it or nothing.
+  rpc AllowReview(AllowRequest) returns (Allowed);
+  // Takes back "leave out" of one source row.
+  rpc ReopenRow(ReopenRowRequest) returns (ReopenRowResponse);
+}
+
+// Setup. IDs are authoritative in a profile. Blueprints and presets carry only
+// names and the global flag.
+message Table { int64 id = 1; string name = 2; bool global = 3; }
+message Column { Table table = 1; int64 id = 2; string name = 3; }
+
+message Connection {
+  string profile = 1;
+  string name = 2;
+  int64 revision = 3;
+  Table source = 4;
+  // Every condition must hold, or the record is refused. Type code = 380.
+  repeated Condition conditions = 5;
+  // Later groups can use the rows of earlier ones.
+  repeated Group groups = 6;
+  // Date columns of the source record. The first one that is not empty decides
+  // the financial year it belongs to, whenever it arrived.
+  repeated Column year_dates = 7;
+}
+
+message Condition { Column column = 1; repeated string values = 2; }
+
+// Runs once for the source record, or once for each of its child rows.
+message Group {
+  string key = 1;
+  string label = 2;
+  // The child table's link to the source record. Unset for the record itself.
+  Column each = 3;
+  // In the order the rows are written.
+  repeated Target targets = 4;
+  // The target whose row a person links, creates or leaves out.
+  string main = 5;
+  // A link column of the main target pointing at the group's source row. It
+  // records what was taken. Several rows can link one source row.
+  Column link_back = 6;
+  // The person can say the row has no place here, such as transport.
+  bool can_leave_out = 7;
+}
+
+// One row of a table the person already has.
+message Target {
+  string key = 1;
+  string label = 2;
+  Table table = 3;
+  // Each match alone identifies an existing row, such as DIČ or IČO. When
+  // they do not agree on one row, the person chooses.
+  repeated Match find = 4;
+  // Suggests the row picked earlier for the same values.
+  Remember remember = 5;
+  // The link column of a later target that leads to this row. It gives the
+  // row when an existing main row is linked: Prijem.Karta for the card.
+  Column reached_by = 6;
+  // A new row can be made when none is found or picked.
+  bool can_create = 7;
+  repeated Pair pairs = 8;
+}
+
+message Match {
+  // All of them must be equal. A match with an empty value is not used.
+  repeated Pair pairs = 1;
+  // Used only for source records that meet these. The electronic address is
+  // the DIČ only when its scheme is 0245.
+  repeated Condition only_when = 2;
+}
+message Pair { Column column = 1; Value value = 2; }
+
+message Value {
+  oneof kind {
+    // A column of the group's source row, or of the source record.
+    Column source = 1;
+    kompress.common.CellValue fixed = 2;
+    // A link to the row of the target with this key.
+    string row = 3;
+    // Typed in the review.
+    Ask ask = 4;
+    Operands multiply = 5;
+    Operands divide = 6;
+    // The first value that is not empty.
+    Values first = 7;
+    // A link to the one row of another table that matches.
+    Lookup lookup = 8;
+    // A value kept in a child table of the source record.
+    Child child = 9;
+    // The row's amount after its part of a discount on the whole record.
+    Reduced reduced = 11;
+  }
+  // Empty unless the source record or row meets these. A VAT rate of 0 from a
+  // supplier abroad is not the rate the goods are sold with.
+  repeated Condition only_when = 10;
+}
+// The one value the fitting child rows hold, such as the tax ID with scheme
+// VAT. Empty when there is none or when they hold different values.
+message Child {
+  // The child table's link to the source record.
+  Column via = 1;
+  Column column = 2;
+  // Which child rows count, all of them when empty.
+  repeated Match find = 3;
+}
+// An amount of the row less its part of amounts kept once for the whole
+// record. A discount of 10 on rows of 60 and 40 leaves 54 and 36.
+message Reduced {
+  // The amount of the group's source row. The parts follow its ratio.
+  Column amount = 1;
+  // The child table's link to the source record, and the amounts to spread.
+  Column via = 2;
+  Column column = 3;
+  // Which child rows count for this row, such as discounts with its VAT rate.
+  // Rows that look for the same values share those amounts, and their parts
+  // add up to them exactly.
+  repeated Match find = 4;
+  // Names the part next to the source row in the review.
+  string label = 5;
+}
+message Ask {
+  // Unique in its group. The same key asks once.
+  string key = 1;
+  string label = 2;
+  // Suggested until the person types another value.
+  Value initial = 3;
+  // Suggests the highest number in the column plus one, keeping leading zeros.
+  bool suggest_next = 4;
+}
+message Operands { Value left = 1; Value right = 2; }
+message Values { repeated Value values = 1; }
+message Lookup { Table table = 1; repeated Match find = 2; }
+
+// An ordinary table with one row for each remembered choice.
+message Remember {
+  Table table = 1;
+  // Identify the choice: supplier and the supplier's code.
+  repeated Pair keys = 2;
+  // Links the picked row. Empty means the source row was left out.
+  Column row = 3;
+  // Typed values kept with the choice, such as pieces in one box.
+  repeated RememberedInput inputs = 4;
+}
+message RememberedInput { string ask = 1; Column column = 2; }
+
+message ConnectionsRequest { string profile = 1; }
+message Connections { repeated Connection connections = 1; }
+message PutConnectionRequest {
+  // The revision that was read, 0 for a new connection.
+  Connection connection = 1;
+  // The saved name when the connection is renamed.
+  string previous_name = 2;
+}
+message DeleteConnectionRequest { string profile = 1; string name = 2; int64 revision = 3; }
+message DeleteConnectionResponse {}
+
+// Review.
+message SourcesRequest {
+  string profile = 1;
+  string connection = 2;
+  // Leaves out records that are finished, taken by another profile or waiting
+  // in a later year.
+  bool waiting_only = 3;
+  // The next_before of the previous page.
+  int64 before = 4;
+  int32 limit = 5;
+}
+message Sources { repeated Source sources = 1; int64 next_before = 2; }
+message Source {
+  int64 id = 1;
+  string display = 2;
+  uint32 rows = 3;
+  uint32 linked = 4;
+  uint32 left_out = 5;
+  // The other profile that already took the record.
+  string taken_by = 6;
+  // Unset when the record belongs to this profile's year or nothing tells.
+  OtherYear other_year = 7;
+}
+// The record belongs to another financial year than the profile's. Only shown,
+// the person can still take it here.
+message OtherYear {
+  // The date that decided it.
+  string date = 1;
+  // The profile where it can be taken. A closed year passes it on to the next
+  // open one. Empty when no such profile has this connection.
+  string profile = 2;
+}
+
+message ReviewRequest {
+  string profile = 1;
+  string connection = 2;
+  int64 source = 3;
+  repeated Answer answers = 4;
+}
+
+// What the person decided about one source row. Anything not answered gets a
+// suggestion.
+message Answer {
+  string group = 1;
+  int64 source_row = 2;
+  Choice choice = 3;
+  // For LINK: rows of the main target. Two deliveries link two rows.
+  repeated int64 main_rows = 4;
+  // Rows picked by hand for other targets, by target key.
+  map<string, int64> rows = 5;
+  // Targets that must get a new row instead of the suggested one.
+  repeated string create = 6;
+  // Typed values by ask key.
+  map<string, kompress.common.CellValue> inputs = 7;
+  // Differences the person ticked.
+  repeated Accepted accepted = 8;
+  // Values of a new row the person typed instead of the suggested ones.
+  repeated Typed typed = 9;
+}
+message Typed { string target = 1; int64 column = 2; kompress.common.CellValue value = 3; }
+enum Choice {
+  CHOICE_UNSPECIFIED = 0;
+  LINK = 1;
+  CREATE = 2;
+  LEAVE_OUT = 3;
+}
+// Counts only while `after` is still the value the review offers, so a later answer that changes it takes the tick off.
+message Accepted { string target = 1; int64 row = 2; int64 column = 3; kompress.common.CellValue after = 4; }
+
+message Review {
+  repeated ReviewRow rows = 1;
+  // Nothing is missing, so the review can be allowed.
+  bool complete = 2;
+  // Covers everything the review shows and would write.
+  string digest = 3;
+  string display = 4;
+  OtherYear other_year = 5;
+}
+message ReviewRow {
+  string group = 1;
+  int64 source_row = 2;
+  RowState state = 3;
+  // The answered or suggested choice.
+  Choice choice = 4;
+  // What the source row says, for the left side of the review.
+  repeated Field source = 5;
+  repeated ReviewTarget targets = 6;
+  repeated Question questions = 7;
+}
+enum RowState {
+  ROW_STATE_UNSPECIFIED = 0;
+  WAITING = 1;
+  LINKED = 2;
+  LEFT_OUT = 3;
+}
+message Field { string name = 1; kompress.common.CellValue value = 2; }
+message ReviewTarget {
+  string key = 1;
+  // 0 when a new row would be made.
+  int64 row = 2;
+  string display = 3;
+  // Several rows fit or none does, and the person has to choose.
+  bool needs_choice = 4;
+  repeated Candidate candidates = 5;
+  repeated Cell cells = 6;
+}
+message Candidate { int64 row = 1; string display = 2; }
+message Cell {
+  Column column = 1;
+  CellState state = 2;
+  kompress.common.CellValue before = 3;
+  kompress.common.CellValue after = 4;
+  // Readable text of a linked row.
+  string before_display = 5;
+  string after_display = 6;
+  // The difference was ticked.
+  bool accepted = 7;
+  // The column must have a value and would stay empty.
+  bool missing = 8;
+  // The value before the column's own rounding, set only when it changed it.
+  kompress.common.CellValue unrounded = 9;
+}
+enum CellState {
+  CELL_STATE_UNSPECIFIED = 0;
+  SAME = 1;
+  // Empty in the table, gets the value once the review is allowed.
+  FILLED = 2;
+  // Stays as it is unless the person ticks it.
+  DIFFERENT = 3;
+  // Part of a new row.
+  NEW = 4;
+  // Belongs to several linked rows together, such as pieces that came in two
+  // deliveries. Before is this row's value, after is the source row's total.
+  // Only shown, never written, so it has no checkbox.
+  SHARED = 5;
+}
+message Question {
+  string key = 1;
+  string label = 2;
+  string field_type = 3;
+  // The typed, remembered or suggested value.
+  kompress.common.CellValue value = 4;
+  // No value yet, so the review cannot be allowed.
+  bool missing = 5;
+}
+
+message AllowRequest { ReviewRequest review = 1; string digest = 2; }
+message Allowed { repeated Written rows = 1; }
+message Written { Table table = 1; int64 row = 2; bool created = 3; }
+message ReopenRowRequest { string profile = 1; string connection = 2; string group = 3; int64 source_row = 4; }
+message ReopenRowResponse {}
