@@ -484,6 +484,26 @@ mod tests {
     }
 
     #[test]
+    fn guarded_vat_rate_only_requires_a_value_when_read_unconditionally() {
+        let script = r#"(if (has-var? "rate") (money-mul @base (decimal-div @rate 100))
+                         (if (equal? @category "O") (money-mul @base 0) void))"#;
+        for (category, rate, expected) in [("O", "", "0.00"), ("S", "", ""), ("S", "23", "4.60")] {
+            let present = if rate.is_empty() { &["base", "category"][..] } else { &["base", "category", "rate"][..] };
+            let inputs = context(HashMap::new(), HashMap::new(), present, Some("EUR"))
+                .with_own_column_values(HashMap::from([
+                    ("base".into(), ScriptValue::from_input("20", &FieldType::Money, Some("EUR")).unwrap()),
+                    ("category".into(), ScriptValue::Text(category.into())),
+                    ("rate".into(), ScriptValue::from_input(rate, &FieldType::Numeric, None).unwrap()),
+                ]));
+            let guarded = inputs.clone().with_presence_only_columns(HashSet::from(["rate".into()]));
+            assert_eq!(execute_client_script_typed(script, "vat", guarded).unwrap().as_deref(), Some(expected));
+            if rate.is_empty() {
+                assert_eq!(execute_client_script_typed(script, "vat", inputs).unwrap().as_deref(), Some(""));
+            }
+        }
+    }
+
+    #[test]
     fn derived_presence_excludes_target_and_aggregates_and_keeps_false_and_zero() {
         let context = context(
             HashMap::new(),

@@ -57,6 +57,40 @@ fn snapshot(
 }
 
 #[test]
+fn guarded_vat_rate_preview_distinguishes_empty_from_filled_inputs() {
+    let money = |name| ColumnDefinition { currency: "EUR".into(), ..column(name, "money") };
+    let mut rate = dependency("invoice", "invoice", "", "VAT rate");
+    rate.presence_only = true;
+    let preview = snapshot(
+        vec![money("Taxable amount"), money("Tax amount"), column("VAT category", "text"), column("VAT rate", "numeric")],
+        vec![script(
+            "Tax amount",
+            "money",
+            r#"(if (has-var? "VAT rate")
+                   (money-mul (steel_get_column "Taxable amount") (decimal-div (steel_get_column "VAT rate") 100))
+                   (if (equal? (steel_get_column "VAT category") "O") (money-mul (steel_get_column "Taxable amount") 0) void))"#,
+            vec![rate, dependency("invoice", "invoice", "", "Taxable amount"), dependency("invoice", "invoice", "", "VAT category")],
+        )],
+    );
+    let row = |category: &str, rate: &str| HashMap::from([
+        ("Taxable amount".into(), "20".into()),
+        ("VAT category".into(), category.into()),
+        ("VAT rate".into(), rate.into()),
+    ]);
+    for (category, rate, expected) in [("O", "", "0.00"), ("S", "", ""), ("S", "23", "4.60")] {
+        let result = evaluate_script_preview(preview.clone(), row(category, rate)).unwrap();
+        assert_eq!(result["Tax amount"], expected);
+    }
+    for position in [0, 1] {
+        let mut mixed = preview.clone();
+        let script = &mut mixed.scripts.scripts[0];
+        script.script = format!(r#"(begin (steel_get_column "VAT rate") {})"#, script.script);
+        script.dependencies.insert(position, dependency("invoice", "invoice", "", "VAT rate"));
+        assert_eq!(evaluate_script_preview(mixed, row("O", "")).unwrap()["Tax amount"], "");
+    }
+}
+
+#[test]
 fn previews_use_shared_money_rounding_and_native_booleans() {
     let mut total = column("total", "MONEY");
     total.currency = "EUR".into();
