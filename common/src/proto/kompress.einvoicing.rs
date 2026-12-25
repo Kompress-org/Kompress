@@ -228,7 +228,7 @@ pub struct OfficialIssue {
     pub message: ::prost::alloc::string::String,
 }
 /// Check requires a current local report without errors to lock an outgoing
-/// Peppol draft. Warnings are allowed. Inbound review is advisory.
+/// Peppol draft. Warnings are allowed.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OfficialValidation {

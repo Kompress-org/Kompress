@@ -10,7 +10,7 @@ For outgoing Peppol documents, **Check** can lock a draft only after this
 helper or another configured validator returns a valid, current report
 without errors. Warnings are allowed. Errors or a missing report leave the
 draft open. **Send** still requires the digital postman’s approval.
-Local findings on received documents are advisory. Local findings cannot confirm
+Opening a received document requires no local report. Local findings cannot confirm
 delivery, tax reporting or compliance with rules outside the selected release.
 
 ## Install on a Linux server

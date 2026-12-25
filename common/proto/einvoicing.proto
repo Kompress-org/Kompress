@@ -227,7 +227,7 @@ message OfficialIssue {
 }
 
 // Check requires a current local report without errors to lock an outgoing
-// Peppol draft. Warnings are allowed. Inbound review is advisory.
+// Peppol draft. Warnings are allowed.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;
