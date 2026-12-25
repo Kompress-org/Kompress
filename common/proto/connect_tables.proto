@@ -258,6 +258,8 @@ message Cell {
   string after_display = 6;
   // The difference was ticked.
   bool accepted = 7;
+  // The column must have a value and would stay empty.
+  bool missing = 8;
 }
 enum CellState {
   CELL_STATE_UNSPECIFIED = 0;

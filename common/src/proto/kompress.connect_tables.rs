@@ -483,6 +483,9 @@ pub struct Cell {
     /// The difference was ticked.
     #[prost(bool, tag = "7")]
     pub accepted: bool,
+    /// The column must have a value and would stay empty.
+    #[prost(bool, tag = "8")]
+    pub missing: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
