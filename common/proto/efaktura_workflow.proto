@@ -1,0 +1,139 @@
+syntax = "proto3";
+package kompress.efaktura_workflow;
+import "record_mapping.proto";
+import "common.proto";
+import "posting_templates.proto";
+
+service Workflow {
+  rpc Settings(Profile) returns (SettingsReply);
+  rpc Configure(Configuration) returns (SettingsReply);
+  rpc Run(Request) returns (Result);
+}
+message Profile { string profile = 1; }
+message Configuration { string profile = 1; Settings settings = 2; int64 seller = 3; }
+message SettingsReply { Settings settings = 1; bool installed = 2; repeated Party sellers = 3; }
+message Settings {
+  kompress.record_mapping.Table firms = 1;
+  kompress.record_mapping.Table orders = 2;
+  kompress.record_mapping.Table entries = 3;
+  kompress.record_mapping.Table items = 4;
+  kompress.record_mapping.Table receipts = 5;
+  kompress.record_mapping.Column register = 6;
+  kompress.record_mapping.Column tax_id = 7;
+  kompress.record_mapping.Column registration_id = 8;
+  repeated NamedMapping mappings = 9;
+  repeated BookingRule rules = 10;
+  Starter starter = 11;
+  Warehouse warehouse = 12;
+  kompress.record_mapping.Column bank_account = 13;
+}
+message Starter {
+  kompress.record_mapping.Column number = 1;
+  kompress.record_mapping.Column buyer = 2;
+  kompress.record_mapping.Column date = 3;
+  kompress.record_mapping.Column order_reference = 4;
+  kompress.record_mapping.Column delivery_note = 5;
+  kompress.record_mapping.Column sales_reference = 6;
+  kompress.record_mapping.Column parent = 7;
+  kompress.record_mapping.Column item = 8;
+  kompress.record_mapping.Column item_id = 9;
+  kompress.record_mapping.Column quantity = 10;
+  kompress.record_mapping.Column price = 11;
+  kompress.record_mapping.Column rate = 12;
+  kompress.record_mapping.Column firm_name = 13;
+}
+enum Purpose { PURPOSE_UNSPECIFIED = 0; INVOICE = 1; FIRM = 2; GOODS = 3; BOOKING = 4; }
+enum Direction { DIRECTION_UNSPECIFIED = 0; SALE = 1; PURCHASE = 2; }
+message NamedMapping { string name = 1; Purpose purpose = 2; kompress.record_mapping.Mapping mapping = 3; }
+message BookingRule { Direction direction = 1; string type_code = 2; string mapping = 3; string template = 4; bool payment = 5; bool received = 6; }
+enum Action {
+  ACTION_UNSPECIFIED = 0;
+  PAIR = 1;
+  CREATE = 2;
+  ADVANCE = 3;
+  REFILL = 4;
+  DIFFERENCES = 5;
+  DISCARD = 6;
+  AVAILABLE = 7;
+  TAKE = 8;
+  BOOK = 9;
+  UNDO = 10;
+  PAY = 11;
+  OFFSET = 12;
+  RECEIVE = 13;
+  ADD_PARTY = 14;
+  DASHBOARD = 15;
+  ADD_RATE = 16;
+}
+message AdvancePart { int64 rule = 1; kompress.common.Money base = 2; }
+message Request {
+  string profile = 1;
+  Action action = 2;
+  bool apply = 3;
+  string mapping = 4;
+  int64 order = 5;
+  int64 sent = 6;
+  int64 received = 7;
+  int64 firm = 8;
+  int64 party = 9;
+  bool own = 10;
+  repeated AdvancePart parts = 11;
+  repeated int64 deduct = 12;
+  kompress.record_mapping.Answers answers = 13;
+  int64 document = 14;
+  int64 payment = 15;
+  int64 other_document = 16;
+  string date = 17;
+  kompress.common.Money amount = 18;
+  string note = 19;
+  int64 booking = 20;
+  int64 line = 21;
+  int64 item = 22;
+  string units = 23;
+  string number = 24;
+  bool buyer = 25;
+  string rate = 26;
+  string category = 27;
+  string reason = 28;
+}
+message Document { int64 id = 1; bool received = 2; string number = 3; string status = 4; int64 order = 5; kompress.common.Money counted = 6; }
+message Result {
+  repeated State states = 8;
+  repeated Party firms = 9;
+  kompress.record_mapping.Preview preview = 1;
+  repeated int64 ids = 2;
+  repeated int64 parties = 3;
+  repeated Document documents = 4;
+  kompress.posting_templates.PostingTemplatePreview posting = 5;
+  int64 item = 6;
+  string units = 7;
+}
+message Warehouse {
+  kompress.record_mapping.Column card_item = 1;
+  kompress.record_mapping.Column card_date = 2;
+  kompress.record_mapping.Column card_price = 3;
+  kompress.record_mapping.Column receipt_card = 4;
+  kompress.record_mapping.Column receipt_quantity = 5;
+  kompress.record_mapping.Column receipt_price = 6;
+  kompress.record_mapping.Column receipt_date = 7;
+  kompress.record_mapping.Column receipt_number = 8;
+  kompress.record_mapping.Column item_name = 9;
+}
+message Party { int64 id = 1; string name = 2; int64 paired = 3; }
+enum Phase { PHASE_UNSPECIFIED = 0; NEW_ORDER = 1; DRAFT = 2; WAITING = 3; ISSUED = 4; UNPAID = 5; PAID = 6; REFUSED = 7; UNCLAIMED = 8; UNRECEIVED = 9; }
+enum Next { NEXT_UNSPECIFIED = 0; MAKE = 1; OPEN = 2; POST = 3; PAYMENT = 4; CLAIM = 5; STOCK = 6; }
+message State {
+  Phase phase = 1;
+  Next next = 2;
+  int64 order = 3;
+  int64 sent = 4;
+  int64 received = 5;
+  int64 document = 6;
+  string label = 7;
+  string status = 8;
+  kompress.common.Money unpaid = 9;
+  int64 booking = 10;
+  repeated Party lines = 11;
+  bool advance = 12;
+  repeated Party payments = 13;
+}
