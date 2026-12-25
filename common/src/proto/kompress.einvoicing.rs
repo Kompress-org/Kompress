@@ -241,8 +241,8 @@ pub struct OfficialIssue {
     #[prost(string, tag = "5")]
     pub message: ::prost::alloc::string::String,
 }
-/// Check requires a current local report without errors to lock an outgoing
-/// Peppol Billing draft. Self-Billing skips the local check. Warnings are allowed.
+/// An optional local Billing report. Only errors in a current report block
+/// locking. The provider validates Billing and Self-Billing before sending.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OfficialValidation {

@@ -237,8 +237,8 @@ message OfficialIssue {
   string message = 5;
 }
 
-// Check requires a current local report without errors to lock an outgoing
-// Peppol Billing draft. Self-Billing skips the local check. Warnings are allowed.
+// An optional local Billing report. Only errors in a current report block
+// locking. The provider validates Billing and Self-Billing before sending.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;
