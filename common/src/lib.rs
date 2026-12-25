@@ -64,6 +64,9 @@ pub mod proto {
         pub mod xml {
             include!("proto/kompress.xml.rs");
         }
+        pub mod record_mapping {
+            include!("proto/kompress.record_mapping.rs");
+        }
         pub mod einvoicing {
             include!("proto/kompress.einvoicing.rs");
         }

@@ -1,0 +1,55 @@
+syntax = "proto3";
+package kompress.record_mapping;
+import "common.proto";
+
+// IDs are authoritative in a profile. Blueprints carry only names and scope.
+message Table { int64 id = 1; string name = 2; bool global = 3; }
+message Column { Table table = 1; int64 id = 2; string name = 3; }
+message Path { repeated Column links = 1; }
+message Read { bool record = 1; Path path = 2; Column column = 3; }
+message Test { Column column = 1; Value equals = 2; }
+message Find { Table table = 1; repeated Test conditions = 2; Column result = 3; }
+message Sum { Path path = 1; repeated Test conditions = 2; Column column = 3; }
+message Join { repeated Value parts = 1; }
+message Offset { Value date = 1; sint32 days = 2; }
+message Value {
+  oneof kind {
+    Read read = 1;
+    kompress.common.CellValue fixed = 2;
+    Join join = 3;
+    string ask = 4;
+    Offset offset = 5;
+    bool counter = 6;
+    Value negative = 7;
+    Find find = 8;
+    uint32 earlier_step = 9;
+    Sum sum = 10;
+  }
+}
+message Assignment { Column column = 1; string input = 2; Value value = 3; }
+message Step {
+  Path each = 1;
+  Table target = 2; // absent for a set of named inputs
+  repeated Assignment assignments = 3;
+  bool distinct = 4;
+}
+message Mapping { Table source = 1; repeated Step steps = 2; }
+message Answers {
+  map<string, kompress.common.CellValue> values = 1;
+  map<string, int64> choices = 2;
+}
+message Question {
+  string key = 1;
+  Table table = 2;
+  map<string, kompress.common.CellValue> conditions = 3;
+  repeated int64 candidates = 4;
+  string input = 5;
+}
+message Change {
+  string field = 1;
+  kompress.common.CellValue before = 2;
+  kompress.common.CellValue after = 3;
+  optional uint32 linked_row = 4;
+}
+message Output { Table table = 1; int64 existing = 2; repeated Change changes = 3; }
+message Preview { repeated Output rows = 1; repeated Question questions = 2; }
