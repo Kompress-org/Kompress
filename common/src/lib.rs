@@ -67,6 +67,9 @@ pub mod proto {
         pub mod einvoicing {
             include!("proto/kompress.einvoicing.rs");
         }
+        pub mod connect_tables {
+            include!("proto/kompress.connect_tables.rs");
+        }
         pub mod legal_archive {
             include!("proto/kompress.legal_archive.rs");
         }
