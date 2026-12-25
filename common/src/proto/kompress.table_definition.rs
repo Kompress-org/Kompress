@@ -1305,6 +1305,9 @@ pub struct SetRowDisplayColumnsResponse {
     #[prost(int64, tag = "3")]
     pub row_version: i64,
 }
+/// Two or more columns whose combined values must be unique. A deleted row and
+/// a row with an empty value in any of the columns are not compared. Changing
+/// a column's type keeps the group, removing a column removes the group.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct UniqueGroup {
