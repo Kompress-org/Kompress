@@ -395,6 +395,7 @@ pub struct ColumnInfo {
     pub used_by: Vec<String>,
     pub child_reference: Option<ChildReferenceInfo>,
     pub unique: bool,
+    pub unique_with: Vec<Vec<String>>,
     pub rounded: bool,
     pub quantity_ledger: bool,
     pub boolean_ledger: Option<BooleanLedgerOperator>,

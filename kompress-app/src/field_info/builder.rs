@@ -677,6 +677,10 @@ pub fn build_table_column_info(
                 .map(|script| column_script_info(script, table_name, tables, scripts)),
             used_by: downstream_script_targets(name, table_name, scripts),
             child_reference,
+            unique_with: detail.into_iter().flat_map(|table| &table.unique_groups)
+                .filter(|group| group.columns.iter().any(|member| member == name))
+                .map(|group| group.columns.iter().filter(|member| member.as_str() != name).cloned().collect())
+                .collect(),
             unique: definition.is_some_and(|definition| definition.unique),
             rounded,
             quantity_ledger,
