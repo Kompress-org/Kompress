@@ -33,6 +33,7 @@ pub type ScriptMoney = SteelValue<IsoMoney>;
 
 pub fn register(engine: &mut Engine) {
     engine.register_type::<ScriptMoney>("money?");
+    engine.register_fn("einvoice-counting-factor", |code: String| InvoiceKind::from_code(&code).factor());
     engine.register_fn("money-new", money_new);
     engine.register_fn("money-add", money_add);
     engine.register_fn("money-sub", money_sub);
@@ -45,6 +46,33 @@ pub fn register(engine: &mut Engine) {
     engine.register_fn("money-gte", money_gte);
     engine.register_fn("money-lt", money_lt);
     engine.register_fn("money-lte", money_lte);
+}
+
+/// The economic effect of a Peppol document, shared by issued and received rows.
+enum InvoiceKind {
+    Invoice,
+    CreditNote,
+    NonTax,
+    Correction,
+}
+
+impl InvoiceKind {
+    fn from_code(code: &str) -> Self {
+        match code {
+            "81" | "83" | "261" | "381" | "396" | "532" => Self::CreditNote,
+            "71" | "386" => Self::NonTax,
+            "384" => Self::Correction,
+            _ => Self::Invoice,
+        }
+    }
+
+    fn factor(self) -> isize {
+        match self {
+            Self::CreditNote => -1,
+            Self::NonTax | Self::Correction => 0,
+            Self::Invoice => 1,
+        }
+    }
 }
 
 /// A number a script passed: a decimal, or a whole number such as `10`,
