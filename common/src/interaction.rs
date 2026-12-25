@@ -669,6 +669,7 @@ impl InteractionRuntime {
         );
         steel_decimal::FunctionRegistry::register_all(&mut vm);
         crate::steel::money::register(&mut vm);
+        crate::steel::einvoice::register(&mut vm);
         let baseline = vm.environment_offset();
         Self {
             vm,
