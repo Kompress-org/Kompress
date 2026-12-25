@@ -265,6 +265,10 @@ enum CellState {
   DIFFERENT = 3;
   // Part of a new row.
   NEW = 4;
+  // Belongs to several linked rows together, such as pieces that came in two
+  // deliveries. Before is this row's value, after is the source row's total.
+  // Only shown, never written, so it has no checkbox.
+  SHARED = 5;
 }
 message Question {
   string key = 1;

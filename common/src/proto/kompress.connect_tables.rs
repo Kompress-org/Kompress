@@ -619,6 +619,10 @@ pub enum CellState {
     Different = 3,
     /// Part of a new row.
     New = 4,
+    /// Belongs to several linked rows together, such as pieces that came in two
+    /// deliveries. Before is this row's value, after is the source row's total.
+    /// Only shown, never written, so it has no checkbox.
+    Shared = 5,
 }
 impl CellState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -632,6 +636,7 @@ impl CellState {
             Self::Filled => "FILLED",
             Self::Different => "DIFFERENT",
             Self::New => "NEW",
+            Self::Shared => "SHARED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -642,6 +647,7 @@ impl CellState {
             "FILLED" => Some(Self::Filled),
             "DIFFERENT" => Some(Self::Different),
             "NEW" => Some(Self::New),
+            "SHARED" => Some(Self::Shared),
             _ => None,
         }
     }
