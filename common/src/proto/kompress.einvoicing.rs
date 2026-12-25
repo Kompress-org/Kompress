@@ -227,7 +227,8 @@ pub struct OfficialIssue {
     #[prost(string, tag = "5")]
     pub message: ::prost::alloc::string::String,
 }
-/// A completed advisory check by a local helper. Absence never implies a pass.
+/// Check requires a current local report without errors to lock an outgoing
+/// Peppol draft. Warnings are allowed. Inbound review is advisory.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OfficialValidation {

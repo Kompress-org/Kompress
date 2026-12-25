@@ -226,7 +226,8 @@ message OfficialIssue {
   string message = 5;
 }
 
-// A completed advisory check by a local helper. Absence never implies a pass.
+// Check requires a current local report without errors to lock an outgoing
+// Peppol draft. Warnings are allowed. Inbound review is advisory.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;

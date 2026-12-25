@@ -6,8 +6,11 @@ with SaxonC-HE. The Rust executable owns a small C ABI adapter to Saxonica's
 in-memory C++ API. Only the executable links those libraries. Its Cargo workspace
 and lockfile are independent of Kompress. The server runs without this package.
 
-The report helps users correct an invoice before submission. The configured
-postman still performs its own validation. Local findings cannot confirm
+For outgoing Peppol documents, **Check** can lock a draft only after this
+helper or another configured validator returns a valid, current report
+without errors. Warnings are allowed. Errors or a missing report leave the
+draft open. **Send** still requires the digital postman’s approval.
+Local findings on received documents are advisory. Local findings cannot confirm
 delivery, tax reporting or compliance with rules outside the selected release.
 
 ## Install on a Linux server
@@ -47,8 +50,9 @@ install -m 755 target/release/kompress-peppol-check /usr/local/bin/
 5. Choose the primary helper and any backups in priority order. Select **Save**
    even if the defaults already match your choice. This fixes the selection
    and order for all profiles in the database. Newly registered helpers stay
-   unselected until you add them here. You can turn off local checks at any
-   time. Changes to the trusted paths still require a server restart.
+   unselected until you add them here. Turning off local checks prevents
+   **Check** from locking outgoing Peppol drafts. Changes to the trusted
+   paths still require a server restart.
 
 The nine rule assets can also be provisioned on a connected build host from
 [the manifest](peppol-rules.json). Point `KOMPRESS_PEPPOL_RULES`
