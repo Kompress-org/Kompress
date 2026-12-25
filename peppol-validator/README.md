@@ -50,9 +50,9 @@ install -m 755 target/release/kompress-peppol-check /usr/local/bin/
    unselected until you add them here. You can turn off local checks at any
    time. Changes to the trusted paths still require a server restart.
 
-The six rule assets can also be provisioned on a connected build host from
+The nine rule assets can also be provisioned on a connected build host from
 [the manifest](peppol-rules.json). Point `KOMPRESS_PEPPOL_RULES`
-to the directory containing the six named files. The build rechecks every
+to the directory containing the nine named files. The build rechecks every
 SHA-256 digest and embeds the verified rules. There are no runtime rule
 downloads, external schema lookups or per-document files. Install the matching
 native libraries at the same paths when moving the executable to another host.
@@ -61,7 +61,13 @@ native libraries at the same paths when moving the executable to another host.
 
 Run `kompress-peppol-check 3.1.0 < tests/invoice.xml` with the supplied synthetic
 sample. The server selects the release, either `3.0.22` or `3.1.0`, and writes
-one UTF-8 document to stdin. A successful process returns one JSON report on stdout.
+one UTF-8 document to stdin. The helper selects Billing or
+[Self-Billing](https://docs.peppol.eu/poacc/self-billing/3.0/2026-Q4/release-notes/)
+from the UBL `CustomizationID`. The server's release identifier selects the
+matching pair of releases. Billing 3.0.22 pairs with Self-Billing 3.0.2
+and Billing 3.1.0 pairs with Self-Billing 3.1.0. Re-run the download script
+when upgrading an existing installation. A successful process returns one
+JSON report on stdout using the server's release identifier.
 
 ```json
 {"version":"3.1.0","issues":[]}

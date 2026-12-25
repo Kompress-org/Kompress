@@ -22,5 +22,17 @@
   "3.1.0-peppol.sch": {
     "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/35f81dfd97a01043af84e4c546686fd6ff824877/rules/sch/PEPPOL-EN16931-UBL.sch",
     "sha256": "6436303f7a2c1a4bf5eddd5c89fb0c60e2d563cd725f2ab12b2fd5ad98680ad6"
+  },
+  "self-billing-3.0.2-peppol.sch": {
+    "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/bd9f24ed25cb32f46df9a12f234d3a80b20a699d/rules/sch/PEPPOL-EN16931-UBL-SB.sch",
+    "sha256": "4fb374958d365cf2567850222d7e4716821c56968737876ba863ecb7657c91a4"
+  },
+  "self-billing-3.1.0-en16931.sch": {
+    "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/b47dcf8c3c70aadfff1743bc0874c9d8fe21098b/rules/sch/CEN-EN16931-UBL.sch",
+    "sha256": "de31bef0801327aa86f991a2b3ffdd474c797cf299293fea270c5fce3c3066e9"
+  },
+  "self-billing-3.1.0-peppol.sch": {
+    "url": "https://raw.githubusercontent.com/OpenPEPPOL/peppol-bis-invoice-3/b47dcf8c3c70aadfff1743bc0874c9d8fe21098b/rules/sch/PEPPOL-EN16931-UBL-SB.sch",
+    "sha256": "4a6f5df7e6369661505aa93c03bcc252c732aa4f54d0ed89b6d5138098f74eb0"
   }
 }
