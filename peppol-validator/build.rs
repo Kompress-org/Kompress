@@ -57,8 +57,11 @@ fn embed_rules(out: &Path) {
         .read_to_string(&mut style)
         .unwrap();
     fs::write(out.join("transpile.xsl"), style).unwrap();
-    for name in inputs.as_object().unwrap().keys().filter(|name| name.ends_with(".sch")) {
-        fs::write(out.join(name), verified(name)).unwrap();
+    for release in ["3.0.22", "3.1.0"] {
+        for layer in ["en16931", "peppol"] {
+            let name = format!("{release}-{layer}.sch");
+            fs::write(out.join(&name), verified(&name)).unwrap();
+        }
     }
 }
 

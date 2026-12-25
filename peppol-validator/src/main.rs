@@ -25,40 +25,19 @@ enum Release {
     Bis310,
 }
 
-#[derive(Clone, Copy)]
-enum Profile {
-    Billing,
-    SelfBilling,
-}
-
-impl Profile {
-    fn of(root: roxmltree::Node<'_, '_>) -> Self {
-        const CBC: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
-        const SELF_BILLING: &str = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0";
-        let customization = root.children().find(|child| child.has_tag_name((CBC, "CustomizationID")));
-        match customization.and_then(|node| node.text()).map(str::trim) {
-            Some(SELF_BILLING) => Self::SelfBilling,
-            _ => Self::Billing,
-        }
-    }
-}
-
 impl Release {
-    fn rules(self, profile: Profile) -> (&'static str, &'static str) {
+    fn rules(self) -> (&'static str, &'static str) {
         macro_rules! pinned {
-            ($en:literal, $bis:literal) => {
+            ($name:literal) => {
                 (
-                    include_str!(concat!(env!("OUT_DIR"), "/", $en, "-en16931.sch")),
-                    include_str!(concat!(env!("OUT_DIR"), "/", $bis, "-peppol.sch")),
+                    include_str!(concat!(env!("OUT_DIR"), "/", $name, "-en16931.sch")),
+                    include_str!(concat!(env!("OUT_DIR"), "/", $name, "-peppol.sch")),
                 )
             };
         }
-        match (self, profile) {
-            (Self::Bis3022, Profile::Billing) => pinned!("3.0.22", "3.0.22"),
-            (Self::Bis310, Profile::Billing) => pinned!("3.1.0", "3.1.0"),
-            // The May 2026 releases distribute byte-identical CEN rules.
-            (Self::Bis3022, Profile::SelfBilling) => pinned!("3.0.22", "self-billing-3.0.2"),
-            (Self::Bis310, Profile::SelfBilling) => pinned!("self-billing-3.1.0", "self-billing-3.1.0"),
+        match self {
+            Self::Bis3022 => pinned!("3.0.22"),
+            Self::Bis310 => pinned!("3.1.0"),
         }
     }
 }
@@ -249,13 +228,12 @@ fn validate(input: &str, release: Release) -> Validation<Vec<Issue>> {
     // Omit the transport encoding declaration and any top-level processing instructions.
     let first_line = parsed.text_pos_at(root.range().start).row;
     let xml = CString::new(&input[root.range()]).map_err(|_| ())?;
-    let profile = Profile::of(root);
     drop(parsed);
     let errors = native::schema(&xml, schema, first_line)?;
     if !errors.is_empty() {
         return Ok(errors);
     }
-    let (en, bis) = release.rules(profile);
+    let (en, bis) = release.rules();
     let reports = native::Reports::run(&xml, en, bis)?;
     let mut findings = Findings::default();
     findings.read(Layer::En16931, reports.get(0)?)?;

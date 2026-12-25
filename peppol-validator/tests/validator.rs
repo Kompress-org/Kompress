@@ -33,39 +33,17 @@ fn issues(version: &str, xml: &str) -> Vec<Value> {
     report["issues"].as_array().unwrap().clone()
 }
 
-fn credit_note() -> String {
-    SAMPLE.replace("<cbc:DueDate>2027-03-15</cbc:DueDate>", "")
+#[test]
+fn invoice_and_credit_note_pass_both_releases() {
+    let credit = SAMPLE.replace("<cbc:DueDate>2027-03-15</cbc:DueDate>", "")
         .replace("InvoiceTypeCode>380", "InvoiceTypeCode>381")
         .replace("InvoicedQuantity", "CreditedQuantity")
         .replace("Invoice", "CreditNote")
         .replace("<cac:AccountingSupplierParty>", "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>Demo-18</cbc:ID><cbc:IssueDate>2027-02-20</cbc:IssueDate></cac:InvoiceDocumentReference></cac:BillingReference><cac:AccountingSupplierParty>")
-        .replace("</cbc:PaymentMeansCode>", "</cbc:PaymentMeansCode><cbc:PaymentDueDate>2027-03-15</cbc:PaymentDueDate>")
-}
-
-#[test]
-fn invoice_and_credit_note_pass_both_releases() {
-    let credit = credit_note();
+        .replace("</cbc:PaymentMeansCode>", "</cbc:PaymentMeansCode><cbc:PaymentDueDate>2027-03-15</cbc:PaymentDueDate>");
     for version in RELEASES {
         assert_eq!(issues(version, SAMPLE), Vec::<Value>::new());
         assert_eq!(issues(version, &credit), Vec::<Value>::new());
-    }
-}
-
-#[test]
-fn self_billing_checks_the_document_type_against_its_own_profile() {
-    let self_billed = |xml: &str| xml.replace("poacc:billing:", "poacc:selfbilling:");
-    let invoice = self_billed(SAMPLE);
-    let credit = self_billed(&credit_note());
-    for version in RELEASES {
-        for code in ["389", "527"] {
-            let xml = invoice.replace(">380<", &format!(">{code}<"));
-            assert!(issues(version, &xml).is_empty());
-        }
-        assert!(issues(version, &credit.replace(">381<", ">261<")).is_empty());
-        for (xml, expected) in [(&invoice, "PEPPOL-EN16931-P0100"), (&credit, "PEPPOL-EN16931-P0101")] {
-            let found = issues(version, xml);
-            assert!(found.iter().any(|issue| issue["rule_id"] == expected && issue["severity"] == "error"), "{found:?}");
-        }
     }
 }
 
