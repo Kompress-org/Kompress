@@ -68,6 +68,7 @@ fn this_row(table: &str, column: &str) -> ScriptDependency {
         target_table: table.to_string(),
         link_column: String::new(),
         name_in_script: column.to_string(),
+        presence_only: false,
         kind: ScriptDependencyKind::ColumnAccess {
             column: column.to_string(),
         },
@@ -79,6 +80,7 @@ fn through_link(link: &str, target: &str, column: &str) -> ScriptDependency {
         target_table: target.to_string(),
         link_column: link.to_string(),
         name_in_script: format!("{target}.{column}"),
+        presence_only: false,
         kind: ScriptDependencyKind::ColumnAccess {
             column: column.to_string(),
         },
@@ -437,6 +439,7 @@ fn script_inputs_and_used_by() {
         target_table: "invoice_lines".to_string(),
         link_column: String::new(),
         name_in_script: "lines".to_string(),
+        presence_only: false,
         kind: ScriptDependencyKind::RelatedAggregate {
             operation: AggregateOperation::CountRows,
             column: None,
@@ -447,6 +450,7 @@ fn script_inputs_and_used_by() {
         target_table: "stock".to_string(),
         link_column: "customer".to_string(),
         name_in_script: "stock.qty".to_string(),
+        presence_only: false,
         kind: ScriptDependencyKind::LedgerEffect {
             operation: LedgerEffectOperation::Subtract,
             column: "qty".to_string(),

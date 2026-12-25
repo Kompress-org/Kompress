@@ -247,6 +247,8 @@ message ScriptDependency {
   // target table's name where one link makes that unambiguous. The Steel
   // runtime looks its inputs up by this text.
   string name_in_script = 7;
+  // This own-row read can be empty without suppressing the script.
+  bool presence_only = 9;
 }
 
 // Identifies the active form row whose external Steel inputs must be hydrated.

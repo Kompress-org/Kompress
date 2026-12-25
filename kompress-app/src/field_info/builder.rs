@@ -777,6 +777,7 @@ fn link_display_columns(
                 used_by: Vec::new(),
                 child_reference: None,
                 unique: false,
+                unique_with: Vec::new(),
                 rounded: false,
                 quantity_ledger: false,
                 boolean_ledger: None,

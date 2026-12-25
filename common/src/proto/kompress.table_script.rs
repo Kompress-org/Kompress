@@ -161,6 +161,9 @@ pub struct ScriptDependency {
     /// runtime looks its inputs up by this text.
     #[prost(string, tag = "7")]
     pub name_in_script: ::prost::alloc::string::String,
+    /// This own-row read can be empty without suppressing the script.
+    #[prost(bool, tag = "9")]
+    pub presence_only: bool,
     /// Absent for column access; otherwise matches the dependency kind.
     #[prost(oneof = "script_dependency::Operation", tags = "4, 8")]
     pub operation: ::core::option::Option<script_dependency::Operation>,
