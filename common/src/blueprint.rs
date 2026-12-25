@@ -91,6 +91,8 @@ pub struct TableDeclaration {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub indexes: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unique_groups: Vec<crate::proto::kompress::table_definition::UniqueGroup>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub row_display_columns: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden_from_forms: Vec<String>,
@@ -131,6 +133,7 @@ impl TableDeclaration {
             table_name: self.name.clone(),
             columns: self.columns.iter().map(ColumnDeclaration::to_definition).collect(),
             indexes: self.indexes.clone(),
+            unique_groups: self.unique_groups.clone(),
             profile_name: if self.global {
                 String::new()
             } else {
