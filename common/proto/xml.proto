@@ -1,14 +1,16 @@
 syntax = "proto3";
 package kompress.xml;
 
+import "common.proto";
+
 // Generic XML exchange for table data. A mapping ties table columns to places
 // in an XML document. One mapping serves both directions: export renders a
 // record (and its child rows) as XML, import turns an XML document into rows.
 service Xml {
   // Creates or replaces a mapping. Columns and tables are named by their
   // public names; the server stores them by identity, so renames keep working.
-  rpc PutXmlMapping(PutXmlMappingRequest) returns (XmlMapping);
-  rpc GetXmlMapping(GetXmlMappingRequest) returns (XmlMapping);
+  rpc PutXmlMapping(XmlMappingDefinition) returns (XmlMappingDefinition);
+  rpc GetXmlMapping(GetXmlMappingRequest) returns (XmlMappingDefinition);
   rpc ListXmlMappings(ListXmlMappingsRequest) returns (ListXmlMappingsResponse);
   rpc DeleteXmlMapping(DeleteXmlMappingRequest) returns (DeleteXmlMappingResponse);
   // Renders one record of the mapping's table.
@@ -74,7 +76,25 @@ message XmlMapping {
   repeated XmlMappingNode nodes = 6;
 }
 
-message PutXmlMappingRequest { XmlMapping mapping = 1; }
+// The document layout and its import-only link lookups.
+message XmlMappingDefinition {
+  XmlMapping mapping = 1;
+  repeated XmlLinkRule link_rules = 2;
+}
+
+message XmlLinkRule {
+  string table = 1;
+  string link_column = 2;
+  repeated XmlLinkPair pairs = 3;
+}
+
+message XmlLinkPair {
+  string target_column = 1;
+  string source_column = 2;
+  // Absent means the current row. Otherwise use the nearest enclosing
+  // row of this table.
+  optional string enclosing_table = 3;
+}
 
 message GetXmlMappingRequest {
   string profile_name = 1;
@@ -151,6 +171,25 @@ message XmlImportProblem {
   string expected = 4;
 }
 
+enum XmlLinkMiss {
+  XML_LINK_MISS_UNSPECIFIED = 0;
+  XML_LINK_MISS_NONE = 1;
+  XML_LINK_MISS_SEVERAL = 2;
+}
+
+message XmlSearchValue {
+  string target_column = 1;
+  kompress.common.CellValue value = 2;
+}
+
+message XmlUnfilledLink {
+  string table = 1;
+  int64 row_id = 2;
+  string link_column = 3;
+  repeated XmlSearchValue values = 4;
+  XmlLinkMiss reason = 5;
+}
+
 // A document kept by an import.
 message XmlImport {
   int64 id = 1;
@@ -169,6 +208,7 @@ message XmlImport {
   // RFC 3339.
   string imported_at = 10;
   string revised_at = 11;
+  repeated XmlUnfilledLink unfilled_links = 12;
 }
 
 message ImportXmlResponse {
