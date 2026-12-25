@@ -200,6 +200,12 @@ pub struct Document {
 pub struct Result {
     #[prost(message, repeated, tag = "8")]
     pub states: ::prost::alloc::vec::Vec<State>,
+    #[prost(message, repeated, tag = "10")]
+    pub vat_rules: ::prost::alloc::vec::Vec<Party>,
+    #[prost(message, repeated, tag = "11")]
+    pub directory: ::prost::alloc::vec::Vec<Party>,
+    #[prost(string, tag = "12")]
+    pub currency: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "9")]
     pub firms: ::prost::alloc::vec::Vec<Party>,
     #[prost(message, optional, tag = "1")]
@@ -278,6 +284,10 @@ pub struct State {
     pub lines: ::prost::alloc::vec::Vec<Party>,
     #[prost(bool, tag = "12")]
     pub advance: bool,
+    #[prost(string, tag = "14")]
+    pub year: ::prost::alloc::string::String,
+    #[prost(bool, tag = "15")]
+    pub final_invoice: bool,
     #[prost(message, repeated, tag = "13")]
     pub payments: ::prost::alloc::vec::Vec<Party>,
 }

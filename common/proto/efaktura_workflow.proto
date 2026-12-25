@@ -99,6 +99,9 @@ message Request {
 message Document { int64 id = 1; bool received = 2; string number = 3; string status = 4; int64 order = 5; kompress.common.Money counted = 6; }
 message Result {
   repeated State states = 8;
+  repeated Party vat_rules = 10;
+  repeated Party directory = 11;
+  string currency = 12;
   repeated Party firms = 9;
   kompress.record_mapping.Preview preview = 1;
   repeated int64 ids = 2;
@@ -135,5 +138,7 @@ message State {
   int64 booking = 10;
   repeated Party lines = 11;
   bool advance = 12;
+  string year = 14;
+  bool final_invoice = 15;
   repeated Party payments = 13;
 }
