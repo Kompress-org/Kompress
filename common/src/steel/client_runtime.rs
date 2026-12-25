@@ -78,6 +78,7 @@ fn steel_get_column_builtin(args: &[SteelVal]) -> steel::rvals::Result<SteelVal>
 #[derive(Debug, Clone, Default)]
 pub struct ClientSteelContext {
     own_column_values: HashMap<String, ScriptValue>,
+    presence_only_columns: HashSet<String>,
     column_values: HashMap<(String, String), ScriptValue>,
     aggregate_values: HashMap<(AggregateOperation, String, String, String), ScriptValue>,
     /// A related money sum lacks an amount, so the script has no result.
@@ -143,6 +144,7 @@ impl ClientSteelContext {
     ) -> Self {
         Self {
             own_column_values: HashMap::new(),
+            presence_only_columns: HashSet::new(),
             column_values,
             aggregate_values,
             missing_money_sum: false,
@@ -159,6 +161,11 @@ impl ClientSteelContext {
         own_column_values: HashMap<String, ScriptValue>,
     ) -> Self {
         self.own_column_values = own_column_values;
+        self
+    }
+
+    pub fn with_presence_only_columns(mut self, columns: HashSet<String>) -> Self {
+        self.presence_only_columns = columns;
         self
     }
 
@@ -247,6 +254,7 @@ impl ClientSteelRuntime {
         register_steel_functions(&mut vm, Arc::clone(&context));
         register_decimal_math_functions(&mut vm);
         register_money_functions(&mut vm);
+        super::einvoice::register(&mut vm);
         let baseline = vm.environment_offset();
 
         Self {
@@ -269,6 +277,7 @@ impl ClientSteelRuntime {
         let inputs_present = context
             .own_column_values
             .iter()
+            .filter(|(column, _)| !context.presence_only_columns.contains(*column))
             .filter(|(column, _)| {
                 context
                     .target_column

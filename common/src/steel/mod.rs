@@ -1,3 +1,4 @@
+pub mod einvoice;
 pub mod money;
 pub mod source_edit;
 pub mod whitelist;

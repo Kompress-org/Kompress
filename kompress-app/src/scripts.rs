@@ -33,6 +33,7 @@ pub struct ScriptDependency {
     /// asks for its inputs by this text, so it keys the context.
     pub name_in_script: String,
     pub kind: ScriptDependencyKind,
+    pub presence_only: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -153,6 +154,7 @@ impl TryFrom<PbScriptDependency> for ScriptDependency {
             link_column: value.link_column,
             name_in_script: value.name_in_script,
             kind,
+            presence_only: value.presence_only,
         })
     }
 }
@@ -166,6 +168,7 @@ pub fn prepare_client_script_context(
     table_column_currencies: &HashMap<String, HashMap<String, String>>,
 ) -> std::result::Result<common::steel::client_runtime::ClientSteelContext, String> {
     let mut own_column_values = HashMap::new();
+    let mut presence_only = HashSet::new();
     let mut column_values = HashMap::new();
     let mut aggregate_values = HashMap::new();
     let mut missing_money_sum = false;
@@ -194,6 +197,12 @@ pub fn prepare_client_script_context(
                             .and_then(|columns| columns.get(column))
                             .map(String::as_str),
                     )?;
+                    // An unconditional read of the same column always wins.
+                    if !dependency.presence_only {
+                        presence_only.remove(column);
+                    } else if !own_column_values.contains_key(column) {
+                        presence_only.insert(column.clone());
+                    }
                     own_column_values.insert(column.clone(), value);
                 } else {
                     let foreign_key = dependency.link_column.clone();
@@ -294,11 +303,12 @@ pub fn prepare_client_script_context(
     Ok(common::steel::client_runtime::ClientSteelContext::new(
         column_values,
         aggregate_values,
-        row_data.keys().cloned().collect(),
+        row_data.iter().filter(|(_, value)| !value.is_empty()).map(|(name, _)| name.clone()).collect(),
         script.target_column_type.clone(),
         target_currency.filter(|code| !code.is_empty()),
     )
     .with_own_column_values(own_column_values)
+    .with_presence_only_columns(presence_only)
     .with_missing_money_sum(missing_money_sum)
     .with_target_column(current_table, &script.target_column))
 }
