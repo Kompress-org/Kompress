@@ -1284,7 +1284,7 @@ pub struct DuplicateMovement {
     pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub column: ::prost::alloc::string::String,
-    /// Absent when the target is the new owner of the duplicate.
+    /// Absent when the target is a row created by this copy.
     #[prost(int64, optional, tag = "3")]
     pub target_id: ::core::option::Option<i64>,
     /// Signed decimal or money delta, Boolean assignment, or dated enum option.
