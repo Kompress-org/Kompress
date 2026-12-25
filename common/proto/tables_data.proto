@@ -1169,7 +1169,7 @@ message LedgerEffectiveDate {
 message DuplicateMovement {
   string table_name = 1;
   string column = 2;
-  // Absent when the target is the new owner of the duplicate.
+  // Absent when the target is a row created by this copy.
   optional int64 target_id = 3;
   // Signed decimal or money delta, Boolean assignment, or dated enum option.
   kompress.common.CellValue value = 4;
