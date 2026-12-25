@@ -441,6 +441,7 @@ pub struct Typed {
     #[prost(message, optional, tag = "3")]
     pub value: ::core::option::Option<super::common::CellValue>,
 }
+/// Counts only while `after` is still the value the review offers, so a later answer that changes it takes the tick off.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -451,6 +452,8 @@ pub struct Accepted {
     pub row: i64,
     #[prost(int64, tag = "3")]
     pub column: i64,
+    #[prost(message, optional, tag = "4")]
+    pub after: ::core::option::Option<super::common::CellValue>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
