@@ -14,6 +14,10 @@ pub struct Configuration {
     pub settings: ::core::option::Option<Settings>,
     #[prost(int64, tag = "3")]
     pub seller: i64,
+    #[prost(int64, tag = "4")]
+    pub firm: i64,
+    #[prost(string, tag = "5")]
+    pub iban: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -24,6 +28,12 @@ pub struct SettingsReply {
     pub installed: bool,
     #[prost(message, repeated, tag = "3")]
     pub sellers: ::prost::alloc::vec::Vec<Party>,
+    #[prost(message, repeated, tag = "4")]
+    pub firms: ::prost::alloc::vec::Vec<Party>,
+    #[prost(string, repeated, tag = "5")]
+    pub chart: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(int64, tag = "6")]
+    pub seller: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -47,7 +57,17 @@ pub struct Settings {
     #[prost(message, repeated, tag = "9")]
     pub mappings: ::prost::alloc::vec::Vec<NamedMapping>,
     #[prost(message, repeated, tag = "10")]
-    pub rules: ::prost::alloc::vec::Vec<BookingRule>,
+    pub accounts: ::prost::alloc::vec::Vec<Account>,
+    #[prost(int32, tag = "14")]
+    pub due_days: i32,
+    #[prost(enumeration = "Unit", tag = "15")]
+    pub unit: i32,
+    #[prost(message, repeated, tag = "16")]
+    pub templates: ::prost::alloc::vec::Vec<Template>,
+    #[prost(message, optional, tag = "17")]
+    pub country: ::core::option::Option<super::record_mapping::Column>,
+    #[prost(bool, tag = "18")]
+    pub confirmed: bool,
     #[prost(message, optional, tag = "11")]
     pub starter: ::core::option::Option<Starter>,
     #[prost(message, optional, tag = "12")]
@@ -97,19 +117,19 @@ pub struct NamedMapping {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct BookingRule {
-    #[prost(enumeration = "Direction", tag = "1")]
-    pub direction: i32,
+pub struct Account {
+    #[prost(enumeration = "Ledger", tag = "1")]
+    pub ledger: i32,
     #[prost(string, tag = "2")]
-    pub type_code: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub mapping: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub template: ::prost::alloc::string::String,
-    #[prost(bool, tag = "5")]
-    pub payment: bool,
-    #[prost(bool, tag = "6")]
-    pub received: bool,
+    pub number: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Template {
+    #[prost(enumeration = "Posting", tag = "1")]
+    pub kind: i32,
+    #[prost(string, tag = "2")]
+    pub name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -117,7 +137,9 @@ pub struct AdvancePart {
     #[prost(int64, tag = "1")]
     pub rule: i64,
     #[prost(message, optional, tag = "2")]
-    pub base: ::core::option::Option<super::common::Money>,
+    pub gross: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "3")]
+    pub rate: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -128,20 +150,20 @@ pub struct Request {
     pub action: i32,
     #[prost(bool, tag = "3")]
     pub apply: bool,
-    #[prost(string, tag = "4")]
-    pub mapping: ::prost::alloc::string::String,
+    #[prost(bool, tag = "4")]
+    pub book: bool,
     #[prost(int64, tag = "5")]
     pub order: i64,
     #[prost(int64, tag = "6")]
     pub sent: i64,
     #[prost(int64, tag = "7")]
     pub received: i64,
-    #[prost(int64, tag = "8")]
-    pub firm: i64,
+    #[prost(message, repeated, tag = "8")]
+    pub accounts: ::prost::alloc::vec::Vec<Account>,
     #[prost(int64, tag = "9")]
     pub party: i64,
     #[prost(bool, tag = "10")]
-    pub own: bool,
+    pub selected: bool,
     #[prost(message, repeated, tag = "11")]
     pub parts: ::prost::alloc::vec::Vec<AdvancePart>,
     #[prost(int64, repeated, tag = "12")]
@@ -162,22 +184,18 @@ pub struct Request {
     pub note: ::prost::alloc::string::String,
     #[prost(int64, tag = "20")]
     pub booking: i64,
-    #[prost(int64, tag = "21")]
-    pub line: i64,
-    #[prost(int64, tag = "22")]
-    pub item: i64,
-    #[prost(string, tag = "23")]
-    pub units: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "21")]
+    pub goods: ::prost::alloc::vec::Vec<Goods>,
     #[prost(string, tag = "24")]
     pub number: ::prost::alloc::string::String,
     #[prost(bool, tag = "25")]
     pub buyer: bool,
     #[prost(string, tag = "26")]
-    pub rate: ::prost::alloc::string::String,
+    pub delivery: ::prost::alloc::string::String,
     #[prost(string, tag = "27")]
-    pub category: ::prost::alloc::string::String,
-    #[prost(string, tag = "28")]
-    pub reason: ::prost::alloc::string::String,
+    pub due: ::prost::alloc::string::String,
+    #[prost(int64, tag = "28")]
+    pub zero_rule: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -194,6 +212,88 @@ pub struct Document {
     pub order: i64,
     #[prost(message, optional, tag = "6")]
     pub counted: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "7")]
+    pub year: ::prost::alloc::string::String,
+    #[prost(bool, tag = "8")]
+    pub selected: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Goods {
+    #[prost(int64, tag = "1")]
+    pub line: i64,
+    #[prost(int64, tag = "2")]
+    pub item: i64,
+    #[prost(string, tag = "3")]
+    pub units: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub card: ::prost::alloc::string::String,
+    #[prost(bool, tag = "5")]
+    pub service: bool,
+    #[prost(string, tag = "6")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub quantity: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Rate {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(string, tag = "2")]
+    pub rate: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub category: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Line {
+    #[prost(string, tag = "1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub quantity: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub price: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "4")]
+    pub rate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub total: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Tax {
+    #[prost(string, tag = "1")]
+    pub rate: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub base: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "3")]
+    pub tax: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Draft {
+    #[prost(string, tag = "1")]
+    pub buyer: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub number: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub date: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub delivery: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub due: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "6")]
+    pub lines: ::prost::alloc::vec::Vec<Line>,
+    #[prost(message, repeated, tag = "7")]
+    pub taxes: ::prost::alloc::vec::Vec<Tax>,
+    #[prost(message, optional, tag = "8")]
+    pub payable: ::core::option::Option<super::common::Money>,
+    #[prost(bool, tag = "9")]
+    pub new_party: bool,
+    #[prost(int64, tag = "10")]
+    pub zero_rule: i64,
+    #[prost(string, repeated, tag = "11")]
+    pub rates: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -201,29 +301,33 @@ pub struct Result {
     #[prost(message, repeated, tag = "8")]
     pub states: ::prost::alloc::vec::Vec<State>,
     #[prost(message, repeated, tag = "10")]
-    pub vat_rules: ::prost::alloc::vec::Vec<Party>,
+    pub vat_rules: ::prost::alloc::vec::Vec<Rate>,
     #[prost(message, repeated, tag = "11")]
     pub directory: ::prost::alloc::vec::Vec<Party>,
     #[prost(string, tag = "12")]
     pub currency: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "9")]
-    pub firms: ::prost::alloc::vec::Vec<Party>,
+    pub items: ::prost::alloc::vec::Vec<Party>,
     #[prost(message, optional, tag = "1")]
     pub preview: ::core::option::Option<super::record_mapping::Preview>,
     #[prost(int64, repeated, tag = "2")]
     pub ids: ::prost::alloc::vec::Vec<i64>,
-    #[prost(int64, repeated, tag = "3")]
-    pub parties: ::prost::alloc::vec::Vec<i64>,
+    #[prost(message, repeated, tag = "3")]
+    pub parties: ::prost::alloc::vec::Vec<Party>,
     #[prost(message, repeated, tag = "4")]
     pub documents: ::prost::alloc::vec::Vec<Document>,
     #[prost(message, optional, tag = "5")]
     pub posting: ::core::option::Option<
         super::posting_templates::PostingTemplatePreview,
     >,
-    #[prost(int64, tag = "6")]
-    pub item: i64,
-    #[prost(string, tag = "7")]
-    pub units: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "6")]
+    pub goods: ::prost::alloc::vec::Vec<Goods>,
+    #[prost(message, optional, tag = "7")]
+    pub draft: ::core::option::Option<Draft>,
+    #[prost(enumeration = "Ledger", repeated, tag = "13")]
+    pub missing: ::prost::alloc::vec::Vec<i32>,
+    #[prost(string, repeated, tag = "14")]
+    pub chart: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -233,7 +337,11 @@ pub struct Warehouse {
     #[prost(message, optional, tag = "2")]
     pub card_date: ::core::option::Option<super::record_mapping::Column>,
     #[prost(message, optional, tag = "3")]
-    pub card_price: ::core::option::Option<super::record_mapping::Column>,
+    pub card_number: ::core::option::Option<super::record_mapping::Column>,
+    #[prost(message, optional, tag = "10")]
+    pub card_rate: ::core::option::Option<super::record_mapping::Column>,
+    #[prost(message, optional, tag = "11")]
+    pub card_supplier: ::core::option::Option<super::record_mapping::Column>,
     #[prost(message, optional, tag = "4")]
     pub receipt_card: ::core::option::Option<super::record_mapping::Column>,
     #[prost(message, optional, tag = "5")]
@@ -254,8 +362,8 @@ pub struct Party {
     pub id: i64,
     #[prost(string, tag = "2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
-    pub paired: i64,
+    #[prost(string, tag = "3")]
+    pub iban: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -280,8 +388,38 @@ pub struct State {
     pub unpaid: ::core::option::Option<super::common::Money>,
     #[prost(int64, tag = "10")]
     pub booking: i64,
-    #[prost(message, repeated, tag = "11")]
-    pub lines: ::prost::alloc::vec::Vec<Party>,
+    #[prost(bool, tag = "11")]
+    pub goods: bool,
+    #[prost(string, tag = "16")]
+    pub order_number: ::prost::alloc::string::String,
+    #[prost(string, tag = "17")]
+    pub order_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "18")]
+    pub date: ::prost::alloc::string::String,
+    #[prost(string, tag = "19")]
+    pub due: ::prost::alloc::string::String,
+    #[prost(string, tag = "20")]
+    pub tax_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "21")]
+    pub firm: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "22")]
+    pub total: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "23")]
+    pub payable: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "24")]
+    pub paid: ::core::option::Option<super::common::Money>,
+    #[prost(bool, tag = "25")]
+    pub late: bool,
+    #[prost(bool, tag = "26")]
+    pub credit: bool,
+    #[prost(message, repeated, tag = "27")]
+    pub offsets: ::prost::alloc::vec::Vec<Document>,
+    #[prost(bool, tag = "28")]
+    pub book_payment: bool,
+    #[prost(bool, tag = "29")]
+    pub correction: bool,
+    #[prost(bool, tag = "30")]
+    pub debit: bool,
     #[prost(bool, tag = "12")]
     pub advance: bool,
     #[prost(string, tag = "14")]
@@ -289,7 +427,23 @@ pub struct State {
     #[prost(bool, tag = "15")]
     pub final_invoice: bool,
     #[prost(message, repeated, tag = "13")]
-    pub payments: ::prost::alloc::vec::Vec<Party>,
+    pub payments: ::prost::alloc::vec::Vec<Payment>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Payment {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(string, tag = "2")]
+    pub date: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub amount: ::core::option::Option<super::common::Money>,
+    #[prost(int64, tag = "4")]
+    pub booking: i64,
+    #[prost(bool, tag = "5")]
+    pub bookable: bool,
+    #[prost(string, tag = "6")]
+    pub year: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -297,9 +451,7 @@ pub struct State {
 pub enum Purpose {
     Unspecified = 0,
     Invoice = 1,
-    Firm = 2,
     Goods = 3,
-    Booking = 4,
 }
 impl Purpose {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -310,9 +462,7 @@ impl Purpose {
         match self {
             Self::Unspecified => "PURPOSE_UNSPECIFIED",
             Self::Invoice => "INVOICE",
-            Self::Firm => "FIRM",
             Self::Goods => "GOODS",
-            Self::Booking => "BOOKING",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -320,9 +470,7 @@ impl Purpose {
         match value {
             "PURPOSE_UNSPECIFIED" => Some(Self::Unspecified),
             "INVOICE" => Some(Self::Invoice),
-            "FIRM" => Some(Self::Firm),
             "GOODS" => Some(Self::Goods),
-            "BOOKING" => Some(Self::Booking),
             _ => None,
         }
     }
@@ -360,9 +508,146 @@ impl Direction {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
+pub enum Unit {
+    Piece = 0,
+    Kg = 1,
+    Metre = 2,
+    Litre = 3,
+    Hour = 4,
+}
+impl Unit {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Piece => "PIECE",
+            Self::Kg => "KG",
+            Self::Metre => "METRE",
+            Self::Litre => "LITRE",
+            Self::Hour => "HOUR",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PIECE" => Some(Self::Piece),
+            "KG" => Some(Self::Kg),
+            "METRE" => Some(Self::Metre),
+            "LITRE" => Some(Self::Litre),
+            "HOUR" => Some(Self::Hour),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum Ledger {
+    Receivables = 0,
+    Sales = 1,
+    Vat = 2,
+    Deposits = 3,
+    Suppliers = 4,
+    Purchases = 5,
+    Prepayments = 6,
+    Bank = 7,
+}
+impl Ledger {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Receivables => "RECEIVABLES",
+            Self::Sales => "SALES",
+            Self::Vat => "VAT",
+            Self::Deposits => "DEPOSITS",
+            Self::Suppliers => "SUPPLIERS",
+            Self::Purchases => "PURCHASES",
+            Self::Prepayments => "PREPAYMENTS",
+            Self::Bank => "BANK",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVABLES" => Some(Self::Receivables),
+            "SALES" => Some(Self::Sales),
+            "VAT" => Some(Self::Vat),
+            "DEPOSITS" => Some(Self::Deposits),
+            "SUPPLIERS" => Some(Self::Suppliers),
+            "PURCHASES" => Some(Self::Purchases),
+            "PREPAYMENTS" => Some(Self::Prepayments),
+            "BANK" => Some(Self::Bank),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum Posting {
+    SalesInvoice = 0,
+    SalesCredit = 1,
+    SalesAdvance = 2,
+    PurchaseInvoice = 3,
+    PurchaseCredit = 4,
+    PurchaseAdvance = 5,
+    CustomerPayment = 6,
+    CustomerDeposit = 7,
+    SupplierPayment = 8,
+    SupplierDeposit = 9,
+    CustomerRefund = 10,
+    SupplierRefund = 11,
+}
+impl Posting {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::SalesInvoice => "SALES_INVOICE",
+            Self::SalesCredit => "SALES_CREDIT",
+            Self::SalesAdvance => "SALES_ADVANCE",
+            Self::PurchaseInvoice => "PURCHASE_INVOICE",
+            Self::PurchaseCredit => "PURCHASE_CREDIT",
+            Self::PurchaseAdvance => "PURCHASE_ADVANCE",
+            Self::CustomerPayment => "CUSTOMER_PAYMENT",
+            Self::CustomerDeposit => "CUSTOMER_DEPOSIT",
+            Self::SupplierPayment => "SUPPLIER_PAYMENT",
+            Self::SupplierDeposit => "SUPPLIER_DEPOSIT",
+            Self::CustomerRefund => "CUSTOMER_REFUND",
+            Self::SupplierRefund => "SUPPLIER_REFUND",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "SALES_INVOICE" => Some(Self::SalesInvoice),
+            "SALES_CREDIT" => Some(Self::SalesCredit),
+            "SALES_ADVANCE" => Some(Self::SalesAdvance),
+            "PURCHASE_INVOICE" => Some(Self::PurchaseInvoice),
+            "PURCHASE_CREDIT" => Some(Self::PurchaseCredit),
+            "PURCHASE_ADVANCE" => Some(Self::PurchaseAdvance),
+            "CUSTOMER_PAYMENT" => Some(Self::CustomerPayment),
+            "CUSTOMER_DEPOSIT" => Some(Self::CustomerDeposit),
+            "SUPPLIER_PAYMENT" => Some(Self::SupplierPayment),
+            "SUPPLIER_DEPOSIT" => Some(Self::SupplierDeposit),
+            "CUSTOMER_REFUND" => Some(Self::CustomerRefund),
+            "SUPPLIER_REFUND" => Some(Self::SupplierRefund),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
 pub enum Action {
     Unspecified = 0,
-    Pair = 1,
     Create = 2,
     Advance = 3,
     Refill = 4,
@@ -377,7 +662,7 @@ pub enum Action {
     Receive = 13,
     AddParty = 14,
     Dashboard = 15,
-    AddRate = 16,
+    Order = 16,
 }
 impl Action {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -387,7 +672,6 @@ impl Action {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "ACTION_UNSPECIFIED",
-            Self::Pair => "PAIR",
             Self::Create => "CREATE",
             Self::Advance => "ADVANCE",
             Self::Refill => "REFILL",
@@ -402,14 +686,13 @@ impl Action {
             Self::Receive => "RECEIVE",
             Self::AddParty => "ADD_PARTY",
             Self::Dashboard => "DASHBOARD",
-            Self::AddRate => "ADD_RATE",
+            Self::Order => "ORDER",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "ACTION_UNSPECIFIED" => Some(Self::Unspecified),
-            "PAIR" => Some(Self::Pair),
             "CREATE" => Some(Self::Create),
             "ADVANCE" => Some(Self::Advance),
             "REFILL" => Some(Self::Refill),
@@ -424,7 +707,7 @@ impl Action {
             "RECEIVE" => Some(Self::Receive),
             "ADD_PARTY" => Some(Self::AddParty),
             "DASHBOARD" => Some(Self::Dashboard),
-            "ADD_RATE" => Some(Self::AddRate),
+            "ORDER" => Some(Self::Order),
             _ => None,
         }
     }
@@ -443,6 +726,8 @@ pub enum Phase {
     Refused = 7,
     Unclaimed = 8,
     Unreceived = 9,
+    Uncertain = 10,
+    CreditDue = 11,
 }
 impl Phase {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -461,6 +746,8 @@ impl Phase {
             Self::Refused => "REFUSED",
             Self::Unclaimed => "UNCLAIMED",
             Self::Unreceived => "UNRECEIVED",
+            Self::Uncertain => "UNCERTAIN",
+            Self::CreditDue => "CREDIT_DUE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -476,6 +763,8 @@ impl Phase {
             "REFUSED" => Some(Self::Refused),
             "UNCLAIMED" => Some(Self::Unclaimed),
             "UNRECEIVED" => Some(Self::Unreceived),
+            "UNCERTAIN" => Some(Self::Uncertain),
+            "CREDIT_DUE" => Some(Self::CreditDue),
             _ => None,
         }
     }
@@ -491,6 +780,7 @@ pub enum Next {
     Payment = 4,
     Claim = 5,
     Stock = 6,
+    SetOff = 7,
 }
 impl Next {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -506,6 +796,7 @@ impl Next {
             Self::Payment => "PAYMENT",
             Self::Claim => "CLAIM",
             Self::Stock => "STOCK",
+            Self::SetOff => "SET_OFF",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -518,6 +809,7 @@ impl Next {
             "PAYMENT" => Some(Self::Payment),
             "CLAIM" => Some(Self::Claim),
             "STOCK" => Some(Self::Stock),
+            "SET_OFF" => Some(Self::SetOff),
             _ => None,
         }
     }
