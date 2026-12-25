@@ -43,6 +43,9 @@ message Connection {
   repeated Condition conditions = 5;
   // Later groups can use the rows of earlier ones.
   repeated Group groups = 6;
+  // Date columns of the source record. The first one that is not empty decides
+  // the financial year it belongs to, whenever it arrived.
+  repeated Column year_dates = 7;
 }
 
 message Condition { Column column = 1; repeated string values = 2; }
@@ -179,7 +182,8 @@ message DeleteConnectionResponse {}
 message SourcesRequest {
   string profile = 1;
   string connection = 2;
-  // Leaves out records that are finished or taken by another profile.
+  // Leaves out records that are finished, taken by another profile or waiting
+  // in a later year.
   bool waiting_only = 3;
   // The next_before of the previous page.
   int64 before = 4;
@@ -194,6 +198,17 @@ message Source {
   uint32 left_out = 5;
   // The other profile that already took the record.
   string taken_by = 6;
+  // Unset when the record belongs to this profile's year or nothing tells.
+  OtherYear other_year = 7;
+}
+// The record belongs to another financial year than the profile's. Only shown,
+// the person can still take it here.
+message OtherYear {
+  // The date that decided it.
+  string date = 1;
+  // The profile where it can be taken. A closed year passes it on to the next
+  // open one. Empty when no such profile has this connection.
+  string profile = 2;
 }
 
 message ReviewRequest {
@@ -238,6 +253,7 @@ message Review {
   // Covers everything the review shows and would write.
   string digest = 3;
   string display = 4;
+  OtherYear other_year = 5;
 }
 message ReviewRow {
   string group = 1;

@@ -41,6 +41,10 @@ pub struct Connection {
     /// Later groups can use the rows of earlier ones.
     #[prost(message, repeated, tag = "6")]
     pub groups: ::prost::alloc::vec::Vec<Group>,
+    /// Date columns of the source record. The first one that is not empty decides
+    /// the financial year it belongs to, whenever it arrived.
+    #[prost(message, repeated, tag = "7")]
+    pub year_dates: ::prost::alloc::vec::Vec<Column>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -325,7 +329,8 @@ pub struct SourcesRequest {
     pub profile: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub connection: ::prost::alloc::string::String,
-    /// Leaves out records that are finished or taken by another profile.
+    /// Leaves out records that are finished, taken by another profile or waiting
+    /// in a later year.
     #[prost(bool, tag = "3")]
     pub waiting_only: bool,
     /// The next_before of the previous page.
@@ -360,6 +365,23 @@ pub struct Source {
     /// The other profile that already took the record.
     #[prost(string, tag = "6")]
     pub taken_by: ::prost::alloc::string::String,
+    /// Unset when the record belongs to this profile's year or nothing tells.
+    #[prost(message, optional, tag = "7")]
+    pub other_year: ::core::option::Option<OtherYear>,
+}
+/// The record belongs to another financial year than the profile's. Only shown,
+/// the person can still take it here.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OtherYear {
+    /// The date that decided it.
+    #[prost(string, tag = "1")]
+    pub date: ::prost::alloc::string::String,
+    /// The profile where it can be taken. A closed year passes it on to the next
+    /// open one. Empty when no such profile has this connection.
+    #[prost(string, tag = "2")]
+    pub profile: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -444,6 +466,8 @@ pub struct Review {
     pub digest: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub display: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub other_year: ::core::option::Option<OtherYear>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
