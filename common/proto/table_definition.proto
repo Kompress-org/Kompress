@@ -88,6 +88,9 @@ service TableDefinition {
   // presentation metadata and may be changed after rows have been stored.
   rpc SetRowDisplayColumns(SetRowDisplayColumnsRequest) returns (SetRowDisplayColumnsResponse);
 
+  // Replaces every group of columns whose combined values must be unique.
+  rpc SetTableUniqueGroups(SetTableUniqueGroupsRequest) returns (SetTableUniqueGroupsResponse);
+
   // Replaces the user-managed indexes of an existing dynamic table. Physical
   // indexes are created or dropped even when rows have already been stored.
   rpc SetTableIndexes(SetTableIndexesRequest) returns (SetTableIndexesResponse);
@@ -271,6 +274,7 @@ message PostTableDefinitionRequest {
   // a LINK column is indexed when it is created. Requests naming either are
   // rejected.
   repeated string indexes = 4;
+  repeated UniqueGroup unique_groups = 13;
 
   // Name of profile (Postgres schema) where the table will be created.
   // Same naming rules as table_name; cannot collide with reserved schemas
@@ -1032,6 +1036,7 @@ message TableDetail {
 
   // User-managed single-column indexes. Backend-managed indexes are omitted.
   repeated string indexes = 13;
+  repeated UniqueGroup unique_groups = 19;
 
   // Supported catalog operations, not user permissions or a guarantee that a
   // particular request is valid. Column restrictions, locks, existing data and
@@ -1171,6 +1176,23 @@ message SetRowDisplayColumnsResponse {
   bool success = 1;
   repeated string row_display_columns = 2;
   // New row version after the update, or the current version for a no-op.
+  int64 row_version = 3;
+}
+
+message UniqueGroup {
+  repeated string columns = 1;
+}
+
+message SetTableUniqueGroupsRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  repeated UniqueGroup unique_groups = 3;
+  int64 expected_row_version = 4;
+}
+
+message SetTableUniqueGroupsResponse {
+  bool success = 1;
+  repeated UniqueGroup unique_groups = 2;
   int64 row_version = 3;
 }
 

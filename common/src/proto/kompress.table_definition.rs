@@ -179,6 +179,8 @@ pub struct PostTableDefinitionRequest {
     /// rejected.
     #[prost(string, repeated, tag = "4")]
     pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag = "13")]
+    pub unique_groups: ::prost::alloc::vec::Vec<UniqueGroup>,
     /// Name of profile (Postgres schema) where the table will be created.
     /// Same naming rules as table_name; cannot collide with reserved schemas
     /// like "public", "information_schema", or ones starting with "pg\_".
@@ -1134,6 +1136,8 @@ pub struct TableDetail {
     /// User-managed single-column indexes. Backend-managed indexes are omitted.
     #[prost(string, repeated, tag = "13")]
     pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag = "19")]
+    pub unique_groups: ::prost::alloc::vec::Vec<UniqueGroup>,
     /// Supported catalog operations, not user permissions or a guarantee that a
     /// particular request is valid. Column restrictions, locks, existing data and
     /// optimistic concurrency checks still apply. Unknown values must be ignored.
@@ -1298,6 +1302,34 @@ pub struct SetRowDisplayColumnsResponse {
     #[prost(string, repeated, tag = "2")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// New row version after the update, or the current version for a no-op.
+    #[prost(int64, tag = "3")]
+    pub row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UniqueGroup {
+    #[prost(string, repeated, tag = "1")]
+    pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetTableUniqueGroupsRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "3")]
+    pub unique_groups: ::prost::alloc::vec::Vec<UniqueGroup>,
+    #[prost(int64, tag = "4")]
+    pub expected_row_version: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SetTableUniqueGroupsResponse {
+    #[prost(bool, tag = "1")]
+    pub success: bool,
+    #[prost(message, repeated, tag = "2")]
+    pub unique_groups: ::prost::alloc::vec::Vec<UniqueGroup>,
     #[prost(int64, tag = "3")]
     pub row_version: i64,
 }
@@ -3162,6 +3194,36 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Replaces every group of columns whose combined values must be unique.
+        pub async fn set_table_unique_groups(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetTableUniqueGroupsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableUniqueGroupsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.table_definition.TableDefinition/SetTableUniqueGroups",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.table_definition.TableDefinition",
+                        "SetTableUniqueGroups",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Replaces the user-managed indexes of an existing dynamic table. Physical
         /// indexes are created or dropped even when rows have already been stored.
         pub async fn set_table_indexes(
@@ -3885,6 +3947,14 @@ pub mod table_definition_server {
             request: tonic::Request<super::SetRowDisplayColumnsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::SetRowDisplayColumnsResponse>,
+            tonic::Status,
+        >;
+        /// Replaces every group of columns whose combined values must be unique.
+        async fn set_table_unique_groups(
+            &self,
+            request: tonic::Request<super::SetTableUniqueGroupsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SetTableUniqueGroupsResponse>,
             tonic::Status,
         >;
         /// Replaces the user-managed indexes of an existing dynamic table. Physical
@@ -5118,6 +5188,55 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetRowDisplayColumnsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.table_definition.TableDefinition/SetTableUniqueGroups" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetTableUniqueGroupsSvc<T: TableDefinition>(pub Arc<T>);
+                    impl<
+                        T: TableDefinition,
+                    > tonic::server::UnaryService<super::SetTableUniqueGroupsRequest>
+                    for SetTableUniqueGroupsSvc<T> {
+                        type Response = super::SetTableUniqueGroupsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetTableUniqueGroupsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TableDefinition>::set_table_unique_groups(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetTableUniqueGroupsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
