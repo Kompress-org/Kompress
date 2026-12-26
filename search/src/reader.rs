@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use common::search::normalize_column_name;
 use tantivy::collector::{Count, TopDocs};
-use tantivy::query::{Query, TermQuery};
+use tantivy::query::{BooleanQuery, BoostQuery, EmptyQuery, Occur, Query, TermQuery, TermSetQuery};
 use tantivy::schema::{IndexRecordOption, Term};
 use tantivy::{DocAddress, Index, IndexReader, ReloadPolicy, Searcher};
 
@@ -123,7 +123,16 @@ impl ProfileIndex {
 
     /// Prepares `query` against the documents the reader sees now.
     pub fn search(&self, query: IndexQuery<'_>) -> Result<QueryRun, SearchError> {
-        let query_tree = build_master_query(
+        self.search_in_tables(query, None)
+    }
+
+    /// Restrict candidates before scoring and pagination. An empty list grants no access.
+    pub fn search_in_tables(
+        &self,
+        query: IndexQuery<'_>,
+        tables: Option<&[String]>,
+    ) -> Result<QueryRun, SearchError> {
+        let mut query_tree = build_master_query(
             &self.index,
             &self.fields,
             query.free_query,
@@ -132,6 +141,18 @@ impl ProfileIndex {
             query.version_scope,
             query.allowed_ids,
         )?;
+        if let Some(tables) = tables {
+            if tables.is_empty() {
+                query_tree = Box::new(EmptyQuery);
+            } else {
+                let terms = tables.iter().map(|name| Term::from_field_text(self.fields.table_name, name));
+                let filter = BoostQuery::new(Box::new(TermSetQuery::new(terms)), 0.0);
+                query_tree = Box::new(BooleanQuery::new(vec![
+                    (Occur::Must, query_tree),
+                    (Occur::Must, Box::new(filter)),
+                ]));
+            }
+        }
         Ok(QueryRun {
             searcher: self.reader.searcher(),
             query: query_tree,
