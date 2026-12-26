@@ -2,7 +2,11 @@
 
 Import prod11 into a fresh profile. Existing prod10 records and their ledger history stay unchanged.
 
-Apply the Slovak eFaktúra settings on the eFaktúra page first. prod11 brings the connection `Príjem tovaru`, and `Prijem.Riadok_faktury` links to the received invoice lines. Without those tables the import preview names `received_lines` as missing and imports nothing.
+Apply the Slovak eFaktúra settings on the eFaktúra page first. prod11 brings the connections `Príjem tovaru` and `Faktúra zo Zákazky`, and `Prijem.Riadok_faktury` links to the received invoice lines. Without those tables the import preview names `received_lines` as missing and imports nothing.
+
+## Outgoing invoice
+
+Save a `Zakazka` and add a `Tovar` line. The order and its lines show `e` and there is no draft. In `Fakturacia`, link the order, enter the date and choose `k`. The draft follows the saved order and suggests unit `H87`. Change the same row to `e` or `s` to remove the draft, then back to `k` to create a fresh one. Sending sets `fs` and the date and locks the row. None of these steps moves stock.
 
 ## Physical stock
 
