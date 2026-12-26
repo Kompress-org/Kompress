@@ -660,7 +660,7 @@
         },
         {
           "name": "Stav",
-          "field_type": "enum_ledger(e, os, fs)"
+          "field_type": "enum_ledger(e, os, k, fs!)"
         },
         {
           "name": "Odberatel",
