@@ -31,6 +31,16 @@ message CellValue {
   }
 }
 
+// A change since a record was last reviewed. Added and removed rows have
+// only one side. Display labels identify linked records.
+message SourceChange {
+  string what = 1;
+  CellValue before = 2;
+  CellValue after = 3;
+  string before_display = 4;
+  string after_display = 5;
+}
+
 // Omit a field to preserve its mode on update. Inserts default to automatic.
 message CellWrite {
   // Avoid reinterpreting a CellValue as a write when decoding row maps.

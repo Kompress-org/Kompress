@@ -295,6 +295,10 @@ pub struct CheckDocumentResponse {
     /// Identifies the reviewed XML when sending it.
     #[prost(string, tag = "13")]
     pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "15")]
+    pub source_changes: ::prost::alloc::vec::Vec<super::common::SourceChange>,
+    #[prost(string, tag = "16")]
+    pub source_changes_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -308,6 +312,9 @@ pub struct SendDocumentRequest {
     /// From the reviewed Check. Nothing is sent if the XML has changed since.
     #[prost(string, tag = "4")]
     pub xml_sha256: ::prost::alloc::string::String,
+    /// Echo the checked digest only after explicit confirmation.
+    #[prost(string, tag = "6")]
+    pub source_changes_sha256: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

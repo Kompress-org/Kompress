@@ -47,6 +47,22 @@ pub mod cell_value {
         Link(super::LinkValue),
     }
 }
+/// A change since a record was last reviewed. Added and removed rows have
+/// only one side. Display labels identify linked records.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SourceChange {
+    #[prost(string, tag = "1")]
+    pub what: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "2")]
+    pub before: ::core::option::Option<CellValue>,
+    #[prost(message, optional, tag = "3")]
+    pub after: ::core::option::Option<CellValue>,
+    #[prost(string, tag = "4")]
+    pub before_display: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub after_display: ::prost::alloc::string::String,
+}
 /// Omit a field to preserve its mode on update. Inserts default to automatic.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

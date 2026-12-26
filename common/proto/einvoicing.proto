@@ -1,6 +1,7 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
+import "common.proto";
 import "tables_data.proto";
 import "xml.proto";
 
@@ -270,6 +271,8 @@ message CheckDocumentResponse {
   string delivery_reason = 14;
   // Identifies the reviewed XML when sending it.
   string xml_sha256 = 13;
+  repeated kompress.common.SourceChange source_changes = 15;
+  string source_changes_sha256 = 16;
 }
 
 message SendDocumentRequest {
@@ -279,6 +282,8 @@ message SendDocumentRequest {
   // From the reviewed Check. Nothing is sent if the XML has changed since.
   string xml_sha256 = 4;
   reserved 5;
+  // Echo the checked digest only after explicit confirmation.
+  string source_changes_sha256 = 6;
 }
 
 enum DeliveryStatus {

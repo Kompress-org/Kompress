@@ -45,6 +45,9 @@ pub struct Connection {
     /// the financial year it belongs to, whenever it arrived.
     #[prost(message, repeated, tag = "7")]
     pub year_dates: ::prost::alloc::vec::Vec<Column>,
+    /// Reopen the created record and compare the source on subsequent reviews.
+    #[prost(bool, tag = "8")]
+    pub compare_taken: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -108,6 +111,14 @@ pub struct Target {
     pub can_create: bool,
     #[prost(message, repeated, tag = "8")]
     pub pairs: ::prost::alloc::vec::Vec<Pair>,
+    /// Applied to this target when the created main record is sealed.
+    #[prost(message, repeated, tag = "9")]
+    pub on_seal: ::prost::alloc::vec::Vec<Pair>,
+    #[prost(message, optional, tag = "10")]
+    pub seal_date: ::core::option::Option<Column>,
+    /// Suggest the only active row, otherwise ask the person to choose.
+    #[prost(bool, tag = "11")]
+    pub suggest_only: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -138,7 +149,7 @@ pub struct Value {
     /// supplier abroad is not the rate the goods are sold with.
     #[prost(message, repeated, tag = "10")]
     pub only_when: ::prost::alloc::vec::Vec<Condition>,
-    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11")]
+    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12")]
     pub kind: ::core::option::Option<value::Kind>,
 }
 /// Nested message and enum types in `Value`.
@@ -173,6 +184,8 @@ pub mod value {
         /// The row's amount after its part of a discount on the whole record.
         #[prost(message, tag = "11")]
         Reduced(super::Reduced),
+        #[prost(message, tag = "12")]
+        Today(super::super::common::Empty),
     }
 }
 /// The one value the fitting child rows hold, such as the tax ID with scheme
@@ -429,6 +442,11 @@ pub struct Answer {
     /// Values of a new row the person typed instead of the suggested ones.
     #[prost(message, repeated, tag = "9")]
     pub typed: ::prost::alloc::vec::Vec<Typed>,
+    /// Unticked differences that would otherwise be accepted by default.
+    #[prost(message, repeated, tag = "10")]
+    pub declined: ::prost::alloc::vec::Vec<Accepted>,
+    #[prost(bool, tag = "11")]
+    pub keep_removed: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -492,6 +510,9 @@ pub struct ReviewRow {
     pub targets: ::prost::alloc::vec::Vec<ReviewTarget>,
     #[prost(message, repeated, tag = "7")]
     pub questions: ::prost::alloc::vec::Vec<Question>,
+    /// For REMOVED, Allow deletes the line while this is ticked.
+    #[prost(bool, tag = "8")]
+    pub remove: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -659,6 +680,8 @@ pub enum RowState {
     Waiting = 1,
     Linked = 2,
     LeftOut = 3,
+    Comparing = 4,
+    Removed = 5,
 }
 impl RowState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -671,6 +694,8 @@ impl RowState {
             Self::Waiting => "WAITING",
             Self::Linked => "LINKED",
             Self::LeftOut => "LEFT_OUT",
+            Self::Comparing => "COMPARING",
+            Self::Removed => "REMOVED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -680,6 +705,8 @@ impl RowState {
             "WAITING" => Some(Self::Waiting),
             "LINKED" => Some(Self::Linked),
             "LEFT_OUT" => Some(Self::LeftOut),
+            "COMPARING" => Some(Self::Comparing),
+            "REMOVED" => Some(Self::Removed),
             _ => None,
         }
     }

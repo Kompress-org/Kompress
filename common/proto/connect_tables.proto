@@ -46,6 +46,8 @@ message Connection {
   // Date columns of the source record. The first one that is not empty decides
   // the financial year it belongs to, whenever it arrived.
   repeated Column year_dates = 7;
+  // Reopen the created record and compare the source on subsequent reviews.
+  bool compare_taken = 8;
 }
 
 message Condition { Column column = 1; repeated string values = 2; }
@@ -83,6 +85,11 @@ message Target {
   // A new row can be made when none is found or picked.
   bool can_create = 7;
   repeated Pair pairs = 8;
+  // Applied to this target when the created main record is sealed.
+  repeated Pair on_seal = 9;
+  Column seal_date = 10;
+  // Suggest the only active row, otherwise ask the person to choose.
+  bool suggest_only = 11;
 }
 
 message Match {
@@ -113,6 +120,7 @@ message Value {
     Child child = 9;
     // The row's amount after its part of a discount on the whole record.
     Reduced reduced = 11;
+    kompress.common.Empty today = 12;
   }
   // Empty unless the source record or row meets these. A VAT rate of 0 from a
   // supplier abroad is not the rate the goods are sold with.
@@ -236,6 +244,9 @@ message Answer {
   repeated Accepted accepted = 8;
   // Values of a new row the person typed instead of the suggested ones.
   repeated Typed typed = 9;
+  // Unticked differences that would otherwise be accepted by default.
+  repeated Accepted declined = 10;
+  bool keep_removed = 11;
 }
 message Typed { string target = 1; int64 column = 2; kompress.common.CellValue value = 3; }
 enum Choice {
@@ -266,12 +277,16 @@ message ReviewRow {
   repeated Field source = 5;
   repeated ReviewTarget targets = 6;
   repeated Question questions = 7;
+  // For REMOVED, Allow deletes the line while this is ticked.
+  bool remove = 8;
 }
 enum RowState {
   ROW_STATE_UNSPECIFIED = 0;
   WAITING = 1;
   LINKED = 2;
   LEFT_OUT = 3;
+  COMPARING = 4;
+  REMOVED = 5;
 }
 message Field { string name = 1; kompress.common.CellValue value = 2; }
 message ReviewTarget {
