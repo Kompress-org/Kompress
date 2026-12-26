@@ -47,6 +47,18 @@ pub mod cell_value {
         Link(super::LinkValue),
     }
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SourceRecord {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub row: i64,
+    #[prost(string, tag = "4")]
+    pub display: ::prost::alloc::string::String,
+}
 /// A change since a record was last reviewed. Added and removed rows have
 /// only one side. Display labels identify linked records.
 #[derive(serde::Serialize, serde::Deserialize)]

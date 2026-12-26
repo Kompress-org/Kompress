@@ -299,6 +299,8 @@ pub struct CheckDocumentResponse {
     pub source_changes: ::prost::alloc::vec::Vec<super::common::SourceChange>,
     #[prost(string, tag = "16")]
     pub source_changes_sha256: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "17")]
+    pub source_record: ::core::option::Option<super::common::SourceRecord>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

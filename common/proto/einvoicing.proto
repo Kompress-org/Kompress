@@ -273,6 +273,7 @@ message CheckDocumentResponse {
   string xml_sha256 = 13;
   repeated kompress.common.SourceChange source_changes = 15;
   string source_changes_sha256 = 16;
+  kompress.common.SourceRecord source_record = 17;
 }
 
 message SendDocumentRequest {

@@ -31,6 +31,8 @@ message CellValue {
   }
 }
 
+message SourceRecord { string profile = 1; string table = 2; int64 row = 3; string display = 4; }
+
 // A change since a record was last reviewed. Added and removed rows have
 // only one side. Display labels identify linked records.
 message SourceChange {
