@@ -13,9 +13,6 @@ service ConnectTablesSetup {
   // with a name and no id is created in the same transaction.
   rpc PutConnection(PutConnectionRequest) returns (Connection);
   rpc DeleteConnection(DeleteConnectionRequest) returns (DeleteConnectionResponse);
-  // Ready connections whose tables and columns exist in the profile. They are
-  // suggestions for the setup and are not saved.
-  rpc ListPresets(ConnectionsRequest) returns (Connections);
 }
 
 service ConnectTablesReview {
@@ -29,8 +26,8 @@ service ConnectTablesReview {
   rpc ReopenRow(ReopenRowRequest) returns (ReopenRowResponse);
 }
 
-// Setup. IDs are authoritative in a profile. Blueprints and presets carry only
-// names and the global flag.
+// Setup. IDs are authoritative in a profile. Blueprints carry only names
+// and the global flag.
 message Table { int64 id = 1; string name = 2; bool global = 3; }
 message Column { Table table = 1; int64 id = 2; string name = 3; }
 
