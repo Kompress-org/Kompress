@@ -41,7 +41,8 @@
     "documents_typst",
     "financial_reports_basic",
     "posting_templates",
-    "carry_exact"
+    "carry_exact",
+    "connect_tables"
   ],
   "tables": [
     {
@@ -515,6 +516,13 @@
         {
           "name": "Odberatel",
           "field_type": "link(adresar)"
+        },
+        {
+          "name": "Firma",
+          "linked_value": {
+            "link_column": "Odberatel",
+            "source_column": "Firma"
+          }
         }
       ],
       "indexes": [
@@ -696,6 +704,40 @@
           }
         ]
       }
+    },
+    {
+      "name": "Fakturacia",
+      "columns": [
+        {
+          "name": "Polozka",
+          "field_type": "link(Tovar)",
+          "required": true,
+          "unique": true
+        },
+        {
+          "name": "Riadok",
+          "field_type": "link(einvoice_lines)",
+          "required": true,
+          "unique": true
+        },
+        {
+          "name": "Datum",
+          "field_type": "date",
+          "required": true
+        },
+        {
+          "name": "Stav",
+          "field_type": "text",
+          "required": true,
+          "ledger_postings": [
+            {
+              "link_column": "Polozka",
+              "target_column": "Stav",
+              "date_column": "Datum"
+            }
+          ]
+        }
+      ]
     },
     {
       "name": "adresar",
