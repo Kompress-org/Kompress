@@ -241,6 +241,11 @@ pub struct Ask {
     /// Suggests the highest number in the column plus one, keeping leading zeros.
     #[prost(bool, tag = "4")]
     pub suggest_next: bool,
+    /// Suggest a field of an earlier selected row, such as the seller's account.
+    #[prost(string, tag = "5")]
+    pub suggest_from: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub suggest_column: ::core::option::Option<Column>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

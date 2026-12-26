@@ -158,6 +158,9 @@ message Ask {
   Value initial = 3;
   // Suggests the highest number in the column plus one, keeping leading zeros.
   bool suggest_next = 4;
+  // Suggest a field of an earlier selected row, such as the seller's account.
+  string suggest_from = 5;
+  Column suggest_column = 6;
 }
 message Operands { Value left = 1; Value right = 2; }
 message Values { repeated Value values = 1; }
