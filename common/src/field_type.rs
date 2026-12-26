@@ -52,7 +52,7 @@ impl fmt::Display for ParseFieldTypeError {
             }
             ParseFieldTypeErrorKind::InvalidEnumOptions => write!(
                 f,
-                "Field type '{input}' needs at least two different options without commas or parentheses"
+                "Field type '{input}' needs at least two different options without commas or parentheses, and `!` only at the end of a final option that is not the first"
             ),
         }
     }
@@ -83,51 +83,84 @@ impl FieldPrecision {
 }
 
 /// The states of an `enum_ledger` column, in their order. The first is what a
-/// row holds while nothing has pushed to it.
+/// row holds while nothing has pushed to it. A state written with `!` at its
+/// end is final: a row that reaches it keeps it for good.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Hash)]
-pub struct EnumLedgerOptions(Vec<String>);
+pub struct EnumLedgerOptions {
+    names: Vec<String>,
+    finals: Vec<String>,
+}
 
 impl EnumLedgerOptions {
     /// No options: the type as the column-type catalog names it, like a link
     /// with no table.
-    pub const NONE: Self = Self(Vec::new());
+    pub const NONE: Self = Self { names: Vec::new(), finals: Vec::new() };
 
-    /// Options as a user wrote them, trimmed. Case is kept.
+    /// Options as a user wrote them, trimmed. Case is kept. The first one
+    /// cannot be final, no row could ever leave it.
     pub fn new<I, S>(options: I) -> Result<Self, ParseFieldTypeErrorKind>
     where
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
         let mut kept = Vec::<String>::new();
+        let mut finals = Vec::new();
         for option in options {
-            let option = option.as_ref().trim();
+            let written = option.as_ref().trim();
+            let marked = written.strip_suffix(FINAL_MARK);
+            let option = marked.unwrap_or(written).trim_end();
             if option.is_empty()
-                || option.contains([',', '(', ')'])
+                || option.contains([',', '(', ')', FINAL_MARK])
                 || option.chars().any(char::is_control)
                 || kept.iter().any(|existing| existing == option)
+                || marked.is_some() && kept.is_empty()
             {
                 return Err(ParseFieldTypeErrorKind::InvalidEnumOptions);
+            }
+            if marked.is_some() {
+                finals.push(option.to_string());
             }
             kept.push(option.to_string());
         }
         if kept.len() < 2 {
             return Err(ParseFieldTypeErrorKind::InvalidEnumOptions);
         }
-        Ok(Self(kept))
+        Ok(Self { names: kept, finals })
     }
 
+    /// The names of the options, without the mark of a final one.
     pub fn as_slice(&self) -> &[String] {
-        &self.0
+        &self.names
     }
 
     /// What the column holds when no row pushes to it.
     pub fn default_option(&self) -> Option<&str> {
-        self.0.first().map(String::as_str)
+        self.names.first().map(String::as_str)
     }
 
     /// Where `option` stands in the order, if it is one of the options.
     pub fn position(&self, option: &str) -> Option<usize> {
-        self.0.iter().position(|known| known == option)
+        self.names.iter().position(|known| known == option)
+    }
+
+    /// Whether a row that holds `option` keeps it for good.
+    pub fn is_final(&self, option: &str) -> bool {
+        self.finals.iter().any(|known| known == option)
+    }
+}
+
+impl fmt::Display for EnumLedgerOptions {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (index, name) in self.names.iter().enumerate() {
+            if index > 0 {
+                f.write_str(", ")?;
+            }
+            f.write_str(name)?;
+            if self.is_final(name) {
+                write!(f, "{FINAL_MARK}")?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -340,6 +373,8 @@ pub enum FieldType {
 
 const LINK: &str = "link";
 const ENUM_LEDGER: &str = "enum_ledger";
+/// Written after an enum ledger option that is final.
+const FINAL_MARK: char = '!';
 
 /// Types spelled by their name alone.
 const BARE_TYPES: &[(&str, FieldType)] = &[
@@ -639,7 +674,8 @@ impl From<SalesField> for FieldType {
 }
 
 /// The canonical spelling: lowercase name, a precision only when it is not
-/// zero, a link's table name as stored, and enum ledger options joined by `, `.
+/// zero, a link's table name as stored, and enum ledger options joined by `, `
+/// with `!` after each final one.
 impl fmt::Display for FieldType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.name())?;
@@ -647,7 +683,7 @@ impl fmt::Display for FieldType {
             write!(f, "({target})")?;
         }
         if let Some(options) = self.enum_ledger_options() {
-            write!(f, "({})", options.as_slice().join(", "))?;
+            write!(f, "({options})")?;
         }
         match self.precision() {
             Some(precision) if precision.get() != 0 => write!(f, "({})", precision.get()),
@@ -720,6 +756,7 @@ mod tests {
             ("instant ( 3 )", "instant(3)"),
             (" LiNk( Orders ) ", "link(Orders)"),
             ("ENUM_LEDGER( Prijaté ,shipped)", "enum_ledger(Prijaté, shipped)"),
+            ("enum_ledger(e, k ,fs !)", "enum_ledger(e, k, fs!)"),
         ] {
             let kind = FieldType::parse(input).unwrap();
             assert_eq!(kind.to_string(), expected);
@@ -770,6 +807,11 @@ mod tests {
             ("enum_ledger(a, a)", InvalidEnumOptions),
             ("enum_ledger(a, , b)", InvalidEnumOptions),
             ("enum_ledger(a, (b))", InvalidEnumOptions),
+            ("enum_ledger(a!, b)", InvalidEnumOptions),
+            ("enum_ledger(a, !)", InvalidEnumOptions),
+            ("enum_ledger(a, b!!)", InvalidEnumOptions),
+            ("enum_ledger(a, b!c)", InvalidEnumOptions),
+            ("enum_ledger(a, b, b!)", InvalidEnumOptions),
             ("date(0)", UnexpectedArgument),
             ("period(0)", UnexpectedArgument),
             ("money(2)", UnexpectedArgument),
@@ -796,6 +838,17 @@ mod tests {
         assert_eq!(options.position("shipped"), Some(2));
         assert_eq!(options.position("Shipped"), None);
         assert!(kind.same_type(&FieldType::EnumLedger(EnumLedgerOptions::NONE)));
+    }
+
+    #[test]
+    fn an_enum_ledger_option_can_be_final() {
+        let kind = FieldType::parse("enum_ledger(e, k, fs!)").unwrap();
+        let options = kind.enum_ledger_options().unwrap();
+        assert_eq!(options.as_slice(), ["e", "k", "fs"]);
+        assert_eq!(options.position("fs"), Some(2));
+        assert!(options.is_final("fs"));
+        assert!(!options.is_final("k"));
+        assert!(!options.is_final("fs!"));
     }
 
     #[test]
