@@ -116,9 +116,10 @@ pub struct Target {
     pub on_seal: ::prost::alloc::vec::Vec<Pair>,
     #[prost(message, optional, tag = "10")]
     pub seal_date: ::core::option::Option<Column>,
-    /// Suggest the only active row, otherwise ask the person to choose.
+    /// Suggest the last choice for this target in this connection if still active.
+    /// If unavailable, suggest the only active row or ask the person to choose.
     #[prost(bool, tag = "11")]
-    pub suggest_only: bool,
+    pub suggest_last: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

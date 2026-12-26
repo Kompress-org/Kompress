@@ -88,8 +88,9 @@ message Target {
   // Applied to this target when the created main record is sealed.
   repeated Pair on_seal = 9;
   Column seal_date = 10;
-  // Suggest the only active row, otherwise ask the person to choose.
-  bool suggest_only = 11;
+  // Suggest the last choice for this target in this connection if still active.
+  // If unavailable, suggest the only active row or ask the person to choose.
+  bool suggest_last = 11;
 }
 
 message Match {
