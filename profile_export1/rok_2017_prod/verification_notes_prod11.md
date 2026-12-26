@@ -2,6 +2,8 @@
 
 Import prod11 into a fresh profile. Existing prod10 records and their ledger history stay unchanged.
 
+Apply the Slovak eFaktúra settings on the eFaktúra page first. prod11 brings the connection `Príjem tovaru`, and `Prijem.Riadok_faktury` links to the received invoice lines. Without those tables the import preview names `received_lines` as missing and imports nothing.
+
 ## Physical stock
 
 `Prijem.Pocet_MJ` adds to the card's `Pocet_MJ` and `Vydaj.Pocet_MJ` subtracts from it. The final balance must be at least zero, including after a correction or deletion. A `Tovar` order can exceed physical stock or precede the first receipt. It neither reserves nor withdraws units.
