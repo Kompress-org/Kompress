@@ -514,6 +514,10 @@ pub struct ColumnDefinition {
     /// linking here. The option
     /// pushed with the latest date wins; on the same date the one
     /// listed later. With no push the row holds the first option.
+    /// `!` after an option makes it final: ENUM_LEDGER(a, b, c!).
+    /// A final option wins over every date, a row that holds it
+    /// keeps it for good, and the push that set it can no longer
+    /// be taken back. The first option cannot be final.
     #[prost(string, tag = "2")]
     pub field_type: ::prost::alloc::string::String,
     /// MONEY rounding applied before a value is stored.
@@ -2430,7 +2434,8 @@ pub enum ColumnTypeSpelling {
     Link = 2,
     /// The name takes at least two options separated by commas:
     /// "enum_ledger(received, picked, shipped)". Options keep their case and may
-    /// not be empty, repeat, or contain commas or parentheses.
+    /// not be empty, repeat, or contain commas or parentheses. `!` after an
+    /// option other than the first makes it final: "enum_ledger(received, shipped!)".
     Options = 3,
 }
 impl ColumnTypeSpelling {
