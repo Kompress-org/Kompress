@@ -42,6 +42,7 @@
     "financial_reports_basic",
     "posting_templates",
     "carry_exact",
+    "company_directory",
     "connect_tables"
   ],
   "tables": [
