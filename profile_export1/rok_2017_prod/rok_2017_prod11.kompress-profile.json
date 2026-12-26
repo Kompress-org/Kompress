@@ -256,7 +256,7 @@
         "name": "Faktúra zo Zákazky",
         "source": {"name": "Zakazka"},
         "follow": true,
-        "conditions": [{"column": {"name": "Storno"}, "values": ["false"]}],
+        "conditions": [{"column": {"name": "Stav"}, "values": ["k"]}],
         "groups": [
           {
             "key": "document", "label": "Faktúra", "main": "invoice",
@@ -300,13 +300,20 @@
                     "suggest_column": {"table": {"name": "einvoice_adresar", "global": true}, "name": "Ucet"}
                   }}}}
                 ]
+              },
+              {
+                "key": "posting", "label": "Fakturácia", "table": {"name": "Fakturacia"},
+                "find": [{"pairs": [
+                  {"column": {"name": "Zakazka"}, "value": {"kind": {"ThisRecord": {}}}}
+                ]}],
+                "on_seal": [{"column": {"name": "Stav"}, "value": {"kind": {"Fixed": {"kind": {"Text": "fs"}}}}}],
+                "seal_date": {"name": "Datum"}
               }
             ]
           },
           {
-            "key": "items", "label": "Položka", "main": "posting",
+            "key": "items", "label": "Položka", "main": "line",
             "each": {"table": {"name": "Tovar"}, "name": "C.Zakazky"},
-            "link_back": {"name": "Polozka"},
             "targets": [
               {
                 "key": "vat", "label": "DPH",
@@ -343,15 +350,6 @@
                   {"column": {"name": "Unit price"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}},
                   {"column": {"name": "VAT row"}, "value": {"kind": {"Row": "vat"}}}
                 ]
-              },
-              {
-                "key": "posting", "label": "Fakturácia", "table": {"name": "Fakturacia"}, "can_create": true,
-                "pairs": [
-                  {"column": {"name": "Datum"}, "value": {"kind": {"Today": {}}}},
-                  {"column": {"name": "Stav"}, "value": {"kind": {"Fixed": {"kind": {"Text": "k"}}}}}
-                ],
-                "on_seal": [{"column": {"name": "Stav"}, "value": {"kind": {"Fixed": {"kind": {"Text": "fs"}}}}}],
-                "seal_date": {"name": "Datum"}
               }
             ]
           }
@@ -831,8 +829,8 @@
           "field_type": "date"
         },
         {
-          "name": "Storno",
-          "field_type": "boolean"
+          "name": "Stav",
+          "field_type": "enum_ledger(e, os, k, s, fs!)"
         },
         {
           "name": "C.Faktury",
@@ -1057,7 +1055,10 @@
         },
         {
           "name": "Stav",
-          "field_type": "enum_ledger(e, os, k, fs!)"
+          "linked_value": {
+            "link_column": "C.Zakazky",
+            "source_column": "Stav"
+          }
         },
         {
           "name": "Odberatel",
@@ -1098,8 +1099,8 @@
       "name": "Fakturacia",
       "columns": [
         {
-          "name": "Polozka",
-          "field_type": "link(Tovar)",
+          "name": "Zakazka",
+          "field_type": "link(Zakazka)",
           "required": true,
           "unique": true
         },
@@ -1114,7 +1115,7 @@
           "required": true,
           "ledger_postings": [
             {
-              "link_column": "Polozka",
+              "link_column": "Zakazka",
               "target_column": "Stav",
               "date_column": "Datum"
             }

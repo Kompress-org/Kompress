@@ -6,7 +6,7 @@ Apply the Slovak eFaktúra settings on the eFaktúra page first. prod11 brings t
 
 ## Outgoing invoice
 
-Save a `Zakazka` and add a `Tovar` line. The draft follows the saved order, suggests unit `H87` and posts `k` through `Fakturacia`. Tick `Storno` to remove the draft and restore `e`, then clear it to create a fresh draft. Sealing the invoice posts `fs`. None of these steps moves stock.
+Save a `Zakazka` and add a `Tovar` line. The order and its lines show `e` and there is no draft. In `Fakturacia`, link the order, enter the date and choose `k`. The draft follows the saved order and suggests unit `H87`. Change the same row to `e` or `s` to remove the draft, then back to `k` to create a fresh one. Sending sets `fs` and the date and locks the row. None of these steps moves stock.
 
 ## Physical stock
 
