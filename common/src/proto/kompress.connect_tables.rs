@@ -45,6 +45,9 @@ pub struct Connection {
     /// the financial year it belongs to, whenever it arrived.
     #[prost(message, repeated, tag = "7")]
     pub year_dates: ::prost::alloc::vec::Vec<Column>,
+    /// The created record always equals the saved source record. Nobody reviews it.
+    #[prost(bool, tag = "8")]
+    pub follow: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -108,6 +111,15 @@ pub struct Target {
     pub can_create: bool,
     #[prost(message, repeated, tag = "8")]
     pub pairs: ::prost::alloc::vec::Vec<Pair>,
+    /// Applied to this target when the created main record is sealed.
+    #[prost(message, repeated, tag = "9")]
+    pub on_seal: ::prost::alloc::vec::Vec<Pair>,
+    #[prost(message, optional, tag = "10")]
+    pub seal_date: ::core::option::Option<Column>,
+    /// Suggest the last choice for this target in this connection if still active.
+    /// If unavailable, suggest the only active row or ask the person to choose.
+    #[prost(bool, tag = "11")]
+    pub suggest_last: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -138,7 +150,7 @@ pub struct Value {
     /// supplier abroad is not the rate the goods are sold with.
     #[prost(message, repeated, tag = "10")]
     pub only_when: ::prost::alloc::vec::Vec<Condition>,
-    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11")]
+    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12")]
     pub kind: ::core::option::Option<value::Kind>,
 }
 /// Nested message and enum types in `Value`.
@@ -173,6 +185,8 @@ pub mod value {
         /// The row's amount after its part of a discount on the whole record.
         #[prost(message, tag = "11")]
         Reduced(super::Reduced),
+        #[prost(message, tag = "12")]
+        Today(super::super::common::Empty),
     }
 }
 /// The one value the fitting child rows hold, such as the tax ID with scheme
@@ -228,6 +242,12 @@ pub struct Ask {
     /// Suggests the highest number in the column plus one, keeping leading zeros.
     #[prost(bool, tag = "4")]
     pub suggest_next: bool,
+    /// Suggest a field of an earlier selected row, such as the seller's account.
+    /// With suggest_next, count only the rows this column links to that row.
+    #[prost(string, tag = "5")]
+    pub suggest_from: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "6")]
+    pub suggest_column: ::core::option::Option<Column>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

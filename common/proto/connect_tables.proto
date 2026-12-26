@@ -43,6 +43,8 @@ message Connection {
   // Date columns of the source record. The first one that is not empty decides
   // the financial year it belongs to, whenever it arrived.
   repeated Column year_dates = 7;
+  // The created record always equals the saved source record. Nobody reviews it.
+  bool follow = 8;
 }
 
 message Condition { Column column = 1; repeated string values = 2; }
@@ -80,6 +82,12 @@ message Target {
   // A new row can be made when none is found or picked.
   bool can_create = 7;
   repeated Pair pairs = 8;
+  // Applied to this target when the created main record is sealed.
+  repeated Pair on_seal = 9;
+  Column seal_date = 10;
+  // Suggest the last choice for this target in this connection if still active.
+  // If unavailable, suggest the only active row or ask the person to choose.
+  bool suggest_last = 11;
 }
 
 message Match {
@@ -110,6 +118,7 @@ message Value {
     Child child = 9;
     // The row's amount after its part of a discount on the whole record.
     Reduced reduced = 11;
+    kompress.common.Empty today = 12;
   }
   // Empty unless the source record or row meets these. A VAT rate of 0 from a
   // supplier abroad is not the rate the goods are sold with.
@@ -147,6 +156,10 @@ message Ask {
   Value initial = 3;
   // Suggests the highest number in the column plus one, keeping leading zeros.
   bool suggest_next = 4;
+  // Suggest a field of an earlier selected row, such as the seller's account.
+  // With suggest_next, count only the rows this column links to that row.
+  string suggest_from = 5;
+  Column suggest_column = 6;
 }
 message Operands { Value left = 1; Value right = 2; }
 message Values { repeated Value values = 1; }
