@@ -159,6 +159,7 @@ message Ask {
   // Suggests the highest number in the column plus one, keeping leading zeros.
   bool suggest_next = 4;
   // Suggest a field of an earlier selected row, such as the seller's account.
+  // With suggest_next, count only the rows this column links to that row.
   string suggest_from = 5;
   Column suggest_column = 6;
 }

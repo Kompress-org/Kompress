@@ -242,6 +242,7 @@ pub struct Ask {
     #[prost(bool, tag = "4")]
     pub suggest_next: bool,
     /// Suggest a field of an earlier selected row, such as the seller's account.
+    /// With suggest_next, count only the rows this column links to that row.
     #[prost(string, tag = "5")]
     pub suggest_from: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "6")]
