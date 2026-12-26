@@ -735,12 +735,6 @@
           "unique": true
         },
         {
-          "name": "Riadok",
-          "field_type": "link(einvoice_lines)",
-          "required": true,
-          "unique": true
-        },
-        {
           "name": "Datum",
           "field_type": "date",
           "required": true
