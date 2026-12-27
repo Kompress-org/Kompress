@@ -62,6 +62,8 @@ service Einvoicing {
 
   rpc AddSandboxInvoice(AddSandboxInvoiceRequest) returns (SandboxReceipt);
 
+  rpc GetDownloadHistory(GetReceivedDocumentRequest) returns (DownloadHistory);
+
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
 }
@@ -136,6 +138,7 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_CREDIT = 10;
   PROVIDER_CAPABILITY_NOTIFICATIONS = 11;
   PROVIDER_CAPABILITY_SANDBOX_INBOX = 12;
+  PROVIDER_CAPABILITY_DOWNLOAD_HISTORY = 13;
 }
 
 enum ProviderEnvironment {
@@ -700,4 +703,17 @@ message AddSandboxInvoiceRequest {
 message SandboxReceipt {
   string provider_document_id = 1;
   string message_id = 2;
+}
+
+message DownloadHistory {
+  optional bool read = 1;
+  optional bool downloaded = 2;
+  repeated Download downloads = 3;
+  bool incomplete = 4;
+}
+
+message Download {
+  optional string at = 1;
+  optional string source = 2;
+  optional string actor = 3;
 }

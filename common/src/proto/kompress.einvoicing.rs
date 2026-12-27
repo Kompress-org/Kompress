@@ -901,6 +901,28 @@ pub struct SandboxReceipt {
     pub message_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DownloadHistory {
+    #[prost(bool, optional, tag = "1")]
+    pub read: ::core::option::Option<bool>,
+    #[prost(bool, optional, tag = "2")]
+    pub downloaded: ::core::option::Option<bool>,
+    #[prost(message, repeated, tag = "3")]
+    pub downloads: ::prost::alloc::vec::Vec<Download>,
+    #[prost(bool, tag = "4")]
+    pub incomplete: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Download {
+    #[prost(string, optional, tag = "1")]
+    pub at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "2")]
+    pub source: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "3")]
+    pub actor: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Severity {
@@ -983,6 +1005,7 @@ pub enum ProviderCapability {
     Credit = 10,
     Notifications = 11,
     SandboxInbox = 12,
+    DownloadHistory = 13,
 }
 impl ProviderCapability {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1004,6 +1027,7 @@ impl ProviderCapability {
             Self::Credit => "PROVIDER_CAPABILITY_CREDIT",
             Self::Notifications => "PROVIDER_CAPABILITY_NOTIFICATIONS",
             Self::SandboxInbox => "PROVIDER_CAPABILITY_SANDBOX_INBOX",
+            Self::DownloadHistory => "PROVIDER_CAPABILITY_DOWNLOAD_HISTORY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1022,6 +1046,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_CREDIT" => Some(Self::Credit),
             "PROVIDER_CAPABILITY_NOTIFICATIONS" => Some(Self::Notifications),
             "PROVIDER_CAPABILITY_SANDBOX_INBOX" => Some(Self::SandboxInbox),
+            "PROVIDER_CAPABILITY_DOWNLOAD_HISTORY" => Some(Self::DownloadHistory),
             _ => None,
         }
     }
@@ -2246,6 +2271,35 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_download_history(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::DownloadHistory>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetDownloadHistory",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "GetDownloadHistory",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Bundled profile blueprints for common setups.
         pub async fn list_presets(
             &mut self,
@@ -2458,6 +2512,10 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::AddSandboxInvoiceRequest>,
         ) -> std::result::Result<tonic::Response<super::SandboxReceipt>, tonic::Status>;
+        async fn get_download_history(
+            &self,
+            request: tonic::Request<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<tonic::Response<super::DownloadHistory>, tonic::Status>;
         /// Bundled profile blueprints for common setups.
         async fn list_presets(
             &self,
@@ -3775,6 +3833,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = AddSandboxInvoiceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetDownloadHistory" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetDownloadHistorySvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetReceivedDocumentRequest>
+                    for GetDownloadHistorySvc<T> {
+                        type Response = super::DownloadHistory;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetReceivedDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_download_history(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetDownloadHistorySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
