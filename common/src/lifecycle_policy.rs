@@ -17,6 +17,9 @@ pub struct TableLifecyclePolicy {
     /// Physical in storage, a public alias in blueprints and RPCs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owner_link_column: Option<String>,
+    /// Refuse changes in closed periods. A public date alias, physical in storage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub closed_period_date_column: Option<String>,
     pub on_profile_approval: ProfileApprovalPolicy,
     /// An absent restriction preserves the behavior of older blueprints.
     /// Physical names in storage, public aliases in blueprints and RPCs.
@@ -67,6 +70,9 @@ impl TableLifecyclePolicy {
     pub fn validate_invariants(&self) -> Result<(), &'static str> {
         if self.owner_link_column.as_deref().is_some_and(|alias| alias.trim().is_empty()) {
             return Err("owner_link_column must not be blank");
+        }
+        if self.closed_period_date_column.as_deref().is_some_and(|alias| alias.trim().is_empty()) {
+            return Err("closed_period_date_column must not be blank");
         }
         if self.nonnegative_ledger_columns.iter().any(|name| name.trim().is_empty()) {
             return Err("nonnegative_ledger_columns must not contain blank names");
