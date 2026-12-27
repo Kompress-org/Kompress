@@ -206,6 +206,17 @@ message GetDocumentTemplateVersionRequest {
   int32 version_number = 4;
 }
 
+message TextTemplateList {
+  string collection_path = 1;
+  string table_name = 2;
+  string parent_link = 3;
+}
+
+message TextTemplateAttachment {
+  string root_table = 1;
+  repeated TextTemplateList lists = 2;
+}
+
 message DocumentTemplateVersion {
   int64 id = 1;
   int64 template_id = 2;
@@ -219,6 +230,7 @@ message DocumentTemplateVersion {
   string input_table_name = 9;
   repeated string field_paths = 10;
   repeated DocumentTemplateFieldBinding field_bindings = 11;
+  TextTemplateAttachment existing_tables = 15;
   DocumentFormat format = 12;
   optional TextPdfLayout pdf_layout = 13;
 }

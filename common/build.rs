@@ -135,6 +135,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.pricing.PricingDecision", serde)
         .type_attribute(".kompress.pricing.PricingHistory", serde)
         .type_attribute(".kompress.document_data", serde)
+        .type_attribute(".kompress.document_data.TextTemplateAttachment", "#[derive(Eq)]")
         .field_attribute(
             ".kompress.document_data.Document.archive_entry_id",
             "#[serde(default)]",
