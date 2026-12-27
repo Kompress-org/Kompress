@@ -607,6 +607,14 @@ message ColumnDefinition {
 
   // EXCHANGE_RATE only. Both columns belong to this table.
   optional ExchangeRateDefinition exchange_rate = 17;
+
+  // Each pair must point to the same row when this link and own_column are set.
+  repeated LinkCondition link_conditions = 18;
+}
+
+message LinkCondition {
+  string linked_column = 1; // LINK on the chosen row.
+  string own_column = 2; // LINK on this row.
 }
 
 message ExchangeRateDefinition {
