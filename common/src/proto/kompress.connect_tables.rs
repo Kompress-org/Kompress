@@ -564,6 +564,9 @@ pub struct Field {
     pub name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub value: ::core::option::Option<super::common::CellValue>,
+    /// A source label column, in the order chosen for the table.
+    #[prost(bool, tag = "3")]
+    pub in_display: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
