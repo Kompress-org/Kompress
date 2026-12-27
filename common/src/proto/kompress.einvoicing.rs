@@ -130,22 +130,110 @@ pub struct Channel {
     pub layouts: ::prost::alloc::vec::Vec<ChannelLayout>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChannelSelection {
+    #[prost(enumeration = "ChannelChange", tag = "1")]
+    pub change: i32,
+    /// Zero for a new connection, otherwise the ID returned by ListChannels.
+    #[prost(int64, tag = "2")]
+    pub target_id: i64,
+    /// All active account IDs seen by the caller. A changed selection aborts the write.
+    #[prost(int64, repeated, tag = "3")]
+    pub expected_active_ids: ::prost::alloc::vec::Vec<i64>,
+    #[prost(enumeration = "WaitingPolicy", tag = "4")]
+    pub waiting: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutChannelRequest {
     #[prost(message, optional, tag = "1")]
     pub channel: ::core::option::Option<Channel>,
+    /// Required even when no account is active.
+    #[prost(message, optional, tag = "2")]
+    pub selection: ::core::option::Option<ChannelSelection>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SavedChannel {
+    #[prost(message, optional, tag = "1")]
+    pub channel: ::core::option::Option<Channel>,
+    /// A rename does not contact the provider.
+    #[prost(message, optional, tag = "2")]
+    pub test: ::core::option::Option<TestChannelResponse>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct InboxPending {}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ParticipantRequired {}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChannelRejected {
+    #[prost(string, tag = "1")]
+    pub reason: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PutChannelResponse {
+    /// Only saved changes the selection. The other outcomes leave it in place.
+    #[prost(oneof = "put_channel_response::Outcome", tags = "1, 2, 3, 4")]
+    pub outcome: ::core::option::Option<put_channel_response::Outcome>,
+}
+/// Nested message and enum types in `PutChannelResponse`.
+pub mod put_channel_response {
+    /// Only saved changes the selection. The other outcomes leave it in place.
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Outcome {
+        #[prost(message, tag = "1")]
+        Saved(super::SavedChannel),
+        #[prost(message, tag = "2")]
+        InboxPending(super::InboxPending),
+        #[prost(message, tag = "3")]
+        ParticipantRequired(super::ParticipantRequired),
+        #[prost(message, tag = "4")]
+        Rejected(super::ChannelRejected),
+    }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListChannelsRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
+    /// Include usage totals for previous accounts when the caller is an administrator.
+    #[prost(bool, tag = "2")]
+    pub include_history: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChannelAccount {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(enumeration = "ProviderEnvironment", tag = "2")]
+    pub environment: i32,
+    #[prost(string, tag = "3")]
+    pub first_document: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub until: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "5")]
+    pub sent: ::core::option::Option<i64>,
+    #[prost(int64, optional, tag = "6")]
+    pub received: ::core::option::Option<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListedChannel {
+    #[prost(message, optional, tag = "1")]
+    pub channel: ::core::option::Option<Channel>,
+    #[prost(message, optional, tag = "2")]
+    pub account: ::core::option::Option<ChannelAccount>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListChannelsResponse {
     #[prost(message, repeated, tag = "1")]
-    pub channels: ::prost::alloc::vec::Vec<Channel>,
+    pub channels: ::prost::alloc::vec::Vec<ListedChannel>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -452,12 +540,34 @@ pub struct ListDeliveriesRequest {
     /// 0 lists every record's deliveries.
     #[prost(int64, tag = "3")]
     pub record_id: i64,
+    /// Zero starts at the newest delivery.
+    #[prost(int64, tag = "4")]
+    pub before_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListDeliveriesResponse {
     #[prost(message, repeated, tag = "1")]
     pub deliveries: ::prost::alloc::vec::Vec<Delivery>,
+    /// Use as before_id for the next page. Zero ends the list.
+    #[prost(int64, tag = "2")]
+    pub next_before_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetDeliveryXmlRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub delivery_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeliveryXml {
+    #[prost(string, tag = "1")]
+    pub xml: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1193,6 +1303,73 @@ impl ProviderEnvironment {
             "PROVIDER_ENVIRONMENT_UNSPECIFIED" => Some(Self::Unspecified),
             "PROVIDER_ENVIRONMENT_SANDBOX" => Some(Self::Sandbox),
             "PROVIDER_ENVIRONMENT_PRODUCTION" => Some(Self::Production),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ChannelChange {
+    Unspecified = 0,
+    Connect = 1,
+    UseAgain = 2,
+    Rename = 3,
+    ChangeKey = 4,
+}
+impl ChannelChange {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CHANNEL_CHANGE_UNSPECIFIED",
+            Self::Connect => "CHANNEL_CHANGE_CONNECT",
+            Self::UseAgain => "CHANNEL_CHANGE_USE_AGAIN",
+            Self::Rename => "CHANNEL_CHANGE_RENAME",
+            Self::ChangeKey => "CHANNEL_CHANGE_CHANGE_KEY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CHANNEL_CHANGE_UNSPECIFIED" => Some(Self::Unspecified),
+            "CHANNEL_CHANGE_CONNECT" => Some(Self::Connect),
+            "CHANNEL_CHANGE_USE_AGAIN" => Some(Self::UseAgain),
+            "CHANNEL_CHANGE_RENAME" => Some(Self::Rename),
+            "CHANNEL_CHANGE_CHANGE_KEY" => Some(Self::ChangeKey),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum WaitingPolicy {
+    Unspecified = 0,
+    Fetch = 1,
+    /// Only after the person confirms switching without collecting every invoice.
+    SwitchAnyway = 2,
+}
+impl WaitingPolicy {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "WAITING_POLICY_UNSPECIFIED",
+            Self::Fetch => "WAITING_POLICY_FETCH",
+            Self::SwitchAnyway => "WAITING_POLICY_SWITCH_ANYWAY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "WAITING_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
+            "WAITING_POLICY_FETCH" => Some(Self::Fetch),
+            "WAITING_POLICY_SWITCH_ANYWAY" => Some(Self::SwitchAnyway),
             _ => None,
         }
     }
@@ -2077,7 +2254,10 @@ pub mod einvoicing_client {
         pub async fn put_channel(
             &mut self,
             request: impl tonic::IntoRequest<super::PutChannelRequest>,
-        ) -> std::result::Result<tonic::Response<super::Channel>, tonic::Status> {
+        ) -> std::result::Result<
+            tonic::Response<super::PutChannelResponse>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -2339,6 +2519,30 @@ pub mod einvoicing_client {
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new("kompress.einvoicing.Einvoicing", "ListDeliveries"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// The XML stored at submission, including deliveries on a previous channel.
+        pub async fn get_delivery_xml(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetDeliveryXmlRequest>,
+        ) -> std::result::Result<tonic::Response<super::DeliveryXml>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetDeliveryXml",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "GetDeliveryXml"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -2869,7 +3073,10 @@ pub mod einvoicing_server {
         async fn put_channel(
             &self,
             request: tonic::Request<super::PutChannelRequest>,
-        ) -> std::result::Result<tonic::Response<super::Channel>, tonic::Status>;
+        ) -> std::result::Result<
+            tonic::Response<super::PutChannelResponse>,
+            tonic::Status,
+        >;
         async fn list_channels(
             &self,
             request: tonic::Request<super::ListChannelsRequest>,
@@ -2934,6 +3141,11 @@ pub mod einvoicing_server {
             tonic::Response<super::ListDeliveriesResponse>,
             tonic::Status,
         >;
+        /// The XML stored at submission, including deliveries on a previous channel.
+        async fn get_delivery_xml(
+            &self,
+            request: tonic::Request<super::GetDeliveryXmlRequest>,
+        ) -> std::result::Result<tonic::Response<super::DeliveryXml>, tonic::Status>;
         /// Stored evidence remains available while the channel is disabled.
         async fn get_delivery_evidence(
             &self,
@@ -3314,7 +3526,7 @@ pub mod einvoicing_server {
                         T: Einvoicing,
                     > tonic::server::UnaryService<super::PutChannelRequest>
                     for PutChannelSvc<T> {
-                        type Response = super::Channel;
+                        type Response = super::PutChannelResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -3758,6 +3970,51 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListDeliveriesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetDeliveryXml" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetDeliveryXmlSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetDeliveryXmlRequest>
+                    for GetDeliveryXmlSvc<T> {
+                        type Response = super::DeliveryXml;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetDeliveryXmlRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_delivery_xml(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetDeliveryXmlSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

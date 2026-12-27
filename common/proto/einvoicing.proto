@@ -20,7 +20,7 @@ service Einvoicing {
   rpc ListFormats(ListFormatsRequest) returns (ListFormatsResponse);
   rpc DeleteFormat(DeleteFormatRequest) returns (DeleteFormatResponse);
 
-  rpc PutChannel(PutChannelRequest) returns (Channel);
+  rpc PutChannel(PutChannelRequest) returns (PutChannelResponse);
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
 
@@ -36,6 +36,8 @@ service Einvoicing {
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc CreateInvoiceDraft(CreateInvoiceDraftRequest) returns (InvoiceDraft);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+  // The XML stored at submission, including deliveries on a previous channel.
+  rpc GetDeliveryXml(GetDeliveryXmlRequest) returns (DeliveryXml);
   // Stored evidence remains available while the channel is disabled.
   rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
   // Records the provider's verified decision. No submission takes place.
@@ -182,9 +184,77 @@ message Channel {
   repeated ChannelLayout layouts = 11;
 }
 
-message PutChannelRequest { Channel channel = 1; }
-message ListChannelsRequest { string profile_name = 1; }
-message ListChannelsResponse { repeated Channel channels = 1; }
+enum ChannelChange {
+  CHANNEL_CHANGE_UNSPECIFIED = 0;
+  CHANNEL_CHANGE_CONNECT = 1;
+  CHANNEL_CHANGE_USE_AGAIN = 2;
+  CHANNEL_CHANGE_RENAME = 3;
+  CHANNEL_CHANGE_CHANGE_KEY = 4;
+}
+
+enum WaitingPolicy {
+  WAITING_POLICY_UNSPECIFIED = 0;
+  WAITING_POLICY_FETCH = 1;
+  // Only after the person confirms switching without collecting every invoice.
+  WAITING_POLICY_SWITCH_ANYWAY = 2;
+}
+
+message ChannelSelection {
+  ChannelChange change = 1;
+  // Zero for a new connection, otherwise the ID returned by ListChannels.
+  int64 target_id = 2;
+  // All active account IDs seen by the caller. A changed selection aborts the write.
+  repeated int64 expected_active_ids = 3;
+  WaitingPolicy waiting = 4;
+}
+
+message PutChannelRequest {
+  Channel channel = 1;
+  // Required even when no account is active.
+  ChannelSelection selection = 2;
+}
+
+message SavedChannel {
+  Channel channel = 1;
+  // A rename does not contact the provider.
+  TestChannelResponse test = 2;
+}
+
+message InboxPending {}
+message ParticipantRequired {}
+message ChannelRejected { string reason = 1; }
+
+message PutChannelResponse {
+  // Only saved changes the selection. The other outcomes leave it in place.
+  oneof outcome {
+    SavedChannel saved = 1;
+    InboxPending inbox_pending = 2;
+    ParticipantRequired participant_required = 3;
+    ChannelRejected rejected = 4;
+  }
+}
+
+message ListChannelsRequest {
+  string profile_name = 1;
+  // Include usage totals for previous accounts when the caller is an administrator.
+  bool include_history = 2;
+}
+
+message ChannelAccount {
+  int64 id = 1;
+  ProviderEnvironment environment = 2;
+  string first_document = 3;
+  string until = 4;
+  optional int64 sent = 5;
+  optional int64 received = 6;
+}
+
+message ListedChannel {
+  Channel channel = 1;
+  ChannelAccount account = 2;
+}
+
+message ListChannelsResponse { repeated ListedChannel channels = 1; }
 message DeleteChannelRequest {
   string profile_name = 1;
   string name = 2;
@@ -436,9 +506,23 @@ message ListDeliveriesRequest {
   string channel = 2;
   // 0 lists every record's deliveries.
   int64 record_id = 3;
+  // Zero starts at the newest delivery.
+  int64 before_id = 4;
 }
 
-message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
+message ListDeliveriesResponse {
+  repeated Delivery deliveries = 1;
+  // Use as before_id for the next page. Zero ends the list.
+  int64 next_before_id = 2;
+}
+
+message GetDeliveryXmlRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 delivery_id = 3;
+}
+
+message DeliveryXml { string xml = 1; }
 
 message GetDeliveryEvidenceRequest {
   string profile_name = 1;
