@@ -48,6 +48,9 @@ pub struct Connection {
     /// The created record always equals the saved source record. Nobody reviews it.
     #[prost(bool, tag = "8")]
     pub follow: bool,
+    /// Instead of groups, read the counterpart of source in the preceding profile.
+    #[prost(message, optional, tag = "9")]
+    pub opening: ::core::option::Option<OpeningMapping>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -642,6 +645,106 @@ pub struct ReopenRowRequest {
 #[serde(default)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReopenRowResponse {}
+/// Card fields are copied to the same columns in this profile. Only the
+/// receipt supplies the quantity and cost through the existing ledger.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OpeningMapping {
+    #[prost(message, optional, tag = "1")]
+    pub number: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "2")]
+    pub goods: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "3")]
+    pub batch: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "4")]
+    pub quantity: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "5")]
+    pub reserved: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "6")]
+    pub cost: ::core::option::Option<Column>,
+    #[prost(message, repeated, tag = "7")]
+    pub copy: ::prost::alloc::vec::Vec<Column>,
+    #[prost(message, optional, tag = "8")]
+    pub card_start_date: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "9")]
+    pub receipt: ::core::option::Option<Table>,
+    #[prost(message, optional, tag = "10")]
+    pub receipt_card: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "11")]
+    pub receipt_quantity: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "12")]
+    pub receipt_cost: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "13")]
+    pub receipt_start_date: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "14")]
+    pub year_label: ::core::option::Option<Column>,
+    #[prost(string, tag = "15")]
+    pub year_prefix: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OpeningRequest {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub period: i64,
+    #[prost(string, tag = "3")]
+    pub connection: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OpeningReview {
+    #[prost(string, tag = "1")]
+    pub previous_profile: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub date: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(bool, tag = "4")]
+    pub corrections: bool,
+    #[prost(message, repeated, tag = "5")]
+    pub lines: ::prost::alloc::vec::Vec<OpeningLine>,
+    #[prost(message, optional, tag = "6")]
+    pub total: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "7")]
+    pub digest: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct OpeningLine {
+    #[prost(string, tag = "1")]
+    pub number: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub goods: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub batch: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub quantity: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub cost: ::core::option::Option<super::common::Money>,
+    #[prost(string, tag = "6")]
+    pub previous_quantity: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "7")]
+    pub previous_cost: ::core::option::Option<super::common::Money>,
+    #[prost(enumeration = "OpeningState", tag = "8")]
+    pub state: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveOpeningRequest {
+    #[prost(message, optional, tag = "1")]
+    pub opening: ::core::option::Option<OpeningRequest>,
+    #[prost(string, tag = "2")]
+    pub digest: ::prost::alloc::string::String,
+    /// Empty for the atomic first opening. Later only the ticked numbers change.
+    #[prost(string, repeated, tag = "3")]
+    pub selected: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -749,6 +852,42 @@ impl CellState {
             "DIFFERENT" => Some(Self::Different),
             "NEW" => Some(Self::New),
             "SHARED" => Some(Self::Shared),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum OpeningState {
+    Unspecified = 0,
+    OpeningAdd = 1,
+    OpeningCorrect = 2,
+    OpeningNegative = 3,
+    OpeningReserved = 4,
+}
+impl OpeningState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "OPENING_STATE_UNSPECIFIED",
+            Self::OpeningAdd => "OPENING_ADD",
+            Self::OpeningCorrect => "OPENING_CORRECT",
+            Self::OpeningNegative => "OPENING_NEGATIVE",
+            Self::OpeningReserved => "OPENING_RESERVED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "OPENING_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "OPENING_ADD" => Some(Self::OpeningAdd),
+            "OPENING_CORRECT" => Some(Self::OpeningCorrect),
+            "OPENING_NEGATIVE" => Some(Self::OpeningNegative),
+            "OPENING_RESERVED" => Some(Self::OpeningReserved),
             _ => None,
         }
     }
@@ -1316,6 +1455,58 @@ pub mod connect_tables_review_client {
             self.inner = self.inner.max_encoding_message_size(limit);
             self
         }
+        pub async fn preview_opening(
+            &mut self,
+            request: impl tonic::IntoRequest<super::OpeningRequest>,
+        ) -> std::result::Result<tonic::Response<super::OpeningReview>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.connect_tables.ConnectTablesReview/PreviewOpening",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.connect_tables.ConnectTablesReview",
+                        "PreviewOpening",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn save_opening(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveOpeningRequest>,
+        ) -> std::result::Result<tonic::Response<super::Allowed>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.connect_tables.ConnectTablesReview/SaveOpening",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.connect_tables.ConnectTablesReview",
+                        "SaveOpening",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Source records of a connection, newest first, with what was already taken.
         pub async fn list_sources(
             &mut self,
@@ -1442,6 +1633,14 @@ pub mod connect_tables_review_server {
     /// Generated trait containing gRPC methods that should be implemented for use with ConnectTablesReviewServer.
     #[async_trait]
     pub trait ConnectTablesReview: std::marker::Send + std::marker::Sync + 'static {
+        async fn preview_opening(
+            &self,
+            request: tonic::Request<super::OpeningRequest>,
+        ) -> std::result::Result<tonic::Response<super::OpeningReview>, tonic::Status>;
+        async fn save_opening(
+            &self,
+            request: tonic::Request<super::SaveOpeningRequest>,
+        ) -> std::result::Result<tonic::Response<super::Allowed>, tonic::Status>;
         /// Source records of a connection, newest first, with what was already taken.
         async fn list_sources(
             &self,
@@ -1542,6 +1741,98 @@ pub mod connect_tables_review_server {
         }
         fn call(&mut self, req: http::Request<B>) -> Self::Future {
             match req.uri().path() {
+                "/kompress.connect_tables.ConnectTablesReview/PreviewOpening" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewOpeningSvc<T: ConnectTablesReview>(pub Arc<T>);
+                    impl<
+                        T: ConnectTablesReview,
+                    > tonic::server::UnaryService<super::OpeningRequest>
+                    for PreviewOpeningSvc<T> {
+                        type Response = super::OpeningReview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::OpeningRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ConnectTablesReview>::preview_opening(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewOpeningSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.connect_tables.ConnectTablesReview/SaveOpening" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveOpeningSvc<T: ConnectTablesReview>(pub Arc<T>);
+                    impl<
+                        T: ConnectTablesReview,
+                    > tonic::server::UnaryService<super::SaveOpeningRequest>
+                    for SaveOpeningSvc<T> {
+                        type Response = super::Allowed;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveOpeningRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ConnectTablesReview>::save_opening(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveOpeningSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
                 "/kompress.connect_tables.ConnectTablesReview/ListSources" => {
                     #[allow(non_camel_case_types)]
                     struct ListSourcesSvc<T: ConnectTablesReview>(pub Arc<T>);

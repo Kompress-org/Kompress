@@ -16,6 +16,8 @@ service ConnectTablesSetup {
 }
 
 service ConnectTablesReview {
+  rpc PreviewOpening(OpeningRequest) returns (OpeningReview);
+  rpc SaveOpening(SaveOpeningRequest) returns (Allowed);
   // Source records of a connection, newest first, with what was already taken.
   rpc ListSources(SourcesRequest) returns (Sources);
   // Works out the whole review again from the answers given so far. Writes nothing.
@@ -45,6 +47,8 @@ message Connection {
   repeated Column year_dates = 7;
   // The created record always equals the saved source record. Nobody reviews it.
   bool follow = 8;
+  // Instead of groups, read the counterpart of source in the preceding profile.
+  OpeningMapping opening = 9;
 }
 
 message Condition { Column column = 1; repeated string values = 2; }
@@ -342,3 +346,57 @@ message Allowed { repeated Written rows = 1; }
 message Written { Table table = 1; int64 row = 2; bool created = 3; }
 message ReopenRowRequest { string profile = 1; string connection = 2; string group = 3; int64 source_row = 4; }
 message ReopenRowResponse {}
+
+// Card fields are copied to the same columns in this profile. Only the
+// receipt supplies the quantity and cost through the existing ledger.
+message OpeningMapping {
+  Column number = 1;
+  Column goods = 2;
+  Column batch = 3;
+  Column quantity = 4;
+  Column reserved = 5;
+  Column cost = 6;
+  repeated Column copy = 7;
+  Column card_start_date = 8;
+  Table receipt = 9;
+  Column receipt_card = 10;
+  Column receipt_quantity = 11;
+  Column receipt_cost = 12;
+  Column receipt_start_date = 13;
+  Column year_label = 14;
+  string year_prefix = 15;
+}
+
+message OpeningRequest { string profile = 1; int64 period = 2; string connection = 3; }
+message OpeningReview {
+  string previous_profile = 1;
+  string date = 2;
+  string label = 3;
+  bool corrections = 4;
+  repeated OpeningLine lines = 5;
+  kompress.common.Money total = 6;
+  string digest = 7;
+}
+enum OpeningState {
+  OPENING_STATE_UNSPECIFIED = 0;
+  OPENING_ADD = 1;
+  OPENING_CORRECT = 2;
+  OPENING_NEGATIVE = 3;
+  OPENING_RESERVED = 4;
+}
+message OpeningLine {
+  string number = 1;
+  string goods = 2;
+  string batch = 3;
+  string quantity = 4;
+  kompress.common.Money cost = 5;
+  string previous_quantity = 6;
+  kompress.common.Money previous_cost = 7;
+  OpeningState state = 8;
+}
+message SaveOpeningRequest {
+  OpeningRequest opening = 1;
+  string digest = 2;
+  // Empty for the atomic first opening. Later only the ticked numbers change.
+  repeated string selected = 3;
+}
