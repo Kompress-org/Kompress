@@ -1232,6 +1232,13 @@ pub struct ColumnBehavior {
     pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
     #[prost(string, repeated, tag = "9")]
     pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// For a linked value, translate the source column's public option name to
+    /// this column's public name for the same option. Equal names are omitted.
+    #[prost(map = "string, string", tag = "10")]
+    pub linked_option_aliases: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -1132,6 +1132,10 @@ message ColumnBehavior {
   repeated CompanySourceOption company_source_options = 8;
 
   repeated string required_by = 9;
+
+  // For a linked value, translate the source column's public option name to
+  // this column's public name for the same option. Equal names are omitted.
+  map<string, string> linked_option_aliases = 10;
 }
 
 message CompanySourceOption {
