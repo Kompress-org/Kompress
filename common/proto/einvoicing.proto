@@ -692,6 +692,7 @@ message AccountPage {
   // A past reported balance, independent of the current account response.
   AccountAmount last_submission_balance = 3;
   optional string last_submitted_at = 4;
+  bool has_more = 5;
 }
 
 message SetNotifyThresholdRequest {
