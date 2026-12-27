@@ -928,6 +928,7 @@ pub enum ProviderCapability {
     Pdf = 8,
     ParticipantLookup = 9,
     Credit = 10,
+    Notifications = 11,
 }
 impl ProviderCapability {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -947,6 +948,7 @@ impl ProviderCapability {
             Self::Pdf => "PROVIDER_CAPABILITY_PDF",
             Self::ParticipantLookup => "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP",
             Self::Credit => "PROVIDER_CAPABILITY_CREDIT",
+            Self::Notifications => "PROVIDER_CAPABILITY_NOTIFICATIONS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -963,6 +965,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_PDF" => Some(Self::Pdf),
             "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP" => Some(Self::ParticipantLookup),
             "PROVIDER_CAPABILITY_CREDIT" => Some(Self::Credit),
+            "PROVIDER_CAPABILITY_NOTIFICATIONS" => Some(Self::Notifications),
             _ => None,
         }
     }
@@ -1345,6 +1348,7 @@ pub enum AccountSection {
     Credit = 1,
     Movements = 2,
     Monthly = 3,
+    Notifications = 4,
 }
 impl AccountSection {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1357,6 +1361,7 @@ impl AccountSection {
             Self::Credit => "ACCOUNT_SECTION_CREDIT",
             Self::Movements => "ACCOUNT_SECTION_MOVEMENTS",
             Self::Monthly => "ACCOUNT_SECTION_MONTHLY",
+            Self::Notifications => "ACCOUNT_SECTION_NOTIFICATIONS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1366,6 +1371,7 @@ impl AccountSection {
             "ACCOUNT_SECTION_CREDIT" => Some(Self::Credit),
             "ACCOUNT_SECTION_MOVEMENTS" => Some(Self::Movements),
             "ACCOUNT_SECTION_MONTHLY" => Some(Self::Monthly),
+            "ACCOUNT_SECTION_NOTIFICATIONS" => Some(Self::Notifications),
             _ => None,
         }
     }
