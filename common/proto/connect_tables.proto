@@ -45,6 +45,8 @@ message Connection {
   repeated Column year_dates = 7;
   // The created record always equals the saved source record. Nobody reviews it.
   bool follow = 8;
+  // Seal the source after the destination has been sealed and its postings saved.
+  bool seal_source = 9;
 }
 
 message Condition {

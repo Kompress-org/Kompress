@@ -288,6 +288,10 @@ pub struct ApplyInvoiceTemplateTableRequest {
     /// contract between inspection and submission.
     #[prost(int64, tag = "5")]
     pub template_version_id: i64,
+    #[prost(message, optional, tag = "6")]
+    pub issue_closure: ::core::option::Option<super::document_data::IssueClosure>,
+    #[prost(bool, tag = "7")]
+    pub clear_issue_closure: bool,
 }
 /// One administrator-designed table in the template input bundle. The empty
 /// collection_path is the root; a path ending in \[\] owns that repeated scope.

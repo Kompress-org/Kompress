@@ -48,6 +48,9 @@ pub struct Connection {
     /// The created record always equals the saved source record. Nobody reviews it.
     #[prost(bool, tag = "8")]
     pub follow: bool,
+    /// Seal the source after the destination has been sealed and its postings saved.
+    #[prost(bool, tag = "9")]
+    pub seal_source: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
