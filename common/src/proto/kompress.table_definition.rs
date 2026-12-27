@@ -1240,6 +1240,12 @@ pub struct ColumnBehavior {
     pub overridable_script: bool,
     #[prost(message, repeated, tag = "11")]
     pub posting_options: ::prost::alloc::vec::Vec<PostingOption>,
+    /// Public labels of a ledger state, independent of access to the posting table.
+    #[prost(map = "string, string", tag = "12")]
+    pub enum_labels: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
 }
 /// A public ledger state and the public input that posts it.
 #[derive(serde::Serialize, serde::Deserialize)]

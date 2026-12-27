@@ -1137,6 +1137,9 @@ message ColumnBehavior {
   repeated string required_by = 9;
   bool overridable_script = 10;
   repeated PostingOption posting_options = 11;
+
+  // Public labels of a ledger state, independent of access to the posting table.
+  map<string, string> enum_labels = 12;
 }
 
 // A public ledger state and the public input that posts it.
