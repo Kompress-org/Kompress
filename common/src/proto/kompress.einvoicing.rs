@@ -712,6 +712,59 @@ pub struct InvoicePdf {
     pub pdf: ::prost::alloc::vec::Vec<u8>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PostmanAccount {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub channel_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LookupParticipantRequest {
+    #[prost(message, optional, tag = "1")]
+    pub account: ::core::option::Option<PostmanAccount>,
+    #[prost(oneof = "lookup_participant_request::Target", tags = "2, 3")]
+    pub target: ::core::option::Option<lookup_participant_request::Target>,
+}
+/// Nested message and enum types in `LookupParticipantRequest`.
+pub mod lookup_participant_request {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Target {
+        #[prost(string, tag = "2")]
+        ParticipantId(::prost::alloc::string::String),
+        #[prost(int64, tag = "3")]
+        IssuedRecord(i64),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Participant {
+    #[prost(string, tag = "1")]
+    pub peppol_id: ::prost::alloc::string::String,
+    #[prost(bool, optional, tag = "2")]
+    pub registered: ::core::option::Option<bool>,
+    #[prost(bool, optional, tag = "3")]
+    pub receives_invoices: ::core::option::Option<bool>,
+    #[prost(string, optional, tag = "4")]
+    pub access_point: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "5")]
+    pub peppol_certificate: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "6")]
+    pub host: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "7")]
+    pub name: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "8")]
+    pub country: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "9")]
+    pub registered_on: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, tag = "10")]
+    pub checked_at: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Severity {
@@ -790,6 +843,7 @@ pub enum ProviderCapability {
     Receipt = 6,
     InvoiceWarnings = 7,
     Pdf = 8,
+    ParticipantLookup = 9,
 }
 impl ProviderCapability {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -807,6 +861,7 @@ impl ProviderCapability {
             Self::Receipt => "PROVIDER_CAPABILITY_RECEIPT",
             Self::InvoiceWarnings => "PROVIDER_CAPABILITY_INVOICE_WARNINGS",
             Self::Pdf => "PROVIDER_CAPABILITY_PDF",
+            Self::ParticipantLookup => "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -821,6 +876,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_RECEIPT" => Some(Self::Receipt),
             "PROVIDER_CAPABILITY_INVOICE_WARNINGS" => Some(Self::InvoiceWarnings),
             "PROVIDER_CAPABILITY_PDF" => Some(Self::Pdf),
+            "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP" => Some(Self::ParticipantLookup),
             _ => None,
         }
     }
@@ -1908,6 +1964,32 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn lookup_participant(
+            &mut self,
+            request: impl tonic::IntoRequest<super::LookupParticipantRequest>,
+        ) -> std::result::Result<tonic::Response<super::Participant>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/LookupParticipant",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "LookupParticipant",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Bundled profile blueprints for common setups.
         pub async fn list_presets(
             &mut self,
@@ -2104,6 +2186,10 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::GetInvoicePdfRequest>,
         ) -> std::result::Result<tonic::Response<super::InvoicePdf>, tonic::Status>;
+        async fn lookup_participant(
+            &self,
+            request: tonic::Request<super::LookupParticipantRequest>,
+        ) -> std::result::Result<tonic::Response<super::Participant>, tonic::Status>;
         /// Bundled profile blueprints for common setups.
         async fn list_presets(
             &self,
@@ -3239,6 +3325,51 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetInvoicePdfSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/LookupParticipant" => {
+                    #[allow(non_camel_case_types)]
+                    struct LookupParticipantSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::LookupParticipantRequest>
+                    for LookupParticipantSvc<T> {
+                        type Response = super::Participant;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::LookupParticipantRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::lookup_participant(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = LookupParticipantSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

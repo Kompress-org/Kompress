@@ -55,6 +55,8 @@ service Einvoicing {
 
   rpc GetInvoicePdf(GetInvoicePdfRequest) returns (InvoicePdf);
 
+  rpc LookupParticipant(LookupParticipantRequest) returns (Participant);
+
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
 }
@@ -125,6 +127,7 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_RECEIPT = 6;
   PROVIDER_CAPABILITY_INVOICE_WARNINGS = 7;
   PROVIDER_CAPABILITY_PDF = 8;
+  PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP = 9;
 }
 
 enum ProviderEnvironment {
@@ -581,4 +584,31 @@ message GetInvoicePdfRequest {
 message InvoicePdf {
   PdfSource source = 1;
   bytes pdf = 2;
+}
+
+message PostmanAccount {
+  string profile_name = 1;
+  string channel = 2;
+  int64 channel_id = 3;
+}
+
+message LookupParticipantRequest {
+  PostmanAccount account = 1;
+  oneof target {
+    string participant_id = 2;
+    int64 issued_record = 3;
+  }
+}
+
+message Participant {
+  string peppol_id = 1;
+  optional bool registered = 2;
+  optional bool receives_invoices = 3;
+  optional string access_point = 4;
+  optional string peppol_certificate = 5;
+  optional string host = 6;
+  optional string name = 7;
+  optional string country = 8;
+  optional string registered_on = 9;
+  string checked_at = 10;
 }
