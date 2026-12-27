@@ -757,6 +757,7 @@ pub enum ProviderCapability {
     Track = 4,
     Evidence = 5,
     Receipt = 6,
+    InvoiceWarnings = 7,
 }
 impl ProviderCapability {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -772,6 +773,7 @@ impl ProviderCapability {
             Self::Track => "PROVIDER_CAPABILITY_TRACK",
             Self::Evidence => "PROVIDER_CAPABILITY_EVIDENCE",
             Self::Receipt => "PROVIDER_CAPABILITY_RECEIPT",
+            Self::InvoiceWarnings => "PROVIDER_CAPABILITY_INVOICE_WARNINGS",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -784,6 +786,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_TRACK" => Some(Self::Track),
             "PROVIDER_CAPABILITY_EVIDENCE" => Some(Self::Evidence),
             "PROVIDER_CAPABILITY_RECEIPT" => Some(Self::Receipt),
+            "PROVIDER_CAPABILITY_INVOICE_WARNINGS" => Some(Self::InvoiceWarnings),
             _ => None,
         }
     }

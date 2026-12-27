@@ -11,7 +11,20 @@ message Money {
 message RecordWarning {
   oneof kind {
     SimilarDocument similar_document = 1;
+    ProviderWarning provider_warning = 2;
   }
+}
+
+message ProviderWarning {
+  enum Code {
+    UNKNOWN = 0;
+    IBAN_CHANGED = 1;
+    NEW_SUPPLIER = 2;
+    SENDER_MISMATCH = 3;
+  }
+  Code code = 1;
+  string message = 2;
+  string unknown_code = 3;
 }
 
 // Another live record in the same table with the same seller and number.
