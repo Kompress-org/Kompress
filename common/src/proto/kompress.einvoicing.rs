@@ -468,6 +468,10 @@ pub struct Delivery {
     pub draft_kinds: ::prost::alloc::vec::Vec<i32>,
     #[prost(message, optional, tag = "21")]
     pub billing: ::core::option::Option<SubmissionBilling>,
+    #[prost(bool, tag = "22")]
+    pub receiver_not_in_peppol: bool,
+    #[prost(string, tag = "23")]
+    pub submission_advice: ::prost::alloc::string::String,
 }
 /// Neither AS4 nor MLS establishes tax reporting or business approval.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -534,6 +538,41 @@ pub struct SendDocumentResponse {
     /// The legal archive entry of the sent document, once archived.
     #[prost(int64, optional, tag = "3")]
     pub archive_id: ::core::option::Option<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListPreparedInvoicesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub before_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PreparedInvoice {
+    #[prost(int64, tag = "1")]
+    pub record_id: i64,
+    #[prost(string, tag = "2")]
+    pub number: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub customer: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "4")]
+    pub total: ::core::option::Option<super::common::Money>,
+    /// Calendar date of issue. Incomplete drafts may have no date yet.
+    #[prost(string, tag = "5")]
+    pub issue_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub recipient_participant_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListPreparedInvoicesResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub invoices: ::prost::alloc::vec::Vec<PreparedInvoice>,
+    #[prost(int64, tag = "2")]
+    pub next_before_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -717,7 +756,7 @@ pub struct ReceiveFailure {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReceiveDocumentsResponse {
-    /// Newly settled documents, as in ListReceivedDocuments.
+    /// Up to the first 100 newly settled documents, as in ListReceivedDocuments.
     #[prost(message, repeated, tag = "1")]
     pub documents: ::prost::alloc::vec::Vec<ReceivedDocument>,
     #[prost(message, repeated, tag = "2")]
@@ -727,6 +766,9 @@ pub struct ReceiveDocumentsResponse {
     /// A failure to read advisories never prevents receipt or checkpointing.
     #[prost(string, tag = "4")]
     pub warning_notice: ::prost::alloc::string::String,
+    /// Newly settled documents across all pages.
+    #[prost(uint32, tag = "5")]
+    pub received_count: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1125,6 +1167,8 @@ pub struct InvoiceAnswers {
     pub history_read: i32,
     #[prost(bool, tag = "8")]
     pub can_resolve: bool,
+    #[prost(bool, tag = "9")]
+    pub can_decide: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1135,6 +1179,10 @@ pub struct SendInvoiceAnswerRequest {
     pub revision: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "3")]
     pub answer: ::core::option::Option<InvoiceAnswer>,
+    #[prost(bool, tag = "4")]
+    pub notify_supplier: bool,
+    #[prost(string, tag = "5")]
+    pub approval_note: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2430,6 +2478,36 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Page through the current channel's unsent records, newest first.
+        pub async fn list_prepared_invoices(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListPreparedInvoicesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListPreparedInvoicesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/ListPreparedInvoices",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "ListPreparedInvoices",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Check a record and return its XML.
         pub async fn check_document(
             &mut self,
@@ -3158,6 +3236,14 @@ pub mod einvoicing_server {
             tonic::Response<super::TestLocalValidatorResponse>,
             tonic::Status,
         >;
+        /// Page through the current channel's unsent records, newest first.
+        async fn list_prepared_invoices(
+            &self,
+            request: tonic::Request<super::ListPreparedInvoicesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListPreparedInvoicesResponse>,
+            tonic::Status,
+        >;
         /// Check a record and return its XML.
         async fn check_document(
             &self,
@@ -3841,6 +3927,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = TestLocalValidatorSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/ListPreparedInvoices" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListPreparedInvoicesSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ListPreparedInvoicesRequest>
+                    for ListPreparedInvoicesSvc<T> {
+                        type Response = super::ListPreparedInvoicesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListPreparedInvoicesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::list_prepared_invoices(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListPreparedInvoicesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

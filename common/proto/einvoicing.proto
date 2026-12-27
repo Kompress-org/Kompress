@@ -30,6 +30,8 @@ service Einvoicing {
   // Runs the selected helper on synthetic invoices without contacting a postman.
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
+  // Page through the current channel's unsent records, newest first.
+  rpc ListPreparedInvoices(ListPreparedInvoicesRequest) returns (ListPreparedInvoicesResponse);
   // Check a record and return its XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
@@ -445,6 +447,8 @@ message Delivery {
   DeliveryTracking tracking = 19;
   repeated DraftKind draft_kinds = 20;
   SubmissionBilling billing = 21;
+  bool receiver_not_in_peppol = 22;
+  string submission_advice = 23;
 }
 
 enum TransferStatus {
@@ -505,6 +509,27 @@ message SendDocumentResponse {
   Delivery delivery = 2;
   // The legal archive entry of the sent document, once archived.
   optional int64 archive_id = 3;
+}
+
+message ListPreparedInvoicesRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 before_id = 3;
+}
+
+message PreparedInvoice {
+  int64 record_id = 1;
+  string number = 2;
+  string customer = 3;
+  kompress.common.Money total = 4;
+  // Calendar date of issue. Incomplete drafts may have no date yet.
+  string issue_date = 5;
+  string recipient_participant_id = 6;
+}
+
+message ListPreparedInvoicesResponse {
+  repeated PreparedInvoice invoices = 1;
+  int64 next_before_id = 2;
 }
 
 message ListDeliveriesRequest {
@@ -625,12 +650,14 @@ message ReceiveFailure {
 }
 
 message ReceiveDocumentsResponse {
-  // Newly settled documents, as in ListReceivedDocuments.
+  // Up to the first 100 newly settled documents, as in ListReceivedDocuments.
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
   bool has_more = 3;
   // A failure to read advisories never prevents receipt or checkpointing.
   string warning_notice = 4;
+  // Newly settled documents across all pages.
+  uint32 received_count = 5;
 }
 
 message ListReceivedDocumentsRequest {
@@ -925,6 +952,7 @@ message InvoiceAnswers {
   AnswerViewState state = 6;
   InvoiceHistoryRead history_read = 7;
   bool can_resolve = 8;
+  bool can_decide = 9;
 }
 
 enum InvoiceHistoryRead {
@@ -940,6 +968,8 @@ message SendInvoiceAnswerRequest {
   GetReceivedDocumentRequest document = 1;
   string revision = 2;
   InvoiceAnswer answer = 3;
+  bool notify_supplier = 4;
+  string approval_note = 5;
 }
 
 enum InvoiceAnswerFinding {
