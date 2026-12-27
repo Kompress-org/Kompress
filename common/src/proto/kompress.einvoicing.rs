@@ -1771,6 +1771,8 @@ pub enum AnswerViewState {
     Unauthorized = 6,
     NotFound = 7,
     RateLimited = 8,
+    /// Approval was checked. Only the known history can be used for ordering.
+    LimitedHistory = 9,
 }
 impl AnswerViewState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1788,6 +1790,7 @@ impl AnswerViewState {
             Self::Unauthorized => "ANSWER_VIEW_STATE_UNAUTHORIZED",
             Self::NotFound => "ANSWER_VIEW_STATE_NOT_FOUND",
             Self::RateLimited => "ANSWER_VIEW_STATE_RATE_LIMITED",
+            Self::LimitedHistory => "ANSWER_VIEW_STATE_LIMITED_HISTORY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1802,6 +1805,7 @@ impl AnswerViewState {
             "ANSWER_VIEW_STATE_UNAUTHORIZED" => Some(Self::Unauthorized),
             "ANSWER_VIEW_STATE_NOT_FOUND" => Some(Self::NotFound),
             "ANSWER_VIEW_STATE_RATE_LIMITED" => Some(Self::RateLimited),
+            "ANSWER_VIEW_STATE_LIMITED_HISTORY" => Some(Self::LimitedHistory),
             _ => None,
         }
     }
@@ -1814,6 +1818,8 @@ pub enum InvoiceHistoryRead {
     Complete = 1,
     Incomplete = 2,
     Forbidden = 3,
+    NotOffered = 4,
+    TemporaryFailure = 5,
 }
 impl InvoiceHistoryRead {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1826,6 +1832,8 @@ impl InvoiceHistoryRead {
             Self::Complete => "INVOICE_HISTORY_READ_COMPLETE",
             Self::Incomplete => "INVOICE_HISTORY_READ_INCOMPLETE",
             Self::Forbidden => "INVOICE_HISTORY_READ_FORBIDDEN",
+            Self::NotOffered => "INVOICE_HISTORY_READ_NOT_OFFERED",
+            Self::TemporaryFailure => "INVOICE_HISTORY_READ_TEMPORARY_FAILURE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1835,6 +1843,8 @@ impl InvoiceHistoryRead {
             "INVOICE_HISTORY_READ_COMPLETE" => Some(Self::Complete),
             "INVOICE_HISTORY_READ_INCOMPLETE" => Some(Self::Incomplete),
             "INVOICE_HISTORY_READ_FORBIDDEN" => Some(Self::Forbidden),
+            "INVOICE_HISTORY_READ_NOT_OFFERED" => Some(Self::NotOffered),
+            "INVOICE_HISTORY_READ_TEMPORARY_FAILURE" => Some(Self::TemporaryFailure),
             _ => None,
         }
     }

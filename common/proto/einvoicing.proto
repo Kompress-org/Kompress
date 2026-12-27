@@ -787,6 +787,8 @@ enum AnswerViewState {
   ANSWER_VIEW_STATE_UNAUTHORIZED = 6;
   ANSWER_VIEW_STATE_NOT_FOUND = 7;
   ANSWER_VIEW_STATE_RATE_LIMITED = 8;
+  // Approval was checked. Only the known history can be used for ordering.
+  ANSWER_VIEW_STATE_LIMITED_HISTORY = 9;
 }
 
 message InvoiceAnswer {
@@ -838,6 +840,8 @@ enum InvoiceHistoryRead {
   INVOICE_HISTORY_READ_COMPLETE = 1;
   INVOICE_HISTORY_READ_INCOMPLETE = 2;
   INVOICE_HISTORY_READ_FORBIDDEN = 3;
+  INVOICE_HISTORY_READ_NOT_OFFERED = 4;
+  INVOICE_HISTORY_READ_TEMPORARY_FAILURE = 5;
 }
 
 message SendInvoiceAnswerRequest {
