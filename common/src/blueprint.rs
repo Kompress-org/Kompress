@@ -192,6 +192,8 @@ pub struct ColumnDeclaration {
     /// How a LINK column keeps the row it points at.
     #[serde(default = "lookup", skip_serializing_if = "is_lookup")]
     pub link_mode: LinkMode,
+    #[serde(default, rename = "where", skip_serializing_if = "BTreeMap::is_empty")]
+    pub link_conditions: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub linked_value: Option<LinkedValueDeclaration>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -227,6 +229,7 @@ impl ColumnDeclaration {
             name: name.into(),
             field_type: Some(field_type),
             link_mode: LinkMode::Lookup,
+            link_conditions: BTreeMap::new(),
             linked_value: None,
             required: false,
             unique: false,
@@ -245,6 +248,12 @@ impl ColumnDeclaration {
         if definition.child_reference.is_some() {
             return Err("Child reference columns are made by the server".into());
         }
+        let mut link_conditions = BTreeMap::new();
+        for condition in &definition.link_conditions {
+            if link_conditions.insert(condition.linked_column.clone(), condition.own_column.clone()).is_some() {
+                return Err(format!("Repeated linked column '{}' on '{}'", condition.linked_column, definition.name));
+            }
+        }
         let field_type = if definition.field_type.is_empty() {
             if definition.linked_value.is_none() {
                 return Err("A column without a type must be a linked value".into());
@@ -257,6 +266,7 @@ impl ColumnDeclaration {
             .map_err(|error| error.to_string())?;
         Ok(Self {
             name: definition.name.clone(),
+            link_conditions,
             field_type,
             link_mode: LinkMode::try_from(definition.link_mode).map_err(|error| error.to_string())?,
             linked_value: definition
@@ -306,6 +316,12 @@ impl ColumnDeclaration {
                 .map(ToString::to_string)
                 .unwrap_or_default(),
             link_mode: self.link_mode as i32,
+            link_conditions: self.link_conditions.iter().map(|(linked, own)| {
+                crate::proto::kompress::table_definition::LinkCondition {
+                    linked_column: linked.clone(),
+                    own_column: own.clone(),
+                }
+            }).collect(),
             rounding: self.rounding as i32,
             quantity_ledger: self.quantity_ledger,
             currency: self.currency.clone().unwrap_or_default(),
@@ -864,6 +880,18 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn link_conditions_round_trip_and_reject_duplicate_keys() {
+        let mut link = ColumnDeclaration::new("Address", FieldType::Link("Addresses".into()));
+        assert!(serde_json::to_value(&link).unwrap().get("where").is_none());
+        link.link_conditions.insert("Owner".into(), "Buyer".into());
+        assert_eq!(serde_json::to_value(&link).unwrap()["where"]["Owner"], "Buyer");
+        let mut definition = link.to_definition();
+        assert_eq!(ColumnDeclaration::from_definition(&definition), Ok(link));
+        definition.link_conditions.push(definition.link_conditions[0].clone());
+        assert!(ColumnDeclaration::from_definition(&definition).is_err());
+    }
 
     #[test]
     fn copy_advice_preserves_both_table_scopes_and_only_travels_with_the_plan() {
