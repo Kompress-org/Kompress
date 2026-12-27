@@ -1233,7 +1233,10 @@
         "C.Faktury"
       ],
       "row_display_columns": [
-        "C.Zakazky"
+        "C.Zakazky",
+        "Odberatel",
+        "Datum_vystavenia",
+        "Spolu s DPH"
       ],
       "scripts": [
         {
@@ -1761,7 +1764,10 @@
         }
       ],
       "row_display_columns": [
-        "Faktura"
+        "Faktura",
+        "Firma",
+        "Smer",
+        "Zostava"
       ],
       "scripts": [
         {
