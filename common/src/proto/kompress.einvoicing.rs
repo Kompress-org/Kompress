@@ -848,6 +848,33 @@ pub struct SetNotifyThresholdRequest {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThresholdSaved {}
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AddSandboxInvoiceRequest {
+    #[prost(message, optional, tag = "1")]
+    pub account: ::core::option::Option<PostmanAccount>,
+    #[prost(oneof = "add_sandbox_invoice_request::Source", tags = "2, 3")]
+    pub source: ::core::option::Option<add_sandbox_invoice_request::Source>,
+}
+/// Nested message and enum types in `AddSandboxInvoiceRequest`.
+pub mod add_sandbox_invoice_request {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Source {
+        #[prost(string, tag = "2")]
+        Xml(::prost::alloc::string::String),
+        #[prost(int64, tag = "3")]
+        IssuedRecord(i64),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SandboxReceipt {
+    #[prost(string, tag = "1")]
+    pub provider_document_id: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub message_id: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Severity {
@@ -929,6 +956,7 @@ pub enum ProviderCapability {
     ParticipantLookup = 9,
     Credit = 10,
     Notifications = 11,
+    SandboxInbox = 12,
 }
 impl ProviderCapability {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -949,6 +977,7 @@ impl ProviderCapability {
             Self::ParticipantLookup => "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP",
             Self::Credit => "PROVIDER_CAPABILITY_CREDIT",
             Self::Notifications => "PROVIDER_CAPABILITY_NOTIFICATIONS",
+            Self::SandboxInbox => "PROVIDER_CAPABILITY_SANDBOX_INBOX",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -966,6 +995,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP" => Some(Self::ParticipantLookup),
             "PROVIDER_CAPABILITY_CREDIT" => Some(Self::Credit),
             "PROVIDER_CAPABILITY_NOTIFICATIONS" => Some(Self::Notifications),
+            "PROVIDER_CAPABILITY_SANDBOX_INBOX" => Some(Self::SandboxInbox),
             _ => None,
         }
     }
@@ -2164,6 +2194,32 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn add_sandbox_invoice(
+            &mut self,
+            request: impl tonic::IntoRequest<super::AddSandboxInvoiceRequest>,
+        ) -> std::result::Result<tonic::Response<super::SandboxReceipt>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/AddSandboxInvoice",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "AddSandboxInvoice",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Bundled profile blueprints for common setups.
         pub async fn list_presets(
             &mut self,
@@ -2372,6 +2428,10 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::SetNotifyThresholdRequest>,
         ) -> std::result::Result<tonic::Response<super::ThresholdSaved>, tonic::Status>;
+        async fn add_sandbox_invoice(
+            &self,
+            request: tonic::Request<super::AddSandboxInvoiceRequest>,
+        ) -> std::result::Result<tonic::Response<super::SandboxReceipt>, tonic::Status>;
         /// Bundled profile blueprints for common setups.
         async fn list_presets(
             &self,
@@ -3643,6 +3703,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SetNotifyThresholdSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/AddSandboxInvoice" => {
+                    #[allow(non_camel_case_types)]
+                    struct AddSandboxInvoiceSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::AddSandboxInvoiceRequest>
+                    for AddSandboxInvoiceSvc<T> {
+                        type Response = super::SandboxReceipt;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::AddSandboxInvoiceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::add_sandbox_invoice(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = AddSandboxInvoiceSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

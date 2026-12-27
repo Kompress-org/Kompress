@@ -60,6 +60,8 @@ service Einvoicing {
   rpc GetAccountPage(GetAccountPageRequest) returns (AccountPage);
   rpc SetNotifyThreshold(SetNotifyThresholdRequest) returns (ThresholdSaved);
 
+  rpc AddSandboxInvoice(AddSandboxInvoiceRequest) returns (SandboxReceipt);
+
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
 }
@@ -133,6 +135,7 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP = 9;
   PROVIDER_CAPABILITY_CREDIT = 10;
   PROVIDER_CAPABILITY_NOTIFICATIONS = 11;
+  PROVIDER_CAPABILITY_SANDBOX_INBOX = 12;
 }
 
 enum ProviderEnvironment {
@@ -670,3 +673,16 @@ message SetNotifyThresholdRequest {
 }
 
 message ThresholdSaved {}
+
+message AddSandboxInvoiceRequest {
+  PostmanAccount account = 1;
+  oneof source {
+    string xml = 2;
+    int64 issued_record = 3;
+  }
+}
+
+message SandboxReceipt {
+  string provider_document_id = 1;
+  string message_id = 2;
+}
