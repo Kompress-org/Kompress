@@ -48,6 +48,9 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  // Refresh from the original account. Returns saved answers even when offline.
+  rpc GetInvoiceAnswers(GetReceivedDocumentRequest) returns (InvoiceAnswers);
+  rpc SendInvoiceAnswer(SendInvoiceAnswerRequest) returns (InvoiceAnswers);
   rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
@@ -120,6 +123,7 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_TRACK = 4;
   PROVIDER_CAPABILITY_EVIDENCE = 5;
   PROVIDER_CAPABILITY_RECEIPT = 6;
+  PROVIDER_CAPABILITY_INVOICE_ANSWERS = 20;
 }
 
 enum ProviderEnvironment {
@@ -495,6 +499,7 @@ message ReceivedDocument {
   // Why it was not imported. The original XML is kept either way.
   string import_error = 17;
   repeated kompress.xml.XmlUnfilledLink unfilled_links = 18;
+  InvoiceAnswerSummary answer_summary = 30;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -554,3 +559,111 @@ message Provider {
 }
 
 message ListProvidersResponse { repeated Provider providers = 1; }
+
+enum AnswerStatus {
+  ANSWER_STATUS_UNSPECIFIED = 0;
+  ANSWER_STATUS_RECEIVED = 1;
+  ANSWER_STATUS_IN_PROCESS = 2;
+  ANSWER_STATUS_DISPUTED = 3;
+  ANSWER_STATUS_CONDITIONALLY_ACCEPTED = 4;
+  ANSWER_STATUS_REJECTED = 5;
+  ANSWER_STATUS_ACCEPTED = 6;
+  ANSWER_STATUS_PAID = 7;
+}
+
+enum AnswerReason {
+  ANSWER_REASON_UNSPECIFIED = 0;
+  ANSWER_REASON_NO_ISSUE = 1;
+  ANSWER_REASON_REFERENCE = 2;
+  ANSWER_REASON_LEGAL_INFORMATION = 3;
+  ANSWER_REASON_UNKNOWN_RECIPIENT = 4;
+  ANSWER_REASON_QUALITY = 5;
+  ANSWER_REASON_DELIVERY = 6;
+  ANSWER_REASON_PRICE = 7;
+  ANSWER_REASON_QUANTITY = 8;
+  ANSWER_REASON_ITEMS = 9;
+  ANSWER_REASON_PAYMENT_TERMS = 10;
+  ANSWER_REASON_PARTIAL_PAYMENT = 11;
+  ANSWER_REASON_UNRECOGNIZED_TRANSACTION = 12;
+  ANSWER_REASON_FINANCE_TERMS = 13;
+  ANSWER_REASON_OTHER = 14;
+}
+
+enum AnswerDelivery {
+  ANSWER_DELIVERY_UNSPECIFIED = 0;
+  ANSWER_DELIVERY_SENT = 1;
+  ANSWER_DELIVERY_QUEUED = 2;
+  ANSWER_DELIVERY_SANDBOX = 3;
+  ANSWER_DELIVERY_FAILED = 4;
+  ANSWER_DELIVERY_NOT_SUPPORTED = 5;
+  ANSWER_DELIVERY_NOT_PEPPOL = 6;
+  ANSWER_DELIVERY_UNAVAILABLE = 7;
+  ANSWER_DELIVERY_NOT_SENT = 8;
+  ANSWER_DELIVERY_UNKNOWN = 9;
+  ANSWER_DELIVERY_FORBIDDEN = 10;
+  ANSWER_DELIVERY_INVALID = 11;
+  ANSWER_DELIVERY_CONFLICT = 12;
+  ANSWER_DELIVERY_BAD_REQUEST = 13;
+  ANSWER_DELIVERY_RATE_LIMITED = 14;
+  ANSWER_DELIVERY_UNAUTHORIZED = 15;
+  ANSWER_DELIVERY_NOT_FOUND = 16;
+}
+
+enum AnswerViewState {
+  ANSWER_VIEW_STATE_UNSPECIFIED = 0;
+  ANSWER_VIEW_STATE_CURRENT = 1;
+  ANSWER_VIEW_STATE_CHANGED = 2;
+  ANSWER_VIEW_STATE_OFFLINE = 3;
+  ANSWER_VIEW_STATE_FORBIDDEN = 4;
+  ANSWER_VIEW_STATE_INCOMPLETE = 5;
+  ANSWER_VIEW_STATE_UNAUTHORIZED = 6;
+  ANSWER_VIEW_STATE_NOT_FOUND = 7;
+  ANSWER_VIEW_STATE_RATE_LIMITED = 8;
+}
+
+message InvoiceAnswer {
+  AnswerStatus status = 1;
+  optional AnswerReason reason_code = 2;
+  string reason = 3;
+}
+
+message InvoiceDecision {
+  ProviderApproval approval = 1;
+  string decided_at = 2;
+  string decided_by = 3;
+  string note = 4;
+}
+
+message InvoiceAnswerEntry {
+  InvoiceAnswer answer = 1;
+  string created_at = 2;
+  AnswerDelivery delivery = 3;
+  string provider_id = 4;
+  string message_id = 5;
+  // Only for a combined approval or rejection confirmed by the postman.
+  InvoiceDecision saved_decision = 6;
+  optional uint64 retry_after_seconds = 7;
+}
+
+message InvoiceAnswerSummary {
+  InvoiceAnswerEntry latest = 1;
+  // Civil date. Empty once a first answer has gone out.
+  string answer_by = 2;
+  ProviderEnvironment environment = 3;
+}
+
+message InvoiceAnswers {
+  InvoiceAnswerSummary summary = 1;
+  InvoiceDecision decision = 2;
+  repeated InvoiceAnswerEntry history = 3;
+  // Only available after a complete refresh and with permission to answer.
+  repeated AnswerStatus allowed = 4;
+  string revision = 5;
+  AnswerViewState state = 6;
+}
+
+message SendInvoiceAnswerRequest {
+  GetReceivedDocumentRequest document = 1;
+  string revision = 2;
+  InvoiceAnswer answer = 3;
+}
