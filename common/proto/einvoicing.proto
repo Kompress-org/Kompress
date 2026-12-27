@@ -419,6 +419,9 @@ message SendDocumentResponse {
   Delivery delivery = 2;
   // The legal archive entry of the sent document, once archived.
   optional int64 archive_id = 3;
+  // At original submission, including when a previous response is replayed.
+  optional string billing = 4;
+  AccountAmount submission_balance = 5;
 }
 
 message ListDeliveriesRequest {

@@ -439,6 +439,11 @@ pub struct SendDocumentResponse {
     /// The legal archive entry of the sent document, once archived.
     #[prost(int64, optional, tag = "3")]
     pub archive_id: ::core::option::Option<i64>,
+    /// At original submission, including when a previous response is replayed.
+    #[prost(string, optional, tag = "4")]
+    pub billing: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "5")]
+    pub submission_balance: ::core::option::Option<AccountAmount>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
