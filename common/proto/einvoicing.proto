@@ -829,8 +829,15 @@ message InvoiceAnswers {
   repeated AnswerStatus allowed = 4;
   string revision = 5;
   AnswerViewState state = 6;
-  bool history_unreadable = 7;
+  InvoiceHistoryRead history_read = 7;
   bool can_resolve = 8;
+}
+
+enum InvoiceHistoryRead {
+  INVOICE_HISTORY_READ_UNSPECIFIED = 0;
+  INVOICE_HISTORY_READ_COMPLETE = 1;
+  INVOICE_HISTORY_READ_INCOMPLETE = 2;
+  INVOICE_HISTORY_READ_FORBIDDEN = 3;
 }
 
 message SendInvoiceAnswerRequest {

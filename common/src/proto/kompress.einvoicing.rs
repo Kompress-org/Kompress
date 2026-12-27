@@ -1000,8 +1000,8 @@ pub struct InvoiceAnswers {
     pub revision: ::prost::alloc::string::String,
     #[prost(enumeration = "AnswerViewState", tag = "6")]
     pub state: i32,
-    #[prost(bool, tag = "7")]
-    pub history_unreadable: bool,
+    #[prost(enumeration = "InvoiceHistoryRead", tag = "7")]
+    pub history_read: i32,
     #[prost(bool, tag = "8")]
     pub can_resolve: bool,
 }
@@ -1802,6 +1802,39 @@ impl AnswerViewState {
             "ANSWER_VIEW_STATE_UNAUTHORIZED" => Some(Self::Unauthorized),
             "ANSWER_VIEW_STATE_NOT_FOUND" => Some(Self::NotFound),
             "ANSWER_VIEW_STATE_RATE_LIMITED" => Some(Self::RateLimited),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum InvoiceHistoryRead {
+    Unspecified = 0,
+    Complete = 1,
+    Incomplete = 2,
+    Forbidden = 3,
+}
+impl InvoiceHistoryRead {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "INVOICE_HISTORY_READ_UNSPECIFIED",
+            Self::Complete => "INVOICE_HISTORY_READ_COMPLETE",
+            Self::Incomplete => "INVOICE_HISTORY_READ_INCOMPLETE",
+            Self::Forbidden => "INVOICE_HISTORY_READ_FORBIDDEN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "INVOICE_HISTORY_READ_UNSPECIFIED" => Some(Self::Unspecified),
+            "INVOICE_HISTORY_READ_COMPLETE" => Some(Self::Complete),
+            "INVOICE_HISTORY_READ_INCOMPLETE" => Some(Self::Incomplete),
+            "INVOICE_HISTORY_READ_FORBIDDEN" => Some(Self::Forbidden),
             _ => None,
         }
     }
