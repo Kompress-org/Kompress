@@ -67,7 +67,7 @@ pub struct Group {
     pub key: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub label: ::prost::alloc::string::String,
-    /// The child table's link to the source record. Unset for the record itself.
+    /// The child table's link to its parent. Unset for the record itself.
     #[prost(message, optional, tag = "3")]
     pub each: ::core::option::Option<Column>,
     /// In the order the rows are written.
@@ -83,6 +83,11 @@ pub struct Group {
     /// The person can say the row has no place here, such as transport.
     #[prost(bool, tag = "7")]
     pub can_leave_out: bool,
+    /// The links that lead from the parent of an `each` row up to the source
+    /// record, nearest first. Each table may occur only once along this path.
+    /// Empty when `each` links to the source itself.
+    #[prost(message, repeated, tag = "8")]
+    pub through: ::prost::alloc::vec::Vec<Column>,
 }
 /// One row of a table the person already has.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -159,7 +164,8 @@ pub mod value {
     #[derive(serde::Serialize, serde::Deserialize)]
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Kind {
-        /// A column of the group's source row, or of the source record.
+        /// A column of this row, its specific parent at any level of through,
+        /// or the source record. The column's table selects the level.
         #[prost(message, tag = "1")]
         Source(super::Column),
         #[prost(message, tag = "2")]
