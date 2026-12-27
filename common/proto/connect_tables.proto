@@ -376,6 +376,7 @@ message OpeningReview {
   repeated OpeningLine lines = 5;
   kompress.common.Money total = 6;
   string digest = 7;
+  uint32 left_out = 8;
 }
 enum OpeningState {
   OPENING_STATE_UNSPECIFIED = 0;
@@ -383,6 +384,12 @@ enum OpeningState {
   OPENING_CORRECT = 2;
   OPENING_NEGATIVE = 3;
   OPENING_RESERVED = 4;
+  OPENING_OCCUPIED = 5;
+  OPENING_BROKEN = 6;
+  OPENING_SOURCE_NEGATIVE = 7;
+  OPENING_INVALID_COST = 8;
+  OPENING_MISSING_NUMBER = 9;
+  OPENING_AVERAGE_REQUIRED = 10;
 }
 message OpeningLine {
   string number = 1;
@@ -393,10 +400,11 @@ message OpeningLine {
   string previous_quantity = 6;
   kompress.common.Money previous_cost = 7;
   OpeningState state = 8;
+  int64 source_row = 9;
 }
 message SaveOpeningRequest {
   OpeningRequest opening = 1;
   string digest = 2;
-  // Empty for the atomic first opening. Later only the ticked numbers change.
-  repeated string selected = 3;
+  // Empty for the atomic first opening. Later only the ticked source rows change.
+  repeated int64 selected = 3;
 }
