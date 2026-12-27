@@ -399,6 +399,10 @@ pub struct SourcesRequest {
     pub before: i64,
     #[prost(int32, tag = "5")]
     pub limit: i32,
+    /// Only these records, at most 500. waiting_only, before and limit are not
+    /// used then. Records that do not meet the conditions are not returned.
+    #[prost(int64, repeated, tag = "6")]
+    pub ids: ::prost::alloc::vec::Vec<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -411,7 +415,7 @@ pub struct Sources {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Source {
     #[prost(int64, tag = "1")]
     pub id: i64,
@@ -429,6 +433,22 @@ pub struct Source {
     /// Unset when the record belongs to this profile's year or nothing tells.
     #[prost(message, optional, tag = "7")]
     pub other_year: ::core::option::Option<OtherYear>,
+    /// Filled only when ids are given. Records of this profile linked to the
+    /// source record itself, such as the bill of a received invoice. Rows linked
+    /// to its child rows are not listed.
+    #[prost(message, repeated, tag = "8")]
+    pub records: ::prost::alloc::vec::Vec<LinkedRecord>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkedRecord {
+    #[prost(message, optional, tag = "1")]
+    pub table: ::core::option::Option<Table>,
+    #[prost(int64, tag = "2")]
+    pub row: i64,
+    #[prost(string, tag = "3")]
+    pub display: ::prost::alloc::string::String,
 }
 /// The record belongs to another financial year than the profile's. Only shown,
 /// the person can still take it here.

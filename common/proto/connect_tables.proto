@@ -228,6 +228,9 @@ message SourcesRequest {
   // The next_before of the previous page.
   int64 before = 4;
   int32 limit = 5;
+  // Only these records, at most 500. waiting_only, before and limit are not
+  // used then. Records that do not meet the conditions are not returned.
+  repeated int64 ids = 6;
 }
 message Sources { repeated Source sources = 1; int64 next_before = 2; }
 message Source {
@@ -240,7 +243,12 @@ message Source {
   string taken_by = 6;
   // Unset when the record belongs to this profile's year or nothing tells.
   OtherYear other_year = 7;
+  // Filled only when ids are given. Records of this profile linked to the
+  // source record itself, such as the bill of a received invoice. Rows linked
+  // to its child rows are not listed.
+  repeated LinkedRecord records = 8;
 }
+message LinkedRecord { Table table = 1; int64 row = 2; string display = 3; }
 // The record belongs to another financial year than the profile's. Only shown,
 // the person can still take it here.
 message OtherYear {
