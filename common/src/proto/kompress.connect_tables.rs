@@ -717,6 +717,8 @@ pub struct OpeningReview {
     pub total: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "7")]
     pub digest: ::prost::alloc::string::String,
+    #[prost(uint32, tag = "8")]
+    pub left_out: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -738,6 +740,8 @@ pub struct OpeningLine {
     pub previous_cost: ::core::option::Option<super::common::Money>,
     #[prost(enumeration = "OpeningState", tag = "8")]
     pub state: i32,
+    #[prost(int64, tag = "9")]
+    pub source_row: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -747,9 +751,9 @@ pub struct SaveOpeningRequest {
     pub opening: ::core::option::Option<OpeningRequest>,
     #[prost(string, tag = "2")]
     pub digest: ::prost::alloc::string::String,
-    /// Empty for the atomic first opening. Later only the ticked numbers change.
-    #[prost(string, repeated, tag = "3")]
-    pub selected: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Empty for the atomic first opening. Later only the ticked source rows change.
+    #[prost(int64, repeated, tag = "3")]
+    pub selected: ::prost::alloc::vec::Vec<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -871,6 +875,12 @@ pub enum OpeningState {
     OpeningCorrect = 2,
     OpeningNegative = 3,
     OpeningReserved = 4,
+    OpeningOccupied = 5,
+    OpeningBroken = 6,
+    OpeningSourceNegative = 7,
+    OpeningInvalidCost = 8,
+    OpeningMissingNumber = 9,
+    OpeningAverageRequired = 10,
 }
 impl OpeningState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -884,6 +894,12 @@ impl OpeningState {
             Self::OpeningCorrect => "OPENING_CORRECT",
             Self::OpeningNegative => "OPENING_NEGATIVE",
             Self::OpeningReserved => "OPENING_RESERVED",
+            Self::OpeningOccupied => "OPENING_OCCUPIED",
+            Self::OpeningBroken => "OPENING_BROKEN",
+            Self::OpeningSourceNegative => "OPENING_SOURCE_NEGATIVE",
+            Self::OpeningInvalidCost => "OPENING_INVALID_COST",
+            Self::OpeningMissingNumber => "OPENING_MISSING_NUMBER",
+            Self::OpeningAverageRequired => "OPENING_AVERAGE_REQUIRED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -894,6 +910,12 @@ impl OpeningState {
             "OPENING_CORRECT" => Some(Self::OpeningCorrect),
             "OPENING_NEGATIVE" => Some(Self::OpeningNegative),
             "OPENING_RESERVED" => Some(Self::OpeningReserved),
+            "OPENING_OCCUPIED" => Some(Self::OpeningOccupied),
+            "OPENING_BROKEN" => Some(Self::OpeningBroken),
+            "OPENING_SOURCE_NEGATIVE" => Some(Self::OpeningSourceNegative),
+            "OPENING_INVALID_COST" => Some(Self::OpeningInvalidCost),
+            "OPENING_MISSING_NUMBER" => Some(Self::OpeningMissingNumber),
+            "OPENING_AVERAGE_REQUIRED" => Some(Self::OpeningAverageRequired),
             _ => None,
         }
     }
