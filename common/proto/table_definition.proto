@@ -1132,6 +1132,15 @@ message ColumnBehavior {
   repeated CompanySourceOption company_source_options = 8;
 
   repeated string required_by = 9;
+  bool overridable_script = 10;
+  repeated PostingOption posting_options = 11;
+}
+
+// A public ledger state and the public input that posts it.
+message PostingOption {
+  string state = 1;
+  string value = 2;
+  bool reserved = 3;
 }
 
 message CompanySourceOption {

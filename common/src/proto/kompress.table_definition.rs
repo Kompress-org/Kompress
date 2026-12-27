@@ -1232,6 +1232,21 @@ pub struct ColumnBehavior {
     pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
     #[prost(string, repeated, tag = "9")]
     pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag = "10")]
+    pub overridable_script: bool,
+    #[prost(message, repeated, tag = "11")]
+    pub posting_options: ::prost::alloc::vec::Vec<PostingOption>,
+}
+/// A public ledger state and the public input that posts it.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PostingOption {
+    #[prost(string, tag = "1")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
+    #[prost(bool, tag = "3")]
+    pub reserved: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

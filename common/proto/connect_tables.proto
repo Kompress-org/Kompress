@@ -112,7 +112,12 @@ message Match {
   // the DIČ only when its scheme is 0245.
   repeated Condition only_when = 2;
 }
-message Pair { Column column = 1; Value value = 2; }
+message Pair {
+  Column column = 1;
+  Value value = 2;
+  // Follow an empty source too, keeping the destination read only.
+  bool lock_empty = 3;
+}
 
 message Value {
   oneof kind {
