@@ -47,7 +47,12 @@ message Connection {
   bool follow = 8;
 }
 
-message Condition { Column column = 1; repeated string values = 2; }
+message Condition {
+  Column column = 1;
+  repeated string values = 2;
+  // Any value fits. `values` stays empty then.
+  bool filled = 3;
+}
 
 // Runs once for the source record, or once for each of its child rows.
 message Group {
@@ -68,6 +73,11 @@ message Group {
   // record, nearest first. Each table may occur only once along this path.
   // Empty when `each` links to the source itself.
   repeated Column through = 8;
+  // A link of the source record. The `each` rows then belong to the record it
+  // leads to, such as the VAT rates of the order an advance was paid for. They
+  // are taken once, and again only when a value the group reads from the source
+  // record changes. Later changes of the rows themselves are not followed.
+  Column each_of = 9;
 }
 
 // One row of a table the person already has.
@@ -127,6 +137,10 @@ message Value {
     kompress.common.Empty today = 12;
     // A link to the group's source row.
     kompress.common.Empty this_record = 13;
+    // The row's part of one amount of the source record.
+    Share share = 14;
+    // A link to the source record, also from a group with `each`.
+    kompress.common.Empty source_record = 15;
   }
   // Empty unless the source record or row meets these. A VAT rate of 0 from a
   // supplier abroad is not the rate the goods are sold with.
@@ -155,6 +169,14 @@ message Reduced {
   repeated Match find = 4;
   // Names the part next to the source row in the review.
   string label = 5;
+}
+// Divides an amount over all rows of the group. 100.01 over 105.00 and 123.00
+// is 46.06 and 53.95. The parts always add up to the amount.
+message Share {
+  // The amount, a column of the source record.
+  Column amount = 1;
+  // A column of the `each` row. The parts follow its ratio.
+  Column by = 2;
 }
 message Ask {
   // Unique in its group. The same key asks once.
