@@ -373,6 +373,8 @@ pub struct Delivery {
     pub tracking: ::core::option::Option<DeliveryTracking>,
     #[prost(enumeration = "DraftKind", repeated, tag = "20")]
     pub draft_kinds: ::prost::alloc::vec::Vec<i32>,
+    #[prost(message, optional, tag = "21")]
+    pub billing: ::core::option::Option<SubmissionBilling>,
 }
 /// Neither AS4 nor MLS establishes tax reporting or business approval.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -439,11 +441,6 @@ pub struct SendDocumentResponse {
     /// The legal archive entry of the sent document, once archived.
     #[prost(int64, optional, tag = "3")]
     pub archive_id: ::core::option::Option<i64>,
-    /// At original submission, including when a previous response is replayed.
-    #[prost(string, optional, tag = "4")]
-    pub billing: ::core::option::Option<::prost::alloc::string::String>,
-    #[prost(message, optional, tag = "5")]
-    pub submission_balance: ::core::option::Option<AccountAmount>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -837,12 +834,33 @@ pub struct AccountEntry {
     pub exhausted: ::core::option::Option<bool>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SubmissionBilling {
+    #[prost(string, optional, tag = "1")]
+    pub plan: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "2")]
+    pub price: ::core::option::Option<AccountAmount>,
+    #[prost(message, optional, tag = "3")]
+    pub balance: ::core::option::Option<AccountAmount>,
+    #[prost(uint64, optional, tag = "4")]
+    pub used: ::core::option::Option<u64>,
+    #[prost(uint64, optional, tag = "5")]
+    pub remaining: ::core::option::Option<u64>,
+    #[prost(bool, tag = "6")]
+    pub replayed: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AccountPage {
     #[prost(message, repeated, tag = "1")]
     pub entries: ::prost::alloc::vec::Vec<AccountEntry>,
     #[prost(bool, tag = "2")]
     pub incomplete: bool,
+    /// A past reported balance, independent of the current account response.
+    #[prost(message, optional, tag = "3")]
+    pub last_submission_balance: ::core::option::Option<AccountAmount>,
+    #[prost(string, optional, tag = "4")]
+    pub last_submitted_at: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

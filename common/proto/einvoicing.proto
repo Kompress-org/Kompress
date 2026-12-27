@@ -359,6 +359,7 @@ message Delivery {
   string submission_origin = 18;
   DeliveryTracking tracking = 19;
   repeated DraftKind draft_kinds = 20;
+  SubmissionBilling billing = 21;
 }
 
 enum TransferStatus {
@@ -419,9 +420,6 @@ message SendDocumentResponse {
   Delivery delivery = 2;
   // The legal archive entry of the sent document, once archived.
   optional int64 archive_id = 3;
-  // At original submission, including when a previous response is replayed.
-  optional string billing = 4;
-  AccountAmount submission_balance = 5;
 }
 
 message ListDeliveriesRequest {
@@ -667,9 +665,21 @@ message AccountEntry {
   optional bool exhausted = 16;
 }
 
+message SubmissionBilling {
+  optional string plan = 1;
+  AccountAmount price = 2;
+  AccountAmount balance = 3;
+  optional uint64 used = 4;
+  optional uint64 remaining = 5;
+  bool replayed = 6;
+}
+
 message AccountPage {
   repeated AccountEntry entries = 1;
   bool incomplete = 2;
+  // A past reported balance, independent of the current account response.
+  AccountAmount last_submission_balance = 3;
+  optional string last_submitted_at = 4;
 }
 
 message SetNotifyThresholdRequest {
