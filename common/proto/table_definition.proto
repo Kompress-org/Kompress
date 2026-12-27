@@ -3,6 +3,7 @@ syntax = "proto3";
 package kompress.table_definition;
 
 import "common.proto";
+import "document_data.proto";
 import "companies.proto";
 import "carry_rules.proto";
 
@@ -365,6 +366,8 @@ message ApplyInvoiceTemplateTableRequest {
   // Applying never silently switches to a newer version with a different
   // contract between inspection and submission.
   int64 template_version_id = 5;
+  kompress.document_data.IssueClosure issue_closure = 6;
+  bool clear_issue_closure = 7;
 }
 
 // One administrator-designed table in the template input bundle. The empty
