@@ -57,6 +57,9 @@ pub struct Condition {
     pub column: ::core::option::Option<Column>,
     #[prost(string, repeated, tag = "2")]
     pub values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Any value fits. `values` stays empty then.
+    #[prost(bool, tag = "3")]
+    pub filled: bool,
 }
 /// Runs once for the source record, or once for each of its child rows.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -88,6 +91,12 @@ pub struct Group {
     /// Empty when `each` links to the source itself.
     #[prost(message, repeated, tag = "8")]
     pub through: ::prost::alloc::vec::Vec<Column>,
+    /// A link of the source record. The `each` rows then belong to the record it
+    /// leads to, such as the VAT rates of the order an advance was paid for. They
+    /// are taken once, and again only when a value the group reads from the source
+    /// record changes. Later changes of the rows themselves are not followed.
+    #[prost(message, optional, tag = "9")]
+    pub each_of: ::core::option::Option<Column>,
 }
 /// One row of a table the person already has.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -156,7 +165,10 @@ pub struct Value {
     /// supplier abroad is not the rate the goods are sold with.
     #[prost(message, repeated, tag = "10")]
     pub only_when: ::prost::alloc::vec::Vec<Condition>,
-    #[prost(oneof = "value::Kind", tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13")]
+    #[prost(
+        oneof = "value::Kind",
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15"
+    )]
     pub kind: ::core::option::Option<value::Kind>,
 }
 /// Nested message and enum types in `Value`.
@@ -197,6 +209,12 @@ pub mod value {
         /// A link to the group's source row.
         #[prost(message, tag = "13")]
         ThisRecord(super::super::common::Empty),
+        /// The row's part of one amount of the source record.
+        #[prost(message, tag = "14")]
+        Share(super::Share),
+        /// A link to the source record, also from a group with `each`.
+        #[prost(message, tag = "15")]
+        SourceRecord(super::super::common::Empty),
     }
 }
 /// The one value the fitting child rows hold, such as the tax ID with scheme
@@ -236,6 +254,19 @@ pub struct Reduced {
     /// Names the part next to the source row in the review.
     #[prost(string, tag = "5")]
     pub label: ::prost::alloc::string::String,
+}
+/// Divides an amount over all rows of the group. 100.01 over 105.00 and 123.00
+/// is 46.06 and 53.95. The parts always add up to the amount.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Share {
+    /// The amount, a column of the source record.
+    #[prost(message, optional, tag = "1")]
+    pub amount: ::core::option::Option<Column>,
+    /// A column of the `each` row. The parts follow its ratio.
+    #[prost(message, optional, tag = "2")]
+    pub by: ::core::option::Option<Column>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
