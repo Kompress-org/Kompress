@@ -584,6 +584,10 @@ pub struct ReceivedDocument {
     pub warnings: ::prost::alloc::vec::Vec<super::common::RecordWarning>,
     #[prost(message, optional, tag = "30")]
     pub answer_summary: ::core::option::Option<InvoiceAnswerSummary>,
+    #[prost(string, tag = "31")]
+    pub supplier_name: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "32")]
+    pub total: ::core::option::Option<super::common::Money>,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.

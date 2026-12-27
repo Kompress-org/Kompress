@@ -11,7 +11,7 @@ pub struct Money {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordWarning {
-    #[prost(oneof = "record_warning::Kind", tags = "1, 2")]
+    #[prost(oneof = "record_warning::Kind", tags = "1, 2, 3")]
     pub kind: ::core::option::Option<record_warning::Kind>,
 }
 /// Nested message and enum types in `RecordWarning`.
@@ -23,8 +23,13 @@ pub mod record_warning {
         SimilarDocument(super::SimilarDocument),
         #[prost(message, tag = "2")]
         ProviderWarning(super::ProviderWarning),
+        #[prost(message, tag = "3")]
+        RejectedDocument(super::RejectedDocument),
     }
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RejectedDocument {}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProviderWarning {
