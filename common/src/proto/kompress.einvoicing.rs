@@ -681,6 +681,37 @@ pub struct ListProvidersResponse {
     pub providers: ::prost::alloc::vec::Vec<Provider>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetInvoicePdfRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(enumeration = "PdfSource", tag = "5")]
+    pub source: i32,
+    #[prost(oneof = "get_invoice_pdf_request::Document", tags = "3, 4")]
+    pub document: ::core::option::Option<get_invoice_pdf_request::Document>,
+}
+/// Nested message and enum types in `GetInvoicePdfRequest`.
+pub mod get_invoice_pdf_request {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Document {
+        #[prost(int64, tag = "3")]
+        InboxId(i64),
+        #[prost(int64, tag = "4")]
+        DeliveryId(i64),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct InvoicePdf {
+    #[prost(enumeration = "PdfSource", tag = "1")]
+    pub source: i32,
+    #[prost(bytes = "vec", tag = "2")]
+    pub pdf: ::prost::alloc::vec::Vec<u8>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Severity {
@@ -758,6 +789,7 @@ pub enum ProviderCapability {
     Evidence = 5,
     Receipt = 6,
     InvoiceWarnings = 7,
+    Pdf = 8,
 }
 impl ProviderCapability {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -774,6 +806,7 @@ impl ProviderCapability {
             Self::Evidence => "PROVIDER_CAPABILITY_EVIDENCE",
             Self::Receipt => "PROVIDER_CAPABILITY_RECEIPT",
             Self::InvoiceWarnings => "PROVIDER_CAPABILITY_INVOICE_WARNINGS",
+            Self::Pdf => "PROVIDER_CAPABILITY_PDF",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -787,6 +820,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_EVIDENCE" => Some(Self::Evidence),
             "PROVIDER_CAPABILITY_RECEIPT" => Some(Self::Receipt),
             "PROVIDER_CAPABILITY_INVOICE_WARNINGS" => Some(Self::InvoiceWarnings),
+            "PROVIDER_CAPABILITY_PDF" => Some(Self::Pdf),
             _ => None,
         }
     }
@@ -1124,6 +1158,39 @@ impl ProviderApproval {
             "PROVIDER_APPROVAL_PENDING" => Some(Self::Pending),
             "PROVIDER_APPROVAL_APPROVED" => Some(Self::Approved),
             "PROVIDER_APPROVAL_REJECTED" => Some(Self::Rejected),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PdfSource {
+    Unspecified = 0,
+    Auto = 1,
+    Embedded = 2,
+    Generated = 3,
+}
+impl PdfSource {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PDF_SOURCE_UNSPECIFIED",
+            Self::Auto => "PDF_SOURCE_AUTO",
+            Self::Embedded => "PDF_SOURCE_EMBEDDED",
+            Self::Generated => "PDF_SOURCE_GENERATED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PDF_SOURCE_UNSPECIFIED" => Some(Self::Unspecified),
+            "PDF_SOURCE_AUTO" => Some(Self::Auto),
+            "PDF_SOURCE_EMBEDDED" => Some(Self::Embedded),
+            "PDF_SOURCE_GENERATED" => Some(Self::Generated),
             _ => None,
         }
     }
@@ -1818,6 +1885,29 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_invoice_pdf(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetInvoicePdfRequest>,
+        ) -> std::result::Result<tonic::Response<super::InvoicePdf>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetInvoicePdf",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "GetInvoicePdf"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Bundled profile blueprints for common setups.
         pub async fn list_presets(
             &mut self,
@@ -2010,6 +2100,10 @@ pub mod einvoicing_server {
             tonic::Response<super::ListProvidersResponse>,
             tonic::Status,
         >;
+        async fn get_invoice_pdf(
+            &self,
+            request: tonic::Request<super::GetInvoicePdfRequest>,
+        ) -> std::result::Result<tonic::Response<super::InvoicePdf>, tonic::Status>;
         /// Bundled profile blueprints for common setups.
         async fn list_presets(
             &self,
@@ -3100,6 +3194,51 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ListProvidersSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetInvoicePdf" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetInvoicePdfSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetInvoicePdfRequest>
+                    for GetInvoicePdfSvc<T> {
+                        type Response = super::InvoicePdf;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetInvoicePdfRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_invoice_pdf(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetInvoicePdfSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

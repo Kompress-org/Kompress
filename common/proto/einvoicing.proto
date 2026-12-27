@@ -53,6 +53,8 @@ service Einvoicing {
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
+  rpc GetInvoicePdf(GetInvoicePdfRequest) returns (InvoicePdf);
+
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
 }
@@ -122,6 +124,7 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_EVIDENCE = 5;
   PROVIDER_CAPABILITY_RECEIPT = 6;
   PROVIDER_CAPABILITY_INVOICE_WARNINGS = 7;
+  PROVIDER_CAPABILITY_PDF = 8;
 }
 
 enum ProviderEnvironment {
@@ -557,3 +560,25 @@ message Provider {
 }
 
 message ListProvidersResponse { repeated Provider providers = 1; }
+
+enum PdfSource {
+  PDF_SOURCE_UNSPECIFIED = 0;
+  PDF_SOURCE_AUTO = 1;
+  PDF_SOURCE_EMBEDDED = 2;
+  PDF_SOURCE_GENERATED = 3;
+}
+
+message GetInvoicePdfRequest {
+  string profile_name = 1;
+  string channel = 2;
+  oneof document {
+    int64 inbox_id = 3;
+    int64 delivery_id = 4;
+  }
+  PdfSource source = 5;
+}
+
+message InvoicePdf {
+  PdfSource source = 1;
+  bytes pdf = 2;
+}
