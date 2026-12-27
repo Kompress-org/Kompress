@@ -1,6 +1,7 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
+import "common.proto";
 import "tables_data.proto";
 import "xml.proto";
 
@@ -54,6 +55,17 @@ service Einvoicing {
   rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
+
+  rpc GetInvoicePdf(GetInvoicePdfRequest) returns (InvoicePdf);
+
+  rpc LookupParticipant(LookupParticipantRequest) returns (Participant);
+
+  rpc GetAccountPage(GetAccountPageRequest) returns (AccountPage);
+  rpc SetNotifyThreshold(SetNotifyThresholdRequest) returns (ThresholdSaved);
+
+  rpc AddSandboxInvoice(AddSandboxInvoiceRequest) returns (SandboxReceipt);
+
+  rpc GetDownloadHistory(GetReceivedDocumentRequest) returns (DownloadHistory);
 
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
@@ -123,6 +135,13 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_TRACK = 4;
   PROVIDER_CAPABILITY_EVIDENCE = 5;
   PROVIDER_CAPABILITY_RECEIPT = 6;
+  PROVIDER_CAPABILITY_INVOICE_WARNINGS = 7;
+  PROVIDER_CAPABILITY_PDF = 8;
+  PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP = 9;
+  PROVIDER_CAPABILITY_CREDIT = 10;
+  PROVIDER_CAPABILITY_NOTIFICATIONS = 11;
+  PROVIDER_CAPABILITY_SANDBOX_INBOX = 12;
+  PROVIDER_CAPABILITY_DOWNLOAD_HISTORY = 13;
   PROVIDER_CAPABILITY_INVOICE_ANSWERS = 20;
 }
 
@@ -347,6 +366,7 @@ message Delivery {
   string submission_origin = 18;
   DeliveryTracking tracking = 19;
   repeated DraftKind draft_kinds = 20;
+  SubmissionBilling billing = 21;
 }
 
 enum TransferStatus {
@@ -499,6 +519,7 @@ message ReceivedDocument {
   // Why it was not imported. The original XML is kept either way.
   string import_error = 17;
   repeated kompress.xml.XmlUnfilledLink unfilled_links = 18;
+  repeated kompress.common.RecordWarning warnings = 19;
   InvoiceAnswerSummary answer_summary = 30;
 }
 
@@ -514,6 +535,8 @@ message ReceiveDocumentsResponse {
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
   bool has_more = 3;
+  // A failure to read advisories never prevents receipt or checkpointing.
+  string warning_notice = 4;
 }
 
 message ListReceivedDocumentsRequest {
@@ -559,6 +582,146 @@ message Provider {
 }
 
 message ListProvidersResponse { repeated Provider providers = 1; }
+
+enum PdfSource {
+  PDF_SOURCE_UNSPECIFIED = 0;
+  PDF_SOURCE_AUTO = 1;
+  PDF_SOURCE_EMBEDDED = 2;
+  PDF_SOURCE_GENERATED = 3;
+}
+
+message GetInvoicePdfRequest {
+  string profile_name = 1;
+  string channel = 2;
+  oneof document {
+    int64 inbox_id = 3;
+    int64 delivery_id = 4;
+  }
+  PdfSource source = 5;
+}
+
+message InvoicePdf {
+  PdfSource source = 1;
+  bytes pdf = 2;
+}
+
+message PostmanAccount {
+  string profile_name = 1;
+  string channel = 2;
+  int64 channel_id = 3;
+}
+
+message LookupParticipantRequest {
+  PostmanAccount account = 1;
+  oneof target {
+    string participant_id = 2;
+    int64 issued_record = 3;
+  }
+}
+
+message Participant {
+  string peppol_id = 1;
+  optional bool registered = 2;
+  optional bool receives_invoices = 3;
+  optional string access_point = 4;
+  optional string peppol_certificate = 5;
+  optional string host = 6;
+  optional string name = 7;
+  optional string country = 8;
+  optional string registered_on = 9;
+  string checked_at = 10;
+}
+
+enum AccountSection {
+  ACCOUNT_SECTION_UNSPECIFIED = 0;
+  ACCOUNT_SECTION_CREDIT = 1;
+  ACCOUNT_SECTION_MOVEMENTS = 2;
+  ACCOUNT_SECTION_MONTHLY = 3;
+  ACCOUNT_SECTION_NOTIFICATIONS = 4;
+}
+
+message GetAccountPageRequest {
+  PostmanAccount account = 1;
+  AccountSection section = 2;
+}
+
+// A token without a currency is evidence for display only.
+message AccountAmount {
+  oneof value {
+    kompress.common.Money money = 1;
+    string missing_currency = 2;
+    string missing_currency_cents = 3;
+  }
+}
+
+message AccountEntry {
+  optional string at = 1;
+  optional string title = 2;
+  optional string message = 3;
+  optional string state = 4;
+  AccountAmount price = 5;
+  AccountAmount balance = 6;
+  AccountAmount amount = 7;
+  optional uint32 threshold = 8;
+  optional string month = 9;
+  optional uint64 count = 10;
+  optional uint64 sent = 11;
+  optional uint64 received = 12;
+  optional uint64 remaining = 13;
+  optional uint64 used = 14;
+  optional bool low_credit = 15;
+  optional bool exhausted = 16;
+}
+
+message SubmissionBilling {
+  optional string plan = 1;
+  AccountAmount price = 2;
+  AccountAmount balance = 3;
+  optional uint64 used = 4;
+  optional uint64 remaining = 5;
+  bool replayed = 6;
+}
+
+message AccountPage {
+  repeated AccountEntry entries = 1;
+  bool incomplete = 2;
+  // A past reported balance, independent of the current account response.
+  AccountAmount last_submission_balance = 3;
+  optional string last_submitted_at = 4;
+}
+
+message SetNotifyThresholdRequest {
+  PostmanAccount account = 1;
+  optional uint32 pct = 2;
+}
+
+message ThresholdSaved {}
+
+message AddSandboxInvoiceRequest {
+  PostmanAccount account = 1;
+  oneof source {
+    string xml = 2;
+    int64 issued_record = 3;
+  }
+}
+
+message SandboxReceipt {
+  string provider_document_id = 1;
+  string message_id = 2;
+}
+
+message DownloadHistory {
+  optional bool read = 1;
+  optional bool downloaded = 2;
+  repeated Download downloads = 3;
+  bool incomplete = 4;
+}
+
+message Download {
+  optional string at = 1;
+  optional string source = 2;
+  optional string actor = 3;
+}
 
 enum AnswerStatus {
   ANSWER_STATUS_UNSPECIFIED = 0;

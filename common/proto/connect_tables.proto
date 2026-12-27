@@ -291,10 +291,11 @@ message Review {
   repeated ReviewRow rows = 1;
   // Nothing is missing, so the review can be allowed.
   bool complete = 2;
-  // Covers everything the review shows and would write.
+  // Covers the proposed changes and their inputs. Warnings are advisory.
   string digest = 3;
   string display = 4;
   OtherYear other_year = 5;
+  repeated kompress.common.RecordWarning warnings = 6;
 }
 message ReviewRow {
   string group = 1;

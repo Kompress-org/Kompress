@@ -7,6 +7,96 @@ pub struct Money {
     #[prost(string, tag = "2")]
     pub currency: ::prost::alloc::string::String,
 }
+/// Informational only. A warning never changes whether a record can be used.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecordWarning {
+    #[prost(oneof = "record_warning::Kind", tags = "1, 2")]
+    pub kind: ::core::option::Option<record_warning::Kind>,
+}
+/// Nested message and enum types in `RecordWarning`.
+pub mod record_warning {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Kind {
+        #[prost(message, tag = "1")]
+        SimilarDocument(super::SimilarDocument),
+        #[prost(message, tag = "2")]
+        ProviderWarning(super::ProviderWarning),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProviderWarning {
+    #[prost(enumeration = "provider_warning::Code", tag = "1")]
+    pub code: i32,
+    #[prost(string, tag = "2")]
+    pub message: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub unknown_code: ::prost::alloc::string::String,
+}
+/// Nested message and enum types in `ProviderWarning`.
+pub mod provider_warning {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(
+        Clone,
+        Copy,
+        Debug,
+        PartialEq,
+        Eq,
+        Hash,
+        PartialOrd,
+        Ord,
+        ::prost::Enumeration
+    )]
+    #[repr(i32)]
+    pub enum Code {
+        Unknown = 0,
+        IbanChanged = 1,
+        NewSupplier = 2,
+        SenderMismatch = 3,
+    }
+    impl Code {
+        /// String value of the enum field names used in the ProtoBuf definition.
+        ///
+        /// The values are not transformed in any way and thus are considered stable
+        /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+        pub fn as_str_name(&self) -> &'static str {
+            match self {
+                Self::Unknown => "UNKNOWN",
+                Self::IbanChanged => "IBAN_CHANGED",
+                Self::NewSupplier => "NEW_SUPPLIER",
+                Self::SenderMismatch => "SENDER_MISMATCH",
+            }
+        }
+        /// Creates an enum from field names used in the ProtoBuf definition.
+        pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+            match value {
+                "UNKNOWN" => Some(Self::Unknown),
+                "IBAN_CHANGED" => Some(Self::IbanChanged),
+                "NEW_SUPPLIER" => Some(Self::NewSupplier),
+                "SENDER_MISMATCH" => Some(Self::SenderMismatch),
+                _ => None,
+            }
+        }
+    }
+}
+/// Another live record in the same table with the same seller and number.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimilarDocument {
+    #[prost(int64, tag = "1")]
+    pub record_id: i64,
+    #[prost(string, tag = "2")]
+    pub number: ::prost::alloc::string::String,
+    /// RFC 3339, absent when there is no visible receipt.
+    #[prost(string, optional, tag = "3")]
+    pub received_at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "4")]
+    pub total: ::core::option::Option<Money>,
+    #[prost(string, tag = "5")]
+    pub table_name: ::prost::alloc::string::String,
+}
 /// A typed cell in a record, history entry or calculation.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
