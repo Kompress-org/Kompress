@@ -765,6 +765,89 @@ pub struct Participant {
     pub checked_at: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetAccountPageRequest {
+    #[prost(message, optional, tag = "1")]
+    pub account: ::core::option::Option<PostmanAccount>,
+    #[prost(enumeration = "AccountSection", tag = "2")]
+    pub section: i32,
+}
+/// A token without a currency is evidence for display only.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AccountAmount {
+    #[prost(oneof = "account_amount::Value", tags = "1, 2, 3")]
+    pub value: ::core::option::Option<account_amount::Value>,
+}
+/// Nested message and enum types in `AccountAmount`.
+pub mod account_amount {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Value {
+        #[prost(message, tag = "1")]
+        Money(super::super::common::Money),
+        #[prost(string, tag = "2")]
+        MissingCurrency(::prost::alloc::string::String),
+        #[prost(string, tag = "3")]
+        MissingCurrencyCents(::prost::alloc::string::String),
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AccountEntry {
+    #[prost(string, optional, tag = "1")]
+    pub at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "2")]
+    pub title: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "3")]
+    pub message: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(string, optional, tag = "4")]
+    pub state: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "5")]
+    pub price: ::core::option::Option<AccountAmount>,
+    #[prost(message, optional, tag = "6")]
+    pub balance: ::core::option::Option<AccountAmount>,
+    #[prost(message, optional, tag = "7")]
+    pub amount: ::core::option::Option<AccountAmount>,
+    #[prost(uint32, optional, tag = "8")]
+    pub threshold: ::core::option::Option<u32>,
+    #[prost(string, optional, tag = "9")]
+    pub month: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(uint64, optional, tag = "10")]
+    pub count: ::core::option::Option<u64>,
+    #[prost(uint64, optional, tag = "11")]
+    pub sent: ::core::option::Option<u64>,
+    #[prost(uint64, optional, tag = "12")]
+    pub received: ::core::option::Option<u64>,
+    #[prost(uint64, optional, tag = "13")]
+    pub remaining: ::core::option::Option<u64>,
+    #[prost(uint64, optional, tag = "14")]
+    pub used: ::core::option::Option<u64>,
+    #[prost(bool, optional, tag = "15")]
+    pub low_credit: ::core::option::Option<bool>,
+    #[prost(bool, optional, tag = "16")]
+    pub exhausted: ::core::option::Option<bool>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct AccountPage {
+    #[prost(message, repeated, tag = "1")]
+    pub entries: ::prost::alloc::vec::Vec<AccountEntry>,
+    #[prost(bool, tag = "2")]
+    pub incomplete: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetNotifyThresholdRequest {
+    #[prost(message, optional, tag = "1")]
+    pub account: ::core::option::Option<PostmanAccount>,
+    #[prost(uint32, optional, tag = "2")]
+    pub pct: ::core::option::Option<u32>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ThresholdSaved {}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum Severity {
@@ -844,6 +927,7 @@ pub enum ProviderCapability {
     InvoiceWarnings = 7,
     Pdf = 8,
     ParticipantLookup = 9,
+    Credit = 10,
 }
 impl ProviderCapability {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -862,6 +946,7 @@ impl ProviderCapability {
             Self::InvoiceWarnings => "PROVIDER_CAPABILITY_INVOICE_WARNINGS",
             Self::Pdf => "PROVIDER_CAPABILITY_PDF",
             Self::ParticipantLookup => "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP",
+            Self::Credit => "PROVIDER_CAPABILITY_CREDIT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -877,6 +962,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_INVOICE_WARNINGS" => Some(Self::InvoiceWarnings),
             "PROVIDER_CAPABILITY_PDF" => Some(Self::Pdf),
             "PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP" => Some(Self::ParticipantLookup),
+            "PROVIDER_CAPABILITY_CREDIT" => Some(Self::Credit),
             _ => None,
         }
     }
@@ -1247,6 +1333,39 @@ impl PdfSource {
             "PDF_SOURCE_AUTO" => Some(Self::Auto),
             "PDF_SOURCE_EMBEDDED" => Some(Self::Embedded),
             "PDF_SOURCE_GENERATED" => Some(Self::Generated),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum AccountSection {
+    Unspecified = 0,
+    Credit = 1,
+    Movements = 2,
+    Monthly = 3,
+}
+impl AccountSection {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ACCOUNT_SECTION_UNSPECIFIED",
+            Self::Credit => "ACCOUNT_SECTION_CREDIT",
+            Self::Movements => "ACCOUNT_SECTION_MOVEMENTS",
+            Self::Monthly => "ACCOUNT_SECTION_MONTHLY",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ACCOUNT_SECTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "ACCOUNT_SECTION_CREDIT" => Some(Self::Credit),
+            "ACCOUNT_SECTION_MOVEMENTS" => Some(Self::Movements),
+            "ACCOUNT_SECTION_MONTHLY" => Some(Self::Monthly),
             _ => None,
         }
     }
@@ -1990,6 +2109,55 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_account_page(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetAccountPageRequest>,
+        ) -> std::result::Result<tonic::Response<super::AccountPage>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetAccountPage",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "GetAccountPage"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn set_notify_threshold(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetNotifyThresholdRequest>,
+        ) -> std::result::Result<tonic::Response<super::ThresholdSaved>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/SetNotifyThreshold",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "SetNotifyThreshold",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Bundled profile blueprints for common setups.
         pub async fn list_presets(
             &mut self,
@@ -2190,6 +2358,14 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::LookupParticipantRequest>,
         ) -> std::result::Result<tonic::Response<super::Participant>, tonic::Status>;
+        async fn get_account_page(
+            &self,
+            request: tonic::Request<super::GetAccountPageRequest>,
+        ) -> std::result::Result<tonic::Response<super::AccountPage>, tonic::Status>;
+        async fn set_notify_threshold(
+            &self,
+            request: tonic::Request<super::SetNotifyThresholdRequest>,
+        ) -> std::result::Result<tonic::Response<super::ThresholdSaved>, tonic::Status>;
         /// Bundled profile blueprints for common setups.
         async fn list_presets(
             &self,
@@ -3370,6 +3546,97 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = LookupParticipantSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetAccountPage" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetAccountPageSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetAccountPageRequest>
+                    for GetAccountPageSvc<T> {
+                        type Response = super::AccountPage;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetAccountPageRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_account_page(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetAccountPageSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/SetNotifyThreshold" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetNotifyThresholdSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::SetNotifyThresholdRequest>
+                    for SetNotifyThresholdSvc<T> {
+                        type Response = super::ThresholdSaved;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetNotifyThresholdRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::set_notify_threshold(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetNotifyThresholdSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
