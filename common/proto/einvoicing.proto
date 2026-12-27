@@ -52,6 +52,8 @@ service Einvoicing {
   // Refresh from the original account. Returns saved answers even when offline.
   rpc GetInvoiceAnswers(GetReceivedDocumentRequest) returns (InvoiceAnswers);
   rpc SendInvoiceAnswer(SendInvoiceAnswerRequest) returns (InvoiceAnswers);
+  // Record the result checked in the portal without sending a message.
+  rpc ResolveInvoiceAnswer(ResolveInvoiceAnswerRequest) returns (InvoiceAnswers);
   rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
@@ -806,6 +808,7 @@ message InvoiceAnswerEntry {
   // Only for a combined approval or rejection confirmed by the postman.
   InvoiceDecision saved_decision = 6;
   optional uint64 retry_after_seconds = 7;
+  InvoiceAnswerResolution resolution = 8;
 }
 
 message InvoiceAnswerSummary {
@@ -819,14 +822,34 @@ message InvoiceAnswers {
   InvoiceAnswerSummary summary = 1;
   InvoiceDecision decision = 2;
   repeated InvoiceAnswerEntry history = 3;
-  // Only available after a complete refresh and with permission to answer.
+  // Computed from known answers and the inbox grants.
   repeated AnswerStatus allowed = 4;
   string revision = 5;
   AnswerViewState state = 6;
+  bool history_unreadable = 7;
+  bool can_resolve = 8;
 }
 
 message SendInvoiceAnswerRequest {
   GetReceivedDocumentRequest document = 1;
   string revision = 2;
   InvoiceAnswer answer = 3;
+}
+
+enum InvoiceAnswerFinding {
+  INVOICE_ANSWER_FINDING_UNSPECIFIED = 0;
+  INVOICE_ANSWER_FINDING_SENT = 1;
+  INVOICE_ANSWER_FINDING_NOT_SENT = 2;
+}
+
+message ResolveInvoiceAnswerRequest {
+  GetReceivedDocumentRequest document = 1;
+  string revision = 2;
+  InvoiceAnswerFinding finding = 3;
+}
+
+message InvoiceAnswerResolution {
+  InvoiceAnswerFinding finding = 1;
+  string recorded_by = 2;
+  string recorded_at = 3;
 }

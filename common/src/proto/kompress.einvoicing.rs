@@ -964,6 +964,8 @@ pub struct InvoiceAnswerEntry {
     pub saved_decision: ::core::option::Option<InvoiceDecision>,
     #[prost(uint64, optional, tag = "7")]
     pub retry_after_seconds: ::core::option::Option<u64>,
+    #[prost(message, optional, tag = "8")]
+    pub resolution: ::core::option::Option<InvoiceAnswerResolution>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -985,13 +987,17 @@ pub struct InvoiceAnswers {
     pub decision: ::core::option::Option<InvoiceDecision>,
     #[prost(message, repeated, tag = "3")]
     pub history: ::prost::alloc::vec::Vec<InvoiceAnswerEntry>,
-    /// Only available after a complete refresh and with permission to answer.
+    /// Computed from known answers and the inbox grants.
     #[prost(enumeration = "AnswerStatus", repeated, tag = "4")]
     pub allowed: ::prost::alloc::vec::Vec<i32>,
     #[prost(string, tag = "5")]
     pub revision: ::prost::alloc::string::String,
     #[prost(enumeration = "AnswerViewState", tag = "6")]
     pub state: i32,
+    #[prost(bool, tag = "7")]
+    pub history_unreadable: bool,
+    #[prost(bool, tag = "8")]
+    pub can_resolve: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1002,6 +1008,26 @@ pub struct SendInvoiceAnswerRequest {
     pub revision: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "3")]
     pub answer: ::core::option::Option<InvoiceAnswer>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ResolveInvoiceAnswerRequest {
+    #[prost(message, optional, tag = "1")]
+    pub document: ::core::option::Option<GetReceivedDocumentRequest>,
+    #[prost(string, tag = "2")]
+    pub revision: ::prost::alloc::string::String,
+    #[prost(enumeration = "InvoiceAnswerFinding", tag = "3")]
+    pub finding: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct InvoiceAnswerResolution {
+    #[prost(enumeration = "InvoiceAnswerFinding", tag = "1")]
+    pub finding: i32,
+    #[prost(string, tag = "2")]
+    pub recorded_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub recorded_at: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -1774,6 +1800,36 @@ impl AnswerViewState {
         }
     }
 }
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum InvoiceAnswerFinding {
+    Unspecified = 0,
+    Sent = 1,
+    NotSent = 2,
+}
+impl InvoiceAnswerFinding {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "INVOICE_ANSWER_FINDING_UNSPECIFIED",
+            Self::Sent => "INVOICE_ANSWER_FINDING_SENT",
+            Self::NotSent => "INVOICE_ANSWER_FINDING_NOT_SENT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "INVOICE_ANSWER_FINDING_UNSPECIFIED" => Some(Self::Unspecified),
+            "INVOICE_ANSWER_FINDING_SENT" => Some(Self::Sent),
+            "INVOICE_ANSWER_FINDING_NOT_SENT" => Some(Self::NotSent),
+            _ => None,
+        }
+    }
+}
 /// Generated client implementations.
 pub mod einvoicing_client {
     #![allow(
@@ -2461,6 +2517,33 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Record the result checked in the portal without sending a message.
+        pub async fn resolve_invoice_answer(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ResolveInvoiceAnswerRequest>,
+        ) -> std::result::Result<tonic::Response<super::InvoiceAnswers>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/ResolveInvoiceAnswer",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "ResolveInvoiceAnswer",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn import_received_again(
             &mut self,
             request: impl tonic::IntoRequest<super::GetReceivedDocumentRequest>,
@@ -2855,6 +2938,11 @@ pub mod einvoicing_server {
         async fn send_invoice_answer(
             &self,
             request: tonic::Request<super::SendInvoiceAnswerRequest>,
+        ) -> std::result::Result<tonic::Response<super::InvoiceAnswers>, tonic::Status>;
+        /// Record the result checked in the portal without sending a message.
+        async fn resolve_invoice_answer(
+            &self,
+            request: tonic::Request<super::ResolveInvoiceAnswerRequest>,
         ) -> std::result::Result<tonic::Response<super::InvoiceAnswers>, tonic::Status>;
         async fn import_received_again(
             &self,
@@ -3986,6 +4074,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = SendInvoiceAnswerSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/ResolveInvoiceAnswer" => {
+                    #[allow(non_camel_case_types)]
+                    struct ResolveInvoiceAnswerSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ResolveInvoiceAnswerRequest>
+                    for ResolveInvoiceAnswerSvc<T> {
+                        type Response = super::InvoiceAnswers;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ResolveInvoiceAnswerRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::resolve_invoice_answer(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ResolveInvoiceAnswerSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
