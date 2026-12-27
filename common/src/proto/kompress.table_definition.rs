@@ -577,6 +577,19 @@ pub struct ColumnDefinition {
     #[prost(message, optional, tag = "17")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub exchange_rate: ::core::option::Option<ExchangeRateDefinition>,
+    /// Each pair must point to the same row when this link and own_column are set.
+    #[prost(message, repeated, tag = "18")]
+    pub link_conditions: ::prost::alloc::vec::Vec<LinkCondition>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkCondition {
+    /// LINK on the chosen row.
+    #[prost(string, tag = "1")]
+    pub linked_column: ::prost::alloc::string::String,
+    /// LINK on this row.
+    #[prost(string, tag = "2")]
+    pub own_column: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
