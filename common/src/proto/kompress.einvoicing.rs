@@ -578,6 +578,8 @@ pub struct ReceivedDocument {
     pub import_error: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "18")]
     pub unfilled_links: ::prost::alloc::vec::Vec<super::xml::XmlUnfilledLink>,
+    #[prost(message, repeated, tag = "19")]
+    pub warnings: ::prost::alloc::vec::Vec<super::common::RecordWarning>,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.

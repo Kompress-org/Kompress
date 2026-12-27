@@ -7,6 +7,38 @@ pub struct Money {
     #[prost(string, tag = "2")]
     pub currency: ::prost::alloc::string::String,
 }
+/// Informational only. A warning never changes whether a record can be used.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecordWarning {
+    #[prost(oneof = "record_warning::Kind", tags = "1")]
+    pub kind: ::core::option::Option<record_warning::Kind>,
+}
+/// Nested message and enum types in `RecordWarning`.
+pub mod record_warning {
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Kind {
+        #[prost(message, tag = "1")]
+        SimilarDocument(super::SimilarDocument),
+    }
+}
+/// Another live record in the same table with the same seller and number.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SimilarDocument {
+    #[prost(int64, tag = "1")]
+    pub record_id: i64,
+    #[prost(string, tag = "2")]
+    pub number: ::prost::alloc::string::String,
+    /// RFC 3339, absent when there is no visible receipt.
+    #[prost(string, optional, tag = "3")]
+    pub received_at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "4")]
+    pub total: ::core::option::Option<Money>,
+    #[prost(string, tag = "5")]
+    pub table_name: ::prost::alloc::string::String,
+}
 /// A typed cell in a record, history entry or calculation.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
