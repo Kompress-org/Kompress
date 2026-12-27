@@ -1382,7 +1382,9 @@ pub struct TableLifecyclePolicy {
     >,
     /// Refuse changes in closed periods using this date column's public alias.
     #[prost(string, optional, tag = "10")]
-    pub closed_period_date_column: ::core::option::Option<::prost::alloc::string::String>,
+    pub closed_period_date_column: ::core::option::Option<
+        ::prost::alloc::string::String,
+    >,
 }
 /// Included in the error metadata when disabling negative balances fails.
 #[derive(serde::Serialize, serde::Deserialize)]
