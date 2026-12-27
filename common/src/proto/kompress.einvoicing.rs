@@ -861,6 +861,8 @@ pub struct AccountPage {
     pub last_submission_balance: ::core::option::Option<AccountAmount>,
     #[prost(string, optional, tag = "4")]
     pub last_submitted_at: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(bool, tag = "5")]
+    pub has_more: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
