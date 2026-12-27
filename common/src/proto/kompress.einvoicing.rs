@@ -137,7 +137,7 @@ pub struct ChannelSelection {
     /// Zero for a new connection, otherwise the ID returned by ListChannels.
     #[prost(int64, tag = "2")]
     pub target_id: i64,
-    /// All active account IDs seen by the caller. A changed selection aborts the write.
+    /// All active account IDs seen by the caller, at most 64. A changed selection aborts the write.
     #[prost(int64, repeated, tag = "3")]
     pub expected_active_ids: ::prost::alloc::vec::Vec<i64>,
     #[prost(enumeration = "WaitingPolicy", tag = "4")]
@@ -201,7 +201,7 @@ pub mod put_channel_response {
 pub struct ListChannelsRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
-    /// Include usage totals for previous accounts when the caller is an administrator.
+    /// Include usage totals for previous accounts.
     #[prost(bool, tag = "2")]
     pub include_history: bool,
 }
@@ -220,6 +220,11 @@ pub struct ChannelAccount {
     pub sent: ::core::option::Option<i64>,
     #[prost(int64, optional, tag = "6")]
     pub received: ::core::option::Option<i64>,
+    /// Effective permissions for this connection. The server checks again on use.
+    #[prost(bool, tag = "7")]
+    pub may_lookup_participant: bool,
+    #[prost(bool, tag = "8")]
+    pub may_read_account: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -757,6 +762,12 @@ pub struct GetReceivedDocumentRequest {
     pub id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReceivedEnvelope {
+    #[prost(string, tag = "1")]
+    pub xml: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetReceivedDocumentResponse {
     #[prost(message, optional, tag = "1")]
@@ -1229,6 +1240,7 @@ pub enum ProviderCapability {
     Notifications = 11,
     SandboxInbox = 12,
     DownloadHistory = 13,
+    ReceivedEnvelope = 14,
     InvoiceAnswers = 20,
 }
 impl ProviderCapability {
@@ -1252,6 +1264,7 @@ impl ProviderCapability {
             Self::Notifications => "PROVIDER_CAPABILITY_NOTIFICATIONS",
             Self::SandboxInbox => "PROVIDER_CAPABILITY_SANDBOX_INBOX",
             Self::DownloadHistory => "PROVIDER_CAPABILITY_DOWNLOAD_HISTORY",
+            Self::ReceivedEnvelope => "PROVIDER_CAPABILITY_RECEIVED_ENVELOPE",
             Self::InvoiceAnswers => "PROVIDER_CAPABILITY_INVOICE_ANSWERS",
         }
     }
@@ -1272,6 +1285,7 @@ impl ProviderCapability {
             "PROVIDER_CAPABILITY_NOTIFICATIONS" => Some(Self::Notifications),
             "PROVIDER_CAPABILITY_SANDBOX_INBOX" => Some(Self::SandboxInbox),
             "PROVIDER_CAPABILITY_DOWNLOAD_HISTORY" => Some(Self::DownloadHistory),
+            "PROVIDER_CAPABILITY_RECEIVED_ENVELOPE" => Some(Self::ReceivedEnvelope),
             "PROVIDER_CAPABILITY_INVOICE_ANSWERS" => Some(Self::InvoiceAnswers),
             _ => None,
         }
@@ -2977,6 +2991,36 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Original Standard Business Document including its routing header.
+        pub async fn get_received_envelope(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedEnvelope>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetReceivedEnvelope",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "GetReceivedEnvelope",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn get_download_history(
             &mut self,
             request: impl tonic::IntoRequest<super::GetReceivedDocumentRequest>,
@@ -3240,6 +3284,14 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::AddSandboxInvoiceRequest>,
         ) -> std::result::Result<tonic::Response<super::SandboxReceipt>, tonic::Status>;
+        /// Original Standard Business Document including its routing header.
+        async fn get_received_envelope(
+            &self,
+            request: tonic::Request<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedEnvelope>,
+            tonic::Status,
+        >;
         async fn get_download_history(
             &self,
             request: tonic::Request<super::GetReceivedDocumentRequest>,
@@ -4744,6 +4796,52 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = AddSandboxInvoiceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetReceivedEnvelope" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetReceivedEnvelopeSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetReceivedDocumentRequest>
+                    for GetReceivedEnvelopeSvc<T> {
+                        type Response = super::ReceivedEnvelope;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetReceivedDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_received_envelope(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetReceivedEnvelopeSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

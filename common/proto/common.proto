@@ -28,6 +28,11 @@ message ProviderWarning {
   Code code = 1;
   string message = 2;
   string unknown_code = 3;
+  enum Severity {
+    INFORMATION = 0;
+    WARNING = 1;
+  }
+  Severity severity = 4;
 }
 
 // Another live record in the same table with the same seller and number.

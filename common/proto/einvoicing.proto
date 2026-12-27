@@ -69,6 +69,8 @@ service Einvoicing {
 
   rpc AddSandboxInvoice(AddSandboxInvoiceRequest) returns (SandboxReceipt);
 
+  // Original Standard Business Document including its routing header.
+  rpc GetReceivedEnvelope(GetReceivedDocumentRequest) returns (ReceivedEnvelope);
   rpc GetDownloadHistory(GetReceivedDocumentRequest) returns (DownloadHistory);
 
   // Bundled profile blueprints for common setups.
@@ -146,6 +148,7 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_NOTIFICATIONS = 11;
   PROVIDER_CAPABILITY_SANDBOX_INBOX = 12;
   PROVIDER_CAPABILITY_DOWNLOAD_HISTORY = 13;
+  PROVIDER_CAPABILITY_RECEIVED_ENVELOPE = 14;
   PROVIDER_CAPABILITY_INVOICE_ANSWERS = 20;
 }
 
@@ -203,7 +206,7 @@ message ChannelSelection {
   ChannelChange change = 1;
   // Zero for a new connection, otherwise the ID returned by ListChannels.
   int64 target_id = 2;
-  // All active account IDs seen by the caller. A changed selection aborts the write.
+  // All active account IDs seen by the caller, at most 64. A changed selection aborts the write.
   repeated int64 expected_active_ids = 3;
   WaitingPolicy waiting = 4;
 }
@@ -236,7 +239,7 @@ message PutChannelResponse {
 
 message ListChannelsRequest {
   string profile_name = 1;
-  // Include usage totals for previous accounts when the caller is an administrator.
+  // Include usage totals for previous accounts.
   bool include_history = 2;
 }
 
@@ -247,6 +250,9 @@ message ChannelAccount {
   string until = 4;
   optional int64 sent = 5;
   optional int64 received = 6;
+  // Effective permissions for this connection. The server checks again on use.
+  bool may_lookup_participant = 7;
+  bool may_read_account = 8;
 }
 
 message ListedChannel {
@@ -647,6 +653,8 @@ message GetReceivedDocumentRequest {
   string channel = 2;
   int64 id = 3;
 }
+
+message ReceivedEnvelope { string xml = 1; }
 
 message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
