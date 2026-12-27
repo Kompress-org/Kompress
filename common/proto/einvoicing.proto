@@ -529,6 +529,8 @@ message ReceiveDocumentsResponse {
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
   bool has_more = 3;
+  // A failure to read advisories never prevents receipt or checkpointing.
+  string warning_notice = 4;
 }
 
 message ListReceivedDocumentsRequest {

@@ -606,6 +606,9 @@ pub struct ReceiveDocumentsResponse {
     pub failures: ::prost::alloc::vec::Vec<ReceiveFailure>,
     #[prost(bool, tag = "3")]
     pub has_more: bool,
+    /// A failure to read advisories never prevents receipt or checkpointing.
+    #[prost(string, tag = "4")]
+    pub warning_notice: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
