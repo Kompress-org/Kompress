@@ -53,7 +53,7 @@ message Condition { Column column = 1; repeated string values = 2; }
 message Group {
   string key = 1;
   string label = 2;
-  // The child table's link to the source record. Unset for the record itself.
+  // The child table's link to its parent. Unset for the record itself.
   Column each = 3;
   // In the order the rows are written.
   repeated Target targets = 4;
@@ -64,6 +64,9 @@ message Group {
   Column link_back = 6;
   // The person can say the row has no place here, such as transport.
   bool can_leave_out = 7;
+  // The links that lead from the parent of an `each` row up to the source
+  // record, nearest first. Empty when `each` links to the source itself.
+  repeated Column through = 8;
 }
 
 // One row of a table the person already has.
