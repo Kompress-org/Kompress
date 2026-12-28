@@ -358,7 +358,10 @@ message CreateInvoiceTemplateTableRequest {
 message ApplyInvoiceTemplateTableRequest {
   string profile_name = 1;
   string template_name = 2;
-  // Leave both lists empty to update an enabled layout with identical fields.
+  // For a text attachment the server derives all bindings from the file.
+  // With no selection or definitions, update the enabled layout.
+  kompress.document_data.TextTemplateAttachment existing_tables = 8;
+  bool detach = 9;
   repeated InvoiceTemplateTableDefinition tables = 3;
   repeated InvoiceTemplateFieldBinding field_bindings = 4;
 

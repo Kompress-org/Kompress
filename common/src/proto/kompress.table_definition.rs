@@ -278,7 +278,12 @@ pub struct ApplyInvoiceTemplateTableRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub template_name: ::prost::alloc::string::String,
-    /// Leave both lists empty to update an enabled layout with identical fields.
+    /// For a text attachment the server derives all bindings from the file.
+    /// With no selection or definitions, update the enabled layout.
+    #[prost(message, optional, tag = "8")]
+    pub existing_tables: ::core::option::Option<super::document_data::TextTemplateAttachment>,
+    #[prost(bool, tag = "9")]
+    pub detach: bool,
     #[prost(message, repeated, tag = "3")]
     pub tables: ::prost::alloc::vec::Vec<InvoiceTemplateTableDefinition>,
     #[prost(message, repeated, tag = "4")]
