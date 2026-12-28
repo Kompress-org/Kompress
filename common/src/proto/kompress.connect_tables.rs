@@ -134,6 +134,10 @@ pub struct Target {
     pub on_seal: ::prost::alloc::vec::Vec<Pair>,
     #[prost(message, optional, tag = "10")]
     pub seal_date: ::core::option::Option<Column>,
+    /// Takes the place of on_seal when the main record is closed by a printed
+    /// document alone, so the source can end in another final state.
+    #[prost(message, repeated, tag = "12")]
+    pub on_issue: ::prost::alloc::vec::Vec<Pair>,
     /// Suggest the last choice for this target in this connection if still active.
     /// If unavailable, suggest the only active row or ask the person to choose.
     #[prost(bool, tag = "11")]

@@ -102,6 +102,9 @@ message Target {
   // can also update a row found through find when can_create is false.
   repeated Pair on_seal = 9;
   Column seal_date = 10;
+  // Takes the place of on_seal when the main record is closed by a printed
+  // document alone, so the source can end in another final state.
+  repeated Pair on_issue = 12;
   // Suggest the last choice for this target in this connection if still active.
   // If unavailable, suggest the only active row or ask the person to choose.
   bool suggest_last = 11;

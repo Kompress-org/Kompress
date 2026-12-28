@@ -2,6 +2,7 @@ syntax = "proto3";
 package kompress.einvoicing;
 
 import "common.proto";
+import "document_data.proto";
 import "tables_data.proto";
 import "xml.proto";
 
@@ -30,8 +31,14 @@ service Einvoicing {
   // Runs the selected helper on synthetic invoices without contacting a postman.
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
-  // Page through the current channel's unsent records, newest first.
+  // Page through the records that were neither sent nor issued, newest first.
   rpc ListPreparedInvoices(ListPreparedInvoicesRequest) returns (ListPreparedInvoicesResponse);
+  // Checks an invoice for a PDF alone and saves the draft to review.
+  rpc CheckPrintedInvoice(CheckPrintedInvoiceRequest) returns (CheckPrintedInvoiceResponse);
+  // Issues the reviewed draft. For a record it also closes the invoice and its source in one step.
+  rpc IssuePrintedInvoice(IssuePrintedInvoiceRequest) returns (PrintedInvoice);
+  // Page through the invoices issued only as PDF, newest first.
+  rpc ListPrintedInvoices(ListPrintedInvoicesRequest) returns (ListPrintedInvoicesResponse);
   // Check a record and return its XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
@@ -412,6 +419,9 @@ message SendDocumentRequest {
   // From the reviewed Check. Nothing is sent if the XML has changed since.
   string xml_sha256 = 4;
   reserved 5;
+  // Issued as PDF once the postman accepts. Without it the only usable one is taken.
+  // Several usable ones and none named here refuse the send.
+  InvoiceTemplate template = 6;
 }
 
 enum DeliveryStatus {
@@ -444,6 +454,8 @@ message CreateInvoiceDraftRequest {
   int64 delivery_id = 2;
   DraftKind kind = 3;
   string operation_id = 4;
+  // Instead of delivery_id for an invoice issued only as PDF.
+  int64 record_id = 5;
 }
 
 message InvoiceDraft {
@@ -481,6 +493,10 @@ message Delivery {
   string submission_advice = 23;
   // The invoice number at submission.
   string number = 24;
+  // The PDF issued with an accepted invoice.
+  PrintedInvoice printed = 25;
+  // What it can be issued with. Only while an accepted invoice has no PDF.
+  repeated InvoiceTemplate templates = 26;
 }
 
 enum TransferStatus {
@@ -545,8 +561,88 @@ message SendDocumentResponse {
   PostmanProblem problem = 4;
 }
 
+// A text template that a profile attached to the invoice table.
+message InvoiceTemplate {
+  string profile_name = 1;
+  string template_name = 2;
+  int64 template_version_id = 3;
+  // False when the person may not read every table the template uses.
+  bool may_use = 4;
+}
+
+// An issued document in the profile of its template.
+message PrintedInvoice {
+  string profile_name = 1;
+  int64 document_id = 2;
+  int32 version_number = 3;
+  string template_name = 4;
+  // RFC 3339 timestamp.
+  string issued_at = 5;
+}
+
+message CheckPrintedInvoiceRequest {
+  string profile_name = 1;
+  oneof invoice {
+    // An open invoice that will be issued only as PDF.
+    int64 record_id = 2;
+    // An accepted invoice without its PDF.
+    int64 delivery_id = 3;
+  }
+  InvoiceTemplate template = 4;
+}
+
+message CheckPrintedInvoiceResponse {
+  // What the invoice needs by law, not what an electronic invoice needs.
+  repeated Issue issues = 1;
+  bool can_issue = 2;
+  // The saved draft with the current data.
+  kompress.document_data.DocumentRevisionRequest revision = 3;
+}
+
+message IssuePrintedInvoiceRequest {
+  string profile_name = 1;
+  oneof invoice {
+    int64 record_id = 2;
+    int64 delivery_id = 3;
+  }
+  // From the reviewed check. Nothing is issued if the data has changed since.
+  kompress.document_data.DocumentRevisionRequest revision = 4;
+}
+
+message ListPrintedInvoicesRequest {
+  string profile_name = 1;
+  int64 before_id = 2;
+}
+
+message ClosedInvoice {
+  PreparedInvoice invoice = 1;
+  PrintedInvoice document = 2;
+  repeated DraftKind draft_kinds = 3;
+}
+
+message ListPrintedInvoicesResponse {
+  repeated ClosedInvoice invoices = 1;
+  int64 next_before_id = 2;
+}
+
+// Whether the law asks for an electronic invoice, from the invoice alone.
+enum InvoiceSuggestion {
+  // The invoice cannot be read.
+  INVOICE_SUGGESTION_UNSPECIFIED = 0;
+  // Electronic. A Slovak buyer with an IČO, IČ DPH or DIČ.
+  INVOICE_SUGGESTION_SLOVAK_BUSINESS = 1;
+  // Not needed. A Slovak buyer without any of these numbers.
+  INVOICE_SUGGESTION_SLOVAK_PERSON = 2;
+  // Not needed. A buyer in another country.
+  INVOICE_SUGGESTION_FOREIGN_BUYER = 3;
+  // No suggestion. The buyer or their country is missing.
+  INVOICE_SUGGESTION_BUYER_INCOMPLETE = 4;
+}
+
 message ListPreparedInvoicesRequest {
   string profile_name = 1;
+  // Empty needs no connected account. It also keeps invoices tried in the
+  // sandbox, because their PDF can still be issued.
   string channel = 2;
   int64 before_id = 3;
 }
@@ -561,11 +657,19 @@ message PreparedInvoice {
   string recipient_participant_id = 6;
   // The record can not be written as XML, so only its number is known. Check says why.
   bool unreadable = 7;
+  InvoiceSuggestion suggestion = 8;
+  // The templates of source_profile, or all attached ones when the invoice follows no record.
+  repeated InvoiceTemplate templates = 9;
+  // The profile of the record this invoice follows. Empty for one written by hand.
+  string source_profile = 10;
 }
 
 message ListPreparedInvoicesResponse {
   repeated PreparedInvoice invoices = 1;
   int64 next_before_id = 2;
+  // Permissions only. Sending also needs a connected account.
+  bool may_send = 3;
+  bool may_issue = 4;
 }
 
 message ListDeliveriesRequest {
