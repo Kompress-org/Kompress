@@ -7,6 +7,44 @@ message Money {
   string currency = 2;
 }
 
+// Informational only. A warning never changes whether a record can be used.
+message RecordWarning {
+  oneof kind {
+    SimilarDocument similar_document = 1;
+    ProviderWarning provider_warning = 2;
+    RejectedDocument rejected_document = 3;
+  }
+}
+
+message RejectedDocument {}
+
+message ProviderWarning {
+  enum Code {
+    UNKNOWN = 0;
+    IBAN_CHANGED = 1;
+    NEW_SUPPLIER = 2;
+    SENDER_MISMATCH = 3;
+  }
+  Code code = 1;
+  string message = 2;
+  string unknown_code = 3;
+  enum Severity {
+    INFORMATION = 0;
+    WARNING = 1;
+  }
+  Severity severity = 4;
+}
+
+// Another live record in the same table with the same seller and number.
+message SimilarDocument {
+  int64 record_id = 1;
+  string number = 2;
+  // RFC 3339, absent when there is no visible receipt.
+  optional string received_at = 3;
+  Money total = 4;
+  string table_name = 5;
+}
+
 // A typed cell in a record, history entry or calculation.
 message CellValue {
   oneof kind {

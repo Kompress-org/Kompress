@@ -555,13 +555,15 @@ pub struct Review {
     /// Nothing is missing, so the review can be allowed.
     #[prost(bool, tag = "2")]
     pub complete: bool,
-    /// Covers everything the review shows and would write.
+    /// Covers the proposed changes and their inputs. Warnings are advisory.
     #[prost(string, tag = "3")]
     pub digest: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
     pub display: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "5")]
     pub other_year: ::core::option::Option<OtherYear>,
+    #[prost(message, repeated, tag = "6")]
+    pub warnings: ::prost::alloc::vec::Vec<super::common::RecordWarning>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -592,6 +594,9 @@ pub struct Field {
     pub name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub value: ::core::option::Option<super::common::CellValue>,
+    /// A source label column, in the order chosen for the table.
+    #[prost(bool, tag = "3")]
+    pub in_display: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

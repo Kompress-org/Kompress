@@ -573,6 +573,10 @@ enum RecordDelivery {
   RECORD_DELIVERY_UNDELIVERED = 7;
   // Provider acceptance without a verified delivery result.
   RECORD_DELIVERY_ACCEPTED = 8;
+  // Nothing was handed over, for a reason outside the document. The same document can be sent again.
+  RECORD_DELIVERY_NOT_SENT = 9;
+  // It is uncertain who has the document. Sending the same document again is safe and settles it.
+  RECORD_DELIVERY_SEND_AGAIN = 10;
 }
 
 message RecordStatus {

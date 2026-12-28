@@ -1,6 +1,7 @@
 syntax = "proto3";
 package kompress.einvoicing;
 
+import "common.proto";
 import "tables_data.proto";
 import "xml.proto";
 
@@ -19,7 +20,7 @@ service Einvoicing {
   rpc ListFormats(ListFormatsRequest) returns (ListFormatsResponse);
   rpc DeleteFormat(DeleteFormatRequest) returns (DeleteFormatResponse);
 
-  rpc PutChannel(PutChannelRequest) returns (Channel);
+  rpc PutChannel(PutChannelRequest) returns (PutChannelResponse);
   rpc ListChannels(ListChannelsRequest) returns (ListChannelsResponse);
   rpc DeleteChannel(DeleteChannelRequest) returns (DeleteChannelResponse);
 
@@ -29,12 +30,16 @@ service Einvoicing {
   // Runs the selected helper on synthetic invoices without contacting a postman.
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
+  // Page through the current channel's unsent records, newest first.
+  rpc ListPreparedInvoices(ListPreparedInvoicesRequest) returns (ListPreparedInvoicesResponse);
   // Check a record and return its XML.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
   // Checks, then sends. Errors block sending; warnings do not.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc CreateInvoiceDraft(CreateInvoiceDraftRequest) returns (InvoiceDraft);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
+  // The XML stored at submission, including deliveries on a previous channel.
+  rpc GetDeliveryXml(GetDeliveryXmlRequest) returns (DeliveryXml);
   // Stored evidence remains available while the channel is disabled.
   rpc GetDeliveryEvidence(GetDeliveryEvidenceRequest) returns (DeliveryEvidence);
   // Records the provider's verified decision. No submission takes place.
@@ -48,9 +53,26 @@ service Einvoicing {
   rpc ListReceivedDocuments(ListReceivedDocumentsRequest) returns (ListReceivedDocumentsResponse);
   // One received document with its XML.
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
+  // Refresh from the original account. Returns saved answers even when offline.
+  rpc GetInvoiceAnswers(GetReceivedDocumentRequest) returns (InvoiceAnswers);
+  rpc SendInvoiceAnswer(SendInvoiceAnswerRequest) returns (InvoiceAnswers);
+  // Record the result checked in the portal without sending a message.
+  rpc ResolveInvoiceAnswer(ResolveInvoiceAnswerRequest) returns (InvoiceAnswers);
   rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
+
+  rpc GetInvoicePdf(GetInvoicePdfRequest) returns (InvoicePdf);
+
+  rpc LookupParticipant(LookupParticipantRequest) returns (Participant);
+
+  rpc SetNotifyThreshold(SetNotifyThresholdRequest) returns (ThresholdSaved);
+
+  rpc AddSandboxInvoice(AddSandboxInvoiceRequest) returns (SandboxReceipt);
+
+  // Original Standard Business Document including its routing header.
+  rpc GetReceivedEnvelope(GetReceivedDocumentRequest) returns (ReceivedEnvelope);
+  rpc GetDownloadHistory(GetReceivedDocumentRequest) returns (DownloadHistory);
 
   // Bundled profile blueprints for common setups.
   rpc ListPresets(ListPresetsRequest) returns (ListPresetsResponse);
@@ -120,6 +142,14 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_TRACK = 4;
   PROVIDER_CAPABILITY_EVIDENCE = 5;
   PROVIDER_CAPABILITY_RECEIPT = 6;
+  PROVIDER_CAPABILITY_INVOICE_WARNINGS = 7;
+  PROVIDER_CAPABILITY_PDF = 8;
+  PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP = 9;
+  PROVIDER_CAPABILITY_CREDIT = 10;
+  PROVIDER_CAPABILITY_SANDBOX_INBOX = 12;
+  PROVIDER_CAPABILITY_DOWNLOAD_HISTORY = 13;
+  PROVIDER_CAPABILITY_RECEIVED_ENVELOPE = 14;
+  PROVIDER_CAPABILITY_INVOICE_ANSWERS = 20;
 }
 
 enum ProviderEnvironment {
@@ -157,9 +187,112 @@ message Channel {
   repeated ChannelLayout layouts = 11;
 }
 
-message PutChannelRequest { Channel channel = 1; }
-message ListChannelsRequest { string profile_name = 1; }
-message ListChannelsResponse { repeated Channel channels = 1; }
+enum ChannelChange {
+  CHANNEL_CHANGE_UNSPECIFIED = 0;
+  CHANNEL_CHANGE_CONNECT = 1;
+  CHANNEL_CHANGE_USE_AGAIN = 2;
+  CHANNEL_CHANGE_RENAME = 3;
+  CHANNEL_CHANGE_CHANGE_KEY = 4;
+  // Connect the activated sandbox account in target_id for real sending, under
+  // the name in channel and with the stored key. The sandbox history stays apart.
+  CHANNEL_CHANGE_GO_LIVE = 5;
+}
+
+enum WaitingPolicy {
+  WAITING_POLICY_UNSPECIFIED = 0;
+  WAITING_POLICY_FETCH = 1;
+  // Only after the person confirms switching without collecting every invoice.
+  WAITING_POLICY_SWITCH_ANYWAY = 2;
+}
+
+message ChannelSelection {
+  ChannelChange change = 1;
+  // Zero for a new connection, otherwise the ID returned by ListChannels.
+  int64 target_id = 2;
+  // All active account IDs seen by the caller, at most 64. A changed selection aborts the write.
+  repeated int64 expected_active_ids = 3;
+  WaitingPolicy waiting = 4;
+}
+
+message PutChannelRequest {
+  Channel channel = 1;
+  // Required even when no account is active.
+  ChannelSelection selection = 2;
+}
+
+message SavedChannel {
+  Channel channel = 1;
+  // A rename does not contact the provider.
+  TestChannelResponse test = 2;
+}
+
+message InboxPending {}
+message ParticipantRequired {}
+message ChannelRejected { string reason = 1; }
+
+message PutChannelResponse {
+  // Only saved changes the selection. The other outcomes leave it in place.
+  oneof outcome {
+    SavedChannel saved = 1;
+    InboxPending inbox_pending = 2;
+    ParticipantRequired participant_required = 3;
+    ChannelRejected rejected = 4;
+  }
+}
+
+// What a failed question to a digital postman means. Sending, the customer
+// lookup, receiving and the background work all use the same meaning and words.
+enum PostmanProblemKind {
+  // Only what was asked for is affected.
+  POSTMAN_PROBLEM_KIND_UNSPECIFIED = 0;
+  // The key was refused.
+  POSTMAN_PROBLEM_KIND_KEY = 1;
+  POSTMAN_PROBLEM_KIND_CREDIT = 2;
+  // The key or the plan does not allow it.
+  POSTMAN_PROBLEM_KIND_ACCESS = 3;
+  // Too many requests, or a pause the postman asked for.
+  POSTMAN_PROBLEM_KIND_WAIT = 4;
+  POSTMAN_PROBLEM_KIND_NO_ANSWER = 5;
+  // The sandbox account now sends for real and has to be connected again.
+  POSTMAN_PROBLEM_KIND_ACTIVATED = 6;
+}
+
+message PostmanProblem {
+  PostmanProblemKind kind = 1;
+  // What happened and what to do.
+  string message = 2;
+  // RFC 3339 end of the pause. Empty when there is none.
+  string until = 3;
+  // RFC 3339 time of the first failure in a row. Only for the background work.
+  string since = 4;
+}
+
+message ListChannelsRequest {
+  string profile_name = 1;
+  // Include usage totals for previous accounts.
+  bool include_history = 2;
+}
+
+message ChannelAccount {
+  int64 id = 1;
+  ProviderEnvironment environment = 2;
+  string first_document = 3;
+  string until = 4;
+  optional int64 sent = 5;
+  optional int64 received = 6;
+  // Effective permissions for this connection. The server checks again on use.
+  bool may_lookup_participant = 7;
+  bool may_read_account = 8;
+  // A sandbox connection whose account now sends for real. CHANNEL_CHANGE_GO_LIVE connects it.
+  bool activated = 9;
+}
+
+message ListedChannel {
+  Channel channel = 1;
+  ChannelAccount account = 2;
+}
+
+message ListChannelsResponse { repeated ListedChannel channels = 1; }
 message DeleteChannelRequest {
   string profile_name = 1;
   string name = 2;
@@ -343,6 +476,11 @@ message Delivery {
   string submission_origin = 18;
   DeliveryTracking tracking = 19;
   repeated DraftKind draft_kinds = 20;
+  SubmissionBilling billing = 21;
+  bool receiver_not_in_peppol = 22;
+  string submission_advice = 23;
+  // The invoice number at submission.
+  string number = 24;
 }
 
 enum TransferStatus {
@@ -403,6 +541,31 @@ message SendDocumentResponse {
   Delivery delivery = 2;
   // The legal archive entry of the sent document, once archived.
   optional int64 archive_id = 3;
+  // The postman refused before anything was handed over. The checked document can be sent again.
+  PostmanProblem problem = 4;
+}
+
+message ListPreparedInvoicesRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 before_id = 3;
+}
+
+message PreparedInvoice {
+  int64 record_id = 1;
+  string number = 2;
+  string customer = 3;
+  kompress.common.Money total = 4;
+  // Calendar date of issue. Incomplete drafts may have no date yet.
+  string issue_date = 5;
+  string recipient_participant_id = 6;
+  // The record can not be written as XML, so only its number is known. Check says why.
+  bool unreadable = 7;
+}
+
+message ListPreparedInvoicesResponse {
+  repeated PreparedInvoice invoices = 1;
+  int64 next_before_id = 2;
 }
 
 message ListDeliveriesRequest {
@@ -410,9 +573,25 @@ message ListDeliveriesRequest {
   string channel = 2;
   // 0 lists every record's deliveries.
   int64 record_id = 3;
+  // Zero starts at the newest delivery.
+  int64 before_id = 4;
 }
 
-message ListDeliveriesResponse { repeated Delivery deliveries = 1; }
+message ListDeliveriesResponse {
+  repeated Delivery deliveries = 1;
+  // Use as before_id for the next page. Zero ends the list.
+  int64 next_before_id = 2;
+  // Why the results of sent documents are not being followed right now.
+  PostmanProblem problem = 3;
+}
+
+message GetDeliveryXmlRequest {
+  string profile_name = 1;
+  string channel = 2;
+  int64 delivery_id = 3;
+}
+
+message DeliveryXml { string xml = 1; }
 
 message GetDeliveryEvidenceRequest {
   string profile_name = 1;
@@ -495,6 +674,13 @@ message ReceivedDocument {
   // Why it was not imported. The original XML is kept either way.
   string import_error = 17;
   repeated kompress.xml.XmlUnfilledLink unfilled_links = 18;
+  repeated kompress.common.RecordWarning warnings = 19;
+  InvoiceAnswerSummary answer_summary = 30;
+  string supplier_name = 31;
+  kompress.common.Money total = 32;
+  // The postman has it but the document itself could not be fetched.
+  // import_error says why. ImportReceivedAgain asks for it once more.
+  bool not_fetched = 33;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -505,10 +691,16 @@ message ReceiveFailure {
 }
 
 message ReceiveDocumentsResponse {
-  // Newly settled documents, as in ListReceivedDocuments.
+  // Up to the first 100 newly settled documents, as in ListReceivedDocuments.
   repeated ReceivedDocument documents = 1;
   repeated ReceiveFailure failures = 2;
   bool has_more = 3;
+  // A failure to read advisories never prevents receipt or checkpointing.
+  string warning_notice = 4;
+  // Newly settled documents across all pages.
+  uint32 received_count = 5;
+  // Why receiving stopped. Everything not received yet stays waiting.
+  PostmanProblem problem = 6;
 }
 
 message ListReceivedDocumentsRequest {
@@ -524,6 +716,8 @@ message ListReceivedDocumentsResponse {
   repeated ReceivedDocument documents = 1;
   // before_id of the next page; 0 when this was the last.
   int64 next_before_id = 2;
+  // Why documents do not arrive right now, until the next successful look.
+  PostmanProblem problem = 3;
 }
 
 message GetReceivedDocumentRequest {
@@ -531,6 +725,8 @@ message GetReceivedDocumentRequest {
   string channel = 2;
   int64 id = 3;
 }
+
+message ReceivedEnvelope { string xml = 1; }
 
 message GetReceivedDocumentResponse {
   ReceivedDocument document = 1;
@@ -554,3 +750,236 @@ message Provider {
 }
 
 message ListProvidersResponse { repeated Provider providers = 1; }
+
+enum PdfSource {
+  PDF_SOURCE_UNSPECIFIED = 0;
+  PDF_SOURCE_AUTO = 1;
+  PDF_SOURCE_EMBEDDED = 2;
+  PDF_SOURCE_GENERATED = 3;
+}
+
+message GetInvoicePdfRequest {
+  string profile_name = 1;
+  string channel = 2;
+  oneof document {
+    int64 inbox_id = 3;
+    int64 delivery_id = 4;
+  }
+  PdfSource source = 5;
+}
+
+message InvoicePdf {
+  PdfSource source = 1;
+  bytes pdf = 2;
+}
+
+message PostmanAccount {
+  string profile_name = 1;
+  string channel = 2;
+  int64 channel_id = 3;
+}
+
+message LookupParticipantRequest {
+  PostmanAccount account = 1;
+  string participant_id = 2;
+}
+
+message Participant {
+  string peppol_id = 1;
+  // Not set while the register cannot be reached.
+  optional bool registered = 2;
+  optional bool receives_invoices = 3;
+  optional string access_point = 4;
+  optional string peppol_certificate = 5;
+  optional string host = 6;
+  optional string name = 7;
+  optional string country = 8;
+  optional string registered_on = 9;
+  string checked_at = 10;
+  // The account could not ask at all. Nothing is known about this participant.
+  PostmanProblem problem = 11;
+}
+
+// The provider names no currency, so the balance is for display only.
+message SubmissionBilling {
+  optional string plan = 1;
+  optional int64 balance_cents = 2;
+  bool replayed = 3;
+}
+
+message SetNotifyThresholdRequest {
+  PostmanAccount account = 1;
+  optional uint32 pct = 2;
+}
+
+message ThresholdSaved {}
+
+message AddSandboxInvoiceRequest {
+  PostmanAccount account = 1;
+  oneof source {
+    string xml = 2;
+    int64 issued_record = 3;
+  }
+}
+
+message SandboxReceipt {
+  string provider_document_id = 1;
+  string message_id = 2;
+}
+
+// The provider also lists the downloads, but names no fields of its rows.
+message DownloadHistory {
+  optional bool read = 1;
+  optional bool downloaded = 2;
+}
+
+enum AnswerStatus {
+  ANSWER_STATUS_UNSPECIFIED = 0;
+  ANSWER_STATUS_RECEIVED = 1;
+  ANSWER_STATUS_IN_PROCESS = 2;
+  ANSWER_STATUS_DISPUTED = 3;
+  ANSWER_STATUS_CONDITIONALLY_ACCEPTED = 4;
+  ANSWER_STATUS_REJECTED = 5;
+  ANSWER_STATUS_ACCEPTED = 6;
+  ANSWER_STATUS_PAID = 7;
+}
+
+enum AnswerReason {
+  ANSWER_REASON_UNSPECIFIED = 0;
+  ANSWER_REASON_NO_ISSUE = 1;
+  ANSWER_REASON_REFERENCE = 2;
+  ANSWER_REASON_LEGAL_INFORMATION = 3;
+  ANSWER_REASON_UNKNOWN_RECIPIENT = 4;
+  ANSWER_REASON_QUALITY = 5;
+  ANSWER_REASON_DELIVERY = 6;
+  ANSWER_REASON_PRICE = 7;
+  ANSWER_REASON_QUANTITY = 8;
+  ANSWER_REASON_ITEMS = 9;
+  ANSWER_REASON_PAYMENT_TERMS = 10;
+  ANSWER_REASON_PARTIAL_PAYMENT = 11;
+  ANSWER_REASON_UNRECOGNIZED_TRANSACTION = 12;
+  ANSWER_REASON_FINANCE_TERMS = 13;
+  ANSWER_REASON_OTHER = 14;
+}
+
+enum AnswerDelivery {
+  ANSWER_DELIVERY_UNSPECIFIED = 0;
+  ANSWER_DELIVERY_SENT = 1;
+  ANSWER_DELIVERY_QUEUED = 2;
+  ANSWER_DELIVERY_SANDBOX = 3;
+  ANSWER_DELIVERY_FAILED = 4;
+  ANSWER_DELIVERY_NOT_SUPPORTED = 5;
+  ANSWER_DELIVERY_NOT_PEPPOL = 6;
+  ANSWER_DELIVERY_UNAVAILABLE = 7;
+  ANSWER_DELIVERY_NOT_SENT = 8;
+  ANSWER_DELIVERY_UNKNOWN = 9;
+  ANSWER_DELIVERY_FORBIDDEN = 10;
+  ANSWER_DELIVERY_INVALID = 11;
+  ANSWER_DELIVERY_CONFLICT = 12;
+  ANSWER_DELIVERY_BAD_REQUEST = 13;
+  ANSWER_DELIVERY_RATE_LIMITED = 14;
+  ANSWER_DELIVERY_UNAUTHORIZED = 15;
+  ANSWER_DELIVERY_NOT_FOUND = 16;
+}
+
+enum AnswerViewState {
+  ANSWER_VIEW_STATE_UNSPECIFIED = 0;
+  ANSWER_VIEW_STATE_CURRENT = 1;
+  ANSWER_VIEW_STATE_CHANGED = 2;
+  ANSWER_VIEW_STATE_OFFLINE = 3;
+  ANSWER_VIEW_STATE_FORBIDDEN = 4;
+  ANSWER_VIEW_STATE_INCOMPLETE = 5;
+  ANSWER_VIEW_STATE_UNAUTHORIZED = 6;
+  ANSWER_VIEW_STATE_NOT_FOUND = 7;
+  ANSWER_VIEW_STATE_RATE_LIMITED = 8;
+  // Approval was checked. Only the known history can be used for ordering.
+  ANSWER_VIEW_STATE_LIMITED_HISTORY = 9;
+  // The provider refused the decision. The state shown is the present one.
+  ANSWER_VIEW_STATE_DECISION_NOT_SAVED = 10;
+  // The answer to the decision was lost and the present state does not show it.
+  ANSWER_VIEW_STATE_DECISION_UNCERTAIN = 11;
+}
+
+message InvoiceAnswer {
+  AnswerStatus status = 1;
+  optional AnswerReason reason_code = 2;
+  string reason = 3;
+}
+
+message InvoiceDecision {
+  ProviderApproval approval = 1;
+  string decided_at = 2;
+  string decided_by = 3;
+  string note = 4;
+}
+
+message InvoiceAnswerEntry {
+  InvoiceAnswer answer = 1;
+  string created_at = 2;
+  AnswerDelivery delivery = 3;
+  string provider_id = 4;
+  string message_id = 5;
+  // Only for a combined approval or rejection confirmed by the postman.
+  InvoiceDecision saved_decision = 6;
+  optional uint64 retry_after_seconds = 7;
+  InvoiceAnswerResolution resolution = 8;
+}
+
+message InvoiceAnswerSummary {
+  InvoiceAnswerEntry latest = 1;
+  // Civil date. Empty once a first answer has gone out.
+  string answer_by = 2;
+  ProviderEnvironment environment = 3;
+}
+
+message InvoiceAnswers {
+  InvoiceAnswerSummary summary = 1;
+  InvoiceDecision decision = 2;
+  repeated InvoiceAnswerEntry history = 3;
+  // Computed from known answers and the inbox grants.
+  repeated AnswerStatus allowed = 4;
+  string revision = 5;
+  AnswerViewState state = 6;
+  InvoiceHistoryRead history_read = 7;
+  // The person can record what the postman's website shows for an uncertain
+  // answer, or else for the newest one still waiting there.
+  bool can_resolve = 8;
+  bool can_decide = 9;
+  // Why the postman could not be asked or refused the decision.
+  PostmanProblem problem = 10;
+}
+
+enum InvoiceHistoryRead {
+  INVOICE_HISTORY_READ_UNSPECIFIED = 0;
+  INVOICE_HISTORY_READ_COMPLETE = 1;
+  INVOICE_HISTORY_READ_INCOMPLETE = 2;
+  INVOICE_HISTORY_READ_FORBIDDEN = 3;
+  INVOICE_HISTORY_READ_NOT_OFFERED = 4;
+  INVOICE_HISTORY_READ_TEMPORARY_FAILURE = 5;
+}
+
+message SendInvoiceAnswerRequest {
+  GetReceivedDocumentRequest document = 1;
+  string revision = 2;
+  InvoiceAnswer answer = 3;
+  bool notify_supplier = 4;
+  string approval_note = 5;
+}
+
+enum InvoiceAnswerFinding {
+  INVOICE_ANSWER_FINDING_UNSPECIFIED = 0;
+  INVOICE_ANSWER_FINDING_SENT = 1;
+  INVOICE_ANSWER_FINDING_NOT_SENT = 2;
+}
+
+message ResolveInvoiceAnswerRequest {
+  GetReceivedDocumentRequest document = 1;
+  string revision = 2;
+  InvoiceAnswerFinding finding = 3;
+}
+
+message InvoiceAnswerResolution {
+  InvoiceAnswerFinding finding = 1;
+  string recorded_by = 2;
+  string recorded_at = 3;
+}

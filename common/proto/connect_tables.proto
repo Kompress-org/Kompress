@@ -311,10 +311,11 @@ message Review {
   repeated ReviewRow rows = 1;
   // Nothing is missing, so the review can be allowed.
   bool complete = 2;
-  // Covers everything the review shows and would write.
+  // Covers the proposed changes and their inputs. Warnings are advisory.
   string digest = 3;
   string display = 4;
   OtherYear other_year = 5;
+  repeated kompress.common.RecordWarning warnings = 6;
 }
 message ReviewRow {
   string group = 1;
@@ -333,7 +334,12 @@ enum RowState {
   LINKED = 2;
   LEFT_OUT = 3;
 }
-message Field { string name = 1; kompress.common.CellValue value = 2; }
+message Field {
+  string name = 1;
+  kompress.common.CellValue value = 2;
+  // A source label column, in the order chosen for the table.
+  bool in_display = 3;
+}
 message ReviewTarget {
   string key = 1;
   // 0 when a new row would be made.
