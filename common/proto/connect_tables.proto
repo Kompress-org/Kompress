@@ -276,6 +276,9 @@ message ReviewRequest {
   string connection = 2;
   int64 source = 3;
   repeated Answer answers = 4;
+  // For the preview right before AllowReview. First asks where the source came
+  // from for its warnings again, which can take some seconds.
+  bool recheck_warnings = 5;
 }
 
 // What the person decided about one source row. Anything not answered gets a

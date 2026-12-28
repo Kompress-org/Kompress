@@ -486,6 +486,10 @@ pub struct ReviewRequest {
     pub source: i64,
     #[prost(message, repeated, tag = "4")]
     pub answers: ::prost::alloc::vec::Vec<Answer>,
+    /// For the preview right before AllowReview. First asks where the source came
+    /// from for its warnings again, which can take some seconds.
+    #[prost(bool, tag = "5")]
+    pub recheck_warnings: bool,
 }
 /// What the person decided about one source row. Anything not answered gets a
 /// suggestion.
