@@ -389,30 +389,6 @@
         ]
       },
       {
-        "name": "Výdaj tovaru",
-        "source": {"name": "Tovar"},
-        "follow": true,
-        "conditions": [{"column": {"name": "Stav"}, "values": ["v", "k", "fs", "fv"]}],
-        "groups": [
-          {
-            "key": "issue", "label": "Výdaj", "main": "issued",
-            "targets": [
-              {
-                "key": "issued", "label": "Vydaný tovar",
-                "table": {"name": "Vydaj"}, "can_create": true,
-                "pairs": [
-                  {"column": {"name": "Datum"}, "value": {"kind": {"Ask": {"key": "issued_on", "label": "Dátum výdaja", "initial": {"kind": {"Today": {}}}}}}},
-                  {"column": {"name": "Zakazka"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Zakazky"}}}},
-                  {"column": {"name": "Karta"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Karty"}}}},
-                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
-                  {"column": {"name": "Cena"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}}
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
         "name": "Faktúra zo Zákazky",
         "seal_source": true,
         "source": {"name": "Zakazka"},
@@ -746,10 +722,6 @@
         {
           "name": "V/P_cislo",
           "field_type": "text"
-        },
-        {
-          "name": "Zakazka",
-          "field_type": "link(Zakazka)"
         },
         {
           "name": "Pocet_MJ",
