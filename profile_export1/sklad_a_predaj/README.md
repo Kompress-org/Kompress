@@ -141,7 +141,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | `Preprava` | Enter one row per shipment. The order shows the count. |
 | `DPH_polozka` | Each goods line joins its DPH rate automatically. |
 | `DPH_zakazky` | Read one base, DPH and total per rate. Duplicating the order, or restoring an older version with its lines, calculates them again from the goods. |
-| `Prijata_faktura` | Check supplier, dates and amount due. The DPH rows give the total. |
+| `Prijata_faktura` | Check supplier, dates and amount due. The DPH rows give the total. A received `dobropis` is here too, with minus amounts. |
 | `DPH_prijata` | Keep the supplier’s amounts. Paper entries get a suggested DPH. |
 | `Evidencia_faktur` | Read both directions, totals, payments and balances together. One list for all years. |
 | `Uhrada` | Enter date, invoice and amount for each payment or refund. Also shared by all years. |
@@ -153,7 +153,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 - An `eFaktúra` needs the customer’s order number or their reference ([Peppol R003](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/PEPPOL-EN16931-R003/)). Enter the order number in `Obj` on the order. If the customer gave you none, enter their reference in `Buyer reference` on the invoice. Check seller, account, dates and amount due. If the customer already paid something, the invoice still asks for the whole amount.
 - A zero rate needs a reason. Enter it in `Exemption reason` on the tax row of the invoice, also for only PDF.
 - For an ordinary domestic sale covered from 1 January 2027, issue within 15 days of delivery. Delivery on 10 February gives 25 February. Track this yourself. The order has no countdown. The separate invoice check can show a deadline. See [VAT Act § 85o(2), (3) and (6)(a)](https://static.slov-lex.sk/pdf/SK/ZZ/2004/222/ZZ_2004_222_20270101.pdf).
-- A `dobropis` leaves the recorded debt unchanged. There is no order confirmation yet.
+- A `dobropis` you issue leaves the recorded debt unchanged. One you receive lowers what you owe, see [F4](#f4-a-received-dobropis). There is no order confirmation yet.
 
 ### Why these choices were made
 
@@ -221,7 +221,7 @@ See #94 for old fields, dates and zero DPH, #42 for stock valuation, #96 for tra
 
 ### A. Shared tables and year setup
 
-Use `sklad_a_predaj.kompress-profile.json` for each year. It defines 15 tables for the year and six shared tables. The eight connections are described below. If this guide and the file ever disagree, the file counts.
+Use `sklad_a_predaj.kompress-profile.json` for each year. It defines 16 tables for the year and six shared tables. The nine connections are described below. If this guide and the file ever disagree, the file counts.
 - The file uses version 5 of the profile format. The currency is EUR.
 - The `modules` list is `sales`, `bank_reconciliation`, `pricing`, `accounting`, `documents_text`, `financial_reports_basic`, `posting_templates`, `carry_exact`, `connect_tables`. They switch functions on. Accounts, price lists and bank matching still have to be set up. `documents_text` is on and holds no form, see E4. One price rule comes with the file, `Odberateľ, potom množstvo`, the customer first and then the quantity. It allows a price entered by hand and asks for a reason. No price list uses it yet.
 - Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_faktur`, `Uhrada`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep the file for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The preset brings its own address book `einvoice_adresar`. Match a firm by the company it links to, not by the address book row number.
@@ -254,8 +254,9 @@ A link points to a row. A live value follows later changes. A copied value keeps
 #### B3. Bills and settlement
 
 - **`Prijata_faktura`** requires `C.Faktury` (text), the number of the bill. `Dodavatel` (`link(adresar)`) is the firm we owe. `Datum_vystavenia`, `Datum_dodania` and `Datum_splatnosti` (dates) separate issue, supply and payment. `Spolu s DPH` (money) sums tax rows. `Na uhradu` (money) defaults to gross but accepts the actual payable amount, which can differ. `eFaktura` (unique `link(received_invoices)`) points to the electronic original and stays empty for paper. Deleting the bill frees its `eFaktúra`.
-- **`DPH_prijata`** requires `Prijata_faktura` (`link(Prijata_faktura)`). `Sadzba` (numeric) is optional. `Zaklad`, `DPH` and `Spolu` are money. The DPH calculation is a suggestion. The supplier’s amount wins and the total adds that actual amount. `Riadok_DPH` (`link(received_vat)`) points to the original row on the electronic bill.
-- **`Evidencia_faktur`** is shared by all years. The seven columns are `Faktura` (text for the number), `Firma` (`link(adresar)` for the counterparty), `Smer` (text for the direction), `Datum_splatnosti` (date for maturity), `Spolu` (money due before local payments), `Uhradene` (money paid) and `Zostava` (money remaining). Only this table holds the paid and remaining totals.
+- **`DPH_prijata`** requires `Prijata_faktura` (`link(Prijata_faktura)`). `Sadzba` (numeric) is optional. `Kategoria_DPH` (text) is the category from the electronic invoice, such as `S` or `AE` for reverse charge. `Zaklad`, `DPH` and `Spolu` are money. The DPH calculation is a suggestion. The supplier’s amount wins and the total adds that actual amount. `Riadok_DPH` (`link(received_vat)`) points to the original row on the electronic bill.
+- **`Opravovana_faktura`** has one row for each invoice that a received `dobropis` corrects. `Dobropis` (`link(Prijata_faktura)`) is required. `C.Faktury` (text) and `Datum_vystavenia` (date) are the number and date the supplier wrote. `Faktura` (`link(Evidencia_faktur)`) is the bill found for them. `Odkaz` (`link(received_references)`) points to the row of the electronic original.
+- **`Evidencia_faktur`** is shared by all years. The eight columns are `Faktura` (text for the number), `Firma` (`link(adresar)` for the counterparty), `Smer` (text for the direction), `Datum_vystavenia` (date of issue), `Datum_splatnosti` (date for maturity), `Spolu` (money due before local payments), `Uhradene` (money paid) and `Zostava` (money remaining). Only this table holds the paid and remaining totals.
 - **`Uhrada`** is shared by all years. All three fields are required. `Datum` (date) records when money moved. `Faktura` (`link(Evidencia_faktur)`) points to the exact balance. `Suma` (money) is positive for payment in either direction and negative for a refund. It holds no account, bank reference or cash mark, and the program does not notice a payment entered twice.
 
 #### B4. Books and contacts
@@ -298,7 +299,7 @@ For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives 
 
 ### D. Following rows and stock movements
 
-Seven connections follow changes when you save. The eighth, `Príjem tovaru`, waits for your approval.
+Seven connections follow changes when you save. The other two, `Príjem tovaru` and `Prijatý dobropis`, wait for your approval.
 
 **Stav podľa dátumov** keeps the order’s dates and invoice number together on the same `Fakturacia` row. Clearing any of these inputs also clears it there. The program calculates `Stav` after saving the inputs. A manual exception remains until you choose **Obnoviť automatický výpočet**.
 
@@ -442,8 +443,9 @@ The bill and its tax rows are kept even if every goods line is skipped.
 | `DPH_prijata.Sadzba` | `received_vat.VAT rate` |
 | `DPH_prijata.Zaklad` | `received_vat.Taxable amount` |
 | `DPH_prijata.DPH` | `received_vat.Tax amount`, preserving the supplied amount |
+| `DPH_prijata.Kategoria_DPH` | `received_vat.VAT category` |
 
-Each tax row of the bill makes its own row, also when two have the same rate. The total of the bill is calculated here. The tax category of the bill is used when reviewing goods, `DPH_prijata` has no column for it.
+Each tax row of the bill makes its own row, also when two have the same rate. The total of the bill is calculated here.
 
 #### F3. Goods, only if you want them in stock
 
@@ -468,7 +470,33 @@ A discount on the whole bill is split between the lines with the same tax catego
 
 `Prevod_tovaru` remembers the supplier, the supplier’s code (`Seller item ID`, otherwise `Item`) and the unit. Next time it suggests the product and the pieces in one unit. A person still approves the review.
 
-Enter the sale price `PC`, `Sarza`, `Expiracia`, `Balenie` and `V/P_cislo` by hand. The program does not convert currencies, compare the bill with your order or enter the payment. A supplier `dobropis` (381) stays in the shared inbox and is not taken over here.
+Enter the sale price `PC`, `Sarza`, `Expiracia`, `Balenie` and `V/P_cislo` by hand. The program does not convert currencies, compare the bill with your order or enter the payment. A supplier `dobropis` has its own connection, see F4.
+
+An ordinary invoice (380) can have minus amounts instead of being a `dobropis`. It is taken here and lowers what you owe. Leave its goods lines out, or it receives minus pieces.
+
+#### F4. A received dobropis
+
+**`Prijatý dobropis`** reads shared `received_invoices` where `Type code` = `381`, `396`, `81`, `83` or `532`. Peppol lets every one of them be processed as a `381`. You review and approve it like a bill.
+
+**Example.** You owe 1230.00 for bill `28101`. The supplier sends `dobropis` `28103` for 400.50. After approval `Evidencia_faktur` has a second row with −400.50 and the firm is owed 829.50.
+
+| Year field | Source |
+|---|---|
+| `Prijata_faktura.Na uhradu` | `Payable amount` × −1 |
+| `DPH_prijata.Zaklad` and `DPH` | The amounts of `received_vat` × −1 |
+| `Prijata_faktura.Datum_dodania` | `Delivery date`, otherwise empty |
+| `Opravovana_faktura.C.Faktury` and `Datum_vystavenia` | The number and date of the original invoice |
+| `Opravovana_faktura.Faktura` | The bill of the same supplier with that number that you owe. The date decides when it was sent |
+| All other fields | As in F1 and F2, except `Ucet` |
+
+- The sign of every amount is only turned around. A `dobropis` below zero raises what you owe.
+- **Several original invoices** each get a row in `Opravovana_faktura`. A yearly bonus can name a period and no invoice, then there is no row. If two bills have the same number and no date came, `Faktura` stays empty and you pick the bill.
+- `Ucet` of the supplier is never taken from a `dobropis`. No rule says whose account it holds.
+- **Goods do not move.** The electronic original has no field that tells returned goods from a lower price. If you send goods back, enter them in `Vydaj`.
+- **Both rows stay open.** To close them enter two payments in `Uhrada`, 400.50 for the bill and −400.50 for the `dobropis`. If the supplier sends the money back instead, enter only −400.50 for the `dobropis`.
+- If something was paid in advance, `Payable amount` is lower than the total. Check `Prepaid amount` on the original.
+- The year is suggested from `Issue date`. You correct the DPH in the period when the `dobropis` **arrived** (§ 53 of the VAT act). The year tables do not hold that date yet, look at it in **Prijaté**.
+- A corrected invoice (384) only changes data that do not affect the DPH, so it is not taken over. Correct the bill by hand.
 
 ### G. Debts and payments
 
@@ -478,6 +506,7 @@ Enter the sale price `PC`, `Sarza`, `Expiracia`, `Balenie` and `V/P_cislo` by ha
 | `Faktura` | `C.Faktury` | `C.Faktury` |
 | `Firma` | `Odberatel` | `Dodavatel` |
 | `Smer` | Fixed `dlžia nám` | Fixed `dlžíme my` |
+| `Datum_vystavenia` | `Datum_vystavenia` | `Datum_vystavenia` |
 | `Datum_splatnosti` | `Datum_splatnosti` | `Datum_splatnosti` |
 | `Spolu` | `Spolu s DPH` only at `k`, `fs`, `fv` | `Na uhradu` |
 
@@ -486,7 +515,7 @@ Each invoice makes one row. A price correction can change the total without drop
 - At `fs` and `fv` later payments still count without changing the closed invoice.
 - At `s` the row stays and its `Spolu` is cleared, so `Zostava` shows minus the sum of payments. Even an order cancelled before invoicing gets a row with an empty `Spolu`. Going back to `k` restores the amount.
 - Moving back to `v`, `p` or `e` removes the row. A payment in `Uhrada` blocks that, even after a refund. The message names the invoice and the payment with the details you may read. A bill from a supplier with a payment cannot be deleted either.
-- Before `k` there is no row, so an advance cannot be recorded against the order. A separate advance invoice (388) does not make one. A `dobropis` for 24.60 against 123.00 still leaves 123.00 recorded.
+- Before `k` there is no row, so an advance cannot be recorded against the order. A separate advance invoice (388) does not make one. A `dobropis` you issue for 24.60 against 123.00 still leaves 123.00 recorded.
 - A payment does not change the invoice. After an advance it still asks for the whole amount. Check amounts already paid by hand and keep advances with their own tax document apart from simple payments.
 
 ### H. New records and Duplicate

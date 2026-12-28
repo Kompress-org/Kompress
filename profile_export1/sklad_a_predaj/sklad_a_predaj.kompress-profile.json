@@ -197,7 +197,8 @@
                   {"column": {"name": "Prijata_faktura"}, "value": {"kind": {"Row": "received"}}},
                   {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "VAT rate"}}}},
                   {"column": {"name": "Zaklad"}, "value": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "Taxable amount"}}}},
-                  {"column": {"name": "DPH"}, "value": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "Tax amount"}}}}
+                  {"column": {"name": "DPH"}, "value": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "Tax amount"}}}},
+                  {"column": {"name": "Kategoria_DPH"}, "value": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "VAT category"}}}}
                 ]
               }
             ]
@@ -324,6 +325,196 @@
                       {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}},
                       {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Tax point date"}}},
                       {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Issue date"}}}
+                    ]}}}
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Prijatý dobropis",
+        "source": {"name": "received_invoices", "global": true},
+        "conditions": [{"column": {"name": "Type code"}, "values": ["381", "396", "81", "83", "532"]}],
+        "year_dates": [{"name": "Issue date"}],
+        "groups": [
+          {
+            "key": "firm",
+            "label": "Dodávateľ",
+            "main": "firm",
+            "targets": [
+              {
+                "key": "firm",
+                "label": "Firma",
+                "table": {"name": "adresar", "global": true},
+                "can_create": true,
+                "find": [
+                  {
+                    "only_when": [{"column": {"name": "Seller electronic address scheme"}, "values": ["0245"]}],
+                    "pairs": [{
+                      "column": {"name": "DIC"},
+                      "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller electronic address"}}}
+                    }]
+                  },
+                  {
+                    "only_when": [{"column": {"name": "Seller country"}, "values": ["SK"]}],
+                    "pairs": [{
+                      "column": {"name": "ICO"},
+                      "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller registration id"}}}
+                    }]
+                  },
+                  {
+                    "pairs": [{
+                      "column": {"name": "IC DPH"},
+                      "value": {"kind": {"Child": {
+                        "via": {"table": {"name": "received_seller_tax_ids", "global": true}, "name": "Invoice"},
+                        "column": {"name": "Tax ID"},
+                        "find": [{"pairs": [{"column": {"name": "Tax scheme"}, "value": {"kind": {"Fixed": {"kind": {"Text": "VAT"}}}}}]}]
+                      }}}
+                    }]
+                  }
+                ],
+                "pairs": [
+                  {
+                    "column": {"name": "Firma"},
+                    "value": {"kind": {"Lookup": {
+                      "table": {"name": "company_directory", "global": true},
+                      "find": [
+                        {
+                          "only_when": [{"column": {"name": "Seller electronic address scheme"}, "values": ["0245"]}],
+                          "pairs": [{
+                            "column": {"name": "tax_id"},
+                            "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller electronic address"}}}
+                          }]
+                        },
+                        {
+                          "only_when": [{"column": {"name": "Seller country"}, "values": ["SK"]}],
+                          "pairs": [{
+                            "column": {"name": "registration_number"},
+                            "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller registration id"}}}
+                          }]
+                        },
+                        {
+                          "pairs": [{
+                            "column": {"name": "vat_id"},
+                            "value": {"kind": {"Child": {
+                              "via": {"table": {"name": "received_seller_tax_ids", "global": true}, "name": "Invoice"},
+                              "column": {"name": "Tax ID"},
+                              "find": [{"pairs": [{"column": {"name": "Tax scheme"}, "value": {"kind": {"Fixed": {"kind": {"Text": "VAT"}}}}}]}]
+                            }}}
+                          }]
+                        }
+                      ]
+                    }}}
+                  },
+                  {
+                    "column": {"name": "tel."},
+                    "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller telephone"}}}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "document",
+            "label": "Dobropis",
+            "main": "received",
+            "link_back": {"name": "eFaktura"},
+            "targets": [
+              {
+                "key": "received",
+                "label": "Dobropis",
+                "table": {"name": "Prijata_faktura"},
+                "can_create": true,
+                "pairs": [
+                  {"column": {"name": "C.Faktury"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Number"}}}},
+                  {"column": {"name": "Dodavatel"}, "value": {"kind": {"Row": "firm"}}},
+                  {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Issue date"}}}},
+                  {"column": {"name": "Datum_dodania"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}}},
+                  {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Due date"}}}},
+                  {
+                    "column": {"name": "Na uhradu"},
+                    "value": {"kind": {"Multiply": {
+                      "left": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Payable amount"}}},
+                      "right": {"kind": {"Fixed": {"kind": {"Decimal": "-1"}}}}
+                    }}}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "received_vat",
+            "label": "DPH",
+            "each": {"table": {"name": "received_vat", "global": true}, "name": "VAT total"},
+            "through": [{"table": {"name": "received_vat_totals", "global": true}, "name": "Invoice"}],
+            "main": "received_rate",
+            "link_back": {"name": "Riadok_DPH"},
+            "targets": [
+              {
+                "key": "received_rate",
+                "label": "DPH podľa sadzby",
+                "table": {"name": "DPH_prijata"},
+                "can_create": true,
+                "pairs": [
+                  {"column": {"name": "Prijata_faktura"}, "value": {"kind": {"Row": "received"}}},
+                  {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "VAT rate"}}}},
+                  {
+                    "column": {"name": "Zaklad"},
+                    "value": {"kind": {"Multiply": {
+                      "left": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "Taxable amount"}}},
+                      "right": {"kind": {"Fixed": {"kind": {"Decimal": "-1"}}}}
+                    }}}
+                  },
+                  {
+                    "column": {"name": "DPH"},
+                    "value": {"kind": {"Multiply": {
+                      "left": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "Tax amount"}}},
+                      "right": {"kind": {"Fixed": {"kind": {"Decimal": "-1"}}}}
+                    }}}
+                  },
+                  {"column": {"name": "Kategoria_DPH"}, "value": {"kind": {"Source": {"table": {"name": "received_vat", "global": true}, "name": "VAT category"}}}}
+                ]
+              }
+            ]
+          },
+          {
+            "key": "originals",
+            "label": "Opravované faktúry",
+            "each": {"table": {"name": "received_references", "global": true}, "name": "Invoice"},
+            "main": "original",
+            "link_back": {"name": "Odkaz"},
+            "targets": [
+              {
+                "key": "original",
+                "label": "Opravovaná faktúra",
+                "table": {"name": "Opravovana_faktura"},
+                "can_create": true,
+                "pairs": [
+                  {"column": {"name": "Dobropis"}, "value": {"kind": {"Row": "received"}}},
+                  {"column": {"name": "C.Faktury"}, "value": {"kind": {"Source": {"table": {"name": "received_references", "global": true}, "name": "Original invoice number"}}}},
+                  {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "received_references", "global": true}, "name": "Original issue date"}}}},
+                  {
+                    "column": {"name": "Faktura"},
+                    "value": {"kind": {"First": {"values": [
+                      {"kind": {"Lookup": {
+                        "table": {"name": "Evidencia_faktur", "global": true},
+                        "find": [{"pairs": [
+                          {"column": {"name": "Firma"}, "value": {"kind": {"Row": "firm"}}},
+                          {"column": {"name": "Smer"}, "value": {"kind": {"Fixed": {"kind": {"Text": "dlžíme my"}}}}},
+                          {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "received_references", "global": true}, "name": "Original issue date"}}}},
+                          {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "received_references", "global": true}, "name": "Original invoice number"}}}}
+                        ]}]
+                      }}},
+                      {"kind": {"Lookup": {
+                        "table": {"name": "Evidencia_faktur", "global": true},
+                        "find": [{"pairs": [
+                          {"column": {"name": "Firma"}, "value": {"kind": {"Row": "firm"}}},
+                          {"column": {"name": "Smer"}, "value": {"kind": {"Fixed": {"kind": {"Text": "dlžíme my"}}}}},
+                          {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "received_references", "global": true}, "name": "Original invoice number"}}}}
+                        ]}]
+                      }}}
                     ]}}}
                   }
                 ]
@@ -584,6 +775,7 @@
                   {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}}},
                   {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Odberatel"}}}},
                   {"column": {"name": "Smer"}, "value": {"kind": {"Fixed": {"kind": {"Text": "dlžia nám"}}}}},
+                  {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}},
                   {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}},
                   {"column": {"name": "Spolu"}, "value": {
                     "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}},
@@ -610,6 +802,7 @@
                   {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "C.Faktury"}}}},
                   {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Dodavatel"}}}},
                   {"column": {"name": "Smer"}, "value": {"kind": {"Fixed": {"kind": {"Text": "dlžíme my"}}}}},
+                  {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Datum_vystavenia"}}}},
                   {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Datum_splatnosti"}}}},
                   {"column": {"name": "Spolu"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Na uhradu"}}}}
                 ]
@@ -1826,6 +2019,10 @@
           "field_type": "numeric"
         },
         {
+          "name": "Kategoria_DPH",
+          "field_type": "text"
+        },
+        {
           "name": "Zaklad",
           "field_type": "money",
           "currency": "EUR",
@@ -1883,6 +2080,10 @@
           "field_type": "text"
         },
         {
+          "name": "Datum_vystavenia",
+          "field_type": "date"
+        },
+        {
           "name": "Datum_splatnosti",
           "field_type": "date"
         },
@@ -1922,6 +2123,36 @@
           "script": "(if (has-var? \"Spolu\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (money-mul (steel_get_column \"Uhradene\") -1))",
           "description": "Spolu - Uhradené, po storne len - Uhradené"
         }
+      ]
+    },
+    {
+      "name": "Opravovana_faktura",
+      "columns": [
+        {
+          "name": "Dobropis",
+          "field_type": "link(Prijata_faktura)",
+          "required": true
+        },
+        {
+          "name": "C.Faktury",
+          "field_type": "text"
+        },
+        {
+          "name": "Datum_vystavenia",
+          "field_type": "date"
+        },
+        {
+          "name": "Faktura",
+          "field_type": "link(Evidencia_faktur)"
+        },
+        {
+          "name": "Odkaz",
+          "field_type": "link(received_references)"
+        }
+      ],
+      "row_display_columns": [
+        "C.Faktury",
+        "Datum_vystavenia"
       ]
     },
     {
