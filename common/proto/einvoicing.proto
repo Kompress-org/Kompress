@@ -736,14 +736,12 @@ message PostmanAccount {
 
 message LookupParticipantRequest {
   PostmanAccount account = 1;
-  oneof target {
-    string participant_id = 2;
-    int64 issued_record = 3;
-  }
+  string participant_id = 2;
 }
 
 message Participant {
   string peppol_id = 1;
+  // Not set while the register cannot be reached.
   optional bool registered = 2;
   optional bool receives_invoices = 3;
   optional string access_point = 4;

@@ -903,25 +903,15 @@ pub struct PostmanAccount {
 pub struct LookupParticipantRequest {
     #[prost(message, optional, tag = "1")]
     pub account: ::core::option::Option<PostmanAccount>,
-    #[prost(oneof = "lookup_participant_request::Target", tags = "2, 3")]
-    pub target: ::core::option::Option<lookup_participant_request::Target>,
-}
-/// Nested message and enum types in `LookupParticipantRequest`.
-pub mod lookup_participant_request {
-    #[derive(serde::Serialize, serde::Deserialize)]
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Target {
-        #[prost(string, tag = "2")]
-        ParticipantId(::prost::alloc::string::String),
-        #[prost(int64, tag = "3")]
-        IssuedRecord(i64),
-    }
+    #[prost(string, tag = "2")]
+    pub participant_id: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Participant {
     #[prost(string, tag = "1")]
     pub peppol_id: ::prost::alloc::string::String,
+    /// Not set while the register cannot be reached.
     #[prost(bool, optional, tag = "2")]
     pub registered: ::core::option::Option<bool>,
     #[prost(bool, optional, tag = "3")]
