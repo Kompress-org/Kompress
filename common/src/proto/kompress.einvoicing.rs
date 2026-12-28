@@ -1273,14 +1273,16 @@ pub struct InvoiceAnswerEntry {
     pub provider_id: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub message_id: ::prost::alloc::string::String,
-    /// Only for a combined approval or rejection confirmed by the postman.
+    /// The decision this entry stands for. The postman confirmed it, alone or together
+    /// with the answer, or it is kept only with us.
     #[prost(message, optional, tag = "6")]
     pub saved_decision: ::core::option::Option<InvoiceDecision>,
     #[prost(uint64, optional, tag = "7")]
     pub retry_after_seconds: ::core::option::Option<u64>,
     #[prost(message, optional, tag = "8")]
     pub resolution: ::core::option::Option<InvoiceAnswerResolution>,
-    /// Known only from the postman's own list, such as one sent from its website.
+    /// Known only from the postman's own list, such as an answer sent from its website
+    /// or a decision made there that a newer one of ours outweighs.
     #[prost(bool, tag = "9")]
     pub from_postman: bool,
 }
