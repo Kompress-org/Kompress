@@ -193,6 +193,9 @@ enum ChannelChange {
   CHANNEL_CHANGE_USE_AGAIN = 2;
   CHANNEL_CHANGE_RENAME = 3;
   CHANNEL_CHANGE_CHANGE_KEY = 4;
+  // Connect the activated sandbox account in target_id for real sending, under
+  // the name in channel and with the stored key. The sandbox history stays apart.
+  CHANNEL_CHANGE_GO_LIVE = 5;
 }
 
 enum WaitingPolicy {
@@ -237,6 +240,33 @@ message PutChannelResponse {
   }
 }
 
+// What a failed question to a digital postman means. Sending, the customer
+// lookup, receiving and the background work all use the same meaning and words.
+enum PostmanProblemKind {
+  // Only what was asked for is affected.
+  POSTMAN_PROBLEM_KIND_UNSPECIFIED = 0;
+  // The key was refused.
+  POSTMAN_PROBLEM_KIND_KEY = 1;
+  POSTMAN_PROBLEM_KIND_CREDIT = 2;
+  // The key or the plan does not allow it.
+  POSTMAN_PROBLEM_KIND_ACCESS = 3;
+  // Too many requests, or a pause the postman asked for.
+  POSTMAN_PROBLEM_KIND_WAIT = 4;
+  POSTMAN_PROBLEM_KIND_NO_ANSWER = 5;
+  // The sandbox account now sends for real and has to be connected again.
+  POSTMAN_PROBLEM_KIND_ACTIVATED = 6;
+}
+
+message PostmanProblem {
+  PostmanProblemKind kind = 1;
+  // What happened and what to do.
+  string message = 2;
+  // RFC 3339 end of the pause. Empty when there is none.
+  string until = 3;
+  // RFC 3339 time of the first failure in a row. Only for the background work.
+  string since = 4;
+}
+
 message ListChannelsRequest {
   string profile_name = 1;
   // Include usage totals for previous accounts.
@@ -253,6 +283,8 @@ message ChannelAccount {
   // Effective permissions for this connection. The server checks again on use.
   bool may_lookup_participant = 7;
   bool may_read_account = 8;
+  // A sandbox connection whose account now sends for real. CHANNEL_CHANGE_GO_LIVE connects it.
+  bool activated = 9;
 }
 
 message ListedChannel {
@@ -509,6 +541,8 @@ message SendDocumentResponse {
   Delivery delivery = 2;
   // The legal archive entry of the sent document, once archived.
   optional int64 archive_id = 3;
+  // The postman refused before anything was handed over. The checked document can be sent again.
+  PostmanProblem problem = 4;
 }
 
 message ListPreparedInvoicesRequest {
@@ -525,6 +559,8 @@ message PreparedInvoice {
   // Calendar date of issue. Incomplete drafts may have no date yet.
   string issue_date = 5;
   string recipient_participant_id = 6;
+  // The record can not be written as XML, so only its number is known. Check says why.
+  bool unreadable = 7;
 }
 
 message ListPreparedInvoicesResponse {
@@ -545,6 +581,8 @@ message ListDeliveriesResponse {
   repeated Delivery deliveries = 1;
   // Use as before_id for the next page. Zero ends the list.
   int64 next_before_id = 2;
+  // Why the results of sent documents are not being followed right now.
+  PostmanProblem problem = 3;
 }
 
 message GetDeliveryXmlRequest {
@@ -640,6 +678,9 @@ message ReceivedDocument {
   InvoiceAnswerSummary answer_summary = 30;
   string supplier_name = 31;
   kompress.common.Money total = 32;
+  // The postman has it but the document itself could not be fetched.
+  // import_error says why. ImportReceivedAgain asks for it once more.
+  bool not_fetched = 33;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -658,6 +699,8 @@ message ReceiveDocumentsResponse {
   string warning_notice = 4;
   // Newly settled documents across all pages.
   uint32 received_count = 5;
+  // Why receiving stopped. Everything not received yet stays waiting.
+  PostmanProblem problem = 6;
 }
 
 message ListReceivedDocumentsRequest {
@@ -673,6 +716,8 @@ message ListReceivedDocumentsResponse {
   repeated ReceivedDocument documents = 1;
   // before_id of the next page; 0 when this was the last.
   int64 next_before_id = 2;
+  // Why documents do not arrive right now, until the next successful look.
+  PostmanProblem problem = 3;
 }
 
 message GetReceivedDocumentRequest {
@@ -751,6 +796,8 @@ message Participant {
   optional string country = 8;
   optional string registered_on = 9;
   string checked_at = 10;
+  // The account could not ask at all. Nothing is known about this participant.
+  PostmanProblem problem = 11;
 }
 
 // The provider names no currency, so the balance is for display only.
@@ -847,6 +894,10 @@ enum AnswerViewState {
   ANSWER_VIEW_STATE_RATE_LIMITED = 8;
   // Approval was checked. Only the known history can be used for ordering.
   ANSWER_VIEW_STATE_LIMITED_HISTORY = 9;
+  // The provider refused the decision. The state shown is the present one.
+  ANSWER_VIEW_STATE_DECISION_NOT_SAVED = 10;
+  // The answer to the decision was lost and the present state does not show it.
+  ANSWER_VIEW_STATE_DECISION_UNCERTAIN = 11;
 }
 
 message InvoiceAnswer {

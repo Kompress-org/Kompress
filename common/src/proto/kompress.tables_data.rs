@@ -1671,6 +1671,10 @@ pub enum RecordDelivery {
     Undelivered = 7,
     /// Provider acceptance without a verified delivery result.
     Accepted = 8,
+    /// Nothing was handed over, for a reason outside the document. The same document can be sent again.
+    NotSent = 9,
+    /// It is uncertain who has the document. Sending the same document again is safe and settles it.
+    SendAgain = 10,
 }
 impl RecordDelivery {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1688,6 +1692,8 @@ impl RecordDelivery {
             Self::Unknown => "RECORD_DELIVERY_UNKNOWN",
             Self::Undelivered => "RECORD_DELIVERY_UNDELIVERED",
             Self::Accepted => "RECORD_DELIVERY_ACCEPTED",
+            Self::NotSent => "RECORD_DELIVERY_NOT_SENT",
+            Self::SendAgain => "RECORD_DELIVERY_SEND_AGAIN",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1702,6 +1708,8 @@ impl RecordDelivery {
             "RECORD_DELIVERY_UNKNOWN" => Some(Self::Unknown),
             "RECORD_DELIVERY_UNDELIVERED" => Some(Self::Undelivered),
             "RECORD_DELIVERY_ACCEPTED" => Some(Self::Accepted),
+            "RECORD_DELIVERY_NOT_SENT" => Some(Self::NotSent),
+            "RECORD_DELIVERY_SEND_AGAIN" => Some(Self::SendAgain),
             _ => None,
         }
     }

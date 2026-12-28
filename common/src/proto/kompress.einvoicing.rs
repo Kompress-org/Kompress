@@ -198,6 +198,21 @@ pub mod put_channel_response {
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PostmanProblem {
+    #[prost(enumeration = "PostmanProblemKind", tag = "1")]
+    pub kind: i32,
+    /// What happened and what to do.
+    #[prost(string, tag = "2")]
+    pub message: ::prost::alloc::string::String,
+    /// RFC 3339 end of the pause. Empty when there is none.
+    #[prost(string, tag = "3")]
+    pub until: ::prost::alloc::string::String,
+    /// RFC 3339 time of the first failure in a row. Only for the background work.
+    #[prost(string, tag = "4")]
+    pub since: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListChannelsRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
@@ -225,6 +240,9 @@ pub struct ChannelAccount {
     pub may_lookup_participant: bool,
     #[prost(bool, tag = "8")]
     pub may_read_account: bool,
+    /// A sandbox connection whose account now sends for real. CHANNEL_CHANGE_GO_LIVE connects it.
+    #[prost(bool, tag = "9")]
+    pub activated: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -541,6 +559,9 @@ pub struct SendDocumentResponse {
     /// The legal archive entry of the sent document, once archived.
     #[prost(int64, optional, tag = "3")]
     pub archive_id: ::core::option::Option<i64>,
+    /// The postman refused before anything was handed over. The checked document can be sent again.
+    #[prost(message, optional, tag = "4")]
+    pub problem: ::core::option::Option<PostmanProblem>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -568,6 +589,9 @@ pub struct PreparedInvoice {
     pub issue_date: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub recipient_participant_id: ::prost::alloc::string::String,
+    /// The record can not be written as XML, so only its number is known. Check says why.
+    #[prost(bool, tag = "7")]
+    pub unreadable: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -599,6 +623,9 @@ pub struct ListDeliveriesResponse {
     /// Use as before_id for the next page. Zero ends the list.
     #[prost(int64, tag = "2")]
     pub next_before_id: i64,
+    /// Why the results of sent documents are not being followed right now.
+    #[prost(message, optional, tag = "3")]
+    pub problem: ::core::option::Option<PostmanProblem>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -745,6 +772,10 @@ pub struct ReceivedDocument {
     pub supplier_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "32")]
     pub total: ::core::option::Option<super::common::Money>,
+    /// The postman has it but the document itself could not be fetched.
+    /// import_error says why. ImportReceivedAgain asks for it once more.
+    #[prost(bool, tag = "33")]
+    pub not_fetched: bool,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -772,6 +803,9 @@ pub struct ReceiveDocumentsResponse {
     /// Newly settled documents across all pages.
     #[prost(uint32, tag = "5")]
     pub received_count: u32,
+    /// Why receiving stopped. Everything not received yet stays waiting.
+    #[prost(message, optional, tag = "6")]
+    pub problem: ::core::option::Option<PostmanProblem>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -795,6 +829,9 @@ pub struct ListReceivedDocumentsResponse {
     /// before_id of the next page; 0 when this was the last.
     #[prost(int64, tag = "2")]
     pub next_before_id: i64,
+    /// Why documents do not arrive right now, until the next successful look.
+    #[prost(message, optional, tag = "3")]
+    pub problem: ::core::option::Option<PostmanProblem>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -930,6 +967,9 @@ pub struct Participant {
     pub registered_on: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, tag = "10")]
     pub checked_at: ::prost::alloc::string::String,
+    /// The account could not ask at all. Nothing is known about this participant.
+    #[prost(message, optional, tag = "11")]
+    pub problem: ::core::option::Option<PostmanProblem>,
 }
 /// The provider names no currency, so the balance is for display only.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1271,6 +1311,9 @@ pub enum ChannelChange {
     UseAgain = 2,
     Rename = 3,
     ChangeKey = 4,
+    /// Connect the activated sandbox account in target_id for real sending, under
+    /// the name in channel and with the stored key. The sandbox history stays apart.
+    GoLive = 5,
 }
 impl ChannelChange {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1284,6 +1327,7 @@ impl ChannelChange {
             Self::UseAgain => "CHANNEL_CHANGE_USE_AGAIN",
             Self::Rename => "CHANNEL_CHANGE_RENAME",
             Self::ChangeKey => "CHANNEL_CHANGE_CHANGE_KEY",
+            Self::GoLive => "CHANNEL_CHANGE_GO_LIVE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1294,6 +1338,7 @@ impl ChannelChange {
             "CHANNEL_CHANGE_USE_AGAIN" => Some(Self::UseAgain),
             "CHANNEL_CHANGE_RENAME" => Some(Self::Rename),
             "CHANNEL_CHANGE_CHANGE_KEY" => Some(Self::ChangeKey),
+            "CHANNEL_CHANGE_GO_LIVE" => Some(Self::GoLive),
             _ => None,
         }
     }
@@ -1325,6 +1370,55 @@ impl WaitingPolicy {
             "WAITING_POLICY_UNSPECIFIED" => Some(Self::Unspecified),
             "WAITING_POLICY_FETCH" => Some(Self::Fetch),
             "WAITING_POLICY_SWITCH_ANYWAY" => Some(Self::SwitchAnyway),
+            _ => None,
+        }
+    }
+}
+/// What a failed question to a digital postman means. Sending, the customer
+/// lookup, receiving and the background work all use the same meaning and words.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PostmanProblemKind {
+    /// Only what was asked for is affected.
+    Unspecified = 0,
+    /// The key was refused.
+    Key = 1,
+    Credit = 2,
+    /// The key or the plan does not allow it.
+    Access = 3,
+    /// Too many requests, or a pause the postman asked for.
+    Wait = 4,
+    NoAnswer = 5,
+    /// The sandbox account now sends for real and has to be connected again.
+    Activated = 6,
+}
+impl PostmanProblemKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "POSTMAN_PROBLEM_KIND_UNSPECIFIED",
+            Self::Key => "POSTMAN_PROBLEM_KIND_KEY",
+            Self::Credit => "POSTMAN_PROBLEM_KIND_CREDIT",
+            Self::Access => "POSTMAN_PROBLEM_KIND_ACCESS",
+            Self::Wait => "POSTMAN_PROBLEM_KIND_WAIT",
+            Self::NoAnswer => "POSTMAN_PROBLEM_KIND_NO_ANSWER",
+            Self::Activated => "POSTMAN_PROBLEM_KIND_ACTIVATED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "POSTMAN_PROBLEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "POSTMAN_PROBLEM_KIND_KEY" => Some(Self::Key),
+            "POSTMAN_PROBLEM_KIND_CREDIT" => Some(Self::Credit),
+            "POSTMAN_PROBLEM_KIND_ACCESS" => Some(Self::Access),
+            "POSTMAN_PROBLEM_KIND_WAIT" => Some(Self::Wait),
+            "POSTMAN_PROBLEM_KIND_NO_ANSWER" => Some(Self::NoAnswer),
+            "POSTMAN_PROBLEM_KIND_ACTIVATED" => Some(Self::Activated),
             _ => None,
         }
     }
@@ -1869,6 +1963,10 @@ pub enum AnswerViewState {
     RateLimited = 8,
     /// Approval was checked. Only the known history can be used for ordering.
     LimitedHistory = 9,
+    /// The provider refused the decision. The state shown is the present one.
+    DecisionNotSaved = 10,
+    /// The answer to the decision was lost and the present state does not show it.
+    DecisionUncertain = 11,
 }
 impl AnswerViewState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1887,6 +1985,8 @@ impl AnswerViewState {
             Self::NotFound => "ANSWER_VIEW_STATE_NOT_FOUND",
             Self::RateLimited => "ANSWER_VIEW_STATE_RATE_LIMITED",
             Self::LimitedHistory => "ANSWER_VIEW_STATE_LIMITED_HISTORY",
+            Self::DecisionNotSaved => "ANSWER_VIEW_STATE_DECISION_NOT_SAVED",
+            Self::DecisionUncertain => "ANSWER_VIEW_STATE_DECISION_UNCERTAIN",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1902,6 +2002,8 @@ impl AnswerViewState {
             "ANSWER_VIEW_STATE_NOT_FOUND" => Some(Self::NotFound),
             "ANSWER_VIEW_STATE_RATE_LIMITED" => Some(Self::RateLimited),
             "ANSWER_VIEW_STATE_LIMITED_HISTORY" => Some(Self::LimitedHistory),
+            "ANSWER_VIEW_STATE_DECISION_NOT_SAVED" => Some(Self::DecisionNotSaved),
+            "ANSWER_VIEW_STATE_DECISION_UNCERTAIN" => Some(Self::DecisionUncertain),
             _ => None,
         }
     }
