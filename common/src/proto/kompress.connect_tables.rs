@@ -360,6 +360,10 @@ pub struct ConnectionsRequest {
 pub struct Connections {
     #[prost(message, repeated, tag = "1")]
     pub connections: ::prost::alloc::vec::Vec<Connection>,
+    /// Tables whose saved rows start a following connection that is left out above,
+    /// because the person may not read all of its tables.
+    #[prost(message, repeated, tag = "2")]
+    pub hidden_starts: ::prost::alloc::vec::Vec<Table>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
