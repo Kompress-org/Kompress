@@ -33,7 +33,7 @@ Only PDF works without a connected digital postman.
 
 ## Set it up once
 
-1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first. An older version refuses this file. A database whose `adresar` still has the column `Prijima eFakturu` refuses it too.
+1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first. An older version refuses this file. A database whose `adresar` still has the column `Prijima eFakturu` refuses it too, and so does one that already has a year from an older version of this file.
 2. **Set up the shared `eFaktúra` tables.** Open **eFaktúra → Tabuľky faktúr** and click **Pripraviť**. It adds 24 tables to `global` and takes about a minute. Without them step 4 stops with `Blueprint link on 'Prijem' has missing target 'received_lines'`. If your version has no such page, import `server/src/modules/einvoicing/presets/sk_efaktura_peppol_bis3.json` as in step 4, but choose `global` as **Cieľový profil**.
 3. **Add your own firm to `einvoice_adresar` before the first order.** Fill in `Currency code` with EUR, `Ucet` with your IBAN, `Banka`, `Register entry`, `Kontakt` and `tel.`. The printed invoice takes your details from here. Write the BIC behind the name of the bank in `Banka`, there is no other place for it. If your firm is missing, the first invoice has no seller and the next one can suggest a customer as the seller.
 4. **Import `sklad_a_predaj.kompress-profile.json`** under the new year’s name in **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu → Skontrolovať plán importu → Použiť skontrolovaný import**. The first import creates the shared `adresar` if it is missing.
@@ -486,17 +486,20 @@ An ordinary invoice (380) can have minus amounts instead of being a `dobropis`. 
 | `DPH_prijata.Zaklad` and `DPH` | The amounts of `received_vat` × −1 |
 | `Prijata_faktura.Datum_dodania` | `Delivery date`, otherwise empty |
 | `Opravovana_faktura.C.Faktury` and `Datum_vystavenia` | The number and date of the original invoice |
-| `Opravovana_faktura.Faktura` | The bill of the same supplier with that number that you owe. The date decides when it was sent |
+| `Opravovana_faktura.Faktura` | The bill of the same supplier with that number that you owe. If the supplier sent its date, the bill with that number and date. If none has that date, the number alone decides |
 | All other fields | As in F1 and F2, except `Ucet` |
 
 - The sign of every amount is only turned around. A `dobropis` below zero raises what you owe.
-- **Several original invoices** each get a row in `Opravovana_faktura`. A yearly bonus can name a period and no invoice, then there is no row. If two bills have the same number and no date came, `Faktura` stays empty and you pick the bill.
+- **Choose Vytvoriť.** If you typed bills of this firm by hand, the review asks and offers them. Choose **Prepojiť** only for the same `dobropis` you already typed, never for the bill it corrects.
+- **Compare the date of the bill that was found** with the date the supplier sent. Another date means another bill, for example one from last year that is not in this database.
+- **Approve the bill before its `dobropis`.** `Faktura` stays empty when the bill is not in your tables yet, or when two bills have the same number and no date came. Pick the bill in `Opravovana_faktura` after you approve.
+- **Several original invoices** each get a row in `Opravovana_faktura`. A yearly bonus can name a period and no invoice, then there is no row.
 - `Ucet` of the supplier is never taken from a `dobropis`. No rule says whose account it holds.
 - **Goods do not move.** The electronic original has no field that tells returned goods from a lower price. If you send goods back, enter them in `Vydaj`.
-- **Both rows stay open.** To close them enter two payments in `Uhrada`, 400.50 for the bill and −400.50 for the `dobropis`. If the supplier sends the money back instead, enter only −400.50 for the `dobropis`.
+- **Both rows stay open.** To use the `dobropis` on the bill enter two payments in `Uhrada`, 400.50 for the bill and −400.50 for the `dobropis`. The `dobropis` is then at 0.00 and the bill at 829.50, which is what you still pay. If you already paid the whole bill and the supplier sends the money back, enter only −400.50 for the `dobropis`.
 - If something was paid in advance, `Payable amount` is lower than the total. Check `Prepaid amount` on the original.
-- The year is suggested from `Issue date`. You correct the DPH in the period when the `dobropis` **arrived** (§ 53 of the VAT act). The year tables do not hold that date yet, look at it in **Prijaté**.
-- A corrected invoice (384) only changes data that do not affect the DPH, so it is not taken over. Correct the bill by hand.
+- The year is suggested from `Issue date`. You correct the DPH in the period when the `dobropis` **arrived**. If it does not come within 30 days after the return or the lower price, the period in which the 30 days ended counts (§ 53 of the VAT act). The year tables do not hold the date of arrival yet, look at it in **Prijaté**.
+- A corrected invoice (384) only changes data that do not affect the DPH, so it is not taken over. Correct the bill by hand. It still belongs in part C.2 of the control statement for the period when it arrived. A debit note (383) raises what you owe and is not taken over either, enter it by hand.
 
 ### G. Debts and payments
 
@@ -514,7 +517,7 @@ Each invoice makes one row. A price correction can change the total without drop
 
 - At `fs` and `fv` later payments still count without changing the closed invoice.
 - At `s` the row stays and its `Spolu` is cleared, so `Zostava` shows minus the sum of payments. Even an order cancelled before invoicing gets a row with an empty `Spolu`. Going back to `k` restores the amount.
-- Moving back to `v`, `p` or `e` removes the row. A payment in `Uhrada` blocks that, even after a refund. The message names the invoice and the payment with the details you may read. A bill from a supplier with a payment cannot be deleted either.
+- Moving back to `v`, `p` or `e` removes the row. A payment in `Uhrada` blocks that, even after a refund. The message names the invoice and the payment with the details you may read. A bill from a supplier with a payment, or one that a `dobropis` names, cannot be deleted either.
 - Before `k` there is no row, so an advance cannot be recorded against the order. A separate advance invoice (388) does not make one. A `dobropis` you issue for 24.60 against 123.00 still leaves 123.00 recorded.
 - A payment does not change the invoice. After an advance it still asks for the whole amount. Check amounts already paid by hand and keep advances with their own tax document apart from simple payments.
 
