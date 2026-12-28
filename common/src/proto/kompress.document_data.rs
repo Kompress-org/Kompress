@@ -319,7 +319,7 @@ pub struct DocumentTemplateVersion {
     pub pdf_layout: ::core::option::Option<TextPdfLayout>,
     #[prost(message, optional, tag = "14")]
     pub issue_closure: ::core::option::Option<IssueClosure>,
-    /// Fields and lists of an attached template whose column was removed.
+    /// Fields and lists whose column was removed.
     #[prost(string, repeated, tag = "16")]
     pub lost_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }

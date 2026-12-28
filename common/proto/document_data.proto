@@ -236,7 +236,7 @@ message DocumentTemplateVersion {
   DocumentFormat format = 12;
   optional TextPdfLayout pdf_layout = 13;
   IssueClosure issue_closure = 14;
-  // Fields and lists of an attached template whose column was removed.
+  // Fields and lists whose column was removed.
   repeated string lost_fields = 16;
 }
 
