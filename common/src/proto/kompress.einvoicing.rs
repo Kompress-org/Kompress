@@ -1101,10 +1101,15 @@ pub struct InvoiceAnswers {
     pub state: i32,
     #[prost(enumeration = "InvoiceHistoryRead", tag = "7")]
     pub history_read: i32,
+    /// The person can record what the postman's website shows for an uncertain
+    /// answer, or else for the newest one still waiting there.
     #[prost(bool, tag = "8")]
     pub can_resolve: bool,
     #[prost(bool, tag = "9")]
     pub can_decide: bool,
+    /// Why the postman could not be asked or refused the decision.
+    #[prost(message, optional, tag = "10")]
+    pub problem: ::core::option::Option<PostmanProblem>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -941,8 +941,12 @@ message InvoiceAnswers {
   string revision = 5;
   AnswerViewState state = 6;
   InvoiceHistoryRead history_read = 7;
+  // The person can record what the postman's website shows for an uncertain
+  // answer, or else for the newest one still waiting there.
   bool can_resolve = 8;
   bool can_decide = 9;
+  // Why the postman could not be asked or refused the decision.
+  PostmanProblem problem = 10;
 }
 
 enum InvoiceHistoryRead {
