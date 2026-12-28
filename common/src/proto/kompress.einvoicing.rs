@@ -995,18 +995,20 @@ pub struct ListReceivedDocumentsRequest {
     pub received_to: ::prost::alloc::string::String,
     #[prost(enumeration = "InboxView", tag = "8")]
     pub view: i32,
-    /// Required by INBOX_VIEW_TO_IMPORT.
+    /// INBOX_VIEW_TO_IMPORT is refused without it or with no connections in it.
     #[prost(message, optional, tag = "9")]
     pub review: ::core::option::Option<ReviewScope>,
 }
-/// The connection that takes received invoices into the person's own tables.
+/// The connections that take received documents into the person's own tables.
+/// A document waits when at least one of them still waits for it, and it is
+/// counted once.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReviewScope {
     #[prost(string, tag = "1")]
     pub profile: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub connection: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "2")]
+    pub connections: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1035,7 +1037,8 @@ pub struct InboxCounts {
     pub rejected: u32,
     #[prost(uint32, tag = "4")]
     pub problem: u32,
-    /// Absent when the request names no review.
+    /// Waiting for at least one of the given connections, each document once.
+    /// Absent when the request names no review or no connections in it.
     #[prost(uint32, optional, tag = "5")]
     pub to_import: ::core::option::Option<u32>,
 }
@@ -2089,8 +2092,8 @@ impl CopyState {
 pub enum InboxView {
     /// Everything that was ever received.
     Unspecified = 0,
-    /// Still waiting in the review of the given connection. Rejected documents
-    /// are left out.
+    /// Still waiting in the review of at least one of the given connections.
+    /// Rejected documents are left out.
     ToImport = 1,
     ToApprove = 2,
     Rejected = 3,

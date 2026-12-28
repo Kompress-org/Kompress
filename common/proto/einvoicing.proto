@@ -860,21 +860,23 @@ message ListReceivedDocumentsRequest {
   string received_from = 6;
   string received_to = 7;
   InboxView view = 8;
-  // Required by INBOX_VIEW_TO_IMPORT.
+  // INBOX_VIEW_TO_IMPORT is refused without it or with no connections in it.
   ReviewScope review = 9;
 }
 
-// The connection that takes received invoices into the person's own tables.
+// The connections that take received documents into the person's own tables.
+// A document waits when at least one of them still waits for it, and it is
+// counted once.
 message ReviewScope {
   string profile = 1;
-  string connection = 2;
+  repeated string connections = 2;
 }
 
 enum InboxView {
   // Everything that was ever received.
   INBOX_VIEW_UNSPECIFIED = 0;
-  // Still waiting in the review of the given connection. Rejected documents
-  // are left out.
+  // Still waiting in the review of at least one of the given connections.
+  // Rejected documents are left out.
   INBOX_VIEW_TO_IMPORT = 1;
   INBOX_VIEW_TO_APPROVE = 2;
   INBOX_VIEW_REJECTED = 3;
@@ -898,7 +900,8 @@ message InboxCounts {
   uint32 to_approve = 2;
   uint32 rejected = 3;
   uint32 problem = 4;
-  // Absent when the request names no review.
+  // Waiting for at least one of the given connections, each document once.
+  // Absent when the request names no review or no connections in it.
   optional uint32 to_import = 5;
 }
 
