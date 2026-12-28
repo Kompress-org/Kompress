@@ -1212,6 +1212,9 @@ pub struct InvoiceAnswerEntry {
     pub retry_after_seconds: ::core::option::Option<u64>,
     #[prost(message, optional, tag = "8")]
     pub resolution: ::core::option::Option<InvoiceAnswerResolution>,
+    /// Known only from the postman's own list, such as one sent from its website.
+    #[prost(bool, tag = "9")]
+    pub from_postman: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
