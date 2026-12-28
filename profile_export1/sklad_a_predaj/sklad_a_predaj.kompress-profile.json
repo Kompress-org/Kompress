@@ -6,52 +6,7 @@
     "description": "Sklad a predaj: Zákazka si svoj tovar rezervuje v sklade sama.",
     "is_active": true,
     "accounting_currency": "EUR",
-    "documents_typst": {
-      "templates": [
-        {
-          "name": "Faktúra",
-          "input_table_name": "Zakazka",
-          "source_code": "#let kompress_fields = (\n  \"state\",\n  \"number\",\n  \"order\",\n  \"customer_order\",\n  \"delivery_note\",\n  \"issued\",\n  \"supplied\",\n  \"due\",\n  \"total\",\n  \"delivery.street\",\n  \"delivery.postal_code\",\n  \"delivery.city\",\n  \"delivery.country\",\n  \"buyer.name\",\n  \"buyer.street\",\n  \"buyer.postal_code\",\n  \"buyer.city\",\n  \"buyer.country\",\n  \"buyer.company_id\",\n  \"buyer.tax_id\",\n  \"buyer.vat_id\",\n  \"items[].product\",\n  \"items[].quantity\",\n  \"items[].unit_price\",\n  \"items[].rate\",\n  \"items[].net\",\n  \"rates[].rate\",\n  \"rates[].net\",\n  \"rates[].vat\",\n  \"rates[].total\",\n)\n\n// Údaje našej firmy. Po zmene uložte šablónu znova.\n#let our = (\n  name: \"[Názov našej firmy]\",\n  street: \"[Ulica a číslo]\",\n  city: \"[PSČ Mesto]\",\n  company_id: \"[IČO]\",\n  tax_id: \"[DIČ]\",\n  vat_id: \"[IČ DPH]\",\n  registration: \"[Zápis v obchodnom registri]\",\n  iban: \"[IBAN]\",\n)\n\n#let text_of(value) = {\n  if value == none { \"\" } else if type(value) == dictionary {\n    value.at(\"amount\", default: \"\")\n  } else { str(value) }\n}\n\n#let field(obj, key) = text_of(obj.at(key, default: none))\n\n#let amount(obj, key) = {\n  let raw = field(obj, key)\n  if raw == \"\" { decimal(\"0\") } else { decimal(raw) }\n}\n\n// 2027-01-20 -> 20. 1. 2027\n#let date_sk(raw) = {\n  let parts = raw.split(\"-\")\n  if parts.len() != 3 { raw } else {\n    str(int(parts.at(2))) + \". \" + str(int(parts.at(1))) + \". \" + parts.at(0)\n  }\n}\n\n// 12.5 -> 12,5\n#let number_sk(raw) = raw.replace(\".\", \",\")\n\n// 1234567.5 -> 1 234 567,50\n#let money_sk(raw) = {\n  if raw == \"\" { return \"\" }\n  let negative = raw.starts-with(\"-\")\n  let digits = raw.trim(\"-\", at: start)\n  let (whole, fraction) = if digits.contains(\".\") { digits.split(\".\") } else { (digits, \"\") }\n  while fraction.len() < 2 { fraction += \"0\" }\n  let groups = ()\n  while whole.len() > 3 {\n    groups.insert(0, whole.slice(whole.len() - 3))\n    whole = whole.slice(0, whole.len() - 3)\n  }\n  groups.insert(0, whole)\n  let body = groups.join(\" \") + \",\" + fraction\n  if negative { \"-\" + body } else { body }\n}\n\n// Only `f` makes this page the invoice. At `k` and `fs` the eFaktúra is the invoice.\n#let kind_of(state) = {\n  if state == \"f\" { (title: \"FAKTÚRA\", note: \"\") } else if state in (\"k\", \"fs\") {\n    (title: \"KÓPIA FAKTÚRY\", note: \"Toto je čitateľná kópia. Faktúrou je elektronická eFaktúra.\")\n  } else { (title: \"NÁVRH FAKTÚRY\", note: \"Toto je návrh, neplatí ako faktúra.\") }\n}\n\n#let kompress_render(data) = {\n  let ink = rgb(\"1d2731\")\n  let accent = rgb(\"1f6f5c\")\n  let muted = rgb(\"66737d\")\n  let pale = rgb(\"f1f5f4\")\n  let warning = rgb(\"a33a1f\")\n  let buyer = data.at(\"buyer\", default: (:))\n  let delivery = data.at(\"delivery\", default: (:))\n  let items = data.at(\"items\", default: ())\n  let rates = data.at(\"rates\", default: ()).sorted(key: row => -amount(row, \"rate\"))\n  let kind = kind_of(field(data, \"state\"))\n  let number = field(data, \"number\")\n\n  set page(paper: \"a4\", margin: (x: 16mm, top: 15mm, bottom: 20mm),\n    footer: context [\n      #set text(size: 7.5pt, fill: muted)\n      #line(length: 100%, stroke: 0.5pt + rgb(\"d5dde0\"))\n      #grid(columns: (1fr, auto),\n        [#our.name · #our.registration],\n        [Strana #counter(page).display(\"1 / 1\", both: true)])\n    ])\n  set text(font: \"DejaVu Sans\", size: 8.8pt, fill: ink, lang: \"sk\")\n  let label(body) = text(size: 7pt, fill: muted, weight: \"bold\", tracking: 0.6pt, body)\n  let cell(name, body) = [#label(name)#linebreak()#body]\n\n  grid(columns: (1fr, auto), align: (left + bottom, right + bottom),\n    [#text(size: 15pt, weight: \"bold\", our.name)\n     #linebreak()#text(size: 8pt, fill: muted)[IČO: #our.company_id · DIČ: #our.tax_id · IČ DPH: #our.vat_id]],\n    [#label(kind.title)\n     #linebreak()#text(size: 17pt, weight: \"bold\", fill: accent, number)])\n  v(3mm)\n  line(length: 100%, stroke: 1.6pt + accent)\n  if kind.note != \"\" {\n    v(1mm)\n    text(weight: \"bold\", fill: warning, kind.note)\n  }\n  v(5mm)\n\n  let buyer_ids = ((\"IČO\", \"company_id\"), (\"DIČ\", \"tax_id\"), (\"IČ DPH\", \"vat_id\"))\n    .filter(((name, key)) => field(buyer, key) != \"\")\n    .map(((name, key)) => name + \": \" + field(buyer, key))\n  let place(party) = {\n    [#field(party, \"street\")#linebreak()#field(party, \"postal_code\") #field(party, \"city\")]\n    if field(party, \"country\") not in (\"\", \"SK\") [#linebreak()#field(party, \"country\")]\n  }\n  grid(columns: (1fr, 1fr), gutter: 10mm,\n    [#label[DODÁVATEĽ]#v(2mm)\n     #text(size: 10.5pt, weight: \"bold\", our.name)\n     #linebreak()#our.street\n     #linebreak()#our.city],\n    [#block(width: 100%, stroke: 0.8pt + rgb(\"cfd8db\"), radius: 3pt, inset: 4mm)[\n       #label[ODBERATEĽ]#v(2mm)\n       #text(size: 10.5pt, weight: \"bold\", field(buyer, \"name\"))\n       #linebreak()#place(buyer)\n       #if buyer_ids.len() > 0 [#v(1.5mm)#text(size: 8pt, fill: muted, buyer_ids.join(\" · \"))]\n       #if field(delivery, \"street\") + field(delivery, \"city\") != \"\" [\n         #v(2mm)#label[DODACIA ADRESA]#v(1mm)#place(delivery)]]])\n  v(5mm)\n  block(width: 100%, fill: pale, radius: 3pt, inset: 3.5mm)[\n    #grid(columns: (1fr,) * 4, gutter: 3mm,\n      cell([DÁTUM VYHOTOVENIA], date_sk(field(data, \"issued\"))),\n      cell([DÁTUM DODANIA], date_sk(field(data, \"supplied\"))),\n      cell([DÁTUM SPLATNOSTI], text(weight: \"bold\", date_sk(field(data, \"due\")))),\n      if number.match(regex(\"^[0-9]{1,10}$\")) != none { cell([VARIABILNÝ SYMBOL], number) })\n  ]\n  v(2mm)\n  let references = ((\"Zákazka\", \"order\"), (\"Vaša objednávka\", \"customer_order\"), (\"Dodací list\", \"delivery_note\"))\n    .filter(((name, key)) => field(data, key) != \"\")\n    .map(((name, key)) => name + \": \" + field(data, key))\n  text(size: 8pt)[IBAN: *#our.iban* · #references.join(\" · \")]\n  v(5mm)\n  table(\n    columns: (1fr, 20mm, 38mm, 16mm, 32mm),\n    align: (left, right, right, right, right),\n    inset: (x: 2mm, y: 2.6mm), stroke: none,\n    fill: (x, y) => if y == 0 { ink } else if calc.even(y) { pale } else { none },\n    table.header(..(\"Tovar\", \"Kusy\", \"Cena za kus bez DPH\", \"DPH\", \"Spolu bez DPH\")\n      .map(title => text(size: 7pt, fill: white, weight: \"bold\", title))),\n    ..items.map(item => (\n      [#field(item, \"product\")],\n      [#number_sk(field(item, \"quantity\"))],\n      [#money_sk(field(item, \"unit_price\"))],\n      [#number_sk(field(item, \"rate\")) %],\n      [#money_sk(field(item, \"net\"))],\n    )).flatten()\n  )\n  v(5mm)\n  let sum(key) = rates.fold(decimal(\"0\"), (total, row) => total + amount(row, key))\n  grid(columns: (1fr, 74mm), gutter: 8mm,\n    [#label[REKAPITULÁCIA DPH]\n     #v(1.5mm)\n     #table(columns: (auto, 1fr, 1fr, 1fr), align: right,\n       inset: (x: 2mm, y: 2mm), stroke: (x, y) => (bottom: 0.4pt + rgb(\"d5dde0\")),\n       ..(\"Sadzba\", \"Základ\", \"DPH\", \"Spolu\").map(t => text(size: 7pt, fill: muted, weight: \"bold\", t)),\n       ..rates.map(row => (\n         [#number_sk(field(row, \"rate\")) %], [#money_sk(field(row, \"net\"))],\n         [#money_sk(field(row, \"vat\"))], [#money_sk(field(row, \"total\"))])).flatten())],\n    [#block(width: 100%, inset: 4mm, radius: 3pt, stroke: 0.8pt + rgb(\"cfd8db\"))[\n       #grid(columns: (1fr, auto), row-gutter: 2.2mm, align: (left, right),\n         [Základ dane], [#money_sk(str(sum(\"net\"))) EUR],\n         [DPH], [#money_sk(str(sum(\"vat\"))) EUR])\n       #v(2mm)\n       #line(length: 100%, stroke: 1pt + accent)\n       #v(1mm)\n       #grid(columns: (1fr, auto), align: (left + horizon, right + horizon),\n         text(weight: \"bold\")[Spolu s DPH],\n         text(size: 13pt, weight: \"bold\", fill: accent)[#money_sk(field(data, \"total\")) EUR])\n     ]])\n}\n",
-          "source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e",
-          "renderer_version": "typst 0.15.1 (9dfd3a08)"
-        }
-      ],
-      "enabled_templates": [
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "root_table": "Zakazka", "input_table_name": "Zakazka"}
-      ],
-      "invoice_bindings": [
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "state", "ordinal": 0, "table": "Zakazka", "column": "Stav", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "number", "ordinal": 1, "table": "Zakazka", "column": "C.Faktury", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "order", "ordinal": 2, "table": "Zakazka", "column": "C.Zakazky", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "customer_order", "ordinal": 3, "table": "Zakazka", "column": "Obj", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "delivery_note", "ordinal": 4, "table": "Zakazka", "column": "C.DL", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "issued", "ordinal": 5, "table": "Zakazka", "column": "Datum_vystavenia", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "supplied", "ordinal": 6, "table": "Zakazka", "column": "Datum_dodania", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "due", "ordinal": 7, "table": "Zakazka", "column": "Datum_splatnosti", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "total", "ordinal": 8, "table": "Zakazka", "column": "Spolu s DPH", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "delivery.street", "ordinal": 9, "table": "Zakazka", "column": "Dodanie Ulica", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "delivery.postal_code", "ordinal": 10, "table": "Zakazka", "column": "Dodanie PSC", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "delivery.city", "ordinal": 11, "table": "Zakazka", "column": "Dodanie Mesto", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "delivery.country", "ordinal": 12, "table": "Zakazka", "column": "Dodanie Stat", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.name", "ordinal": 13, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "Nazov", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.street", "ordinal": 14, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "Ulica", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.postal_code", "ordinal": 15, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "PSC", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.city", "ordinal": 16, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "Mesto", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.country", "ordinal": 17, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "Stat", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.company_id", "ordinal": 18, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "ICO", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.tax_id", "ordinal": 19, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "DIC", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "buyer.vat_id", "ordinal": 20, "table": "Zakazka", "column": "Odberatel", "source_table": "adresar", "source_column": "IC DPH", "source_global": true, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "items[].product", "ordinal": 21, "table": "Tovar", "column": "C.Karty", "source_table": "Skladova_karta", "source_column": "Tovar", "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "items[].quantity", "ordinal": 22, "table": "Tovar", "column": "PocetMJ", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "items[].unit_price", "ordinal": 23, "table": "Tovar", "column": "JPC", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "items[].rate", "ordinal": 24, "table": "Tovar", "column": "DPH %", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "items[].net", "ordinal": 25, "table": "Tovar", "column": "PC", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "rates[].rate", "ordinal": 26, "table": "DPH_zakazky", "column": "Sadzba", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "rates[].net", "ordinal": 27, "table": "DPH_zakazky", "column": "Zaklad", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "rates[].vat", "ordinal": 28, "table": "DPH_zakazky", "column": "DPH", "source_table": null, "source_column": null, "source_global": false, "module_role": null},
-        {"template_name": "Faktúra", "template_source_sha256": "1b4a13e6099b48aa803e6d289301aa3ab26cfa424821754cf4a97c3110411e1e", "field_path": "rates[].total", "ordinal": 29, "table": "DPH_zakazky", "column": "Spolu", "source_table": null, "source_column": null, "source_global": false, "module_role": null}
-      ]
-    },
+    "documents_text": {"templates": [], "enabled_templates": [], "invoice_bindings": []},
     "pricing": {
       "version": 1,
       "sources": [],
@@ -600,7 +555,7 @@
     "bank_reconciliation",
     "pricing",
     "accounting",
-    "documents_typst",
+    "documents_text",
     "financial_reports_basic",
     "posting_templates",
     "carry_exact",
@@ -856,11 +811,16 @@
         },
         {
           "name": "DPH %",
-          "field_type": "numeric"
+          "field_type": "numeric",
+          "required": true
         },
         {
           "name": "Sarza",
           "field_type": "text"
+        },
+        {
+          "name": "Expiracia",
+          "field_type": "date"
         },
         {
           "name": "Balenie",
@@ -909,7 +869,9 @@
       ],
       "row_display_columns": [
         "C.Karty",
-        "C.Tovaru"
+        "C.Tovaru",
+        "Sarza",
+        "Expiracia"
       ],
       "scripts": [
         {
@@ -1123,7 +1085,7 @@
         },
         {
           "name": "Stav",
-          "field_type": "enum_ledger(e, os, p, v, k, f, s, fs!)"
+          "field_type": "enum_ledger(e, p, v, k, f, s, fs!)"
         },
         {
           "name": "C.Faktury",
@@ -1140,6 +1102,18 @@
         {
           "name": "1,23=sDPH",
           "field_type": "numeric"
+        },
+        {
+          "name": "Spolu bez DPH",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
+        },
+        {
+          "name": "Spolu DPH",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
         },
         {
           "name": "Spolu s DPH",
@@ -1233,9 +1207,22 @@
         "C.Faktury"
       ],
       "row_display_columns": [
-        "C.Zakazky"
+        "C.Zakazky",
+        "Odberatel",
+        "Datum_vystavenia",
+        "Spolu s DPH"
       ],
       "scripts": [
+        {
+          "column": "Spolu bez DPH",
+          "script": "(steel_related_aggregate \"sum\" \"DPH_zakazky\" \"Zaklad\" \"DPH_zakazky\")",
+          "description": "Súčet základov DPH"
+        },
+        {
+          "column": "Spolu DPH",
+          "script": "(steel_related_aggregate \"sum\" \"DPH_zakazky\" \"DPH\" \"DPH_zakazky\")",
+          "description": "Súčet DPH za všetky sadzby"
+        },
         {
           "column": "Spolu s DPH",
           "script": "(steel_related_aggregate \"sum\" \"DPH_zakazky\" \"Spolu\" \"DPH_zakazky\")",
@@ -1384,6 +1371,14 @@
           "linked_value": {
             "link_column": "C.Karty",
             "source_column": "Sarza",
+            "mode": "Copied"
+          }
+        },
+        {
+          "name": "Expiracia",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Expiracia",
             "mode": "Copied"
           }
         },
@@ -1647,11 +1642,15 @@
         },
         {
           "name": "eFaktura",
-          "field_type": "link(received_invoices)"
+          "field_type": "link(received_invoices)",
+          "unique": true
         }
       ],
       "row_display_columns": [
-        "C.Faktury"
+        "C.Faktury",
+        "Dodavatel",
+        "Datum_vystavenia",
+        "Na uhradu"
       ],
       "scripts": [
         {
@@ -1761,7 +1760,10 @@
         }
       ],
       "row_display_columns": [
-        "Faktura"
+        "Faktura",
+        "Firma",
+        "Smer",
+        "Zostava"
       ],
       "scripts": [
         {
@@ -1866,6 +1868,13 @@
           "linked_value": {
             "link_column": "Karta",
             "source_column": "Sarza"
+          }
+        },
+        {
+          "name": "Expiracia",
+          "linked_value": {
+            "link_column": "Karta",
+            "source_column": "Expiracia"
           }
         },
         {
