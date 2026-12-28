@@ -1,0 +1,63 @@
+ ____________________________________________________________________________
+
+                      DODACI LIST c.: {{ Zakazka."C.DL":12 }}  Zakazka c.: {{ Zakazka."C.Zakazky" }}
+
+_____________________________________________________________________________
+
+Dodavatel :      ICO:  xxx        Datum dodania :{{ Zakazka.Datum_dodania }}
+
+DIC:2120000773,IcDPH:SK2120000773
+
+sidlo: WWW.KOMPRESS.SK, s.r.o., Moyzesova 3, 811 05 Bratislava
+
+Obchodny register OS Bratislava, oddiel:Sro, vlozka c.111111/B
+
+tel.kontakt: +421944 111 111
+
+_____________________________________________________________________________
+
+Odberatel :          ICO:    {{ Zakazka.Odberatel.ICO:11 }}|    Postova adresa odberatela: :
+
+DIC:{{ Zakazka.Odberatel.DIC:10 }},    IcDPH:{{ Zakazka.Odberatel.IC DPH:15 }}|
+
+                                        |
+
+{{ Zakazka.Odberatel.Nazov:40 }}|    {{ Zakazka.Odberatel.Nazov }}
+
+{{ Zakazka.Odberatel.Ulica:40 }}|    {{ Zakazka.Odberatel.Ulica }}
+
+{{ Zakazka.Odberatel.PSC:7 }} {{ Zakazka.Odberatel.Mesto:32 }}|    {{ Zakazka.Odberatel.PSC:7 }} {{ Zakazka.Odberatel.Mesto }} {{ Zakazka.Odberatel.Stat }}
+
+-----------------------------------------------------------------------------
+
+Adresa skladu odberatela: {{ Zakazka.Dodanie Nazov }}
+
+{{ Zakazka.Dodanie Ulica:25 }} {{ Zakazka.Dodanie PSC:8 }} {{ Zakazka.Dodanie Mesto:26 }} {{ Zakazka.Dodanie Stat }}
+
+Objednavka: {{ Zakazka.ObjObj }}/{{ Zakazka.Obj }}
+
+_____________________________________________________________________________
+
+        Tovar          Sarza     EXP         KOD      MJ              Pocet
+
+{{ #items }}        {{ Tovar."C.Karty".Tovar }}
+
+                       {{ Tovar.Sarza:9 }} {{ Tovar.Expiracia:11 }} {{ Tovar.Cislo_karty:8 }} {{ Tovar.Ks v Kart:5 }}           {{ Tovar.PocetMJ }}
+
+{{ /items }}
+
+SPZ  : {{ Zakazka.SPZ }}
+
+Vodic: {{ Zakazka.Sofer }}
+
+Podpis vodica:
+
+
+
+Odberatel potvrdzuje prevzatie tovaru dna {{ Zakazka.Datum_dodania }}
+
+Prevzal: {{ Zakazka.Sofer }}
+
+c.OP   : {{ Zakazka."c.OP" }}
+
+Podpis :
