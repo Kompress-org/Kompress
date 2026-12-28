@@ -520,6 +520,58 @@
                 ]
               }
             ]
+          },
+          {
+            "key": "returned",
+            "label": "Vrátený tovar",
+            "each": {"table": {"name": "received_lines", "global": true}, "name": "Invoice"},
+            "main": "issue",
+            "link_back": {"name": "Riadok_dobropisu"},
+            "can_leave_out": true,
+            "targets": [
+              {
+                "key": "card",
+                "label": "Skladová karta",
+                "table": {"name": "Skladova_karta"},
+                "reached_by": {"table": {"name": "Vydaj"}, "name": "Karta"},
+                "find": [{"pairs": [
+                  {"column": {"name": "Dodavatel"}, "value": {"kind": {"Row": "firm"}}},
+                  {"column": {"name": "Tovar"}, "value": {"kind": {"Source": {"table": {"name": "received_lines", "global": true}, "name": "Item"}}}}
+                ]}]
+              },
+              {
+                "key": "issue",
+                "label": "Výdaj",
+                "table": {"name": "Vydaj"},
+                "can_create": true,
+                "pairs": [
+                  {"column": {"name": "Karta"}, "value": {"kind": {"Row": "card"}}},
+                  {"column": {"name": "Dobropis"}, "value": {"kind": {"Row": "received"}}},
+                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Ask": {"key": "returned", "label": "Počet vrátených kusov"}}}},
+                  {
+                    "column": {"name": "Cena"},
+                    "value": {"kind": {"Divide": {
+                      "left": {"kind": {"Reduced": {
+                        "amount": {"table": {"name": "received_lines", "global": true}, "name": "Line amount"},
+                        "via": {"table": {"name": "received_discounts", "global": true}, "name": "Invoice"},
+                        "column": {"name": "Amount"},
+                        "find": [{"pairs": [
+                          {"column": {"name": "Charge"}, "value": {"kind": {"Fixed": {"kind": {"Text": "false"}}}}},
+                          {"column": {"name": "VAT category"}, "value": {"kind": {"Source": {"table": {"name": "received_lines", "global": true}, "name": "VAT category"}}}},
+                          {"column": {"name": "VAT rate"}, "value": {"kind": {"Source": {"table": {"name": "received_lines", "global": true}, "name": "VAT rate"}}}}
+                        ]}],
+                        "label": "Zľava z celého dobropisu"
+                      }}},
+                      "right": {"kind": {"Ask": {"key": "returned", "label": "Počet vrátených kusov"}}}
+                    }}}
+                  },
+                  {
+                    "column": {"name": "Datum"},
+                    "value": {"kind": {"Ask": {"key": "returned_on", "label": "Dátum vrátenia", "initial": {"kind": {"Today": {}}}}}}
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -943,6 +995,14 @@
         {
           "name": "Zakazka",
           "field_type": "link(Zakazka)"
+        },
+        {
+          "name": "Dobropis",
+          "field_type": "link(Prijata_faktura)"
+        },
+        {
+          "name": "Riadok_dobropisu",
+          "field_type": "link(received_lines)"
         },
         {
           "name": "Pocet_MJ",

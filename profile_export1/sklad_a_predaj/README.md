@@ -137,7 +137,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | `Tovar` | Pick a card and quantity. Check the suggested price and DPH. The line adds up. |
 | `Fakturacia` | One row per order appears automatically. Change dates and numbers on `Zakazka`. Use the state list only for exceptions. |
 | `Rezervacia` | Pick goods at `p` by batch and expiry. A correction on the card changes this list. The order line keeps its copy. |
-| `Vydaj` | Check the day the goods left and add the issue number. Correct `Datum` by hand if needed. The order supplies the quantity and sale price. |
+| `Vydaj` | Check the day the goods left and add the issue number. Correct `Datum` by hand if needed. The order supplies the quantity and sale price. Goods sent back to a supplier are here too, at the price from the `dobropis`. |
 | `Preprava` | Enter one row per shipment. The order shows the count. |
 | `DPH_polozka` | Each goods line joins its DPH rate automatically. |
 | `DPH_zakazky` | Read one base, DPH and total per rate. Duplicating the order, or restoring an older version with its lines, calculates them again from the goods. |
@@ -236,7 +236,7 @@ A link points to a row. A live value follows later changes. A copied value keeps
 - **`Sk_Osnova`** is shared by all years. A renamed product shows its new name in every year. `C.Tovaru` is `int`, `Tovar` is `text`. This is the product catalogue. Putting stock here would obscure which card can supply a line.
 - **`Skladova_karta`** has `Datum` (date), `C.Tovaru` (link to `Sk_Osnova`), live `Tovar` from that product, unique `C.Karty` (text), required `DPH %` (numeric sales rate), `Sarza` (text), optional `Expiracia` (date), `Balenie` (text), `Dodavatel` (link to `adresar`) and sale unit price `PC` (money). `Nakupna_cena` (money) takes the purchase unit cost from the receipt. `Hodnota` (money, rounded to cents) values physical stock at that cost. `Pocet_MJ`, `Rezervovane` and `Volne` count pieces in stock, reserved and free. The movements fill them and none may go below zero. The separate free balance prevents two orders consuming the same chairs. Card links show the card, product, batch and expiry. This also distinguishes cards on `Prijem` and `Vydaj` without storing another date on either movement.
 - **`Prijem`** belongs to `Karta` (required unique link to `Skladova_karta`). A card may await its first receipt. `Datum` (date), `V/P_cislo` (text) and `Riadok_faktury` (link to `received_lines`) identify the movement and optional evidence. `C.Tovaru` copies the card link, `Tovar` reads the product name live, `Sarza` copies the card batch with override. `Cena` (money, not rounded to cents) becomes `Nakupna_cena` on the card. `Spolu` (money, rounded to cents) is the cost of the whole receipt. `Pocet_MJ` (numeric) adds to both physical and free stock. Raise the quantity on this one receipt for more of the same stock. A second receipt would add its unit price to the first. `Datum` is required. A receipt dated in a closed month cannot be changed.
-- **`Vydaj`** requires `Datum`. An issue dated in a closed month cannot be changed. `Zakazka` (optional `link(Zakazka)`) names the order and stays empty on an issue entered by hand. `Pocet_MJ` (numeric) subtracts from physical and free stock via `Karta` (copied link to `Skladova_karta`). `V/P_cislo` is text entered by hand. `C.Tovaru`, `Tovar` and `Sarza` behave as on `Prijem`. `Cena` copies the card’s `PC` with override. The connection supplies the actual agreed unit sale price. `Spolu` (money, rounded to cents) is the sales value. Read the cost on the card.
+- **`Vydaj`** requires `Datum`. An issue dated in a closed month cannot be changed. `Zakazka` (optional `link(Zakazka)`) names the order and stays empty on an issue entered by hand. `Dobropis` (`link(Prijata_faktura)`) and `Riadok_dobropisu` (`link(received_lines)`) are filled only for goods sent back to a supplier. `Pocet_MJ` (numeric) subtracts from physical and free stock via `Karta` (copied link to `Skladova_karta`). `V/P_cislo` is text entered by hand. `C.Tovaru`, `Tovar` and `Sarza` behave as on `Prijem`. `Cena` copies the card’s `PC` with override. The connection supplies the actual agreed unit sale price. `Spolu` (money, rounded to cents) is the sales value. Read the cost on the card.
 - **`Rezervacia`** requires `Zakazka` (`link(Zakazka)`), `Polozka` (`link(Tovar)`, unique) and `Karta` (`link(Skladova_karta)`). There is one hold for each goods line. `Tovar`, `Sarza` and `Expiracia` are live card values for picking. `Pocet_MJ` (numeric) adds to reserved and subtracts from free. No physical issue occurs here.
 - **`Prevod_tovaru`** requires `Dodavatel` (`link(adresar)`), `Kod_dodavatela` (text) and `Jednotka` (text). The three are unique together. `Tovar` links to `Sk_Osnova` and `Kusov_v_baleni` is numeric. Remembering the unit avoids treating a piece as a box.
 
@@ -487,6 +487,10 @@ An ordinary invoice (380) can have minus amounts instead of being a `dobropis`. 
 | `Prijata_faktura.Datum_dodania` | `Delivery date`, otherwise empty |
 | `Opravovana_faktura.C.Faktury` and `Datum_vystavenia` | The number and date of the original invoice |
 | `Opravovana_faktura.Faktura` | The bill of the same supplier with that number that you owe. If the supplier sent its date, the bill with that number and date. If none has that date, the number alone decides |
+| `Vydaj.Karta` | The card of this supplier with the same name of goods. You pick when there are more or none |
+| `Vydaj.Pocet_MJ` | You enter how many pieces you sent back |
+| `Vydaj.Cena` | `Line amount` after discounts, divided by those pieces |
+| `Vydaj.Datum` | Starts with today’s date |
 | All other fields | As in F1 and F2, except `Ucet` |
 
 - The sign of every amount is only turned around. A `dobropis` below zero raises what you owe.
@@ -495,7 +499,10 @@ An ordinary invoice (380) can have minus amounts instead of being a `dobropis`. 
 - **Approve the bill before its `dobropis`.** `Faktura` stays empty when the bill is not in your tables yet, or when two bills have the same number and no date came. Pick the bill in `Opravovana_faktura` after you approve.
 - **Several original invoices** each get a row in `Opravovana_faktura`. A yearly bonus can name a period and no invoice, then there is no row.
 - `Ucet` of the supplier is never taken from a `dobropis`. No rule says whose account it holds.
-- **Goods do not move.** The electronic original has no field that tells returned goods from a lower price. If you send goods back, enter them in `Vydaj`.
+- **The review asks about every line of goods**, because the electronic original has no field that tells returned goods from a lower price. Nothing is approved until each line has an answer.
+  - **You sent goods back:** check the card and enter **Počet vrátených kusov**. A `Vydaj` takes them out of stock. For a box of twelve enter 12. More than the card has is refused.
+  - **Only a lower price:** choose **Vynechať**. Stock stays as it is. If you want the lower cost on the card, correct `Cena` in its `Prijem` by hand.
+- To take back a return, delete its `Vydaj`. A `dobropis` cannot be deleted while a `Vydaj` belongs to it.
 - **Both rows stay open.** To use the `dobropis` on the bill enter two payments in `Uhrada`, 400.50 for the bill and −400.50 for the `dobropis`. The `dobropis` is then at 0.00 and the bill at 829.50, which is what you still pay. If you already paid the whole bill and the supplier sends the money back, enter only −400.50 for the `dobropis`.
 - If something was paid in advance, `Payable amount` is lower than the total. Check `Prepaid amount` on the original.
 - The year is suggested from `Issue date`. You correct the DPH in the period when the `dobropis` **arrived**. If it does not come within 30 days after the return or the lower price, the period in which the 30 days ended counts (§ 53 of the VAT act). The year tables do not hold the date of arrival yet, look at it in **Prijaté**.
