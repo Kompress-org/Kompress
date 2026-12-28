@@ -163,6 +163,8 @@ message Document {
   // Issued editions in order, followed by any active draft. List and detail
   // reads default to the latest issue, or the draft before the first issue.
   repeated DocumentEdition history = 19;
+  // Present if issuing this reviewed draft will close its source.
+  IssueClosure issue_closure = 20;
 }
 
 message DocumentEdition {
@@ -206,6 +208,17 @@ message GetDocumentTemplateVersionRequest {
   int32 version_number = 4;
 }
 
+message TextTemplateList {
+  string collection_path = 1;
+  string table_name = 2;
+  string parent_link = 3;
+}
+
+message TextTemplateAttachment {
+  string root_table = 1;
+  repeated TextTemplateList lists = 2;
+}
+
 message DocumentTemplateVersion {
   int64 id = 1;
   int64 template_id = 2;
@@ -219,8 +232,12 @@ message DocumentTemplateVersion {
   string input_table_name = 9;
   repeated string field_paths = 10;
   repeated DocumentTemplateFieldBinding field_bindings = 11;
+  TextTemplateAttachment existing_tables = 15;
   DocumentFormat format = 12;
   optional TextPdfLayout pdf_layout = 13;
+  IssueClosure issue_closure = 14;
+  // Fields and lists whose column was removed.
+  repeated string lost_fields = 16;
 }
 
 // One profile-specific source mapping for an enabled template version.
@@ -266,10 +283,22 @@ message RenderedDocumentPdf {
   bytes render_sha256 = 3;
 }
 
+// One conditional posting on the root table of an enabled template.
+message IssueClosure {
+  string state_column = 1;
+  string when_state = 2;
+  string posting_table = 3;
+  string link_column = 4;
+  string posting_column = 5;
+  string final_state = 6;
+}
+
 message FinalizeDocumentRequest {
   DocumentRevisionRequest revision = 1;
   // Required for Typst. Plain text is rendered on the server.
   RenderedDocumentPdf pdf = 2;
+  // Echo the action shown to the person. The server resolves it again.
+  IssueClosure expected_closure = 3;
 }
 
 message FinalizeDocumentResponse {

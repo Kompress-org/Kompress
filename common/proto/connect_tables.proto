@@ -45,6 +45,8 @@ message Connection {
   repeated Column year_dates = 7;
   // The created record always equals the saved source record. Nobody reviews it.
   bool follow = 8;
+  // Seal the source after the destination has been sealed and its postings saved.
+  bool seal_source = 9;
 }
 
 message Condition {
@@ -112,7 +114,12 @@ message Match {
   // the DIČ only when its scheme is 0245.
   repeated Condition only_when = 2;
 }
-message Pair { Column column = 1; Value value = 2; }
+message Pair {
+  Column column = 1;
+  Value value = 2;
+  // Follow an empty source too, keeping the destination read only.
+  bool lock_empty = 3;
+}
 
 message Value {
   oneof kind {
@@ -208,7 +215,12 @@ message Remember {
 message RememberedInput { string ask = 1; Column column = 2; }
 
 message ConnectionsRequest { string profile = 1; }
-message Connections { repeated Connection connections = 1; }
+message Connections {
+  repeated Connection connections = 1;
+  // Tables whose saved rows start a following connection that is left out above,
+  // because the person may not read all of its tables.
+  repeated Table hidden_starts = 2;
+}
 message PutConnectionRequest {
   // The revision that was read, 0 for a new connection.
   Connection connection = 1;

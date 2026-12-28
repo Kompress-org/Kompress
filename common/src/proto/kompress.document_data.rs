@@ -195,6 +195,9 @@ pub struct Document {
     /// reads default to the latest issue, or the draft before the first issue.
     #[prost(message, repeated, tag = "19")]
     pub history: ::prost::alloc::vec::Vec<DocumentEdition>,
+    /// Present if issuing this reviewed draft will close its source.
+    #[prost(message, optional, tag = "20")]
+    pub issue_closure: ::core::option::Option<IssueClosure>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -263,6 +266,25 @@ pub struct GetDocumentTemplateVersionRequest {
     pub version_number: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TextTemplateList {
+    #[prost(string, tag = "1")]
+    pub collection_path: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub parent_link: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct TextTemplateAttachment {
+    #[prost(string, tag = "1")]
+    pub root_table: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "2")]
+    pub lists: ::prost::alloc::vec::Vec<TextTemplateList>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Eq)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DocumentTemplateVersion {
@@ -289,10 +311,17 @@ pub struct DocumentTemplateVersion {
     pub field_paths: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(message, repeated, tag = "11")]
     pub field_bindings: ::prost::alloc::vec::Vec<DocumentTemplateFieldBinding>,
+    #[prost(message, optional, tag = "15")]
+    pub existing_tables: ::core::option::Option<TextTemplateAttachment>,
     #[prost(enumeration = "DocumentFormat", tag = "12")]
     pub format: i32,
     #[prost(message, optional, tag = "13")]
     pub pdf_layout: ::core::option::Option<TextPdfLayout>,
+    #[prost(message, optional, tag = "14")]
+    pub issue_closure: ::core::option::Option<IssueClosure>,
+    /// Fields and lists whose column was removed.
+    #[prost(string, repeated, tag = "16")]
+    pub lost_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -361,6 +390,23 @@ pub struct RenderedDocumentPdf {
     #[prost(bytes = "vec", tag = "3")]
     pub render_sha256: ::prost::alloc::vec::Vec<u8>,
 }
+/// One conditional posting on the root table of an enabled template.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IssueClosure {
+    #[prost(string, tag = "1")]
+    pub state_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub when_state: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub posting_table: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub link_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub posting_column: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub final_state: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FinalizeDocumentRequest {
@@ -369,6 +415,9 @@ pub struct FinalizeDocumentRequest {
     /// Required for Typst. Plain text is rendered on the server.
     #[prost(message, optional, tag = "2")]
     pub pdf: ::core::option::Option<RenderedDocumentPdf>,
+    /// Echo the action shown to the person. The server resolves it again.
+    #[prost(message, optional, tag = "3")]
+    pub expected_closure: ::core::option::Option<IssueClosure>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

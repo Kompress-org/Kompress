@@ -531,6 +531,7 @@ mod tests {
             data_json: r#"{"amount":"150.00"}"#,
         };
         let request = FinalizeDocumentRequest {
+            expected_closure: None,
             revision: Some(DocumentRevisionRequest {
                 profile_name: "books".into(),
                 document_id: 17,
