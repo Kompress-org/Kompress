@@ -447,6 +447,8 @@ message Delivery {
   SubmissionBilling billing = 21;
   bool receiver_not_in_peppol = 22;
   string submission_advice = 23;
+  // The invoice number at submission.
+  string number = 24;
 }
 
 enum TransferStatus {

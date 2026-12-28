@@ -472,6 +472,9 @@ pub struct Delivery {
     pub receiver_not_in_peppol: bool,
     #[prost(string, tag = "23")]
     pub submission_advice: ::prost::alloc::string::String,
+    /// The invoice number at submission.
+    #[prost(string, tag = "24")]
+    pub number: ::prost::alloc::string::String,
 }
 /// Neither AS4 nor MLS establishes tax reporting or business approval.
 #[derive(serde::Serialize, serde::Deserialize)]
