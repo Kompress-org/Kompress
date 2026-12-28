@@ -690,6 +690,10 @@
         {
           "name": "Riadok_faktury",
           "field_type": "link(received_lines)"
+        },
+        {
+          "name": "Riadok_odoslanej_faktury",
+          "field_type": "link(einvoice_lines)"
         }
       ],
       "indexes": [
@@ -782,6 +786,14 @@
           "field_type": "money",
           "currency": "EUR",
           "rounding": "half_up"
+        },
+        {
+          "name": "Riadok_faktury",
+          "field_type": "link(received_lines)"
+        },
+        {
+          "name": "Riadok_odoslanej_faktury",
+          "field_type": "link(einvoice_lines)"
         }
       ],
       "indexes": [
@@ -1255,6 +1267,14 @@
             "source_column": "Stat",
             "mode": "Copied"
           }
+        },
+        {
+          "name": "Prijata_eFaktura",
+          "field_type": "link(received_invoices)"
+        },
+        {
+          "name": "Odoslana_eFaktura",
+          "field_type": "link(einvoices)"
         }
       ],
       "indexes": [
@@ -1319,6 +1339,12 @@
               "rule": "clear"
             },
             "Datum_zabalenia": {
+              "rule": "clear"
+            },
+            "Prijata_eFaktura": {
+              "rule": "clear"
+            },
+            "Odoslana_eFaktura": {
               "rule": "clear"
             }
           }
