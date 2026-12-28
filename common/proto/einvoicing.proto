@@ -1027,6 +1027,8 @@ message InvoiceAnswerEntry {
   InvoiceDecision saved_decision = 6;
   optional uint64 retry_after_seconds = 7;
   InvoiceAnswerResolution resolution = 8;
+  // Known only from the postman's own list, such as one sent from its website.
+  bool from_postman = 9;
 }
 
 message InvoiceAnswerSummary {
