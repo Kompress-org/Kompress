@@ -3,6 +3,7 @@ syntax = "proto3";
 package kompress.table_definition;
 
 import "common.proto";
+import "document_data.proto";
 import "companies.proto";
 import "carry_rules.proto";
 
@@ -365,6 +366,8 @@ message ApplyInvoiceTemplateTableRequest {
   // Applying never silently switches to a newer version with a different
   // contract between inspection and submission.
   int64 template_version_id = 5;
+  kompress.document_data.IssueClosure issue_closure = 6;
+  bool clear_issue_closure = 7;
 }
 
 // One administrator-designed table in the template input bundle. The empty
@@ -1132,6 +1135,18 @@ message ColumnBehavior {
   repeated CompanySourceOption company_source_options = 8;
 
   repeated string required_by = 9;
+  bool overridable_script = 10;
+  repeated PostingOption posting_options = 11;
+
+  // Public labels of a ledger state, independent of access to the posting table.
+  map<string, string> enum_labels = 12;
+}
+
+// A public ledger state and the public input that posts it.
+message PostingOption {
+  string state = 1;
+  string value = 2;
+  bool reserved = 3;
 }
 
 message CompanySourceOption {

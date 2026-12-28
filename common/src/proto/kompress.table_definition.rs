@@ -288,6 +288,10 @@ pub struct ApplyInvoiceTemplateTableRequest {
     /// contract between inspection and submission.
     #[prost(int64, tag = "5")]
     pub template_version_id: i64,
+    #[prost(message, optional, tag = "6")]
+    pub issue_closure: ::core::option::Option<super::document_data::IssueClosure>,
+    #[prost(bool, tag = "7")]
+    pub clear_issue_closure: bool,
 }
 /// One administrator-designed table in the template input bundle. The empty
 /// collection_path is the root; a path ending in \[\] owns that repeated scope.
@@ -1232,6 +1236,27 @@ pub struct ColumnBehavior {
     pub company_source_options: ::prost::alloc::vec::Vec<CompanySourceOption>,
     #[prost(string, repeated, tag = "9")]
     pub required_by: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag = "10")]
+    pub overridable_script: bool,
+    #[prost(message, repeated, tag = "11")]
+    pub posting_options: ::prost::alloc::vec::Vec<PostingOption>,
+    /// Public labels of a ledger state, independent of access to the posting table.
+    #[prost(map = "string, string", tag = "12")]
+    pub enum_labels: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+}
+/// A public ledger state and the public input that posts it.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PostingOption {
+    #[prost(string, tag = "1")]
+    pub state: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
+    #[prost(bool, tag = "3")]
+    pub reserved: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
