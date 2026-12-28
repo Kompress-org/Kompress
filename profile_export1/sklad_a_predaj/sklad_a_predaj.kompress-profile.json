@@ -523,7 +523,7 @@
           },
           {
             "key": "returned",
-            "label": "Vrátený tovar",
+            "label": "Vrátený tovar (ak sa nič nevrátilo, zvoľte Vynechať)",
             "each": {"table": {"name": "received_lines", "global": true}, "name": "Invoice"},
             "main": "issue",
             "link_back": {"name": "Riadok_dobropisu"},
@@ -1077,6 +1077,21 @@
           "column": "Spolu",
           "script": "(money-mul (steel_get_column \"Cena\") (steel_get_column \"Pocet_MJ\"))",
           "description": "Počet MJ × cena"
+        }
+      ],
+      "carry": [
+        {
+          "destination": {
+            "kind": "this"
+          },
+          "fields": {
+            "Dobropis": {
+              "rule": "clear"
+            },
+            "Riadok_dobropisu": {
+              "rule": "clear"
+            }
+          }
         }
       ]
     },
