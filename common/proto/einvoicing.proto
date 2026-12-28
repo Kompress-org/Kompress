@@ -66,7 +66,6 @@ service Einvoicing {
 
   rpc LookupParticipant(LookupParticipantRequest) returns (Participant);
 
-  rpc GetAccountPage(GetAccountPageRequest) returns (AccountPage);
   rpc SetNotifyThreshold(SetNotifyThresholdRequest) returns (ThresholdSaved);
 
   rpc AddSandboxInvoice(AddSandboxInvoiceRequest) returns (SandboxReceipt);
@@ -147,7 +146,6 @@ enum ProviderCapability {
   PROVIDER_CAPABILITY_PDF = 8;
   PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP = 9;
   PROVIDER_CAPABILITY_CREDIT = 10;
-  PROVIDER_CAPABILITY_NOTIFICATIONS = 11;
   PROVIDER_CAPABILITY_SANDBOX_INBOX = 12;
   PROVIDER_CAPABILITY_DOWNLOAD_HISTORY = 13;
   PROVIDER_CAPABILITY_RECEIVED_ENVELOPE = 14;
@@ -755,63 +753,11 @@ message Participant {
   string checked_at = 10;
 }
 
-enum AccountSection {
-  ACCOUNT_SECTION_UNSPECIFIED = 0;
-  ACCOUNT_SECTION_CREDIT = 1;
-  ACCOUNT_SECTION_MOVEMENTS = 2;
-  ACCOUNT_SECTION_MONTHLY = 3;
-  ACCOUNT_SECTION_NOTIFICATIONS = 4;
-}
-
-message GetAccountPageRequest {
-  PostmanAccount account = 1;
-  AccountSection section = 2;
-}
-
-// A token without a currency is evidence for display only.
-message AccountAmount {
-  oneof value {
-    kompress.common.Money money = 1;
-    string missing_currency = 2;
-    string missing_currency_cents = 3;
-  }
-}
-
-message AccountEntry {
-  optional string at = 1;
-  optional string title = 2;
-  optional string message = 3;
-  optional string state = 4;
-  AccountAmount price = 5;
-  AccountAmount balance = 6;
-  AccountAmount amount = 7;
-  optional uint32 threshold = 8;
-  optional string month = 9;
-  optional uint64 count = 10;
-  optional uint64 sent = 11;
-  optional uint64 received = 12;
-  optional uint64 remaining = 13;
-  optional uint64 used = 14;
-  optional bool low_credit = 15;
-  optional bool exhausted = 16;
-}
-
+// The provider names no currency, so the balance is for display only.
 message SubmissionBilling {
   optional string plan = 1;
-  AccountAmount price = 2;
-  AccountAmount balance = 3;
-  optional uint64 used = 4;
-  optional uint64 remaining = 5;
-  bool replayed = 6;
-}
-
-message AccountPage {
-  repeated AccountEntry entries = 1;
-  bool incomplete = 2;
-  // A past reported balance, independent of the current account response.
-  AccountAmount last_submission_balance = 3;
-  optional string last_submitted_at = 4;
-  bool has_more = 5;
+  optional int64 balance_cents = 2;
+  bool replayed = 3;
 }
 
 message SetNotifyThresholdRequest {
@@ -834,17 +780,10 @@ message SandboxReceipt {
   string message_id = 2;
 }
 
+// The provider also lists the downloads, but names no fields of its rows.
 message DownloadHistory {
   optional bool read = 1;
   optional bool downloaded = 2;
-  repeated Download downloads = 3;
-  bool incomplete = 4;
-}
-
-message Download {
-  optional string at = 1;
-  optional string source = 2;
-  optional string actor = 3;
 }
 
 enum AnswerStatus {
