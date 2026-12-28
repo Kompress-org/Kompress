@@ -180,7 +180,9 @@ impl GrpcClient {
         let table_definition_client = TableDefinitionClient::new(channel.clone());
         let table_script_client = TableScriptClient::new(channel.clone());
         let table_interaction_client = TableInteractionClient::new(channel.clone());
-        let tables_data_client = TablesDataClient::new(channel.clone());
+        // A saved attachment is one field of its record, about 5 MB as text.
+        let tables_data_client = TablesDataClient::new(channel.clone())
+            .max_decoding_message_size(16 * 1024 * 1024);
         let document_data_client = DocumentDataServiceClient::new(channel.clone())
             .max_decoding_message_size(64 * 1024 * 1024)
             .max_encoding_message_size(64 * 1024 * 1024);
