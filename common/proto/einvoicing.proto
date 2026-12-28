@@ -785,6 +785,44 @@ message ReceivedDocument {
   // The postman has it but the document itself could not be fetched.
   // import_error says why. ImportReceivedAgain asks for it once more.
   bool not_fetched = 33;
+  ReceivedKind kind = 34;
+  // Civil dates from the stored XML. Empty when the document names none.
+  string issue_date = 35;
+  string due_date = 36;
+  // Where the supplier wants the money, as written in the stored XML.
+  repeated string ibans = 37;
+  // The person's own copies of what the postman can also show. Everything
+  // listed here is read from the server even when the postman deletes it.
+  repeated SavedCopy copies = 38;
+}
+
+enum ReceivedKind {
+  RECEIVED_KIND_UNSPECIFIED = 0;
+  RECEIVED_KIND_INVOICE = 1;
+  RECEIVED_KIND_CREDIT_NOTE = 2;
+  // Issued by the customer in the supplier's name.
+  RECEIVED_KIND_SELF_BILLING = 3;
+}
+
+enum CopyKind {
+  COPY_KIND_UNSPECIFIED = 0;
+  COPY_KIND_PDF = 1;
+  // The network envelope the document came in.
+  COPY_KIND_ENVELOPE = 2;
+}
+
+enum CopyState {
+  COPY_STATE_UNSPECIFIED = 0;
+  COPY_STATE_SAVED = 1;
+  // Not copied yet. The server keeps trying by itself.
+  COPY_STATE_WAITING = 2;
+  // The postman does not have it (any more). The original XML is kept.
+  COPY_STATE_UNAVAILABLE = 3;
+}
+
+message SavedCopy {
+  CopyKind kind = 1;
+  CopyState state = 2;
 }
 
 // A document the endpoint listed but that could not be kept or finished.
@@ -814,6 +852,34 @@ message ListReceivedDocumentsRequest {
   int32 page_size = 3;
   // Lists documents older than this id; 0 starts at the newest.
   int64 before_id = 4;
+  // Part of the supplier's name, the invoice number or the sender's
+  // participant ID. Capital letters and accents make no difference.
+  string text = 5;
+  // Civil dates of receipt in the time zone of the profile, both included.
+  // Empty leaves that side open.
+  string received_from = 6;
+  string received_to = 7;
+  InboxView view = 8;
+  // Required by INBOX_VIEW_TO_IMPORT.
+  ReviewScope review = 9;
+}
+
+// The connection that takes received invoices into the person's own tables.
+message ReviewScope {
+  string profile = 1;
+  string connection = 2;
+}
+
+enum InboxView {
+  // Everything that was ever received.
+  INBOX_VIEW_UNSPECIFIED = 0;
+  // Still waiting in the review of the given connection. Rejected documents
+  // are left out.
+  INBOX_VIEW_TO_IMPORT = 1;
+  INBOX_VIEW_TO_APPROVE = 2;
+  INBOX_VIEW_REJECTED = 3;
+  // Not fetched, not finished or refused by the received tables.
+  INBOX_VIEW_PROBLEM = 4;
 }
 
 message ListReceivedDocumentsResponse {
@@ -822,6 +888,18 @@ message ListReceivedDocumentsResponse {
   int64 next_before_id = 2;
   // Why documents do not arrive right now, until the next successful look.
   PostmanProblem problem = 3;
+  // With the first page only: how many documents each view holds for the same
+  // text, dates and channel.
+  InboxCounts counts = 4;
+}
+
+message InboxCounts {
+  uint32 all = 1;
+  uint32 to_approve = 2;
+  uint32 rejected = 3;
+  uint32 problem = 4;
+  // Absent when the request names no review.
+  optional uint32 to_import = 5;
 }
 
 message GetReceivedDocumentRequest {
