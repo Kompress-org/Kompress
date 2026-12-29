@@ -47,6 +47,10 @@ message Connection {
   bool follow = 8;
   // Seal the source after the destination has been sealed and its postings saved.
   bool seal_source = 9;
+  // Only fills in the form of a new record that a person then saves. It creates,
+  // links and reviews nothing by itself, and it takes no source record. Each main
+  // target has a link back. Required columns may stay without a value.
+  bool form_only = 10;
 }
 
 message Condition {

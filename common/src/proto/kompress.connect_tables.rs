@@ -51,6 +51,11 @@ pub struct Connection {
     /// Seal the source after the destination has been sealed and its postings saved.
     #[prost(bool, tag = "9")]
     pub seal_source: bool,
+    /// Only fills in the form of a new record that a person then saves. It creates,
+    /// links and reviews nothing by itself, and it takes no source record. Each main
+    /// target has a link back. Required columns may stay without a value.
+    #[prost(bool, tag = "10")]
+    pub form_only: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

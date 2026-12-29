@@ -79,6 +79,13 @@ service Einvoicing {
   // comes back with UncheckedWarnings among its warnings, and the server asks
   // once more by itself. Its checklist names the decision and counts nothing.
   rpc RecheckReceivedInvoice(GetReceivedDocumentRequest) returns (ReceivedDocument);
+  // Where the values of a received invoice go, for every table of the year that
+  // links to the document, a VAT row or a line.
+  rpc GetInvoiceMapping(InvoiceMappingRequest) returns (InvoiceMapping);
+  // Changes the named columns in every open year that has the same table and
+  // column, all in one transaction. For whoever may manage tables. Records that
+  // exist already stay as they are.
+  rpc SaveInvoiceMapping(SaveInvoiceMappingRequest) returns (SaveInvoiceMappingResponse);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
@@ -957,8 +964,10 @@ message LinkTarget {
   string table = 2;
   string column = 3;
   // Known values for a new record, by column name, in the form the record
-  // page takes. The link itself is among them, and the only one in a table no
-  // connection fills. A credit note leaves out counts and amounts.
+  // page takes. The link itself is among them, and the only one when no mapping
+  // fills the table. A mapping that only fills in forms gives its values for every
+  // item, as they are on the document. One that also creates records gives them
+  // only for an open item, and for a credit note without counts and amounts.
   map<string, string> values = 4;
 }
 
@@ -994,6 +1003,107 @@ message DecideReceivedInvoiceRequest {
   // decision does not have yet makes a new decision. The same approval again
   // without accounts keeps those that are there.
   repeated string verified_ibans = 6;
+}
+
+message InvoiceMappingRequest {
+  // As in ChecklistRequest: the profile and the connection the invoices come to,
+  // and the year whose tables are shown.
+  string profile_name = 1;
+  string channel = 2;
+  string year = 3;
+  // The document the examples come from. 0 takes the newest one that is in the
+  // received tables.
+  int64 document = 4;
+}
+
+message InvoiceMapping {
+  repeated MappedTable tables = 1;
+  // This person may manage tables and the year is open.
+  bool can_save = 2;
+  // The number of the document the examples come from. Empty without one.
+  string example_number = 3;
+}
+
+// A table of the year and its column that links to the invoice. A table with
+// two such columns comes twice. One the person may not read is not here.
+message MappedTable {
+  string table = 1;
+  string link_column = 2;
+  // What the column links to.
+  ChecklistItemKind kind = 3;
+  // The connection of Connect tables that keeps the mapping. Empty when there is
+  // none yet. The first saved column makes one.
+  string connection = 4;
+  // Of that connection, 0 without one. Comes back when saving.
+  int64 revision = 5;
+  // The mapping only fills in the form of a new record. The program never
+  // creates one by itself. Also true when there is no mapping yet.
+  bool form_only = 6;
+  // The columns a person can fill, in the order of the table.
+  repeated MappedColumn columns = 7;
+  // What can go into them. First what the connection calculates, then the
+  // values of the row and of the whole document, each in the order of its table.
+  repeated MappingValue values = 8;
+}
+
+message MappedColumn {
+  string column = 1;
+  // MappingValue.key of what goes in now. Empty for nothing.
+  string value = 2;
+  // Must get a value, because the program creates records in this table.
+  bool required = 3;
+  // The keys of the values that fit its type, also the one that is in it now.
+  repeated string fitting = 4;
+}
+
+message MappingValue {
+  // Valid only within its table. Do not read anything out of it.
+  string key = 1;
+  // The column of the received tables, or what the connection calls a value it
+  // calculates, such as the pieces in all boxes or the supplier it looked up.
+  string label = 2;
+  // Whether it is one for the whole document or one of this row.
+  ChecklistItemKind kind = 3;
+  // The connection calculates or looks it up. It can go into another column or
+  // out, but it is not built here. Once it is in no column any more, only the
+  // editor of the connection brings it back.
+  bool calculated = 4;
+  // From the example document, of its first row of this kind. Unset without one.
+  kompress.common.CellValue example = 5;
+  // What to call the record when the example is a link.
+  string example_display = 6;
+}
+
+message SaveInvoiceMappingRequest {
+  InvoiceMappingRequest mapping = 1;
+  // Only the columns that change.
+  repeated MappingChange changes = 2;
+}
+
+message MappingChange {
+  string table = 1;
+  string link_column = 2;
+  // MappedTable.revision as it was read. When somebody saved the connection
+  // since then, nothing is saved and the person reads the page again.
+  int64 revision = 3;
+  string column = 4;
+  // The key of the value as it was read, or empty for nothing. Moving a value is
+  // two changes: it goes into the new column and nothing into the old one.
+  string value = 5;
+}
+
+message SaveInvoiceMappingResponse {
+  InvoiceMapping mapping = 1;
+  // The years that have the change now, with the chosen one.
+  repeated string years = 2;
+  // The others that link to received invoices. They stay entirely as they were.
+  repeated MappingLeftOut left_out = 3;
+}
+
+message MappingLeftOut {
+  string year = 1;
+  // A whole sentence, such as that the year is closed or has no such column.
+  string reason = 2;
 }
 
 enum ReceivedKind {

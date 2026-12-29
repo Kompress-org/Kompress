@@ -1126,8 +1126,10 @@ pub struct LinkTarget {
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
     /// Known values for a new record, by column name, in the form the record
-    /// page takes. The link itself is among them, and the only one in a table no
-    /// connection fills. A credit note leaves out counts and amounts.
+    /// page takes. The link itself is among them, and the only one when no mapping
+    /// fills the table. A mapping that only fills in forms gives its values for every
+    /// item, as they are on the document. One that also creates records gives them
+    /// only for an open item, and for a credit note without counts and amounts.
     #[prost(map = "string, string", tag = "4")]
     pub values: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -1182,6 +1184,153 @@ pub struct DecideReceivedInvoiceRequest {
     /// without accounts keeps those that are there.
     #[prost(string, repeated, tag = "6")]
     pub verified_ibans: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct InvoiceMappingRequest {
+    /// As in ChecklistRequest: the profile and the connection the invoices come to,
+    /// and the year whose tables are shown.
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub channel: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub year: ::prost::alloc::string::String,
+    /// The document the examples come from. 0 takes the newest one that is in the
+    /// received tables.
+    #[prost(int64, tag = "4")]
+    pub document: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct InvoiceMapping {
+    #[prost(message, repeated, tag = "1")]
+    pub tables: ::prost::alloc::vec::Vec<MappedTable>,
+    /// This person may manage tables and the year is open.
+    #[prost(bool, tag = "2")]
+    pub can_save: bool,
+    /// The number of the document the examples come from. Empty without one.
+    #[prost(string, tag = "3")]
+    pub example_number: ::prost::alloc::string::String,
+}
+/// A table of the year and its column that links to the invoice. A table with
+/// two such columns comes twice. One the person may not read is not here.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MappedTable {
+    #[prost(string, tag = "1")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub link_column: ::prost::alloc::string::String,
+    /// What the column links to.
+    #[prost(enumeration = "ChecklistItemKind", tag = "3")]
+    pub kind: i32,
+    /// The connection of Connect tables that keeps the mapping. Empty when there is
+    /// none yet. The first saved column makes one.
+    #[prost(string, tag = "4")]
+    pub connection: ::prost::alloc::string::String,
+    /// Of that connection, 0 without one. Comes back when saving.
+    #[prost(int64, tag = "5")]
+    pub revision: i64,
+    /// The mapping only fills in the form of a new record. The program never
+    /// creates one by itself. Also true when there is no mapping yet.
+    #[prost(bool, tag = "6")]
+    pub form_only: bool,
+    /// The columns a person can fill, in the order of the table.
+    #[prost(message, repeated, tag = "7")]
+    pub columns: ::prost::alloc::vec::Vec<MappedColumn>,
+    /// What can go into them. First what the connection calculates, then the
+    /// values of the row and of the whole document, each in the order of its table.
+    #[prost(message, repeated, tag = "8")]
+    pub values: ::prost::alloc::vec::Vec<MappingValue>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MappedColumn {
+    #[prost(string, tag = "1")]
+    pub column: ::prost::alloc::string::String,
+    /// MappingValue.key of what goes in now. Empty for nothing.
+    #[prost(string, tag = "2")]
+    pub value: ::prost::alloc::string::String,
+    /// Must get a value, because the program creates records in this table.
+    #[prost(bool, tag = "3")]
+    pub required: bool,
+    /// The keys of the values that fit its type, also the one that is in it now.
+    #[prost(string, repeated, tag = "4")]
+    pub fitting: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MappingValue {
+    /// Valid only within its table. Do not read anything out of it.
+    #[prost(string, tag = "1")]
+    pub key: ::prost::alloc::string::String,
+    /// The column of the received tables, or what the connection calls a value it
+    /// calculates, such as the pieces in all boxes or the supplier it looked up.
+    #[prost(string, tag = "2")]
+    pub label: ::prost::alloc::string::String,
+    /// Whether it is one for the whole document or one of this row.
+    #[prost(enumeration = "ChecklistItemKind", tag = "3")]
+    pub kind: i32,
+    /// The connection calculates or looks it up. It can go into another column or
+    /// out, but it is not built here. Once it is in no column any more, only the
+    /// editor of the connection brings it back.
+    #[prost(bool, tag = "4")]
+    pub calculated: bool,
+    /// From the example document, of its first row of this kind. Unset without one.
+    #[prost(message, optional, tag = "5")]
+    pub example: ::core::option::Option<super::common::CellValue>,
+    /// What to call the record when the example is a link.
+    #[prost(string, tag = "6")]
+    pub example_display: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveInvoiceMappingRequest {
+    #[prost(message, optional, tag = "1")]
+    pub mapping: ::core::option::Option<InvoiceMappingRequest>,
+    /// Only the columns that change.
+    #[prost(message, repeated, tag = "2")]
+    pub changes: ::prost::alloc::vec::Vec<MappingChange>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MappingChange {
+    #[prost(string, tag = "1")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub link_column: ::prost::alloc::string::String,
+    /// MappedTable.revision as it was read. When somebody saved the connection
+    /// since then, nothing is saved and the person reads the page again.
+    #[prost(int64, tag = "3")]
+    pub revision: i64,
+    #[prost(string, tag = "4")]
+    pub column: ::prost::alloc::string::String,
+    /// The key of the value as it was read, or empty for nothing. Moving a value is
+    /// two changes: it goes into the new column and nothing into the old one.
+    #[prost(string, tag = "5")]
+    pub value: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SaveInvoiceMappingResponse {
+    #[prost(message, optional, tag = "1")]
+    pub mapping: ::core::option::Option<InvoiceMapping>,
+    /// The years that have the change now, with the chosen one.
+    #[prost(string, repeated, tag = "2")]
+    pub years: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The others that link to received invoices. They stay entirely as they were.
+    #[prost(message, repeated, tag = "3")]
+    pub left_out: ::prost::alloc::vec::Vec<MappingLeftOut>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MappingLeftOut {
+    #[prost(string, tag = "1")]
+    pub year: ::prost::alloc::string::String,
+    /// A whole sentence, such as that the year is closed or has no such column.
+    #[prost(string, tag = "2")]
+    pub reason: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3795,6 +3944,69 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Where the values of a received invoice go, for every table of the year that
+        /// links to the document, a VAT row or a line.
+        pub async fn get_invoice_mapping(
+            &mut self,
+            request: impl tonic::IntoRequest<super::InvoiceMappingRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceMapping>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetInvoiceMapping",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "GetInvoiceMapping",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Changes the named columns in every open year that has the same table and
+        /// column, all in one transaction. For whoever may manage tables. Records that
+        /// exist already stay as they are.
+        pub async fn save_invoice_mapping(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveInvoiceMappingRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SaveInvoiceMappingResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/SaveInvoiceMapping",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "SaveInvoiceMapping",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Access points known to speak a protocol, to fill a channel from.
         pub async fn list_providers(
             &mut self,
@@ -4255,6 +4467,25 @@ pub mod einvoicing_server {
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        >;
+        /// Where the values of a received invoice go, for every table of the year that
+        /// links to the document, a VAT row or a line.
+        async fn get_invoice_mapping(
+            &self,
+            request: tonic::Request<super::InvoiceMappingRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceMapping>,
+            tonic::Status,
+        >;
+        /// Changes the named columns in every open year that has the same table and
+        /// column, all in one transaction. For whoever may manage tables. Records that
+        /// exist already stay as they are.
+        async fn save_invoice_mapping(
+            &self,
+            request: tonic::Request<super::SaveInvoiceMappingRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::SaveInvoiceMappingResponse>,
             tonic::Status,
         >;
         /// Access points known to speak a protocol, to fill a channel from.
@@ -5892,6 +6123,98 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = RecheckReceivedInvoiceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetInvoiceMapping" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetInvoiceMappingSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::InvoiceMappingRequest>
+                    for GetInvoiceMappingSvc<T> {
+                        type Response = super::InvoiceMapping;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::InvoiceMappingRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_invoice_mapping(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetInvoiceMappingSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/SaveInvoiceMapping" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveInvoiceMappingSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::SaveInvoiceMappingRequest>
+                    for SaveInvoiceMappingSvc<T> {
+                        type Response = super::SaveInvoiceMappingResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SaveInvoiceMappingRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::save_invoice_mapping(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveInvoiceMappingSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
