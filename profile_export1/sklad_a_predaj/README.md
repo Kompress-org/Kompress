@@ -232,7 +232,7 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 | **Pripojiť** | Links a record you already have. |
 | **Vytvoriť** | Opens a new record and fills in what the invoice says. In `Vydaj` and `Zakazka` it fills in only the link to the invoice. Add the rest and save. You come back to the invoice. |
 | **Netreba** | For something that gets no record, such as electricity. It counts as done. **Predsa treba** takes it back. |
-| **Vytvoriť všetko, čo chýba** | Creates the supplier, the bill, the DPH rows and the goods of a `faktúra` (380) in one step, but only what is certain. Everything else stays open and says why. |
+| **Vytvoriť všetko, čo chýba** | **Switched off for now**, so the button is not there. Create the records one by one with **Vytvoriť**. When it is on, it creates the supplier, the bill, the DPH rows and the goods of a `faktúra` (380) in one step, but only what is certain. Everything else stays open and says why. |
 | **Schváliť**, **Odmietnuť** | Your decision. The program never decides, also when everything is ticked. |
 
 - **Nobody has to use this page.** Enter the record as usual and pick the invoice, the DPH row or the line in its column. It is ticked here too.
@@ -240,7 +240,7 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 - **A difference only informs you.** The page says for example `faktúra 2 ks, Prijem 1 ks`. Several receipts of one line are added up.
 - **Nothing has to be linked.** You can approve an invoice with open lines too.
 
-**What waits for you, and why.** The program leaves open whatever it would have to guess. Do that part with **Pripojiť** or **Vytvoriť**, or answer all questions of the invoice on one page, see [F](#f-incoming-bills). Then click **Vytvoriť všetko, čo chýba** again for the rest.
+**What waits for you, and why.** While **Vytvoriť všetko, čo chýba** is switched off, everything waits for you, and the page still names what to look at. When it is on, the program leaves open whatever it would have to guess. Do that part with **Pripojiť** or **Vytvoriť**, or answer all questions of the invoice on one page, see [F](#f-incoming-bills). Then click **Vytvoriť všetko, čo chýba** again for the rest.
 
 | What waits | Why | What you do |
 |---|---|---|
@@ -480,7 +480,7 @@ Check the actual delivery status before retrying a submission.
 
 | Where | What it does |
 |---|---|
-| **Vytvoriť všetko, čo chýba** on the page of the invoice | Writes what is certain and asks nothing. The rest waits, see [Tick off a received invoice](#tick-off-a-received-invoice). Records that are there already are only linked, never changed. |
+| **Vytvoriť všetko, čo chýba** on the page of the invoice | Switched off for now. When it is on, it writes what is certain and asks nothing. The rest waits, see [Tick off a received invoice](#tick-off-a-received-invoice). Records that are there already are only linked, never changed. |
 | **Prepojené tabuľky → Kontrola** | Shows every value and every question of one invoice. **Povoliť** writes all of it together, or nothing while an answer is missing. Use it to enter the pieces in a box, to pick another product or to compare the supplier. What you leave out here counts as **Netreba**. |
 
 Use `Delivery date` if present, otherwise `Tax point date`, then `Issue date`. This date tells the year and is the date used below. A January arrival with December delivery belongs in December. For a closed year the program names the next open one. If the date does not fit the chosen year, the program creates nothing by itself, but you can still enter the invoice here. It never takes an invoice that another year already has. The same invoice can arrive twice, then both wait for you. A second `Prijata_faktura` with the same `eFaktura` is refused, also when entered by hand. None of these makes a manually entered bill number unique.
