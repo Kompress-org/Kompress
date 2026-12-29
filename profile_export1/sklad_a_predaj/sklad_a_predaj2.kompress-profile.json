@@ -370,7 +370,7 @@
         "seal_source": true,
         "source": {"name": "Zakazka"},
         "follow": true,
-        "conditions": [{"column": {"name": "Stav"}, "values": ["k"]}],
+        "conditions": [{"column": {"name": "Stav"}, "values": ["k", "os"]}],
         "groups": [
           {
             "key": "document", "label": "Faktúra", "main": "invoice",
@@ -517,7 +517,7 @@
         "name": "Evidencia vystavených faktúr",
         "source": {"name": "Zakazka"},
         "follow": true,
-        "conditions": [{"column": {"name": "Stav"}, "values": ["k", "fs", "fv", "s"]}],
+        "conditions": [{"column": {"name": "Stav"}, "values": ["k", "os", "fs", "fv", "s"]}],
         "groups": [
           {
             "key": "owed_to_us", "label": "Evidencia faktúr", "main": "issued_invoice",
@@ -532,8 +532,46 @@
                   {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}},
                   {"column": {"name": "Spolu"}, "value": {
                     "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}},
-                    "only_when": [{"column": {"name": "Stav"}, "values": ["k", "fs", "fv"]}]
+                    "only_when": [{"column": {"name": "Stav"}, "values": ["k", "os", "fs", "fv"]}]
                   }}
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Výdaj tovaru",
+        "source": {"name": "Zakazka"},
+        "conditions": [{"column": {"name": "Stav"}, "values": ["k"]}],
+        "button": {
+          "label": "Vydať tovar",
+          "done_label": "Vydané",
+          "stock": {
+            "quantity": {"table": {"name": "Vydaj"}, "name": "Pocet_MJ"},
+            "owner": {"table": {"name": "Vydaj"}, "name": "Zakazka"}
+          },
+          "on_success": {
+            "column": {"table": {"name": "Fakturacia"}, "name": "Stav"},
+            "value": {"kind": {"Fixed": {"kind": {"Text": "os"}}}}
+          }
+        },
+        "groups": [
+          {
+            "key": "goods", "label": "Tovar", "main": "issue",
+            "each": {"table": {"name": "Tovar"}, "name": "C.Zakazky"},
+            "targets": [
+              {
+                "key": "issue", "label": "Výdaj",
+                "table": {"name": "Vydaj"}, "can_create": true,
+                "pairs": [
+                  {"column": {"name": "Datum"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}},
+                  {"column": {"name": "V/P_cislo"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Vydaj_cislo"}}}},
+                  {"column": {"name": "Zakazka"}, "value": {"kind": {"SourceRecord": {}}}},
+                  {"column": {"name": "Karta"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Karty"}}}},
+                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
+                  {"column": {"name": "Cena"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}},
+                  {"column": {"name": "Sarza"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Sarza"}}}}
                 ]
               }
             ]
@@ -1074,7 +1112,7 @@
         },
         {
           "name": "Stav",
-          "field_type": "enum_ledger(e, v, k, s, fs!, fv!)"
+          "field_type": "enum_ledger(e, v, k, os, s, fs!, fv!)"
         },
         {
           "name": "C.Faktury",
@@ -1082,6 +1120,10 @@
         },
         {
           "name": "VS",
+          "field_type": "text"
+        },
+        {
+          "name": "Vydaj_cislo",
           "field_type": "text"
         },
         {
@@ -1203,7 +1245,8 @@
         }
       ],
       "hidden_from_forms": [
-        "Ucet_dodavatela"
+        "Ucet_dodavatela",
+        "Vydaj_cislo"
       ],
       "indexes": [
         "C.Zakazky",
@@ -1235,6 +1278,11 @@
           "column": "VS",
           "script": "(if (has-var? \"Datum_dodania\") (string-append (substring (steel_get_column \"Datum_dodania\") 0 4) (steel_get_column \"C.Zakazky\")) \"\")",
           "description": "Variabilný symbol je rok dodania a číslo zákazky"
+        },
+        {
+          "column": "Vydaj_cislo",
+          "script": "(string-append \"V\" (steel_get_column \"C.Zakazky\"))",
+          "description": "Číslo výdaja je písmeno V a číslo zákazky"
         }
       ],
       "carry": [
@@ -1506,7 +1554,7 @@
         },
         {
           "column": "Datumy_zakazky",
-          "script": "(if (member (steel_get_column \"Stav\") (list \"k\" \"fs\" \"fv\")) (if (has-var? \"Datum_dodania\") (if (has-var? \"Datum_vystavenia\") (if (has-var? \"Datum_splatnosti\") (if (has-var? \"C.Faktury\") (if (string=? (trim (steel_get_column \"C.Faktury\")) \"\") \"Chýba C.Faktury\" (if (has-var? \"Dodavatel\") \"ano\" \"Chýba Dodavatel\")) \"Chýba C.Faktury\") \"Chýba Datum_splatnosti\") \"Chýba Datum_vystavenia\") \"Chýba Datum_dodania\") \"ano\")",
+          "script": "(if (member (steel_get_column \"Stav\") (list \"k\" \"os\" \"fs\" \"fv\")) (if (has-var? \"Datum_dodania\") (if (has-var? \"Datum_vystavenia\") (if (has-var? \"Datum_splatnosti\") (if (has-var? \"C.Faktury\") (if (string=? (trim (steel_get_column \"C.Faktury\")) \"\") \"Chýba C.Faktury\" (if (has-var? \"Dodavatel\") \"ano\" \"Chýba Dodavatel\")) \"Chýba C.Faktury\") \"Chýba Datum_splatnosti\") \"Chýba Datum_vystavenia\") \"Chýba Datum_dodania\") \"ano\")",
           "description": "V tabuľke Zakazka vyberte vlastnú firmu v poli Dodavatel a vyplňte dátum dodania (Datum_dodania), vystavenia (Datum_vystavenia), splatnosti (Datum_splatnosti) a číslo faktúry (C.Faktury). Samotné medzery v čísle faktúry nestačia."
         }
       ],
@@ -1531,6 +1579,7 @@
                 "e",
                 "v",
                 "k",
+                "os",
                 "s",
                 "fs",
                 "fv"
@@ -1558,6 +1607,10 @@
           {
             "canonical_value": "k",
             "display_alias": "Fakturovať"
+          },
+          {
+            "canonical_value": "os",
+            "display_alias": "Vydané zo skladu"
           },
           {
             "canonical_value": "s",
