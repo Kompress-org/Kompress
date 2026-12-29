@@ -11,7 +11,7 @@ You write each sale once, on the order `Zakazka`. The program turns it into an i
 | 1. Order | Create `Zakazka` with a customer and add the goods in `Tovar`. | Counts DPH and the total. `Stav` is **Nová zákazka**. |
 | 2. Confirm | Enter `Datum_potvrdenia`. | Reserves the goods. `Stav` is **Rezervovať**. |
 | 3. Deliver | Enter `Datum_dodania` on the order. Then write the goods into `Vydaj` by hand. Print the `dodací list` if you need one. | The order ends its reservation and `Stav` is **Vydať tovar**. `Vydaj` takes the goods out of stock. |
-| 4. Prepare the invoice | On the order’s row in `Fakturacia`, choose your firm in `Dodavatel`. On `Zakazka`, enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti`. | Writes the invoice into the `eFaktúra` tables and records that the customer owes the total. `Stav` is **Fakturovať**. |
+| 4. Prepare the invoice | In `Zakazka`, pick your firm in `Dodavatel` beside `Odberatel`. Enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti` and save once. | Writes the invoice into the `eFaktúra` tables and records that the customer owes the total. `Stav` is **Fakturovať**. |
 | 5. Pick | Open **eFaktúra → Na odoslanie**, choose the invoice and click **Vybrať spôsob vystavenia**. Pick `eFaktúra` or only PDF. | Says what it suggests and why. |
 | 6. Send or issue | Click **Skontrolovať**, read what it found and confirm. | Issues the invoice, makes its PDF from `faktura.txt` and locks the invoice and the order. |
 | 7. Payment | Enter it in `Uhrada`. | Lowers what the customer owes. |
@@ -35,8 +35,8 @@ Only PDF works without a connected digital postman.
 
 1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first. An older version refuses this file. A database whose `adresar` still has the column `Prijima eFakturu` refuses it too.
 2. **Set up the shared company directory and the Slovak `eFaktúra` preset.**
-3. **For bank and contact details, add your firm to `einvoice_adresar`.** Fill in `Currency code` with EUR, `Ucet` with your IBAN, `Banka`, `Register entry`, `Kontakt` and `tel.`. The printed invoice takes your details from here. Write the BIC behind the name of the bank in `Banka`, there is no other place for it.
-4. **Import `sklad_a_predaj.kompress-profile.json`** under the new year’s name in **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu → Skontrolovať plán importu → Použiť skontrolovaný import**. The first import creates the shared `adresar` if it is missing. Add your own firm there and use the same `Firma` as in `einvoice_adresar`.
+3. **Set up your firm in `einvoice_adresar`.** Use its existing row or add one. Select the company in `Firma`, set `Currency code` to EUR and enter your IBAN in `Ucet`. Fill in `Banka`, `Register entry`, `Kontakt` and `tel.`. Write the BIC after the bank name in `Banka`. Repeat for each firm that issues invoices.
+4. **Import `sklad_a_predaj.kompress-profile.json`** under the new year’s name in **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu → Skontrolovať plán importu → Použiť skontrolovaný import**. The first import creates the shared `adresar` if it is missing. Use `adresar` for customers. You can pick your own firm directly from `einvoice_adresar`.
 5. **Set the dates of the year.** Open **Účtovníctvo** and click **Nastaviť účtovné dátumy profilu**. Leave **12 mesiacov**, enter 1 January of the year under **Dátum začiatku** and click **Uložiť**. For the next year also choose the last one under **Predchádzajúci účtovný profil**. Without these dates the program cannot know that an invoice delivered in January 2027 does not belong to 2026, and enters it there.
 6. **Attach the invoice text to the `eFaktúra` tables and `dodaci_list.txt` to `Zakazka`**, see [The printed forms](#the-printed-forms). Without the invoice text the program cannot make any PDF.
 
@@ -57,7 +57,7 @@ There are ten chairs on a stock card. On `Zakazka`, enter the number and custome
 | Nová zákazka `e` | No confirmation or delivery date. | All ten chairs remain free. |
 | Rezervovať `p` | Enter `Datum_potvrdenia` before delivery. | Ten remain in stock, two reserved, eight free. |
 | Vydať tovar `v` | Enter `Datum_dodania`. The issue or due date is still empty. | The reservation ends. Write `Vydaj` for two chairs, then eight remain, all free. No invoice exists and nobody owes anything yet. |
-| Fakturovať `k` | Enter `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and `C.Faktury`. Before saving the last date, select `Fakturacia.Dodavatel`. Both the seller and invoice number are required at this step. | The invoice in the `eFaktúra` tables follows the order, for every customer. The customer owes 369.00 EUR. Stock does not change. |
+| Fakturovať `k` | On `Zakazka`, choose `Dodavatel` and enter `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and `C.Faktury`. You can save them together. | The invoice in the `eFaktúra` tables follows the order, for every customer. The customer owes 369.00 EUR. Stock does not change. |
 | Zrušiť zákazku `s` | Choose this by hand before closing, with the chairs back. | The invoice disappears from the `eFaktúra` tables and a reservation ends. If you already wrote `Vydaj`, delete it by hand, then all ten are free. The payment record stays. |
 | Odoslaná eFaktúra `fs` | Send the invoice. The program alone sets this when iPoštár accepts it. | The order, goods, tax rows, invoicing entry and the invoice are locked. Eight chairs remain. You can still enter payments. |
 | Vystavená papierová faktúra `fv` | Issue the invoice only as PDF. The program alone sets this together with the PDF. | Everything is locked in the same way. Eight chairs remain. You can still enter payments. |
@@ -86,7 +86,7 @@ The year starts without printed forms. There are three files.
 
 Use `faktura_eu.txt` only for goods supplied to a firm in another EU country when the paragraph 43 wording applies. Check the destination and wording yourself.
 
-**Before the first use** replace the sample details of your firm in `dodaci_list.txt`, including `xxx`. The order does not know them. The two invoice files need no change. They take your firm, bank and IBAN from the invoice, and the invoice takes them from `einvoice_adresar`. Only `KS 0008` is fixed text. Keep the names in double braces. They are real tables and columns.
+**Before the first use** replace the sample details of your firm in `dodaci_list.txt`, including `xxx`. The delivery note uses the details in that file. The two invoice files need no change. They take your firm, bank and IBAN from the invoice, and the invoice takes them from `einvoice_adresar`. Only `KS 0008` is fixed text. Keep the names in double braces. They are real tables and columns.
 
 **Attach the invoice.** Select the new year first, the shared profile has no printed forms. Open **Dokumenty → Šablóny → Importovať šablónu → Importovať textový súbor** and choose `faktura.txt`. Open **4. PDF (voliteľné)** and set the page as in the table below. Enter `Faktúra` as **Názov šablóny**. **Použiť existujúce tabuľky** names `einvoices` with its accounts, lines, line properties and tax rows. Click **Pripojiť šablónu**. If the program says that it cannot use the shared table, click **Skúsiť znova**. If that does not help, look under **eFaktúra → Tabuľky faktúr** whether the invoice tables are set up, and ask for access to the XML mappings. Do not choose **Vytvoriť nové tabuľky**, the tables are there already. Repeat with `faktura_eu.txt` and the name `Faktúra do EÚ`. With both attached you pick one under **Šablóna PDF** in step 6, before **Skontrolovať**.
 
@@ -131,16 +131,16 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 | Table | Your part and what fills itself |
 |---|---|
 | `adresar` | Choose a firm and add contact details. |
-| `einvoice_adresar` | The program finds or adds both parties by company. Fill in the seller’s bank and contact details here. |
+| `einvoice_adresar` | Set up your own firm and its bank details here before invoicing. The program finds or adds the buyer by company. |
 | `Dodacia_adresa` | One row for each place where a customer takes goods. Pick it on `Zakazka` and the street, town, postal code and country fill themselves. Enter `Stat` as a code such as `SK`. Leave the order empty to deliver to the firm itself. |
 | `Otvaracie_hodiny` | Optional. Say what it is in `Nazov`, for example an office, or pick the delivery address. Then days, from and to. A lunch break is a second row. |
 | `Sk_Osnova` | Give a product its number and name once. Every year uses the same list. |
 | `Skladova_karta` | Choose the product and fill in `DPH %`. Enter 0 for a zero sales rate. Enter `Sarza` and, if known, `Expiracia`. Stock, reservations, free units and value follow movements. |
 | `Prijem` | Enter or accept the date, quantity and unit cost. It adds stock and calculates value. |
 | `Prevod_tovaru` | Enter how many pieces the supplier’s box or another unit holds. The program adds the rows by itself and remembers the product. |
-| `Zakazka` | Enter the customer, order number and dates. Enter the invoice number before completing the three invoice dates. Enter the customer’s order number in `Obj`. The state, totals and `VS` fill themselves. |
+| `Zakazka` | Choose the customer in `Odberatel` and your firm in `Dodavatel`. Enter the order number and dates. You can fill in the seller and invoice number when you complete the invoice dates. Enter the customer’s order number in `Obj`. The state, totals and `VS` fill themselves. |
 | `Tovar` | Pick a card and quantity. Check the suggested price and DPH. The line adds up. |
-| `Fakturacia` | One row per order appears automatically. Change dates and numbers on `Zakazka`. Use the state list only for exceptions. |
+| `Fakturacia` | One row per order appears automatically. Change the seller, dates and invoice number on `Zakazka`. Use the state list only for exceptions. |
 | `Rezervacia` | Pick goods at `p` by batch and expiry. A correction on the card changes this list. The order line keeps its copy. |
 | `Vydaj` | Write it by hand when goods leave, one row for each card. Enter `Datum`, `V/P_cislo`, `Karta` and `Pocet_MJ`. The card supplies the product, batch and sale price. Type over `Cena` if you agreed another price. |
 | `Preprava` | Enter one row per shipment. The order shows the count. |
@@ -311,11 +311,11 @@ A link points to a row. A live value follows later changes. A copied value keeps
 
 #### B2. Orders, dispatch and sales tax
 
-- **`Zakazka`** requires `C.Zakazky` (text). `C.Faktury` (text) is required when invoicing. `Odberatel` links to `adresar`. `Firma` follows `Odberatel.Firma`. The program accepts the same number twice, so check both numbers. `VS` (text) is calculated from the year of `Datum_dodania` and `C.Zakazky`, and stays empty until delivery. Use digits only in `C.Zakazky` and leave the year out. `C.DL` (text) is confirmed as the delivery note number. `Obj` (text) is the customer’s order number, it goes to the invoice. `Obsah`, `ObjObj`, `Parita`, `Sofer`, `SPZ`, `c.OP` and `0 alebo 2` are plain text. `1,05=sDPH` and `1,23=sDPH` are numbers entered by hand, no calculation uses them. `Prijata_eFaktura` (link to `received_invoices`) and `Odoslana_eFaktura` (link to `einvoices`) are optional and picked by hand.
+- **`Zakazka`** requires `C.Zakazky` (text). `C.Faktury` (text) and `Dodavatel` (`link(einvoice_adresar)`) are required when invoicing. The hidden `Ucet_dodavatela` reads `Ucet` from the selected seller. `Odberatel` links to `adresar`. `Firma` follows `Odberatel.Firma`. The program accepts the same number twice, so check both numbers. `VS` (text) is calculated from the year of `Datum_dodania` and `C.Zakazky`, and stays empty until delivery. Use digits only in `C.Zakazky` and leave the year out. `C.DL` (text) is confirmed as the delivery note number. `Obj` (text) is the customer’s order number, it goes to the invoice. `Obsah`, `ObjObj`, `Parita`, `Sofer`, `SPZ`, `c.OP` and `0 alebo 2` are plain text. `1,05=sDPH` and `1,23=sDPH` are numbers entered by hand, no calculation uses them. `Prijata_eFaktura` (link to `received_invoices`) and `Odoslana_eFaktura` (link to `einvoices`) are optional and picked by hand.
 - **`Zakazka` has five dates**, in the order `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Datum_potvrdenia` and `Datum_zabalenia`. `Datum_vystavenia` is the issue date of the `faktúra`. `Datum_potvrdenia` reserves the goods. `Datum_zabalenia` records packing without changing the state. `Datum_dodania` records delivery and ends the reservation. It does not move the stock. `Datum_splatnosti` supplies payment terms independently of the accounting period. `Spolu bez DPH`, `Spolu DPH` and `Spolu s DPH` are EUR amounts rounded to cents. They sum the bases, taxes and gross amounts in every state. Only the gross feeds the register. `Stav` holds one of `e`, `p`, `v`, `k`, `s`, `fs` and `fv`. After `fs` or `fv` it cannot change any more.
 - **For delivery `Zakazka` has** the optional `Dodacia_adresa` (`link(Dodacia_adresa)`) with five copied values `Dodanie Nazov` ← `Nazov`, `Dodanie Ulica` ← `Ulica`, `Dodanie Mesto` ← `Mesto`, `Dodanie PSC` ← `PSC` and `Dodanie Stat` ← `Stat`. They cannot be typed. The invoice and the `dodací list` take the address from these copies, so an old order keeps its place.
 - **`Tovar`** belongs to an order through the required `C.Zakazky` (`link(Zakazka)`). `Datum_dodania` reads the order live, so it cannot be typed on the line. `C.Karty` is a required `link(Skladova_karta)`. `C.Tovaru`, `Tovar` and `Dodavatel` read live from that card. `Stav` and `Odberatel` read live from the order. The card supplies copied `JNC` from `Nakupna_cena`, `Sarza` and `Expiracia` from the same named fields, `Cislo_karty` from `C.Karty` and `Ks v Kart` from `Balenie`, plus overridable copies `JPC` from `PC` and `DPH %` from the selling rate. `PocetMJ` is numeric. `Expiracia_text` is the expiry as text, because the invoice stores it as text. It is not on the form, and neither is `Cislo_karty`. `NC` is the cost of the line and `PC` its price before DPH, both rounded to cents. When picking a card you see its date and the physical `Pocet_MJ`, so check `Volne` before promising stock.
-- **`Fakturacia`** gets one row per order through the unique `Zakazka` link. `Datum` starts at today. `Stav` is calculated and shown on the order. The four dates `Datum_potvrdenia`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and the number `C.Faktury` follow the order. They are read only here, even when blank. Choose the seller in `Dodavatel` from `adresar`. `Datumy_zakazky` checks that the invoice has a seller, all three dates and a number with at least one character other than a space. Closing sets the final date and locks the entry.
+- **`Fakturacia`** gets one row per order through the unique `Zakazka` link. `Datum` starts at today. `Stav` is calculated and shown on the order. The four dates `Datum_potvrdenia`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and the number `C.Faktury` follow the order. They are read only here, even when blank. A hidden, read-only `Dodavatel` follows the seller on `Zakazka` for the same check. `Datumy_zakazky` checks that the invoice has a seller, all three dates and a number with at least one character other than a space. Closing sets the final date and locks the entry.
 - **`Preprava`** requires `Zakazka` (`link(Zakazka)`), which allows many shipments per order. Optional `Dopravca` (`link(adresar)`), `C.zasielky` (text and display value), `Datum_objednania` and `Datum_vyzdvihnutia` (dates) record courier, tracking, booking and collection. It has no price and no goods lines, and it changes nothing on the order. The count on the order can lag.
 - **`DPH_zakazky`** requires `Zakazka` (`link(Zakazka)`) and `Sadzba` (numeric). There is one row for each rate on an order. `Zaklad`, `DPH` and `Spolu` (money) compute the base, tax and gross for each rate. The rows belong to the order. After closing you cannot add, edit or remove them.
 - **`DPH_polozka`** assigns one goods line, the required unique `Polozka` (`link(Tovar)`), to one required `DPH` (`link(DPH_zakazky)`). Live `PC` reads `Polozka.PC`. This lets a rate sum exactly its own lines without a column for each possible percentage.
@@ -369,7 +369,7 @@ For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives 
 
 Six connections follow changes when you save. The seventh, `Príjem tovaru`, writes nothing until you click.
 
-**Stav podľa dátumov** keeps the order’s dates and invoice number together on the same `Fakturacia` row. Clearing any of these inputs also clears it there. The program calculates `Stav` after saving the inputs. A manual exception remains until you choose **Obnoviť automatický výpočet**.
+**Stav podľa dátumov** keeps the order’s dates, invoice number and seller together on the same `Fakturacia` row. Clearing any of these inputs also clears it there. The program calculates `Stav` after saving the inputs. A manual exception remains until you choose **Obnoviť automatický výpočet**.
 
 Correct an automatically filled value on its source. If a rule stops applying, the program normally removes the rows it created and releases the goods it reserved. It refuses the whole save if a payment or a lock prevents that removal.
 
@@ -398,7 +398,7 @@ Leaving `p` removes the hold and returns two free. Returning to `p` holds again,
 
 **Names in the state list.** `Zakazka`, `Tovar` and `Fakturacia` show the words in the first table. The program stores the letters. Only the program can set **Odoslaná eFaktúra** and **Vystavená papierová faktúra**. A person who can read only the order still sees the words. On `Tovar` a person who cannot read the order sees the letter.
 
-You may skip reservation. At `k` the three invoice dates and `C.Faktury` are required. Clearing a date in automatic mode can step the order back before closing. If another row already refers to the balance, see G. An order saved at `e` does not guarantee available stock.
+You may skip reservation. At `k` the three invoice dates, `C.Faktury` and `Dodavatel` are required. Clearing a date in automatic mode can step the order back before closing. If another row already refers to the balance, see G. An order saved at `e` does not guarantee available stock.
 
 ### E. Outgoing invoices and closing
 
@@ -406,17 +406,19 @@ You may skip reservation. At `k` the three invoice dates and `C.Faktury` are req
 
 #### E1. The invoice
 
-**Before changing the seller**, check that each firm has one row in `einvoice_adresar` with `Currency code` set to EUR. A missing currency can prevent the switch. Save a separate copy of any bank and contact details you entered on an automatically created row. The program can remove that row when the last draft using it switches sellers.
+**Choose the seller on the order.** In `Zakazka.Dodavatel`, select your firm from `einvoice_adresar`. The list includes customers too. You can save the seller, invoice number and dates together. Leave `Stav` on automatic. The program fills in `Fakturacia` for you.
 
-On an unissued draft, select another firm in `Fakturacia.Dodavatel` and save. Check the seller, VAT number, electronic address, payee and every bank account before issuing or sending. Manually entered details and extra accounts can still belong to the previous seller. Once the invoice is issued or sent, the seller is locked.
+If the seller field is still on the `Fakturacia` form, your year uses the older setup. Updating the blueprint files leaves existing profiles unchanged. The new setup needs the order columns and both connections, `Stav podľa dátumov` and `Faktúra zo Zákazky`.
 
-If you need to recreate an unpaid, unissued draft, save any details you entered by hand first. Clear the due date on the order and save. This removes the draft and the debt. Change `Fakturacia.Dodavatel`, restore the due date and check the new invoice.
+**To change the seller on a draft**, select another firm on `Zakazka` and save. Set `Currency code` to EUR on each seller’s address first. A blank or different currency can prevent the change. Check the seller, VAT number, electronic address, payee and every bank account before issuing or sending. Manual corrections and extra accounts can still belong to the previous seller. Once the invoice is issued or sent, the seller is locked.
+
+If you need to recreate an unpaid, unissued draft, save any details you entered by hand first. Clear the due date on the order and save. This removes the draft and the debt. Change `Zakazka.Dodavatel`, restore the due date and check the new invoice.
 
 | Target | Value or selection |
 |---|---|
 | Buyer | The row in `einvoice_adresar` with the same firm as `Odberatel`. If there is none, the program adds it. A row it added goes away with the last order that uses it, also with a contact or e-mail you typed there. A row you entered yourself stays. |
-| Seller | The program reads `Firma_dodavatela` from the order’s `Fakturacia` row through `Dodavatel`. It finds or creates the matching `einvoice_adresar` row by `Firma`. Check the IBAN on the draft. |
-| `einvoices.Number` | `C.Faktury` on the order. Fill it in before completing the dates. |
+| Seller | The exact `einvoice_adresar` row you select in `Zakazka.Dodavatel`. The connection uses the link directly and creates no seller row. |
+| `einvoices.Number` | `C.Faktury` on the order. Fill it in by the time you save the last date. |
 | `einvoices.Type code` | Fixed text `380`. |
 | `einvoices.Issue date` | `Zakazka.Datum_vystavenia`. Always filled, because `k` requires it. Check again on the day you send or issue. |
 | `einvoices.Delivery date`, `einvoices.Tax point date` | `Zakazka.Datum_dodania`. |
@@ -426,7 +428,7 @@ If you need to recreate an unpaid, unissued draft, save any details you entered 
 | `einvoices.Delivery name`, `Delivery street`, `Delivery city`, `Delivery postal code`, `Delivery country` | Optional `Zakazka.Dodanie Nazov`, `Dodanie Ulica`, `Dodanie Mesto`, `Dodanie PSC`, `Dodanie Stat`. Empty ones write no delivery address and block nothing. |
 | `einvoices.Seller`, `einvoices.Buyer` | The two rows above. |
 | `einvoices.Currency code` | Fixed text `EUR`. |
-| `einvoice_accounts.IBAN` | Changing the seller replaces the IBAN on the connected account with the new seller’s `einvoice_adresar.Ucet`, even if you entered an IBAN by hand. If the new seller has no account on file, the field clears. Check any extra accounts separately. |
+| `einvoice_accounts.IBAN` | The connected account reads `Zakazka.Ucet_dodavatela` and is read-only, even when blank. Set `Ucet` on the seller’s `einvoice_adresar` row before choosing the seller. Choosing a seller without an account clears the IBAN. Check any extra accounts separately. |
 | `einvoice_accounts.Payment ID` | `Zakazka.VS`, the `variabilný symbol`. |
 | `Fakturacia` of this order | Once iPoštár accepts the invoice, `Stav` becomes `fs`. When it is issued only as PDF, `Stav` becomes `fv`. `Datum` is the day it happened. The order is locked too. |
 
@@ -638,13 +640,13 @@ Advances are wanted, but the amounts and timing are not decided. There are no re
 
 In a disposable copy, run these checks for each blueprint before issuing anything.
 
-- **Missing seller.** Save an order with a buyer, invoice number and delivery date. Leave `Fakturacia.Dodavatel` empty. Adding the issue and due dates should be refused.
-- **First seller.** With only the buyer in `einvoice_adresar`, select a different company in `Dodavatel` and save the dates again. Check that the draft links the two different parties and has the seller’s name, town, country and VAT number.
-- **Existing seller.** On a second order select the same seller. Check that both drafts use the same seller row. On another order select a different seller and check that the earlier drafts keep their original seller.
-- **Change the seller.** On the first completed order, change `Fakturacia.Dodavatel` to another firm and back again. After each save, check the seller’s details and IBAN on the same draft. Try a firm without an account and check that the IBAN clears. The buyer, invoice lines, debt and second draft should stay unchanged.
+- **Missing seller.** Save a `Zakazka` with a buyer, invoice number and delivery date. Leave `Dodavatel` empty. Adding the issue and due dates should be refused and the message should point to `Zakazka`.
+- **One save.** Prepare your firm in `einvoice_adresar` with EUR and an IBAN. Leave it out of `adresar`. On the same order, choose it in `Dodavatel` and save the missing dates together. Check that the draft links the exact seller row and the correct buyer. Verify the seller’s name, town, country, VAT number, electronic address and IBAN. No edit in `Fakturacia` should be needed.
+- **Existing seller.** On a second order select the same seller. Check that both drafts use the same seller row. If two rows have the same `Firma`, verify that the draft uses the row you selected and its IBAN.
+- **Change the seller.** On the first completed order, change `Zakazka.Dodavatel` to another EUR firm and back. After each save, check the seller and IBAN on the same draft. Try a firm without an account and check that the IBAN clears. The buyer, invoice lines, debt and second draft should stay unchanged. Clearing `Dodavatel` while still at `k` should be refused.
 
 1. Enter a sample order and check the number, company and dates. Confirm that the total in the order list matches the lines.
 2. Check reservation, `Vydaj`, a date correction and cancellation against the stock card. Duplicate a mixed rate order and check each tax amount once.
-3. Issue one trial invoice only as PDF. Compare it with the order, check your own firm, bank and IBAN on it and confirm that the order ends as **Vystavená papierová faktúra**. Check that you can no longer change `Fakturacia.Dodavatel`. Print one `dodací list`. Do this in a copy of the database, because an issued invoice stays. Never send a trial invoice to a customer.
+3. Issue one trial invoice only as PDF. Compare it with the order, check your own firm, bank and IBAN on it and confirm that the order ends as **Vystavená papierová faktúra**. Check that you can no longer change `Zakazka.Dodavatel`. Print one `dodací list`. Do this in a copy of the database, because an issued invoice stays. Never send a trial invoice to a customer.
 4. Record a partial payment and compare the number, company and balance in `Evidencia_faktur`. Check both years when paying a December invoice in January.
 5. Keep the yearly file and the three texts together. The year in the variable symbol follows the delivery date, nothing has to be changed for a new year.
