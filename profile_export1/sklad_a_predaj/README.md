@@ -406,7 +406,11 @@ You may skip reservation. At `k` the three invoice dates and `C.Faktury` are req
 
 #### E1. The invoice
 
-**To change the seller on a draft**, select another firm in `Fakturacia.Dodavatel` and save. Leave the dates on `Zakazka` in place. The same draft updates its seller and bank account each time you change the firm. The buyer and the debt stay in place. Check the seller’s details and IBAN before issuing or sending. Once the invoice is issued or sent, the seller is locked.
+**Before changing the seller**, check that each firm has one row in `einvoice_adresar` with `Currency code` set to EUR. A missing currency can prevent the switch. Save a separate copy of any bank and contact details you entered on an automatically created row. The program can remove that row when the last draft using it switches sellers.
+
+On an unissued draft, select another firm in `Fakturacia.Dodavatel` and save. Check the seller, VAT number, electronic address, payee and every bank account before issuing or sending. Manually entered details and extra accounts can still belong to the previous seller. Once the invoice is issued or sent, the seller is locked.
+
+If you need to recreate an unpaid, unissued draft, save any details you entered by hand first. Clear the due date on the order and save. This removes the draft and the debt. Change `Fakturacia.Dodavatel`, restore the due date and check the new invoice.
 
 | Target | Value or selection |
 |---|---|
@@ -422,7 +426,7 @@ You may skip reservation. At `k` the three invoice dates and `C.Faktury` are req
 | `einvoices.Delivery name`, `Delivery street`, `Delivery city`, `Delivery postal code`, `Delivery country` | Optional `Zakazka.Dodanie Nazov`, `Dodanie Ulica`, `Dodanie Mesto`, `Dodanie PSC`, `Dodanie Stat`. Empty ones write no delivery address and block nothing. |
 | `einvoices.Seller`, `einvoices.Buyer` | The two rows above. |
 | `einvoices.Currency code` | Fixed text `EUR`. |
-| `einvoice_accounts.IBAN` | Changing the seller replaces the IBAN with the new seller’s `Ucet`, even if you entered an IBAN by hand. If the new seller has no account on file, the field clears. Enter the correct IBAN before issuing. |
+| `einvoice_accounts.IBAN` | Changing the seller replaces the IBAN on the connected account with the new seller’s `einvoice_adresar.Ucet`, even if you entered an IBAN by hand. If the new seller has no account on file, the field clears. Check any extra accounts separately. |
 | `einvoice_accounts.Payment ID` | `Zakazka.VS`, the `variabilný symbol`. |
 | `Fakturacia` of this order | Once iPoštár accepts the invoice, `Stav` becomes `fs`. When it is issued only as PDF, `Stav` becomes `fv`. `Datum` is the day it happened. The order is locked too. |
 
