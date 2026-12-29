@@ -74,6 +74,11 @@ service Einvoicing {
   rpc CreateMissingRecords(ChecklistRequest) returns (CreateMissingRecordsResponse);
   // Saves the decision here first. The postman is told afterwards.
   rpc DecideReceivedInvoice(DecideReceivedInvoiceRequest) returns (InvoiceChecklist);
+  // Asks the postman once more for warnings that came after the document was
+  // received, such as a changed bank account. Can take some seconds. Nothing
+  // waits for it. A postman that does not answer is no error, the document
+  // comes back as it is. Its checklist names the decision and counts nothing.
+  rpc RecheckReceivedInvoice(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
