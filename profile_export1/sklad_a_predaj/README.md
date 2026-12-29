@@ -1,6 +1,6 @@
 # Warehouse sales with `sklad_a_predaj`
 
-This file sets up one accounting year. It tracks goods from receipt to sale and shows who owes whom. This guide covers decisions through 28 December 2026.
+This file sets up one accounting year. It tracks goods from receipt to sale and shows who owes whom. This guide covers decisions through 29 December 2026.
 
 ## The workflow
 
@@ -121,7 +121,7 @@ The page is saved with the form. It stays when you import a changed text, copy t
 
 ### Receiving goods and paying suppliers
 
-Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip carriage for stock, check pack sizes and approve. Enter paper bills and DPH by hand. At 23 %, our calculation on 151.50 gives 34.85. Keep the supplier’s 34.84. We owe **186.34 EUR** under `dlžíme my`. Enter 186.34 when you pay.
+Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip carriage for stock, check pack sizes and approve. See [Tick off a received invoice](#tick-off-a-received-invoice). Enter paper bills and DPH by hand. At 23 %, our calculation on 151.50 gives 34.85. Keep the supplier’s 34.84. We owe **186.34 EUR** under `dlžíme my`. Enter 186.34 when you pay.
 
 ### Where to enter things
 
@@ -201,6 +201,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | 28 Dec | `Vydaj` is written by hand and is not connected to the order. | A person knows when goods really leave. A date typed on the order took them out of stock too early, and an issue already written by hand was then counted twice. |
 | 29 Dec | `Prijem`, `Vydaj` and `Zakazka` each have a column for a received and for a sent `eFaktúra`. Goods point to one line, an order to the whole invoice. All are optional. | Goods returned to a supplier leave through `Vydaj` and belong to a received `dobropis`. Goods returned by a customer come in through `Prijem` and belong to a sent one. A `dobropis` is its own order, so an order never needs two. |
 | 29 Dec | The program creates the company of a new supplier from the received `eFaktúra`. | Every bill of a new supplier would wait until somebody enters the company by hand. |
+| 29 Dec | A received `eFaktúra` is a checklist. A link made by hand counts like one made by the program, and only a person approves. | Whoever enters bills by hand would have to do the work twice. A `dobropis` or a rare kind of bill could never be finished. |
 
 ### Which `eFaktúra` belongs to it
 
@@ -209,12 +210,23 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | `Prijem` | `Riadok_faktury`, goods you buy | `Riadok_odoslanej_faktury`, goods a customer returns |
 | `Vydaj` | `Riadok_faktury`, goods you return to a supplier | `Riadok_odoslanej_faktury`, goods you sell |
 | `Zakazka` | `Prijata_eFaktura` | `Odoslana_eFaktura`, the invoice of this order |
+| `Prijata_faktura` | `eFaktura`, the whole bill | |
+| `DPH_prijata` | `Riadok_DPH`, one DPH row of the bill | |
 
-Pick them from the list by hand. The program fills in only `Prijem.Riadok_faktury`, when you approve a received `eFaktúra`. A link is a note, it changes no stock, price or debt. Leave it empty when there is no `eFaktúra`.
+Pick them from the list by hand. The program fills in only `Prijata_faktura.eFaktura`, `DPH_prijata.Riadok_DPH` and `Prijem.Riadok_faktury`, when it creates or links these records for you. A link is a note, it changes no stock, price or debt. Leave it empty when there is no `eFaktúra`.
 
 **Clear the link before you cancel.** While an order or goods point to an invoice that is not sent yet, the program refuses to remove that invoice or its line. Empty the column first, then cancel the order or remove the goods line.
 
 **Pick `Odoslana_eFaktura` before sending.** Sending locks the order. Duplicate leaves both columns of the order empty.
+
+### Tick off a received invoice
+
+A received `eFaktúra` is a checklist of the whole invoice, its DPH rows and its lines. Each of them is ticked when a record of the year points to it through a column like those above. It does not matter who made the link.
+
+- **By hand.** Enter the record as usual and pick the invoice, the DPH row or the line in its column. You can do everything this way.
+- **By the program.** For a `faktúra` (380) it can create or link what is missing, see [F](#f-incoming-bills). It leaves to you what it is not sure about.
+- **A `dobropis` turns the direction round.** Goods you return to a supplier leave through `Vydaj`. The program does not guess the direction. You decide which table the record belongs to, and a link from any of them counts.
+- **Nothing has to be linked.** Electricity never goes into stock. You can approve an invoice with open lines too. Only you approve, also when everything is ticked.
 
 ### Delivery to another place
 
@@ -492,7 +504,7 @@ A discount on the whole bill is split between the lines with the same tax catego
 
 `Prevod_tovaru` remembers the supplier, the supplier’s code (`Seller item ID`, otherwise `Item`) and the unit. Next time it suggests the product and the pieces in one unit. A person still approves the review.
 
-Enter the sale price `PC`, `Sarza`, `Expiracia`, `Balenie` and `V/P_cislo` by hand. The program does not convert currencies, compare the bill with your order or enter the payment. A supplier `dobropis` (381) stays in the shared inbox and is not taken over here.
+Enter the sale price `PC`, `Sarza`, `Expiracia`, `Balenie` and `V/P_cislo` by hand. The program does not convert currencies, compare the bill with your order or enter the payment. A supplier `dobropis` (381) stays in the shared inbox and is not taken over here. Enter and link it by hand.
 
 ### G. Debts and payments
 
