@@ -149,17 +149,23 @@ service TablesData {
 }
 
 message WatchRecordChangesRequest {
+  // Empty before a profile is chosen. Then only PAUSED and RESYNC arrive.
   string profile_name = 1;
 }
 
 enum RecordChangeKind {
   RECORD_CHANGE_KIND_UNSPECIFIED = 0;
   // First message and after lost delivery. Re-read active data and preferences.
+  // Also ends PAUSED.
   RECORD_CHANGE_KIND_RESYNC = 1;
   RECORD_CHANGE_KIND_ROW = 2;
   RECORD_CHANGE_KIND_DATA_MENU = 3;
   // Reload live rows after a batch, an ownership change or a linked update.
   RECORD_CHANGE_KIND_TABLE = 4;
+  // An administrator sets up tables and every other request waits until it ends.
+  // Takes the place of the first RESYNC in a stream opened meanwhile. The
+  // session that runs the setup does not get it.
+  RECORD_CHANGE_KIND_PAUSED = 5;
 }
 
 message RecordChange {
@@ -167,6 +173,14 @@ message RecordChange {
   string table_name = 2;
   // Present only for a single committed row.
   optional int64 row_id = 3;
+  // Present only for PAUSED.
+  SetupPause pause = 4;
+}
+
+message SetupPause {
+  // Who runs the setup. Absent when the name is not known.
+  optional string administrator = 1;
+  google.protobuf.Timestamp since = 2;
 }
 
 message DataMenuField {
