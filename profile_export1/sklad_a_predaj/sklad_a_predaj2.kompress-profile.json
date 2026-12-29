@@ -1914,7 +1914,6 @@
           "name": "Ulica",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "street"
           }
         },
@@ -1922,7 +1921,6 @@
           "name": "PSC",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "postal_code"
           }
         },
@@ -1930,7 +1928,6 @@
           "name": "Mesto",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "city"
           }
         },
@@ -1938,7 +1935,6 @@
           "name": "Stat",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "country_code"
           }
         },
@@ -1946,7 +1942,6 @@
           "name": "ICO",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "registration_number"
           }
         },
@@ -1954,7 +1949,6 @@
           "name": "Nazov",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "name"
           }
         },
@@ -1962,7 +1956,6 @@
           "name": "DIC",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "tax_id"
           }
         },
@@ -1970,7 +1963,6 @@
           "name": "IC DPH",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "vat_id"
           }
         },
@@ -1978,7 +1970,6 @@
           "name": "Pravna forma",
           "linked_value": {
             "link_column": "Firma",
-            "mode": "Copied",
             "source_column": "legal_form"
           }
         },
@@ -2012,9 +2003,7 @@
         }
       ],
       "row_display_columns": [
-        "Nazov",
-        "ICO",
-        "Mesto"
+        "Nazov"
       ],
       "scripts": [
         {
