@@ -406,15 +406,15 @@ You may skip reservation. At `k` the three invoice dates and `C.Faktury` are req
 
 #### E1. The invoice
 
-**Before changing the seller**, check that each firm has one row in `einvoice_adresar` with `Currency code` set to EUR. A missing currency can prevent the switch. Save a separate copy of any bank and contact details you entered on an automatically created row. The program can remove that row when the last draft using it switches sellers.
+**To change the seller on a draft**, select the new firm in `Fakturacia.Dodavatel` and save. Leave the dates on the order in place. The same invoice keeps its number, buyer, lines and EUR amounts. Check the new seller’s VAT number, electronic address and IBAN before issuing. The seller is locked during sending and after issue or delivery.
 
-On an unissued draft, select another firm in `Fakturacia.Dodavatel` and save. Check the seller, VAT number, electronic address, payee and every bank account before issuing or sending. Manually entered details and extra accounts can still belong to the previous seller. Once the invoice is issued or sent, the seller is locked.
+If the change is refused, check for duplicate active rows for that firm in `einvoice_adresar`. Also check the draft for a separate payee, a creditor ID, extra accounts or details such as an account name that still belong to the previous seller. Record any details you need to keep before clearing them. Then retry the change and enter the new seller’s payment details.
 
-If you need to recreate an unpaid, unissued draft, save any details you entered by hand first. Clear the due date on the order and save. This removes the draft and the debt. Change `Fakturacia.Dodavatel`, restore the due date and check the new invoice.
+Enter lasting bank and contact details on the firm’s `einvoice_adresar` row. When you return to that seller, the invoice can reuse those details. A manual correction to a copied seller field on the invoice itself belongs only to that seller and clears when you choose a different one.
 
 | Target | Value or selection |
 |---|---|
-| Buyer | The row in `einvoice_adresar` with the same firm as `Odberatel`. If there is none, the program adds it. A row it added goes away with the last order that uses it, also with a contact or e-mail you typed there. A row you entered yourself stays. |
+| Buyer | The row in `einvoice_adresar` with the same firm as `Odberatel`. If there is none, the program adds it. The program keeps rows you created or filled in by hand. |
 | Seller | The program reads `Firma_dodavatela` from the order’s `Fakturacia` row through `Dodavatel`. It finds or creates the matching `einvoice_adresar` row by `Firma`. Check the IBAN on the draft. |
 | `einvoices.Number` | `C.Faktury` on the order. Fill it in before completing the dates. |
 | `einvoices.Type code` | Fixed text `380`. |
@@ -426,7 +426,7 @@ If you need to recreate an unpaid, unissued draft, save any details you entered 
 | `einvoices.Delivery name`, `Delivery street`, `Delivery city`, `Delivery postal code`, `Delivery country` | Optional `Zakazka.Dodanie Nazov`, `Dodanie Ulica`, `Dodanie Mesto`, `Dodanie PSC`, `Dodanie Stat`. Empty ones write no delivery address and block nothing. |
 | `einvoices.Seller`, `einvoices.Buyer` | The two rows above. |
 | `einvoices.Currency code` | Fixed text `EUR`. |
-| `einvoice_accounts.IBAN` | Changing the seller replaces the IBAN on the connected account with the new seller’s `einvoice_adresar.Ucet`, even if you entered an IBAN by hand. If the new seller has no account on file, the field clears. Check any extra accounts separately. |
+| `einvoice_accounts.IBAN` | Changing the seller replaces the IBAN on the connected account with the new seller’s `einvoice_adresar.Ucet`, even if you entered an IBAN by hand. If the new seller has no account on file, the field clears. Enter the correct IBAN before issuing. |
 | `einvoice_accounts.Payment ID` | `Zakazka.VS`, the `variabilný symbol`. |
 | `Fakturacia` of this order | Once iPoštár accepts the invoice, `Stav` becomes `fs`. When it is issued only as PDF, `Stav` becomes `fv`. `Datum` is the day it happened. The order is locked too. |
 
@@ -640,8 +640,11 @@ In a disposable copy, run these checks for each blueprint before issuing anythin
 
 - **Missing seller.** Save an order with a buyer, invoice number and delivery date. Leave `Fakturacia.Dodavatel` empty. Adding the issue and due dates should be refused.
 - **First seller.** With only the buyer in `einvoice_adresar`, select a different company in `Dodavatel` and save the dates again. Check that the draft links the two different parties and has the seller’s name, town, country and VAT number.
+- **Switch back before a second order exists.** Enter the first seller’s bank and contact details in `einvoice_adresar`. Correct a seller field on the draft by hand. Switch to a firm with no invoice address, then back. Check that the draft keeps its number and EUR totals, the previous correction clears and the first seller’s bank and contact details return.
+- **Payment conflicts.** Enter a payee or add a second account with an IBAN. Changing the seller should fail without changing the order, draft or accounts. Remove the conflicting details and retry. Also check that two active matches for a new seller prevent the change without creating a third row.
 - **Existing seller.** On a second order select the same seller. Check that both drafts use the same seller row. On another order select a different seller and check that the earlier drafts keep their original seller.
 - **Change the seller.** On the first completed order, change `Fakturacia.Dodavatel` to another firm and back again. After each save, check the seller’s details and IBAN on the same draft. Try a firm without an account and check that the IBAN clears. The buyer, invoice lines, debt and second draft should stay unchanged.
+- **Remove a completed order.** On an unpaid, unissued order at `k`, remove the last goods line of one VAT rate and check that its tax row disappears. Remove the remaining lines, then delete the order. The draft and debt should disappear too.
 
 1. Enter a sample order and check the number, company and dates. Confirm that the total in the order list matches the lines.
 2. Check reservation, `Vydaj`, a date correction and cancellation against the stock card. Duplicate a mixed rate order and check each tax amount once.
