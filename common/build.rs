@@ -33,6 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/xml.proto",
         "proto/einvoicing.proto",
         "proto/connect_tables.proto",
+        "proto/warehouse_dispatch.proto",
         "proto/legal_archive.proto",
     ];
     if custom_eshop {
@@ -57,6 +58,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.einvoicing", serde)
         .type_attribute(".kompress.connect_tables", serde)
         .message_attribute(".kompress.connect_tables", "#[serde(default)]")
+        .type_attribute(".kompress.warehouse_dispatch", serde)
+        .message_attribute(".kompress.warehouse_dispatch.Definition", "#[serde(default)]")
         .field_attribute(".kompress.einvoicing.Channel.layouts", "#[serde(default)]")
         .field_attribute(
             ".kompress.einvoicing.Delivery.archive_id",

@@ -41,11 +41,11 @@ class SalesProfiles(unittest.TestCase):
                     self.assertTrue(pairs[date]["lock_empty"])
 
     def test_order_states_match_the_three_date_rule(self):
-        states = ["e", "v", "k", "s", "fs", "fv"]
+        states = ["e", "v", "k", "os", "s", "fs", "fv"]
         for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
                 self.assertEqual(columns(tables["Zakazka"])["Stav"]["field_type"],
-                                 "enum_ledger(e, v, k, s, fs!, fv!)")
+                                 "enum_ledger(e, v, k, os, s, fs!, fv!)")
                 invoicing = tables["Fakturacia"]
                 aliases = invoicing["option_aliases"]["Stav"]
                 self.assertEqual([a["canonical_value"] for a in aliases], states)

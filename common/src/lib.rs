@@ -70,6 +70,9 @@ pub mod proto {
         pub mod connect_tables {
             include!("proto/kompress.connect_tables.rs");
         }
+        pub mod warehouse_dispatch {
+            include!("proto/kompress.warehouse_dispatch.rs");
+        }
         pub mod legal_archive {
             include!("proto/kompress.legal_archive.rs");
         }

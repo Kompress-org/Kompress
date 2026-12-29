@@ -1,0 +1,70 @@
+syntax = "proto3";
+package kompress.warehouse_dispatch;
+
+import "connect_tables.proto";
+
+service WarehouseDispatch {
+  rpc GetStatus(OrderRequest) returns (DispatchStatus);
+  rpc Dispatch(OrderRequest) returns (DispatchResult);
+}
+
+// Profile setting. The transfer describes one issue per order line. Only
+// Warehouse Dispatch runs it. Blueprints identify tables and columns by name.
+message Definition {
+  kompress.connect_tables.Connection transfer = 1;
+  kompress.connect_tables.Column state = 2;
+  kompress.connect_tables.Column posting = 3;
+  kompress.connect_tables.Column posting_order = 4;
+  kompress.connect_tables.Column issue_order = 5;
+  kompress.connect_tables.Column issue_card = 6;
+  kompress.connect_tables.Column issue_quantity = 7;
+  kompress.connect_tables.Column card_stock = 8;
+  kompress.connect_tables.Column card_number = 9;
+  kompress.connect_tables.Column card_product = 10;
+  string ready_state = 11;
+  string issued_state = 12;
+}
+
+message OrderRequest {
+  string profile = 1;
+  string table = 2;
+  int64 row_id = 3;
+  int64 row_revision = 4;
+}
+
+enum DispatchState {
+  DISPATCH_STATE_UNSPECIFIED = 0;
+  DISPATCH_STATE_UNAVAILABLE = 1;
+  DISPATCH_STATE_DISABLED = 2;
+  DISPATCH_STATE_READY = 3;
+  DISPATCH_STATE_ISSUED = 4;
+}
+
+message DispatchStatus {
+  DispatchState state = 1;
+}
+
+enum DispatchOutcome {
+  DISPATCH_OUTCOME_UNSPECIFIED = 0;
+  DISPATCH_OUTCOME_ISSUED = 1;
+  DISPATCH_OUTCOME_ALREADY_ISSUED = 2;
+  DISPATCH_OUTCOME_SHORTAGE = 3;
+  DISPATCH_OUTCOME_MISMATCH = 4;
+}
+
+message DispatchResult {
+  DispatchOutcome outcome = 1;
+  repeated Discrepancy discrepancies = 2;
+  repeated int64 issue_ids = 3;
+}
+
+// Quantities are decimal strings in the card's unit. For a mismatch,
+// available is the quantity already issued for this order and card.
+message Discrepancy {
+  int64 card_id = 1;
+  string card = 2;
+  string product = 3;
+  string required = 4;
+  string available = 5;
+  string missing = 6;
+}
