@@ -77,7 +77,8 @@ service Einvoicing {
   // Asks the postman once more for warnings that came after the document was
   // received, such as a changed bank account. Can take some seconds. Nothing
   // waits for it. A postman that does not answer is no error, the document
-  // comes back as it is. Its checklist names the decision and counts nothing.
+  // comes back with UncheckedWarnings among its warnings, and the server asks
+  // once more by itself. Its checklist names the decision and counts nothing.
   rpc RecheckReceivedInvoice(GetReceivedDocumentRequest) returns (ReceivedDocument);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
@@ -828,7 +829,8 @@ message ChecklistSummary {
   // whoever decided and wherever.
   LocalDecision decision = 3;
   // A link that was there at the approval is gone or changed.
-  // Approving again starts from the links as they are then.
+  // Approving again starts from the links as they are then, a request that also
+  // tells the supplier does not.
   bool changed_since_decision = 4;
 }
 
@@ -841,6 +843,9 @@ message LocalDecision {
   string note = 4;
   // The postman does not know it yet. The server keeps trying by itself.
   bool postman_waiting = 5;
+  // Why the postman will never take it, a whole sentence. The decision counts
+  // here all the same. Deciding the same once more or a new key asks it again.
+  string postman_refused = 6;
 }
 
 enum ChecklistItemKind {
@@ -953,7 +958,10 @@ message DecideReceivedInvoiceRequest {
   // needs it.
   bool with_open_items = 4;
   // Only when the supplier shall be told. Sent once and never repeated by itself.
-  // With the decision that already counts, only the message goes out.
+  // With the decision that already counts, only the message goes out. One that
+  // still waits is replaced. One that never went out, because another decision
+  // counts by then or the postman does not take it, stands in the history as
+  // NOT_SENT or NOT_FOUND.
   InvoiceAnswer tell_supplier = 5;
 }
 
