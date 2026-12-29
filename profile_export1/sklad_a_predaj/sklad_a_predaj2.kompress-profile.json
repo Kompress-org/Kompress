@@ -68,73 +68,51 @@
         "year_dates": [{"name": "Delivery date"}, {"name": "Tax point date"}, {"name": "Issue date"}],
         "groups": [
           {
-            "key": "firm",
-            "label": "Dodávateľ",
-            "main": "firm",
+            "key": "document",
+            "label": "Prijatá faktúra",
+            "main": "received",
+            "link_back": {"name": "eFaktura"},
             "targets": [
+              {
+                "key": "company",
+                "label": "Údaje firmy",
+                "table": {"name": "company_directory", "global": true},
+                "reached_by": {"table": {"name": "adresar", "global": true}, "name": "Firma"},
+                "can_create": true,
+                "find": [{"pairs": [
+                  {"column": {"name": "country_code"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller country"}}}},
+                  {"column": {"name": "registration_number"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller registration id"}}}}
+                ]}],
+                "pairs": [
+                  {"column": {"name": "name"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller name"}}}},
+                  {"column": {"name": "country_code"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller country"}}}},
+                  {"column": {"name": "registration_number"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller registration id"}}}},
+                  {"column": {"name": "street"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller street"}}}},
+                  {"column": {"name": "postal_code"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller postal code"}}}},
+                  {"column": {"name": "city"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller city"}}}},
+                  {
+                    "column": {"name": "vat_id"},
+                    "value": {"kind": {"Child": {
+                      "via": {"table": {"name": "received_seller_tax_ids", "global": true}, "name": "Invoice"},
+                      "column": {"name": "Tax ID"},
+                      "find": [{"pairs": [{"column": {"name": "Tax scheme"}, "value": {"kind": {"Fixed": {"kind": {"Text": "VAT"}}}}}]}]
+                    }}}
+                  }
+                ]
+              },
               {
                 "key": "firm",
                 "label": "Firma",
                 "table": {"name": "adresar", "global": true},
+                "reached_by": {"table": {"name": "Prijata_faktura"}, "name": "Dodavatel"},
                 "can_create": true,
-                "find": [
-                  {
-                    "only_when": [{"column": {"name": "Seller electronic address scheme"}, "values": ["0245"]}],
-                    "pairs": [{
-                      "column": {"name": "DIC"},
-                      "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller electronic address"}}}
-                    }]
-                  },
-                  {
-                    "only_when": [{"column": {"name": "Seller country"}, "values": ["SK"]}],
-                    "pairs": [{
-                      "column": {"name": "ICO"},
-                      "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller registration id"}}}
-                    }]
-                  },
-                  {
-                    "pairs": [{
-                      "column": {"name": "IC DPH"},
-                      "value": {"kind": {"Child": {
-                        "via": {"table": {"name": "received_seller_tax_ids", "global": true}, "name": "Invoice"},
-                        "column": {"name": "Tax ID"},
-                        "find": [{"pairs": [{"column": {"name": "Tax scheme"}, "value": {"kind": {"Fixed": {"kind": {"Text": "VAT"}}}}}]}]
-                      }}}
-                    }]
-                  }
-                ],
+                "find": [{"pairs": [
+                  {"column": {"name": "Firma"}, "value": {"kind": {"Row": "company"}}}
+                ]}],
                 "pairs": [
                   {
                     "column": {"name": "Firma"},
-                    "value": {"kind": {"Lookup": {
-                      "table": {"name": "company_directory", "global": true},
-                      "find": [
-                        {
-                          "only_when": [{"column": {"name": "Seller electronic address scheme"}, "values": ["0245"]}],
-                          "pairs": [{
-                            "column": {"name": "tax_id"},
-                            "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller electronic address"}}}
-                          }]
-                        },
-                        {
-                          "only_when": [{"column": {"name": "Seller country"}, "values": ["SK"]}],
-                          "pairs": [{
-                            "column": {"name": "registration_number"},
-                            "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller registration id"}}}
-                          }]
-                        },
-                        {
-                          "pairs": [{
-                            "column": {"name": "vat_id"},
-                            "value": {"kind": {"Child": {
-                              "via": {"table": {"name": "received_seller_tax_ids", "global": true}, "name": "Invoice"},
-                              "column": {"name": "Tax ID"},
-                              "find": [{"pairs": [{"column": {"name": "Tax scheme"}, "value": {"kind": {"Fixed": {"kind": {"Text": "VAT"}}}}}]}]
-                            }}}
-                          }]
-                        }
-                      ]
-                    }}}
+                    "value": {"kind": {"Row": "company"}}
                   },
                   {
                     "column": {"name": "Ucet"},
@@ -146,17 +124,17 @@
                   {
                     "column": {"name": "tel."},
                     "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller telephone"}}}
+                  },
+                  {
+                    "column": {"name": "Kontakt"},
+                    "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller contact"}}}
+                  },
+                  {
+                    "column": {"name": "Email"},
+                    "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Seller email"}}}
                   }
                 ]
-              }
-            ]
-          },
-          {
-            "key": "document",
-            "label": "Prijatá faktúra",
-            "main": "received",
-            "link_back": {"name": "eFaktura"},
-            "targets": [
+              },
               {
                 "key": "received",
                 "label": "Faktúra",
@@ -376,17 +354,6 @@
             "key": "document", "label": "Faktúra", "main": "invoice",
             "targets": [
               {
-                "key": "buyer", "label": "Odberateľ",
-                "table": {"name": "einvoice_adresar", "global": true},
-                "find": [{"pairs": [
-                  {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Firma"}}}}
-                ]}],
-                "can_create": true,
-                "pairs": [
-                  {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Firma"}}}}
-                ]
-              },
-              {
                 "key": "invoice", "label": "Faktúra",
                 "table": {"name": "einvoices", "global": true}, "can_create": true,
                 "pairs": [
@@ -402,7 +369,7 @@
                   {"column": {"name": "Order reference"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Obj"}}}},
                   {"column": {"name": "Delivery note"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.DL"}}}},
                   {"column": {"name": "Seller"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}, "lock_empty": true},
-                  {"column": {"name": "Buyer"}, "value": {"kind": {"Row": "buyer"}}},
+                  {"column": {"name": "Buyer"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Odberatel"}}}, "lock_empty": true},
                   {"column": {"name": "Currency code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "EUR"}}}}},
                   {"column": {"name": "Delivery name"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Nazov"}}}},
                   {"column": {"name": "Delivery street"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Ulica"}}}},
@@ -1152,20 +1119,13 @@
         },
         {
           "name": "Dodavatel",
-          "field_type": "link(einvoice_adresar)"
+          "field_type": "link(adresar)"
         },
         {
           "name": "Ucet_dodavatela",
           "linked_value": {
             "link_column": "Dodavatel",
             "source_column": "Ucet"
-          }
-        },
-        {
-          "name": "Firma",
-          "linked_value": {
-            "link_column": "Odberatel",
-            "source_column": "Firma"
           }
         },
         {
@@ -1470,7 +1430,7 @@
         },
         {
           "name": "Dodavatel",
-          "field_type": "link(einvoice_adresar)"
+          "field_type": "link(adresar)"
         },
         {
           "name": "Datum",
@@ -1954,6 +1914,7 @@
           "name": "Ulica",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "street"
           }
         },
@@ -1961,6 +1922,7 @@
           "name": "PSC",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "postal_code"
           }
         },
@@ -1968,6 +1930,7 @@
           "name": "Mesto",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "city"
           }
         },
@@ -1975,6 +1938,7 @@
           "name": "Stat",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "country_code"
           }
         },
@@ -1982,6 +1946,7 @@
           "name": "ICO",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "registration_number"
           }
         },
@@ -1989,6 +1954,7 @@
           "name": "Nazov",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "name"
           }
         },
@@ -1996,6 +1962,7 @@
           "name": "DIC",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "tax_id"
           }
         },
@@ -2003,6 +1970,7 @@
           "name": "IC DPH",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "vat_id"
           }
         },
@@ -2010,12 +1978,68 @@
           "name": "Pravna forma",
           "linked_value": {
             "link_column": "Firma",
+            "mode": "Copied",
             "source_column": "legal_form"
           }
+        },
+        {
+          "name": "Email",
+          "field_type": "text"
+        },
+        {
+          "name": "Electronic address scheme",
+          "field_type": "text"
+        },
+        {
+          "name": "Electronic address",
+          "field_type": "text"
+        },
+        {
+          "name": "Register entry",
+          "field_type": "text"
+        },
+        {
+          "name": "Registration ID scheme",
+          "field_type": "text"
+        },
+        {
+          "name": "Currency code",
+          "field_type": "currency"
+        },
+        {
+          "name": "Legal information",
+          "field_type": "text"
         }
       ],
       "row_display_columns": [
-        "Nazov"
+        "Nazov",
+        "ICO",
+        "Mesto"
+      ],
+      "scripts": [
+        {
+          "column": "Electronic address",
+          "enforcement": "overridable",
+          "script": "(if (and (equal? (steel_get_column \"Stat\") \"SK\") (has-var? \"DIC\")) (steel_get_column \"DIC\") void)",
+          "description": "Elektronickou adresou slovenskej firmy je jej DIČ."
+        },
+        {
+          "column": "Electronic address scheme",
+          "enforcement": "overridable",
+          "script": "(if (equal? (steel_get_column \"Stat\") \"SK\") \"0245\" void)",
+          "description": "Schéma elektronickej adresy slovenskej firmy je 0245."
+        },
+        {
+          "column": "Registration ID scheme",
+          "enforcement": "overridable",
+          "script": "(if (and (equal? (steel_get_column \"Stat\") \"SK\") (has-var? \"ICO\")) \"0158\" void)",
+          "description": "Schéma slovenského IČO je 0158."
+        },
+        {
+          "column": "Legal information",
+          "script": "(if (has-var? \"Pravna forma\") (if (and (has-var? \"Register entry\") (not (equal? (steel_get_column \"Pravna forma\") (steel_get_column \"Register entry\")))) (string-append (steel_get_column \"Pravna forma\") \", \" (steel_get_column \"Register entry\")) (steel_get_column \"Pravna forma\")) (steel_get_column \"Register entry\"))",
+          "description": "Právna forma a zápis v registri na faktúre dodávateľa."
+        }
       ]
     },
     {
