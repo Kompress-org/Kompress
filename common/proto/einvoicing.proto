@@ -823,6 +823,7 @@ message ChecklistSummary {
   // whoever decided and wherever.
   LocalDecision decision = 3;
   // A link that was there at the approval is gone or changed.
+  // Approving again starts from the links as they are then.
   bool changed_since_decision = 4;
 }
 
@@ -877,7 +878,9 @@ message ChecklistItem {
   repeated ChecklistDifference differences = 10;
   // Year tables with a column that can link to this item.
   repeated LinkTarget targets = 11;
-  // Why the program can not create it by itself, for the person to read.
+  // A whole sentence for the person to read before creating. Mostly why the
+  // program leaves the item to them. For a supplier without any number it says
+  // that a new company is created, and then the item is created all the same.
   string not_certain = 12;
   // The tax of a VAT row. Unset for the other kinds.
   kompress.common.Money tax = 13;
