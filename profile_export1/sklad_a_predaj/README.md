@@ -121,7 +121,7 @@ The page is saved with the form. It stays when you import a changed text, copy t
 
 ### Receiving goods and paying suppliers
 
-Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip carriage for stock, check pack sizes and approve. See [Tick off a received invoice](#tick-off-a-received-invoice). Enter paper bills and DPH by hand. At 23 %, our calculation on 151.50 gives 34.85. Keep the supplier’s 34.84. We owe **186.34 EUR** under `dlžíme my`. Enter 186.34 when you pay.
+Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off and approve it, see [Tick off a received invoice](#tick-off-a-received-invoice). Skip carriage for stock and check pack sizes. Enter paper bills and DPH by hand. At 23 %, our calculation on 151.50 gives 34.85. Keep the supplier’s 34.84. We owe **186.34 EUR** under `dlžíme my`. Enter 186.34 when you pay.
 
 ### Where to enter things
 
@@ -134,7 +134,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | `Sk_Osnova` | Give a product its number and name once. Every year uses the same list. |
 | `Skladova_karta` | Choose the product and fill in `DPH %`. Enter 0 for a zero sales rate. Enter `Sarza` and, if known, `Expiracia`. Stock, reservations, free units and value follow movements. |
 | `Prijem` | Enter or accept the date, quantity and unit cost. It adds stock and calculates value. |
-| `Prevod_tovaru` | Check the suggested product and pack size. It remembers the supplier’s units. |
+| `Prevod_tovaru` | Enter how many pieces the supplier’s box or another unit holds. The program adds the rows by itself and remembers the product. |
 | `Zakazka` | Enter the customer, order number and dates. Enter the invoice number before completing the three invoice dates. Enter the customer’s order number in `Obj`. The state, totals and `VS` fill themselves. |
 | `Tovar` | Pick a card and quantity. Check the suggested price and DPH. The line adds up. |
 | `Fakturacia` | One row per order appears automatically. Change dates and numbers on `Zakazka`. Use the state list only for exceptions. |
@@ -200,7 +200,8 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | 28 Dec | Close the order on electronic acceptance or on issuing the invoice only as PDF. Count each DPH rate again on Duplicate. | A final sale must stay unchanged. A copied sale must count every rate once. |
 | 28 Dec | `Vydaj` is written by hand and is not connected to the order. | A person knows when goods really leave. A date typed on the order took them out of stock too early, and an issue already written by hand was then counted twice. |
 | 29 Dec | `Prijem`, `Vydaj` and `Zakazka` each have a column for a received and for a sent `eFaktúra`. Goods point to one line, an order to the whole invoice. All are optional. | Goods returned to a supplier leave through `Vydaj` and belong to a received `dobropis`. Goods returned by a customer come in through `Prijem` and belong to a sent one. A `dobropis` is its own order, so an order never needs two. |
-| 29 Dec | The program creates the company of a new supplier from the received `eFaktúra`. | Every bill of a new supplier would wait until somebody enters the company by hand. |
+| 29 Dec | The program creates the company of a new supplier from the received `eFaktúra`. When somebody of that name is there already and no number tells whether it is the same one, a person decides. | Every bill of a new supplier would wait until somebody enters the company by hand. One supplier entered twice would split what we owe. |
+| 29 Dec | The program creates only what is certain. Boxes without known pieces, dates outside the year, an invoice received twice and goods that may be there already wait for a person. | A wrong count of pieces gives wrong stock and a wrong price, and nobody would look for it. |
 | 29 Dec | A received `eFaktúra` is a checklist. A link made by hand counts like one made by the program, and only a person approves. | Whoever enters bills by hand would have to do the work twice. A `dobropis` or a rare kind of bill could never be finished. |
 
 ### Which `eFaktúra` belongs to it
@@ -213,7 +214,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | `Prijata_faktura` | `eFaktura`, the whole bill | |
 | `DPH_prijata` | `Riadok_DPH`, one DPH row of the bill | |
 
-Pick them from the list by hand. The program fills in only `Prijata_faktura.eFaktura`, `DPH_prijata.Riadok_DPH` and `Prijem.Riadok_faktury`, when it creates or links these records for you. A link is a note, it changes no stock, price or debt. Leave it empty when there is no `eFaktúra`.
+Pick them from the list by hand, or link and create the records from the page of the received invoice. When the program creates records by itself, it fills in only `Prijata_faktura.eFaktura`, `DPH_prijata.Riadok_DPH` and `Prijem.Riadok_faktury`. A link is a note, it changes no stock, price or debt. Leave it empty when there is no `eFaktúra`.
 
 **Clear the link before you cancel.** While an order or goods point to an invoice that is not sent yet, the program refuses to remove that invoice or its line. Empty the column first, then cancel the order or remove the goods line.
 
@@ -221,12 +222,39 @@ Pick them from the list by hand. The program fills in only `Prijata_faktura.eFak
 
 ### Tick off a received invoice
 
-A received `eFaktúra` is a checklist of the whole invoice, its DPH rows and its lines. Each of them is ticked when a record of the year points to it through a column like those above. It does not matter who made the link.
+Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside the invoice. You see the invoice and beside it a list of what is on it: the whole invoice, each DPH rate and each line. One of them is ticked when a record points to it through a column like those above. It does not matter who made the link. You type nothing on this page. Records are changed only on their own page.
 
-- **By hand.** Enter the record as usual and pick the invoice, the DPH row or the line in its column. You can do everything this way.
-- **By the program.** For a `faktúra` (380) it can create or link what is missing, see [F](#f-incoming-bills). It leaves to you what it is not sure about.
-- **A `dobropis` turns the direction round.** Goods you return to a supplier leave through `Vydaj`. The program does not guess the direction. You decide which table the record belongs to, and a link from any of them counts.
-- **Nothing has to be linked.** Electricity never goes into stock. You can approve an invoice with open lines too. Only you approve, also when everything is ticked.
+| Button | What it does |
+|---|---|
+| **Pripojiť** | Links a record you already have. |
+| **Vytvoriť** | Opens a new record and fills in what the invoice says. Add the rest and save. You come back to the invoice. |
+| **Netreba** | For something that gets no record, such as electricity. It counts as done. **Predsa treba** takes it back. |
+| **Vytvoriť všetko, čo chýba** | Creates the supplier, the bill, the DPH rows and the goods of a `faktúra` (380) in one step, but only what is certain. Everything else stays open and says why. |
+| **Schváliť**, **Odmietnuť** | Your decision. The program never decides, also when everything is ticked. |
+
+- **Nobody has to use this page.** Enter the record as usual and pick the invoice, the DPH row or the line in its column. It is ticked here too.
+- **A `dobropis` turns the direction round.** Goods you return to a supplier leave through `Vydaj`. The program does not guess the direction and creates nothing for a `dobropis`. You decide which table the record belongs to, and a link from any of them counts.
+- **A difference only informs you.** The page says for example `faktúra 2 ks, Prijem 1 ks`. Several receipts of one line are added up.
+- **Nothing has to be linked.** You can approve an invoice with open lines too.
+
+**What waits for you, and why.** The program leaves open whatever it would have to guess. Do that part with **Pripojiť** or **Vytvoriť**, or answer all questions of the invoice on one page, see [F](#f-incoming-bills). Then click **Vytvoriť všetko, čo chýba** again for the rest.
+
+| What waits | Why | What you do |
+|---|---|---|
+| A line in boxes, kilograms, metres or any unit other than pieces | Nobody has said yet how many pieces one unit holds. | Create the receipt with the right number of pieces. To have it remembered for the next time, see [F3](#f3-goods-only-if-you-want-them-in-stock). |
+| Everything, because of the date | The date of the delivery belongs to another year, or to no year you have. | Choose that year or set it up first. If the invoice really belongs here, link or create one record by hand. After that the program creates the rest here. |
+| Everything, because the invoice came twice | Another invoice of the same supplier has the same number. Both have the label **možný duplikát**. | Compare the two. Enter the right one yourself and mark the other with **Netreba**. If both are right, enter both yourself. |
+| The invoice, because of the supplier | You already have a company of that name, but no number tells whether it is the same one. Or only one of its numbers fits. | Create the bill with **Vytvoriť** and pick the supplier there, or add a new one. |
+| The invoice, because the bill may be there already | `Prijata_faktura` has a bill of this supplier with an empty `eFaktura`. A paper bill is enough, so every later invoice of this supplier waits too. | Link that bill if it is the same one. Otherwise create a new one with **Vytvoriť**. |
+| A line, because the goods may be there already | `Prijem` has the same goods with an empty `Riadok_faktury`. Or `Sk_Osnova` has a product of the same name that nobody has used for this supplier yet. | Link that receipt, or create a new one with the right product. |
+| A line with a minus, or counted in hours, days or months | It can be a discount, a return or work. | Decide where it belongs, or choose **Netreba**. |
+| A line or the invoice with a missing value | For example a bill in another currency, a new supplier without a country or a line without an ordinary DPH rate. | Enter the value on the record. |
+
+The DPH rows and the goods need the bill, because the bill says who the supplier is. While the bill waits, they wait too. Enter `Dodavatel` when you write the bill by hand.
+
+**Approve or reject.** Approving saves your decision with your name and the time. It pays nothing and writes nothing into your tables. If something is still open, the program asks once more. The supplier hears of it only if you tick it, and that promise to pay cannot be taken back. If the supplier has a new bank account, call them on a number you already know and tick **Nový účet je overený**. When you reject, choose the reason. The supplier is told unless you take the tick off. If a linked record is deleted after the approval, the invoice stays approved and says **zmenené od schválenia**.
+
+**The list** shows under **Nedokončené** what has something open and under **Na schválenie** what is done and waits for your decision. The others are **Schválené**, **Odmietnuté**, **Problémy** and **Všetky**.
 
 ### Delivery to another place
 
