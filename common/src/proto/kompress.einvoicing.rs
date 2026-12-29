@@ -122,7 +122,9 @@ pub struct Channel {
     /// needs it; sent documents must come from it when it is set.
     #[prost(string, tag = "9")]
     pub participant_id: ::prost::alloc::string::String,
-    /// Only an explicit connection test may contact a disabled channel.
+    /// A disabled channel sends and receives nothing. As long as it has its
+    /// credentials it is still told what was decided about its earlier documents,
+    /// and an explicit connection test contacts it too.
     #[prost(bool, tag = "10")]
     pub disabled: bool,
     #[prost(message, repeated, tag = "11")]
@@ -931,6 +933,255 @@ pub struct ReceivedDocument {
     /// listed here is read from the server even when the postman deletes it.
     #[prost(message, repeated, tag = "38")]
     pub copies: ::prost::alloc::vec::Vec<SavedCopy>,
+    #[prost(message, optional, tag = "39")]
+    pub checklist: ::core::option::Option<ChecklistSummary>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChecklistRequest {
+    #[prost(message, optional, tag = "1")]
+    pub document: ::core::option::Option<GetReceivedDocumentRequest>,
+    /// The year whose tables and connections are offered for what is missing.
+    /// Links of every year the person may see count.
+    #[prost(string, tag = "2")]
+    pub year: ::prost::alloc::string::String,
+}
+/// How far a document is. Computed from the links as they are now.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChecklistSummary {
+    /// Linked in a year table or marked as not needed.
+    #[prost(uint32, tag = "1")]
+    pub done: u32,
+    /// 0 without a year, for a document that is not in the received tables, and
+    /// when no table of the year has a column that could link to it.
+    #[prost(uint32, tag = "2")]
+    pub total: u32,
+    /// Set whenever the document is in the view of approved or rejected ones,
+    /// whoever decided and wherever.
+    #[prost(message, optional, tag = "3")]
+    pub decision: ::core::option::Option<LocalDecision>,
+    /// A link that was there at the approval is gone or changed.
+    /// Approving again starts from the links as they are then, a request that also
+    /// tells the supplier does not.
+    #[prost(bool, tag = "4")]
+    pub changed_since_decision: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LocalDecision {
+    #[prost(enumeration = "ProviderApproval", tag = "1")]
+    pub approval: i32,
+    /// RFC 3339 timestamp. Like the name, it may be empty when the decision was
+    /// not made here.
+    #[prost(string, tag = "2")]
+    pub decided_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub decided_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub note: ::prost::alloc::string::String,
+    /// The postman does not know it yet. The server keeps trying by itself.
+    #[prost(bool, tag = "5")]
+    pub postman_waiting: bool,
+    /// Why the postman will never take it, a whole sentence. The decision counts
+    /// here all the same. Deciding the same once more or a new key asks it again.
+    #[prost(string, tag = "6")]
+    pub postman_refused: ::prost::alloc::string::String,
+    /// The bank accounts of the document a person confirmed with this approval,
+    /// without spaces and in capitals. Empty for one made at the postman.
+    #[prost(string, repeated, tag = "7")]
+    pub verified_ibans: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct InvoiceChecklist {
+    #[prost(message, optional, tag = "1")]
+    pub document: ::core::option::Option<ReceivedDocument>,
+    #[prost(message, repeated, tag = "2")]
+    pub items: ::prost::alloc::vec::Vec<ChecklistItem>,
+    /// At least one open item is certain, so the program can create something now.
+    /// False also when all of them wait for the person. `not_certain` says why, and
+    /// everything else works without it.
+    #[prost(bool, tag = "3")]
+    pub can_create_missing: bool,
+    /// Why the document can have no items, such as an unknown currency. It can
+    /// still be approved or rejected.
+    #[prost(string, tag = "4")]
+    pub unavailable: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ChecklistItem {
+    #[prost(enumeration = "ChecklistItemKind", tag = "1")]
+    pub kind: i32,
+    /// The row the link columns point to.
+    #[prost(int64, tag = "2")]
+    pub row: i64,
+    /// As on the document: the number, the VAT rate or the name of the goods.
+    #[prost(string, tag = "3")]
+    pub title: ::prost::alloc::string::String,
+    /// Decimal text. Empty when it does not apply.
+    #[prost(string, tag = "4")]
+    pub quantity: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub unit: ::prost::alloc::string::String,
+    /// The total of the document, the base of a VAT row or the amount of a line.
+    #[prost(message, optional, tag = "6")]
+    pub amount: ::core::option::Option<super::common::Money>,
+    #[prost(message, repeated, tag = "7")]
+    pub links: ::prost::alloc::vec::Vec<ChecklistLink>,
+    /// Linked in tables the person may not read.
+    #[prost(bool, tag = "8")]
+    pub linked_elsewhere: bool,
+    #[prost(message, optional, tag = "9")]
+    pub not_needed: ::core::option::Option<NotNeeded>,
+    /// Only what the program can compare. Never a claim that all is equal.
+    #[prost(message, repeated, tag = "10")]
+    pub differences: ::prost::alloc::vec::Vec<ChecklistDifference>,
+    /// Year tables with a column that can link to this item.
+    #[prost(message, repeated, tag = "11")]
+    pub targets: ::prost::alloc::vec::Vec<LinkTarget>,
+    /// A whole sentence for the person to read before creating. Mostly why the
+    /// program leaves the item to them. For a supplier without any number it says
+    /// that a new company is created, and then the item is created all the same.
+    #[prost(string, tag = "12")]
+    pub not_certain: ::prost::alloc::string::String,
+    /// The tax of a VAT row. Unset for the other kinds.
+    #[prost(message, optional, tag = "13")]
+    pub tax: ::core::option::Option<super::common::Money>,
+    /// A record without a link that may already be this item, the one `not_certain`
+    /// names. Nothing links it before the person does. Unset when there is none or
+    /// the person may not see it.
+    #[prost(message, optional, tag = "14")]
+    pub may_be: ::core::option::Option<LinkableRecord>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkableRecord {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table: ::prost::alloc::string::String,
+    /// The column of the record that would point to the item.
+    #[prost(string, tag = "3")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(int64, tag = "4")]
+    pub record: i64,
+    /// One value to call the record by, as in ChecklistLink. Empty without a name.
+    #[prost(string, tag = "5")]
+    pub display: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChecklistLink {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub record: i64,
+    /// One value to call the record by: its first display column with a value that
+    /// is no date, time, yes or no. A link gives the same of its record. The first
+    /// date when nothing else is filled, and empty when nothing is.
+    #[prost(string, tag = "4")]
+    pub display: ::prost::alloc::string::String,
+    /// How much of the item is in this record, decimal text without a sign in the
+    /// unit of the item. Empty when no connection says which column holds it.
+    #[prost(string, tag = "5")]
+    pub quantity: ::prost::alloc::string::String,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NotNeeded {
+    #[prost(string, tag = "1")]
+    pub marked_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub marked_by: ::prost::alloc::string::String,
+}
+/// Compared without the sign, because a credit note turns it round.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ChecklistDifference {
+    #[prost(enumeration = "ChecklistField", tag = "1")]
+    pub field: i32,
+    /// Only for a quantity: decimal text in the unit of the item.
+    #[prost(string, tag = "2")]
+    pub on_document: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub in_tables: ::prost::alloc::string::String,
+    /// Only for an amount or a tax. Another currency is a difference too, whatever
+    /// the numbers say. Records in several currencies give one entry for each.
+    #[prost(message, optional, tag = "4")]
+    pub amount_on_document: ::core::option::Option<super::common::Money>,
+    #[prost(message, optional, tag = "5")]
+    pub amount_in_tables: ::core::option::Option<super::common::Money>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct LinkTarget {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub column: ::prost::alloc::string::String,
+    /// Known values for a new record, by column name, in the form the record
+    /// page takes. The link itself is among them, and the only one in a table no
+    /// connection fills. A credit note leaves out counts and amounts.
+    #[prost(map = "string, string", tag = "4")]
+    pub values: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetChecklistItemNeededRequest {
+    #[prost(message, optional, tag = "1")]
+    pub checklist: ::core::option::Option<ChecklistRequest>,
+    #[prost(enumeration = "ChecklistItemKind", tag = "2")]
+    pub kind: i32,
+    #[prost(int64, tag = "3")]
+    pub row: i64,
+    #[prost(bool, tag = "4")]
+    pub needed: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CreateMissingRecordsResponse {
+    #[prost(message, optional, tag = "1")]
+    pub checklist: ::core::option::Option<InvoiceChecklist>,
+    /// What was written now.
+    #[prost(message, repeated, tag = "2")]
+    pub created: ::prost::alloc::vec::Vec<ChecklistLink>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DecideReceivedInvoiceRequest {
+    #[prost(message, optional, tag = "1")]
+    pub checklist: ::core::option::Option<ChecklistRequest>,
+    /// PROVIDER_APPROVAL_APPROVED or PROVIDER_APPROVAL_REJECTED.
+    #[prost(enumeration = "ProviderApproval", tag = "2")]
+    pub decision: i32,
+    #[prost(string, tag = "3")]
+    pub note: ::prost::alloc::string::String,
+    /// The person was told what is still open and approved anyway. Rejecting never
+    /// needs it.
+    #[prost(bool, tag = "4")]
+    pub with_open_items: bool,
+    /// Only when the supplier shall be told. Sent once and never repeated by itself.
+    /// With the decision that already counts, only the message goes out. One that
+    /// still waits is replaced. One that never went out, because another decision
+    /// counts by then or the postman does not take it, stands in the history as
+    /// NOT_SENT or NOT_FOUND.
+    #[prost(message, optional, tag = "5")]
+    pub tell_supplier: ::core::option::Option<InvoiceAnswer>,
+    /// The bank accounts of this document, only when the person confirmed them for
+    /// an approval. An account that is not on the document is refused. One the
+    /// decision does not have yet makes a new decision. The same approval again
+    /// without accounts keeps those that are there.
+    #[prost(string, repeated, tag = "6")]
+    pub verified_ibans: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -995,20 +1246,10 @@ pub struct ListReceivedDocumentsRequest {
     pub received_to: ::prost::alloc::string::String,
     #[prost(enumeration = "InboxView", tag = "8")]
     pub view: i32,
-    /// INBOX_VIEW_TO_IMPORT is refused without it or with no connections in it.
-    #[prost(message, optional, tag = "9")]
-    pub review: ::core::option::Option<ReviewScope>,
-}
-/// The connections that take received documents into the person's own tables.
-/// A document waits when at least one of them still waits for it, and it is
-/// counted once.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ReviewScope {
-    #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "2")]
-    pub connections: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The year whose tables say what a document is still missing. Without it only
+    /// the views of decisions and problems can be asked for.
+    #[prost(string, tag = "9")]
+    pub year: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1031,16 +1272,17 @@ pub struct ListReceivedDocumentsResponse {
 pub struct InboxCounts {
     #[prost(uint32, tag = "1")]
     pub all: u32,
-    #[prost(uint32, tag = "2")]
-    pub to_approve: u32,
+    #[prost(uint32, optional, tag = "2")]
+    pub to_approve: ::core::option::Option<u32>,
     #[prost(uint32, tag = "3")]
     pub rejected: u32,
     #[prost(uint32, tag = "4")]
     pub problem: u32,
-    /// Waiting for at least one of the given connections, each document once.
-    /// Absent when the request names no review or no connections in it.
+    /// Absent, like to_approve, when the request names no year.
     #[prost(uint32, optional, tag = "5")]
-    pub to_import: ::core::option::Option<u32>,
+    pub not_finished: ::core::option::Option<u32>,
+    #[prost(uint32, tag = "6")]
+    pub approved: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1285,6 +1527,10 @@ pub struct InvoiceAnswerEntry {
     /// or a decision made there that a newer one of ours outweighs.
     #[prost(bool, tag = "9")]
     pub from_postman: bool,
+    /// Only a decision that was saved here. No message to the supplier belongs to it,
+    /// so it is never the latest one of the summary.
+    #[prost(bool, tag = "10")]
+    pub decision_only: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1321,23 +1567,9 @@ pub struct InvoiceAnswers {
     pub can_resolve: bool,
     #[prost(bool, tag = "9")]
     pub can_decide: bool,
-    /// Why the postman could not be asked or refused the decision.
+    /// Why the postman could not be asked.
     #[prost(message, optional, tag = "10")]
     pub problem: ::core::option::Option<PostmanProblem>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SendInvoiceAnswerRequest {
-    #[prost(message, optional, tag = "1")]
-    pub document: ::core::option::Option<GetReceivedDocumentRequest>,
-    #[prost(string, tag = "2")]
-    pub revision: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "3")]
-    pub answer: ::core::option::Option<InvoiceAnswer>,
-    #[prost(bool, tag = "4")]
-    pub notify_supplier: bool,
-    #[prost(string, tag = "5")]
-    pub approval_note: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1994,12 +2226,83 @@ impl ProviderApproval {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
+pub enum ChecklistItemKind {
+    Unspecified = 0,
+    /// The whole document, a row of received_invoices.
+    Document = 1,
+    /// One VAT rate, a row of received_vat.
+    Vat = 2,
+    /// One line, a row of received_lines.
+    Line = 3,
+}
+impl ChecklistItemKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CHECKLIST_ITEM_KIND_UNSPECIFIED",
+            Self::Document => "CHECKLIST_ITEM_KIND_DOCUMENT",
+            Self::Vat => "CHECKLIST_ITEM_KIND_VAT",
+            Self::Line => "CHECKLIST_ITEM_KIND_LINE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CHECKLIST_ITEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CHECKLIST_ITEM_KIND_DOCUMENT" => Some(Self::Document),
+            "CHECKLIST_ITEM_KIND_VAT" => Some(Self::Vat),
+            "CHECKLIST_ITEM_KIND_LINE" => Some(Self::Line),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ChecklistField {
+    Unspecified = 0,
+    Quantity = 1,
+    Amount = 2,
+    Vat = 3,
+}
+impl ChecklistField {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "CHECKLIST_FIELD_UNSPECIFIED",
+            Self::Quantity => "CHECKLIST_FIELD_QUANTITY",
+            Self::Amount => "CHECKLIST_FIELD_AMOUNT",
+            Self::Vat => "CHECKLIST_FIELD_VAT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "CHECKLIST_FIELD_UNSPECIFIED" => Some(Self::Unspecified),
+            "CHECKLIST_FIELD_QUANTITY" => Some(Self::Quantity),
+            "CHECKLIST_FIELD_AMOUNT" => Some(Self::Amount),
+            "CHECKLIST_FIELD_VAT" => Some(Self::Vat),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
 pub enum ReceivedKind {
     Unspecified = 0,
     Invoice = 1,
     CreditNote = 2,
     /// Issued by the customer in the supplier's name.
     SelfBilling = 3,
+    /// Raises what an earlier invoice charged.
+    DebitNote = 4,
 }
 impl ReceivedKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2012,6 +2315,7 @@ impl ReceivedKind {
             Self::Invoice => "RECEIVED_KIND_INVOICE",
             Self::CreditNote => "RECEIVED_KIND_CREDIT_NOTE",
             Self::SelfBilling => "RECEIVED_KIND_SELF_BILLING",
+            Self::DebitNote => "RECEIVED_KIND_DEBIT_NOTE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2021,6 +2325,7 @@ impl ReceivedKind {
             "RECEIVED_KIND_INVOICE" => Some(Self::Invoice),
             "RECEIVED_KIND_CREDIT_NOTE" => Some(Self::CreditNote),
             "RECEIVED_KIND_SELF_BILLING" => Some(Self::SelfBilling),
+            "RECEIVED_KIND_DEBIT_NOTE" => Some(Self::DebitNote),
             _ => None,
         }
     }
@@ -2091,19 +2396,22 @@ impl CopyState {
         }
     }
 }
+/// Every document is in exactly one of the views after ALL.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum InboxView {
     /// Everything that was ever received.
     Unspecified = 0,
-    /// Still waiting in the review of at least one of the given connections.
-    /// Rejected documents are left out.
-    ToImport = 1,
+    /// Something is neither linked nor marked as not needed.
+    NotFinished = 1,
+    /// Nothing is open, a person still has to decide.
     ToApprove = 2,
     Rejected = 3,
-    /// Not fetched, not finished or refused by the received tables.
+    /// Not fetched, not finished, refused by the received tables or deleted from
+    /// them, and not decided yet.
     Problem = 4,
+    Approved = 5,
 }
 impl InboxView {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2113,20 +2421,22 @@ impl InboxView {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "INBOX_VIEW_UNSPECIFIED",
-            Self::ToImport => "INBOX_VIEW_TO_IMPORT",
+            Self::NotFinished => "INBOX_VIEW_NOT_FINISHED",
             Self::ToApprove => "INBOX_VIEW_TO_APPROVE",
             Self::Rejected => "INBOX_VIEW_REJECTED",
             Self::Problem => "INBOX_VIEW_PROBLEM",
+            Self::Approved => "INBOX_VIEW_APPROVED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "INBOX_VIEW_UNSPECIFIED" => Some(Self::Unspecified),
-            "INBOX_VIEW_TO_IMPORT" => Some(Self::ToImport),
+            "INBOX_VIEW_NOT_FINISHED" => Some(Self::NotFinished),
             "INBOX_VIEW_TO_APPROVE" => Some(Self::ToApprove),
             "INBOX_VIEW_REJECTED" => Some(Self::Rejected),
             "INBOX_VIEW_PROBLEM" => Some(Self::Problem),
+            "INBOX_VIEW_APPROVED" => Some(Self::Approved),
             _ => None,
         }
     }
@@ -2364,10 +2674,6 @@ pub enum AnswerViewState {
     RateLimited = 8,
     /// Approval was checked. Only the known history can be used for ordering.
     LimitedHistory = 9,
-    /// The provider refused the decision. The state shown is the present one.
-    DecisionNotSaved = 10,
-    /// The answer to the decision was lost and the present state does not show it.
-    DecisionUncertain = 11,
 }
 impl AnswerViewState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2386,8 +2692,6 @@ impl AnswerViewState {
             Self::NotFound => "ANSWER_VIEW_STATE_NOT_FOUND",
             Self::RateLimited => "ANSWER_VIEW_STATE_RATE_LIMITED",
             Self::LimitedHistory => "ANSWER_VIEW_STATE_LIMITED_HISTORY",
-            Self::DecisionNotSaved => "ANSWER_VIEW_STATE_DECISION_NOT_SAVED",
-            Self::DecisionUncertain => "ANSWER_VIEW_STATE_DECISION_UNCERTAIN",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2403,8 +2707,6 @@ impl AnswerViewState {
             "ANSWER_VIEW_STATE_NOT_FOUND" => Some(Self::NotFound),
             "ANSWER_VIEW_STATE_RATE_LIMITED" => Some(Self::RateLimited),
             "ANSWER_VIEW_STATE_LIMITED_HISTORY" => Some(Self::LimitedHistory),
-            "ANSWER_VIEW_STATE_DECISION_NOT_SAVED" => Some(Self::DecisionNotSaved),
-            "ANSWER_VIEW_STATE_DECISION_UNCERTAIN" => Some(Self::DecisionUncertain),
             _ => None,
         }
     }
@@ -3283,32 +3585,6 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn send_invoice_answer(
-            &mut self,
-            request: impl tonic::IntoRequest<super::SendInvoiceAnswerRequest>,
-        ) -> std::result::Result<tonic::Response<super::InvoiceAnswers>, tonic::Status> {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/kompress.einvoicing.Einvoicing/SendInvoiceAnswer",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "kompress.einvoicing.Einvoicing",
-                        "SendInvoiceAnswer",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
         /// Record the result checked in the portal without sending a message.
         pub async fn resolve_invoice_answer(
             &mut self,
@@ -3361,6 +3637,160 @@ pub mod einvoicing_client {
                     GrpcMethod::new(
                         "kompress.einvoicing.Einvoicing",
                         "ImportReceivedAgain",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// What is on a received document and where the person's year tables link to it.
+        pub async fn get_invoice_checklist(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ChecklistRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceChecklist>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetInvoiceChecklist",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "GetInvoiceChecklist",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Marks one item as not needed in the tables, or takes the mark back.
+        pub async fn set_checklist_item_needed(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SetChecklistItemNeededRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceChecklist>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/SetChecklistItemNeeded",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "SetChecklistItemNeeded",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Writes everything that is certain and still missing. The rest stays open.
+        pub async fn create_missing_records(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ChecklistRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CreateMissingRecordsResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/CreateMissingRecords",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "CreateMissingRecords",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Saves the decision here first. The postman is told afterwards.
+        pub async fn decide_received_invoice(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DecideReceivedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceChecklist>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/DecideReceivedInvoice",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "DecideReceivedInvoice",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Asks the postman once more for warnings that came after the document was
+        /// received, such as a changed bank account. Can take some seconds. Nothing
+        /// waits for it. A postman that does not answer is no error, the document
+        /// comes back with UncheckedWarnings among its warnings, and the server asks
+        /// once more by itself. Its checklist names the decision and counts nothing.
+        pub async fn recheck_received_invoice(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/RecheckReceivedInvoice",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "RecheckReceivedInvoice",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -3771,16 +4201,56 @@ pub mod einvoicing_server {
             &self,
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<tonic::Response<super::InvoiceAnswers>, tonic::Status>;
-        async fn send_invoice_answer(
-            &self,
-            request: tonic::Request<super::SendInvoiceAnswerRequest>,
-        ) -> std::result::Result<tonic::Response<super::InvoiceAnswers>, tonic::Status>;
         /// Record the result checked in the portal without sending a message.
         async fn resolve_invoice_answer(
             &self,
             request: tonic::Request<super::ResolveInvoiceAnswerRequest>,
         ) -> std::result::Result<tonic::Response<super::InvoiceAnswers>, tonic::Status>;
         async fn import_received_again(
+            &self,
+            request: tonic::Request<super::GetReceivedDocumentRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReceivedDocument>,
+            tonic::Status,
+        >;
+        /// What is on a received document and where the person's year tables link to it.
+        async fn get_invoice_checklist(
+            &self,
+            request: tonic::Request<super::ChecklistRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceChecklist>,
+            tonic::Status,
+        >;
+        /// Marks one item as not needed in the tables, or takes the mark back.
+        async fn set_checklist_item_needed(
+            &self,
+            request: tonic::Request<super::SetChecklistItemNeededRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceChecklist>,
+            tonic::Status,
+        >;
+        /// Writes everything that is certain and still missing. The rest stays open.
+        async fn create_missing_records(
+            &self,
+            request: tonic::Request<super::ChecklistRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CreateMissingRecordsResponse>,
+            tonic::Status,
+        >;
+        /// Saves the decision here first. The postman is told afterwards.
+        async fn decide_received_invoice(
+            &self,
+            request: tonic::Request<super::DecideReceivedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::InvoiceChecklist>,
+            tonic::Status,
+        >;
+        /// Asks the postman once more for warnings that came after the document was
+        /// received, such as a changed bank account. Can take some seconds. Nothing
+        /// waits for it. A postman that does not answer is no error, the document
+        /// comes back with UncheckedWarnings among its warnings, and the server asks
+        /// once more by itself. Its checklist names the decision and counts nothing.
+        async fn recheck_received_invoice(
             &self,
             request: tonic::Request<super::GetReceivedDocumentRequest>,
         ) -> std::result::Result<
@@ -5112,52 +5582,6 @@ pub mod einvoicing_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.einvoicing.Einvoicing/SendInvoiceAnswer" => {
-                    #[allow(non_camel_case_types)]
-                    struct SendInvoiceAnswerSvc<T: Einvoicing>(pub Arc<T>);
-                    impl<
-                        T: Einvoicing,
-                    > tonic::server::UnaryService<super::SendInvoiceAnswerRequest>
-                    for SendInvoiceAnswerSvc<T> {
-                        type Response = super::InvoiceAnswers;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<super::SendInvoiceAnswerRequest>,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as Einvoicing>::send_invoice_answer(&inner, request)
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = SendInvoiceAnswerSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
                 "/kompress.einvoicing.Einvoicing/ResolveInvoiceAnswer" => {
                     #[allow(non_camel_case_types)]
                     struct ResolveInvoiceAnswerSvc<T: Einvoicing>(pub Arc<T>);
@@ -5235,6 +5659,239 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ImportReceivedAgainSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetInvoiceChecklist" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetInvoiceChecklistSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ChecklistRequest>
+                    for GetInvoiceChecklistSvc<T> {
+                        type Response = super::InvoiceChecklist;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ChecklistRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_invoice_checklist(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetInvoiceChecklistSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/SetChecklistItemNeeded" => {
+                    #[allow(non_camel_case_types)]
+                    struct SetChecklistItemNeededSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::SetChecklistItemNeededRequest>
+                    for SetChecklistItemNeededSvc<T> {
+                        type Response = super::InvoiceChecklist;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::SetChecklistItemNeededRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::set_checklist_item_needed(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SetChecklistItemNeededSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/CreateMissingRecords" => {
+                    #[allow(non_camel_case_types)]
+                    struct CreateMissingRecordsSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ChecklistRequest>
+                    for CreateMissingRecordsSvc<T> {
+                        type Response = super::CreateMissingRecordsResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ChecklistRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::create_missing_records(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CreateMissingRecordsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/DecideReceivedInvoice" => {
+                    #[allow(non_camel_case_types)]
+                    struct DecideReceivedInvoiceSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::DecideReceivedInvoiceRequest>
+                    for DecideReceivedInvoiceSvc<T> {
+                        type Response = super::InvoiceChecklist;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::DecideReceivedInvoiceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::decide_received_invoice(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DecideReceivedInvoiceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/RecheckReceivedInvoice" => {
+                    #[allow(non_camel_case_types)]
+                    struct RecheckReceivedInvoiceSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::GetReceivedDocumentRequest>
+                    for RecheckReceivedInvoiceSvc<T> {
+                        type Response = super::ReceivedDocument;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetReceivedDocumentRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::recheck_received_invoice(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = RecheckReceivedInvoiceSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
