@@ -243,16 +243,19 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 |---|---|---|
 | A line in boxes, kilograms, metres or any unit other than pieces | Nobody has said yet how many pieces one unit holds. | Create the receipt with the right number of pieces. To have it remembered for the next time, see [F3](#f3-goods-only-if-you-want-them-in-stock). |
 | Everything, because of the date | The date of the delivery belongs to another year, or to no year you have. | Choose that year or set it up first. If the invoice really belongs here, link or create one record by hand. After that the program creates the rest here. |
-| Everything, because the invoice came twice | Another invoice of the same supplier has the same number. Both have the label **možný duplikát**. | Compare the two. Enter the right one yourself and mark the other with **Netreba**. If both are right, enter both yourself. |
+| Everything, because the invoice came twice | Another invoice of the same supplier has the same number. Both have the label **možný duplikát**. | Compare the two and reject the wrong one. The program then creates the right one. If both are right, enter both yourself. |
 | The invoice, because of the supplier | You already have a company of that name, but no number tells whether it is the same one. Or only one of its numbers fits. | Create the bill with **Vytvoriť** and pick the supplier there, or add a new one. |
-| The invoice, because the bill may be there already | `Prijata_faktura` has a bill of this supplier with an empty `eFaktura`. A paper bill is enough, so every later invoice of this supplier waits too. | Link that bill if it is the same one. Otherwise create a new one with **Vytvoriť**. |
-| A line, because the goods may be there already | `Prijem` has the same goods with an empty `Riadok_faktury`. Or `Sk_Osnova` has a product of the same name that nobody has used for this supplier yet. | Link that receipt, or create a new one with the right product. |
+| The invoice, because the bill may be there already | `Prijata_faktura` has a bill of this supplier with the same number and an empty `eFaktura`. Spaces, signs, capital letters and leading zeros make no difference. A bill with another number does not matter. | The page names that bill. Link it if it is the same one. Otherwise create a new one with **Vytvoriť**. |
+| A line, because the goods may be there already | `Prijem` has the same goods from this supplier with the same number of pieces and an empty `Riadok_faktury`. Or `Sk_Osnova` has a product of the same name that nobody has used for this supplier yet. | The page names that receipt or product. Link the receipt, or create a new one with the right product. |
+| All lines with a date in a closed month or year | Stock in a closed period cannot change. Any other refusal of a table concerns only its own line. | Open the period, or create the receipt with a later date. |
 | A line with a minus, or counted in hours, days or months | It can be a discount, a return or work. | Decide where it belongs, or choose **Netreba**. |
 | A line or the invoice with a missing value | For example a bill in another currency, a new supplier without a country or a line without an ordinary DPH rate. | Enter the value on the record. |
 
 The DPH rows and the goods need the bill, because the bill says who the supplier is. While the bill waits, they wait too. Enter `Dodavatel` when you write the bill by hand.
 
-**Approve or reject.** Approving saves your decision with your name and the time. It pays nothing and writes nothing into your tables. If something is still open, the program asks once more. The supplier hears of it only if you tick it, and that promise to pay cannot be taken back. If the supplier has a new bank account, call them on a number you already know and tick **Nový účet je overený**. When you reject, choose the reason. The supplier is told unless you take the tick off. If a linked record is deleted after the approval, the invoice stays approved and says **zmenené od schválenia**.
+**Link the DPH rows you wrote by hand first.** The program takes a DPH row without a link for the same one only when its amounts are the same. If yours differs by a cent, it adds a second row and the bill has the DPH twice.
+
+**Approve or reject.** Approving saves your decision with your name and the time. It pays nothing and writes nothing into your tables. If something is still open, the program asks once more. The supplier hears of it only if you tick it, and that promise to pay cannot be taken back. If the supplier has a new bank account, call them on a number you already know and tick **Potvrdzujem, že nový účet je overený**. When you reject, choose the reason. The supplier is told unless you take the tick off. You decide only with these two buttons, and the supplier is told only from here. You can also tell them later with **Oznámiť dodávateľovi**. If a linked record is deleted after the approval, the invoice stays approved and says **zmenené od schválenia**.
 
 **The list** shows under **Nedokončené** what has something open and under **Na schválenie** what is done and waits for your decision. The others are **Schválené**, **Odmietnuté**, **Problémy** and **Všetky**.
 
@@ -489,7 +492,7 @@ The conditions keep foreign numbers from matching Slovak ones. If the bill is al
 
 If no number finds the company, the program looks at the name. Capital letters, accents, spaces and the legal form make no difference. A name alone never links anything.
 
-| What the company directory has | What happens |
+| What the company directory or `adresar` has | What happens |
 |---|---|
 | Nobody of that name | The program creates the company. If the bill has none of the three numbers, the page says so before you click. |
 | Somebody of that name with another number of the same kind | It is another company. The program creates the new one. |
@@ -545,7 +548,7 @@ A discount on the whole bill is split between the lines with the same tax catego
 
 `Prevod_tovaru` remembers the supplier, the supplier’s code (`Seller item ID`, otherwise `Item`) and the unit. Next time the program takes the product and the pieces from there without asking.
 
-**Pieces in one unit.** Say it once and the program knows it for every later bill of this supplier. In **Kontrola** answer **Kusov v balení**. It starts at 1, so change it before you click **Povoliť**. A 1 that you leave there is remembered as your answer. Or fill in `Kusov_v_baleni` in `Prevod_tovaru`. A new row there needs `Dodavatel`, the supplier’s code in `Kod_dodavatela`, the unit as it stands in `received_lines.Unit`, for example `XBX` for a box, and the product in `Tovar`. For metres that you also count in metres enter 1. A receipt you create by hand is not remembered.
+**Pieces in one unit.** Say it once and the program knows it for every later bill of this supplier. In **Kontrola** answer **Kusov v balení**. The field is empty, and only a number you type is remembered. Or fill in `Kusov_v_baleni` in `Prevod_tovaru`. A new row there needs `Dodavatel`, the supplier’s code in `Kod_dodavatela`, the unit as it stands in `received_lines.Unit`, for example `XBX` for a box, and the product in `Tovar`. For metres that you also count in metres enter 1. A receipt you create by hand is not remembered. Check the rows that are already in `Prevod_tovaru`, because an older version could save a 1 there that nobody typed.
 
 **New goods.** Goods that nobody has used for this supplier yet become a new product in `Sk_Osnova`. The page says so before you click. If you have the product under another name, create that line by hand with your product, or pick it in **Kontrola**, which also remembers it. If the name is exactly the same, the line waits by itself.
 
