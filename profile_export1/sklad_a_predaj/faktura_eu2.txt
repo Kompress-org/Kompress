@@ -1,7 +1,3 @@
-
-
-
-
  ____________________________________________________________________________
 
                       FAKTURA c.: {{ einvoices.Number:12 }}
@@ -24,63 +20,86 @@ banka: {{ einvoices.Seller.Banka:30 }} | tel.kontakt: {{ einvoices.Seller teleph
 
 {{ #accounts }}IBAN {{ einvoice_accounts.IBAN:34 }}  VS :{{ einvoice_accounts.Payment ID }}
 
-{{ /accounts }}_____________________________________________________________________________
+{{ /accounts }}___________________________________________________________________________
 
-Kupujuci                              | Postova adresa kupujuceho
+Kupujuci  :          ICO:    {{ einvoices.Buyer registration id:11 }}|    Postova adresa kupujuceho: :
 
-{{ einvoices.Buyer name:37 }} | {{ einvoices.Buyer name }}
+DIC:{{ einvoices.Buyer.DIC:10 }},    IcDPH:{{ einvoices.Buyer vat id:15 }}|
 
-{{ einvoices.Buyer street:37 }} | {{ einvoices.Buyer street }}
+                                        |
 
-{{ einvoices.Buyer postal code:8 }} {{ einvoices.Buyer city:28 }} | {{ einvoices.Buyer postal code:8 }} {{ einvoices.Buyer city:25 }} {{ einvoices.Buyer country }}
+{{ einvoices.Buyer name:40 }}|    {{ einvoices.Buyer name }}
 
-ICO {{ einvoices.Buyer registration id:22 }}  DIC {{ einvoices.Buyer.DIC:16 }}  IC DPH {{ einvoices.Buyer vat id }}
+{{ einvoices.Buyer street:40 }}|    {{ einvoices.Buyer street }}
 
------------------------------------------------------------------------------
+{{ einvoices.Buyer postal code:8 }} {{ einvoices.Buyer city:31 }}|    {{ einvoices.Buyer postal code:8 }} {{ einvoices.Buyer city }}
 
-Adresa skladu kupujuceho: {{ einvoices.Delivery name }}
+---------------------------------------------------------------------------
 
-{{ einvoices.Delivery street:35 }} {{ einvoices.Delivery postal code:8 }} {{ einvoices.Delivery city:29 }} {{ einvoices.Delivery country }}
+Adresa skladu kupujuceho:
 
-Objednavka: {{ einvoices.Order reference }}
+{{ einvoices.Delivery name:21 }} {{ einvoices.Delivery street:22 }} {{ einvoices.Delivery postal code }} {{ einvoices.Delivery city }} {{ einvoices.Delivery country }}
 
-_____________________________________________________________________________
+Objednavka: {{ einvoices.Sales order reference }}/{{ einvoices.Order reference }}
 
-Tovar
+___________________________________________________________________________
 
-KOD                   JC bez DPH            Pocet                 DPH
+    DPH Tovar                  Sarza      EXP KOD   MJ        JCzaMJ  Pocet
 
------------------------------------------------------------------------------
+                                                              bezDPH
 
-{{ #items }}{{ einvoice_lines.Item }}
+{{ #items }}    {{ einvoice_lines.VAT rate:2 }}% {{ einvoice_lines.Item:37 }} {{ einvoice_lines.Seller item ID:15 }} {{ einvoice_lines.Unit price:7 }} {{ einvoice_lines.Quantity }}
 
-{{ einvoice_lines.Seller item ID:20 }}  {{ einvoice_lines.Unit price:20 }}  {{ einvoice_lines.Quantity:20 }}  {{ einvoice_lines.VAT rate }}%
+                               {{ #properties }}{{ einvoice_line_properties.Value:10 }} {{ /properties }}
 
-{{ #properties }}    {{ einvoice_line_properties.Name:20 }}  {{ einvoice_line_properties.Value }}
+{{ /items }}
 
-{{ /properties }}
-{{ /items }}-----------------------------------------------------------------------------
+
+
+
+
+
+
+
+
+
+
+
+
 
 Dodanie do ineho clenskeho statu je oslobodene od dane v zmysle par.43
 
  ods.1 zakona o DPH. Osobou povinnou priznat a zaplatit dan je kupujuci.
 
 
-                            Sadzba (%)  Zaklad             DPH
+SPZ  :
 
-{{ #rates }}                            {{ einvoice_vat.VAT rate:11 }} {{ einvoice_vat.Taxable amount:18 }} {{ einvoice_vat.Tax amount }}
+Vodic:
 
-{{ /rates }}                            Spolu       {{ einvoices.Tax exclusive total:18 }} {{ einvoices.Tax total }}
-
-_____________________________________________________________________________
-
-Vyhotovil: {{ einvoices.Seller contact:26 }} | K uhrade {{ einvoices.Payable amount }} {{ einvoices.Currency code }}
-
-_____________________________________________________________________________
-
-                                          Peciatka a podpis predavajuceho:
+Podpis vodica:
 
 
-Ak bola tato faktura odoslana ako eFaktura, plati eFaktura
 
-a toto je jej citatelna kopia.
+Kupujuci potvrdzuje prevzatie tovaru dna {{ einvoices.Delivery date }}
+
+Ceska republika.
+
+Prevzal:                                          Zaklad          DPH
+
+c.OP   :
+
+Podpis :{{ #rates }}                                {{ einvoice_vat.VAT rate:2 }}% {{ einvoice_vat.Taxable amount:12 }} {{ einvoice_vat.Tax amount }}
+
+        {{ /rates }}                              Spolu {{ einvoices.Tax exclusive total:12 }} {{ einvoices.Tax total }}
+
+                                  ___________________________________
+
+                                 |                                   |
+
+                                 | K uhrade {{ einvoices.Payable amount:12 }} {{ einvoices.Currency code:3 }}         |
+
+Vyhotovil: {{ einvoices.Seller contact:22 }}|___________________________________|
+
+___________________________________________________________________________
+
+Tento doklad sluzi tiez ako dodaci list.  Peciatka a podpis predavajuceho:
