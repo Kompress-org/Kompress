@@ -36,13 +36,13 @@ Only PDF works without a connected digital postman.
 1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first. An older version refuses this file. A database whose `adresar` still has the column `Prijima eFakturu` refuses it too.
 2. **Set up the shared company directory and the Slovak `eFaktúra` preset.**
 3. **Set up your firm in `einvoice_adresar`.** Use its existing row or add one. Select the company in `Firma`, set `Currency code` to EUR and enter your IBAN in `Ucet`. For a Slovak firm, enter its DIČ as `Electronic address` with scheme `0245` and use `Registration ID scheme` `0158` for its IČO. Fill in `Banka`, `Register entry`, `Kontakt` and `tel.`. Write the BIC after the bank name in `Banka`. Repeat for each firm that issues invoices.
-4. **Import `sklad_a_predaj.kompress-profile.json`** under the new year’s name in **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu → Skontrolovať plán importu → Použiť skontrolovaný import**. The first import creates the shared `adresar` if it is missing. Use `adresar` for customers. You can pick your own firm directly from `einvoice_adresar`.
+4. **Import `sklad_a_predaj2.kompress-profile.json`** under the new year’s name in **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu → Skontrolovať plán importu → Použiť skontrolovaný import**. The first import creates the shared `adresar` if it is missing. Use `adresar` for customers. You can pick your own firm directly from `einvoice_adresar`.
 5. **Set the dates of the year.** Open **Účtovníctvo** and click **Nastaviť účtovné dátumy profilu**. Leave **12 mesiacov**, enter 1 January of the year under **Dátum začiatku** and click **Uložiť**. For the next year also choose the last one under **Predchádzajúci účtovný profil**. Without these dates the program cannot know that an invoice delivered in January 2027 does not belong to 2026, and enters it there.
 6. **Attach the invoice text to the `eFaktúra` tables and `dodaci_list.txt` to `Zakazka`**, see [The printed forms](#the-printed-forms). Without the invoice text the program cannot make any PDF.
 
-**A year set up from an older file** misses some things. A new year from this file has everything. In an older one open **Nastavenia tabuľky** and add the link columns by hand: `Riadok_faktury` to `received_lines` in `Vydaj`, `Prijata_eFaktura` to `received_invoices` in `Zakazka`, `Riadok_odoslanej_faktury` to `einvoice_lines` in `Prijem` and `Vydaj`, and `Odoslana_eFaktura` to `einvoices` in `Zakazka`. Without the first two a `dobropis` cannot be linked there. For `Prijem` and `Vydaj` also set `V/P_cislo, Tovar` as **Stĺpce identifikujúce riadok**, otherwise a receipt has no name in the lists. Duplicate copies the two new columns of an order in such a year, so empty them in the copy. The connection `Príjem tovaru` has to be replaced as well, ask your administrator.
+**Optional invoice links.** The blueprint includes `Prijem.Riadok_faktury`. To use the extra links described below, add them in **Nastavenia tabuľky**. Link `Vydaj.Riadok_faktury` to `received_lines`, `Zakazka.Prijata_eFaktura` to `received_invoices`, `Zakazka.Odoslana_eFaktura` to `einvoices` and `Riadok_odoslanej_faktury` on both `Prijem` and `Vydaj` to `einvoice_lines`. Set both new order links to clear when duplicating the order. The outgoing invoice connection works without these optional columns.
 
-**Existing years keep their saved tables and connections.** These changes apply to new years set up from these blueprints. Copying an older year also copies its rules. Before removing formulas from shared invoice tables, update `Faktúra zo Zákazky` in every year that still creates drafts. Use the mappings in E1 and E2 and check the amounts on open drafts.
+**Existing years keep their saved tables and connections.** These changes apply to new years set up from this blueprint. Copying an older year also copies its rules. Before removing formulas from shared invoice tables, update `Faktúra zo Zákazky` in every year that still creates drafts. Use the mappings in E1 and E2 and check the amounts on open drafts.
 
 ## Using the year
 
@@ -210,6 +210,8 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 
 ### Which `eFaktúra` belongs to it
 
+The table includes the [optional invoice links](#set-it-up-once). A fresh import has no invoice link columns on `Zakazka` or `Vydaj` and only the received line link on `Prijem`.
+
 | Table | Received `eFaktúra` | Sent `eFaktúra` |
 |---|---|---|
 | `Prijem` | `Riadok_faktury`, goods you buy | `Riadok_odoslanej_faktury`, goods a customer returns |
@@ -256,7 +258,7 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 | Everything, because you rejected the invoice | Nothing is created from a rejected invoice. | If you rejected it by mistake, approve it first. |
 | Everything, because the amounts contradict each other | For example 400.50 with DPH and 999.99 to pay, without an advance or rounding that explains it. | Ask the supplier. Reject the invoice, or enter the bill by hand with the right amount. |
 | The bank account of a new supplier | iPoštár warns that the account has changed. It gets into `adresar` only after a person confirmed it. | Everything else is created, only `Ucet` stays empty. Check the account with the supplier and confirm it when you approve. Then enter `Ucet` yourself, it is not filled in later. |
-| Goods of a supplier from abroad | The program does not take the DPH rate of another country for your sales. | Create the stock card with your `DPH %` and then the receipt. Or answer **Sadzba DPH pri predaji** in **Kontrola**. |
+| Goods of a supplier from abroad | Check the suggested rate against your resale rate. | Create the stock card with your `DPH %` and then the receipt. Or answer **Sadzba DPH pri predaji** in **Kontrola**. |
 | A line or the invoice with a missing value | For example a bill in another currency, a new supplier without a country or a line without an ordinary DPH rate. | Enter the value on the record. |
 
 The DPH rows and the goods need the bill, because the bill says who the supplier is. While the bill waits, they wait too. Enter `Dodavatel` when you write the bill by hand.
@@ -291,7 +293,7 @@ See #94 for old fields, dates and zero DPH, #42 for stock valuation, #96 for tra
 
 ### A. Shared tables and year setup
 
-Use `sklad_a_predaj.kompress-profile.json` for each year. It defines 14 tables for the year and six shared tables. The six connections are described below. If this guide and the file ever disagree, the file counts.
+Use `sklad_a_predaj2.kompress-profile.json` for each year. It defines 14 tables for the year and six shared tables. The six connections are described below. If this guide and the file ever disagree, the file counts.
 - The file uses version 5 of the profile format. The currency is EUR.
 - The `modules` list is `sales`, `bank_reconciliation`, `pricing`, `accounting`, `documents_text`, `financial_reports_basic`, `posting_templates`, `carry_exact`, `connect_tables`. They switch functions on. Accounts, price lists and bank matching still have to be set up. `documents_text` is on and holds no form, see E4. One price rule comes with the file, `Odberateľ, potom množstvo`, the customer first and then the quantity. It allows a price entered by hand and asks for a reason. No price list uses it yet.
 - Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_faktur`, `Uhrada`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep the file for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The preset brings its own address book `einvoice_adresar`. Match a firm by the company it links to, not by the address book row number.
@@ -461,7 +463,7 @@ Each goods line of the order makes one line of the invoice. Lines with the same 
 | `einvoice_lines.VAT row` | The tax row of this rate. |
 | `einvoice_line_properties` | Three rows for each line, `Šarža` from `Tovar.Sarza`, `Expirácia` from `Tovar.Expiracia` and `Ks v kartóne` from `Tovar.Ks v Kart`. Without a value the row stays blank and is left out of the `eFaktúra`. |
 
-The sales profile calculates the amounts. The shared invoice tables store the values the connection supplies. Correct prices and quantities on the order lines. If you add a discount, freight, prepayment or rounding rule to your sales profile, update the connection to supply all affected amounts together.
+The sales profile calculates the amounts. The shared invoice tables store the values the connection supplies. You can override the copied price (`JPC`) and VAT rate (`DPH %`) on `Tovar`. The invoice follows those values. Changing a starting value such as `Prepaid amount` on the invoice itself leaves `Payable amount` unchanged. If you add a discount, freight, prepayment or rounding rule to your sales profile, update the connection to supply all affected amounts together.
 
 **Not filled in.** `Buyer reference`, carrier and foreign currency are absent. `ObjObj` is not copied, because nobody knows what it means (#98). The driver, SPZ and OP number stay on the order. The suggestion looks only at the country and the numbers of the customer. It cannot see where the goods were supplied, a Slovak establishment of a foreign firm or an exemption. Check the actual sale against [the 1 January 2027 text of § 85o(1) to (3)](https://static.slov-lex.sk/pdf/SK/ZZ/2004/222/ZZ_2004_222_20270101.pdf). The tax office confirms it in its [questions and answers of 20 November 2026](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf): example 4 on page 7 for private people, example 16 on page 10 for customers abroad, example 62 on page 25 for the second phase expected on 1 July 2030. Revisit the scope before that date. A zero rate alone cannot tell an exemption, an export and `prenesenie daňovej povinnosti` apart. The last one is not covered yet (#94).
 
@@ -514,15 +516,7 @@ Any one of these values finds the supplier in `adresar` and the company in the c
 
 The conditions keep foreign numbers from matching Slovak ones. If the bill is already in `Prijata_faktura`, its `Dodavatel` is the supplier and the numbers are not compared.
 
-If no number finds the company, the program looks at the name. Capital letters, accents, spaces and the legal form make no difference. A name alone never links anything.
-
-| What the company directory or `adresar` has | What happens |
-|---|---|
-| Nobody of that name | The program creates the company. If the bill has none of the three numbers, the page says so before you click. |
-| Somebody of that name with another number of the same kind | It is another company. The program creates the new one. |
-| Somebody of that name, and no number tells whether it is the same one | You decide. Create the bill with **Vytvoriť** and pick the supplier. |
-
-A new company gets its name, country, address, `registration_number`, `vat_id` and `tax_id` from the bill. The new row in `adresar` points to it in `Firma` and takes `Ucet` from the bill, `tel.` from `Seller telephone` and `Kontakt` from `Seller contact`. If the bill has several different accounts, enter `Ucet` yourself. It also stays empty when iPoštár warns about the account and no person has confirmed it yet.
+In `sklad_a_predaj2`, the `Príjem tovaru` connection looks up an existing company for `adresar.Firma`. If no company matches, add it to the directory first. The connection can create an `adresar` row and supply `Ucet` from the bill and `tel.` from `Seller telephone`. Enter `Kontakt` separately. If the bill has several different accounts, enter `Ucet` yourself. It also stays empty when iPoštár warns about the account and no person has confirmed it yet.
 
 If the company you know has no number in the directory, every bill of it waits again. Add the number there and the next bill with this number finds it. This works only for a company entered by hand. A company from the register is never changed.
 
@@ -551,7 +545,7 @@ Each tax row of the bill makes its own row, also when two have the same rate. Th
 
 #### F3. Goods, only if you want them in stock
 
-For each line of the received invoice, link an earlier `Prijem`, create a receipt, or mark the line with **Netreba**. Look whether you already entered the goods before you create stock. Marking a courier charge skips stock only and can be taken back. For an existing receipt the program finds its card and product. A new card sells with the DPH rate of the line, so change `DPH %` on the card if you sell with another one. The rate is taken over only from a Slovak supplier. Goods from abroad wait for your rate, because another country has other rates.
+For each line of the received invoice, link an earlier `Prijem`, create a receipt, or mark the line with **Netreba**. Look whether you already entered the goods before you create stock. Marking a courier charge skips stock only and can be taken back. For an existing receipt the program finds its card and product. The connection suggests the line’s rate for category `S` regardless of the supplier’s country. Check `DPH %` on the card before selling, especially for goods from abroad.
 
 | Target | Source or question |
 |---|---|
@@ -559,7 +553,7 @@ For each line of the received invoice, link an earlier `Prijem`, create a receip
 | `Sk_Osnova.Tovar` | `received_lines.Item` |
 | `Skladova_karta.C.Tovaru` | The product above |
 | `Skladova_karta.Dodavatel` | The supplier from F1 |
-| `Skladova_karta.DPH %` | Required, the rate for resale. For `Seller country` = `SK` and `VAT category` = `S` it is `received_lines.VAT rate`. Otherwise the line waits for your rate. |
+| `Skladova_karta.DPH %` | Required, the rate for resale. For `VAT category` = `S` the initial value is `received_lines.VAT rate`. Otherwise enter your rate. |
 | `Skladova_karta.C.Karty` | The next number |
 | `Skladova_karta.Datum` | The date described above |
 | `Prijem.Riadok_faktury` | Points to the line of the received invoice |

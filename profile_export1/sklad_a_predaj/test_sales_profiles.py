@@ -1,4 +1,4 @@
-"""Contract for orders and stock in both shipped sales profiles."""
+"""Contract for orders and stock in the shipped sales profile."""
 
 import json
 from pathlib import Path
@@ -6,11 +6,10 @@ import unittest
 
 
 def sales_profiles():
-    for name in ("sklad_a_predaj", "sklad_a_predaj2"):
-        path = Path(__file__).with_name(f"{name}.kompress-profile.json")
-        blueprint = json.loads(path.read_text(encoding="utf-8"))
-        tables = {t["name"]: t for t in blueprint["tables"]}
-        yield name, tables, blueprint["profile"]["table_connections"]
+    path = Path(__file__).with_name("sklad_a_predaj2.kompress-profile.json")
+    blueprint = json.loads(path.read_text(encoding="utf-8"))
+    tables = {t["name"]: t for t in blueprint["tables"]}
+    yield path.name, tables, blueprint["profile"]["table_connections"]
 
 
 def columns(table):
