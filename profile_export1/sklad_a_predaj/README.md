@@ -200,6 +200,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | 28 Dec | Close the order on electronic acceptance or on issuing the invoice only as PDF. Count each DPH rate again on Duplicate. | A final sale must stay unchanged. A copied sale must count every rate once. |
 | 28 Dec | `Vydaj` is written by hand and is not connected to the order. | A person knows when goods really leave. A date typed on the order took them out of stock too early, and an issue already written by hand was then counted twice. |
 | 29 Dec | `Prijem`, `Vydaj` and `Zakazka` each have a column for a received and for a sent `eFaktúra`. Goods point to one line, an order to the whole invoice. All are optional. | Goods returned to a supplier leave through `Vydaj` and belong to a received `dobropis`. Goods returned by a customer come in through `Prijem` and belong to a sent one. A `dobropis` is its own order, so an order never needs two. |
+| 29 Dec | The program creates the company of a new supplier from the received `eFaktúra`. | Every bill of a new supplier would wait until somebody enters the company by hand. |
 
 ### Which `eFaktúra` belongs to it
 
@@ -431,7 +432,7 @@ Use `Delivery date` if present, otherwise `Tax point date`, then `Issue date`. T
 
 #### F1. The supplier
 
-Any one of these values finds the supplier in `adresar`, or in the company directory for a new row. An empty value is ignored. If two values point to different firms, you choose.
+Any one of these values finds the supplier in `adresar` and the company in the company directory. An empty value is ignored. If two values point to different firms, you choose.
 
 | Incoming value | Condition | `adresar` match | Directory lookup |
 |---|---|---|---|
@@ -439,7 +440,11 @@ Any one of these values finds the supplier in `adresar`, or in the company direc
 | `Seller registration id` | `Seller country` = `SK` | `ICO` | `registration_number` |
 | `received_seller_tax_ids.Tax ID` | `Tax scheme` = `VAT` | `IC DPH` | `vat_id` |
 
-The conditions keep foreign numbers from matching Slovak ones. A new supplier can be added to `adresar` with `Firma` from the directory, `Ucet` from the bill and `tel.` from `Seller telephone`. If the bill has several different accounts, enter `Ucet` yourself. The registered name and address are never rewritten.
+The conditions keep foreign numbers from matching Slovak ones. If the bill is already in `Prijata_faktura`, its `Dodavatel` is the supplier and the numbers are not compared.
+
+A new supplier is added to `adresar` with `Firma` from the directory, `Ucet` from the bill, `tel.` from `Seller telephone` and `Kontakt` from `Seller contact`. If the bill has several different accounts, enter `Ucet` yourself. If the directory does not know the company either, the program creates it from the bill with its name, country, address, `registration_number`, `vat_id` and `tax_id`. Enter the country yourself if the bill has none. A bill without any of the three numbers always makes a new supplier, so pick an earlier one by hand.
+
+A company from the register is never rewritten. If a number or a part of its address is empty there and the bill has it, the program refuses to save the bill. Enter the bill by hand then and pick its `eFaktura`. The program can still add the DPH rows and the goods.
 
 Review existing values individually. Equal values need no change. Empty fields can be filled after approval. Differences are offered unticked. A tick accepts that specific replacement. A different phone number alone never justifies a second firm. New rows can be corrected before approval.
 
@@ -539,7 +544,7 @@ The first three rows come from a full run of this file in a new database on 28 D
 | Only PDF | The invoices of the Slovak company, the private person and the Czech company were each issued only as PDF, without a connected postman. Each order ended as **Vystavená papierová faktúra** and kept its debt. It was refused after the order had changed in the meantime, for an invoice that was already sent, without a customer and at 0 % without a reason. |
 | Warehouse and invoices | Changed reservations, another card, skipping directly to `v` and a refused `k` without delivery. An order with two rates gave 125.00 + 28.75 and 29.70 + 1.49, together 184.94 on the order and on the `eFaktúra`. |
 | Tax changes | Edits agreed to the cent. In early trials the program stopped when a rate changed to zero on a paid order and when a second rate was added at `k`. A later version of the program corrected how goods are saved. Check both once in your trial year. |
-| Incoming bills | Supplier DPH amounts of 34.84 and 2.00 stayed after saving again, despite suggestions of 34.85 and 2.01. Two goods lines went into stock. |
+| Incoming bills | Supplier DPH amounts of 34.84 and 2.00 stayed after saving again, despite suggestions of 34.85 and 2.01. Two goods lines went into stock. A new Slovak and a new Austrian supplier came into the directory and `adresar` from their bills. |
 | Delivery address | The `eFaktúra` kept the buyer in Nitra and delivered to Stavba 5, 01001 Žilina, SK. After the address was rewritten, orders at `e`, `k` and `fs` kept the old street. Refreshing changed `e` and `k` with the invoice and was refused on a closed order. Duplicate copies the address. A used address cannot be deleted, an unused one can. |
 | Payments | With `s` and 500.00 paid, `Spolu` was empty, −500.00 remained and the refund brought it to 0.00. A payment entered twice counts twice. No balance proves that the invoice was sent. |
 | Books and bank | Two invoices made no entry in the books. Accounts, periods and entry templates have to be set up separately. How invoices enter the books remains open. Bank statements cannot be matched with `Uhrada` yet. |
