@@ -253,7 +253,7 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 
 The DPH rows and the goods need the bill, because the bill says who the supplier is. While the bill waits, they wait too. Enter `Dodavatel` when you write the bill by hand.
 
-**Link the DPH rows you wrote by hand first.** The program takes a DPH row without a link for the same one only when its amounts are the same. If yours differs by a cent, it adds a second row and the bill has the DPH twice.
+**DPH rows you wrote by hand.** If the linked bill already has a DPH row with the same rate and an empty `Riadok_DPH`, the program does not add a second one, even when the amounts differ by a cent. The page names that row. Link it.
 
 **Approve or reject.** Approving saves your decision with your name and the time. It pays nothing and writes nothing into your tables. If something is still open, the program asks once more. The supplier hears of it only if you tick it, and that promise to pay cannot be taken back. If the supplier has a new bank account, call them on a number you already know and tick **Potvrdzujem, že nový účet je overený**. When you reject, choose the reason. The supplier is told unless you take the tick off. You decide only with these two buttons, and the supplier is told only from here. You can also tell them later with **Oznámiť dodávateľovi**. If a linked record is deleted after the approval, the invoice stays approved and says **zmenené od schválenia**.
 
