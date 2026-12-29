@@ -846,6 +846,9 @@ message LocalDecision {
   // Why the postman will never take it, a whole sentence. The decision counts
   // here all the same. Deciding the same once more or a new key asks it again.
   string postman_refused = 6;
+  // The bank accounts of the document a person confirmed with this approval,
+  // without spaces and in capitals. Empty for one made at the postman.
+  repeated string verified_ibans = 7;
 }
 
 enum ChecklistItemKind {
@@ -900,7 +903,9 @@ message ChecklistLink {
   string profile = 1;
   string table = 2;
   int64 record = 3;
-  // How the record is called in its table.
+  // One value to call the record by: its first display column with a value that
+  // is no date, time, yes or no. A link gives the same of its record. The first
+  // date when nothing else is filled, and empty when nothing is.
   string display = 4;
   // How much of the item is in this record, decimal text without a sign in the
   // unit of the item. Empty when no connection says which column holds it.
@@ -963,6 +968,11 @@ message DecideReceivedInvoiceRequest {
   // counts by then or the postman does not take it, stands in the history as
   // NOT_SENT or NOT_FOUND.
   InvoiceAnswer tell_supplier = 5;
+  // The bank accounts of this document, only when the person confirmed them for
+  // an approval. An account that is not on the document is refused. One the
+  // decision does not have yet makes a new decision. The same approval again
+  // without accounts keeps those that are there.
+  repeated string verified_ibans = 6;
 }
 
 enum ReceivedKind {
