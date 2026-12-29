@@ -51,6 +51,45 @@ pub struct Connection {
     /// Seal the source after the destination has been sealed and its postings saved.
     #[prost(bool, tag = "9")]
     pub seal_source: bool,
+    /// Runs only from a button on the saved source record, never by a save and
+    /// never through a review. The conditions say when the record is ready.
+    #[prost(message, optional, tag = "10")]
+    pub button: ::core::option::Option<Button>,
+}
+/// One click does what filling in the new rows by hand and saving them would do.
+/// Its groups can only make new rows, and nothing in them may need a person.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Button {
+    #[prost(string, tag = "1")]
+    pub label: ::prost::alloc::string::String,
+    /// Takes the place of the label once on_success holds.
+    #[prost(string, tag = "2")]
+    pub done_label: ::prost::alloc::string::String,
+    /// What has to hold for all new rows together before any of them is written.
+    #[prost(message, optional, tag = "3")]
+    pub stock: ::core::option::Option<Stock>,
+    /// A fixed value set together with the new rows, in a column of the source
+    /// record or in the one row that posts its state there. Only the button can set
+    /// it. The conditions must exclude it, so that no record runs twice.
+    #[prost(message, optional, tag = "4")]
+    pub on_success: ::core::option::Option<Pair>,
+}
+/// The new rows take a quantity out of the balance of an item, such as pieces of a
+/// stock card. The balance has to cover all of them. When the source record already
+/// has such rows, they have to match it exactly for every item. Nothing new is
+/// written then, only on_success.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Stock {
+    /// A column of the new rows. Its ledger posting names the item and the balance.
+    #[prost(message, optional, tag = "1")]
+    pub quantity: ::core::option::Option<Column>,
+    /// Their link to the source record. It also finds the rows entered earlier.
+    #[prost(message, optional, tag = "2")]
+    pub owner: ::core::option::Option<Column>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -749,6 +788,56 @@ pub struct ReopenRowRequest {
 #[serde(default)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReopenRowResponse {}
+/// The button of a connection on one saved record.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ButtonRequest {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub connection: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub source: i64,
+    /// The row revision the person sees.
+    #[prost(int64, tag = "4")]
+    pub revision: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ButtonStatus {
+    #[prost(enumeration = "ButtonState", tag = "1")]
+    pub state: i32,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ButtonResult {
+    #[prost(enumeration = "ButtonOutcome", tag = "1")]
+    pub outcome: i32,
+    /// For SHORTAGE and MISMATCH, every item that stands in the way.
+    #[prost(message, repeated, tag = "2")]
+    pub differences: ::prost::alloc::vec::Vec<Difference>,
+}
+/// Quantities are decimal strings.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Difference {
+    #[prost(int64, tag = "1")]
+    pub item: i64,
+    #[prost(string, tag = "2")]
+    pub display: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub required: ::prost::alloc::string::String,
+    /// The balance, or for MISMATCH what the earlier rows took.
+    #[prost(string, tag = "4")]
+    pub available: ::prost::alloc::string::String,
+    /// Required less available. Negative when the earlier rows took more.
+    #[prost(string, tag = "5")]
+    pub missing: ::prost::alloc::string::String,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -856,6 +945,80 @@ impl CellState {
             "DIFFERENT" => Some(Self::Different),
             "NEW" => Some(Self::New),
             "SHARED" => Some(Self::Shared),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ButtonState {
+    Unspecified = 0,
+    /// Nothing to show, such as on a closed record.
+    Hidden = 1,
+    /// Not ready, changed in the meantime, or the person may not write the rows.
+    Blocked = 2,
+    Ready = 3,
+    Done = 4,
+}
+impl ButtonState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BUTTON_STATE_UNSPECIFIED",
+            Self::Hidden => "HIDDEN",
+            Self::Blocked => "BLOCKED",
+            Self::Ready => "READY",
+            Self::Done => "DONE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BUTTON_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "HIDDEN" => Some(Self::Hidden),
+            "BLOCKED" => Some(Self::Blocked),
+            "READY" => Some(Self::Ready),
+            "DONE" => Some(Self::Done),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ButtonOutcome {
+    Unspecified = 0,
+    /// Written now or by an earlier click whose answer was lost.
+    Completed = 1,
+    /// The balances do not cover the new rows. Nothing was written.
+    Shortage = 2,
+    /// Rows entered earlier do not match the record. Nothing was written.
+    Mismatch = 3,
+}
+impl ButtonOutcome {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BUTTON_OUTCOME_UNSPECIFIED",
+            Self::Completed => "COMPLETED",
+            Self::Shortage => "SHORTAGE",
+            Self::Mismatch => "MISMATCH",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BUTTON_OUTCOME_UNSPECIFIED" => Some(Self::Unspecified),
+            "COMPLETED" => Some(Self::Completed),
+            "SHORTAGE" => Some(Self::Shortage),
+            "MISMATCH" => Some(Self::Mismatch),
             _ => None,
         }
     }
@@ -1534,6 +1697,61 @@ pub mod connect_tables_review_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// What the button of a connection offers for one saved record. Writes nothing.
+        pub async fn get_button(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ButtonRequest>,
+        ) -> std::result::Result<tonic::Response<super::ButtonStatus>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.connect_tables.ConnectTablesReview/GetButton",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.connect_tables.ConnectTablesReview",
+                        "GetButton",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Checks everything the button would write and writes all of it or nothing.
+        /// Nobody reviews it, so it takes no answers.
+        pub async fn press_button(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ButtonRequest>,
+        ) -> std::result::Result<tonic::Response<super::ButtonResult>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.connect_tables.ConnectTablesReview/PressButton",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.connect_tables.ConnectTablesReview",
+                        "PressButton",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
     }
 }
 /// Generated server implementations.
@@ -1572,6 +1790,17 @@ pub mod connect_tables_review_server {
             tonic::Response<super::ReopenRowResponse>,
             tonic::Status,
         >;
+        /// What the button of a connection offers for one saved record. Writes nothing.
+        async fn get_button(
+            &self,
+            request: tonic::Request<super::ButtonRequest>,
+        ) -> std::result::Result<tonic::Response<super::ButtonStatus>, tonic::Status>;
+        /// Checks everything the button would write and writes all of it or nothing.
+        /// Nobody reviews it, so it takes no answers.
+        async fn press_button(
+            &self,
+            request: tonic::Request<super::ButtonRequest>,
+        ) -> std::result::Result<tonic::Response<super::ButtonResult>, tonic::Status>;
     }
     #[derive(Debug)]
     pub struct ConnectTablesReviewServer<T> {
@@ -1818,6 +2047,98 @@ pub mod connect_tables_review_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = ReopenRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.connect_tables.ConnectTablesReview/GetButton" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetButtonSvc<T: ConnectTablesReview>(pub Arc<T>);
+                    impl<
+                        T: ConnectTablesReview,
+                    > tonic::server::UnaryService<super::ButtonRequest>
+                    for GetButtonSvc<T> {
+                        type Response = super::ButtonStatus;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ButtonRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ConnectTablesReview>::get_button(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetButtonSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.connect_tables.ConnectTablesReview/PressButton" => {
+                    #[allow(non_camel_case_types)]
+                    struct PressButtonSvc<T: ConnectTablesReview>(pub Arc<T>);
+                    impl<
+                        T: ConnectTablesReview,
+                    > tonic::server::UnaryService<super::ButtonRequest>
+                    for PressButtonSvc<T> {
+                        type Response = super::ButtonResult;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ButtonRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as ConnectTablesReview>::press_button(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PressButtonSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

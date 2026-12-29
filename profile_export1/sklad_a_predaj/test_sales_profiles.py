@@ -77,11 +77,11 @@ class SalesProfiles(unittest.TestCase):
                     self.assertTrue(pairs[date]["lock_empty"])
 
     def test_order_states_match_the_three_date_rule(self):
-        states = ["e", "v", "k", "s", "fs", "fv"]
+        states = ["e", "v", "k", "os", "s", "fs", "fv"]
         for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
                 self.assertEqual(columns(tables["Zakazka"])["Stav"]["field_type"],
-                                 "enum_ledger(e, v, k, s, fs!, fv!)")
+                                 "enum_ledger(e, v, k, os, s, fs!, fv!)")
                 invoicing = tables["Fakturacia"]
                 aliases = invoicing["option_aliases"]["Stav"]
                 self.assertEqual([a["canonical_value"] for a in aliases], states)
@@ -113,7 +113,9 @@ class SalesProfiles(unittest.TestCase):
                 ])
                 for rule in rules:
                     for group in rule["groups"]:
-                        self.assertNotIn("Vydaj", [t["table"]["name"] for t in group["targets"]])
+                        if any(t["table"]["name"] == "Vydaj" for t in group["targets"]):
+                            self.assertFalse(rule.get("follow"))
+                            self.assertEqual(rule["button"]["stock"]["owner"]["name"], "Zakazka")
                 issue = columns(tables["Vydaj"])
                 self.assertEqual(issue["Zakazka"]["field_type"], "link(Zakazka)")
                 self.assertFalse(issue["Zakazka"].get("required", False))
