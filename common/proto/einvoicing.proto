@@ -202,7 +202,9 @@ message Channel {
   // The profile's own Peppol participant id (`0245:2020123456`). Receiving
   // needs it; sent documents must come from it when it is set.
   string participant_id = 9;
-  // Only an explicit connection test may contact a disabled channel.
+  // A disabled channel sends and receives nothing. As long as it has its
+  // credentials it is still told what was decided about its earlier documents,
+  // and an explicit connection test contacts it too.
   bool disabled = 10;
   repeated ChannelLayout layouts = 11;
 }
