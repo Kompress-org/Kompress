@@ -291,7 +291,10 @@
                       "key": "vat",
                       "label": "Sadzba DPH pri predaji",
                       "initial": {
-                        "only_when": [{"column": {"table": {"name": "received_lines", "global": true}, "name": "VAT category"}, "values": ["S"]}],
+                        "only_when": [
+                          {"column": {"name": "Seller country"}, "values": ["SK"]},
+                          {"column": {"table": {"name": "received_lines", "global": true}, "name": "VAT category"}, "values": ["S"]}
+                        ],
                         "kind": {"Source": {"table": {"name": "received_lines", "global": true}, "name": "VAT rate"}}
                       }
                     }}}

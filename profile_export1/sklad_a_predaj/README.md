@@ -249,6 +249,7 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 | A line, because the goods may be there already | `Prijem` has the same goods from this supplier with the same number of pieces and an empty `Riadok_faktury`. Or `Sk_Osnova` has a product of the same name that nobody has used for this supplier yet. | The page names that receipt or product. Link the receipt, or create a new one with the right product. |
 | All lines with a date in a closed month or year | Stock in a closed period cannot change. Any other refusal of a table concerns only its own line. | Open the period, or create the receipt with a later date. |
 | A line with a minus, or counted in hours, days or months | It can be a discount, a return or work. | Decide where it belongs, or choose **Netreba**. |
+| Goods of a supplier from abroad | The program does not take the DPH rate of another country for your sales. | Create the stock card with your `DPH %` and then the receipt. Or answer **Sadzba DPH pri predaji** in **Kontrola**. |
 | A line or the invoice with a missing value | For example a bill in another currency, a new supplier without a country or a line without an ordinary DPH rate. | Enter the value on the record. |
 
 The DPH rows and the goods need the bill, because the bill says who the supplier is. While the bill waits, they wait too. Enter `Dodavatel` when you write the bill by hand.
@@ -527,7 +528,7 @@ Each tax row of the bill makes its own row, also when two have the same rate. Th
 
 #### F3. Goods, only if you want them in stock
 
-For each line of the received invoice, link an earlier `Prijem`, create a receipt, or mark the line with **Netreba**. Look whether you already entered the goods before you create stock. Marking a courier charge skips stock only and can be taken back. For an existing receipt the program finds its card and product. A new card sells with the DPH rate of the line, so change `DPH %` on the card if you sell with another one.
+For each line of the received invoice, link an earlier `Prijem`, create a receipt, or mark the line with **Netreba**. Look whether you already entered the goods before you create stock. Marking a courier charge skips stock only and can be taken back. For an existing receipt the program finds its card and product. A new card sells with the DPH rate of the line, so change `DPH %` on the card if you sell with another one. The rate is taken over only from a Slovak supplier. Goods from abroad wait for your rate, because another country has other rates.
 
 | Target | Source or question |
 |---|---|
@@ -535,7 +536,7 @@ For each line of the received invoice, link an earlier `Prijem`, create a receip
 | `Sk_Osnova.Tovar` | `received_lines.Item` |
 | `Skladova_karta.C.Tovaru` | The product above |
 | `Skladova_karta.Dodavatel` | The supplier from F1 |
-| `Skladova_karta.DPH %` | Required, the rate for resale. For `VAT category` = `S` it is `received_lines.VAT rate`. Otherwise the line waits for your rate. |
+| `Skladova_karta.DPH %` | Required, the rate for resale. For `Seller country` = `SK` and `VAT category` = `S` it is `received_lines.VAT rate`. Otherwise the line waits for your rate. |
 | `Skladova_karta.C.Karty` | The next number |
 | `Skladova_karta.Datum` | The date described above |
 | `Prijem.Riadok_faktury` | Points to the line of the received invoice |
