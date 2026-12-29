@@ -3,7 +3,7 @@
   "version": 5,
   "source_profile": "sklad_a_predaj",
   "profile": {
-    "description": "Sklad a predaj: Zákazka si svoj tovar rezervuje v sklade sama.",
+    "description": "Sklad a predaj. Stav zákazky sa riadi dátumom dodania, vystavenia a splatnosti.",
     "is_active": true,
     "accounting_currency": "EUR",
     "documents_text": {"templates": [], "enabled_templates": [], "invoice_bindings": []},
@@ -53,7 +53,6 @@
                   {"column": {"name": "Datum_dodania"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}, "lock_empty": true},
                   {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}, "lock_empty": true},
                   {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}, "lock_empty": true},
-                  {"column": {"name": "Datum_potvrdenia"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_potvrdenia"}}}, "lock_empty": true},
                   {"column": {"name": "C.Faktury"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}}, "lock_empty": true},
                   {"column": {"name": "Dodavatel"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}, "lock_empty": true}
                 ]
@@ -396,36 +395,6 @@
         ]
       },
       {
-        "name": "Rezervácia tovaru",
-        "source": {"name": "Tovar"},
-        "follow": true,
-        "conditions": [{"column": {"name": "Stav"}, "values": ["p", "v", "k", "fs", "fv"]}],
-        "groups": [
-          {
-            "key": "reservation", "label": "Rezervácia", "main": "reserved",
-            "targets": [
-              {
-                "key": "reserved", "label": "Rezervovaný tovar",
-                "table": {"name": "Rezervacia"}, "can_create": true,
-                "pairs": [
-                  {"column": {"name": "Polozka"}, "value": {"kind": {"ThisRecord": {}}}},
-                  {"column": {"name": "Zakazka"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Zakazky"}}}},
-                  {"column": {"name": "Karta"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Karty"}}}},
-                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Remaining": {
-                    "amount": {"table": {"name": "Tovar"}, "name": "PocetMJ"},
-                    "owner": {"table": {"name": "Tovar"}, "name": "C.Zakazky"},
-                    "item": {"table": {"name": "Tovar"}, "name": "C.Karty"},
-                    "via": {"table": {"name": "Vydaj"}, "name": "Zakazka"},
-                    "used_item": {"table": {"name": "Vydaj"}, "name": "Karta"},
-                    "used_amount": {"table": {"name": "Vydaj"}, "name": "Pocet_MJ"}
-                  }}}}
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
         "name": "Faktúra zo Zákazky",
         "seal_source": true,
         "source": {"name": "Zakazka"},
@@ -662,10 +631,6 @@
             {
               "link_column": "Karta",
               "target_column": "Pocet_MJ"
-            },
-            {
-              "link_column": "Karta",
-              "target_column": "Volne"
             }
           ]
         },
@@ -770,11 +735,6 @@
               "link_column": "Karta",
               "target_column": "Pocet_MJ",
               "direction": "subtract"
-            },
-            {
-              "link_column": "Karta",
-              "target_column": "Volne",
-              "direction": "subtract"
             }
           ]
         },
@@ -875,9 +835,7 @@
       "default_currency": "EUR",
       "lifecycle_policy": {
         "nonnegative_ledger_columns": [
-          "Pocet_MJ",
-          "Rezervovane",
-          "Volne"
+          "Pocet_MJ"
         ]
       },
       "columns": [
@@ -926,16 +884,6 @@
         },
         {
           "name": "Pocet_MJ",
-          "field_type": "numeric",
-          "quantity_ledger": true
-        },
-        {
-          "name": "Rezervovane",
-          "field_type": "numeric",
-          "quantity_ledger": true
-        },
-        {
-          "name": "Volne",
           "field_type": "numeric",
           "quantity_ledger": true
         },
@@ -1168,16 +1116,8 @@
           "field_type": "date"
         },
         {
-          "name": "Datum_potvrdenia",
-          "field_type": "date"
-        },
-        {
-          "name": "Datum_zabalenia",
-          "field_type": "date"
-        },
-        {
           "name": "Stav",
-          "field_type": "enum_ledger(e, p, v, k, s, fs!, fv!)"
+          "field_type": "enum_ledger(e, v, k, s, fs!, fv!)"
         },
         {
           "name": "C.Faktury",
@@ -1380,16 +1320,10 @@
             "Datum_dodania": {
               "rule": "clear"
             },
-            "Datum_potvrdenia": {
-              "rule": "clear"
-            },
             "Datum_splatnosti": {
               "rule": "clear"
             },
             "Datum_vystavenia": {
-              "rule": "clear"
-            },
-            "Datum_zabalenia": {
               "rule": "clear"
             },
             "Prijata_eFaktura": {
@@ -1628,10 +1562,6 @@
           "field_type": "text"
         },
         {
-          "name": "Datum_potvrdenia",
-          "field_type": "date"
-        },
-        {
           "name": "C.Faktury",
           "field_type": "text"
         }
@@ -1640,7 +1570,7 @@
         {
           "column": "Stav",
           "enforcement": "overridable",
-          "script": "(if (has-var? \"Datum_dodania\") (if (and (has-var? \"Datum_vystavenia\") (has-var? \"Datum_splatnosti\")) \"k\" \"v\") (if (has-var? \"Datum_potvrdenia\") \"p\" \"e\"))",
+          "script": "(if (has-var? \"Datum_dodania\") (if (and (has-var? \"Datum_vystavenia\") (has-var? \"Datum_splatnosti\")) \"k\" \"v\") \"e\")",
           "description": "Dátumy na zákazke určia stav. Ručná voľba platí až do obnovenia automatického výpočtu."
         },
         {
@@ -1668,7 +1598,6 @@
             "allowed_values": {
               "values": [
                 "e",
-                "p",
                 "v",
                 "k",
                 "s",
@@ -1690,10 +1619,6 @@
           {
             "canonical_value": "e",
             "display_alias": "Nová zákazka"
-          },
-          {
-            "canonical_value": "p",
-            "display_alias": "Rezervovať"
           },
           {
             "canonical_value": "v",
@@ -2033,68 +1958,6 @@
       ],
       "row_display_columns": [
         "C.zasielky"
-      ]
-    },
-    {
-      "name": "Rezervacia",
-      "default_currency": "EUR",
-      "columns": [
-        {
-          "name": "Zakazka",
-          "field_type": "link(Zakazka)",
-          "required": true
-        },
-        {
-          "name": "Polozka",
-          "field_type": "link(Tovar)",
-          "where": {"C.Zakazky": "Zakazka"},
-          "required": true,
-          "unique": true
-        },
-        {
-          "name": "Karta",
-          "field_type": "link(Skladova_karta)",
-          "required": true
-        },
-        {
-          "name": "Tovar",
-          "linked_value": {
-            "link_column": "Karta",
-            "source_column": "Tovar"
-          }
-        },
-        {
-          "name": "Sarza",
-          "linked_value": {
-            "link_column": "Karta",
-            "source_column": "Sarza"
-          }
-        },
-        {
-          "name": "Expiracia",
-          "linked_value": {
-            "link_column": "Karta",
-            "source_column": "Expiracia"
-          }
-        },
-        {
-          "name": "Pocet_MJ",
-          "field_type": "numeric",
-          "ledger_postings": [
-            {
-              "link_column": "Karta",
-              "target_column": "Rezervovane"
-            },
-            {
-              "link_column": "Karta",
-              "target_column": "Volne",
-              "direction": "subtract"
-            }
-          ]
-        }
-      ],
-      "row_display_columns": [
-        "Tovar"
       ]
     },
     {

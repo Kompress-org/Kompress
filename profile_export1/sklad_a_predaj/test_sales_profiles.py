@@ -1,0 +1,89 @@
+"""Contract for orders and stock in both shipped sales profiles."""
+
+import json
+from pathlib import Path
+import unittest
+
+
+def sales_profiles():
+    for name in ("sklad_a_predaj", "sklad_a_predaj2"):
+        path = Path(__file__).with_name(f"{name}.kompress-profile.json")
+        blueprint = json.loads(path.read_text(encoding="utf-8"))
+        tables = {t["name"]: t for t in blueprint["tables"]}
+        yield name, tables, blueprint["profile"]["table_connections"]
+
+
+def columns(table):
+    return {c["name"]: c for c in table["columns"]}
+
+
+class SalesProfiles(unittest.TestCase):
+    def test_order_dates_follow_through_to_invoicing_and_clear_on_copy(self):
+        dates = {"Datum_dodania", "Datum_vystavenia", "Datum_splatnosti"}
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                order = tables["Zakazka"]
+                for removed in ("Datum_potvrdenia", "Datum_zabalenia"):
+                    self.assertNotIn(removed, json.dumps([tables, rules]))
+                self.assertEqual({c for c in columns(order) if c.startswith("Datum_")}, dates)
+                target, = [
+                    t for rule in rules if rule.get("follow") and rule["source"]["name"] == "Zakazka"
+                    for group in rule["groups"] for t in group["targets"]
+                    if t["table"]["name"] == "Fakturacia" and t.get("can_create")
+                ]
+                pairs = {p["column"]["name"]: p for p in target["pairs"]}
+                carry, = order["carry"]
+                for date in dates:
+                    self.assertEqual(carry["fields"][date]["rule"], "clear")
+                    self.assertEqual(columns(tables["Fakturacia"])[date]["field_type"], "date")
+                    self.assertEqual(pairs[date]["value"]["kind"]["Source"],
+                                     {"table": {"name": "Zakazka"}, "name": date})
+                    self.assertTrue(pairs[date]["lock_empty"])
+
+    def test_order_states_match_the_three_date_rule(self):
+        states = ["e", "v", "k", "s", "fs", "fv"]
+        for name, tables, _ in sales_profiles():
+            with self.subTest(profile=name):
+                self.assertEqual(columns(tables["Zakazka"])["Stav"]["field_type"],
+                                 "enum_ledger(e, v, k, s, fs!, fv!)")
+                invoicing = tables["Fakturacia"]
+                aliases = invoicing["option_aliases"]["Stav"]
+                self.assertEqual([a["canonical_value"] for a in aliases], states)
+                validation, = [v for v in invoicing["validations"] if v["column"] == "Stav"]
+                self.assertEqual(validation["changes"]["allowed_values"]["values"], states)
+                state, = [s for s in invoicing["scripts"] if s["column"] == "Stav"]
+                self.assertEqual(state["enforcement"], "overridable")
+                self.assertEqual(state["script"], (
+                    '(if (has-var? "Datum_dodania") '
+                    '(if (and (has-var? "Datum_vystavenia") (has-var? "Datum_splatnosti")) "k" "v") "e")'
+                ))
+
+    def test_only_receipts_and_issues_post_stock_without_reservations(self):
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                for removed in ("Rezervacia", "Rezervovane", "Volne", "Remaining"):
+                    self.assertNotIn(removed, json.dumps([tables, rules]))
+                card = tables["Skladova_karta"]
+                self.assertTrue(columns(card)["Pocet_MJ"]["quantity_ledger"])
+                self.assertEqual(card["lifecycle_policy"]["nonnegative_ledger_columns"], ["Pocet_MJ"])
+                postings = [
+                    (table, c["name"], p["link_column"], p.get("direction", "add"))
+                    for table, definition in tables.items() for c in definition["columns"]
+                    for p in c.get("ledger_postings", []) if p["target_column"] == "Pocet_MJ"
+                ]
+                self.assertCountEqual(postings, [
+                    ("Prijem", "Pocet_MJ", "Karta", "add"),
+                    ("Vydaj", "Pocet_MJ", "Karta", "subtract"),
+                ])
+                for rule in rules:
+                    for group in rule["groups"]:
+                        self.assertNotIn("Vydaj", [t["table"]["name"] for t in group["targets"]])
+                issue = columns(tables["Vydaj"])
+                self.assertEqual(issue["Zakazka"]["field_type"], "link(Zakazka)")
+                self.assertFalse(issue["Zakazka"].get("required", False))
+                self.assertTrue(issue["Karta"]["required"])
+                self.assertTrue(issue["Pocet_MJ"]["required"])
+
+
+if __name__ == "__main__":
+    unittest.main()
