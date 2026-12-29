@@ -62,7 +62,6 @@ service Einvoicing {
   rpc GetReceivedDocument(GetReceivedDocumentRequest) returns (GetReceivedDocumentResponse);
   // Refresh from the original account. Returns saved answers even when offline.
   rpc GetInvoiceAnswers(GetReceivedDocumentRequest) returns (InvoiceAnswers);
-  rpc SendInvoiceAnswer(SendInvoiceAnswerRequest) returns (InvoiceAnswers);
   // Record the result checked in the portal without sending a message.
   rpc ResolveInvoiceAnswer(ResolveInvoiceAnswerRequest) returns (InvoiceAnswers);
   rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
@@ -1258,10 +1257,6 @@ enum AnswerViewState {
   ANSWER_VIEW_STATE_RATE_LIMITED = 8;
   // Approval was checked. Only the known history can be used for ordering.
   ANSWER_VIEW_STATE_LIMITED_HISTORY = 9;
-  // The provider refused the decision. The state shown is the present one.
-  ANSWER_VIEW_STATE_DECISION_NOT_SAVED = 10;
-  // The answer to the decision was lost and the present state does not show it.
-  ANSWER_VIEW_STATE_DECISION_UNCERTAIN = 11;
 }
 
 message InvoiceAnswer {
@@ -1316,7 +1311,7 @@ message InvoiceAnswers {
   // answer, or else for the newest one still waiting there.
   bool can_resolve = 8;
   bool can_decide = 9;
-  // Why the postman could not be asked or refused the decision.
+  // Why the postman could not be asked.
   PostmanProblem problem = 10;
 }
 
@@ -1327,14 +1322,6 @@ enum InvoiceHistoryRead {
   INVOICE_HISTORY_READ_FORBIDDEN = 3;
   INVOICE_HISTORY_READ_NOT_OFFERED = 4;
   INVOICE_HISTORY_READ_TEMPORARY_FAILURE = 5;
-}
-
-message SendInvoiceAnswerRequest {
-  GetReceivedDocumentRequest document = 1;
-  string revision = 2;
-  InvoiceAnswer answer = 3;
-  bool notify_supplier = 4;
-  string approval_note = 5;
 }
 
 enum InvoiceAnswerFinding {
