@@ -816,7 +816,11 @@ message ChecklistRequest {
 message ChecklistSummary {
   // Linked in a year table or marked as not needed.
   uint32 done = 1;
+  // 0 without a year, for a document that is not in the received tables, and
+  // when no table of the year has a column that could link to it.
   uint32 total = 2;
+  // Set whenever the document is in the view of approved or rejected ones,
+  // whoever decided and wherever.
   LocalDecision decision = 3;
   // A link that was there at the approval is gone or changed.
   bool changed_since_decision = 4;
@@ -824,7 +828,8 @@ message ChecklistSummary {
 
 message LocalDecision {
   ProviderApproval approval = 1;
-  // RFC 3339 timestamp.
+  // RFC 3339 timestamp. Like the name, it may be empty when the decision was
+  // not made here.
   string decided_at = 2;
   string decided_by = 3;
   string note = 4;
@@ -862,6 +867,7 @@ message ChecklistItem {
   // Decimal text. Empty when it does not apply.
   string quantity = 4;
   string unit = 5;
+  // The total of the document, the base of a VAT row or the amount of a line.
   kompress.common.Money amount = 6;
   repeated ChecklistLink links = 7;
   // Linked in tables the person may not read.
@@ -873,6 +879,8 @@ message ChecklistItem {
   repeated LinkTarget targets = 11;
   // Why the program can not create it by itself, for the person to read.
   string not_certain = 12;
+  // The tax of a VAT row. Unset for the other kinds.
+  kompress.common.Money tax = 13;
 }
 
 message ChecklistLink {
@@ -881,6 +889,9 @@ message ChecklistLink {
   int64 record = 3;
   // How the record is called in its table.
   string display = 4;
+  // How much of the item is in this record, decimal text without a sign in the
+  // unit of the item. Empty when no connection says which column holds it.
+  string quantity = 5;
 }
 
 message NotNeeded {
@@ -895,7 +906,8 @@ enum ChecklistField {
   CHECKLIST_FIELD_VAT = 3;
 }
 
-// Compared without the sign, because a credit note turns it round.
+// Compared without the sign, because a credit note turns it round. Both are
+// decimal text in the unit of the item or in the currency of its amount.
 message ChecklistDifference {
   ChecklistField field = 1;
   string on_document = 2;
@@ -929,9 +941,11 @@ message DecideReceivedInvoiceRequest {
   // PROVIDER_APPROVAL_APPROVED or PROVIDER_APPROVAL_REJECTED.
   ProviderApproval decision = 2;
   string note = 3;
-  // The person was told what is still open and decided anyway.
+  // The person was told what is still open and approved anyway. Rejecting never
+  // needs it.
   bool with_open_items = 4;
   // Only when the supplier shall be told. Sent once and never repeated by itself.
+  // With the decision that already counts, only the message goes out.
   InvoiceAnswer tell_supplier = 5;
 }
 
@@ -1013,8 +1027,8 @@ enum InboxView {
   // Nothing is open, a person still has to decide.
   INBOX_VIEW_TO_APPROVE = 2;
   INBOX_VIEW_REJECTED = 3;
-  // Not fetched, not finished or refused by the received tables, and not
-  // decided yet.
+  // Not fetched, not finished, refused by the received tables or deleted from
+  // them, and not decided yet.
   INBOX_VIEW_PROBLEM = 4;
   INBOX_VIEW_APPROVED = 5;
 }
@@ -1247,6 +1261,9 @@ message InvoiceAnswerEntry {
   // Known only from the postman's own list, such as an answer sent from its website
   // or a decision made there that a newer one of ours outweighs.
   bool from_postman = 9;
+  // Only a decision that was saved here. No message to the supplier belongs to it,
+  // so it is never the latest one of the summary.
+  bool decision_only = 10;
 }
 
 message InvoiceAnswerSummary {
