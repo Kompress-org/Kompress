@@ -122,7 +122,9 @@ pub struct Channel {
     /// needs it; sent documents must come from it when it is set.
     #[prost(string, tag = "9")]
     pub participant_id: ::prost::alloc::string::String,
-    /// Only an explicit connection test may contact a disabled channel.
+    /// A disabled channel sends and receives nothing. As long as it has its
+    /// credentials it is still told what was decided about its earlier documents,
+    /// and an explicit connection test contacts it too.
     #[prost(bool, tag = "10")]
     pub disabled: bool,
     #[prost(message, repeated, tag = "11")]
