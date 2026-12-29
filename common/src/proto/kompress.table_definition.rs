@@ -281,7 +281,9 @@ pub struct ApplyInvoiceTemplateTableRequest {
     /// For a text attachment the server derives all bindings from the file.
     /// With no selection or definitions, update the enabled layout.
     #[prost(message, optional, tag = "8")]
-    pub existing_tables: ::core::option::Option<super::document_data::TextTemplateAttachment>,
+    pub existing_tables: ::core::option::Option<
+        super::document_data::TextTemplateAttachment,
+    >,
     #[prost(bool, tag = "9")]
     pub detach: bool,
     #[prost(message, repeated, tag = "3")]
