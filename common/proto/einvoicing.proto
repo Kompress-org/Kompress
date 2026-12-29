@@ -865,8 +865,9 @@ enum ChecklistItemKind {
 message InvoiceChecklist {
   ReceivedDocument document = 1;
   repeated ChecklistItem items = 2;
-  // A connection of the year takes this kind of document, so what is missing
-  // can be created by the program. Everything else works without it.
+  // At least one open item is certain, so the program can create something now.
+  // False also when all of them wait for the person. `not_certain` says why, and
+  // everything else works without it.
   bool can_create_missing = 3;
   // Why the document can have no items, such as an unknown currency. It can
   // still be approved or rejected.
@@ -898,6 +899,20 @@ message ChecklistItem {
   string not_certain = 12;
   // The tax of a VAT row. Unset for the other kinds.
   kompress.common.Money tax = 13;
+  // A record without a link that may already be this item, the one `not_certain`
+  // names. Nothing links it before the person does. Unset when there is none or
+  // the person may not see it.
+  LinkableRecord may_be = 14;
+}
+
+message LinkableRecord {
+  string profile = 1;
+  string table = 2;
+  // The column of the record that would point to the item.
+  string column = 3;
+  int64 record = 4;
+  // One value to call the record by, as in ChecklistLink. Empty without a name.
+  string display = 5;
 }
 
 message ChecklistLink {
@@ -942,7 +957,9 @@ message LinkTarget {
   string table = 2;
   string column = 3;
   // Known values for a new record, by column name, in the form the record
-  // page takes. The link itself is among them.
+  // page takes. The link itself is among them. A table no connection fills gets
+  // what another table of the year gets for this item, in the columns with the
+  // same name and type.
   map<string, string> values = 4;
 }
 
@@ -986,6 +1003,8 @@ enum ReceivedKind {
   RECEIVED_KIND_CREDIT_NOTE = 2;
   // Issued by the customer in the supplier's name.
   RECEIVED_KIND_SELF_BILLING = 3;
+  // Raises what an earlier invoice charged.
+  RECEIVED_KIND_DEBIT_NOTE = 4;
 }
 
 enum CopyKind {

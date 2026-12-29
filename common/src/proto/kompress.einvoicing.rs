@@ -999,8 +999,9 @@ pub struct InvoiceChecklist {
     pub document: ::core::option::Option<ReceivedDocument>,
     #[prost(message, repeated, tag = "2")]
     pub items: ::prost::alloc::vec::Vec<ChecklistItem>,
-    /// A connection of the year takes this kind of document, so what is missing
-    /// can be created by the program. Everything else works without it.
+    /// At least one open item is certain, so the program can create something now.
+    /// False also when all of them wait for the person. `not_certain` says why, and
+    /// everything else works without it.
     #[prost(bool, tag = "3")]
     pub can_create_missing: bool,
     /// Why the document can have no items, such as an unknown currency. It can
@@ -1048,6 +1049,27 @@ pub struct ChecklistItem {
     /// The tax of a VAT row. Unset for the other kinds.
     #[prost(message, optional, tag = "13")]
     pub tax: ::core::option::Option<super::common::Money>,
+    /// A record without a link that may already be this item, the one `not_certain`
+    /// names. Nothing links it before the person does. Unset when there is none or
+    /// the person may not see it.
+    #[prost(message, optional, tag = "14")]
+    pub may_be: ::core::option::Option<LinkableRecord>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LinkableRecord {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table: ::prost::alloc::string::String,
+    /// The column of the record that would point to the item.
+    #[prost(string, tag = "3")]
+    pub column: ::prost::alloc::string::String,
+    #[prost(int64, tag = "4")]
+    pub record: i64,
+    /// One value to call the record by, as in ChecklistLink. Empty without a name.
+    #[prost(string, tag = "5")]
+    pub display: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1104,7 +1126,9 @@ pub struct LinkTarget {
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
     /// Known values for a new record, by column name, in the form the record
-    /// page takes. The link itself is among them.
+    /// page takes. The link itself is among them. A table no connection fills gets
+    /// what another table of the year gets for this item, in the columns with the
+    /// same name and type.
     #[prost(map = "string, string", tag = "4")]
     pub values: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -2278,6 +2302,8 @@ pub enum ReceivedKind {
     CreditNote = 2,
     /// Issued by the customer in the supplier's name.
     SelfBilling = 3,
+    /// Raises what an earlier invoice charged.
+    DebitNote = 4,
 }
 impl ReceivedKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -2290,6 +2316,7 @@ impl ReceivedKind {
             Self::Invoice => "RECEIVED_KIND_INVOICE",
             Self::CreditNote => "RECEIVED_KIND_CREDIT_NOTE",
             Self::SelfBilling => "RECEIVED_KIND_SELF_BILLING",
+            Self::DebitNote => "RECEIVED_KIND_DEBIT_NOTE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -2299,6 +2326,7 @@ impl ReceivedKind {
             "RECEIVED_KIND_INVOICE" => Some(Self::Invoice),
             "RECEIVED_KIND_CREDIT_NOTE" => Some(Self::CreditNote),
             "RECEIVED_KIND_SELF_BILLING" => Some(Self::SelfBilling),
+            "RECEIVED_KIND_DEBIT_NOTE" => Some(Self::DebitNote),
             _ => None,
         }
     }
