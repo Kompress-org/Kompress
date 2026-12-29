@@ -138,7 +138,7 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 | `Sk_Osnova` | Give a product its number and name once. Every year uses the same list. |
 | `Skladova_karta` | Choose the product and fill in `DPH %`. Enter 0 for a zero sales rate. Enter `Sarza` and, if known, `Expiracia`. Stock and value follow movements. |
 | `Prijem` | Enter or accept the date, quantity and unit cost. It adds stock and calculates value. |
-| `Prevod_tovaru` | The program remembers your product choice for each supplier, item code and unit. |
+| `Prevod_tovaru` | Enter how many pieces the supplier’s box or another unit holds. The program adds the rows by itself and remembers the product. |
 | `Zakazka` | Choose the customer in `Odberatel` and your firm in `Dodavatel`. Enter the order number and dates. You can fill in the seller and invoice number when you complete the invoice dates. Enter the customer’s order number in `Obj`. The state, totals and `VS` fill themselves. |
 | `Tovar` | Pick a card and quantity. Check the suggested price and DPH. The line adds up. |
 | `Fakturacia` | One row per order appears automatically. Change the seller, dates and invoice number on `Zakazka`. Use the state list only for exceptions. |
@@ -246,6 +246,7 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 
 | What waits | Why | What you do |
 |---|---|---|
+| A line in boxes, or goods you already have in kilograms, metres or litres | Nobody has said yet how many pieces one unit holds. New goods in kilograms, metres or litres do not wait. They are created with the count and price of the invoice. | Create the receipt with the right number of pieces. To have it remembered for the next time, see [F3](#f3-goods-only-if-you-want-them-in-stock). |
 | Everything, because of the date | The date of the delivery belongs to another year, or to no year you have. | Choose that year or set it up first. This works only when the dates of the year are set, see [Set it up once](#set-it-up-once). If the invoice really belongs here, link or create one record by hand. After that the program creates the rest here. |
 | Everything, because the invoice came twice | Another invoice of the same supplier has the same number. Both have the label **možný duplikát**. | Compare the two and reject the wrong one. The program then creates the right one. If the wrong one already has records here, delete them first, otherwise the bill would be there twice. If both are right, enter both yourself. |
 | The invoice, because of the supplier | You already have a company of that name, but no number tells whether it is the same one. Or only one of its numbers fits. | Create the bill with **Vytvoriť** and pick the supplier there, or add a new one. |
@@ -307,7 +308,7 @@ A link points to a row. A live value follows later changes. A copied value keeps
 - **`Skladova_karta`** has `Datum` (date), `C.Tovaru` (link to `Sk_Osnova`), live `Tovar` from that product, unique `C.Karty` (text), required `DPH %` (numeric sales rate), `Sarza` (text), optional `Expiracia` (date), `Balenie` (text), `Dodavatel` (link to `adresar`) and sale unit price `PC` (money). `Nakupna_cena` (money) takes the purchase unit cost from the receipt. `Hodnota` (money, rounded to cents) values physical stock at that cost. `Pocet_MJ` counts pieces in stock and cannot go below zero. Card links show the card, product, batch and expiry. This also distinguishes cards on `Prijem` and `Vydaj` without storing another date on either movement.
 - **`Prijem`** belongs to `Karta` (required unique link to `Skladova_karta`). A card may await its first receipt. `Datum` (date), `V/P_cislo` (text) and `Riadok_faktury` (link to `received_lines`) identify the movement and optional evidence. `Riadok_odoslanej_faktury` (link to `einvoice_lines`) is for goods a customer returns. `C.Tovaru` copies the card link, `Tovar` reads the product name live, `Sarza` copies the card batch with override. `Cena` (money, not rounded to cents) becomes `Nakupna_cena` on the card. `Spolu` (money, rounded to cents) is the cost of the whole receipt. `Pocet_MJ` (numeric) adds to stock. Raise the quantity on this one receipt for more of the same stock. A second receipt would add its unit price to the first. `Datum` is required. A receipt dated in a closed month cannot be changed.
 - **`Vydaj`** requires `Datum`, `Karta` and `Pocet_MJ`. An issue dated in a closed month cannot be changed. The optional `Zakazka` link identifies the order for the shipment. `Riadok_faktury` (link to `received_lines`) and `Riadok_odoslanej_faktury` (link to `einvoice_lines`) are optional. `Pocet_MJ` (numeric) subtracts from stock via `Karta` (copied link to `Skladova_karta`). `V/P_cislo` is text entered by hand. `C.Tovaru`, `Tovar` and `Sarza` behave as on `Prijem`. `Cena` copies the card’s `PC` with override. `Spolu` (money, rounded to cents) is the sales value. Read the cost on the card.
-- **`Prevod_tovaru`** requires `Dodavatel` (`link(adresar)`), `Kod_dodavatela` (text) and `Jednotka` (text). The three are unique together. `Tovar` links to `Sk_Osnova`. The same supplier code can have a separate product choice for boxes and individual pieces.
+- **`Prevod_tovaru`** requires `Dodavatel` (`link(adresar)`), `Kod_dodavatela` (text) and `Jednotka` (text). The three are unique together. `Tovar` links to `Sk_Osnova` and `Kusov_v_baleni` is numeric. Remembering the unit avoids treating a piece as a box.
 
 #### B2. Orders, dispatch and sales tax
 
@@ -503,7 +504,7 @@ Check the actual delivery status before retrying a submission.
 | Where | What it does |
 |---|---|
 | **Vytvoriť všetko, čo chýba** on the page of the invoice | Switched off for now. When it is on, it writes what is certain and asks nothing. The rest waits, see [Tick off a received invoice](#tick-off-a-received-invoice). Records that are there already are only linked, never changed. |
-| **Prepojené tabuľky → Kontrola** | Shows every value and every question of one invoice. **Povoliť** writes all of it together, or nothing while an answer is missing. Use it to review the quantity and unit price, pick another product or compare the supplier. What you leave out here counts as **Netreba**. |
+| **Prepojené tabuľky → Kontrola** | Shows every value and every question of one invoice. **Povoliť** writes all of it together, or nothing while an answer is missing. Use it to enter the pieces in a box, to pick another product or to compare the supplier. What you leave out here counts as **Netreba**. |
 
 Use `Delivery date` if present, otherwise `Tax point date`, then `Issue date`. This date tells the year and is the date used below. A January arrival with December delivery belongs in December. For a closed year the program names the next open one. If the date does not fit the chosen year, the program creates nothing by itself, but you can still enter the invoice here. It never takes an invoice that another year already has. The same invoice can arrive twice, then both wait for you. A second `Prijata_faktura` with the same `eFaktura` is refused, also when entered by hand. None of these makes a manually entered bill number unique.
 
@@ -563,13 +564,15 @@ For each line of the received invoice, link an earlier `Prijem`, create a receip
 | `Skladova_karta.Datum` | The date described above |
 | `Prijem.Riadok_faktury` | Points to the line of the received invoice |
 | `Prijem.Karta` | The card above |
-| `Prijem.Pocet_MJ` | `received_lines.Quantity` |
-| `Prijem.Cena` | `received_lines.Unit price` |
+| `Prijem.Pocet_MJ` | `Quantity` times the pieces in one unit. A line counted in pieces needs no answer. |
+| `Prijem.Cena` | `Line amount` after discounts, divided by the same number of pieces |
 | `Prijem.Datum` | The date described above |
 
-**Check the unit and price before accepting a receipt.** Two boxes at 30.00 EUR per box enter stock as two units at 30.00 EUR each. The connection copies both numbers as supplied. It does not convert boxes into pieces, adjust for `Price base quantity` or allocate separate discounts and charges. The existing `Prijem.Spolu` formula multiplies the copied quantity by the copied price. If the supplier quotes a price per 100 units or the stock cost needs a discount, enter the correct receipt manually and link it to the invoice line.
+A discount on the whole bill is split between the lines with the same tax category and rate by their value. For lines of 60.00 and 40.00, a 10.00 discount leaves 54.00 and 36.00. Two boxes of three on the first line mean six pieces at 9.00. The price of one piece is not rounded, only `Prijem.Spolu` is. Extra charges are not split and a discount already on a line is not taken off twice.
 
-`Prevod_tovaru` remembers the product for the supplier, the supplier’s code (`Seller item ID`, otherwise `Item`) and the invoice unit. Existing years keep their saved connection and any previous package sizes until you update that connection.
+`Prevod_tovaru` remembers the supplier, the supplier’s code (`Seller item ID`, otherwise `Item`) and the unit. Next time the program takes the product and the pieces from there without asking.
+
+**Pieces in one unit.** Say it once and the program knows it for every later bill of this supplier. In **Kontrola** answer **Kusov v balení**. The field is empty, and only a number you type is remembered. Or fill in `Kusov_v_baleni` in `Prevod_tovaru`. A new row there needs `Dodavatel`, the supplier’s code in `Kod_dodavatela`, the unit as it stands in `received_lines.Unit`, for example `XBX` for a box, and the product in `Tovar`. For metres that you also count in metres enter 1. A receipt you create by hand is not remembered. Check the rows that are already in `Prevod_tovaru`, because an older version could save a 1 there that nobody typed.
 
 **New goods.** Goods that nobody has used for this supplier yet become a new product in `Sk_Osnova`. The page says so before you click. If you have the product under another name, create that line by hand with your product, or pick it in **Kontrola**, which also remembers it. If the name is exactly the same, the line waits by itself.
 
