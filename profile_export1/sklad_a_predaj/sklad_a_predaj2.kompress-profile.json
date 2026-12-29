@@ -376,17 +376,6 @@
             "key": "document", "label": "Faktúra", "main": "invoice",
             "targets": [
               {
-                "key": "buyer", "label": "Odberateľ",
-                "table": {"name": "einvoice_adresar", "global": true},
-                "find": [{"pairs": [
-                  {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Firma"}}}}
-                ]}],
-                "can_create": true,
-                "pairs": [
-                  {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Firma"}}}}
-                ]
-              },
-              {
                 "key": "invoice", "label": "Faktúra",
                 "table": {"name": "einvoices", "global": true}, "can_create": true,
                 "pairs": [
@@ -402,7 +391,7 @@
                   {"column": {"name": "Order reference"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Obj"}}}},
                   {"column": {"name": "Delivery note"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.DL"}}}},
                   {"column": {"name": "Seller"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}, "lock_empty": true},
-                  {"column": {"name": "Buyer"}, "value": {"kind": {"Row": "buyer"}}},
+                  {"column": {"name": "Buyer"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Odberatel"}}}, "lock_empty": true},
                   {"column": {"name": "Currency code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "EUR"}}}}},
                   {"column": {"name": "Delivery name"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Nazov"}}}},
                   {"column": {"name": "Delivery street"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Ulica"}}}},
@@ -1140,7 +1129,7 @@
         },
         {
           "name": "Dodavatel",
-          "field_type": "link(einvoice_adresar)"
+          "field_type": "link(adresar)"
         },
         {
           "name": "Ucet_dodavatela",
@@ -1458,7 +1447,7 @@
         },
         {
           "name": "Dodavatel",
-          "field_type": "link(einvoice_adresar)"
+          "field_type": "link(adresar)"
         },
         {
           "name": "Datum",
@@ -2000,10 +1989,54 @@
             "link_column": "Firma",
             "source_column": "legal_form"
           }
+        },
+        {
+          "name": "Email",
+          "field_type": "text"
+        },
+        {
+          "name": "Electronic address scheme",
+          "field_type": "text"
+        },
+        {
+          "name": "Electronic address",
+          "field_type": "text"
+        },
+        {
+          "name": "Register entry",
+          "field_type": "text"
+        },
+        {
+          "name": "Registration ID scheme",
+          "field_type": "text"
+        },
+        {
+          "name": "Currency code",
+          "field_type": "currency"
         }
       ],
       "row_display_columns": [
         "Nazov"
+      ],
+      "scripts": [
+        {
+          "column": "Electronic address",
+          "enforcement": "overridable",
+          "script": "(if (and (equal? (steel_get_column \"Stat\") \"SK\") (has-var? \"DIC\")) (steel_get_column \"DIC\") void)",
+          "description": "Elektronickou adresou slovenskej firmy je jej DIČ."
+        },
+        {
+          "column": "Electronic address scheme",
+          "enforcement": "overridable",
+          "script": "(if (equal? (steel_get_column \"Stat\") \"SK\") \"0245\" void)",
+          "description": "Schéma elektronickej adresy slovenskej firmy je 0245."
+        },
+        {
+          "column": "Registration ID scheme",
+          "enforcement": "overridable",
+          "script": "(if (and (equal? (steel_get_column \"Stat\") \"SK\") (has-var? \"ICO\")) \"0158\" void)",
+          "description": "Schéma slovenského IČO je 0158."
+        }
       ]
     },
     {
