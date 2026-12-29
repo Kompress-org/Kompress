@@ -34,6 +34,9 @@ use crate::proto::kompress::table_definition::{
 use crate::proto::kompress::table_script::ScriptEnforcement as ProtoScriptEnforcement;
 use crate::row_currency::CurrencySource;
 
+mod shared;
+pub use shared::SharedTable;
+
 pub const FORMAT: &str = "kompress-profile-blueprint";
 /// The current, and only accepted, profile blueprint contract.
 pub const VERSION: u32 = 5;
@@ -78,6 +81,9 @@ pub struct TableDeclaration {
     /// table that is created only where it is missing.
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub create: bool,
+    /// An explicit global contract. Extensions never create a missing table.
+    #[serde(default, deserialize_with = "shared::deserialize", skip_serializing_if = "Option::is_none")]
+    pub shared: Option<SharedTable>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub root_table: Option<String>,
     /// The currency money columns without their own currency take.
@@ -127,7 +133,8 @@ pub struct TableDeclaration {
 }
 
 impl TableDeclaration {
-    /// The create-table request this declaration stands for.
+    /// The create-table request for a full declaration. A shared extension
+    /// only describes additional columns and must never be submitted as a table.
     pub fn to_request(&self, profile_name: &str) -> PostTableDefinitionRequest {
         PostTableDefinitionRequest {
             table_name: self.name.clone(),
@@ -774,6 +781,7 @@ pub fn parse(json: &str) -> Result<Blueprint, ParseError> {
     }
     let blueprint: Blueprint =
         serde_json::from_str(json).map_err(|error| ParseError::Invalid(error.to_string()))?;
+    shared::validate(&blueprint.tables)?;
     for table in &blueprint.tables {
         check_column_types(table)?;
         crate::carry::validate(&table.carry).map_err(|error| {
@@ -1021,7 +1029,7 @@ mod tests {
         })
     }
 
-    fn with_tables(tables: Value) -> Result<Blueprint, ParseError> {
+    pub(super) fn with_tables(tables: Value) -> Result<Blueprint, ParseError> {
         let mut blueprint = minimal();
         blueprint["tables"] = tables;
         parse(&blueprint.to_string())
