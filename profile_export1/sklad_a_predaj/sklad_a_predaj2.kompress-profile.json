@@ -1085,18 +1085,6 @@
           "field_type": "text"
         },
         {
-          "name": "0 alebo 2",
-          "field_type": "text"
-        },
-        {
-          "name": "1,05=sDPH",
-          "field_type": "numeric"
-        },
-        {
-          "name": "1,23=sDPH",
-          "field_type": "numeric"
-        },
-        {
           "name": "Spolu bez DPH",
           "field_type": "money",
           "currency": "EUR",
