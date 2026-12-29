@@ -406,7 +406,7 @@ You may skip reservation. At `k` the three invoice dates and `C.Faktury` are req
 
 #### E1. The invoice
 
-**Choose the seller before creating the draft.** To change it on an unpaid, unissued order, first clear the due date on the order and save. This removes the draft and the debt. Keep any details you entered by hand so you can enter them again. Change `Fakturacia.Dodavatel`, restore the due date and check the new draft’s seller and IBAN.
+**To change the seller on a draft**, select another firm in `Fakturacia.Dodavatel` and save. Leave the dates on `Zakazka` in place. The same draft updates its seller and bank account each time you change the firm. The buyer and the debt stay in place. Check the seller’s details and IBAN before issuing or sending. Once the invoice is issued or sent, the seller is locked.
 
 | Target | Value or selection |
 |---|---|
@@ -422,7 +422,7 @@ You may skip reservation. At `k` the three invoice dates and `C.Faktury` are req
 | `einvoices.Delivery name`, `Delivery street`, `Delivery city`, `Delivery postal code`, `Delivery country` | Optional `Zakazka.Dodanie Nazov`, `Dodanie Ulica`, `Dodanie Mesto`, `Dodanie PSC`, `Dodanie Stat`. Empty ones write no delivery address and block nothing. |
 | `einvoices.Seller`, `einvoices.Buyer` | The two rows above. |
 | `einvoices.Currency code` | Fixed text `EUR`. |
-| `einvoice_accounts.IBAN` | Suggested from `Ucet` of the seller. Always check it. |
+| `einvoice_accounts.IBAN` | Changing the seller replaces the IBAN with the new seller’s `Ucet`, even if you entered an IBAN by hand. If the new seller has no account on file, the field clears. Enter the correct IBAN before issuing. |
 | `einvoice_accounts.Payment ID` | `Zakazka.VS`, the `variabilný symbol`. |
 | `Fakturacia` of this order | Once iPoštár accepts the invoice, `Stav` becomes `fs`. When it is issued only as PDF, `Stav` becomes `fv`. `Datum` is the day it happened. The order is locked too. |
 
@@ -637,9 +637,10 @@ In a disposable copy, run these checks for each blueprint before issuing anythin
 - **Missing seller.** Save an order with a buyer, invoice number and delivery date. Leave `Fakturacia.Dodavatel` empty. Adding the issue and due dates should be refused.
 - **First seller.** With only the buyer in `einvoice_adresar`, select a different company in `Dodavatel` and save the dates again. Check that the draft links the two different parties and has the seller’s name, town, country and VAT number.
 - **Existing seller.** On a second order select the same seller. Check that both drafts use the same seller row. On another order select a different seller and check that the earlier drafts keep their original seller.
+- **Change the seller.** On the first completed order, change `Fakturacia.Dodavatel` to another firm and back again. After each save, check the seller’s details and IBAN on the same draft. Try a firm without an account and check that the IBAN clears. The buyer, invoice lines, debt and second draft should stay unchanged.
 
 1. Enter a sample order and check the number, company and dates. Confirm that the total in the order list matches the lines.
 2. Check reservation, `Vydaj`, a date correction and cancellation against the stock card. Duplicate a mixed rate order and check each tax amount once.
-3. Issue one trial invoice only as PDF. Compare it with the order, check your own firm, bank and IBAN on it and confirm that the order ends as **Vystavená papierová faktúra**. Print one `dodací list`. Do this in a copy of the database, because an issued invoice stays. Never send a trial invoice to a customer.
+3. Issue one trial invoice only as PDF. Compare it with the order, check your own firm, bank and IBAN on it and confirm that the order ends as **Vystavená papierová faktúra**. Check that you can no longer change `Fakturacia.Dodavatel`. Print one `dodací list`. Do this in a copy of the database, because an issued invoice stays. Never send a trial invoice to a customer.
 4. Record a partial payment and compare the number, company and balance in `Evidencia_faktur`. Check both years when paying a December invoice in January.
 5. Keep the yearly file and the three texts together. The year in the variable symbol follows the delivery date, nothing has to be changed for a new year.
