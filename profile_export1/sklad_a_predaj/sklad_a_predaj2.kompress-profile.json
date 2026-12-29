@@ -1146,6 +1146,16 @@
           "rounding": "half_up"
         },
         {
+          "name": "Uhradena suma",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up"
+        },
+        {
+          "name": "Cislo predfaktury",
+          "field_type": "text"
+        },
+        {
           "name": "Obsah",
           "field_type": "text"
         },
@@ -1301,6 +1311,12 @@
               "source": "C.Zakazky"
             },
             "C.DL": {
+              "rule": "clear"
+            },
+            "Uhradena suma": {
+              "rule": "clear"
+            },
+            "Cislo predfaktury": {
               "rule": "clear"
             },
             "Datum_dodania": {

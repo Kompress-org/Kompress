@@ -54,6 +54,23 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(rate["column"]["name"], "Sadzba")
                     self.assertEqual(rate["value"]["kind"]["Source"], {"table": {"name": "Tovar"}, "name": "DPH %"})
 
+    def test_order_prepayment_fields_are_optional_and_clear_on_copy(self):
+        for name, tables, _ in sales_profiles():
+            with self.subTest(profile=name):
+                order = tables["Zakazka"]
+                fields = columns(order)
+                start = list(fields).index("Spolu s DPH") + 1
+                self.assertEqual(list(fields)[start:start + 2], ["Uhradena suma", "Cislo predfaktury"])
+                self.assertEqual(fields["Uhradena suma"]["field_type"], "money")
+                self.assertEqual(fields["Uhradena suma"]["currency"], "EUR")
+                self.assertEqual(fields["Cislo predfaktury"]["field_type"], "text")
+                self.assertNotIn("K uhrade", fields)
+                carry, = order["carry"]
+                for field in ("Uhradena suma", "Cislo predfaktury"):
+                    self.assertFalse(fields[field].get("required", False))
+                    self.assertNotIn(field, {s["column"] for s in order["scripts"]})
+                    self.assertEqual(carry["fields"][field]["rule"], "clear")
+
     def test_order_dates_follow_through_to_invoicing_and_clear_on_copy(self):
         dates = {"Datum_dodania", "Datum_vystavenia", "Datum_splatnosti"}
         for name, tables, rules in sales_profiles():

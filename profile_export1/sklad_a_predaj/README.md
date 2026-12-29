@@ -464,6 +464,11 @@ Each goods line of the order makes one line of the invoice. Lines with the same 
 
 The sales profile calculates the amounts. The shared invoice tables store the values the connection supplies. You can override the copied price (`JPC`) and VAT rate (`DPH %`) on `Tovar`. The invoice follows those values. Changing a starting value such as `Prepaid amount` on the invoice itself leaves `Payable amount` unchanged. If you add a discount, freight, prepayment or rounding rule to your sales profile, update the connection to supply all affected amounts together.
 
+**Prepayments on an order.** Enter the amount already paid in `Zakazka.Uhradena suma` (EUR) and the proforma number in `Cislo predfaktury` (text). Both are optional. These entries stay on the order. The current connection still creates a draft for the full gross amount and records no payment. Before issuing a prepaid invoice, make sure the draft accounts for the advance.
+
+- If the payment only reduces the balance, supply it as `einvoices.Prepaid amount` and supply gross less that payment as `Payable amount` when there is no rounding. See [Peppol BR-CO-16](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/).
+- If an earlier tax invoice covered the advance, deduct it on a separate line with quantity −1 at the original VAT rate. Use the tax invoice number in `einvoice_references` with purpose `advance`. A proforma number alone cannot identify that tax invoice. Leave this advance out of `Prepaid amount`. See [Financial Administration FAQ, example 38, page 66](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf#page=66).
+
 **Not filled in.** `Buyer reference`, carrier and foreign currency are absent. `ObjObj` is not copied, because nobody knows what it means (#98). The driver, SPZ and OP number stay on the order. The suggestion looks only at the country and the numbers of the customer. It cannot see where the goods were supplied, a Slovak establishment of a foreign firm or an exemption. Check the actual sale against [the 1 January 2027 text of § 85o(1) to (3)](https://static.slov-lex.sk/pdf/SK/ZZ/2004/222/ZZ_2004_222_20270101.pdf). The tax office confirms it in its [questions and answers of 20 November 2026](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf): example 4 on page 7 for private people, example 16 on page 10 for customers abroad, example 62 on page 25 for the second phase expected on 1 July 2030. Revisit the scope before that date. A zero rate alone cannot tell an exemption, an export and `prenesenie daňovej povinnosti` apart. The last one is not covered yet (#94).
 
 #### E3. From the open invoice to a closed order
@@ -542,6 +547,8 @@ The bill and its tax rows are kept even if every goods line is skipped. The prog
 
 Each tax row of the bill makes its own row, also when two have the same rate. The total of the bill is calculated here. The tax category of a line decides the DPH rate of a new card, `DPH_prijata` has no column for it.
 
+**When the supplier already deducted a payment**, use the supplied `Payable amount` as the starting debt. For example, with 123.00 EUR gross and 20.00 EUR prepaid, `Na uhradu` and `Evidencia_faktur.Spolu` start at 103.00 EUR. Entering the same 20.00 EUR in `Uhrada` against this bill would deduct it twice. The original `received_invoices` keeps the paid and rounding amounts. Earlier invoice numbers are in `received_references`. The connection processes type `380` only. Handle a separate advance tax invoice (`388`) outside this stock receipt and skip settlement lines when receiving goods.
+
 #### F3. Goods, only if you want them in stock
 
 For each line of the received invoice, link an earlier `Prijem`, create a receipt, or mark the line with **Netreba**. Look whether you already entered the goods before you create stock. Marking a courier charge skips stock only and can be taken back. For an existing receipt the program finds its card and product. The connection suggests the line’s rate for category `S` regardless of the supplier’s country. Check `DPH %` on the card before selling, especially for goods from abroad.
@@ -598,7 +605,7 @@ A new record starts with some values already filled in. A number goes up by one 
 |---|---|
 | Next `Skladova_karta` | `C.Karty` goes up by one. |
 | `Prijem` opened from a card | `Datum` of the card. |
-| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. The new order leaves `C.DL`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Prijata_eFaktura` and `Odoslana_eFaktura` empty. `VS` follows the new number once the delivery date is there. |
+| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. The new order leaves `C.DL`, `Uhradena suma`, `Cislo predfaktury`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Prijata_eFaktura` and `Odoslana_eFaktura` empty. `VS` follows the new number once the delivery date is there. |
 
 A new order counts from the record it was opened from, **Duplikovať** from the last order. The program does not reserve a number, so two people can get the same one.
 
