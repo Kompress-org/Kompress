@@ -1,4 +1,4 @@
-"""Contract for orders and stock in both shipped sales profiles."""
+"""Contract for orders and stock in the shipped sales profile."""
 
 import json
 from pathlib import Path
@@ -6,11 +6,10 @@ import unittest
 
 
 def sales_profiles():
-    for name in ("sklad_a_predaj", "sklad_a_predaj2"):
-        path = Path(__file__).with_name(f"{name}.kompress-profile.json")
-        blueprint = json.loads(path.read_text(encoding="utf-8"))
-        tables = {t["name"]: t for t in blueprint["tables"]}
-        yield name, tables, blueprint["profile"]["table_connections"]
+    path = Path(__file__).with_name("sklad_a_predaj2.kompress-profile.json")
+    blueprint = json.loads(path.read_text(encoding="utf-8"))
+    tables = {t["name"]: t for t in blueprint["tables"]}
+    yield path.name, tables, blueprint["profile"]["table_connections"]
 
 
 def columns(table):
@@ -18,6 +17,60 @@ def columns(table):
 
 
 class SalesProfiles(unittest.TestCase):
+    def test_orders_supply_outgoing_invoice_amounts_and_defaults(self):
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                rule, = [
+                    r for r in rules if r.get("follow") and r["source"]["name"] == "Zakazka"
+                    and any(t["table"]["name"] == "einvoices" for g in r["groups"] for t in g["targets"])
+                ]
+                targets = {
+                    t["table"]["name"]: {p["column"]["name"]: p["value"]["kind"] for p in t["pairs"]}
+                    for group in rule["groups"] for t in group["targets"] if t["table"].get("global")
+                }
+                header = targets["einvoices"]
+                order_scripts = {s["column"] for s in tables["Zakazka"]["scripts"]}
+                for field, source in (
+                    ("Line total", "Spolu bez DPH"),
+                    ("Tax exclusive total", "Spolu bez DPH"),
+                    ("Tax total", "Spolu DPH"),
+                    ("Tax inclusive total", "Spolu s DPH"),
+                    ("Payable amount", "Spolu s DPH"),
+                ):
+                    self.assertIn(source, order_scripts)
+                    self.assertEqual(header[field]["Source"], {"table": {"name": "Zakazka"}, "name": source})
+                for field in ("Discount total", "Charge total", "Prepaid amount", "Rounding amount"):
+                    self.assertEqual(header[field]["Fixed"]["kind"], {"Money": {"currency": "EUR", "amount": "0.00"}})
+                self.assertEqual(targets["einvoice_accounts"]["Payment means"]["Fixed"]["kind"], {"Text": "30"})
+                line = targets["einvoice_lines"]
+                self.assertIn("PC", {s["column"] for s in tables["Tovar"]["scripts"]})
+                self.assertEqual(line["Line amount"]["Source"], {"table": {"name": "Tovar"}, "name": "PC"})
+                self.assertEqual(line["Price base quantity"]["Fixed"]["kind"], {"Decimal": "1"})
+                for field, source in (("Taxable amount", "Zaklad"), ("Tax amount", "DPH")):
+                    child = targets["einvoice_vat"][field]["Child"]
+                    self.assertEqual(child["via"], {"table": {"name": "DPH_zakazky"}, "name": "Zakazka"})
+                    self.assertEqual(child["column"]["name"], source)
+                    rate, = child["find"][0]["pairs"]
+                    self.assertEqual(rate["column"]["name"], "Sadzba")
+                    self.assertEqual(rate["value"]["kind"]["Source"], {"table": {"name": "Tovar"}, "name": "DPH %"})
+
+    def test_order_prepayment_fields_are_optional_and_clear_on_copy(self):
+        for name, tables, _ in sales_profiles():
+            with self.subTest(profile=name):
+                order = tables["Zakazka"]
+                fields = columns(order)
+                start = list(fields).index("Spolu s DPH") + 1
+                self.assertEqual(list(fields)[start:start + 2], ["Uhradena suma", "Cislo predfaktury"])
+                self.assertEqual(fields["Uhradena suma"]["field_type"], "money")
+                self.assertEqual(fields["Uhradena suma"]["currency"], "EUR")
+                self.assertEqual(fields["Cislo predfaktury"]["field_type"], "text")
+                self.assertNotIn("K uhrade", fields)
+                carry, = order["carry"]
+                for field in ("Uhradena suma", "Cislo predfaktury"):
+                    self.assertFalse(fields[field].get("required", False))
+                    self.assertNotIn(field, {s["column"] for s in order["scripts"]})
+                    self.assertEqual(carry["fields"][field]["rule"], "clear")
+
     def test_order_dates_follow_through_to_invoicing_and_clear_on_copy(self):
         dates = {"Datum_dodania", "Datum_vystavenia", "Datum_splatnosti"}
         for name, tables, rules in sales_profiles():
@@ -41,11 +94,11 @@ class SalesProfiles(unittest.TestCase):
                     self.assertTrue(pairs[date]["lock_empty"])
 
     def test_order_states_match_the_three_date_rule(self):
-        states = ["e", "v", "k", "s", "fs", "fv"]
+        states = ["e", "v", "k", "os", "s", "fs", "fv"]
         for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
                 self.assertEqual(columns(tables["Zakazka"])["Stav"]["field_type"],
-                                 "enum_ledger(e, v, k, s, fs!, fv!)")
+                                 "enum_ledger(e, v, k, os, s, fs!, fv!)")
                 invoicing = tables["Fakturacia"]
                 aliases = invoicing["option_aliases"]["Stav"]
                 self.assertEqual([a["canonical_value"] for a in aliases], states)
@@ -77,7 +130,9 @@ class SalesProfiles(unittest.TestCase):
                 ])
                 for rule in rules:
                     for group in rule["groups"]:
-                        self.assertNotIn("Vydaj", [t["table"]["name"] for t in group["targets"]])
+                        if any(t["table"]["name"] == "Vydaj" for t in group["targets"]):
+                            self.assertFalse(rule.get("follow"))
+                            self.assertEqual(rule["button"]["stock"]["owner"]["name"], "Zakazka")
                 issue = columns(tables["Vydaj"])
                 self.assertEqual(issue["Zakazka"]["field_type"], "link(Zakazka)")
                 self.assertFalse(issue["Zakazka"].get("required", False))
