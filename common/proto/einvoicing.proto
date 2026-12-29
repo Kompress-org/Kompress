@@ -66,6 +66,14 @@ service Einvoicing {
   // Record the result checked in the portal without sending a message.
   rpc ResolveInvoiceAnswer(ResolveInvoiceAnswerRequest) returns (InvoiceAnswers);
   rpc ImportReceivedAgain(GetReceivedDocumentRequest) returns (ReceivedDocument);
+  // What is on a received document and where the person's year tables link to it.
+  rpc GetInvoiceChecklist(ChecklistRequest) returns (InvoiceChecklist);
+  // Marks one item as not needed in the tables, or takes the mark back.
+  rpc SetChecklistItemNeeded(SetChecklistItemNeededRequest) returns (InvoiceChecklist);
+  // Writes everything that is certain and still missing. The rest stays open.
+  rpc CreateMissingRecords(ChecklistRequest) returns (CreateMissingRecordsResponse);
+  // Saves the decision here first. The postman is told afterwards.
+  rpc DecideReceivedInvoice(DecideReceivedInvoiceRequest) returns (InvoiceChecklist);
   // Access points known to speak a protocol, to fill a channel from.
   rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse);
 
@@ -794,6 +802,137 @@ message ReceivedDocument {
   // The person's own copies of what the postman can also show. Everything
   // listed here is read from the server even when the postman deletes it.
   repeated SavedCopy copies = 38;
+  ChecklistSummary checklist = 39;
+}
+
+message ChecklistRequest {
+  GetReceivedDocumentRequest document = 1;
+  // The year whose tables and connections are offered for what is missing.
+  // Links of every year the person may see count.
+  string year = 2;
+}
+
+// How far a document is. Computed from the links as they are now.
+message ChecklistSummary {
+  // Linked in a year table or marked as not needed.
+  uint32 done = 1;
+  uint32 total = 2;
+  LocalDecision decision = 3;
+  // A link that was there at the approval is gone or changed.
+  bool changed_since_decision = 4;
+}
+
+message LocalDecision {
+  ProviderApproval approval = 1;
+  // RFC 3339 timestamp.
+  string decided_at = 2;
+  string decided_by = 3;
+  string note = 4;
+  // The postman does not know it yet. The server keeps trying by itself.
+  bool postman_waiting = 5;
+}
+
+enum ChecklistItemKind {
+  CHECKLIST_ITEM_KIND_UNSPECIFIED = 0;
+  // The whole document, a row of received_invoices.
+  CHECKLIST_ITEM_KIND_DOCUMENT = 1;
+  // One VAT rate, a row of received_vat.
+  CHECKLIST_ITEM_KIND_VAT = 2;
+  // One line, a row of received_lines.
+  CHECKLIST_ITEM_KIND_LINE = 3;
+}
+
+message InvoiceChecklist {
+  ReceivedDocument document = 1;
+  repeated ChecklistItem items = 2;
+  // A connection of the year takes this kind of document, so what is missing
+  // can be created by the program. Everything else works without it.
+  bool can_create_missing = 3;
+  // Why the document can have no items, such as an unknown currency. It can
+  // still be approved or rejected.
+  string unavailable = 4;
+}
+
+message ChecklistItem {
+  ChecklistItemKind kind = 1;
+  // The row the link columns point to.
+  int64 row = 2;
+  // As on the document: the number, the VAT rate or the name of the goods.
+  string title = 3;
+  // Decimal text. Empty when it does not apply.
+  string quantity = 4;
+  string unit = 5;
+  kompress.common.Money amount = 6;
+  repeated ChecklistLink links = 7;
+  // Linked in tables the person may not read.
+  bool linked_elsewhere = 8;
+  NotNeeded not_needed = 9;
+  // Only what the program can compare. Never a claim that all is equal.
+  repeated ChecklistDifference differences = 10;
+  // Year tables with a column that can link to this item.
+  repeated LinkTarget targets = 11;
+  // Why the program can not create it by itself, for the person to read.
+  string not_certain = 12;
+}
+
+message ChecklistLink {
+  string profile = 1;
+  string table = 2;
+  int64 record = 3;
+  // How the record is called in its table.
+  string display = 4;
+}
+
+message NotNeeded {
+  string marked_at = 1;
+  string marked_by = 2;
+}
+
+enum ChecklistField {
+  CHECKLIST_FIELD_UNSPECIFIED = 0;
+  CHECKLIST_FIELD_QUANTITY = 1;
+  CHECKLIST_FIELD_AMOUNT = 2;
+  CHECKLIST_FIELD_VAT = 3;
+}
+
+// Compared without the sign, because a credit note turns it round.
+message ChecklistDifference {
+  ChecklistField field = 1;
+  string on_document = 2;
+  string in_tables = 3;
+}
+
+message LinkTarget {
+  string profile = 1;
+  string table = 2;
+  string column = 3;
+  // Known values for a new record, by column name, in the form the record
+  // page takes. The link itself is among them.
+  map<string, string> values = 4;
+}
+
+message SetChecklistItemNeededRequest {
+  ChecklistRequest checklist = 1;
+  ChecklistItemKind kind = 2;
+  int64 row = 3;
+  bool needed = 4;
+}
+
+message CreateMissingRecordsResponse {
+  InvoiceChecklist checklist = 1;
+  // What was written now.
+  repeated ChecklistLink created = 2;
+}
+
+message DecideReceivedInvoiceRequest {
+  ChecklistRequest checklist = 1;
+  // PROVIDER_APPROVAL_APPROVED or PROVIDER_APPROVAL_REJECTED.
+  ProviderApproval decision = 2;
+  string note = 3;
+  // The person was told what is still open and decided anyway.
+  bool with_open_items = 4;
+  // Only when the supplier shall be told. Sent once and never repeated by itself.
+  InvoiceAnswer tell_supplier = 5;
 }
 
 enum ReceivedKind {
@@ -860,28 +999,24 @@ message ListReceivedDocumentsRequest {
   string received_from = 6;
   string received_to = 7;
   InboxView view = 8;
-  // INBOX_VIEW_TO_IMPORT is refused without it or with no connections in it.
-  ReviewScope review = 9;
+  // The year whose tables say what a document is still missing. Without it only
+  // the views of decisions and problems can be asked for.
+  string year = 9;
 }
 
-// The connections that take received documents into the person's own tables.
-// A document waits when at least one of them still waits for it, and it is
-// counted once.
-message ReviewScope {
-  string profile = 1;
-  repeated string connections = 2;
-}
-
+// Every document is in exactly one of the views after ALL.
 enum InboxView {
   // Everything that was ever received.
   INBOX_VIEW_UNSPECIFIED = 0;
-  // Still waiting in the review of at least one of the given connections.
-  // Rejected documents are left out.
-  INBOX_VIEW_TO_IMPORT = 1;
+  // Something is neither linked nor marked as not needed.
+  INBOX_VIEW_NOT_FINISHED = 1;
+  // Nothing is open, a person still has to decide.
   INBOX_VIEW_TO_APPROVE = 2;
   INBOX_VIEW_REJECTED = 3;
-  // Not fetched, not finished or refused by the received tables.
+  // Not fetched, not finished or refused by the received tables, and not
+  // decided yet.
   INBOX_VIEW_PROBLEM = 4;
+  INBOX_VIEW_APPROVED = 5;
 }
 
 message ListReceivedDocumentsResponse {
@@ -897,12 +1032,12 @@ message ListReceivedDocumentsResponse {
 
 message InboxCounts {
   uint32 all = 1;
-  uint32 to_approve = 2;
+  optional uint32 to_approve = 2;
   uint32 rejected = 3;
   uint32 problem = 4;
-  // Waiting for at least one of the given connections, each document once.
-  // Absent when the request names no review or no connections in it.
-  optional uint32 to_import = 5;
+  // Absent, like to_approve, when the request names no year.
+  optional uint32 not_finished = 5;
+  uint32 approved = 6;
 }
 
 message GetReceivedDocumentRequest {
