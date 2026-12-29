@@ -85,7 +85,7 @@ Use `faktura_eu.txt` only for goods supplied to a firm in another EU country whe
 
 **Before the first use** replace the sample details of your firm in `dodaci_list.txt`, including `xxx`. The order does not know them. The two invoice files need no change. They take your firm, bank and IBAN from the invoice, and the invoice takes them from `einvoice_adresar`. Only `KS 0008` is fixed text. Keep the names in double braces. They are real tables and columns.
 
-**Attach the invoice.** Select the new year first, the shared profile has no printed forms. Open **Dokumenty → Šablóny → Importovať šablónu → Importovať textový súbor** and choose `faktura.txt`. Open **4. PDF (voliteľné)** and set the page as in the table below. Enter `Faktúra` as **Názov šablóny**. **Použiť existujúce tabuľky** names `einvoices` with its accounts, lines, line properties and tax rows. Click **Pripojiť šablónu**. Repeat with `faktura_eu.txt` and the name `Faktúra do EÚ`. With both attached you pick one under **Šablóna PDF** in step 6, before **Skontrolovať**.
+**Attach the invoice.** Select the new year first, the shared profile has no printed forms. Open **Dokumenty → Šablóny → Importovať šablónu → Importovať textový súbor** and choose `faktura.txt`. Open **4. PDF (voliteľné)** and set the page as in the table below. Enter `Faktúra` as **Názov šablóny**. **Použiť existujúce tabuľky** names `einvoices` with its accounts, lines, line properties and tax rows. Click **Pripojiť šablónu**. If the program says that it cannot use the shared table, click **Skúsiť znova**. If that does not help, look under **eFaktúra → Tabuľky faktúr** whether the invoice tables are set up, and ask for access to the XML mappings. Do not choose **Vytvoriť nové tabuľky**, the tables are there already. Repeat with `faktura_eu.txt` and the name `Faktúra do EÚ`. With both attached you pick one under **Šablóna PDF** in step 6, before **Skontrolovať**.
 
 **Attach the `dodací list`.** Do the same with `dodaci_list.txt` and the name `Dodací list`. **Použiť existujúce tabuľky** names `Zakazka` with the goods from `Tovar`.
 
@@ -96,7 +96,7 @@ Use `faktura_eu.txt` only for goods supplied to a firm in another EU country whe
 | **Veľkosť textu (pt)** | 10 |
 | **Okraje (mm)** | **Horný** 11, **Dolný** 11, **Ľavý** 20, **Pravý** 20 |
 
-The page is saved with the form. It stays when you import a changed text, copy the year, or export and import the blueprint. **Do not set a closing rule on any of the three.** The program closes the order by itself when the invoice is issued.
+The page is saved with the form. It stays when you import a changed text, copy the year, or export and import the blueprint. **Do not set a closing rule on `dodaci_list.txt`.** The two invoice forms offer none. The program closes the invoice and its order by itself when the invoice is issued.
 
 **Print the `dodací list`.** Fill in `C.DL`, `Sofer`, `SPZ` and `c.OP` on the order. Open **Dokumenty** there, choose **Dodací list** and click **Vystaviť dokument**. You can do this before or after the invoice. The driver signs under `Podpis vodica` and the person who takes the goods under `Podpis`.
 
