@@ -230,13 +230,13 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 | Button | What it does |
 |---|---|
 | **Pripojiť** | Links a record you already have. |
-| **Vytvoriť** | Opens a new record and fills in what the invoice says. Add the rest and save. You come back to the invoice. |
+| **Vytvoriť** | Opens a new record and fills in what the invoice says. In `Vydaj` and `Zakazka` it fills in only the link to the invoice. Add the rest and save. You come back to the invoice. |
 | **Netreba** | For something that gets no record, such as electricity. It counts as done. **Predsa treba** takes it back. |
 | **Vytvoriť všetko, čo chýba** | Creates the supplier, the bill, the DPH rows and the goods of a `faktúra` (380) in one step, but only what is certain. Everything else stays open and says why. |
 | **Schváliť**, **Odmietnuť** | Your decision. The program never decides, also when everything is ticked. |
 
 - **Nobody has to use this page.** Enter the record as usual and pick the invoice, the DPH row or the line in its column. It is ticked here too.
-- **A `dobropis` turns the direction round.** Goods you return to a supplier leave through `Vydaj`. The program does not guess the direction and creates nothing for a `dobropis`. You decide which table the record belongs to, and a link from any of them counts.
+- **A `dobropis` turns the direction round.** Goods you return to a supplier leave through `Vydaj`. The program does not guess the direction and creates nothing for a `dobropis`. You decide which table the record belongs to, and a link from any of them counts. **Vytvoriť** fills in the number, the supplier, the dates, the rate and the price of one piece. Enter the counts and amounts yourself, with the right sign.
 - **A difference only informs you.** The page says for example `faktúra 2 ks, Prijem 1 ks`. Several receipts of one line are added up.
 - **Nothing has to be linked.** You can approve an invoice with open lines too.
 
@@ -244,7 +244,7 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 
 | What waits | Why | What you do |
 |---|---|---|
-| A line in boxes, kilograms, metres or any unit other than pieces | Nobody has said yet how many pieces one unit holds. | Create the receipt with the right number of pieces. To have it remembered for the next time, see [F3](#f3-goods-only-if-you-want-them-in-stock). |
+| A line in boxes, or goods you already have in kilograms, metres or litres | Nobody has said yet how many pieces one unit holds. New goods in kilograms, metres or litres do not wait. They are created with the count and price of the invoice. | Create the receipt with the right number of pieces. To have it remembered for the next time, see [F3](#f3-goods-only-if-you-want-them-in-stock). |
 | Everything, because of the date | The date of the delivery belongs to another year, or to no year you have. | Choose that year or set it up first. This works only when the dates of the year are set, see [Set it up once](#set-it-up-once). If the invoice really belongs here, link or create one record by hand. After that the program creates the rest here. |
 | Everything, because the invoice came twice | Another invoice of the same supplier has the same number. Both have the label **možný duplikát**. | Compare the two and reject the wrong one. The program then creates the right one. If the wrong one already has records here, delete them first, otherwise the bill would be there twice. If both are right, enter both yourself. |
 | The invoice, because of the supplier | You already have a company of that name, but no number tells whether it is the same one. Or only one of its numbers fits. | Create the bill with **Vytvoriť** and pick the supplier there, or add a new one. |

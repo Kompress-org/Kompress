@@ -1126,9 +1126,8 @@ pub struct LinkTarget {
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
     /// Known values for a new record, by column name, in the form the record
-    /// page takes. The link itself is among them. A table no connection fills gets
-    /// what another table of the year gets for this item, in the columns with the
-    /// same name and type.
+    /// page takes. The link itself is among them, and the only one in a table no
+    /// connection fills. A credit note leaves out counts and amounts.
     #[prost(map = "string, string", tag = "4")]
     pub values: ::std::collections::HashMap<
         ::prost::alloc::string::String,

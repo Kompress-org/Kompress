@@ -957,9 +957,8 @@ message LinkTarget {
   string table = 2;
   string column = 3;
   // Known values for a new record, by column name, in the form the record
-  // page takes. The link itself is among them. A table no connection fills gets
-  // what another table of the year gets for this item, in the columns with the
-  // same name and type.
+  // page takes. The link itself is among them, and the only one in a table no
+  // connection fills. A credit note leaves out counts and amounts.
   map<string, string> values = 4;
 }
 
