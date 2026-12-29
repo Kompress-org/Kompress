@@ -727,7 +727,8 @@
         "Pocet_MJ"
       ],
       "row_display_columns": [
-        "V/P_cislo"
+        "V/P_cislo",
+        "Tovar"
       ],
       "scripts": [
         {
@@ -827,7 +828,8 @@
         "Pocet_MJ"
       ],
       "row_display_columns": [
-        "V/P_cislo"
+        "V/P_cislo",
+        "Tovar"
       ],
       "scripts": [
         {
