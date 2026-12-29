@@ -1,0 +1,105 @@
+ ____________________________________________________________________________
+
+                      FAKTURA c.: {{ einvoices.Number:12 }}
+
+_____________________________________________________________________________
+
+Predavajuci                           | Danova povinnost           {{ einvoices.Tax point date }}
+
+{{ einvoices.Seller name:37 }} | Datum vyhotovenia          {{ einvoices.Issue date }}
+
+{{ einvoices.Seller street:37 }} | Splatna                    {{ einvoices.Due date }}
+
+{{ einvoices.Seller postal code:8 }} {{ einvoices.Seller city:28 }} | KS                         0008
+
+ICO {{ einvoices.Seller registration id:22 }}  DIC {{ einvoices.Seller.DIC:16 }}  IC DPH {{ einvoices.Seller vat id }}
+
+{{ einvoices.Seller legal information }}
+
+banka: {{ einvoices.Seller.Banka:30 }} | tel.kontakt: {{ einvoices.Seller telephone }}
+
+{{ #accounts }}IBAN {{ einvoice_accounts.IBAN:34 }}  VS :{{ einvoice_accounts.Payment ID }}
+
+{{ /accounts }}___________________________________________________________________________
+
+Kupujuci  :          ICO:    {{ einvoices.Buyer registration id:11 }}|    Postova adresa kupujuceho: :
+
+DIC:{{ einvoices.Buyer.DIC:10 }},    IcDPH:{{ einvoices.Buyer vat id:15 }}|
+
+                                        |
+
+{{ einvoices.Buyer name:40 }}|    {{ einvoices.Buyer name }}
+
+{{ einvoices.Buyer street:40 }}|    {{ einvoices.Buyer street }}
+
+{{ einvoices.Buyer postal code:8 }} {{ einvoices.Buyer city:31 }}|    {{ einvoices.Buyer postal code:8 }} {{ einvoices.Buyer city }}
+
+---------------------------------------------------------------------------
+
+Adresa skladu kupujuceho:
+
+{{ einvoices.Delivery name:21 }} {{ einvoices.Delivery street:22 }} {{ einvoices.Delivery postal code }} {{ einvoices.Delivery city }} {{ einvoices.Delivery country }}
+
+Objednavka: {{ einvoices.Sales order reference }}/{{ einvoices.Order reference }}
+
+___________________________________________________________________________
+
+    DPH Tovar                  Sarza      EXP KOD   MJ        JCzaMJ  Pocet
+
+                                                              bezDPH
+
+{{ #items }}    {{ einvoice_lines.VAT rate:2 }}% {{ einvoice_lines.Item:37 }} {{ einvoice_lines.Seller item ID:15 }} {{ einvoice_lines.Unit price:7 }} {{ einvoice_lines.Quantity }}
+
+                               {{ #properties }}{{ einvoice_line_properties.Value:10 }} {{ /properties }}
+
+{{ /items }}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Dodanie do ineho clenskeho statu je oslobodene od dane v zmysle par.43
+
+ ods.1 zakona o DPH. Osobou povinnou priznat a zaplatit dan je kupujuci.
+
+
+SPZ  :
+
+Vodic:
+
+Podpis vodica:
+
+
+
+Kupujuci potvrdzuje prevzatie tovaru dna {{ einvoices.Delivery date }}
+
+Ceska republika.
+
+Prevzal:                                          Zaklad          DPH
+
+c.OP   :
+
+Podpis :{{ #rates }}                                {{ einvoice_vat.VAT rate:2 }}% {{ einvoice_vat.Taxable amount:12 }} {{ einvoice_vat.Tax amount }}
+
+        {{ /rates }}                              Spolu {{ einvoices.Tax exclusive total:12 }} {{ einvoices.Tax total }}
+
+                                  ___________________________________
+
+                                 |                                   |
+
+                                 | K uhrade {{ einvoices.Payable amount:12 }} {{ einvoices.Currency code:3 }}         |
+
+Vyhotovil: {{ einvoices.Seller contact:22 }}|___________________________________|
+
+___________________________________________________________________________
+
+Tento doklad sluzi tiez ako dodaci list.  Peciatka a podpis predavajuceho:
