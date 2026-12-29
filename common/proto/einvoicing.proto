@@ -924,12 +924,16 @@ enum ChecklistField {
   CHECKLIST_FIELD_VAT = 3;
 }
 
-// Compared without the sign, because a credit note turns it round. Both are
-// decimal text in the unit of the item or in the currency of its amount.
+// Compared without the sign, because a credit note turns it round.
 message ChecklistDifference {
   ChecklistField field = 1;
+  // Only for a quantity: decimal text in the unit of the item.
   string on_document = 2;
   string in_tables = 3;
+  // Only for an amount or a tax. Another currency is a difference too, whatever
+  // the numbers say. Records in several currencies give one entry for each.
+  kompress.common.Money amount_on_document = 4;
+  kompress.common.Money amount_in_tables = 5;
 }
 
 message LinkTarget {
