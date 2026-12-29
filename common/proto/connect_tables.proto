@@ -5,8 +5,9 @@ import "common.proto";
 
 // Connects a source record and its child rows, such as a received invoice and
 // its lines, with the tables a person already works with. A connection is set
-// up once in a profile. Its source is never changed, and nothing is written to
-// a target table until a person has reviewed the rows and allowed them.
+// up once in a profile. Nothing is written to a target table until a person has
+// reviewed the rows and allowed them, unless the connection follows its source
+// or runs from a button.
 service ConnectTablesSetup {
   rpc ListConnections(ConnectionsRequest) returns (Connections);
   // Creates or replaces a connection. A link back or remembered table given
@@ -24,6 +25,11 @@ service ConnectTablesReview {
   rpc AllowReview(AllowRequest) returns (Allowed);
   // Takes back "leave out" of one source row.
   rpc ReopenRow(ReopenRowRequest) returns (ReopenRowResponse);
+  // What the button of a connection offers for one saved record. Writes nothing.
+  rpc GetButton(ButtonRequest) returns (ButtonStatus);
+  // Checks everything the button would write and writes all of it or nothing.
+  // Nobody reviews it, so it takes no answers.
+  rpc PressButton(ButtonRequest) returns (ButtonResult);
 }
 
 // Setup. IDs are authoritative in a profile. Blueprints carry only names
@@ -47,6 +53,34 @@ message Connection {
   bool follow = 8;
   // Seal the source after the destination has been sealed and its postings saved.
   bool seal_source = 9;
+  // Runs only from a button on the saved source record, never by a save and
+  // never through a review. The conditions say when the record is ready.
+  Button button = 10;
+}
+
+// One click does what filling in the new rows by hand and saving them would do.
+// Its groups can only make new rows, and nothing in them may need a person.
+message Button {
+  string label = 1;
+  // Takes the place of the label once on_success holds.
+  string done_label = 2;
+  // What has to hold for all new rows together before any of them is written.
+  Stock stock = 3;
+  // A fixed value set together with the new rows, in a column of the source
+  // record or in the one row that posts its state there. Only the button can set
+  // it. The conditions must exclude it, so that no record runs twice.
+  Pair on_success = 4;
+}
+
+// The new rows take a quantity out of the balance of an item, such as pieces of a
+// stock card. The balance has to cover all of them. When the source record already
+// has such rows, they have to match it exactly for every item. Nothing new is
+// written then, only on_success.
+message Stock {
+  // A column of the new rows. Its ledger posting names the item and the balance.
+  Column quantity = 1;
+  // Their link to the source record. It also finds the rows entered earlier.
+  Column owner = 2;
 }
 
 message Condition {
@@ -418,3 +452,46 @@ message Allowed { repeated Written rows = 1; }
 message Written { Table table = 1; int64 row = 2; bool created = 3; }
 message ReopenRowRequest { string profile = 1; string connection = 2; string group = 3; int64 source_row = 4; }
 message ReopenRowResponse {}
+
+// The button of a connection on one saved record.
+message ButtonRequest {
+  string profile = 1;
+  string connection = 2;
+  int64 source = 3;
+  // The row revision the person sees.
+  int64 revision = 4;
+}
+enum ButtonState {
+  BUTTON_STATE_UNSPECIFIED = 0;
+  // Nothing to show, such as on a closed record.
+  HIDDEN = 1;
+  // Not ready, changed in the meantime, or the person may not write the rows.
+  BLOCKED = 2;
+  READY = 3;
+  DONE = 4;
+}
+message ButtonStatus { ButtonState state = 1; }
+enum ButtonOutcome {
+  BUTTON_OUTCOME_UNSPECIFIED = 0;
+  // Written now or by an earlier click whose answer was lost.
+  COMPLETED = 1;
+  // The balances do not cover the new rows. Nothing was written.
+  SHORTAGE = 2;
+  // Rows entered earlier do not match the record. Nothing was written.
+  MISMATCH = 3;
+}
+message ButtonResult {
+  ButtonOutcome outcome = 1;
+  // For SHORTAGE and MISMATCH, every item that stands in the way.
+  repeated Difference differences = 2;
+}
+// Quantities are decimal strings.
+message Difference {
+  int64 item = 1;
+  string display = 2;
+  string required = 3;
+  // The balance, or for MISMATCH what the earlier rows took.
+  string available = 4;
+  // Required less available. Negative when the earlier rows took more.
+  string missing = 5;
+}
