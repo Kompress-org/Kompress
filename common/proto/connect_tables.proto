@@ -151,10 +151,27 @@ message Value {
     Share share = 14;
     // A link to the source record, also from a group with `each`.
     kompress.common.Empty source_record = 15;
+    // Quantity left on this source row after matching usage.
+    Remaining remaining = 16;
   }
   // Empty unless the source record or row meets these. A VAT rate of 0 from a
   // supplier abroad is not the rate the goods are sold with.
   repeated Condition only_when = 10;
+}
+// Only for a direct mapping in a following connection. Allocate usage once
+// across eligible source rows in ascending row ID order, never below zero.
+// New, reassigned or increased linked usage needs an outstanding quantity.
+// Any excess stays subject to the ordinary stock balance rules.
+message Remaining {
+  // Requested quantity and the two links on the source row.
+  Column amount = 1;
+  Column owner = 2;
+  Column item = 3;
+  // Usage rows must link to the same owner and item. A blank owner leaves
+  // a row outside the allocation.
+  Column via = 4;
+  Column used_item = 5;
+  Column used_amount = 6;
 }
 // The one value the fitting child rows hold, such as the tax ID with scheme
 // VAT. Empty when there is none or when they hold different values.
