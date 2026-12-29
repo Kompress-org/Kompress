@@ -166,6 +166,8 @@ pub struct ArchiveTransferStatus {
     pub oldest_age_seconds: i64,
     #[prost(string, tag = "4")]
     pub last_error: ::prost::alloc::string::String,
+    #[prost(bool, tag = "5")]
+    pub healthy: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PgBackRestSettings {

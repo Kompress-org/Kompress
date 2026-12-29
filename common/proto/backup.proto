@@ -141,6 +141,7 @@ message ArchiveTransferStatus {
   int64 pending = 2;
   int64 oldest_age_seconds = 3;
   string last_error = 4;
+  bool healthy = 5;
 }
 
 message PgBackRestSettings {
