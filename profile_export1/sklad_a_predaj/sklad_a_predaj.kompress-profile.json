@@ -433,6 +433,15 @@
                   {"column": {"name": "Seller"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}, "lock_empty": true},
                   {"column": {"name": "Buyer"}, "value": {"kind": {"Row": "buyer"}}},
                   {"column": {"name": "Currency code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "EUR"}}}}},
+                  {"column": {"name": "Line total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu bez DPH"}}}},
+                  {"column": {"name": "Tax exclusive total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu bez DPH"}}}},
+                  {"column": {"name": "Tax total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu DPH"}}}},
+                  {"column": {"name": "Tax inclusive total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}}}},
+                  {"column": {"name": "Payable amount"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}}}},
+                  {"column": {"name": "Discount total"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
+                  {"column": {"name": "Charge total"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
+                  {"column": {"name": "Prepaid amount"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
+                  {"column": {"name": "Rounding amount"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
                   {"column": {"name": "Delivery name"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Nazov"}}}},
                   {"column": {"name": "Delivery street"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Ulica"}}}},
                   {"column": {"name": "Delivery city"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Mesto"}}}},
@@ -445,6 +454,7 @@
                 "table": {"name": "einvoice_accounts", "global": true}, "can_create": true,
                 "pairs": [
                   {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
+                  {"column": {"name": "Payment means"}, "value": {"kind": {"Fixed": {"kind": {"Text": "30"}}}}},
                   {"column": {"name": "IBAN"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Ucet_dodavatela"}}}, "lock_empty": true},
                   {"column": {"name": "Payment ID"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "VS"}}}}
                 ]
@@ -508,6 +518,8 @@
                   {"column": {"name": "Quantity"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
                   {"column": {"name": "Unit"}, "value": {"kind": {"Ask": {"key": "unit", "label": "Jednotka", "initial": {"kind": {"Fixed": {"kind": {"Text": "H87"}}}}}}}},
                   {"column": {"name": "Unit price"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}},
+                  {"column": {"name": "Price base quantity"}, "value": {"kind": {"Fixed": {"kind": {"Decimal": "1"}}}}},
+                  {"column": {"name": "Line amount"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PC"}}}},
                   {"column": {"name": "VAT row"}, "value": {"kind": {"Row": "vat"}}}
                 ]
               },

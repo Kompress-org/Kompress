@@ -18,6 +18,43 @@ def columns(table):
 
 
 class SalesProfiles(unittest.TestCase):
+    def test_orders_supply_outgoing_invoice_amounts_and_defaults(self):
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                rule, = [
+                    r for r in rules if r.get("follow") and r["source"]["name"] == "Zakazka"
+                    and any(t["table"]["name"] == "einvoices" for g in r["groups"] for t in g["targets"])
+                ]
+                targets = {
+                    t["table"]["name"]: {p["column"]["name"]: p["value"]["kind"] for p in t["pairs"]}
+                    for group in rule["groups"] for t in group["targets"] if t["table"].get("global")
+                }
+                header = targets["einvoices"]
+                order_scripts = {s["column"] for s in tables["Zakazka"]["scripts"]}
+                for field, source in (
+                    ("Line total", "Spolu bez DPH"),
+                    ("Tax exclusive total", "Spolu bez DPH"),
+                    ("Tax total", "Spolu DPH"),
+                    ("Tax inclusive total", "Spolu s DPH"),
+                    ("Payable amount", "Spolu s DPH"),
+                ):
+                    self.assertIn(source, order_scripts)
+                    self.assertEqual(header[field]["Source"], {"table": {"name": "Zakazka"}, "name": source})
+                for field in ("Discount total", "Charge total", "Prepaid amount", "Rounding amount"):
+                    self.assertEqual(header[field]["Fixed"]["kind"], {"Money": {"currency": "EUR", "amount": "0.00"}})
+                self.assertEqual(targets["einvoice_accounts"]["Payment means"]["Fixed"]["kind"], {"Text": "30"})
+                line = targets["einvoice_lines"]
+                self.assertIn("PC", {s["column"] for s in tables["Tovar"]["scripts"]})
+                self.assertEqual(line["Line amount"]["Source"], {"table": {"name": "Tovar"}, "name": "PC"})
+                self.assertEqual(line["Price base quantity"]["Fixed"]["kind"], {"Decimal": "1"})
+                for field, source in (("Taxable amount", "Zaklad"), ("Tax amount", "DPH")):
+                    child = targets["einvoice_vat"][field]["Child"]
+                    self.assertEqual(child["via"], {"table": {"name": "DPH_zakazky"}, "name": "Zakazka"})
+                    self.assertEqual(child["column"]["name"], source)
+                    rate, = child["find"][0]["pairs"]
+                    self.assertEqual(rate["column"]["name"], "Sadzba")
+                    self.assertEqual(rate["value"]["kind"]["Source"], {"table": {"name": "Tovar"}, "name": "DPH %"})
+
     def test_order_dates_follow_through_to_invoicing_and_clear_on_copy(self):
         dates = {"Datum_dodania", "Datum_vystavenia", "Datum_splatnosti"}
         for name, tables, rules in sales_profiles():
