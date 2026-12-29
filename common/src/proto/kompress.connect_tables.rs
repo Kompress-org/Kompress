@@ -177,7 +177,7 @@ pub struct Value {
     pub only_when: ::prost::alloc::vec::Vec<Condition>,
     #[prost(
         oneof = "value::Kind",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16"
     )]
     pub kind: ::core::option::Option<value::Kind>,
 }
@@ -225,7 +225,34 @@ pub mod value {
         /// A link to the source record, also from a group with `each`.
         #[prost(message, tag = "15")]
         SourceRecord(super::super::common::Empty),
+        /// Quantity left on this source row after matching usage.
+        #[prost(message, tag = "16")]
+        Remaining(super::Remaining),
     }
+}
+/// Only for a direct mapping in a following connection. Allocate usage once
+/// across eligible source rows in ascending row ID order, never below zero.
+/// New, reassigned or increased linked usage needs an outstanding quantity.
+/// Any excess stays subject to the ordinary stock balance rules.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Remaining {
+    /// Requested quantity and the two links on the source row.
+    #[prost(message, optional, tag = "1")]
+    pub amount: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "2")]
+    pub owner: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "3")]
+    pub item: ::core::option::Option<Column>,
+    /// Usage rows must link to the same owner and item. A blank owner leaves
+    /// a row outside the allocation.
+    #[prost(message, optional, tag = "4")]
+    pub via: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "5")]
+    pub used_item: ::core::option::Option<Column>,
+    #[prost(message, optional, tag = "6")]
+    pub used_amount: ::core::option::Option<Column>,
 }
 /// The one value the fitting child rows hold, such as the tax ID with scheme
 /// VAT. Empty when there is none or when they hold different values.

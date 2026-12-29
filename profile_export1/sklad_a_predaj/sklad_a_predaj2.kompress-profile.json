@@ -370,7 +370,7 @@
         "name": "Rezervácia tovaru",
         "source": {"name": "Tovar"},
         "follow": true,
-        "conditions": [{"column": {"name": "Stav"}, "values": ["p"]}],
+        "conditions": [{"column": {"name": "Stav"}, "values": ["p", "v", "k", "fs", "fv"]}],
         "groups": [
           {
             "key": "reservation", "label": "Rezervácia", "main": "reserved",
@@ -382,41 +382,14 @@
                   {"column": {"name": "Polozka"}, "value": {"kind": {"ThisRecord": {}}}},
                   {"column": {"name": "Zakazka"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Zakazky"}}}},
                   {"column": {"name": "Karta"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Karty"}}}},
-                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}}
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "name": "Výdaj tovaru",
-        "source": {"name": "Tovar"},
-        "follow": true,
-        "conditions": [{"column": {"name": "Stav"}, "values": ["v", "k", "fs", "fv"]}],
-        "groups": [
-          {
-            "key": "issue", "label": "Výdaj", "main": "issued",
-            "targets": [
-              {
-                "key": "issued", "label": "Vydaný tovar",
-                "table": {"name": "Vydaj"}, "can_create": true,
-                "pairs": [
-                  {
-                    "column": {"name": "Datum"},
-                    "value": {"kind": {"Ask": {
-                      "key": "issued_on",
-                      "label": "Dátum výdaja",
-                      "initial": {"kind": {"First": {"values": [
-                        {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Datum_dodania"}}},
-                        {"kind": {"Today": {}}}
-                      ]}}}
-                    }}}
-                  },
-                  {"column": {"name": "Zakazka"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Zakazky"}}}},
-                  {"column": {"name": "Karta"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Karty"}}}},
-                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
-                  {"column": {"name": "Cena"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}}
+                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Remaining": {
+                    "amount": {"table": {"name": "Tovar"}, "name": "PocetMJ"},
+                    "owner": {"table": {"name": "Tovar"}, "name": "C.Zakazky"},
+                    "item": {"table": {"name": "Tovar"}, "name": "C.Karty"},
+                    "via": {"table": {"name": "Vydaj"}, "name": "Zakazka"},
+                    "used_item": {"table": {"name": "Vydaj"}, "name": "Karta"},
+                    "used_amount": {"table": {"name": "Vydaj"}, "name": "Pocet_MJ"}
+                  }}}}
                 ]
               }
             ]
@@ -757,6 +730,7 @@
         {
           "name": "Pocet_MJ",
           "field_type": "numeric",
+          "required": true,
           "ledger_postings": [
             {
               "link_column": "Karta",
@@ -773,6 +747,7 @@
         {
           "name": "Karta",
           "field_type": "link(Skladova_karta)",
+          "required": true,
           "link_mode": "Copied"
         },
         {
