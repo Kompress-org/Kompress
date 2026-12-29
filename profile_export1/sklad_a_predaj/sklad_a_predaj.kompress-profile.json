@@ -362,6 +362,413 @@
         ]
       },
       {
+        "name": "Formuláre z prijatej faktúry",
+        "source": {
+          "name": "received_invoices",
+          "global": true
+        },
+        "form_only": true,
+        "groups": [
+          {
+            "key": "supplier",
+            "label": "Dodávateľ",
+            "main": "firm",
+            "targets": [
+              {
+                "key": "firm",
+                "label": "Firma",
+                "table": {
+                  "name": "adresar",
+                  "global": true
+                },
+                "find": [
+                  {
+                    "only_when": [
+                      {
+                        "column": {
+                          "name": "Seller electronic address scheme"
+                        },
+                        "values": [
+                          "0245"
+                        ]
+                      }
+                    ],
+                    "pairs": [
+                      {
+                        "column": {
+                          "name": "DIC"
+                        },
+                        "value": {
+                          "kind": {
+                            "Source": {
+                              "table": {
+                                "name": "received_invoices",
+                                "global": true
+                              },
+                              "name": "Seller electronic address"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "only_when": [
+                      {
+                        "column": {
+                          "name": "Seller country"
+                        },
+                        "values": [
+                          "SK"
+                        ]
+                      }
+                    ],
+                    "pairs": [
+                      {
+                        "column": {
+                          "name": "ICO"
+                        },
+                        "value": {
+                          "kind": {
+                            "Source": {
+                              "table": {
+                                "name": "received_invoices",
+                                "global": true
+                              },
+                              "name": "Seller registration id"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "pairs": [
+                      {
+                        "column": {
+                          "name": "IC DPH"
+                        },
+                        "value": {
+                          "kind": {
+                            "Child": {
+                              "via": {
+                                "table": {
+                                  "name": "received_seller_tax_ids",
+                                  "global": true
+                                },
+                                "name": "Invoice"
+                              },
+                              "column": {
+                                "name": "Tax ID"
+                              },
+                              "find": [
+                                {
+                                  "pairs": [
+                                    {
+                                      "column": {
+                                        "name": "Tax scheme"
+                                      },
+                                      "value": {
+                                        "kind": {
+                                          "Fixed": {
+                                            "kind": {
+                                              "Text": "VAT"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "order",
+            "label": "Zákazka",
+            "main": "order_form",
+            "link_back": {
+              "name": "Prijata_eFaktura"
+            },
+            "targets": [
+              {
+                "key": "order_form",
+                "label": "Zákazka",
+                "table": {
+                  "name": "Zakazka"
+                },
+                "can_create": true,
+                "pairs": [
+                  {
+                    "column": {
+                      "name": "Obsah"
+                    },
+                    "value": {
+                      "kind": {
+                        "Source": {
+                          "table": {
+                            "name": "received_invoices",
+                            "global": true
+                          },
+                          "name": "Note"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "key": "issue",
+            "label": "Výdaj",
+            "each": {
+              "table": {
+                "name": "received_lines",
+                "global": true
+              },
+              "name": "Invoice"
+            },
+            "main": "issue_form",
+            "link_back": {
+              "name": "Riadok_faktury"
+            },
+            "targets": [
+              {
+                "key": "item",
+                "label": "Tovar",
+                "table": {
+                  "name": "Sk_Osnova",
+                  "global": true
+                },
+                "remember": {
+                  "table": {
+                    "name": "Prevod_tovaru"
+                  },
+                  "keys": [
+                    {
+                      "column": {
+                        "name": "Dodavatel"
+                      },
+                      "value": {
+                        "kind": {
+                          "Row": "firm"
+                        }
+                      }
+                    },
+                    {
+                      "column": {
+                        "name": "Kod_dodavatela"
+                      },
+                      "value": {
+                        "kind": {
+                          "First": {
+                            "values": [
+                              {
+                                "kind": {
+                                  "Source": {
+                                    "table": {
+                                      "name": "received_lines",
+                                      "global": true
+                                    },
+                                    "name": "Seller item ID"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": {
+                                  "Source": {
+                                    "table": {
+                                      "name": "received_lines",
+                                      "global": true
+                                    },
+                                    "name": "Item"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "column": {
+                        "name": "Jednotka"
+                      },
+                      "value": {
+                        "kind": {
+                          "Source": {
+                            "table": {
+                              "name": "received_lines",
+                              "global": true
+                            },
+                            "name": "Unit"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "row": {
+                    "name": "Tovar"
+                  },
+                  "inputs": [
+                    {
+                      "ask": "pieces",
+                      "column": {
+                        "name": "Kusov_v_baleni"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "key": "issue_form",
+                "label": "Výdaj",
+                "table": {
+                  "name": "Vydaj"
+                },
+                "can_create": true,
+                "pairs": [
+                  {
+                    "column": {
+                      "name": "Datum"
+                    },
+                    "value": {
+                      "kind": {
+                        "First": {
+                          "values": [
+                            {
+                              "kind": {
+                                "Source": {
+                                  "table": {
+                                    "name": "received_invoices",
+                                    "global": true
+                                  },
+                                  "name": "Delivery date"
+                                }
+                              }
+                            },
+                            {
+                              "kind": {
+                                "Source": {
+                                  "table": {
+                                    "name": "received_invoices",
+                                    "global": true
+                                  },
+                                  "name": "Tax point date"
+                                }
+                              }
+                            },
+                            {
+                              "kind": {
+                                "Source": {
+                                  "table": {
+                                    "name": "received_invoices",
+                                    "global": true
+                                  },
+                                  "name": "Issue date"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "column": {
+                      "name": "Pocet_MJ"
+                    },
+                    "value": {
+                      "kind": {
+                        "Multiply": {
+                          "left": {
+                            "kind": {
+                              "Source": {
+                                "table": {
+                                  "name": "received_lines",
+                                  "global": true
+                                },
+                                "name": "Quantity"
+                              }
+                            }
+                          },
+                          "right": {
+                            "kind": {
+                              "Ask": {
+                                "key": "pieces",
+                                "label": "Kusov v balení",
+                                "initial": {
+                                  "kind": {
+                                    "Fixed": {
+                                      "kind": {
+                                        "Decimal": "1"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "column": {
+                      "name": "Karta"
+                    },
+                    "value": {
+                      "kind": {
+                        "Lookup": {
+                          "table": {
+                            "name": "Skladova_karta"
+                          },
+                          "find": [
+                            {
+                              "pairs": [
+                                {
+                                  "column": {
+                                    "name": "C.Tovaru"
+                                  },
+                                  "value": {
+                                    "kind": {
+                                      "Row": "item"
+                                    }
+                                  }
+                                },
+                                {
+                                  "column": {
+                                    "name": "Dodavatel"
+                                  },
+                                  "value": {
+                                    "kind": {
+                                      "Row": "firm"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "DPH zo Zákazky",
         "source": {"name": "Tovar"},
         "follow": true,

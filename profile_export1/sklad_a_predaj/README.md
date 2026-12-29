@@ -230,13 +230,13 @@ Choose the year, open **eFaktúra → Prijaté** and click **Otvoriť** beside t
 | Button | What it does |
 |---|---|
 | **Pripojiť** | Links a record you already have. |
-| **Vytvoriť** | Opens a new record and fills in what the invoice says. In `Vydaj` and `Zakazka` it fills in only the link to the invoice. Add the rest and save. You come back to the invoice. |
+| **Vytvoriť** | Opens a new record and fills in what the invoice says, for every table as you set it in [What goes where](#what-goes-where). Check it, change what you want and save. You come back to the invoice. |
 | **Netreba** | For something that gets no record, such as electricity. It counts as done. **Predsa treba** takes it back. |
 | **Vytvoriť všetko, čo chýba** | **Switched off for now**, so the button is not there. Create the records one by one with **Vytvoriť**. When it is on, it creates the supplier, the bill, the DPH rows and the goods of a `faktúra` (380) in one step, but only what is certain. Everything else stays open and says why. |
 | **Schváliť**, **Odmietnuť** | Your decision. The program never decides, also when everything is ticked. |
 
 - **Nobody has to use this page.** Enter the record as usual and pick the invoice, the DPH row or the line in its column. It is ticked here too.
-- **A `dobropis` turns the direction round.** Goods you return to a supplier leave through `Vydaj`. The program does not guess the direction and creates nothing for a `dobropis`. You decide which table the record belongs to, and a link from any of them counts. **Vytvoriť** fills in the number, the supplier, the dates, the rate and the price of one piece. Enter the counts and amounts yourself, with the right sign.
+- **A `dobropis` turns the direction round.** Goods you return to a supplier leave through `Vydaj`. The program does not guess the direction and creates nothing for a `dobropis`. You decide which table the record belongs to, and a link from any of them counts. **Vytvoriť** fills in the number, the supplier, the dates, the rate and the price of one piece. In `Prijata_faktura`, `DPH_prijata` and `Prijem` enter the counts and amounts yourself, with the right sign. `Vydaj` gets the count as it is on the `dobropis`.
 - **A difference only informs you.** The page says for example `faktúra 2 ks, Prijem 1 ks`. Several receipts of one line are added up.
 - **Nothing has to be linked.** You can approve an invoice with open lines too.
 
@@ -266,6 +266,25 @@ The DPH rows and the goods need the bill, because the bill says who the supplier
 
 **The list** shows under **Nedokončené** what has something open and under **Na schválenie** what is done and waits for your decision. The others are **Schválené**, **Odmietnuté**, **Problémy** and **Všetky**.
 
+### What goes where
+
+One mapping says which value of a received invoice goes into which column. Open **eFaktúra → Prijaté** and click **Upraviť, čo kam ide**. Every table that links to a received invoice has its own block there, with an example from a real invoice. Pick another column for a value, another value for a column, or nothing. Nothing is guessed by the name of a column.
+
+- **It counts for every year.** Saving changes every open year that has the same table and column. The page names each year it left out and why. A closed year stays as it is.
+- **Records you have already do not change.** The next **Vytvoriť** uses the new mapping.
+- **Who may change it:** whoever may manage tables. Everybody else can read it.
+- **Values the program calculates**, such as the price after a discount or the supplier it looked up, can go into another column or out. How they are calculated is changed only in **Prepojenie tabuliek**.
+
+This file starts with:
+
+| Table | Filled in |
+|---|---|
+| `Prijata_faktura`, `DPH_prijata`, `Prijem` | As described in [F](#f-incoming-bills), by the connection `Príjem tovaru`. |
+| `Vydaj` | `Datum` as in `Prijem`, `Pocet_MJ` in pieces, and `Karta` when this supplier has exactly one card with these goods. The count stays empty for a box until somebody told how many pieces it holds. |
+| `Zakazka` | `Obsah` gets the note of the invoice. `C.Faktury` and the dates stay empty on purpose. On an order they are the number and the dates of your own invoice, not of the supplier’s. |
+
+**A year set up from an older file** has no mapping for `Vydaj` and `Zakazka` yet. Set it on this page, the first saved column makes it. Only `Karta` can not be set there, because the program looks it up. Pick the card by hand in such a year.
+
 ### Delivery to another place
 
 The buyer is in Nitra and wants the chairs in the warehouse in Žilina. Add the warehouse once in `Dodacia_adresa` and pick it on `Zakazka`.
@@ -290,7 +309,7 @@ See #94 for old fields, dates and zero DPH, #42 for stock valuation, #96 for tra
 
 ### A. Shared tables and year setup
 
-Use `sklad_a_predaj.kompress-profile.json` for each year. It defines 15 tables for the year and six shared tables. The seven connections are described below. If this guide and the file ever disagree, the file counts.
+Use `sklad_a_predaj.kompress-profile.json` for each year. It defines 15 tables for the year and six shared tables. The eight connections are described below. If this guide and the file ever disagree, the file counts.
 - The file uses version 5 of the profile format. The currency is EUR.
 - The `modules` list is `sales`, `bank_reconciliation`, `pricing`, `accounting`, `documents_text`, `financial_reports_basic`, `posting_templates`, `carry_exact`, `connect_tables`. They switch functions on. Accounts, price lists and bank matching still have to be set up. `documents_text` is on and holds no form, see E4. One price rule comes with the file, `Odberateľ, potom množstvo`, the customer first and then the quantity. It allows a price entered by hand and asks for a reason. No price list uses it yet.
 - Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_faktur`, `Uhrada`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep the file for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The preset brings its own address book `einvoice_adresar`. Match a firm by the company it links to, not by the address book row number.
@@ -367,7 +386,7 @@ For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives 
 
 ### D. Following rows and stock movements
 
-Six connections follow changes when you save. The seventh, `Príjem tovaru`, writes nothing until you click.
+Six connections follow changes when you save. `Príjem tovaru` writes nothing until you click. `Formuláre z prijatej faktúry` never writes anything, it only fills in the form of a new `Vydaj` or `Zakazka`, see [What goes where](#what-goes-where).
 
 **Stav podľa dátumov** keeps the order’s dates and invoice number together on the same `Fakturacia` row. Clearing any of these inputs also clears it there. The program calculates `Stav` after saving the inputs. A manual exception remains until you choose **Obnoviť automatický výpočet**.
 
