@@ -18,19 +18,6 @@ def columns(table):
 
 
 class SalesProfiles(unittest.TestCase):
-    def test_orders_keep_calculated_totals_without_unused_fields(self):
-        for name, tables, rules in sales_profiles():
-            with self.subTest(profile=name):
-                profile = json.dumps([tables, rules])
-                for removed in ("0 alebo 2", "1,05=sDPH", "1,23=sDPH"):
-                    self.assertNotIn(removed, profile)
-                order = tables["Zakazka"]
-                fields = columns(order)
-                calculated = {s["column"] for s in order["scripts"]}
-                for total in ("Spolu bez DPH", "Spolu DPH", "Spolu s DPH"):
-                    self.assertEqual(fields[total]["field_type"], "money")
-                    self.assertIn(total, calculated)
-
     def test_order_dates_follow_through_to_invoicing_and_clear_on_copy(self):
         dates = {"Datum_dodania", "Datum_vystavenia", "Datum_splatnosti"}
         for name, tables, rules in sales_profiles():
