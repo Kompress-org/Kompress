@@ -131,8 +131,11 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
     match function {
         F::Accounting
         | F::CloseBuffer
+        | F::ClosePane
         | F::EnterCommandMode
         | F::Exit
+        | F::FocusNextPane
+        | F::FocusPrevPane
         | F::GoToDefinition
         | F::KeybindingsPicker
         | F::NextBuffer
@@ -147,6 +150,8 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::RevertAndPreviousEntry
         | F::Save
         | F::SaveAndNextEntry
+        | F::SplitHorizontal
+        | F::SplitVertical
         | F::ToggleGridView
         | F::ToggleFilter
         | F::ToggleSidebar => Dispatched,
@@ -169,15 +174,12 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::CarryPreviousAction
         | F::CarryRule
         | F::CarrySearch
-        | F::ClosePane
         | F::CommandBackspace
         | F::DeleteEntry
         | F::FindFilePaletteToggle
         | F::ChooseRate
         | F::FocusNext
-        | F::FocusNextPane
         | F::FocusPrev
-        | F::FocusPrevPane
         | F::ForceQuit
         | F::FormFilter
         | F::IntroTableBackspace
@@ -191,8 +193,6 @@ fn gui_support(function: KeyFunction) -> GuiSupport {
         | F::Print
         | F::Quit
         | F::SaveAndQuit
-        | F::SplitHorizontal
-        | F::SplitVertical
         | F::ToggleBufferList => Missing,
     }
 }
@@ -888,6 +888,11 @@ mod tests {
             ("nor", "revert_and_previous_entry"),
             ("nor", "refresh"),
             ("nor", "record_panel"),
+            ("nor", "split_vertical"),
+            ("nor", "split_horizontal"),
+            ("nor", "focus_next_pane"),
+            ("nor", "focus_prev_pane"),
+            ("nor", "close_pane"),
             ("nor", "exit"),
             ("nor", "revert"),
             ("nor", "save"),
@@ -969,9 +974,30 @@ mod tests {
             ("next_buffer", &["space+b+n", "g+n"][..]),
             ("previous_buffer", &["space+b+p", "g+p"][..]),
             ("close_buffer", &["space+b+d"][..]),
+            ("split_vertical", &["space+w+v"][..]),
+            ("split_horizontal", &["space+w+s"][..]),
+            ("focus_next_pane", &["space+w+n"][..]),
+            ("focus_prev_pane", &["space+w+p"][..]),
+            ("close_pane", &["space+w+d"][..]),
         ] {
             let keys: Vec<_> = keys.iter().map(|key| parse_binding(key).unwrap()).collect();
             assert_eq!(sequences(&map, action), keys, "{action}");
+        }
+    }
+    #[test]
+    fn pane_shortcuts_respect_remaps_and_keep_save_separate() {
+        let map = resolve(DEFAULTS, "[keybindings]\nsplit_vertical=['alt+1']\nclose_pane=[]").unwrap();
+        assert!(map.issues.is_empty());
+        assert_eq!(sequences(&map, "split_vertical"), vec![parse_binding("alt+1").unwrap()]);
+        assert!(sequences(&map, "close_pane").is_empty());
+        for preset in ["helix", "vim", "default", "emacs", "vscode"] {
+            let map = resolve(DEFAULTS, &mode(preset)).unwrap();
+            let save = sequences(&map, "save");
+            for action in ["split_vertical", "split_horizontal", "close_pane", "focus_next_pane", "focus_prev_pane"] {
+                let keys = sequences(&map, action);
+                assert!(!keys.is_empty(), "{preset} {action}");
+                assert!(!keys.iter().any(|key| save.contains(key)), "{preset} {action}");
+            }
         }
     }
     #[test]
@@ -1180,11 +1206,11 @@ mod tests {
     }
     #[test]
     fn issues_have_typed_context() {
-        let map = resolve(DEFAULTS, "[keybindings.ins]\nconfirm_yes=['q']\nsplit_vertical=['q']\nunknown=['q']\nsave=['notakey']\n[keybindings.unknown]\nsave=['q']").unwrap();
+        let map = resolve(DEFAULTS, "[keybindings.ins]\nconfirm_yes=['q']\ntoggle_buffer_list=['q']\nunknown=['q']\nsave=['notakey']\n[keybindings.unknown]\nsave=['q']").unwrap();
         assert_eq!(map.issues.len(), 5);
         for (mode, action, kind, works_in, detail) in [
             ("ins", Some("confirm_yes"), KeybindingIssueKind::WrongSection, vec!["confirm".to_string()], None),
-            ("ins", Some("split_vertical"), KeybindingIssueKind::NotInGui, vec![], None),
+            ("ins", Some("toggle_buffer_list"), KeybindingIssueKind::NotInGui, vec![], None),
             ("ins", Some("unknown"), KeybindingIssueKind::UnknownAction, vec![], None),
             ("ins", Some("save"), KeybindingIssueKind::InvalidKey, vec![], Some(parse_binding("notakey").unwrap_err())),
             ("unknown", None, KeybindingIssueKind::UnknownMode, vec![], None),
@@ -1242,7 +1268,7 @@ mod tests {
         assert_eq!(json["issues"], serde_json::json!([{
             "mode": "unknown", "action": null, "kind": "unknown_mode", "works_in": [], "detail": null
         }]));
-        assert!(json["unavailable"].as_array().unwrap().contains(&serde_json::json!({ "action": "split_vertical", "reason": "missing" })));
+        assert!(json["unavailable"].as_array().unwrap().contains(&serde_json::json!({ "action": "toggle_buffer_list", "reason": "missing" })));
         assert!(json["unavailable"].as_array().unwrap().contains(&serde_json::json!({ "action": "nav_down", "reason": "native" })));
         let binding = json["modes"]["company_completion"].as_array().unwrap().iter().find(|binding| binding["action"] == "select").unwrap();
         assert_eq!(binding["source"], "builtin");
@@ -1251,7 +1277,7 @@ mod tests {
     #[test]
     fn unavailable_functions_are_sorted_and_unique() {
         let map = resolve(DEFAULTS, "").unwrap();
-        assert!(map.unavailable.contains(&UnavailableKeybinding { action: "split_vertical".to_string(), reason: UnavailableReason::Missing }));
+        assert!(map.unavailable.contains(&UnavailableKeybinding { action: "toggle_buffer_list".to_string(), reason: UnavailableReason::Missing }));
         assert!(map.unavailable.contains(&UnavailableKeybinding { action: "nav_down".to_string(), reason: UnavailableReason::Native }));
         assert!(!map.unavailable.iter().any(|binding| binding.action == "save"));
         assert!(map.unavailable.windows(2).all(|pair| pair[0].action < pair[1].action));
