@@ -153,6 +153,19 @@ pub struct BackupInfoResponse {
     /// absent when no profile enables companies_sk
     #[prost(message, optional, tag = "24")]
     pub sk_companies: ::core::option::Option<CompanySyncStatus>,
+    #[prost(message, optional, tag = "26")]
+    pub archive_transfers: ::core::option::Option<ArchiveTransferStatus>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArchiveTransferStatus {
+    #[prost(string, tag = "1")]
+    pub database_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub pending: i64,
+    #[prost(int64, tag = "3")]
+    pub oldest_age_seconds: i64,
+    #[prost(string, tag = "4")]
+    pub last_error: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PgBackRestSettings {
