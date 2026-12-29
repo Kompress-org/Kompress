@@ -917,6 +917,28 @@ pub struct ReceivedDocument {
     /// import_error says why. ImportReceivedAgain asks for it once more.
     #[prost(bool, tag = "33")]
     pub not_fetched: bool,
+    #[prost(enumeration = "ReceivedKind", tag = "34")]
+    pub kind: i32,
+    /// Civil dates from the stored XML. Empty when the document names none.
+    #[prost(string, tag = "35")]
+    pub issue_date: ::prost::alloc::string::String,
+    #[prost(string, tag = "36")]
+    pub due_date: ::prost::alloc::string::String,
+    /// Where the supplier wants the money, as written in the stored XML.
+    #[prost(string, repeated, tag = "37")]
+    pub ibans: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The person's own copies of what the postman can also show. Everything
+    /// listed here is read from the server even when the postman deletes it.
+    #[prost(message, repeated, tag = "38")]
+    pub copies: ::prost::alloc::vec::Vec<SavedCopy>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SavedCopy {
+    #[prost(enumeration = "CopyKind", tag = "1")]
+    pub kind: i32,
+    #[prost(enumeration = "CopyState", tag = "2")]
+    pub state: i32,
 }
 /// A document the endpoint listed but that could not be kept or finished.
 /// It stays waiting there and is taken up again next time.
@@ -961,6 +983,32 @@ pub struct ListReceivedDocumentsRequest {
     /// Lists documents older than this id; 0 starts at the newest.
     #[prost(int64, tag = "4")]
     pub before_id: i64,
+    /// Part of the supplier's name, the invoice number or the sender's
+    /// participant ID. Capital letters and accents make no difference.
+    #[prost(string, tag = "5")]
+    pub text: ::prost::alloc::string::String,
+    /// Civil dates of receipt in the time zone of the profile, both included.
+    /// Empty leaves that side open.
+    #[prost(string, tag = "6")]
+    pub received_from: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub received_to: ::prost::alloc::string::String,
+    #[prost(enumeration = "InboxView", tag = "8")]
+    pub view: i32,
+    /// INBOX_VIEW_TO_IMPORT is refused without it or with no connections in it.
+    #[prost(message, optional, tag = "9")]
+    pub review: ::core::option::Option<ReviewScope>,
+}
+/// The connections that take received documents into the person's own tables.
+/// A document waits when at least one of them still waits for it, and it is
+/// counted once.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReviewScope {
+    #[prost(string, tag = "1")]
+    pub profile: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag = "2")]
+    pub connections: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -973,6 +1021,26 @@ pub struct ListReceivedDocumentsResponse {
     /// Why documents do not arrive right now, until the next successful look.
     #[prost(message, optional, tag = "3")]
     pub problem: ::core::option::Option<PostmanProblem>,
+    /// With the first page only: how many documents each view holds for the same
+    /// text, dates and channel.
+    #[prost(message, optional, tag = "4")]
+    pub counts: ::core::option::Option<InboxCounts>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct InboxCounts {
+    #[prost(uint32, tag = "1")]
+    pub all: u32,
+    #[prost(uint32, tag = "2")]
+    pub to_approve: u32,
+    #[prost(uint32, tag = "3")]
+    pub rejected: u32,
+    #[prost(uint32, tag = "4")]
+    pub problem: u32,
+    /// Waiting for at least one of the given connections, each document once.
+    /// Absent when the request names no review or no connections in it.
+    #[prost(uint32, optional, tag = "5")]
+    pub to_import: ::core::option::Option<u32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1205,14 +1273,16 @@ pub struct InvoiceAnswerEntry {
     pub provider_id: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
     pub message_id: ::prost::alloc::string::String,
-    /// Only for a combined approval or rejection confirmed by the postman.
+    /// The decision this entry stands for. The postman confirmed it, alone or together
+    /// with the answer, or it is kept only with us.
     #[prost(message, optional, tag = "6")]
     pub saved_decision: ::core::option::Option<InvoiceDecision>,
     #[prost(uint64, optional, tag = "7")]
     pub retry_after_seconds: ::core::option::Option<u64>,
     #[prost(message, optional, tag = "8")]
     pub resolution: ::core::option::Option<InvoiceAnswerResolution>,
-    /// Known only from the postman's own list, such as one sent from its website.
+    /// Known only from the postman's own list, such as an answer sent from its website
+    /// or a decision made there that a newer one of ours outweighs.
     #[prost(bool, tag = "9")]
     pub from_postman: bool,
 }
@@ -1917,6 +1987,146 @@ impl ProviderApproval {
             "PROVIDER_APPROVAL_PENDING" => Some(Self::Pending),
             "PROVIDER_APPROVAL_APPROVED" => Some(Self::Approved),
             "PROVIDER_APPROVAL_REJECTED" => Some(Self::Rejected),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ReceivedKind {
+    Unspecified = 0,
+    Invoice = 1,
+    CreditNote = 2,
+    /// Issued by the customer in the supplier's name.
+    SelfBilling = 3,
+}
+impl ReceivedKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECEIVED_KIND_UNSPECIFIED",
+            Self::Invoice => "RECEIVED_KIND_INVOICE",
+            Self::CreditNote => "RECEIVED_KIND_CREDIT_NOTE",
+            Self::SelfBilling => "RECEIVED_KIND_SELF_BILLING",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECEIVED_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECEIVED_KIND_INVOICE" => Some(Self::Invoice),
+            "RECEIVED_KIND_CREDIT_NOTE" => Some(Self::CreditNote),
+            "RECEIVED_KIND_SELF_BILLING" => Some(Self::SelfBilling),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CopyKind {
+    Unspecified = 0,
+    Pdf = 1,
+    /// The network envelope the document came in.
+    Envelope = 2,
+}
+impl CopyKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COPY_KIND_UNSPECIFIED",
+            Self::Pdf => "COPY_KIND_PDF",
+            Self::Envelope => "COPY_KIND_ENVELOPE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COPY_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "COPY_KIND_PDF" => Some(Self::Pdf),
+            "COPY_KIND_ENVELOPE" => Some(Self::Envelope),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum CopyState {
+    Unspecified = 0,
+    Saved = 1,
+    /// Not copied yet. The server keeps trying by itself.
+    Waiting = 2,
+    /// The postman does not have it (any more). The original XML is kept.
+    Unavailable = 3,
+}
+impl CopyState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "COPY_STATE_UNSPECIFIED",
+            Self::Saved => "COPY_STATE_SAVED",
+            Self::Waiting => "COPY_STATE_WAITING",
+            Self::Unavailable => "COPY_STATE_UNAVAILABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "COPY_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "COPY_STATE_SAVED" => Some(Self::Saved),
+            "COPY_STATE_WAITING" => Some(Self::Waiting),
+            "COPY_STATE_UNAVAILABLE" => Some(Self::Unavailable),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum InboxView {
+    /// Everything that was ever received.
+    Unspecified = 0,
+    /// Still waiting in the review of at least one of the given connections.
+    /// Rejected documents are left out.
+    ToImport = 1,
+    ToApprove = 2,
+    Rejected = 3,
+    /// Not fetched, not finished or refused by the received tables.
+    Problem = 4,
+}
+impl InboxView {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "INBOX_VIEW_UNSPECIFIED",
+            Self::ToImport => "INBOX_VIEW_TO_IMPORT",
+            Self::ToApprove => "INBOX_VIEW_TO_APPROVE",
+            Self::Rejected => "INBOX_VIEW_REJECTED",
+            Self::Problem => "INBOX_VIEW_PROBLEM",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "INBOX_VIEW_UNSPECIFIED" => Some(Self::Unspecified),
+            "INBOX_VIEW_TO_IMPORT" => Some(Self::ToImport),
+            "INBOX_VIEW_TO_APPROVE" => Some(Self::ToApprove),
+            "INBOX_VIEW_REJECTED" => Some(Self::Rejected),
+            "INBOX_VIEW_PROBLEM" => Some(Self::Problem),
             _ => None,
         }
     }
