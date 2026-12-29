@@ -389,30 +389,6 @@
         ]
       },
       {
-        "name": "Výdaj tovaru",
-        "source": {"name": "Tovar"},
-        "follow": true,
-        "conditions": [{"column": {"name": "Stav"}, "values": ["v", "k", "fs", "fv"]}],
-        "groups": [
-          {
-            "key": "issue", "label": "Výdaj", "main": "issued",
-            "targets": [
-              {
-                "key": "issued", "label": "Vydaný tovar",
-                "table": {"name": "Vydaj"}, "can_create": true,
-                "pairs": [
-                  {"column": {"name": "Datum"}, "value": {"kind": {"Ask": {"key": "issued_on", "label": "Dátum výdaja", "initial": {"kind": {"Today": {}}}}}}},
-                  {"column": {"name": "Zakazka"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Zakazky"}}}},
-                  {"column": {"name": "Karta"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Karty"}}}},
-                  {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
-                  {"column": {"name": "Cena"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}}
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      {
         "name": "Faktúra zo Zákazky",
         "seal_source": true,
         "source": {"name": "Zakazka"},
@@ -714,6 +690,10 @@
         {
           "name": "Riadok_faktury",
           "field_type": "link(received_lines)"
+        },
+        {
+          "name": "Riadok_odoslanej_faktury",
+          "field_type": "link(einvoice_lines)"
         }
       ],
       "indexes": [
@@ -746,10 +726,6 @@
         {
           "name": "V/P_cislo",
           "field_type": "text"
-        },
-        {
-          "name": "Zakazka",
-          "field_type": "link(Zakazka)"
         },
         {
           "name": "Pocet_MJ",
@@ -810,6 +786,14 @@
           "field_type": "money",
           "currency": "EUR",
           "rounding": "half_up"
+        },
+        {
+          "name": "Riadok_faktury",
+          "field_type": "link(received_lines)"
+        },
+        {
+          "name": "Riadok_odoslanej_faktury",
+          "field_type": "link(einvoice_lines)"
         }
       ],
       "indexes": [
@@ -1283,6 +1267,14 @@
             "source_column": "Stat",
             "mode": "Copied"
           }
+        },
+        {
+          "name": "Prijata_eFaktura",
+          "field_type": "link(received_invoices)"
+        },
+        {
+          "name": "Odoslana_eFaktura",
+          "field_type": "link(einvoices)"
         }
       ],
       "indexes": [
@@ -1347,6 +1339,12 @@
               "rule": "clear"
             },
             "Datum_zabalenia": {
+              "rule": "clear"
+            },
+            "Prijata_eFaktura": {
+              "rule": "clear"
+            },
+            "Odoslana_eFaktura": {
               "rule": "clear"
             }
           }

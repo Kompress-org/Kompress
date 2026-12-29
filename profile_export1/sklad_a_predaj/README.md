@@ -10,7 +10,7 @@ You write each sale once, on the order `Zakazka`. The program turns it into an i
 |---|---|---|
 | 1. Order | Create `Zakazka` with a customer and add the goods in `Tovar`. | Counts DPH and the total. `Stav` is **Nová zákazka**. |
 | 2. Confirm | Enter `Datum_potvrdenia`. | Reserves the goods. `Stav` is **Rezervovať**. |
-| 3. Deliver | Enter `Datum_dodania`. Print the `dodací list` if you need one. | Takes the goods out of stock. `Stav` is **Vydať tovar**. |
+| 3. Deliver | Enter `Datum_dodania` on the order. Then write the goods into `Vydaj` by hand. Print the `dodací list` if you need one. | The order ends its reservation and `Stav` is **Vydať tovar**. `Vydaj` takes the goods out of stock. |
 | 4. Prepare the invoice | Enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti`. | Writes the invoice into the `eFaktúra` tables and records that the customer owes the total. `Stav` is **Fakturovať**. |
 | 5. Pick | Open **eFaktúra → Na odoslanie**, choose the invoice and click **Vybrať spôsob vystavenia**. Pick `eFaktúra` or only PDF. | Says what it suggests and why. |
 | 6. Send or issue | Click **Skontrolovať**, read what it found and confirm. | Issues the invoice, makes its PDF from `faktura.txt` and locks the invoice and the order. |
@@ -47,13 +47,15 @@ There are ten chairs on a stock card. On `Zakazka`, enter the number and custome
 
 **Save the dates on `Zakazka`.** The program sets `Stav` for you. You can enter several dates at once. Even a future date takes effect as soon as you save. Saving never sends and never issues an invoice.
 
+**Only `Vydaj` takes goods out of stock, and you write it by hand.** Enter `Datum`, `V/P_cislo`, the card and the pieces. It is not connected to the order. The order does not make it, change it or delete it, and `Vydaj` does not fill in `Datum_dodania`. Enter `Datum_dodania` on the order first and `Vydaj` right after it. Between the two the program shows the goods as free. If you write `Vydaj` first, the goods still count as reserved too, and the program refuses it when there are not enough free pieces.
+
 | What you see | What you save on the order | What happens by itself |
 |---|---|---|
 | Nová zákazka `e` | No confirmation or delivery date. | All ten chairs remain free. |
 | Rezervovať `p` | Enter `Datum_potvrdenia` before delivery. | Ten remain in stock, two reserved, eight free. |
-| Vydať tovar `v` | Enter `Datum_dodania`. The issue or due date is still empty. | Eight remain, all free. Check `Vydaj.Datum`, which starts at today, and enter `V/P_cislo` there. No invoice exists and nobody owes anything yet. |
-| Fakturovať `k` | Enter `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and `C.Faktury`. If all three dates are there without the number, the program refuses and asks for it. | The invoice in the `eFaktúra` tables follows the order, for every customer. The customer owes 369.00 EUR. Stock stays at eight. |
-| Zrušiť zákazku `s` | Choose this by hand before closing, with the chairs back. | The invoice disappears from the `eFaktúra` tables. All ten are free. The payment record stays. |
+| Vydať tovar `v` | Enter `Datum_dodania`. The issue or due date is still empty. | The reservation ends. Write `Vydaj` for two chairs, then eight remain, all free. No invoice exists and nobody owes anything yet. |
+| Fakturovať `k` | Enter `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and `C.Faktury`. If all three dates are there without the number, the program refuses and asks for it. | The invoice in the `eFaktúra` tables follows the order, for every customer. The customer owes 369.00 EUR. Stock does not change. |
+| Zrušiť zákazku `s` | Choose this by hand before closing, with the chairs back. | The invoice disappears from the `eFaktúra` tables and a reservation ends. If you already wrote `Vydaj`, delete it by hand, then all ten are free. The payment record stays. |
 | Odoslaná eFaktúra `fs` | Send the invoice. The program alone sets this when iPoštár accepts it. | The order, goods, tax rows, invoicing entry and the invoice are locked. Eight chairs remain. You can still enter payments. |
 | Vystavená papierová faktúra `fv` | Issue the invoice only as PDF. The program alone sets this together with the PDF. | Everything is locked in the same way. Eight chairs remain. You can still enter payments. |
 
@@ -61,9 +63,9 @@ There are ten chairs on a stock card. On `Zakazka`, enter the number and custome
 
 **Exceptions.** On a saved order, use `Stav` in the form or list. You need permission to change `Fakturacia`. Otherwise you see the state as text. **Automaticky** means the dates decide. **Nastavené ručne** keeps a manual state, including cancellation, when dates change. Choose **Obnoviť automatický výpočet** to let the dates decide again.
 
-**Orders from a CSV file.** An import only stores the rows. The import page names the automatic steps it leaves out. If you may not see every table a step uses, it only says that some steps are left out. An imported order stays at `e`, even with all its dates. It has no row in `Fakturacia`, no reservation or issue from stock, no DPH rows and so no totals, no debt in `Evidencia_faktur` and no invoice. `Stav` cannot be chosen by hand yet either.
+**Orders from a CSV file.** An import only stores the rows. The import page names the automatic steps it leaves out. If you may not see every table a step uses, it only says that some steps are left out. An imported order stays at `e`, even with all its dates. It has no row in `Fakturacia`, no reservation, no DPH rows and so no totals, no debt in `Evidencia_faktur` and no invoice. `Stav` cannot be chosen by hand yet either.
 
-To get all of it, change something on every `Tovar` line and save it. Then do the same on every order. Saving only the order sets its state and moves the stock, but the DPH and the amounts stay missing until every goods line is saved too. You can also type the orders in instead of importing them. Do not import `Fakturacia`, because the next save of the order is then refused. An imported `Prijata_faktura` has no debt until you change and save it too.
+To get all of it, change something on every `Tovar` line and save it. Then do the same on every order. Saving only the order sets its state and reserves the goods, but the DPH and the amounts stay missing until every goods line is saved too. You can also type the orders in instead of importing them. Do not import `Fakturacia`, because the next save of the order is then refused. An imported `Prijata_faktura` has no debt until you change and save it too.
 
 **Collect.** When 200.00 EUR arrives, record it in `Uhrada`. Under `dlžia nám` in `Evidencia_faktur`, `Zostava` falls to 169.00 EUR. The last 169.00 EUR brings it to 0.00 EUR. Check both payments against the bank statement.
 
@@ -105,7 +107,7 @@ The page is saved with the form. It stays when you import a changed text, copy t
 | Step | Where to look | Step | Where to look |
 |---|---|---|---|
 | 1 Order received | New `Zakazka` with its customer | 13 Ready for dispatch | `C.DL`, then print the `dodací list` |
-| 2 Draft | `e` and `Tovar` | 14 Dispatched | Check `Vydaj` once you save the delivery date. |
+| 2 Draft | `e` and `Tovar` | 14 Dispatched | Write `Vydaj` on the day the goods leave. |
 | 3 Under review | Check lines at `e` | 15 Courier collection | `Datum_vyzdvihnutia` in `Preprava`, no form |
 | 4 Confirmed | `Datum_potvrdenia` reserves the goods | 16 In transit | Track with the courier |
 | 5 Reserved | `p` | 17 Out for delivery | Courier only |
@@ -137,7 +139,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | `Tovar` | Pick a card and quantity. Check the suggested price and DPH. The line adds up. |
 | `Fakturacia` | One row per order appears automatically. Change dates and numbers on `Zakazka`. Use the state list only for exceptions. |
 | `Rezervacia` | Pick goods at `p` by batch and expiry. A correction on the card changes this list. The order line keeps its copy. |
-| `Vydaj` | Check the day the goods left and add the issue number. Correct `Datum` by hand if needed. The order supplies the quantity and sale price. |
+| `Vydaj` | Write it by hand when goods leave, one row for each card. Enter `Datum`, `V/P_cislo`, `Karta` and `Pocet_MJ`. The card supplies the product, batch and sale price. Type over `Cena` if you agreed another price. |
 | `Preprava` | Enter one row per shipment. The order shows the count. |
 | `DPH_polozka` | Each goods line joins its DPH rate automatically. |
 | `DPH_zakazky` | Read one base, DPH and total per rate. Duplicating the order, or restoring an older version with its lines, calculates them again from the goods. |
@@ -177,7 +179,7 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | 27 Dec | `Evidencia_faktur` and `Uhrada` are shared by all years, like `adresar`. | A December bill paid in January would have to be typed again as a new debt, and the two copies could differ. |
 | 27 Dec | Delivery addresses are an own table under the customer, shared by all years. The order keeps a copy. | Typing the address on each order repeats work and mistakes. A live address would rewrite where old goods went. |
 | 27 Dec | Closed books also close the stock. After January is closed, no `Prijem` or `Vydaj` dated in January or earlier can be added, changed or removed. A closed year refuses every one. | Stock could change under a balance that is already closed. |
-| 27 Dec | `Prijem` and `Vydaj` always need a date. Only `Vydaj.Datum` records the day the goods left. It starts with today’s date. Correct it there by hand if needed. | Goods can leave on 30 January and be entered on 2 February. |
+| 27 Dec | `Prijem` and `Vydaj` always need a date. Only `Vydaj.Datum` records the day the goods left. | Goods can leave on 30 January and be entered on 2 February. |
 | 27 Dec | A link offers only rows that fit. `Dodacia_adresa` of the buyer, `Rezervacia` lines of its own order, `Otvaracie_hodiny` of the same firm. | An order could be sent to the address of another customer. |
 | 27 Dec | Three papers: `dodací list`, `faktúra` and `potvrdenie objednávky`. Each only when somebody presses the button. The last one is not ready. | A paper made by itself for every order is mostly waste. Saving a changed date must never issue an invoice. |
 | 27 Dec | One `eFaktúra` belongs to one `Prijata_faktura`. A second bill with the same `eFaktura` is refused. Paper bills leave it empty. | The same bill entered twice would double what we owe. |
@@ -196,6 +198,22 @@ Review the supplier’s `faktúra`. Link an earlier receipt or create one. Skip 
 | 28 Dec | Two separate ends, **Odoslaná eFaktúra** and **Vystavená papierová faktúra**. | One shared word would say that a paper invoice was sent. Later nobody could tell which way an order went. |
 | 28 Dec | The program adds each customer to `einvoice_adresar`. | Every invoice needs its customer there. Somebody would have to enter each customer twice. |
 | 28 Dec | Close the order on electronic acceptance or on issuing the invoice only as PDF. Count each DPH rate again on Duplicate. | A final sale must stay unchanged. A copied sale must count every rate once. |
+| 28 Dec | `Vydaj` is written by hand and is not connected to the order. | A person knows when goods really leave. A date typed on the order took them out of stock too early, and an issue already written by hand was then counted twice. |
+| 29 Dec | `Prijem`, `Vydaj` and `Zakazka` each have a column for a received and for a sent `eFaktúra`. Goods point to one line, an order to the whole invoice. All are optional. | Goods returned to a supplier leave through `Vydaj` and belong to a received `dobropis`. Goods returned by a customer come in through `Prijem` and belong to a sent one. A `dobropis` is its own order, so an order never needs two. |
+
+### Which `eFaktúra` belongs to it
+
+| Table | Received `eFaktúra` | Sent `eFaktúra` |
+|---|---|---|
+| `Prijem` | `Riadok_faktury`, goods you buy | `Riadok_odoslanej_faktury`, goods a customer returns |
+| `Vydaj` | `Riadok_faktury`, goods you return to a supplier | `Riadok_odoslanej_faktury`, goods you sell |
+| `Zakazka` | `Prijata_eFaktura` | `Odoslana_eFaktura`, the invoice of this order |
+
+Pick them from the list by hand. The program fills in only `Prijem.Riadok_faktury`, when you approve a received `eFaktúra`. A link is a note, it changes no stock, price or debt. Leave it empty when there is no `eFaktúra`.
+
+**Clear the link before you cancel.** While an order or goods point to an invoice that is not sent yet, the program refuses to remove that invoice or its line. Empty the column first, then cancel the order or remove the goods line.
+
+**Pick `Odoslana_eFaktura` before sending.** Sending locks the order. Duplicate leaves both columns of the order empty.
 
 ### Delivery to another place
 
@@ -221,11 +239,11 @@ See #94 for old fields, dates and zero DPH, #42 for stock valuation, #96 for tra
 
 ### A. Shared tables and year setup
 
-Use `sklad_a_predaj.kompress-profile.json` for each year. It defines 15 tables for the year and six shared tables. The eight connections are described below. If this guide and the file ever disagree, the file counts.
+Use `sklad_a_predaj.kompress-profile.json` for each year. It defines 15 tables for the year and six shared tables. The seven connections are described below. If this guide and the file ever disagree, the file counts.
 - The file uses version 5 of the profile format. The currency is EUR.
 - The `modules` list is `sales`, `bank_reconciliation`, `pricing`, `accounting`, `documents_text`, `financial_reports_basic`, `posting_templates`, `carry_exact`, `connect_tables`. They switch functions on. Accounts, price lists and bank matching still have to be set up. `documents_text` is on and holds no form, see E4. One price rule comes with the file, `Odberateľ, potom množstvo`, the customer first and then the quantity. It allows a price entered by hand and asks for a reason. No price list uses it yet.
 - Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_faktur`, `Uhrada`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep the file for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The preset brings its own address book `einvoice_adresar`. Match a firm by the company it links to, not by the address book row number.
-- The inbox, the original electronic invoices, your own invoices and closed documents are shared across years. All `received_*`, `einvoice_*` and `einvoices` tables below are shared too. The connections belong to the year. An invoice has no visible link to its order, the program remembers which order it came from. Stock and orders belong to one year. `Evidencia_faktur` and `Uhrada` are shared, so every year sees the same balances. Bank matching cannot use `Uhrada` yet (#100). Save the list of open balances on 31 December, because later payments change it. Closing a year does not yet stop a payment dated in that year.
+- The inbox, the original electronic invoices, your own invoices and closed documents are shared across years. All `received_*`, `einvoice_*` and `einvoices` tables below are shared too. The connections belong to the year. The program remembers which order an invoice came from. It does not fill in `Zakazka.Odoslana_eFaktura`. Stock and orders belong to one year. `Evidencia_faktur` and `Uhrada` are shared, so every year sees the same balances. Bank matching cannot use `Uhrada` yet (#100). Save the list of open balances on 31 December, because later payments change it. Closing a year does not yet stop a payment dated in that year.
 
 ### B. Table and column inventory
 
@@ -235,15 +253,15 @@ A link points to a row. A live value follows later changes. A copied value keeps
 
 - **`Sk_Osnova`** is shared by all years. A renamed product shows its new name in every year. `C.Tovaru` is `int`, `Tovar` is `text`. This is the product catalogue. Putting stock here would obscure which card can supply a line.
 - **`Skladova_karta`** has `Datum` (date), `C.Tovaru` (link to `Sk_Osnova`), live `Tovar` from that product, unique `C.Karty` (text), required `DPH %` (numeric sales rate), `Sarza` (text), optional `Expiracia` (date), `Balenie` (text), `Dodavatel` (link to `adresar`) and sale unit price `PC` (money). `Nakupna_cena` (money) takes the purchase unit cost from the receipt. `Hodnota` (money, rounded to cents) values physical stock at that cost. `Pocet_MJ`, `Rezervovane` and `Volne` count pieces in stock, reserved and free. The movements fill them and none may go below zero. The separate free balance prevents two orders consuming the same chairs. Card links show the card, product, batch and expiry. This also distinguishes cards on `Prijem` and `Vydaj` without storing another date on either movement.
-- **`Prijem`** belongs to `Karta` (required unique link to `Skladova_karta`). A card may await its first receipt. `Datum` (date), `V/P_cislo` (text) and `Riadok_faktury` (link to `received_lines`) identify the movement and optional evidence. `C.Tovaru` copies the card link, `Tovar` reads the product name live, `Sarza` copies the card batch with override. `Cena` (money, not rounded to cents) becomes `Nakupna_cena` on the card. `Spolu` (money, rounded to cents) is the cost of the whole receipt. `Pocet_MJ` (numeric) adds to both physical and free stock. Raise the quantity on this one receipt for more of the same stock. A second receipt would add its unit price to the first. `Datum` is required. A receipt dated in a closed month cannot be changed.
-- **`Vydaj`** requires `Datum`. An issue dated in a closed month cannot be changed. `Zakazka` (optional `link(Zakazka)`) names the order and stays empty on an issue entered by hand. `Pocet_MJ` (numeric) subtracts from physical and free stock via `Karta` (copied link to `Skladova_karta`). `V/P_cislo` is text entered by hand. `C.Tovaru`, `Tovar` and `Sarza` behave as on `Prijem`. `Cena` copies the card’s `PC` with override. The connection supplies the actual agreed unit sale price. `Spolu` (money, rounded to cents) is the sales value. Read the cost on the card.
+- **`Prijem`** belongs to `Karta` (required unique link to `Skladova_karta`). A card may await its first receipt. `Datum` (date), `V/P_cislo` (text) and `Riadok_faktury` (link to `received_lines`) identify the movement and optional evidence. `Riadok_odoslanej_faktury` (link to `einvoice_lines`) is for goods a customer returns. `C.Tovaru` copies the card link, `Tovar` reads the product name live, `Sarza` copies the card batch with override. `Cena` (money, not rounded to cents) becomes `Nakupna_cena` on the card. `Spolu` (money, rounded to cents) is the cost of the whole receipt. `Pocet_MJ` (numeric) adds to both physical and free stock. Raise the quantity on this one receipt for more of the same stock. A second receipt would add its unit price to the first. `Datum` is required. A receipt dated in a closed month cannot be changed.
+- **`Vydaj`** requires `Datum`. An issue dated in a closed month cannot be changed. It is entered by hand and has no link to an order. `Riadok_faktury` (link to `received_lines`) and `Riadok_odoslanej_faktury` (link to `einvoice_lines`) are optional. `Pocet_MJ` (numeric) subtracts from physical and free stock via `Karta` (copied link to `Skladova_karta`). `V/P_cislo` is text entered by hand. `C.Tovaru`, `Tovar` and `Sarza` behave as on `Prijem`. `Cena` copies the card’s `PC` with override. `Spolu` (money, rounded to cents) is the sales value. Read the cost on the card.
 - **`Rezervacia`** requires `Zakazka` (`link(Zakazka)`), `Polozka` (`link(Tovar)`, unique) and `Karta` (`link(Skladova_karta)`). There is one hold for each goods line. `Tovar`, `Sarza` and `Expiracia` are live card values for picking. `Pocet_MJ` (numeric) adds to reserved and subtracts from free. No physical issue occurs here.
 - **`Prevod_tovaru`** requires `Dodavatel` (`link(adresar)`), `Kod_dodavatela` (text) and `Jednotka` (text). The three are unique together. `Tovar` links to `Sk_Osnova` and `Kusov_v_baleni` is numeric. Remembering the unit avoids treating a piece as a box.
 
 #### B2. Orders, dispatch and sales tax
 
-- **`Zakazka`** requires `C.Zakazky` (text). `C.Faktury` (text) is required when invoicing. `Odberatel` links to `adresar`. `Firma` follows `Odberatel.Firma`. The program accepts the same number twice, so check both numbers. `VS` (text) is calculated from the year of `Datum_dodania` and `C.Zakazky`, and stays empty until delivery. Use digits only in `C.Zakazky` and leave the year out. `C.DL` (text) is confirmed as the delivery note number. `Obj` (text) is the customer’s order number, it goes to the invoice. `Obsah`, `ObjObj`, `Parita`, `Sofer`, `SPZ`, `c.OP` and `0 alebo 2` are plain text. `1,05=sDPH` and `1,23=sDPH` are numbers entered by hand, no calculation uses them.
-- **`Zakazka` has five dates**, in the order `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Datum_potvrdenia` and `Datum_zabalenia`. `Datum_vystavenia` is the issue date of the `faktúra`. `Datum_potvrdenia` reserves the goods. `Datum_zabalenia` records packing without changing the state. `Datum_dodania` records delivery and releases the goods from stock. `Datum_splatnosti` supplies payment terms independently of the accounting period. `Spolu bez DPH`, `Spolu DPH` and `Spolu s DPH` are EUR amounts rounded to cents. They sum the bases, taxes and gross amounts in every state. Only the gross feeds the register. `Stav` holds one of `e`, `p`, `v`, `k`, `s`, `fs` and `fv`. After `fs` or `fv` it cannot change any more.
+- **`Zakazka`** requires `C.Zakazky` (text). `C.Faktury` (text) is required when invoicing. `Odberatel` links to `adresar`. `Firma` follows `Odberatel.Firma`. The program accepts the same number twice, so check both numbers. `VS` (text) is calculated from the year of `Datum_dodania` and `C.Zakazky`, and stays empty until delivery. Use digits only in `C.Zakazky` and leave the year out. `C.DL` (text) is confirmed as the delivery note number. `Obj` (text) is the customer’s order number, it goes to the invoice. `Obsah`, `ObjObj`, `Parita`, `Sofer`, `SPZ`, `c.OP` and `0 alebo 2` are plain text. `1,05=sDPH` and `1,23=sDPH` are numbers entered by hand, no calculation uses them. `Prijata_eFaktura` (link to `received_invoices`) and `Odoslana_eFaktura` (link to `einvoices`) are optional and picked by hand.
+- **`Zakazka` has five dates**, in the order `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Datum_potvrdenia` and `Datum_zabalenia`. `Datum_vystavenia` is the issue date of the `faktúra`. `Datum_potvrdenia` reserves the goods. `Datum_zabalenia` records packing without changing the state. `Datum_dodania` records delivery and ends the reservation. It does not move the stock. `Datum_splatnosti` supplies payment terms independently of the accounting period. `Spolu bez DPH`, `Spolu DPH` and `Spolu s DPH` are EUR amounts rounded to cents. They sum the bases, taxes and gross amounts in every state. Only the gross feeds the register. `Stav` holds one of `e`, `p`, `v`, `k`, `s`, `fs` and `fv`. After `fs` or `fv` it cannot change any more.
 - **For delivery `Zakazka` has** the optional `Dodacia_adresa` (`link(Dodacia_adresa)`) with five copied values `Dodanie Nazov` ← `Nazov`, `Dodanie Ulica` ← `Ulica`, `Dodanie Mesto` ← `Mesto`, `Dodanie PSC` ← `PSC` and `Dodanie Stat` ← `Stat`. They cannot be typed. The invoice and the `dodací list` take the address from these copies, so an old order keeps its place.
 - **`Tovar`** belongs to an order through the required `C.Zakazky` (`link(Zakazka)`). `Datum_dodania` reads the order live, so it cannot be typed on the line. `C.Karty` is a required `link(Skladova_karta)`. `C.Tovaru`, `Tovar` and `Dodavatel` read live from that card. `Stav` and `Odberatel` read live from the order. The card supplies copied `JNC` from `Nakupna_cena`, `Sarza` and `Expiracia` from the same named fields, `Cislo_karty` from `C.Karty` and `Ks v Kart` from `Balenie`, plus overridable copies `JPC` from `PC` and `DPH %` from the selling rate. `PocetMJ` is numeric. `Expiracia_text` is the expiry as text, because the invoice stores it as text. It is not on the form, and neither is `Cislo_karty`. `NC` is the cost of the line and `PC` its price before DPH, both rounded to cents. When picking a card you see its date and the physical `Pocet_MJ`, so check `Volne` before promising stock.
 - **`Fakturacia`** gets one row per order through the unique `Zakazka` link. `Datum` starts at today. `Stav` is calculated and shown on the order. The four dates `Datum_potvrdenia`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and the number `C.Faktury` follow the order. They are read only here, even when blank. `Datumy_zakazky` checks that the invoice has all three dates and a number with at least one character other than a space. Closing sets the final date and locks the entry.
@@ -298,37 +316,38 @@ For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives 
 
 ### D. Following rows and stock movements
 
-Seven connections follow changes when you save. The eighth, `Príjem tovaru`, waits for your approval.
+Six connections follow changes when you save. The seventh, `Príjem tovaru`, waits for your approval.
 
 **Stav podľa dátumov** keeps the order’s dates and invoice number together on the same `Fakturacia` row. Clearing any of these inputs also clears it there. The program calculates `Stav` after saving the inputs. A manual exception remains until you choose **Obnoviť automatický výpočet**.
 
-Correct an automatically filled value on its source. If a rule stops applying, the program normally removes the rows it created and reverses the stock changes. It refuses the whole save if a payment or a lock prevents that removal.
+Correct an automatically filled value on its source. If a rule stops applying, the program normally removes the rows it created and releases the goods it reserved. It refuses the whole save if a payment or a lock prevents that removal.
 
-#### D1. Three connections from `Tovar`
+#### D1. Two connections from `Tovar`
 
 1. **`DPH zo Zákazky`** works on every goods line in every state. It finds the row in `DPH_zakazky` with the same order and rate, or makes one, and joins the line to it in `DPH_polozka`. Changes to price or quantity flow through. A changed rate moves the line to the row of the new rate. When the last line leaves a row that the program made, the row disappears. Each line needs a rate. Cancelling keeps the lines and their tax rows.
 2. **`Rezervácia tovaru`** works only at `p`. It writes one `Rezervacia` for each goods line with its order, card and quantity. Editing the quantity changes the hold. Switching cards releases the old card and reserves on the new one. Deleting the line releases it. Leaving `p` removes the hold.
-3. **`Výdaj tovaru`** works at `v`, `k`, `fs` and `fv`. It writes one `Vydaj` for each goods line with its order, card, quantity and agreed price `JPC`. Each new issue starts with today’s date, even if `Fakturacia.Datum` is earlier. Correct `Datum` on `Vydaj` by hand. The correction stays when you change the quantity, add a line, switch to `k` or change `Datum_dodania`. `V/P_cislo` starts empty. It survives line edits and the step from `v` to `k`, but disappears with the row on return to `p` or `s`. Issuing again needs a new number. `Vydaj` has no column for the goods line, the program remembers which line it came from.
+
+**No connection writes `Vydaj`.** No state of the order moves the physical stock.
 
 #### D2. Exact card balances by letter
 
-For one card let **R** be receipt quantity, **I** all issued quantities including manual issues, **H** current holds. Then `Pocet_MJ` = R − I, `Rezervovane` = H and `Volne` = R − I − H. Corrections reverse the previous contributions. None of the three may become negative. The table gives absolute results for R = 10, one order of two, no other movements. Each row is a separate example.
+For one card let **R** be receipt quantity, **I** all quantities in `Vydaj`, **H** current holds. Then `Pocet_MJ` = R − I, `Rezervovane` = H and `Volne` = R − I − H. Corrections reverse the previous contributions. None of the three may become negative. The table gives absolute results for R = 10 and one order of two, before `Vydaj` is written. Each row is a separate example. `Vydaj` of two then takes two from `Pocet_MJ` and two from `Volne`.
 
 | `Zakazka.Stav` | `Pocet_MJ` | `Rezervovane` | `Volne` | Stock row made by the program | Invoice in the `eFaktúra` tables | `Spolu` in `Evidencia_faktur` |
 |---|---:|---:|---:|---|---|---|
 | `e` | 10 | 0 | 10 | None | None | No row |
 | `p` | 10 | 2 | 8 | Hold | None | No row |
-| `v` | 8 | 0 | 8 | Issue | None | No row |
-| `k` | 8 | 0 | 8 | Issue | Open | 369.00 |
+| `v` | 10 | 0 | 10 | None | None | No row |
+| `k` | 10 | 0 | 10 | None | Open | 369.00 |
 | `s` | 10 | 0 | 10 | None | None | Row without an amount |
-| `fs` | 8 | 0 | 8 | Issue | Sent and locked | 369.00 |
-| `fv` | 8 | 0 | 8 | Issue | Issued as PDF and locked | 369.00 |
+| `fs` | 10 | 0 | 10 | None | Sent and locked | 369.00 |
+| `fv` | 10 | 0 | 10 | None | Issued as PDF and locked | 369.00 |
 
-At `p` → `v`, removing the hold returns two free and subtracts two reserved. The issue subtracts two physical and two free. Net change is −2, −2, 0. A direct `e` → `v` subtracts two physical and two free. Moving among issue states keeps the same withdrawal. Returning to `p` reverses the issue and holds again. `s` removes any active movement, including when a payment exists. `fs` and `fv` are final, so neither can still change to `s`. See G for steps back that a payment blocks.
+Leaving `p` removes the hold and returns two free. Returning to `p` holds again, and the program refuses it if there are not enough free pieces. `s` removes the hold, including when a payment exists. A `Vydaj` stays until you delete it. `fs` and `fv` are final, so neither can still change to `s`. See G for steps back that a payment blocks.
 
 **Names in the state list.** `Zakazka`, `Tovar` and `Fakturacia` show the words in the first table. The program stores the letters. Only the program can set **Odoslaná eFaktúra** and **Vystavená papierová faktúra**. A person who can read only the order still sees the words. On `Tovar` a person who cannot read the order sees the letter.
 
-You may skip reservation. The delivery date issues all goods together even with several shipments. At `k` the three invoice dates and `C.Faktury` are required. Clearing a date in automatic mode can step the order back before closing. If another row already refers to the balance, see G. An order saved at `e` does not guarantee available stock.
+You may skip reservation. At `k` the three invoice dates and `C.Faktury` are required. Clearing a date in automatic mode can step the order back before closing. If another row already refers to the balance, see G. An order saved at `e` does not guarantee available stock.
 
 ### E. Outgoing invoices and closing
 
@@ -497,7 +516,7 @@ A new record starts with some values already filled in. A number goes up by one 
 |---|---|
 | Next `Skladova_karta` | `C.Karty` goes up by one. |
 | `Prijem` opened from a card | `Datum` of the card. |
-| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. These stay empty: `C.DL`, `Datum_dodania`, `Datum_vystavenia`, `Datum_potvrdenia`, `Datum_splatnosti` and `Datum_zabalenia`. `VS` follows the new number once the delivery date is there. |
+| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. These stay empty: `C.DL`, `Datum_dodania`, `Datum_vystavenia`, `Datum_potvrdenia`, `Datum_splatnosti`, `Datum_zabalenia`, `Prijata_eFaktura` and `Odoslana_eFaktura`. `VS` follows the new number once the delivery date is there. |
 
 A new order counts from the record it was opened from, **Duplikovať** from the last order. The program does not reserve a number, so two people can get the same one.
 
@@ -517,14 +536,14 @@ The first three rows come from a full run of this file in a new database on 28 D
 |---|---|
 | The whole workflow | A Slovak company, a private person and a Czech company each bought two chairs. Stock went 10, 10 with 2 reserved, then 8. Before the number and all three dates there was no invoice and no debt. After them there was one invoice and 369.00 EUR owed. Payments of 200.00 and 169.00 brought it to 0.00. Dates, goods, a second rate, the customer and the number were changed on the order, and the invoice and debt followed each time. |
 | The printed forms | An order for 432.00 EUR with two rates, 300.00 + 69.00 and 60.00 + 3.00, and a Czech order for 300.00 EUR at 0 %. Every line of `faktura.txt`, `faktura_eu.txt` and `dodaci_list.txt` that the program printed was compared with a page written by hand. |
-| Only PDF | The invoices of the Slovak company, the private person and the Czech company were each issued only as PDF, without a connected postman. Each order ended as **Vystavená papierová faktúra** and kept its stock and its debt. It was refused after the order had changed in the meantime, for an invoice that was already sent, without a customer and at 0 % without a reason. |
+| Only PDF | The invoices of the Slovak company, the private person and the Czech company were each issued only as PDF, without a connected postman. Each order ended as **Vystavená papierová faktúra** and kept its debt. It was refused after the order had changed in the meantime, for an invoice that was already sent, without a customer and at 0 % without a reason. |
 | Warehouse and invoices | Changed reservations, another card, skipping directly to `v` and a refused `k` without delivery. An order with two rates gave 125.00 + 28.75 and 29.70 + 1.49, together 184.94 on the order and on the `eFaktúra`. |
 | Tax changes | Edits agreed to the cent. In early trials the program stopped when a rate changed to zero on a paid order and when a second rate was added at `k`. A later version of the program corrected how goods are saved. Check both once in your trial year. |
 | Incoming bills | Supplier DPH amounts of 34.84 and 2.00 stayed after saving again, despite suggestions of 34.85 and 2.01. Two goods lines went into stock. |
 | Delivery address | The `eFaktúra` kept the buyer in Nitra and delivered to Stavba 5, 01001 Žilina, SK. After the address was rewritten, orders at `e`, `k` and `fs` kept the old street. Refreshing changed `e` and `k` with the invoice and was refused on a closed order. Duplicate copies the address. A used address cannot be deleted, an unused one can. |
 | Payments | With `s` and 500.00 paid, `Spolu` was empty, −500.00 remained and the refund brought it to 0.00. A payment entered twice counts twice. No balance proves that the invoice was sent. |
 | Books and bank | Two invoices made no entry in the books. Accounts, periods and entry templates have to be set up separately. How invoices enter the books remains open. Bank statements cannot be matched with `Uhrada` yet. |
-| Dates on the order | A whole order went `p`, `v`, `k` and its invoice had the right three dates and 369.00. Moving the delivery date by a day at `k` changed the line and the invoice, and left stock and the one `Vydaj` alone. |
+| Dates on the order | A whole order went `p`, `v`, `k` and its invoice had the right three dates and 369.00. Moving the delivery date by a day at `k` changed the line and the invoice, and left the stock alone. |
 | Year change | Copying the year carries definitions and default rules. Reopen remaining stock by hand with its sales rate, batch and expiry. Balances stay in the shared register. A December bill of 369.00 EUR with 120.00 EUR paid leaves 249.00 EUR for January. Paying it there gives 0.00 EUR in both years. Closing a period blocks receipts and issues in that period. Payments can still be recorded. |
 | Missing dates | An unpaid order with all three dates and a number reaches `k`. Clearing the due date returns it to `v` and removes the invoice and the debt. A cancelled order stays cancelled when a date moves. |
 | Shared `Sk_Osnova` | A product created while receiving in 2018 was there in 2017. Each year kept its own 10 pieces of it. The second bill of the same supplier recognised the product in the same year only, because `Prevod_tovaru` is still local. |
@@ -533,14 +552,14 @@ The first three rows come from a full run of this file in a new database on 28 D
 
 **Settled, and changed only when you ask for it.** No production tied to an order, no stock totals on `Sk_Osnova`, no second receipt on a card, no second purchase price on `Vydaj`, no monthly combined invoice, no `fs` by hand, no separate cancellation switch, no automatic sending and no automatic return to stock. DPH stays per rate with three totals on the order. The supplier’s amounts are never replaced with our own rounding. You approve every incoming bill, also when a suggestion only fills an empty field.
 
-**Left for later.** Old columns with an unclear meaning, transport prices and a zero rate on a domestic sale wait for real examples. The price charged to the customer for freight stays separate from the courier’s bill. Several shipments of one order do not split the stock issue.
+**Left for later.** Old columns with an unclear meaning, transport prices and a zero rate on a domestic sale wait for real examples. The price charged to the customer for freight stays separate from the courier’s bill. Several shipments of one order are several rows in `Vydaj`.
 
 Advances are wanted, but the amounts and timing are not decided. There are no reminders, overdue checks, stocktake, orders to suppliers or price lists yet. A visible discount on a sale and another currency are open too. Changing `JPC` lowers the net price without showing a discount.
 
 ### J. Before using a new year
 
 1. Enter a sample order and check the number, company and dates. Confirm that the total in the order list matches the lines.
-2. Check reservation, delivery, a date correction and cancellation against the stock card. Duplicate a mixed rate order and check each tax amount once.
+2. Check reservation, `Vydaj`, a date correction and cancellation against the stock card. Duplicate a mixed rate order and check each tax amount once.
 3. Issue one trial invoice only as PDF. Compare it with the order, check your own firm, bank and IBAN on it and confirm that the order ends as **Vystavená papierová faktúra**. Print one `dodací list`. Do this in a copy of the database, because an issued invoice stays. Never send a trial invoice to a customer.
 4. Record a partial payment and compare the number, company and balance in `Evidencia_faktur`. Check both years when paying a December invoice in January.
 5. Keep the yearly file and the three texts together. The year in the variable symbol follows the delivery date, nothing has to be changed for a new year.
