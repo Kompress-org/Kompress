@@ -254,7 +254,6 @@ impl ClientSteelRuntime {
         register_steel_functions(&mut vm, Arc::clone(&context));
         register_decimal_math_functions(&mut vm);
         register_money_functions(&mut vm);
-        super::einvoice::register(&mut vm);
         let baseline = vm.environment_offset();
 
         Self {

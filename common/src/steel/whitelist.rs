@@ -36,7 +36,6 @@ const REGISTERED_FUNCTIONS: &[&str] = &[
     "quantity-subtract",
     "boolean-contribute",
     "enum-push",
-    "einvoice-counting-factor",
     "money?",
     "money-new",
     "money-add",
@@ -426,6 +425,11 @@ mod tests {
         .expect("line-total script must stay valid");
         check(r#"(quantity-add "products" "stock" (steel_get_column "sales_order_lines" "quantity"))"#)
             .expect("stock projection script must stay valid");
+    }
+
+    #[test]
+    fn rejects_the_removed_invoice_counting_factor() {
+        assert!(check(r#"(einvoice-counting-factor "381")"#).is_err());
     }
 
     #[test]
