@@ -218,6 +218,10 @@
                   {
                     "column": {"name": "Jednotka"},
                     "value": {"kind": {"Source": {"table": {"name": "received_lines", "global": true}, "name": "Unit"}}}
+                  },
+                  {
+                    "column": {"name": "Kusov_v_baleni"},
+                    "value": {"kind": {"Ask": {"key": "pieces", "label": "Kusov v balení"}}}
                   }
                 ],
                 "row": {"name": "Tovar"}
