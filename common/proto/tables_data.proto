@@ -246,7 +246,7 @@ enum OverrideSource {
   OVERRIDE_SOURCE_UNSPECIFIED = 0;
   // The value an overridable script computes.
   OVERRIDE_SOURCE_SCRIPT = 1;
-  // The value held by the accepted source of this COPIED link.
+  // The accepted source value beneath a manual override.
   OVERRIDE_SOURCE_COPIED_LINKED_VALUE = 2;
   OVERRIDE_SOURCE_EXCHANGE_RATE = 3;
 }
@@ -420,9 +420,9 @@ message PutTableDataRequest {
   // automatic source when inputs change. An automatic write removes the override.
   //
   // Passing an empty map results in a no-op success response.
-  // A link with a positive revision token explicitly accepts the current source.
-  // A stale token is rejected. An unchanged id without a token preserves the
-  // accepted values for both COPIED and LOOKUP references.
+  // The first selection accepts the source. When the id stays the same,
+  // only an explicit LinkValue.version refreshes the accepted data. The
+  // server rejects stale selections and applies reviewed changes atomically.
   // On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
   map<string, kompress.common.CellWrite> data = 4;
 
@@ -468,6 +468,7 @@ message OwnerMovePreview {
 message RefreshedSource {
   string column = 1;
   int64 source_id = 2;
+  // Source row revisions before and after the refresh.
   int64 before_version = 3;
   int64 after_version = 4;
   optional int64 before_entry_id = 5;
@@ -819,9 +820,7 @@ message GetRecordVersionRequest {
   int64 version = 4;
 }
 
-// A link resolved exactly as the source row stored it, together with the
-// target row's current state. The physical companion version column remains
-// an internal implementation detail.
+// Compares the accepted values with the current source, subject to access.
 enum ResolvedTableLinkStatus {
   CURRENT = 0;
   SUPERSEDED = 1;
@@ -833,27 +832,32 @@ enum ResolvedTableLinkStatus {
 }
 
 message ResolvedTableLinkVersion {
-  int64 version = 1;
   map<string, string> data = 2;
   repeated string row_display_values = 3;
   repeated string row_display_columns = 4;
+  // Source row revision represented by these values.
   int64 revision = 5;
+  // Readable nested values keyed by the public link column name.
   map<string, ResolvedTableLinkVersion> links = 6;
+  // Only a live LOOKUP may load further links from the current source.
+  bool live = 7;
 }
 
 message ResolvedTableLinkUpdate {
-  int64 version = 1;
   map<string, string> data = 2;
   repeated string row_display_values = 3;
   repeated string changed_fields = 4;
+  // Send this reviewed revision in LinkValue.version to refresh an ordinary reference.
   int64 revision = 5;
 }
 
 message ResolvedTableLink {
   int64 id = 1;
+  // Values to display. COPIED and held LOOKUP use their stored values. Other LOOKUPs are live.
   ResolvedTableLinkVersion saved = 2;
   ResolvedTableLinkStatus status = 3;
   ResolvedTableLinkUpdate newer = 4;
+  // Values accepted on selection or explicit refresh, when available.
   ResolvedTableLinkVersion baseline = 5;
 }
 
@@ -875,14 +879,9 @@ message GetTableDataResponse {
   repeated string row_display_values = 2;
   repeated string row_display_columns = 3;
 
-  // Links keyed by their public column name. Each value contains the row as
-  // saved by this record and, when the caller may read the target table, its
-  // newest available state. Restricted links contain only the target table's
-  // configured display columns.
+  // Links keyed by public column name. Restricted links expose only the
+  // target's configured display columns.
   map<string, ResolvedTableLink> resolved_links = 4;
-
-  // The source revision used when accepting this reference.
-  int64 row_version = 5;
 
   repeated kompress.common.ModuleRecordReference module_records = 6;
 
@@ -1125,6 +1124,7 @@ message CopiedField {
   RecordFieldKind field_type = 2;
   string source_table = 3;
   int64 source_id = 4;
+  // Accepted and latest source row revisions for this field.
   int64 source_version = 5;
   int64 latest_version = 6;
   kompress.common.CellValue copied = 7;

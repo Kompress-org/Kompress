@@ -22,12 +22,14 @@ use common::proto::kompress::carry_rules::{
 };
 use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
+    DeleteDocumentTemplateRequest, DeleteProfileDocumentTemplateRequest, DocumentTemplateDeletionTable,
+    DocumentTemplateRetainedTable, ReviewDocumentTemplateDeletionRequest, ReviewDocumentTemplateDeletionResponse,
     DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
     GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
     PrepareDocumentRequest, PrepareDocumentResponse, RefreshDocumentDraftRequest,
-    RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse,
+    RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse, SaveProfileDocumentTemplateRequest,
     document_data_service_client::DocumentDataServiceClient,
 };
 use common::proto::kompress::ecb::ecb_service_client::EcbServiceClient;
@@ -1466,6 +1468,74 @@ impl GrpcClient {
             .await
             .context("gRPC RegisterDocumentTemplate call failed")?;
         Ok(response.into_inner())
+    }
+
+    pub async fn review_document_template_deletion(
+        &mut self,
+        expected_template_version_id: i64,
+        profile_name: Option<String>,
+    ) -> Result<ReviewDocumentTemplateDeletionResponse> {
+        let request = self.authenticated_request(ReviewDocumentTemplateDeletionRequest {
+            expected_template_version_id,
+            profile_name,
+        })?;
+        let response = self
+            .document_data_client
+            .review_document_template_deletion(request)
+            .await
+            .context("gRPC ReviewDocumentTemplateDeletion call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn delete_document_template(
+        &mut self,
+        expected_template_version_id: i64,
+        expected_deletion_tables: Vec<DocumentTemplateDeletionTable>,
+        expected_retained_tables: Vec<DocumentTemplateRetainedTable>,
+    ) -> Result<()> {
+        let request = self.authenticated_request(DeleteDocumentTemplateRequest {
+            expected_template_version_id,
+            expected_deletion_tables,
+            expected_retained_tables,
+        })?;
+        self.document_data_client
+            .delete_document_template(request)
+            .await
+            .context("gRPC DeleteDocumentTemplate call failed")?;
+        Ok(())
+    }
+
+    pub async fn save_profile_document_template(
+        &mut self,
+        request: SaveProfileDocumentTemplateRequest,
+    ) -> Result<RegisterDocumentTemplateResponse> {
+        let request = self.authenticated_request(request)?;
+        let response = self
+            .document_data_client
+            .save_profile_document_template(request)
+            .await
+            .context("gRPC SaveProfileDocumentTemplate call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn delete_profile_document_template(
+        &mut self,
+        profile_name: String,
+        expected_template_version_id: i64,
+        expected_retained_tables: Vec<DocumentTemplateRetainedTable>,
+        expected_preview_snapshot_ids: Vec<i64>,
+    ) -> Result<()> {
+        let request = self.authenticated_request(DeleteProfileDocumentTemplateRequest {
+            profile_name,
+            expected_template_version_id,
+            expected_retained_tables,
+            expected_preview_snapshot_ids,
+        })?;
+        self.document_data_client
+            .delete_profile_document_template(request)
+            .await
+            .context("gRPC DeleteProfileDocumentTemplate call failed")?;
+        Ok(())
     }
 
     pub async fn get_documents(

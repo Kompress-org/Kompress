@@ -338,9 +338,9 @@ pub struct PutTableDataRequest {
     /// automatic source when inputs change. An automatic write removes the override.
     ///
     /// Passing an empty map results in a no-op success response.
-    /// A link with a positive revision token explicitly accepts the current source.
-    /// A stale token is rejected. An unchanged id without a token preserves the
-    /// accepted values for both COPIED and LOOKUP references.
+    /// The first selection accepts the source. When the id stays the same,
+    /// only an explicit LinkValue.version refreshes the accepted data. The
+    /// server rejects stale selections and applies reviewed changes atomically.
     /// On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
     #[prost(map = "string, message", tag = "4")]
     pub data: ::std::collections::HashMap<
@@ -416,6 +416,7 @@ pub struct RefreshedSource {
     pub column: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub source_id: i64,
+    /// Source row revisions before and after the refresh.
     #[prost(int64, tag = "3")]
     pub before_version: i64,
     #[prost(int64, tag = "4")]
@@ -851,8 +852,6 @@ pub struct GetRecordVersionRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ResolvedTableLinkVersion {
-    #[prost(int64, tag = "1")]
-    pub version: i64,
     #[prost(map = "string, string", tag = "2")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -862,19 +861,22 @@ pub struct ResolvedTableLinkVersion {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Source row revision represented by these values.
     #[prost(int64, tag = "5")]
     pub revision: i64,
+    /// Readable nested values keyed by the public link column name.
     #[prost(map = "string, message", tag = "6")]
     pub links: ::std::collections::HashMap<
         ::prost::alloc::string::String,
         ResolvedTableLinkVersion,
     >,
+    /// Only a live LOOKUP may load further links from the current source.
+    #[prost(bool, tag = "7")]
+    pub live: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ResolvedTableLinkUpdate {
-    #[prost(int64, tag = "1")]
-    pub version: i64,
     #[prost(map = "string, string", tag = "2")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -884,6 +886,7 @@ pub struct ResolvedTableLinkUpdate {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub changed_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Send this reviewed revision in LinkValue.version to refresh an ordinary reference.
     #[prost(int64, tag = "5")]
     pub revision: i64,
 }
@@ -892,12 +895,14 @@ pub struct ResolvedTableLinkUpdate {
 pub struct ResolvedTableLink {
     #[prost(int64, tag = "1")]
     pub id: i64,
+    /// Values to display. COPIED and held LOOKUP use their stored values. Other LOOKUPs are live.
     #[prost(message, optional, tag = "2")]
     pub saved: ::core::option::Option<ResolvedTableLinkVersion>,
     #[prost(enumeration = "ResolvedTableLinkStatus", tag = "3")]
     pub status: i32,
     #[prost(message, optional, tag = "4")]
     pub newer: ::core::option::Option<ResolvedTableLinkUpdate>,
+    /// Values accepted on selection or explicit refresh, when available.
     #[prost(message, optional, tag = "5")]
     pub baseline: ::core::option::Option<ResolvedTableLinkVersion>,
 }
@@ -926,18 +931,13 @@ pub struct GetTableDataResponse {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "3")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Links keyed by their public column name. Each value contains the row as
-    /// saved by this record and, when the caller may read the target table, its
-    /// newest available state. Restricted links contain only the target table's
-    /// configured display columns.
+    /// Links keyed by public column name. Restricted links expose only the
+    /// target's configured display columns.
     #[prost(map = "string, message", tag = "4")]
     pub resolved_links: ::std::collections::HashMap<
         ::prost::alloc::string::String,
         ResolvedTableLink,
     >,
-    /// The source revision used when accepting this reference.
-    #[prost(int64, tag = "5")]
-    pub row_version: i64,
     #[prost(message, repeated, tag = "6")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
     /// Present when the row was loaded through a form-navigation RPC. The row and
@@ -1252,6 +1252,7 @@ pub struct CopiedField {
     pub source_table: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
     pub source_id: i64,
+    /// Accepted and latest source row revisions for this field.
     #[prost(int64, tag = "5")]
     pub source_version: i64,
     #[prost(int64, tag = "6")]
@@ -1325,7 +1326,7 @@ pub enum OverrideSource {
     Unspecified = 0,
     /// The value an overridable script computes.
     Script = 1,
-    /// The value held by the accepted source of this COPIED link.
+    /// The accepted source value beneath a manual override.
     CopiedLinkedValue = 2,
     ExchangeRate = 3,
 }
@@ -1596,9 +1597,7 @@ impl RowAuditEventKind {
         }
     }
 }
-/// A link resolved exactly as the source row stored it, together with the
-/// target row's current state. The physical companion version column remains
-/// an internal implementation detail.
+/// Compares the accepted values with the current source, subject to access.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

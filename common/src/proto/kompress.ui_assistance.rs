@@ -376,6 +376,7 @@ pub enum PermissionAction {
     Delete = 5,
     Export = 6,
     Import = 7,
+    CreateDelete = 8,
 }
 impl PermissionAction {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -392,6 +393,7 @@ impl PermissionAction {
             Self::Delete => "PERMISSION_ACTION_DELETE",
             Self::Export => "PERMISSION_ACTION_EXPORT",
             Self::Import => "PERMISSION_ACTION_IMPORT",
+            Self::CreateDelete => "PERMISSION_ACTION_CREATE_DELETE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -405,6 +407,7 @@ impl PermissionAction {
             "PERMISSION_ACTION_DELETE" => Some(Self::Delete),
             "PERMISSION_ACTION_EXPORT" => Some(Self::Export),
             "PERMISSION_ACTION_IMPORT" => Some(Self::Import),
+            "PERMISSION_ACTION_CREATE_DELETE" => Some(Self::CreateDelete),
             _ => None,
         }
     }
@@ -423,6 +426,7 @@ pub enum ResourceKind {
     AllData = 7,
     AllJournals = 8,
     AllExchangeRates = 9,
+    Templates = 10,
 }
 impl ResourceKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -441,6 +445,7 @@ impl ResourceKind {
             Self::AllData => "RESOURCE_KIND_ALL_DATA",
             Self::AllJournals => "RESOURCE_KIND_ALL_JOURNALS",
             Self::AllExchangeRates => "RESOURCE_KIND_ALL_EXCHANGE_RATES",
+            Self::Templates => "RESOURCE_KIND_TEMPLATES",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -456,6 +461,7 @@ impl ResourceKind {
             "RESOURCE_KIND_ALL_DATA" => Some(Self::AllData),
             "RESOURCE_KIND_ALL_JOURNALS" => Some(Self::AllJournals),
             "RESOURCE_KIND_ALL_EXCHANGE_RATES" => Some(Self::AllExchangeRates),
+            "RESOURCE_KIND_TEMPLATES" => Some(Self::Templates),
             _ => None,
         }
     }

@@ -305,31 +305,33 @@ fn only_links_with_copied_values_are_sources() {
 fn saves_copy_again_only_for_changed_or_accepted_links() {
     let source = &linked_value_sources(&projected_invoice()).unwrap()[0];
     let stored = HashMap::from([("product".into(), "1".into()), ("price".into(), "5".into())]);
-    let from = |product: &str, accepted: &[&str]| {
+    let from = |product: &str, accepted: bool| {
         let row = HashMap::from([("product".to_string(), product.to_string())]);
-        let accepted = accepted.iter().map(|link| link.to_string()).collect();
-        copied_from(source, &stored, &row, &accepted)
+        copied_from(source, &stored, &row, accepted)
     };
 
-    assert_eq!(from("1", &[]), CopiedFrom::StoredRow);
-    assert_eq!(from("2", &[]), CopiedFrom::LinkedRow(2));
-    assert_eq!(from("", &[]), CopiedFrom::Nothing);
-    assert_eq!(from("1", &["product"]), CopiedFrom::LinkedRow(1));
-    assert_eq!(copied_from(source, &HashMap::new(), &HashMap::new(), &HashSet::new()), CopiedFrom::StoredRow);
+    assert_eq!(from("1", false), CopiedFrom::StoredRow);
+    assert_eq!(from("2", false), CopiedFrom::LinkedRow(2));
+    assert_eq!(from("", false), CopiedFrom::Nothing);
+    assert_eq!(from("1", true), CopiedFrom::LinkedRow(1));
+    assert_eq!(copied_from(source, &HashMap::new(), &HashMap::new(), false), CopiedFrom::StoredRow);
+}
+
+fn projection(link: &str, output: &str, input: &str) -> LinkedValueSource {
+    LinkedValueSource {
+        link_column: link.into(),
+        target_table: link.into(),
+        columns: vec![CopiedColumn { output: output.into(), source: input.into(), overridable: false }],
+    }
 }
 
 #[tokio::test]
 async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_unchanged() {
     use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkVersion};
-    let source = |link: &str, output: &str, input: &str| LinkedValueSource {
-        link_column: link.into(),
-        target_table: link.into(),
-        columns: vec![CopiedColumn { output: output.into(), source: input.into(), overridable: false }],
-    };
     let sources = [
-        source("tax", "copied_rate", "rate"),
-        source("category", "tax", "tax_id"),
-        source("product", "category", "category_id"),
+        projection("tax", "copied_rate", "rate"),
+        projection("category", "tax", "tax_id"),
+        projection("product", "category", "category_id"),
     ];
     for old_id in ["12", "13"] {
         let stored = HashMap::from([
@@ -371,14 +373,9 @@ async fn restricted_nested_copies_never_fall_back_to_a_live_row() {
     use common::proto::kompress::tables_data::{
         GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkStatus, ResolvedTableLinkVersion,
     };
-    let source = |link: &str, output: &str, input: &str| LinkedValueSource {
-        link_column: link.into(),
-        target_table: link.into(),
-        columns: vec![CopiedColumn { output: output.into(), source: input.into(), overridable: false }],
-    };
     let sources = [
-        source("product", "category", "category_id"),
-        source("category", "rate", "rate"),
+        projection("product", "category", "category_id"),
+        projection("category", "rate", "rate"),
     ];
     let result = resolve_linked_values(
         &sources, &HashMap::new(), &HashMap::from([("product".into(), "2".into())]), &ValueWrites::default(),
@@ -395,6 +392,56 @@ async fn restricted_nested_copies_never_fall_back_to_a_live_row() {
         },
     ).await;
     assert!(result.is_err());
+}
+
+#[tokio::test]
+async fn deep_preview_continues_only_through_a_live_lookup_at_the_same_revision() {
+    use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkVersion};
+    let sources = [
+        projection("product", "category", "category_id"),
+        projection("category", "tax", "tax_id"),
+        projection("tax", "region", "region_id"),
+        projection("region", "rate", "rate"),
+    ];
+    for (live, revision) in [(true, 7), (true, 8), (false, 7)] {
+        let result = resolve_linked_values(
+            &sources, &HashMap::new(), &HashMap::from([("product".into(), "2".into())]), &ValueWrites::default(),
+            async |table: String, id: i64| {
+                let mut row = GetTableDataResponse::default();
+                let (column, target, saved) = match (table.as_str(), id) {
+                    ("product", 2) => {
+                        let tax = ResolvedTableLinkVersion {
+                            data: HashMap::from([("region_id".into(), "3".into())]),
+                            revision: 7, live, ..Default::default()
+                        };
+                        ("category_id", 12, ResolvedTableLinkVersion {
+                            data: HashMap::from([("tax_id".into(), "42".into())]),
+                            links: HashMap::from([("tax_id".into(), tax)]),
+                            live, ..Default::default()
+                        })
+                    }
+                    ("tax", 42) if live => {
+                        row.data.insert("row_revision".into(), revision.to_string());
+                        ("region_id", 3, ResolvedTableLinkVersion {
+                            data: HashMap::from([("rate".into(), "9".into())]),
+                            ..Default::default()
+                        })
+                    }
+                    _ => panic!("unexpected live read of {table} #{id}"),
+                };
+                row.data.insert(column.into(), target.to_string());
+                row.resolved_links.insert(column.into(), ResolvedTableLink {
+                    id: target, saved: Some(saved), ..Default::default()
+                });
+                Ok(row)
+            },
+        ).await;
+        if live && revision == 7 {
+            assert_eq!(result.unwrap()["rate"], "9");
+        } else {
+            assert!(result.is_err());
+        }
+    }
 }
 
 #[test]

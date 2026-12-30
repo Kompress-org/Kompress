@@ -8,9 +8,8 @@ import "xml.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
 // particular format:
-// - a format is what the law requires of a document: its root element and
-//   rules on places in it. Superadmins keep formats, because they are the same
-//   for every profile.
+// - a format identifies the XML root and its namespaces. Superadmins keep
+//   formats shared across profiles.
 // - a channel is how one profile sends one XML mapping's records in a format to
 //   an endpoint, and how it receives documents back.
 // Presets are profile blueprints that set up tables, a mapping, a format and a
@@ -109,30 +108,12 @@ enum Severity {
   SEVERITY_WARNING = 2;
 }
 
-// A rule on one place in the document, written like an XML mapping path
-// (`cac:AccountingCustomerParty/cac:Party/cbc:EndpointID/@schemeID`).
-// `required`: every occurrence of the path's parent has it, non-empty.
-// `allowed_values`: every occurrence holds one of them.
-message Rule {
-  string path = 1;
-  bool required = 2;
-  repeated string allowed_values = 3;
-  Severity severity = 4;
-  // Shown to the user; the path is shown when empty.
-  string message = 5;
-}
-
 message Format {
   string name = 1;
   string description = 2;
   // `prefix:Name`, resolved through `namespaces`.
   string root_element = 3;
   repeated Namespace namespaces = 4;
-  repeated Rule rules = 5;
-  // A date in the document the sending deadline counts from, and the days
-  // allowed. Empty path: no deadline.
-  string deadline_path = 6;
-  int32 deadline_days = 7;
 }
 
 message PutFormatRequest { Format format = 1; }
@@ -408,8 +389,6 @@ message CheckDocumentRequest {
 message CheckDocumentResponse {
   string xml = 1;
   repeated Issue issues = 2;
-  // ISO date the document must be sent by; empty without a deadline.
-  string due_date = 3;
   // False if validation or channel configuration prevents delivery.
   bool can_send = 4;
   // An accepted, submitted, pending or unconfirmed delivery may already exist.
@@ -607,7 +586,7 @@ message CheckPrintedInvoiceRequest {
 }
 
 message CheckPrintedInvoiceResponse {
-  // What the invoice needs by law, not what an electronic invoice needs.
+  // Problems with the linked source records for this invoice.
   repeated Issue issues = 1;
   bool can_issue = 2;
   // The saved draft with the current data.
