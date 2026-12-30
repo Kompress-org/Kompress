@@ -163,16 +163,19 @@ pub struct ReviewDocumentTemplateDeletionRequest {
     #[prost(string, optional, tag = "2")]
     pub profile_name: ::core::option::Option<::prost::alloc::string::String>,
 }
+/// Review runs deletion and rolls it back. Both lists may be empty.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReviewDocumentTemplateDeletionResponse {
     #[prost(message, repeated, tag = "1")]
     pub retained_tables: ::prost::alloc::vec::Vec<DocumentTemplateRetainedTable>,
+    #[prost(message, repeated, tag = "2")]
+    pub deletion_tables: ::prost::alloc::vec::Vec<DocumentTemplateDeletionTable>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DeleteDocumentTemplateRequest {
-    /// The reviewed library head. Deletion removes the entire unused template.
+    /// The reviewed library head. Confirmation removes the template and all its revisions.
     #[prost(int64, tag = "1")]
     pub expected_template_version_id: i64,
     /// Must match the complete current set. An empty list authorizes no table deletions.
@@ -403,12 +406,6 @@ pub struct DocumentTemplateVersion {
     /// Fields and lists whose column was removed.
     #[prost(string, repeated, tag = "16")]
     pub lost_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Only set by ListDocumentTemplates. Deletion rechecks use across all profiles.
-    #[prost(bool, tag = "17")]
-    pub can_delete: bool,
-    /// Generated tables to confirm with the user for an eligible library template.
-    #[prost(message, repeated, tag = "21")]
-    pub deletion_tables: ::prost::alloc::vec::Vec<DocumentTemplateDeletionTable>,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]
