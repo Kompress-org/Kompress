@@ -2,9 +2,11 @@ syntax = "proto3";
 package kompress.document_data;
 
 import "common.proto";
+import "table_deletion.proto";
 
 service DocumentDataService {
   rpc RegisterDocumentTemplate(RegisterDocumentTemplateRequest) returns (RegisterDocumentTemplateResponse);
+  rpc ReviewDocumentTemplateDeletion(ReviewDocumentTemplateDeletionRequest) returns (ReviewDocumentTemplateDeletionResponse);
   rpc DeleteDocumentTemplate(DeleteDocumentTemplateRequest) returns (kompress.common.Empty);
   rpc SaveProfileDocumentTemplate(SaveProfileDocumentTemplateRequest) returns (RegisterDocumentTemplateResponse);
   rpc DeleteProfileDocumentTemplate(DeleteProfileDocumentTemplateRequest) returns (kompress.common.Empty);
@@ -119,6 +121,36 @@ message DocumentTemplateDeletionTable {
   string table_name = 4;
   int64 table_revision = 5;
   int64 applied_template_version_id = 6;
+  repeated kompress.table_definition.TableDeletionNavigation removed_navigations = 7;
+}
+
+// A source that stays intact when its template is detached. An attachment
+// may read a table in a different profile, including a shared table.
+message DocumentTemplateRetainedTable {
+  int64 table_definition_id = 1;
+  int64 schema_id = 2;
+  string profile_name = 3;
+  string table_name = 4;
+  int64 table_revision = 5;
+  int64 applied_template_version_id = 6;
+  int64 attachment_id = 7;
+  string attachment_profile_name = 8;
+  // Row presence alone cannot establish whether the template was used.
+  bool has_rows = 9;
+  int64 attachment_schema_id = 10;
+  // Empty for the main table. Each list identifies its link to its parent.
+  string collection_path = 11;
+  optional int64 parent_link_column_id = 12;
+}
+
+message ReviewDocumentTemplateDeletionRequest {
+  int64 expected_template_version_id = 1;
+  // Omit for a shared library template. Set for a profile's own design.
+  optional string profile_name = 2;
+}
+
+message ReviewDocumentTemplateDeletionResponse {
+  repeated DocumentTemplateRetainedTable retained_tables = 1;
 }
 
 message DeleteDocumentTemplateRequest {
@@ -126,6 +158,8 @@ message DeleteDocumentTemplateRequest {
   int64 expected_template_version_id = 1;
   // Must match the complete current set. An empty list authorizes no table deletions.
   repeated DocumentTemplateDeletionTable expected_deletion_tables = 2;
+  // The exact sources and row presence reviewed before detaching.
+  repeated DocumentTemplateRetainedTable expected_retained_tables = 3;
 }
 
 // Save and attach to existing tables using the profile's document format.
@@ -143,6 +177,7 @@ message SaveProfileDocumentTemplateRequest {
 message DeleteProfileDocumentTemplateRequest {
   string profile_name = 1;
   int64 expected_template_version_id = 2;
+  repeated DocumentTemplateRetainedTable expected_retained_tables = 3;
 }
 
 message ListDocumentTemplatesRequest {
