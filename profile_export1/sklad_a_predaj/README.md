@@ -582,7 +582,7 @@ Both registers display the original number, issue date, due date and payable amo
 
 1. Open the register row for the buyer or supplier. Add a child record in `Pohyby_faktur`. Check the invoice link and change today’s date to the payment date if needed.
 2. Enter the amount in `Uhrada`. Use a positive amount for a payment in either direction and a negative amount for a refund. Keep a separate row for each payment. Entering the same payment twice counts it twice.
-3. Check `Uhradene` and `Zostava` against the bank statement. The program rejects a movement with both invoice links, neither link or both amounts.
+3. Check `Uhradene` and `Zostava` against the bank statement. If you edit a movement directly, keep only the intended invoice link. Filling both links applies the full amount to both invoices.
 
 The connection writes `Predpis` once and updates that same movement when the source changes. The order supplies the same gross amount as its outgoing invoice. The supplier’s original `Payable amount` already excludes prepayments. The ledger adds `Predpis` to `Zostava`. Each payment adds to `Uhradene` and subtracts from `Zostava`. Editing or deleting a payment adjusts both balances. Payments leave the invoice itself unchanged.
 
