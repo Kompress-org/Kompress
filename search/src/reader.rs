@@ -1,7 +1,7 @@
 //! Reading a profile index: the reader cache, running a query, and turning the
 //! documents it ranks into typed candidates.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -14,9 +14,8 @@ use tantivy::{DocAddress, Index, IndexReader, ReloadPolicy, Searcher};
 
 use crate::query_builder::{IndexQuery, build_master_query};
 use crate::schema::{
-    F_IS_SAVED_VERSION, F_PG_ID, F_ROW_REVISION, F_TABLE_DEFINITION_ID, F_TABLE_NAME,
-    F_VERSION_NUMBER, SchemaFields, create_search_schema, json_path_term, normalize_exact,
-    register_tokenizers, saved_version_search_row_key, search_row_key,
+    F_PG_ID, F_ROW_REVISION, F_TABLE_NAME, SchemaFields, create_search_schema, json_path_term,
+    normalize_exact, register_tokenizers, search_row_key,
 };
 use crate::{ProfileIndexWriter, SearchError, search_index_path, search_index_root};
 
@@ -138,7 +137,6 @@ impl ProfileIndex {
             query.free_query,
             query.constraints,
             query.table_name,
-            query.version_scope,
             query.allowed_ids,
         )?;
         if let Some(tables) = tables {
@@ -166,14 +164,6 @@ impl ProfileIndex {
             IndexedTerm::CurrentRow { table_name, row_id } => {
                 Term::from_field_text(fields.row_key, &search_row_key(table_name, row_id))
             }
-            IndexedTerm::SavedVersion {
-                table_definition_id,
-                row_id,
-                version,
-            } => Term::from_field_text(
-                fields.row_key,
-                &saved_version_search_row_key(table_definition_id, row_id, version),
-            ),
             IndexedTerm::AllText(token) => Term::from_field_text(fields.all_text, token),
             IndexedTerm::Word { column, token } => {
                 json_path_term(fields.data_word, &normalize_column_name(column), token)
@@ -206,12 +196,6 @@ impl ProfileIndex {
 pub enum IndexedTerm<'a> {
     /// The document of a row as it is now.
     CurrentRow { table_name: &'a str, row_id: i64 },
-    /// The document of one saved version.
-    SavedVersion {
-        table_definition_id: i64,
-        row_id: i64,
-        version: i64,
-    },
     /// A word token in the text of every column.
     AllText(&'a str),
     /// A word token of one column.
@@ -220,13 +204,6 @@ pub enum IndexedTerm<'a> {
     Ngram { column: &'a str, token: &'a str },
     /// A whole value of one column, normalized like exact constraints.
     Exact { column: &'a str, value: &'a str },
-}
-
-/// The saved version a document holds.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub struct SavedVersion {
-    pub table_definition_id: i64,
-    pub version: i64,
 }
 
 /// A document the index ranked. It still has to be checked against the source
@@ -238,60 +215,33 @@ pub struct Candidate {
     pub row_id: i64,
     /// The row revision the document was built from.
     pub row_revision: i64,
-    /// `None` for the row as it is now.
-    pub saved_version: Option<SavedVersion>,
 }
 
 impl Candidate {
     pub fn key(&self) -> CandidateKey {
-        match self.saved_version {
-            Some(saved) => CandidateKey::SavedVersion {
-                table_definition_id: saved.table_definition_id,
-                row_id: self.row_id,
-                version: saved.version,
-            },
-            None => CandidateKey::Current {
-                table_name: self.table_name.clone(),
-                row_id: self.row_id,
-                row_revision: self.row_revision,
-            },
+        CandidateKey {
+            table_name: self.table_name.clone(),
+            row_id: self.row_id,
+            row_revision: self.row_revision,
         }
     }
 }
 
-/// What makes a candidate valid: a current row must still have the indexed
-/// revision, and a saved version must still exist.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
-pub enum CandidateKey {
-    Current {
-        table_name: String,
-        row_id: i64,
-        row_revision: i64,
-    },
-    SavedVersion {
-        table_definition_id: i64,
-        row_id: i64,
-        version: i64,
-    },
+pub struct CandidateKey {
+    pub table_name: String,
+    pub row_id: i64,
+    pub row_revision: i64,
 }
 
 /// Checks candidates against the source data.
 pub trait CandidateValidator {
     type Error;
 
-    /// The version each still valid candidate has: the current one of a
-    /// current row, or the saved one. Candidates left out are not valid.
-    fn valid_versions(
+    fn valid_keys(
         &self,
         candidates: &[Candidate],
-    ) -> impl Future<Output = Result<HashMap<CandidateKey, i64>, Self::Error>> + Send;
-}
-
-/// A candidate the source data confirmed, at the version it has there.
-#[derive(Clone, Debug)]
-pub struct ValidCandidate {
-    pub candidate: Candidate,
-    pub version: i64,
+    ) -> impl Future<Output = Result<HashSet<CandidateKey>, Self::Error>> + Send;
 }
 
 /// A query bound to one reader snapshot. Every page read from it sees the
@@ -321,7 +271,7 @@ impl QueryRun {
         offset: usize,
         limit: usize,
         validator: &V,
-    ) -> Result<Vec<ValidCandidate>, PageError<V::Error>>
+    ) -> Result<Vec<Candidate>, PageError<V::Error>>
     where
         V: CandidateValidator + Sync,
     {
@@ -340,16 +290,13 @@ impl QueryRun {
             let candidates = self
                 .candidates_from_documents(documents)
                 .map_err(PageError::Index)?;
-            let versions = validator
-                .valid_versions(&candidates)
+            let accepted = validator
+                .valid_keys(&candidates)
                 .await
                 .map_err(PageError::Validator)?;
             let valid = candidates
                 .into_iter()
-                .filter_map(|candidate| {
-                    let version = *versions.get(&candidate.key())?;
-                    Some(ValidCandidate { candidate, version })
-                })
+                .filter(|candidate| accepted.contains(&candidate.key()))
                 .collect::<Vec<_>>();
             if valid.len() >= requested_candidates
                 || window_limit == num_docs
@@ -451,9 +398,6 @@ pub fn relevance_group(score: f32, best_score: f32) -> i32 {
 struct CandidateSegmentFields {
     pg_ids: tantivy::columnar::Column<u64>,
     revisions: tantivy::columnar::Column<u64>,
-    saved_version_flags: tantivy::columnar::Column<u64>,
-    definition_ids: tantivy::columnar::Column<u64>,
-    versions: tantivy::columnar::Column<u64>,
     table_names: tantivy::columnar::StrColumn,
     /// Table names already read from the dictionary, by their ordinal. A
     /// segment holds few tables and many documents of each.
@@ -488,9 +432,6 @@ fn candidate_segment_fields(
     Ok(CandidateSegmentFields {
         pg_ids: u64_column(F_PG_ID)?,
         revisions: u64_column(F_ROW_REVISION)?,
-        saved_version_flags: u64_column(F_IS_SAVED_VERSION)?,
-        definition_ids: u64_column(F_TABLE_DEFINITION_ID)?,
-        versions: u64_column(F_VERSION_NUMBER)?,
         table_names,
         read_table_names: HashMap::new(),
     })
@@ -510,21 +451,11 @@ impl CandidateSegmentFields {
         };
         let row_id = read(&self.pg_ids, F_PG_ID)?;
         let row_revision = read(&self.revisions, F_ROW_REVISION)?;
-        let is_saved_version = read(&self.saved_version_flags, F_IS_SAVED_VERSION)? != 0;
-        let saved_version = if is_saved_version {
-            Some(SavedVersion {
-                table_definition_id: read(&self.definition_ids, F_TABLE_DEFINITION_ID)?,
-                version: read(&self.versions, F_VERSION_NUMBER)?,
-            })
-        } else {
-            None
-        };
         Ok(Candidate {
             score,
             table_name: self.table_name(doc_id)?,
             row_id,
             row_revision,
-            saved_version,
         })
     }
 

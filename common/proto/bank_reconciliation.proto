@@ -71,7 +71,6 @@ message WorkspaceRequest { string profile_name = 1; }
 message SaveConfigurationRequest {
   string profile_name = 1;
   Binding binding = 2;
-  repeated string expected_affected_profiles = 3;
 }
 message SaveConfigurationResponse { string binding_id = 1; }
 message Workspace { repeated Binding bindings = 1; repeated Table tables = 2; repeated Statement statements = 3; repeated BankSupport support = 4; }
