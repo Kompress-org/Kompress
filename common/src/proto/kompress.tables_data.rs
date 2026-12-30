@@ -807,11 +807,17 @@ pub struct RecordVersionInfo {
     pub name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "3")]
     pub created_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(string, tag = "4")]
+    pub actor: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordVersionList {
     #[prost(message, repeated, tag = "1")]
     pub versions: ::prost::alloc::vec::Vec<RecordVersionInfo>,
+    #[prost(string, repeated, tag = "2")]
+    pub buttons: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag = "3")]
+    pub manual: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CreateRecordVersionRequest {
@@ -864,6 +870,27 @@ pub struct VersionMember {
     pub overrides: ::prost::alloc::vec::Vec<ValueOverride>,
     #[prost(message, repeated, tag = "9")]
     pub calculations: ::prost::alloc::vec::Vec<VersionCalculation>,
+    #[prost(int64, tag = "10")]
+    pub row_revision: i64,
+    #[prost(string, repeated, tag = "11")]
+    pub label: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, optional, tag = "12")]
+    pub captured_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(message, repeated, tag = "13")]
+    pub field_metadata: ::prost::alloc::vec::Vec<VersionFieldMetadata>,
+    #[prost(bool, tag = "14")]
+    pub baseline: bool,
+    #[prost(message, repeated, tag = "15")]
+    pub postings: ::prost::alloc::vec::Vec<DuplicateMovement>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct VersionFieldMetadata {
+    #[prost(int64, tag = "1")]
+    pub key: i64,
+    #[prost(string, optional, tag = "2")]
+    pub currency: ::core::option::Option<::prost::alloc::string::String>,
+    #[prost(enumeration = "VersionRounding", tag = "3")]
+    pub rounding: i32,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VersionRelation {
@@ -873,6 +900,8 @@ pub struct VersionRelation {
     pub member_index: u32,
     #[prost(bool, tag = "3")]
     pub incoming: bool,
+    #[prost(bool, tag = "4")]
+    pub baseline: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VersionCalculation {
@@ -1099,6 +1128,13 @@ pub struct ResolvedTableLinkVersion {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(int64, tag = "5")]
+    pub revision: i64,
+    #[prost(map = "string, message", tag = "6")]
+    pub links: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ResolvedTableLinkVersion,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1114,6 +1150,8 @@ pub struct ResolvedTableLinkUpdate {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub changed_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(int64, tag = "5")]
+    pub revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1126,6 +1164,8 @@ pub struct ResolvedTableLink {
     pub status: i32,
     #[prost(message, optional, tag = "4")]
     pub newer: ::core::option::Option<ResolvedTableLinkUpdate>,
+    #[prost(message, optional, tag = "5")]
+    pub baseline: ::core::option::Option<ResolvedTableLinkVersion>,
 }
 /// Exact, immediate members of a saved row. Open each version through
 /// GetTableDataVersion to follow its own saved children.
@@ -2142,6 +2182,32 @@ impl CopiedFieldAction {
             "COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE" => {
                 Some(Self::RefreshReplaceOverride)
             }
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum VersionRounding {
+    None = 0,
+    HalfUp = 1,
+}
+impl VersionRounding {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::None => "VERSION_ROUNDING_NONE",
+            Self::HalfUp => "VERSION_ROUNDING_HALF_UP",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VERSION_ROUNDING_NONE" => Some(Self::None),
+            "VERSION_ROUNDING_HALF_UP" => Some(Self::HalfUp),
             _ => None,
         }
     }

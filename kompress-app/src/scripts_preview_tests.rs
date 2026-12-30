@@ -327,7 +327,8 @@ async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_
         columns: vec![CopiedColumn { output: output.into(), source: input.into(), overridable: false }],
     };
     let sources = [
-        source("category", "copied_rate", "rate"),
+        source("tax", "copied_rate", "rate"),
+        source("category", "tax", "tax_id"),
         source("product", "category", "category_id"),
     ];
     for old_id in ["12", "13"] {
@@ -339,28 +340,61 @@ async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_
         row.insert("product".into(), "2".into());
         let values = resolve_linked_values(
             &sources, &stored, &row, &ValueWrites::default(),
-            async |table: String, id: i64, version: i64| {
+            async |table: String, id: i64| {
+                assert_eq!((table.as_str(), id), ("product", 2), "never fetch a nested generation");
                 let mut linked = GetTableDataResponse::default();
-                match (table.as_str(), id, version) {
-                    ("product", 2, 0) => {
-                        linked.data.insert("category_id".into(), "12".into());
-                        linked.resolved_links.insert("category_id".into(), ResolvedTableLink {
-                            id: 12,
-                            saved: Some(ResolvedTableLinkVersion { version: 3, ..Default::default() }),
-                            ..Default::default()
-                        });
-                    }
-                    ("category", 12, 3) => {
-                        linked.data.insert("rate".into(), "9".into());
-                    }
-                    _ => panic!("unexpected lookup for {table} {id} at version {version}"),
-                }
+                linked.data.insert("category_id".into(), "12".into());
+                let tax = ResolvedTableLinkVersion {
+                    data: HashMap::from([("rate".into(), "9".into())]),
+                    ..Default::default()
+                };
+                linked.resolved_links.insert("category_id".into(), ResolvedTableLink {
+                    id: 12,
+                    saved: Some(ResolvedTableLinkVersion {
+                        data: HashMap::from([("tax_id".into(), "42".into())]),
+                        links: HashMap::from([("tax_id".into(), tax)]),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                });
                 Ok(linked)
             },
         ).await.unwrap();
         assert_eq!(values["category"], "12");
+        assert_eq!(values["tax"], "42");
         assert_eq!(values["copied_rate"], "9");
     }
+}
+
+#[tokio::test]
+async fn restricted_nested_copies_never_fall_back_to_a_live_row() {
+    use common::proto::kompress::tables_data::{
+        GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkStatus, ResolvedTableLinkVersion,
+    };
+    let source = |link: &str, output: &str, input: &str| LinkedValueSource {
+        link_column: link.into(),
+        target_table: link.into(),
+        columns: vec![CopiedColumn { output: output.into(), source: input.into(), overridable: false }],
+    };
+    let sources = [
+        source("product", "category", "category_id"),
+        source("category", "rate", "rate"),
+    ];
+    let result = resolve_linked_values(
+        &sources, &HashMap::new(), &HashMap::from([("product".into(), "2".into())]), &ValueWrites::default(),
+        async |table: String, id: i64| {
+            assert_eq!((table.as_str(), id), ("product", 2));
+            let mut linked = GetTableDataResponse::default();
+            linked.data.insert("category_id".into(), "12".into());
+            linked.resolved_links.insert("category_id".into(), ResolvedTableLink {
+                id: 12, status: ResolvedTableLinkStatus::Restricted.into(),
+                saved: Some(ResolvedTableLinkVersion::default()),
+                ..Default::default()
+            });
+            Ok(linked)
+        },
+    ).await;
+    assert!(result.is_err());
 }
 
 #[test]

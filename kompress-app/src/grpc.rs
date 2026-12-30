@@ -1393,6 +1393,19 @@ impl GrpcClient {
             .into_inner())
     }
 
+    pub async fn create_record_version(
+        &mut self,
+        request: common::proto::kompress::tables_data::CreateRecordVersionRequest,
+    ) -> Result<common::proto::kompress::tables_data::RecordVersionInfo> {
+        let request = self.authenticated_request(request)?;
+        Ok(self
+            .tables_data_client
+            .create_record_version(request)
+            .await
+            .context("gRPC CreateRecordVersion call failed")?
+            .into_inner())
+    }
+
     pub async fn save_row_version(
         &mut self,
         request: SaveRowVersionRequest,

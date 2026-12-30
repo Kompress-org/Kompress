@@ -497,7 +497,7 @@ pub async fn saved_linked_values(
 ) -> Result<HashMap<String, String>> {
     resolve_linked_values(
         sources, stored_row, row_data, overrides,
-        |table, id, version| client.get_table_data_version(profile_name.to_owned(), table, id, version),
+        |table, id| client.get_table_data_version(profile_name.to_owned(), table, id, 0),
     ).await
 }
 
@@ -506,18 +506,20 @@ async fn resolve_linked_values<F>(
     stored_row: &HashMap<String, String>,
     row_data: &HashMap<String, String>,
     overrides: &ValueWrites,
-    load: impl Fn(String, i64, i64) -> F + Send,
+    load: impl Fn(String, i64) -> F + Send,
 ) -> Result<HashMap<String, String>>
 where
     F: Future<Output = Result<common::proto::kompress::tables_data::GetTableDataResponse>> + Send,
 {
+    use common::proto::kompress::tables_data::{ResolvedTableLinkStatus, ResolvedTableLinkVersion};
+
     let mut values = HashMap::new();
     let mut row = row_data.clone();
-    let mut versions = HashMap::new();
+    let mut positions = HashMap::<String, (i64, ResolvedTableLinkVersion)>::new();
     let mut selected = HashSet::new();
     let mut pending = sources.iter().collect::<Vec<_>>();
     while !pending.is_empty() {
-        // A projected link inherits the version chosen by its parent, even
+        // A projected link inherits the data accepted by its parent, even
         // when the parent changed but the projected row id stayed the same.
         let index = pending.iter().position(|source| {
             !pending.iter().any(|parent| parent.columns.iter().any(|column| column.output == source.link_column))
@@ -526,21 +528,34 @@ where
         let from = copied_from(source, stored_row, &row, &selected);
         let linked_row = match from {
             CopiedFrom::LinkedRow(id) => {
-                let version = versions.get(&source.link_column).copied().unwrap_or(0);
-                let linked = load(source.target_table.clone(), id, version).await
-                    .with_context(|| format!("Could not load the row linked by '{}'", source.link_column))?;
+                let (data, links) = if let Some((accepted_id, saved)) = positions.remove(&source.link_column) {
+                    anyhow::ensure!(accepted_id == id, "Copied link '{}' changed during preview", source.link_column);
+                    (saved.data, saved.links)
+                } else {
+                    let linked = load(source.target_table.clone(), id).await
+                        .with_context(|| format!("Could not load the row linked by '{}'", source.link_column))?;
+                    let links = linked.resolved_links.into_iter().filter_map(|(name, link)| {
+                        if !matches!(ResolvedTableLinkStatus::try_from(link.status),
+                            Ok(ResolvedTableLinkStatus::Current | ResolvedTableLinkStatus::Superseded | ResolvedTableLinkStatus::Deleted))
+                            || linked.data.get(&name)?.parse::<i64>().ok()? != link.id
+                        {
+                            return None;
+                        }
+                        Some((name, link.saved?))
+                    }).collect();
+                    (linked.data, links)
+                };
                 for column in &source.columns {
                     if pending.iter().any(|next| next.link_column == column.output)
-                        && linked.data.get(&column.source).is_some_and(|id| !id.is_empty())
+                        && let Some(id) = data.get(&column.source).filter(|id| !id.is_empty())
                     {
-                        let saved = linked.resolved_links.get(&column.source).and_then(|link| link.saved.as_ref())
-                            .filter(|saved| saved.version > 0)
-                            .with_context(|| format!("No saved version for copied link '{}'", column.output))?;
-                        versions.insert(column.output.clone(), saved.version);
+                        let saved = links.get(&column.source)
+                            .with_context(|| format!("No captured data for copied link '{}'", column.output))?;
+                        positions.insert(column.output.clone(), (id.parse()?, saved.clone()));
                         selected.insert(column.output.clone());
                     }
                 }
-                linked.data
+                data
             }
             CopiedFrom::StoredRow | CopiedFrom::Nothing => HashMap::new(),
         };

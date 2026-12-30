@@ -805,10 +805,13 @@ message RecordVersionInfo {
   int64 number = 1;
   string name = 2;
   google.protobuf.Timestamp created_at = 3;
+  string actor = 4;
 }
 
 message RecordVersionList {
   repeated RecordVersionInfo versions = 1;
+  repeated string buttons = 2;
+  bool manual = 3;
 }
 
 message CreateRecordVersionRequest {
@@ -841,12 +844,30 @@ message VersionMember {
   repeated LedgerMovement movements = 7;
   repeated ValueOverride overrides = 8;
   repeated VersionCalculation calculations = 9;
+  int64 row_revision = 10;
+  repeated string label = 11;
+  optional google.protobuf.Timestamp captured_at = 12;
+  repeated VersionFieldMetadata field_metadata = 13;
+  bool baseline = 14;
+  repeated DuplicateMovement postings = 15;
+}
+
+enum VersionRounding {
+  VERSION_ROUNDING_NONE = 0;
+  VERSION_ROUNDING_HALF_UP = 1;
+}
+
+message VersionFieldMetadata {
+  int64 key = 1;
+  optional string currency = 2;
+  VersionRounding rounding = 3;
 }
 
 message VersionRelation {
   string column = 1;
   uint32 member_index = 2;
   bool incoming = 3;
+  bool baseline = 4;
 }
 
 message VersionCalculation {
@@ -1029,6 +1050,8 @@ message ResolvedTableLinkVersion {
   map<string, string> data = 2;
   repeated string row_display_values = 3;
   repeated string row_display_columns = 4;
+  int64 revision = 5;
+  map<string, ResolvedTableLinkVersion> links = 6;
 }
 
 message ResolvedTableLinkUpdate {
@@ -1036,6 +1059,7 @@ message ResolvedTableLinkUpdate {
   map<string, string> data = 2;
   repeated string row_display_values = 3;
   repeated string changed_fields = 4;
+  int64 revision = 5;
 }
 
 message ResolvedTableLink {
@@ -1043,6 +1067,7 @@ message ResolvedTableLink {
   ResolvedTableLinkVersion saved = 2;
   ResolvedTableLinkStatus status = 3;
   ResolvedTableLinkUpdate newer = 4;
+  ResolvedTableLinkVersion baseline = 5;
 }
 
 // Exact, immediate members of a saved row. Open each version through
