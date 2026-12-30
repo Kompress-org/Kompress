@@ -1512,7 +1512,7 @@ pub struct Permission {
     /// templates:<profile>      document templates owned in one profile
     #[prost(string, tag = "1")]
     pub object: ::prost::alloc::string::String,
-    /// Template actions are create, edit_own and delete_own.
+    /// create_delete lets a user create templates and delete their own unused templates.
     /// Structural areas use manage. Data actions include read, insert, update and delete.
     #[prost(string, tag = "2")]
     pub action: ::prost::alloc::string::String,

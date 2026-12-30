@@ -205,7 +205,7 @@ pub struct SaveProfileDocumentTemplateRequest {
     pub existing_tables: ::core::option::Option<TextTemplateAttachment>,
     #[prost(message, optional, tag = "6")]
     pub pdf_layout: ::core::option::Option<TextPdfLayout>,
-    /// Omit to create. An edit must identify the current revision in this profile.
+    /// Omit to create. Only administrators can save edits, using the current revision ID.
     #[prost(int64, optional, tag = "7")]
     pub expected_template_version_id: ::core::option::Option<i64>,
 }
@@ -440,8 +440,6 @@ pub struct DocumentTemplateVersion {
     pub lost_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(bool, tag = "18")]
     pub profile_local: bool,
-    #[prost(bool, tag = "19")]
-    pub can_edit: bool,
     #[prost(bool, tag = "20")]
     pub owned_by_me: bool,
 }

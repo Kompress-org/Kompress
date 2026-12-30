@@ -275,7 +275,7 @@ fn ui_guide_mcp_exposes_exactly_fifteen_tools() {
 }
 
 #[test]
-fn ui_guide_keeps_template_permissions_separate_from_table_actions() {
+fn ui_guide_accepts_one_template_action_only_for_templates() {
     let explain = |kind: &str, action: &str| {
         let request = serde_json::json!({
             "tool": "explain_authority",
@@ -287,11 +287,9 @@ fn ui_guide_keeps_template_permissions_separate_from_table_actions() {
         });
         GuideRequest::parse(request.to_string().as_bytes())
     };
-    for action in ["create", "edit_own", "delete_own"] {
-        assert!(explain("templates", action).is_ok());
-        assert_eq!(explain("profile", action).unwrap_err(), GuideError::InvalidRequest);
-    }
-    for action in ["manage", "read", "insert", "update", "delete"] {
+    assert!(explain("templates", "create_delete").is_ok());
+    assert_eq!(explain("profile", "create_delete").unwrap_err(), GuideError::InvalidRequest);
+    for action in ["create", "manage", "read", "insert", "update", "delete"] {
         assert_eq!(explain("templates", action).unwrap_err(), GuideError::InvalidRequest);
     }
 }

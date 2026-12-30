@@ -170,7 +170,7 @@ message SaveProfileDocumentTemplateRequest {
   string renderer_version = 4;
   TextTemplateAttachment existing_tables = 5;
   optional TextPdfLayout pdf_layout = 6;
-  // Omit to create. An edit must identify the current revision in this profile.
+  // Omit to create. Only administrators can save edits, using the current revision ID.
   optional int64 expected_template_version_id = 7;
 }
 
@@ -313,7 +313,6 @@ message DocumentTemplateVersion {
   // Fields and lists whose column was removed.
   repeated string lost_fields = 16;
   bool profile_local = 18;
-  bool can_edit = 19;
   bool owned_by_me = 20;
 }
 

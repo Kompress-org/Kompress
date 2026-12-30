@@ -48,7 +48,7 @@ proto_enum!(StructArea {
     Profile, Table, Script, Validation, Role, User, Accounting, Analytics, Backup
 });
 proto_enum!(PermissionAction {
-    Manage, Read, Insert, Update, Delete, Export, Import, Create, EditOwn, DeleteOwn
+    Manage, Read, Insert, Update, Delete, Export, Import, CreateDelete
 });
 proto_enum!(ResourceKind {
     Table, Profile, Journal, ExchangeRates, StructuralArea, Diagnostics, AllData, AllJournals,
@@ -652,7 +652,7 @@ mod tests {
                 kind: p::ResourceKind::Templates as i32,
                 ..Default::default()
             }),
-            action: p::PermissionAction::EditOwn as i32,
+            action: p::PermissionAction::CreateDelete as i32,
             effect: p::PermissionEffect::Allow as i32,
         };
         let permission = g::Permission::try_from(rule.clone()).unwrap();

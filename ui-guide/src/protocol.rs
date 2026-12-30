@@ -308,9 +308,7 @@ impl PermissionResource {
     pub fn accepts(&self, action: PermissionAction) -> bool {
         match action {
             PermissionAction::Manage => self.kind == ResourceKind::StructuralArea,
-            PermissionAction::Create | PermissionAction::EditOwn | PermissionAction::DeleteOwn => {
-                self.kind == ResourceKind::Templates
-            }
+            PermissionAction::CreateDelete => self.kind == ResourceKind::Templates,
             _ => !matches!(self.kind, ResourceKind::StructuralArea | ResourceKind::Templates),
         }
     }

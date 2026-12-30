@@ -376,9 +376,7 @@ pub enum PermissionAction {
     Delete = 5,
     Export = 6,
     Import = 7,
-    Create = 8,
-    EditOwn = 9,
-    DeleteOwn = 10,
+    CreateDelete = 8,
 }
 impl PermissionAction {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -395,9 +393,7 @@ impl PermissionAction {
             Self::Delete => "PERMISSION_ACTION_DELETE",
             Self::Export => "PERMISSION_ACTION_EXPORT",
             Self::Import => "PERMISSION_ACTION_IMPORT",
-            Self::Create => "PERMISSION_ACTION_CREATE",
-            Self::EditOwn => "PERMISSION_ACTION_EDIT_OWN",
-            Self::DeleteOwn => "PERMISSION_ACTION_DELETE_OWN",
+            Self::CreateDelete => "PERMISSION_ACTION_CREATE_DELETE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -411,9 +407,7 @@ impl PermissionAction {
             "PERMISSION_ACTION_DELETE" => Some(Self::Delete),
             "PERMISSION_ACTION_EXPORT" => Some(Self::Export),
             "PERMISSION_ACTION_IMPORT" => Some(Self::Import),
-            "PERMISSION_ACTION_CREATE" => Some(Self::Create),
-            "PERMISSION_ACTION_EDIT_OWN" => Some(Self::EditOwn),
-            "PERMISSION_ACTION_DELETE_OWN" => Some(Self::DeleteOwn),
+            "PERMISSION_ACTION_CREATE_DELETE" => Some(Self::CreateDelete),
             _ => None,
         }
     }

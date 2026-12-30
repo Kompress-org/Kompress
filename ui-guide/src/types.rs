@@ -112,9 +112,7 @@ vocabulary! {
         Delete => "delete",
         Export => "export",
         Import => "import",
-        Create => "create",
-        EditOwn => "edit_own",
-        DeleteOwn => "delete_own",
+        CreateDelete => "create_delete",
     }
 }
 vocabulary! {
