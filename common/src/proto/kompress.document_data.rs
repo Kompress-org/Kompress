@@ -107,7 +107,8 @@ pub struct RegisterDocumentTemplateResponse {
 }
 /// A generated table and the installation reviewed for deletion.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Eq)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DocumentTemplateDeletionTable {
     #[prost(int64, tag = "1")]
     pub table_definition_id: i64,
@@ -121,6 +122,57 @@ pub struct DocumentTemplateDeletionTable {
     pub table_revision: i64,
     #[prost(int64, tag = "6")]
     pub applied_template_version_id: i64,
+    #[prost(message, repeated, tag = "7")]
+    pub removed_navigations: ::prost::alloc::vec::Vec<
+        super::table_definition::TableDeletionNavigation,
+    >,
+}
+/// A source that stays intact when its template is detached. An attachment
+/// may read a table in a different profile, including a shared table.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DocumentTemplateRetainedTable {
+    #[prost(int64, tag = "1")]
+    pub table_definition_id: i64,
+    #[prost(int64, tag = "2")]
+    pub schema_id: i64,
+    #[prost(string, tag = "3")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "5")]
+    pub table_revision: i64,
+    #[prost(int64, tag = "6")]
+    pub applied_template_version_id: i64,
+    #[prost(int64, tag = "7")]
+    pub attachment_id: i64,
+    #[prost(string, tag = "8")]
+    pub attachment_profile_name: ::prost::alloc::string::String,
+    /// Row presence alone cannot establish whether the template was used.
+    #[prost(bool, tag = "9")]
+    pub has_rows: bool,
+    #[prost(int64, tag = "10")]
+    pub attachment_schema_id: i64,
+    /// Empty for the main table. Each list identifies its link to its parent.
+    #[prost(string, tag = "11")]
+    pub collection_path: ::prost::alloc::string::String,
+    #[prost(int64, optional, tag = "12")]
+    pub parent_link_column_id: ::core::option::Option<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ReviewDocumentTemplateDeletionRequest {
+    #[prost(int64, tag = "1")]
+    pub expected_template_version_id: i64,
+    /// Omit for a shared library template. Set for a profile's own design.
+    #[prost(string, optional, tag = "2")]
+    pub profile_name: ::core::option::Option<::prost::alloc::string::String>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ReviewDocumentTemplateDeletionResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub retained_tables: ::prost::alloc::vec::Vec<DocumentTemplateRetainedTable>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -132,6 +184,11 @@ pub struct DeleteDocumentTemplateRequest {
     #[prost(message, repeated, tag = "2")]
     pub expected_deletion_tables: ::prost::alloc::vec::Vec<
         DocumentTemplateDeletionTable,
+    >,
+    /// The exact sources and row presence reviewed before detaching.
+    #[prost(message, repeated, tag = "3")]
+    pub expected_retained_tables: ::prost::alloc::vec::Vec<
+        DocumentTemplateRetainedTable,
     >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -730,6 +787,37 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn review_document_template_deletion(
+            &mut self,
+            request: impl tonic::IntoRequest<
+                super::ReviewDocumentTemplateDeletionRequest,
+            >,
+        ) -> std::result::Result<
+            tonic::Response<super::ReviewDocumentTemplateDeletionResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.document_data.DocumentDataService/ReviewDocumentTemplateDeletion",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.document_data.DocumentDataService",
+                        "ReviewDocumentTemplateDeletion",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn delete_document_template(
             &mut self,
             request: impl tonic::IntoRequest<super::DeleteDocumentTemplateRequest>,
@@ -1127,6 +1215,13 @@ pub mod document_data_service_server {
             tonic::Response<super::RegisterDocumentTemplateResponse>,
             tonic::Status,
         >;
+        async fn review_document_template_deletion(
+            &self,
+            request: tonic::Request<super::ReviewDocumentTemplateDeletionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ReviewDocumentTemplateDeletionResponse>,
+            tonic::Status,
+        >;
         async fn delete_document_template(
             &self,
             request: tonic::Request<super::DeleteDocumentTemplateRequest>,
@@ -1331,6 +1426,60 @@ pub mod document_data_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = RegisterDocumentTemplateSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.document_data.DocumentDataService/ReviewDocumentTemplateDeletion" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReviewDocumentTemplateDeletionSvc<T: DocumentDataService>(
+                        pub Arc<T>,
+                    );
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<
+                        super::ReviewDocumentTemplateDeletionRequest,
+                    > for ReviewDocumentTemplateDeletionSvc<T> {
+                        type Response = super::ReviewDocumentTemplateDeletionResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::ReviewDocumentTemplateDeletionRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::review_document_template_deletion(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReviewDocumentTemplateDeletionSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
