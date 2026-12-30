@@ -103,6 +103,7 @@ message SelectCompanyResponse {
   CompanyDetails details = 2;
   // A changed preview must be accepted again before selecting the reference.
   bool preview_changed = 3;
+  // Reviewed directory row revision to send with LinkValue.
   int64 version = 4;
 }
 

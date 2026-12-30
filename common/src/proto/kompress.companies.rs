@@ -96,6 +96,7 @@ pub struct SelectCompanyResponse {
     /// A changed preview must be accepted again before selecting the reference.
     #[prost(bool, tag = "3")]
     pub preview_changed: bool,
+    /// Reviewed directory row revision to send with LinkValue.
     #[prost(int64, tag = "4")]
     pub version: i64,
 }

@@ -114,9 +114,8 @@ enum CellKind {
 // The row a link column points to.
 message LinkValue {
   int64 id = 1;
-  // To refresh a reference, send the reviewed source row revision. Company
-  // registry selections use the registry's content version instead. Omitting
-  // this field keeps the accepted values when the row id is unchanged.
+  // Send the reviewed source row revision to refresh a reference, including
+  // company selections. Omit it to keep accepted values for an unchanged id.
   optional int64 version = 2;
 }
 
