@@ -24,6 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/search.proto",
         "proto/search2.proto",
         "proto/carry_rules.proto",
+        "proto/table_deletion.proto",
         "proto/table_definition.proto",
         "proto/table_interaction.proto",
         "proto/table_script.proto",
