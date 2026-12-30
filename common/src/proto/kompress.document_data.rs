@@ -105,12 +105,34 @@ pub struct RegisterDocumentTemplateResponse {
     #[prost(message, optional, tag = "1")]
     pub template_version: ::core::option::Option<DocumentTemplateVersion>,
 }
+/// A generated table and the installation reviewed for deletion.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DocumentTemplateDeletionTable {
+    #[prost(int64, tag = "1")]
+    pub table_definition_id: i64,
+    #[prost(int64, tag = "2")]
+    pub schema_id: i64,
+    #[prost(string, tag = "3")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "5")]
+    pub table_revision: i64,
+    #[prost(int64, tag = "6")]
+    pub applied_template_version_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DeleteDocumentTemplateRequest {
     /// The reviewed library head. Deletion removes the entire unused template.
     #[prost(int64, tag = "1")]
     pub expected_template_version_id: i64,
+    /// Must match the complete current set. An empty list authorizes no table deletions.
+    #[prost(message, repeated, tag = "2")]
+    pub expected_deletion_tables: ::prost::alloc::vec::Vec<
+        DocumentTemplateDeletionTable,
+    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -332,6 +354,9 @@ pub struct DocumentTemplateVersion {
     /// Only set by ListDocumentTemplates. Deletion rechecks use across all profiles.
     #[prost(bool, tag = "17")]
     pub can_delete: bool,
+    /// Generated tables to confirm with the user for an eligible library template.
+    #[prost(message, repeated, tag = "21")]
+    pub deletion_tables: ::prost::alloc::vec::Vec<DocumentTemplateDeletionTable>,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]

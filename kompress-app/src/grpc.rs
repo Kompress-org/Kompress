@@ -22,7 +22,7 @@ use common::proto::kompress::carry_rules::{
 };
 use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
-    DeleteDocumentTemplateRequest,
+    DeleteDocumentTemplateRequest, DocumentTemplateDeletionTable,
     DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
     GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
@@ -1505,9 +1505,14 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn delete_document_template(&mut self, expected_template_version_id: i64) -> Result<()> {
+    pub async fn delete_document_template(
+        &mut self,
+        expected_template_version_id: i64,
+        expected_deletion_tables: Vec<DocumentTemplateDeletionTable>,
+    ) -> Result<()> {
         let request = self.authenticated_request(DeleteDocumentTemplateRequest {
             expected_template_version_id,
+            expected_deletion_tables,
         })?;
         self.document_data_client
             .delete_document_template(request)
