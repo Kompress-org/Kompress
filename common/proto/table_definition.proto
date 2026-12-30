@@ -1466,7 +1466,7 @@ message DeleteTableRequest {
   string profile_name = 1;
 
   // Table to drop (must exist in the profile).
-  // Executes DROP TABLE "profile"."table" RESTRICT and then removes metadata.
+  // Executes DROP TABLE "profile"."table" CASCADE and then removes metadata.
   string table_name = 2;
 
   // Required. TableDeletionPlan.table_revision of the plan the user reviewed.
