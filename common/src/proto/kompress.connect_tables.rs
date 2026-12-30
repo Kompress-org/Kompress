@@ -1036,8 +1036,9 @@ pub mod connect_tables_setup_client {
     use tonic::codegen::http::Uri;
     /// Connects a source record and its child rows, such as a received invoice and
     /// its lines, with the tables a person already works with. A connection is set
-    /// up once in a profile. Its source is never changed, and nothing is written to
-    /// a target table until a person has reviewed the rows and allowed them.
+    /// up once in a profile. Nothing is written to a target table until a person has
+    /// reviewed the rows and allowed them, unless the connection follows its source
+    /// or runs from a button.
     #[derive(Debug, Clone)]
     pub struct ConnectTablesSetupClient<T> {
         inner: tonic::client::Grpc<T>,
@@ -1236,8 +1237,9 @@ pub mod connect_tables_setup_server {
     }
     /// Connects a source record and its child rows, such as a received invoice and
     /// its lines, with the tables a person already works with. A connection is set
-    /// up once in a profile. Its source is never changed, and nothing is written to
-    /// a target table until a person has reviewed the rows and allowed them.
+    /// up once in a profile. Nothing is written to a target table until a person has
+    /// reviewed the rows and allowed them, unless the connection follows its source
+    /// or runs from a button.
     #[derive(Debug)]
     pub struct ConnectTablesSetupServer<T> {
         inner: Arc<T>,
