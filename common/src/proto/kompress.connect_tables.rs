@@ -45,10 +45,11 @@ pub struct Connection {
     /// the financial year it belongs to, whenever it arrived.
     #[prost(message, repeated, tag = "7")]
     pub year_dates: ::prost::alloc::vec::Vec<Column>,
-    /// The created record always equals the saved source record. Nobody reviews it.
+    /// Follow source changes automatically. The person keeps editable defaults,
+    /// including the issue date on an outgoing invoice.
     #[prost(bool, tag = "8")]
     pub follow: bool,
-    /// Seal the source after the destination has been sealed and its postings saved.
+    /// Seal the source when the destination is sealed, even without a posting.
     #[prost(bool, tag = "9")]
     pub seal_source: bool,
     /// Runs only from a button on the saved source record, never by a save and
@@ -167,14 +168,15 @@ pub struct Target {
     pub can_create: bool,
     #[prost(message, repeated, tag = "8")]
     pub pairs: ::prost::alloc::vec::Vec<Pair>,
-    /// Applied when the created main record is sealed. Both on_seal and seal_date
-    /// can also update a row found through find when can_create is false.
+    /// Optional posting on accepted delivery. A posting can update a row
+    /// selected through find when can_create is false.
     #[prost(message, repeated, tag = "9")]
     pub on_seal: ::prost::alloc::vec::Vec<Pair>,
+    /// Date of the posting. The invoice keeps its own chosen issue date.
     #[prost(message, optional, tag = "10")]
     pub seal_date: ::core::option::Option<Column>,
-    /// Takes the place of on_seal when the main record is closed by a printed
-    /// document alone, so the source can end in another final state.
+    /// Optional posting on manual issue. When omitted, manual issue leaves
+    /// the target's values and posting date alone, even if on_seal is set.
     #[prost(message, repeated, tag = "12")]
     pub on_issue: ::prost::alloc::vec::Vec<Pair>,
     /// Suggest the last choice for this target in this connection if still active.

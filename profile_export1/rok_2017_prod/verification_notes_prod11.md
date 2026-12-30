@@ -6,7 +6,9 @@ Apply the Slovak eFaktúra settings on the eFaktúra page first. prod11 brings t
 
 ## Outgoing invoice
 
-Save a `Zakazka` and add a `Tovar` line. The order and its lines show `e` and there is no draft. In `Fakturacia`, link the order, enter the date and choose `k`. The draft follows the saved order and suggests unit `H87`. Change the same row to `e` or `s` to remove the draft, then back to `k` to create a fresh one. Sending sets `fs` and the date and locks the row. None of these steps moves stock.
+Save a `Zakazka` and add a `Tovar` line. The order and its lines show `e` and there is no draft. In `Fakturacia`, link the order, enter the date and choose `k`. The draft follows the saved order and suggests unit `H87`. Change the same row to `e` or `s` to remove the draft, then back to `k` to create a fresh one.
+
+The new invoice suggests today for `Issue date`. Change it on the invoice, save another order line and check the date again before confirming issue. The invoice keeps the date you chose. Issuing the invoice locks the reviewed data. This connection has no `on_issue` posting, so `Fakturacia` keeps its date and `k`. Marking a manual delivery as sent also leaves them unchanged. Only an accepted provider delivery uses the `on_seal` value `fs`. None of these steps moves stock.
 
 ## Physical stock
 

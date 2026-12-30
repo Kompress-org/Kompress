@@ -10,8 +10,8 @@ import "xml.proto";
 // particular format:
 // - a format identifies the XML root and its namespaces. Superadmins keep
 //   formats shared across profiles.
-// - a channel is how one profile sends one XML mapping's records in a format to
-//   an endpoint, and how it receives documents back.
+// - a channel identifies a profile's invoice mappings and its provider for
+//   incoming documents, supplier decisions and delivery history.
 // Presets are profile blueprints that set up tables, a mapping, a format and a
 // channel in one import.
 service Einvoicing {
@@ -30,17 +30,24 @@ service Einvoicing {
   // Runs the selected helper on synthetic invoices without contacting a postman.
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
+  // Manual issuance, retrieval and tracking without a provider submission.
+  rpc PreviewOutgoingInvoice(PreviewOutgoingInvoiceRequest) returns (OutgoingInvoicePreview);
+  rpc IssueOutgoingInvoice(IssueOutgoingInvoiceRequest) returns (IssuedInvoice);
+  rpc ListIssuedInvoices(ListIssuedInvoicesRequest) returns (ListIssuedInvoicesResponse);
+  rpc GetIssuedInvoice(IssuedInvoiceRequest) returns (IssuedInvoiceFiles);
+  rpc MarkInvoiceSent(IssuedInvoiceRequest) returns (IssuedInvoice);
+
   // Page through the records that were neither sent nor issued, newest first.
   rpc ListPreparedInvoices(ListPreparedInvoicesRequest) returns (ListPreparedInvoicesResponse);
-  // Checks an invoice for a PDF alone and saves the draft to review.
+  // Retired. Use PreviewOutgoingInvoice to review without saving a draft.
   rpc CheckPrintedInvoice(CheckPrintedInvoiceRequest) returns (CheckPrintedInvoiceResponse);
-  // Issues the reviewed draft. For a record it also closes the invoice and its source in one step.
+  // Retired. IssueOutgoingInvoice stores the reviewed invoice and closes its source.
   rpc IssuePrintedInvoice(IssuePrintedInvoiceRequest) returns (PrintedInvoice);
   // Page through the invoices issued only as PDF, newest first.
   rpc ListPrintedInvoices(ListPrintedInvoicesRequest) returns (ListPrintedInvoicesResponse);
-  // Check a record and return its XML.
+  // Disabled. PreviewOutgoingInvoice returns the draft XML without locking the record.
   rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
-  // Checks, then sends. Errors block sending; warnings do not.
+  // Disabled. MarkInvoiceSent only records the person's declaration.
   rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc CreateInvoiceDraft(CreateInvoiceDraftRequest) returns (InvoiceDraft);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
@@ -129,7 +136,6 @@ enum Protocol {
   // SAPI-SK 1.0, the Slovak standard interface between software and a Peppol
   // access point (https://www.sapi-sk.sk). The endpoint is the provider's
   // base URL (ending in /sapi); credentials client_id and client_secret.
-  // Sends and receives.
   PROTOCOL_SAPI_SK = 2;
   // iPoštár account REST API. Fixed endpoint, credential api_key.
   PROTOCOL_IPOSTAR = 3;
@@ -172,7 +178,7 @@ message Channel {
   string format = 3;
   // An XML mapping of the profile.
   string mapping = 4;
-  // Where the protocol sends. Empty: documents can be checked but not sent.
+  // Provider endpoint. Manual review and issue work without a connection.
   string endpoint = 5;
   // Sent with every request, e.g. an Authorization header.
   map<string, string> headers = 6;
@@ -180,10 +186,9 @@ message Channel {
   // Secrets the protocol signs in with. Like header values they are never
   // returned, and an empty value keeps the stored one.
   map<string, string> credentials = 8;
-  // The profile's own Peppol participant id (`0245:2020123456`). Receiving
-  // needs it; sent documents must come from it when it is set.
+  // The profile's own Peppol participant id (`0245:2020123456`) for receiving.
   string participant_id = 9;
-  // A disabled channel sends and receives nothing. As long as it has its
+  // A disabled channel stops collecting new invoices. As long as it has its
   // credentials it is still told what was decided about its earlier documents,
   // and an explicit connection test contacts it too.
   bool disabled = 10;
@@ -196,7 +201,7 @@ enum ChannelChange {
   CHANNEL_CHANGE_USE_AGAIN = 2;
   CHANNEL_CHANGE_RENAME = 3;
   CHANNEL_CHANGE_CHANGE_KEY = 4;
-  // Connect the activated sandbox account in target_id for real sending, under
+  // Connect the activated sandbox account in target_id for production use, under
   // the name in channel and with the stored key. The sandbox history stays apart.
   CHANNEL_CHANGE_GO_LIVE = 5;
 }
@@ -243,8 +248,7 @@ message PutChannelResponse {
   }
 }
 
-// What a failed question to a digital postman means. Sending, the customer
-// lookup, receiving and the background work all use the same meaning and words.
+// A problem reported while contacting the digital postman.
 enum PostmanProblemKind {
   // Only what was asked for is affected.
   POSTMAN_PROBLEM_KIND_UNSPECIFIED = 0;
@@ -256,7 +260,7 @@ enum PostmanProblemKind {
   // Too many requests, or a pause the postman asked for.
   POSTMAN_PROBLEM_KIND_WAIT = 4;
   POSTMAN_PROBLEM_KIND_NO_ANSWER = 5;
-  // The sandbox account now sends for real and has to be connected again.
+  // The sandbox account has entered production and must be connected again.
   POSTMAN_PROBLEM_KIND_ACTIVATED = 6;
 }
 
@@ -286,7 +290,7 @@ message ChannelAccount {
   // Effective permissions for this connection. The server checks again on use.
   bool may_lookup_participant = 7;
   bool may_read_account = 8;
-  // A sandbox connection whose account now sends for real. CHANNEL_CHANGE_GO_LIVE connects it.
+  // A sandbox account activated for production. CHANNEL_CHANGE_GO_LIVE connects it.
   bool activated = 9;
 }
 
@@ -373,8 +377,8 @@ message OfficialIssue {
   string message = 5;
 }
 
-// An optional local Billing report. Only errors in a current report block
-// locking. The provider validates Billing and Self-Billing before sending.
+// An optional local Billing report. Manual issue requires explicit confirmation
+// for errors in a current report.
 message OfficialValidation {
   string version = 1;
   repeated OfficialIssue issues = 2;
@@ -448,7 +452,7 @@ message CreateInvoiceDraftRequest {
   int64 delivery_id = 2;
   DraftKind kind = 3;
   string operation_id = 4;
-  // Instead of delivery_id for an invoice issued only as PDF.
+  // Instead of delivery_id for a manually issued invoice or an older PDF invoice.
   int64 record_id = 5;
 }
 
@@ -633,6 +637,99 @@ enum InvoiceSuggestion {
   INVOICE_SUGGESTION_BUYER_INCOMPLETE = 4;
 }
 
+// Reading a draft never creates a Documents revision or locks the source.
+message PreviewOutgoingInvoiceRequest {
+  string profile_name = 1;
+  int64 record_id = 2;
+  InvoiceTemplate template = 3;
+}
+
+message OutgoingInvoicePreview {
+  string xml = 1;
+  // The desktop renders the PDF from this exact text and layout.
+  string text = 2;
+  kompress.document_data.TextPdfLayout pdf_layout = 3;
+  InvoiceTemplate template = 4;
+  string review_sha256 = 5;
+  string xml_unavailable = 6;
+  string pdf_unavailable = 7;
+  repeated Issue issues = 8;
+  OfficialValidation official_validation = 9;
+  bool requires_validation_override = 10;
+  bool can_issue = 11;
+  // The invoice date in this reviewed version, independent of the issue timestamp.
+  string issue_date = 12;
+}
+
+message IssueOutgoingInvoiceRequest {
+  string profile_name = 1;
+  int64 record_id = 2;
+  InvoiceTemplate template = 3;
+  string review_sha256 = 4;
+  // Exact reviewed bytes when rendering succeeded.
+  bytes pdf = 5;
+  // Applies when either or both files are absent. The data is always frozen.
+  bool confirm_missing_file = 6;
+  bool accept_validation_errors = 7;
+  // The desktop could not render the text returned by the preview.
+  bool pdf_render_failed = 8;
+}
+
+// These are manual actions. Neither is evidence of delivery by a provider.
+enum ManualInvoiceState {
+  MANUAL_INVOICE_STATE_UNSPECIFIED = 0;
+  MANUAL_INVOICE_STATE_ISSUED = 1;
+  MANUAL_INVOICE_STATE_MARKED_SENT = 2;
+}
+
+message IssuedInvoice {
+  int64 id = 1;
+  PreparedInvoice invoice = 2;
+  // Legal Archive entry for the immutable invoice data.
+  int64 archive_id = 3;
+  string issued_at = 4;
+  string issued_by = 5;
+  string sent_at = 6;
+  string sent_by = 7;
+  string xml_sha256 = 8;
+  string pdf_sha256 = 9;
+  string xml_unavailable = 10;
+  string pdf_unavailable = 11;
+  ManualInvoiceState state = 12;
+  repeated DraftKind draft_kinds = 13;
+}
+
+message ListIssuedInvoicesRequest {
+  string profile_name = 1;
+  int64 before_id = 2;
+}
+
+message ListIssuedInvoicesResponse {
+  repeated IssuedInvoice invoices = 1;
+  int64 next_before_id = 2;
+  bool may_mark_sent = 3;
+}
+
+message IssuedInvoiceRequest {
+  string profile_name = 1;
+  int64 issue_id = 2;
+  // Used only when rendering a missing PDF from the frozen invoice.
+  InvoiceTemplate template = 3;
+}
+
+message IssuedInvoiceFiles {
+  IssuedInvoice issue = 1;
+  string xml = 2;
+  // Original bytes only. Render derived_text locally when no original exists.
+  bytes pdf = 3;
+  string derived_text = 4;
+  kompress.document_data.TextPdfLayout pdf_layout = 5;
+  bool derived_xml = 6;
+  string xml_unavailable = 7;
+  string pdf_unavailable = 8;
+  repeated InvoiceTemplate templates = 9;
+}
+
 message ListPreparedInvoicesRequest {
   string profile_name = 1;
   // Empty needs no connected account. It also keeps invoices tried in the
@@ -649,7 +746,7 @@ message PreparedInvoice {
   // Calendar date of issue. Incomplete drafts may have no date yet.
   string issue_date = 5;
   string recipient_participant_id = 6;
-  // The record can not be written as XML, so only its number is known. Check says why.
+  // PreviewOutgoingInvoice explains why XML is unavailable.
   bool unreadable = 7;
   InvoiceSuggestion suggestion = 8;
   // The templates of source_profile, or all attached ones when the invoice follows no record.

@@ -6,8 +6,8 @@ with SaxonC-HE. The Rust executable owns a small C ABI adapter to Saxonica's
 in-memory C++ API. Only the executable links those libraries. Its Cargo workspace
 and lockfile are independent of Kompress. The server runs without this package.
 
-The report helps users correct an invoice before submission. The configured
-postman still performs its own validation. Local findings cannot confirm
+The report helps users correct an invoice before manual issue. Kompress
+asks for separate confirmation to proceed with errors. Local findings cannot confirm
 delivery, tax reporting or compliance with rules outside the selected release.
 
 ## Install on a Linux server

@@ -282,7 +282,9 @@
                     {"kind": {"Ask": {"key": "number", "label": "Číslo faktúry"}}}
                   ]}}}},
                   {"column": {"name": "Type code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "380"}}}}},
-                  {"column": {"name": "Issue date"}, "value": {"kind": {"Today": {}}}},
+                  {"column": {"name": "Issue date"}, "value": {"kind": {"Ask": {
+                    "key": "issue_date", "label": "Dátum vystavenia", "initial": {"kind": {"Today": {}}}
+                  }}}},
                   {"column": {"name": "Delivery date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum"}}}},
                   {"column": {"name": "Due date"}, "value": {"kind": {"Ask": {"key": "due", "label": "Dátum splatnosti"}}}},
                   {"column": {"name": "Seller"}, "value": {"kind": {"Row": "seller"}}},

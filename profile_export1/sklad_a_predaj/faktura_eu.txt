@@ -1,81 +1,99 @@
- ____________________________________________________________________________
+_____________________________________________________________________________
 
-                      FAKTURA c.: {{ einvoices.Number:12 }}  VS :{{ #accounts }}{{ einvoice_accounts.Payment ID }}{{ /accounts }}
+                  FAKTURA c. {{ einvoices.Number:22 }} Typ dokladu: {{ einvoices.Type code }}
 
 _____________________________________________________________________________
 
-Predavajuci:     ICO:  {{ einvoices.Seller registration id:10 }} Danova povinnost :{{ einvoices.Tax point date }}   KS 0008
+Predavajuci                           | Vyhotovenie:      {{ einvoices.Issue date }}
 
-DIC:{{ einvoices.Seller.DIC:10 }},IcDPH:{{ einvoices.Seller vat id:12 }} Datum vyhotovenia:{{ einvoices.Issue date }}
+{{ einvoices.Seller name:37 }} | Splatnost:        {{ einvoices.Due date }}
 
-                                  Splatna           {{ einvoices.Due date }}
+{{ einvoices.Seller street:37 }} | Dodanie:          {{ einvoices.Delivery date }}
 
-sidlo: {{ einvoices.Seller name }}, {{ einvoices.Seller street }}, {{ einvoices.Seller postal code }} {{ einvoices.Seller city }}
+{{ einvoices.Seller postal code:8 }} {{ einvoices.Seller city:25 }} {{ einvoices.Seller country:2 }} | Danova povinnost: {{ einvoices.Tax point date }}
+
+ICO / reg. cislo: {{ einvoices.Seller registration id:19 }} | Obdobie od:       {{ einvoices.Period start }}
+
+IC DPH: {{ einvoices.Seller vat id:29 }} | Do:               {{ einvoices.Period end }}
+
+Elektronicka adresa: {{ einvoices.Seller electronic address:28 }} Schema: {{ einvoices.Seller electronic address scheme }}
 
 {{ einvoices.Seller legal information }}
 
-banka: {{ einvoices.Seller.Banka }}, c.uctu-IBAN: {{ #accounts }}{{ einvoice_accounts.IBAN }}{{ /accounts }}
-
-tel.kontakt: {{ einvoices.Seller telephone }}
-
-_____________________________________________________________________________
-
-Kupujuci  :          ICO:    {{ einvoices.Buyer registration id:11 }}|    Postova adresa kupujuceho: :
-
-DIC:{{ einvoices.Buyer.DIC:10 }},    IcDPH:{{ einvoices.Buyer vat id:15 }}|
-
-                                        |
-
-{{ einvoices.Buyer name:40 }}|    {{ einvoices.Buyer name }}
-
-{{ einvoices.Buyer street:40 }}|    {{ einvoices.Buyer street }}
-
-{{ einvoices.Buyer postal code:7 }} {{ einvoices.Buyer city:32 }}|    {{ einvoices.Buyer postal code:7 }} {{ einvoices.Buyer city }} {{ einvoices.Buyer country }}
+Kontakt: {{ einvoices.Seller contact:30 }} Tel.: {{ einvoices.Seller telephone }}
 
 -----------------------------------------------------------------------------
 
-Adresa skladu kupujuceho: {{ einvoices.Delivery name }}
+Prijemca platby: {{ einvoices.Payee name }}
 
-{{ einvoices.Delivery street:25 }} {{ einvoices.Delivery postal code:8 }} {{ einvoices.Delivery city:26 }} {{ einvoices.Delivery country }}
+{{ #accounts }}Sposob platby (kod): {{ einvoice_accounts.Payment means:8 }} VS / referencia: {{ einvoice_accounts.Payment ID }}
 
-Objednavka: {{ einvoices.Order reference }}
+IBAN: {{ einvoice_accounts.IBAN:34 }} ID poskytovatela: {{ einvoice_accounts.Payment provider ID }}
+
+Nazov uctu: {{ einvoice_accounts.Account name }}
+
+{{ /accounts }}Platobne podmienky: {{ einvoices.Payment terms }}
 
 _____________________________________________________________________________
 
-    DPH Tovar KOD       JCzaMJ    Pocet  Sarza       EXP         MJ
+Kupujuci                                | Postova adresa kupujuceho
 
-                        bezDPH
+{{ einvoices.Buyer name:40 }}| {{ einvoices.Buyer name }}
 
-{{ #items }}    {{ einvoice_lines.VAT rate:2 }}% {{ einvoice_lines.Item }}
+{{ einvoices.Buyer street:40 }}| {{ einvoices.Buyer street }}
 
-              {{ einvoice_lines.Seller item ID:9 }} {{ einvoice_lines.Unit price:9 }} {{ einvoice_lines.Quantity:6 }} {{ #properties }}{{ einvoice_line_properties.Value:11 }} {{ /properties }}
+{{ einvoices.Buyer postal code:8 }} {{ einvoices.Buyer city:28 }} {{ einvoices.Buyer country:2 }}| {{ einvoices.Buyer postal code }} {{ einvoices.Buyer city }} {{ einvoices.Buyer country }}
 
-{{ /items }}
+ICO / reg. cislo: {{ einvoices.Buyer registration id:21 }} IC DPH: {{ einvoices.Buyer vat id }}
 
-Dodanie do ineho clenskeho statu je oslobodene od dane v zmysle par.43
+Elektronicka adresa: {{ einvoices.Buyer electronic address:28 }} Schema: {{ einvoices.Buyer electronic address scheme }}
 
- ods.1 zakona o DPH. Osobou povinnou priznat a zaplatit dan je kupujuci.
+-----------------------------------------------------------------------------
 
+Miesto dodania: {{ einvoices.Delivery name }}
 
-                                                  Zaklad          DPH
+{{ einvoices.Delivery street:25 }} {{ einvoices.Delivery postal code:8 }} {{ einvoices.Delivery city:26 }} {{ einvoices.Delivery country }}
 
-{{ #rates }}                                        {{ einvoice_vat.VAT rate:2 }}%       {{ einvoice_vat.Taxable amount:15 }} {{ einvoice_vat.Tax amount }}
+Objednavka: {{ einvoices.Order reference:25 }} Predajna objednavka: {{ einvoices.Sales order reference }}
 
-{{ /rates }}                                      Spolu       {{ einvoices.Tax exclusive total:15 }} {{ einvoices.Tax total }}
+Dodaci list: {{ einvoices.Delivery note:24 }} Referencia kupujuceho: {{ einvoices.Buyer reference }}
 
-                                  ___________________________________
+Poznamka: {{ einvoices.Note }}
 
-                                 |                                   |
+_____________________________________________________________________________
 
-                                 | K uhrade {{ einvoices.Payable amount:12 }} {{ einvoices.Currency code:3 }}         |
+Cislo   Tovar
 
-Vyhotovil: {{ einvoices.Seller contact:22 }}|___________________________________|
+KOD          Mnozstvo   MJ   Cena bez DPH Na MJ   Kat. DPH %   Suma bez DPH
+
+{{ #items }}{{ einvoice_lines.Line ID:7 }} {{ einvoice_lines.Item }}
+
+{{ einvoice_lines.Seller item ID:12 }} {{ einvoice_lines.Quantity:10 }} {{ einvoice_lines.Unit:4 }} {{ einvoice_lines.Unit price:12 }} {{ einvoice_lines.Price base quantity:7 }} {{ einvoice_lines.VAT category:4 }} {{ einvoice_lines.VAT rate:7 }} {{ einvoice_lines.Line amount }}
+
+    {{ #properties }}{{ einvoice_line_properties.Name }} {{ einvoice_line_properties.Value }}    {{ /properties }}
+
+    {{ einvoice_lines.Description }}    {{ einvoice_lines.Line note }}
+
+{{ /items }}-----------------------------------------------------------------------------
+
+Kategoria   DPH %    Zaklad           DPH              Kod oslobodenia
+
+{{ #rates }}{{ einvoice_vat.VAT category:11 }} {{ einvoice_vat.VAT rate:8 }} {{ einvoice_vat.Taxable amount:16 }} {{ einvoice_vat.Tax amount:16 }} {{ einvoice_vat.Exemption reason code }}
+
+{{ einvoice_vat.Exemption reason }}
+
+{{ /rates }}-----------------------------------------------------------------------------
+
+Polozky: {{ einvoices.Line total:14 }} Zlavy: {{ einvoices.Discount total:14 }} Priplatky: {{ einvoices.Charge total }}
+
+Bez DPH: {{ einvoices.Tax exclusive total:14 }} DPH:   {{ einvoices.Tax total:14 }} S DPH:     {{ einvoices.Tax inclusive total }}
+
+Uhradene vopred: {{ einvoices.Prepaid amount:18 }} Zaokruhlenie: {{ einvoices.Rounding amount }}
+
+DPH v EUR: {{ einvoices.VAT in EUR:19 }} Mena DPH: {{ einvoices.VAT currency code }}
+
+                                      K uhrade: {{ einvoices.Payable amount }} {{ einvoices.Currency code }}
 
 _____________________________________________________________________________
 
                                           Peciatka a podpis predavajuceho:
-
-
-Ak bola tato faktura odoslana ako eFaktura, plati eFaktura
-
-a toto je jej citatelna kopia.
