@@ -327,8 +327,8 @@ pub struct OfficialIssue {
     #[prost(string, tag = "5")]
     pub message: ::prost::alloc::string::String,
 }
-/// An optional local Billing report. Only errors in a current report block
-/// locking. The provider validates Billing and Self-Billing before sending.
+/// An optional local Billing report. Manual issue requires explicit confirmation
+/// for errors in a current report.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct OfficialValidation {
@@ -407,7 +407,7 @@ pub struct CreateInvoiceDraftRequest {
     pub kind: i32,
     #[prost(string, tag = "4")]
     pub operation_id: ::prost::alloc::string::String,
-    /// Instead of delivery_id for an invoice issued only as PDF.
+    /// Instead of delivery_id for a manually issued invoice or an older PDF invoice.
     #[prost(int64, tag = "5")]
     pub record_id: i64,
 }
@@ -660,6 +660,150 @@ pub struct ListPrintedInvoicesResponse {
     pub invoices: ::prost::alloc::vec::Vec<ClosedInvoice>,
     #[prost(int64, tag = "2")]
     pub next_before_id: i64,
+}
+/// Reading a draft never creates a Documents revision or locks the source.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PreviewOutgoingInvoiceRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub record_id: i64,
+    #[prost(message, optional, tag = "3")]
+    pub template: ::core::option::Option<InvoiceTemplate>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct OutgoingInvoicePreview {
+    #[prost(string, tag = "1")]
+    pub xml: ::prost::alloc::string::String,
+    /// The desktop renders the PDF from this exact text and layout.
+    #[prost(string, tag = "2")]
+    pub text: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "3")]
+    pub pdf_layout: ::core::option::Option<super::document_data::TextPdfLayout>,
+    #[prost(message, optional, tag = "4")]
+    pub template: ::core::option::Option<InvoiceTemplate>,
+    #[prost(string, tag = "5")]
+    pub review_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub xml_unavailable: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub pdf_unavailable: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "8")]
+    pub issues: ::prost::alloc::vec::Vec<Issue>,
+    #[prost(message, optional, tag = "9")]
+    pub official_validation: ::core::option::Option<OfficialValidation>,
+    #[prost(bool, tag = "10")]
+    pub requires_validation_override: bool,
+    #[prost(bool, tag = "11")]
+    pub can_issue: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IssueOutgoingInvoiceRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub record_id: i64,
+    #[prost(message, optional, tag = "3")]
+    pub template: ::core::option::Option<InvoiceTemplate>,
+    #[prost(string, tag = "4")]
+    pub review_sha256: ::prost::alloc::string::String,
+    /// Exact reviewed bytes when rendering succeeded.
+    #[prost(bytes = "vec", tag = "5")]
+    pub pdf: ::prost::alloc::vec::Vec<u8>,
+    /// Applies when either or both files are absent. The data is always frozen.
+    #[prost(bool, tag = "6")]
+    pub confirm_missing_file: bool,
+    #[prost(bool, tag = "7")]
+    pub accept_validation_errors: bool,
+    /// The desktop could not render the text returned by the preview.
+    #[prost(bool, tag = "8")]
+    pub pdf_render_failed: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct IssuedInvoice {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    #[prost(message, optional, tag = "2")]
+    pub invoice: ::core::option::Option<PreparedInvoice>,
+    /// Legal Archive entry for the immutable invoice data.
+    #[prost(int64, tag = "3")]
+    pub archive_id: i64,
+    #[prost(string, tag = "4")]
+    pub issued_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "5")]
+    pub issued_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "6")]
+    pub sent_at: ::prost::alloc::string::String,
+    #[prost(string, tag = "7")]
+    pub sent_by: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub xml_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "9")]
+    pub pdf_sha256: ::prost::alloc::string::String,
+    #[prost(string, tag = "10")]
+    pub xml_unavailable: ::prost::alloc::string::String,
+    #[prost(string, tag = "11")]
+    pub pdf_unavailable: ::prost::alloc::string::String,
+    #[prost(enumeration = "ManualInvoiceState", tag = "12")]
+    pub state: i32,
+    #[prost(enumeration = "DraftKind", repeated, tag = "13")]
+    pub draft_kinds: ::prost::alloc::vec::Vec<i32>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ListIssuedInvoicesRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub before_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ListIssuedInvoicesResponse {
+    #[prost(message, repeated, tag = "1")]
+    pub invoices: ::prost::alloc::vec::Vec<IssuedInvoice>,
+    #[prost(int64, tag = "2")]
+    pub next_before_id: i64,
+    #[prost(bool, tag = "3")]
+    pub may_mark_sent: bool,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IssuedInvoiceRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub issue_id: i64,
+    /// Used only when rendering a missing PDF from the frozen invoice.
+    #[prost(message, optional, tag = "3")]
+    pub template: ::core::option::Option<InvoiceTemplate>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct IssuedInvoiceFiles {
+    #[prost(message, optional, tag = "1")]
+    pub issue: ::core::option::Option<IssuedInvoice>,
+    #[prost(string, tag = "2")]
+    pub xml: ::prost::alloc::string::String,
+    /// Original bytes only. Render derived_text locally when no original exists.
+    #[prost(bytes = "vec", tag = "3")]
+    pub pdf: ::prost::alloc::vec::Vec<u8>,
+    #[prost(string, tag = "4")]
+    pub derived_text: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub pdf_layout: ::core::option::Option<super::document_data::TextPdfLayout>,
+    #[prost(bool, tag = "6")]
+    pub derived_xml: bool,
+    #[prost(string, tag = "7")]
+    pub xml_unavailable: ::prost::alloc::string::String,
+    #[prost(string, tag = "8")]
+    pub pdf_unavailable: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag = "9")]
+    pub templates: ::prost::alloc::vec::Vec<InvoiceTemplate>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2159,6 +2303,37 @@ impl InvoiceSuggestion {
         }
     }
 }
+/// These are manual actions. Neither is evidence of delivery by a provider.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ManualInvoiceState {
+    Unspecified = 0,
+    Issued = 1,
+    MarkedSent = 2,
+}
+impl ManualInvoiceState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "MANUAL_INVOICE_STATE_UNSPECIFIED",
+            Self::Issued => "MANUAL_INVOICE_STATE_ISSUED",
+            Self::MarkedSent => "MANUAL_INVOICE_STATE_MARKED_SENT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "MANUAL_INVOICE_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "MANUAL_INVOICE_STATE_ISSUED" => Some(Self::Issued),
+            "MANUAL_INVOICE_STATE_MARKED_SENT" => Some(Self::MarkedSent),
+            _ => None,
+        }
+    }
+}
 /// The provider's own state of a received document.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -3109,6 +3284,152 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Manual issuance, retrieval and tracking without a provider submission.
+        pub async fn preview_outgoing_invoice(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PreviewOutgoingInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::OutgoingInvoicePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/PreviewOutgoingInvoice",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "PreviewOutgoingInvoice",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn issue_outgoing_invoice(
+            &mut self,
+            request: impl tonic::IntoRequest<super::IssueOutgoingInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::IssuedInvoice>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/IssueOutgoingInvoice",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "IssueOutgoingInvoice",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn list_issued_invoices(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ListIssuedInvoicesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListIssuedInvoicesResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/ListIssuedInvoices",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "ListIssuedInvoices",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_issued_invoice(
+            &mut self,
+            request: impl tonic::IntoRequest<super::IssuedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::IssuedInvoiceFiles>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/GetIssuedInvoice",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "GetIssuedInvoice",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn mark_invoice_sent(
+            &mut self,
+            request: impl tonic::IntoRequest<super::IssuedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::IssuedInvoice>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.einvoicing.Einvoicing/MarkInvoiceSent",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.einvoicing.Einvoicing",
+                        "MarkInvoiceSent",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         /// Page through the records that were neither sent nor issued, newest first.
         pub async fn list_prepared_invoices(
             &mut self,
@@ -3139,7 +3460,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Checks an invoice for a PDF alone and saves the draft to review.
+        /// Retired. Use PreviewOutgoingInvoice to review without saving a draft.
         pub async fn check_printed_invoice(
             &mut self,
             request: impl tonic::IntoRequest<super::CheckPrintedInvoiceRequest>,
@@ -3169,7 +3490,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Issues the reviewed draft. For a record it also closes the invoice and its source in one step.
+        /// Retired. IssueOutgoingInvoice stores the reviewed invoice and closes its source.
         pub async fn issue_printed_invoice(
             &mut self,
             request: impl tonic::IntoRequest<super::IssuePrintedInvoiceRequest>,
@@ -3226,7 +3547,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Check a record and return its XML.
+        /// Disabled. PreviewOutgoingInvoice returns the draft XML without locking the record.
         pub async fn check_document(
             &mut self,
             request: impl tonic::IntoRequest<super::CheckDocumentRequest>,
@@ -3253,7 +3574,7 @@ pub mod einvoicing_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Checks, then sends. Errors block sending; warnings do not.
+        /// Disabled. MarkInvoiceSent only records the person's declaration.
         pub async fn send_document(
             &mut self,
             request: impl tonic::IntoRequest<super::SendDocumentRequest>,
@@ -4059,6 +4380,42 @@ pub mod einvoicing_server {
             tonic::Response<super::TestLocalValidatorResponse>,
             tonic::Status,
         >;
+        /// Manual issuance, retrieval and tracking without a provider submission.
+        async fn preview_outgoing_invoice(
+            &self,
+            request: tonic::Request<super::PreviewOutgoingInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::OutgoingInvoicePreview>,
+            tonic::Status,
+        >;
+        async fn issue_outgoing_invoice(
+            &self,
+            request: tonic::Request<super::IssueOutgoingInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::IssuedInvoice>,
+            tonic::Status,
+        >;
+        async fn list_issued_invoices(
+            &self,
+            request: tonic::Request<super::ListIssuedInvoicesRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ListIssuedInvoicesResponse>,
+            tonic::Status,
+        >;
+        async fn get_issued_invoice(
+            &self,
+            request: tonic::Request<super::IssuedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::IssuedInvoiceFiles>,
+            tonic::Status,
+        >;
+        async fn mark_invoice_sent(
+            &self,
+            request: tonic::Request<super::IssuedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::IssuedInvoice>,
+            tonic::Status,
+        >;
         /// Page through the records that were neither sent nor issued, newest first.
         async fn list_prepared_invoices(
             &self,
@@ -4067,7 +4424,7 @@ pub mod einvoicing_server {
             tonic::Response<super::ListPreparedInvoicesResponse>,
             tonic::Status,
         >;
-        /// Checks an invoice for a PDF alone and saves the draft to review.
+        /// Retired. Use PreviewOutgoingInvoice to review without saving a draft.
         async fn check_printed_invoice(
             &self,
             request: tonic::Request<super::CheckPrintedInvoiceRequest>,
@@ -4075,7 +4432,7 @@ pub mod einvoicing_server {
             tonic::Response<super::CheckPrintedInvoiceResponse>,
             tonic::Status,
         >;
-        /// Issues the reviewed draft. For a record it also closes the invoice and its source in one step.
+        /// Retired. IssueOutgoingInvoice stores the reviewed invoice and closes its source.
         async fn issue_printed_invoice(
             &self,
             request: tonic::Request<super::IssuePrintedInvoiceRequest>,
@@ -4088,7 +4445,7 @@ pub mod einvoicing_server {
             tonic::Response<super::ListPrintedInvoicesResponse>,
             tonic::Status,
         >;
-        /// Check a record and return its XML.
+        /// Disabled. PreviewOutgoingInvoice returns the draft XML without locking the record.
         async fn check_document(
             &self,
             request: tonic::Request<super::CheckDocumentRequest>,
@@ -4096,7 +4453,7 @@ pub mod einvoicing_server {
             tonic::Response<super::CheckDocumentResponse>,
             tonic::Status,
         >;
-        /// Checks, then sends. Errors block sending; warnings do not.
+        /// Disabled. MarkInvoiceSent only records the person's declaration.
         async fn send_document(
             &self,
             request: tonic::Request<super::SendDocumentRequest>,
@@ -4806,6 +5163,236 @@ pub mod einvoicing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = TestLocalValidatorSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/PreviewOutgoingInvoice" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewOutgoingInvoiceSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::PreviewOutgoingInvoiceRequest>
+                    for PreviewOutgoingInvoiceSvc<T> {
+                        type Response = super::OutgoingInvoicePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PreviewOutgoingInvoiceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::preview_outgoing_invoice(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewOutgoingInvoiceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/IssueOutgoingInvoice" => {
+                    #[allow(non_camel_case_types)]
+                    struct IssueOutgoingInvoiceSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::IssueOutgoingInvoiceRequest>
+                    for IssueOutgoingInvoiceSvc<T> {
+                        type Response = super::IssuedInvoice;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::IssueOutgoingInvoiceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::issue_outgoing_invoice(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = IssueOutgoingInvoiceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/ListIssuedInvoices" => {
+                    #[allow(non_camel_case_types)]
+                    struct ListIssuedInvoicesSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::ListIssuedInvoicesRequest>
+                    for ListIssuedInvoicesSvc<T> {
+                        type Response = super::ListIssuedInvoicesResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ListIssuedInvoicesRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::list_issued_invoices(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ListIssuedInvoicesSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/GetIssuedInvoice" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetIssuedInvoiceSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::IssuedInvoiceRequest>
+                    for GetIssuedInvoiceSvc<T> {
+                        type Response = super::IssuedInvoiceFiles;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::IssuedInvoiceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::get_issued_invoice(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetIssuedInvoiceSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.einvoicing.Einvoicing/MarkInvoiceSent" => {
+                    #[allow(non_camel_case_types)]
+                    struct MarkInvoiceSentSvc<T: Einvoicing>(pub Arc<T>);
+                    impl<
+                        T: Einvoicing,
+                    > tonic::server::UnaryService<super::IssuedInvoiceRequest>
+                    for MarkInvoiceSentSvc<T> {
+                        type Response = super::IssuedInvoice;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::IssuedInvoiceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Einvoicing>::mark_invoice_sent(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = MarkInvoiceSentSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
