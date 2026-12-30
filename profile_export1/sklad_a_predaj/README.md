@@ -1,6 +1,6 @@
 # Warehouse sales with `sklad_a_predaj`
 
-This file sets up one accounting year. It tracks goods from receipt to sale and shows who owes whom. This guide covers decisions through 29 December 2026.
+The two supplied files set up one accounting year. The profile tracks goods from receipt to sale and shows who owes whom. This guide covers decisions through 29 December 2026.
 
 ## The workflow
 
@@ -33,10 +33,10 @@ Only PDF works without a connected digital postman.
 
 ## Set it up once
 
-1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first. An older version refuses this file. A database whose `adresar` still has the column `Prijima eFakturu` refuses it too.
+1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first so you can select both files. A database whose `adresar` still has the column `Prijima eFakturu` refuses this blueprint.
 2. **Set up the shared company directory and the `sk-efaktura-peppol-bis3-sklad-a-predaj` preset.** Choose the Sklad a predaj variant so the order and invoice use the same `adresar`.
 3. **Set up your firm in `adresar`.** Use its existing row or add one. Select the company in `Firma`, set `Currency code` to EUR and enter your IBAN in `Ucet`. For a Slovak firm, check its suggested DIČ as `Electronic address` with scheme `0245` and `Registration ID scheme` `0158` for its IČO. Fill in `Banka`, `Register entry`, `Kontakt` and `tel.`. Write the BIC after the bank name in `Banka`. Repeat for each firm that issues invoices.
-4. **Import `sklad_a_predaj2.kompress-profile.json`** under the new year’s name in **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu → Skontrolovať plán importu → Použiť skontrolovaný import**. Select both customers and sellers from `adresar`.
+4. **Import both files together** under the new year’s name. In **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu**, select `sklad_a_predaj2.kompress-profile.json`. Choose **Pridať JSON prepojení** and select `sklad_a_predaj2.kompress-connections.json`. Choose **Skontrolovať plán importu → Použiť skontrolovaný import**. Importing the blueprint alone skips all seven rules. Select both customers and sellers from `adresar`.
 5. **Set the dates of the year.** Open **Účtovníctvo** and click **Nastaviť účtovné dátumy profilu**. Leave **12 mesiacov**, enter 1 January of the year under **Dátum začiatku** and click **Uložiť**. For the next year also choose the last one under **Predchádzajúci účtovný profil**. Without these dates the program cannot know that an invoice delivered in January 2027 does not belong to 2026, and enters it there.
 6. **Attach the invoice text to the `eFaktúra` tables and `dodaci_list.txt` to `Zakazka`**, see [The printed forms](#the-printed-forms). Without the invoice text the program cannot make any PDF.
 
@@ -292,10 +292,10 @@ See #94 for old fields, dates and zero DPH, #42 for stock valuation, #96 for tra
 
 ### A. Shared tables and year setup
 
-Use `sklad_a_predaj2.kompress-profile.json` for each year. It defines 14 tables for the year and six shared tables. The seven connections are described below. If this guide and the file ever disagree, the file counts.
-- The file uses version 5 of the profile format. The currency is EUR.
+Use `sklad_a_predaj2.kompress-profile.json` for each year. It defines 14 tables for the year and six shared tables. The seven connections described below are in `sklad_a_predaj2.kompress-connections.json`. If this guide and the files ever disagree, the files count.
+- The blueprint uses version 5 of the profile format. The currency is EUR.
 - The `modules` list is `sales`, `bank_reconciliation`, `pricing`, `accounting`, `documents_text`, `financial_reports_basic`, `posting_templates`, `carry_exact`, `connect_tables`. They switch functions on. Accounts, price lists and bank matching still have to be set up. `documents_text` is on and holds no form, see E4. One price rule comes with the file, `Odberateľ, potom množstvo`, the customer first and then the quantity. It allows a price entered by hand and asks for a reason. No price list uses it yet.
-- Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_faktur`, `Uhrada`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep the file for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The warehouse invoice preset shares `adresar` with the sales profile.
+- Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_faktur`, `Uhrada`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep both files for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The warehouse invoice preset shares `adresar` with the sales profile.
 - The inbox, the original electronic invoices, your own invoices and closed documents are shared across years. All `received_*`, `einvoice_*` and `einvoices` tables below are shared too. The connections belong to the year. The program remembers which order an invoice came from. It does not fill in `Zakazka.Odoslana_eFaktura`. Stock and orders belong to one year. `Evidencia_faktur` and `Uhrada` are shared, so every year sees the same balances. Bank matching cannot use `Uhrada` yet (#100). Save the list of open balances on 31 December, because later payments change it. Closing a year does not yet stop a payment dated in that year.
 
 ### B. Table and column inventory

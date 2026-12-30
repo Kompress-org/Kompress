@@ -5,11 +5,15 @@ from pathlib import Path
 import unittest
 
 
+BLUEPRINT = Path(__file__).with_name("sklad_a_predaj2.kompress-profile.json")
+CONNECTIONS = Path(__file__).with_name("sklad_a_predaj2.kompress-connections.json")
+
+
 def sales_profiles():
-    path = Path(__file__).with_name("sklad_a_predaj2.kompress-profile.json")
-    blueprint = json.loads(path.read_text(encoding="utf-8"))
+    blueprint = json.loads(BLUEPRINT.read_text(encoding="utf-8"))
+    connections = json.loads(CONNECTIONS.read_text(encoding="utf-8"))
     tables = {t["name"]: t for t in blueprint["tables"]}
-    yield path.name, tables, blueprint["profile"]["table_connections"]
+    yield BLUEPRINT.name, tables, connections["table_connections"]
 
 
 def columns(table):
@@ -17,6 +21,19 @@ def columns(table):
 
 
 class SalesProfiles(unittest.TestCase):
+    def test_connections_are_separate_from_the_enabled_module(self):
+        blueprint = json.loads(BLUEPRINT.read_text(encoding="utf-8"))
+        self.assertIn("connect_tables", blueprint["modules"])
+        self.assertNotIn("table_connections", blueprint["profile"])
+        connections = json.loads(CONNECTIONS.read_text(encoding="utf-8"))
+        self.assertEqual(set(connections), {"format", "version", "table_connections"})
+        self.assertEqual(connections["format"], "kompress-table-connections")
+        self.assertEqual(connections["version"], 1)
+        self.assertCountEqual([c["name"] for c in connections["table_connections"]], [
+            "Stav podľa dátumov", "Príjem tovaru", "DPH zo Zákazky", "Faktúra zo Zákazky",
+            "Evidencia vystavených faktúr", "Výdaj tovaru", "Evidencia prijatých faktúr",
+        ])
+
     def test_orders_supply_outgoing_invoice_amounts_and_defaults(self):
         for name, tables, rules in sales_profiles():
             with self.subTest(profile=name):
