@@ -497,7 +497,7 @@ pub async fn saved_linked_values(
 ) -> Result<HashMap<String, String>> {
     resolve_linked_values(
         sources, stored_row, row_data, overrides,
-        |table, id| client.get_table_data_version(profile_name.to_owned(), table, id, 0),
+        |table, id| client.get_table_data(profile_name.to_owned(), table, id),
     ).await
 }
 

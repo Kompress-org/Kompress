@@ -55,6 +55,18 @@ pub struct Blueprint {
     pub reports: Vec<ReportContract>,
     pub modules: Vec<String>,
     pub module_tables: Vec<ModuleTableCustomization>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub version_actions: Vec<VersionActions>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersionActions {
+    pub table: String,
+    pub global: bool,
+    pub manual: bool,
+    pub buttons: Vec<String>,
+    pub script: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]

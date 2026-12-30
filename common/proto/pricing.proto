@@ -182,8 +182,6 @@ message PostPricedRecordRequest {
 message PutPricedRecordRequest {
   kompress.tables_data.PutTableDataRequest row = 1;
   repeated PricingChoice choices = 2;
-  bool confirmed = 3;
-  repeated string expected_affected_profiles = 4;
   // After review-required, preview and confirm with the same row and choices.
   kompress.tables_data.OwnerMoveReview owner_move = 5;
 }

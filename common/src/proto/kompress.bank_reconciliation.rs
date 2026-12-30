@@ -109,10 +109,6 @@ pub struct SaveConfigurationRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub binding: ::core::option::Option<Binding>,
-    #[prost(string, repeated, tag = "3")]
-    pub expected_affected_profiles: ::prost::alloc::vec::Vec<
-        ::prost::alloc::string::String,
-    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

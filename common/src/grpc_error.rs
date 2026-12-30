@@ -1,5 +1,4 @@
 pub const ERROR_REASON_METADATA_KEY: &str = "kompress-error-reason";
-pub const AFFECTED_PROFILES_METADATA_KEY: &str = "kompress-affected-profiles";
 pub const ACCOUNT_PATH_METADATA_KEY: &str = "kompress-account-path-bin";
 pub const ACCOUNT_PREFIX_METADATA_KEY: &str = "kompress-account-prefix-bin";
 pub const ACCOUNT_CURRENCY_METADATA_KEY: &str = "kompress-account-currency";
@@ -11,7 +10,6 @@ pub const ACCOUNT_NOT_FOUND_REASON: &str = "account-not-found";
 pub const ROW_STALE_REASON: &str = "row-stale";
 pub const ROW_ID_CONFLICT_REASON: &str = "row-id-conflict";
 pub const REVIEW_REQUIRED_REASON: &str = "review-required";
-pub const VERSIONED_UPDATE_CONFIRMATION_REASON: &str = "versioned-update-confirmation";
 
 pub const NEGATIVE_BALANCE_BLOCKERS_KEY: &str = "kompress-negative-balance-blockers-bin";
 

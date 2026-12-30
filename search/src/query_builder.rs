@@ -1,5 +1,5 @@
 //! Builds the Tantivy query for one search: free text, column constraints,
-//! a table filter, the version scope and an optional set of allowed row ids.
+//! a table filter and an optional set of allowed row ids.
 
 use std::collections::HashSet;
 
@@ -18,18 +18,6 @@ use crate::schema::{SchemaFields, json_path_term, normalize_exact, tokenize_ngra
 pub enum ConstraintMode {
     Fuzzy,
     Exact,
-}
-
-/// Which documents of a row a search may match.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum VersionScope {
-    /// Only the row as it is now.
-    #[default]
-    Current,
-    /// Only the row's saved versions.
-    SavedVersions,
-    /// Both.
-    All,
 }
 
 /// One column condition, already resolved to the physical columns it may
@@ -55,7 +43,6 @@ pub struct IndexQuery<'a> {
     pub free_query: &'a str,
     pub constraints: &'a [SearchConstraint],
     pub table_name: Option<&'a str>,
-    pub version_scope: VersionScope,
     /// When set, only these row ids match.
     pub allowed_ids: Option<&'a HashSet<i64>>,
 }
@@ -66,7 +53,6 @@ pub(crate) fn build_master_query(
     free_query: &str,
     must: &[SearchConstraint],
     table_filter: Option<&str>,
-    version_scope: VersionScope,
     allowed_ids: Option<&HashSet<i64>>,
 ) -> Result<Box<dyn Query>, SearchError> {
     let mut clauses: Vec<(Occur, Box<dyn Query>)> = Vec::new();
@@ -114,18 +100,6 @@ pub(crate) fn build_master_query(
             Occur::Must,
             Box::new(TermQuery::new(term, IndexRecordOption::Basic)),
         ));
-    }
-
-    let saved_version_filter = |is_saved_version| {
-        Box::new(TermQuery::new(
-            Term::from_field_u64(fields.is_saved_version, u64::from(is_saved_version)),
-            IndexRecordOption::Basic,
-        )) as Box<dyn Query>
-    };
-    match version_scope {
-        VersionScope::Current => clauses.push((Occur::Must, saved_version_filter(false))),
-        VersionScope::SavedVersions => clauses.push((Occur::Must, saved_version_filter(true))),
-        VersionScope::All => {}
     }
 
     if !has_search_clause {
@@ -358,8 +332,6 @@ mod tests {
     use tantivy::collector::Count;
 
     struct TestDocument<'a> {
-        /// `(table definition, version)` for a saved version.
-        saved_version: Option<(i64, i64)>,
         row_id: i64,
         table_name: &'a str,
         values: &'a [(&'a str, &'a str)],
@@ -380,36 +352,20 @@ mod tests {
                 values: &values,
                 link_ids: &HashMap::new(),
             };
-            match source.saved_version {
-                Some((table_definition_id, version)) => writer.replace_saved_version(
-                    source.table_name,
-                    table_definition_id,
-                    source.row_id,
-                    version,
-                    Some(&document),
-                ),
-                None => writer.replace_current(source.table_name, source.row_id, Some(&document)),
-            }
-            .expect("document should index");
+            writer.replace_current(source.table_name, source.row_id, Some(&document))
+                .expect("document should index");
         }
         writer.commit().expect("documents should commit");
         let (index, fields) = profile.into_parts();
         (index, fields)
     }
 
-    fn index_versions() -> (Index, SchemaFields) {
+    fn index_customer() -> (Index, SchemaFields) {
         index_documents(&[
             TestDocument {
-                saved_version: None,
                 row_id: 7,
                 table_name: "customers",
                 values: &[("1", "new")],
-            },
-            TestDocument {
-                saved_version: Some((40, 1)),
-                row_id: 7,
-                table_name: "customers",
-                values: &[("1", "old")],
             },
         ])
     }
@@ -424,66 +380,19 @@ mod tests {
     }
 
     #[test]
-    fn related_ids_alone_match_and_preserve_version_scope() {
-        let (index, fields) = index_versions();
-        let ids = HashSet::from([7]);
-        for (scope, expected) in [
-            (VersionScope::Current, 1),
-            (VersionScope::SavedVersions, 1),
-            (VersionScope::All, 2),
-        ] {
+    fn related_ids_alone_match_only_the_selected_records() {
+        let (index, fields) = index_customer();
+        for (ids, expected) in [(HashSet::from([7]), 1), (HashSet::new(), 0)] {
             let query = build_master_query(
-                &index, &fields, "", &[], Some("customers"), scope, Some(&ids),
+                &index, &fields, "", &[], Some("customers"), Some(&ids),
             ).unwrap();
             assert_eq!(count(&index, &*query), expected);
         }
-        let empty = HashSet::new();
-        let query = build_master_query(
-            &index, &fields, "", &[], Some("customers"), VersionScope::All, Some(&empty),
-        ).unwrap();
-        assert_eq!(count(&index, &*query), 0);
-    }
-
-    #[test]
-    fn version_scope_separates_current_and_saved_version_documents() {
-        let (index, fields) = index_versions();
-        let constraint = SearchConstraint {
-            targets: vec![SearchConstraintTarget {
-                table_name: None,
-                column: "1".to_string(),
-                query: "old".to_string(),
-            }],
-            mode: ConstraintMode::Exact,
-        };
-
-        let current = build_master_query(
-            &index,
-            &fields,
-            "",
-            std::slice::from_ref(&constraint),
-            Some("customers"),
-            VersionScope::Current,
-            None,
-        )
-        .expect("current query should build");
-        let saved_versions = build_master_query(
-            &index,
-            &fields,
-            "",
-            &[constraint],
-            Some("customers"),
-            VersionScope::SavedVersions,
-            None,
-        )
-        .expect("saved-version query should build");
-
-        assert_eq!(count(&index, &*current), 0);
-        assert_eq!(count(&index, &*saved_versions), 1);
     }
 
     #[test]
     fn physical_constraint_survives_any_display_alias_rename() {
-        let (index, fields) = index_versions();
+        let (index, fields) = index_customer();
         for public_alias in ["adresar", "customer", "renamed_again"] {
             let resolved_physical_column = if !public_alias.is_empty() {
                 "1"
@@ -503,7 +412,6 @@ mod tests {
                     mode: ConstraintMode::Exact,
                 }],
                 Some("customers"),
-                VersionScope::Current,
                 None,
             )
             .expect("renamed alias should resolve to the same physical query");
@@ -515,19 +423,16 @@ mod tests {
     fn exact_constraints_are_anded_and_table_scoped() {
         let (index, fields) = index_documents(&[
             TestDocument {
-                saved_version: None,
                 row_id: 1,
                 table_name: "customers",
                 values: &[("1", "Alice Example"), ("2", "Bratislava")],
             },
             TestDocument {
-                saved_version: None,
                 row_id: 2,
                 table_name: "customers",
                 values: &[("1", "Alice Example"), ("2", "Kosice")],
             },
             TestDocument {
-                saved_version: None,
                 row_id: 3,
                 table_name: "suppliers",
                 values: &[("1", "Alice Example"), ("2", "Bratislava")],
@@ -557,7 +462,6 @@ mod tests {
             "",
             &constraints,
             Some("customers"),
-            VersionScope::Current,
             None,
         )
         .expect("exact query should build");
@@ -569,13 +473,11 @@ mod tests {
     fn fuzzy_constraints_stay_within_the_resolved_physical_column() {
         let (index, fields) = index_documents(&[
             TestDocument {
-                saved_version: None,
                 row_id: 1,
                 table_name: "customers",
                 values: &[("1", "Alice"), ("2", "Bratislava")],
             },
             TestDocument {
-                saved_version: None,
                 row_id: 2,
                 table_name: "customers",
                 values: &[("1", "Bratislava"), ("2", "Kosice")],
@@ -595,7 +497,6 @@ mod tests {
             "",
             &[constraint("2")],
             Some("customers"),
-            VersionScope::Current,
             None,
         )
         .expect("fuzzy address query should build");
@@ -605,7 +506,6 @@ mod tests {
             "",
             &[constraint("1")],
             Some("customers"),
-            VersionScope::Current,
             None,
         )
         .expect("fuzzy name query should build");
@@ -618,13 +518,11 @@ mod tests {
     fn free_text_searches_all_public_values_but_respects_table_filter() {
         let (index, fields) = index_documents(&[
             TestDocument {
-                saved_version: None,
                 row_id: 1,
                 table_name: "customers",
                 values: &[("1", "Alice Example")],
             },
             TestDocument {
-                saved_version: None,
                 row_id: 2,
                 table_name: "suppliers",
                 values: &[("8", "Alice Example")],
@@ -636,7 +534,6 @@ mod tests {
             "Alice Example",
             &[],
             Some("customers"),
-            VersionScope::Current,
             None,
         )
         .expect("free-text query should build");

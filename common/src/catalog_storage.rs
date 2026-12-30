@@ -104,9 +104,9 @@ impl DeletionPolicy {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum HistoryPolicy {
-    CurrentOnly,
-    ManagedVersions,
+pub enum RevisionPolicy {
+    Constant,
+    Managed,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,7 +157,7 @@ pub struct StorageSpec {
     pub links: Vec<LinkSpec>,
     pub projections: Vec<ProjectionSpec>,
     pub deletion: DeletionPolicy,
-    pub history: HistoryPolicy,
+    pub revision_policy: RevisionPolicy,
     pub navigation: NavigationPolicy,
     pub created_at: Option<String>,
 }
@@ -210,19 +210,13 @@ impl StorageSpec {
             DeletionPolicy::None => "FALSE AS deleted".into(),
             DeletionPolicy::SoftDelete | DeletionPolicy::ManagedSoftDelete => "deleted".into(),
         });
-        match storage.history {
-            HistoryPolicy::CurrentOnly => columns.extend([
-                "1::BIGINT AS version".into(),
-                if storage.deletion == DeletionPolicy::ManagedSoftDelete {
-                    "row_revision".into()
-                } else {
-                    "1::BIGINT AS row_revision".into()
-                },
-            ]),
-            HistoryPolicy::ManagedVersions => {
-                columns.extend(["version".into(), "row_revision".into()])
-            }
-        }
+        columns.push(if storage.revision_policy == RevisionPolicy::Managed
+            || storage.deletion == DeletionPolicy::ManagedSoftDelete
+        {
+            "row_revision".into()
+        } else {
+            "1::BIGINT AS row_revision".into()
+        });
         columns.push(match &storage.created_at {
             Some(column) => format!("{} AS created_at", quote(column)),
             None => "NULL::TIMESTAMPTZ AS created_at".into(),

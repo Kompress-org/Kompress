@@ -14,10 +14,10 @@ mod writer;
 pub use error::SearchError;
 pub use layout::{SEARCH_INDEX_FORMAT_DIRECTORY, search_index_path, search_index_root};
 pub use query_builder::{
-    ConstraintMode, IndexQuery, SearchConstraint, SearchConstraintTarget, VersionScope,
+    ConstraintMode, IndexQuery, SearchConstraint, SearchConstraintTarget,
 };
 pub use reader::{
     Candidate, CandidateKey, CandidateValidator, IndexCache, IndexedTerm, PageError, ProfileIndex,
-    QueryRun, SavedVersion, ValidCandidate, relevance_group,
+    QueryRun, relevance_group,
 };
 pub use writer::{ProfileIndexWriter, RowDocument, WriterHandle, WriterThread};
