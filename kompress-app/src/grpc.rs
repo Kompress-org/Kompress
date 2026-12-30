@@ -1559,11 +1559,13 @@ impl GrpcClient {
         profile_name: String,
         expected_template_version_id: i64,
         expected_retained_tables: Vec<DocumentTemplateRetainedTable>,
+        expected_preview_snapshot_ids: Vec<i64>,
     ) -> Result<()> {
         let request = self.authenticated_request(DeleteProfileDocumentTemplateRequest {
             profile_name,
             expected_template_version_id,
             expected_retained_tables,
+            expected_preview_snapshot_ids,
         })?;
         self.document_data_client
             .delete_profile_document_template(request)

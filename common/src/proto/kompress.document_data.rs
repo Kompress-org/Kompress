@@ -163,7 +163,7 @@ pub struct ReviewDocumentTemplateDeletionRequest {
     #[prost(string, optional, tag = "2")]
     pub profile_name: ::core::option::Option<::prost::alloc::string::String>,
 }
-/// Review runs deletion and rolls it back. Both lists may be empty.
+/// Review runs deletion and rolls it back. All lists may be empty.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReviewDocumentTemplateDeletionResponse {
@@ -171,6 +171,9 @@ pub struct ReviewDocumentTemplateDeletionResponse {
     pub retained_tables: ::prost::alloc::vec::Vec<DocumentTemplateRetainedTable>,
     #[prost(message, repeated, tag = "2")]
     pub deletion_tables: ::prost::alloc::vec::Vec<DocumentTemplateDeletionTable>,
+    /// Profile templates only. The latest snapshot of each draft document to remove.
+    #[prost(int64, repeated, tag = "3")]
+    pub preview_snapshot_ids: ::prost::alloc::vec::Vec<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -220,6 +223,9 @@ pub struct DeleteProfileDocumentTemplateRequest {
     pub expected_retained_tables: ::prost::alloc::vec::Vec<
         DocumentTemplateRetainedTable,
     >,
+    /// Echo the exact preview. A new or changed draft requires fresh approval.
+    #[prost(int64, repeated, tag = "4")]
+    pub expected_preview_snapshot_ids: ::prost::alloc::vec::Vec<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -442,6 +448,9 @@ pub struct DocumentTemplateVersion {
     pub profile_local: bool,
     #[prost(bool, tag = "20")]
     pub owned_by_me: bool,
+    /// Enabled profile templates only. Includes issues using any earlier revision.
+    #[prost(bool, tag = "21")]
+    pub has_issued_documents: bool,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]

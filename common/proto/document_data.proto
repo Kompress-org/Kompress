@@ -147,10 +147,12 @@ message ReviewDocumentTemplateDeletionRequest {
   optional string profile_name = 2;
 }
 
-// Review runs deletion and rolls it back. Both lists may be empty.
+// Review runs deletion and rolls it back. All lists may be empty.
 message ReviewDocumentTemplateDeletionResponse {
   repeated DocumentTemplateRetainedTable retained_tables = 1;
   repeated DocumentTemplateDeletionTable deletion_tables = 2;
+  // Profile templates only. The latest snapshot of each draft document to remove.
+  repeated int64 preview_snapshot_ids = 3;
 }
 
 message DeleteDocumentTemplateRequest {
@@ -178,6 +180,8 @@ message DeleteProfileDocumentTemplateRequest {
   string profile_name = 1;
   int64 expected_template_version_id = 2;
   repeated DocumentTemplateRetainedTable expected_retained_tables = 3;
+  // Echo the exact preview. A new or changed draft requires fresh approval.
+  repeated int64 expected_preview_snapshot_ids = 4;
 }
 
 message ListDocumentTemplatesRequest {
@@ -314,6 +318,8 @@ message DocumentTemplateVersion {
   repeated string lost_fields = 16;
   bool profile_local = 18;
   bool owned_by_me = 20;
+  // Enabled profile templates only. Includes issues using any earlier revision.
+  bool has_issued_documents = 21;
 }
 
 // One profile-specific source mapping for an enabled template version.
