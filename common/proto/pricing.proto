@@ -12,6 +12,9 @@ service Pricing {
   rpc PostPricedRecord(PostPricedRecordRequest) returns (kompress.tables_data.PostTableDataResponse);
   rpc PreviewPricedOwnerMove(PutPricedRecordRequest) returns (kompress.tables_data.OwnerMovePreview);
   rpc PutPricedRecord(PutPricedRecordRequest) returns (kompress.tables_data.PutTableDataResponse);
+  // A confirmed change of a protected record that also chooses its price.
+  rpc ApplyPricedProtectedChange(PricedProtectedChangeRequest) returns (kompress.tables_data.ProtectedChangeResponse);
+  rpc PreviewPricedProtectedChange(PricedProtectedChangeRequest) returns (kompress.tables_data.OwnerMovePreview);
   rpc GetPricingHistory(GetPricingHistoryRequest) returns (PricingHistory);
 }
 
@@ -184,6 +187,12 @@ message PutPricedRecordRequest {
   repeated PricingChoice choices = 2;
   // After review-required, preview and confirm with the same row and choices.
   kompress.tables_data.OwnerMoveReview owner_move = 5;
+}
+
+message PricedProtectedChangeRequest {
+  // An update or a new line. A deletion has no price to choose.
+  kompress.tables_data.ProtectedChangeRequest change = 1;
+  repeated PricingChoice choices = 2;
 }
 
 enum PriceOrigin {

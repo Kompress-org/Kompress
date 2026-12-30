@@ -236,6 +236,14 @@ pub struct PutPricedRecordRequest {
     #[prost(message, optional, tag = "5")]
     pub owner_move: ::core::option::Option<super::tables_data::OwnerMoveReview>,
 }
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PricedProtectedChangeRequest {
+    /// An update or a new line. A deletion has no price to choose.
+    #[prost(message, optional, tag = "1")]
+    pub change: ::core::option::Option<super::tables_data::ProtectedChangeRequest>,
+    #[prost(message, repeated, tag = "2")]
+    pub choices: ::prost::alloc::vec::Vec<PricingChoice>,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetPricingHistoryRequest {
@@ -729,6 +737,65 @@ pub mod pricing_client {
                 .insert(GrpcMethod::new("kompress.pricing.Pricing", "PutPricedRecord"));
             self.inner.unary(req, path, codec).await
         }
+        /// A confirmed change of a protected record that also chooses its price.
+        pub async fn apply_priced_protected_change(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PricedProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::ProtectedChangeResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.pricing.Pricing/ApplyPricedProtectedChange",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.pricing.Pricing",
+                        "ApplyPricedProtectedChange",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn preview_priced_protected_change(
+            &mut self,
+            request: impl tonic::IntoRequest<super::PricedProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.pricing.Pricing/PreviewPricedProtectedChange",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.pricing.Pricing",
+                        "PreviewPricedProtectedChange",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn get_pricing_history(
             &mut self,
             request: impl tonic::IntoRequest<super::GetPricingHistoryRequest>,
@@ -804,6 +871,21 @@ pub mod pricing_server {
             request: tonic::Request<super::PutPricedRecordRequest>,
         ) -> std::result::Result<
             tonic::Response<super::super::tables_data::PutTableDataResponse>,
+            tonic::Status,
+        >;
+        /// A confirmed change of a protected record that also chooses its price.
+        async fn apply_priced_protected_change(
+            &self,
+            request: tonic::Request<super::PricedProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::ProtectedChangeResponse>,
+            tonic::Status,
+        >;
+        async fn preview_priced_protected_change(
+            &self,
+            request: tonic::Request<super::PricedProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::OwnerMovePreview>,
             tonic::Status,
         >;
         async fn get_pricing_history(
@@ -1143,6 +1225,104 @@ pub mod pricing_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = PutPricedRecordSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.pricing.Pricing/ApplyPricedProtectedChange" => {
+                    #[allow(non_camel_case_types)]
+                    struct ApplyPricedProtectedChangeSvc<T: Pricing>(pub Arc<T>);
+                    impl<
+                        T: Pricing,
+                    > tonic::server::UnaryService<super::PricedProtectedChangeRequest>
+                    for ApplyPricedProtectedChangeSvc<T> {
+                        type Response = super::super::tables_data::ProtectedChangeResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PricedProtectedChangeRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Pricing>::apply_priced_protected_change(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ApplyPricedProtectedChangeSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.pricing.Pricing/PreviewPricedProtectedChange" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewPricedProtectedChangeSvc<T: Pricing>(pub Arc<T>);
+                    impl<
+                        T: Pricing,
+                    > tonic::server::UnaryService<super::PricedProtectedChangeRequest>
+                    for PreviewPricedProtectedChangeSvc<T> {
+                        type Response = super::super::tables_data::OwnerMovePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::PricedProtectedChangeRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as Pricing>::preview_priced_protected_change(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewPricedProtectedChangeSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
