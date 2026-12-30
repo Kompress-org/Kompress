@@ -477,9 +477,12 @@ pub struct RecordStatus {
     /// Disclosed only to readers of all original sources.
     #[prost(string, tag = "13")]
     pub delivery_reason: ::prost::alloc::string::String,
-    /// Everything that protects this record, the deciding reason first.
+    /// Everything that protects this record right now, the strictest first.
     #[prost(message, repeated, tag = "14")]
     pub protections: ::prost::alloc::vec::Vec<ProtectionReason>,
+    /// Set while a person has the record, or the record that owns it, unlocked.
+    #[prost(message, optional, tag = "15")]
+    pub unlock: ::core::option::Option<RecordUnlock>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProtectedRecord {
@@ -499,30 +502,47 @@ pub struct ProtectionReason {
     /// Public names of the protected fields. Empty protects the whole record.
     #[prost(string, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The protection also covers the lines of the record, new ones included.
+    #[prost(bool, tag = "4")]
+    pub covers_lines: bool,
     /// The record behind the protection, such as the issued invoice. Absent when
     /// there is none or the person may not read it.
-    #[prost(message, optional, tag = "4")]
+    #[prost(message, optional, tag = "5")]
     pub source: ::core::option::Option<ProtectedRecord>,
     /// How people know the source, such as an invoice number or a period.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag = "6")]
     pub source_label: ::prost::alloc::string::String,
     /// Set when the protection comes from the record that owns this one.
-    #[prost(message, optional, tag = "6")]
-    pub owner: ::core::option::Option<ProtectedRecord>,
     #[prost(message, optional, tag = "7")]
+    pub owner: ::core::option::Option<ProtectedRecord>,
+    #[prost(message, optional, tag = "8")]
     pub protected_at: ::core::option::Option<::prost_types::Timestamp>,
     /// Display name. Empty when the system protected the record.
-    #[prost(string, tag = "8")]
+    #[prost(string, tag = "9")]
     pub protected_by: ::prost::alloc::string::String,
     /// What the person who locked the record wrote.
-    #[prost(string, tag = "9")]
+    #[prost(string, tag = "10")]
     pub note: ::prost::alloc::string::String,
     /// The next change of `source` replaces the value again.
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag = "11")]
     pub source_replaces: bool,
     /// The accounting or single entry period to reopen.
-    #[prost(int64, optional, tag = "11")]
+    #[prost(int64, optional, tag = "12")]
     pub period_id: ::core::option::Option<i64>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecordUnlock {
+    /// The record that was unlocked, together with everything it owns.
+    #[prost(message, optional, tag = "1")]
+    pub record: ::core::option::Option<ProtectedRecord>,
+    /// Display name.
+    #[prost(string, tag = "2")]
+    pub unlocked_by: ::prost::alloc::string::String,
+    /// Only the person who unlocked the record can change it.
+    #[prost(bool, tag = "3")]
+    pub by_you: bool,
+    #[prost(message, optional, tag = "4")]
+    pub locks_at: ::core::option::Option<::prost_types::Timestamp>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordProtectionRequest {
@@ -531,25 +551,14 @@ pub struct RecordProtectionRequest {
     pub record: ::core::option::Option<ProtectedRecord>,
     #[prost(int64, tag = "2")]
     pub expected_revision: i64,
-    /// Public names of the fields the person wants to change. Empty asks about
-    /// the whole record, as for a deletion.
-    #[prost(string, repeated, tag = "3")]
-    pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// The person wants to add a line to this record. Protection of single
-    /// fields of the record does not count then, unless it covers its lines.
-    #[prost(bool, tag = "4")]
-    pub new_line: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RecordProtection {
-    /// The strictest outcome over the requested fields.
-    #[prost(enumeration = "ProtectionOutcome", tag = "1")]
-    pub outcome: i32,
-    /// Every reason on the record, the deciding one first.
-    #[prost(message, repeated, tag = "2")]
+    /// Every reason on the record, the strictest first.
+    #[prost(message, repeated, tag = "1")]
     pub reasons: ::prost::alloc::vec::Vec<ProtectionReason>,
-    /// Only for EDIT_ONCE and CREATE_COPY.
-    #[prost(message, optional, tag = "3")]
+    /// Set when a reason has the outcome UNLOCK or CREATE_COPY.
+    #[prost(message, optional, tag = "2")]
     pub confirmation: ::core::option::Option<ProtectionConfirmation>,
 }
 /// Belongs to one person, one record, its revision and its locks. When any of
@@ -563,44 +572,14 @@ pub struct ProtectionConfirmation {
     #[prost(string, tag = "2")]
     pub code: ::prost::alloc::string::String,
 }
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ProtectedChangeRequest {
-    #[prost(message, optional, tag = "4")]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UnlockRecordRequest {
+    #[prost(message, optional, tag = "1")]
+    pub record: ::core::option::Option<ProtectedRecord>,
+    #[prost(int64, tag = "2")]
+    pub expected_revision: i64,
+    #[prost(message, optional, tag = "3")]
     pub confirmation: ::core::option::Option<ProtectionConfirmation>,
-    #[prost(oneof = "protected_change_request::Change", tags = "1, 2, 3")]
-    pub change: ::core::option::Option<protected_change_request::Change>,
-}
-/// Nested message and enum types in `ProtectedChangeRequest`.
-pub mod protected_change_request {
-    #[derive(Clone, PartialEq, ::prost::Oneof)]
-    pub enum Change {
-        /// `owner_move` is needed only after a review-required refusal.
-        #[prost(message, tag = "1")]
-        Update(super::PutTableDataConfirmedRequest),
-        /// A new line of a protected record. The code belongs to that record.
-        #[prost(message, tag = "2")]
-        Insert(super::PostTableDataRequest),
-        /// A line of a protected record. The protected record itself stays.
-        #[prost(message, tag = "3")]
-        Delete(super::DeleteTableDataRequest),
-    }
-}
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ProtectedChangeResponse {
-    #[prost(oneof = "protected_change_response::Result", tags = "1, 2, 3")]
-    pub result: ::core::option::Option<protected_change_response::Result>,
-}
-/// Nested message and enum types in `ProtectedChangeResponse`.
-pub mod protected_change_response {
-    #[derive(Clone, PartialEq, ::prost::Oneof)]
-    pub enum Result {
-        #[prost(message, tag = "1")]
-        Updated(super::PutTableDataResponse),
-        #[prost(message, tag = "2")]
-        Inserted(super::PostTableDataResponse),
-        #[prost(message, tag = "3")]
-        Deleted(super::DeleteTableDataResponse),
-    }
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CopyIssuedInvoiceRequest {
@@ -1715,16 +1694,14 @@ impl RecordDelivery {
 #[repr(i32)]
 pub enum ProtectionOutcome {
     Unspecified = 0,
-    /// Nothing protects it.
-    Open = 1,
-    /// The confirmation code lets one change through.
-    EditOnce = 2,
+    /// The confirmation code unlocks the record.
+    Unlock = 1,
     /// The record never changes. The code creates an editable copy.
-    CreateCopy = 3,
+    CreateCopy = 2,
     /// Another step has to come first, such as reopening a period.
-    ResolveFirst = 4,
+    ResolveFirst = 3,
     /// Nothing can change it.
-    Final = 5,
+    Final = 4,
 }
 impl ProtectionOutcome {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1734,8 +1711,7 @@ impl ProtectionOutcome {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "PROTECTION_OUTCOME_UNSPECIFIED",
-            Self::Open => "PROTECTION_OUTCOME_OPEN",
-            Self::EditOnce => "PROTECTION_OUTCOME_EDIT_ONCE",
+            Self::Unlock => "PROTECTION_OUTCOME_UNLOCK",
             Self::CreateCopy => "PROTECTION_OUTCOME_CREATE_COPY",
             Self::ResolveFirst => "PROTECTION_OUTCOME_RESOLVE_FIRST",
             Self::Final => "PROTECTION_OUTCOME_FINAL",
@@ -1745,8 +1721,7 @@ impl ProtectionOutcome {
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "PROTECTION_OUTCOME_UNSPECIFIED" => Some(Self::Unspecified),
-            "PROTECTION_OUTCOME_OPEN" => Some(Self::Open),
-            "PROTECTION_OUTCOME_EDIT_ONCE" => Some(Self::EditOnce),
+            "PROTECTION_OUTCOME_UNLOCK" => Some(Self::Unlock),
             "PROTECTION_OUTCOME_CREATE_COPY" => Some(Self::CreateCopy),
             "PROTECTION_OUTCOME_RESOLVE_FIRST" => Some(Self::ResolveFirst),
             "PROTECTION_OUTCOME_FINAL" => Some(Self::Final),
@@ -1846,11 +1821,13 @@ pub enum RowAuditEventKind {
     PeriodClosed = 8,
     PeriodReopened = 9,
     ProfileApproved = 10,
-    /// A confirmed change of a protected record. `details_json` has the reasons
-    /// and the changed values.
-    ProtectedChange = 11,
+    /// `details_json` has the reasons that protected the record.
+    RecordUnlocked = 11,
+    RecordRelocked = 12,
+    /// A change while the record was unlocked, with the values before and after.
+    UnlockedChange = 13,
     /// An editable copy was made from this issued invoice.
-    IssuedCopied = 12,
+    IssuedCopied = 14,
 }
 impl RowAuditEventKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1870,7 +1847,9 @@ impl RowAuditEventKind {
             Self::PeriodClosed => "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED",
             Self::PeriodReopened => "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED",
             Self::ProfileApproved => "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED",
-            Self::ProtectedChange => "ROW_AUDIT_EVENT_KIND_PROTECTED_CHANGE",
+            Self::RecordUnlocked => "ROW_AUDIT_EVENT_KIND_RECORD_UNLOCKED",
+            Self::RecordRelocked => "ROW_AUDIT_EVENT_KIND_RECORD_RELOCKED",
+            Self::UnlockedChange => "ROW_AUDIT_EVENT_KIND_UNLOCKED_CHANGE",
             Self::IssuedCopied => "ROW_AUDIT_EVENT_KIND_ISSUED_COPIED",
         }
     }
@@ -1888,7 +1867,9 @@ impl RowAuditEventKind {
             "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED" => Some(Self::PeriodClosed),
             "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
             "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
-            "ROW_AUDIT_EVENT_KIND_PROTECTED_CHANGE" => Some(Self::ProtectedChange),
+            "ROW_AUDIT_EVENT_KIND_RECORD_UNLOCKED" => Some(Self::RecordUnlocked),
+            "ROW_AUDIT_EVENT_KIND_RECORD_RELOCKED" => Some(Self::RecordRelocked),
+            "ROW_AUDIT_EVENT_KIND_UNLOCKED_CHANGE" => Some(Self::UnlockedChange),
             "ROW_AUDIT_EVENT_KIND_ISSUED_COPIED" => Some(Self::IssuedCopied),
             _ => None,
         }
@@ -2616,7 +2597,7 @@ pub mod tables_data_client {
             self.inner.unary(req, path, codec).await
         }
         /// Explains why a record is protected and what a person can do about it.
-        /// Issues a new confirmation code when the outcome accepts one.
+        /// Issues a new confirmation code when one can help.
         pub async fn review_record_protection(
             &mut self,
             request: impl tonic::IntoRequest<super::RecordProtectionRequest>,
@@ -2646,15 +2627,13 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Lets one confirmed change of one person through. Every lock stays in
-        /// place, so the next change needs a new code.
-        pub async fn apply_protected_change(
+        /// Switches the protection of a record and everything it owns off. Until it is
+        /// locked again it is an ordinary open record, saved with the ordinary calls.
+        /// Values taken from linked records stay as they were.
+        pub async fn unlock_record(
             &mut self,
-            request: impl tonic::IntoRequest<super::ProtectedChangeRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ProtectedChangeResponse>,
-            tonic::Status,
-        > {
+            request: impl tonic::IntoRequest<super::UnlockRecordRequest>,
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -2665,27 +2644,21 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/ApplyProtectedChange",
+                "/kompress.tables_data.TablesData/UnlockRecord",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new(
-                        "kompress.tables_data.TablesData",
-                        "ApplyProtectedChange",
-                    ),
+                    GrpcMethod::new("kompress.tables_data.TablesData", "UnlockRecord"),
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// The review PreviewOwnerMove gives, for a confirmed update. The same
-        /// confirmation then applies the change.
-        pub async fn preview_protected_change(
+        /// Switches the protection on again. Without this call it happens at
+        /// RecordUnlock.locks_at. An already locked record is no error.
+        pub async fn relock_record(
             &mut self,
-            request: impl tonic::IntoRequest<super::ProtectedChangeRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::OwnerMovePreview>,
-            tonic::Status,
-        > {
+            request: impl tonic::IntoRequest<super::ProtectedRecord>,
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -2696,15 +2669,12 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/PreviewProtectedChange",
+                "/kompress.tables_data.TablesData/RelockRecord",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new(
-                        "kompress.tables_data.TablesData",
-                        "PreviewProtectedChange",
-                    ),
+                    GrpcMethod::new("kompress.tables_data.TablesData", "RelockRecord"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -3644,7 +3614,7 @@ pub mod tables_data_server {
             tonic::Status,
         >;
         /// Explains why a record is protected and what a person can do about it.
-        /// Issues a new confirmation code when the outcome accepts one.
+        /// Issues a new confirmation code when one can help.
         async fn review_record_protection(
             &self,
             request: tonic::Request<super::RecordProtectionRequest>,
@@ -3652,24 +3622,19 @@ pub mod tables_data_server {
             tonic::Response<super::RecordProtection>,
             tonic::Status,
         >;
-        /// Lets one confirmed change of one person through. Every lock stays in
-        /// place, so the next change needs a new code.
-        async fn apply_protected_change(
+        /// Switches the protection of a record and everything it owns off. Until it is
+        /// locked again it is an ordinary open record, saved with the ordinary calls.
+        /// Values taken from linked records stay as they were.
+        async fn unlock_record(
             &self,
-            request: tonic::Request<super::ProtectedChangeRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::ProtectedChangeResponse>,
-            tonic::Status,
-        >;
-        /// The review PreviewOwnerMove gives, for a confirmed update. The same
-        /// confirmation then applies the change.
-        async fn preview_protected_change(
+            request: tonic::Request<super::UnlockRecordRequest>,
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
+        /// Switches the protection on again. Without this call it happens at
+        /// RecordUnlock.locks_at. An already locked record is no error.
+        async fn relock_record(
             &self,
-            request: tonic::Request<super::ProtectedChangeRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::OwnerMovePreview>,
-            tonic::Status,
-        >;
+            request: tonic::Request<super::ProtectedRecord>,
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
         /// Creates an editable invoice from the data of an issued one. The issued
         /// invoice stays as it is and remains valid.
         async fn copy_issued_invoice(
@@ -4707,26 +4672,25 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/ApplyProtectedChange" => {
+                "/kompress.tables_data.TablesData/UnlockRecord" => {
                     #[allow(non_camel_case_types)]
-                    struct ApplyProtectedChangeSvc<T: TablesData>(pub Arc<T>);
+                    struct UnlockRecordSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
-                    > tonic::server::UnaryService<super::ProtectedChangeRequest>
-                    for ApplyProtectedChangeSvc<T> {
-                        type Response = super::ProtectedChangeResponse;
+                    > tonic::server::UnaryService<super::UnlockRecordRequest>
+                    for UnlockRecordSvc<T> {
+                        type Response = super::RecordStatus;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ProtectedChangeRequest>,
+                            request: tonic::Request<super::UnlockRecordRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::apply_protected_change(&inner, request)
-                                    .await
+                                <T as TablesData>::unlock_record(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -4737,7 +4701,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = ApplyProtectedChangeSvc(inner);
+                        let method = UnlockRecordSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -4753,26 +4717,25 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/PreviewProtectedChange" => {
+                "/kompress.tables_data.TablesData/RelockRecord" => {
                     #[allow(non_camel_case_types)]
-                    struct PreviewProtectedChangeSvc<T: TablesData>(pub Arc<T>);
+                    struct RelockRecordSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
-                    > tonic::server::UnaryService<super::ProtectedChangeRequest>
-                    for PreviewProtectedChangeSvc<T> {
-                        type Response = super::OwnerMovePreview;
+                    > tonic::server::UnaryService<super::ProtectedRecord>
+                    for RelockRecordSvc<T> {
+                        type Response = super::RecordStatus;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ProtectedChangeRequest>,
+                            request: tonic::Request<super::ProtectedRecord>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::preview_protected_change(&inner, request)
-                                    .await
+                                <T as TablesData>::relock_record(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -4783,7 +4746,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = PreviewProtectedChangeSvc(inner);
+                        let method = RelockRecordSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

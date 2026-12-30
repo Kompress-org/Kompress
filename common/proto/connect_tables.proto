@@ -52,8 +52,8 @@ message Connection {
   // Follow source changes automatically. The person keeps editable defaults,
   // including the issue date on an outgoing invoice.
   bool follow = 8;
-  // Protect the whole source when the destination is sealed, even without a
-  // posting. A person can still confirm a change of the source.
+  // Lock the whole source when the destination is sealed, even without a
+  // posting. A person can unlock the source, never the destination.
   bool seal_source = 9;
   // Runs only from a button on the saved source record, never by a save and
   // never through a review. The conditions say when the record is ready.
