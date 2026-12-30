@@ -680,8 +680,8 @@
         }
       ],
       "hidden_from_forms": [
-        "Ucet_dodavatela",
-        "Vydaj_cislo"
+        "Vydaj_cislo",
+        "Ucet_dodavatela"
       ],
       "indexes": [
         "C.Zakazky",
