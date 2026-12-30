@@ -192,7 +192,7 @@ pub struct DeleteDocumentTemplateRequest {
         DocumentTemplateRetainedTable,
     >,
 }
-/// Save and attach to existing tables using the profile's document format.
+/// Save a template in the selected format and attach it to existing tables.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SaveProfileDocumentTemplateRequest {
@@ -211,6 +211,8 @@ pub struct SaveProfileDocumentTemplateRequest {
     /// Omit to create. Only administrators can save edits, using the current revision ID.
     #[prost(int64, optional, tag = "7")]
     pub expected_template_version_id: ::core::option::Option<i64>,
+    #[prost(enumeration = "DocumentFormat", tag = "8")]
+    pub format: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
