@@ -3,7 +3,6 @@ package kompress.einvoicing;
 
 import "common.proto";
 import "document_data.proto";
-import "tables_data.proto";
 import "xml.proto";
 
 // Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
@@ -39,16 +38,8 @@ service Einvoicing {
 
   // Page through the records that were neither sent nor issued, newest first.
   rpc ListPreparedInvoices(ListPreparedInvoicesRequest) returns (ListPreparedInvoicesResponse);
-  // Retired. Use PreviewOutgoingInvoice to review without saving a draft.
-  rpc CheckPrintedInvoice(CheckPrintedInvoiceRequest) returns (CheckPrintedInvoiceResponse);
-  // Retired. IssueOutgoingInvoice stores the reviewed invoice and closes its source.
-  rpc IssuePrintedInvoice(IssuePrintedInvoiceRequest) returns (PrintedInvoice);
   // Page through the invoices issued only as PDF, newest first.
   rpc ListPrintedInvoices(ListPrintedInvoicesRequest) returns (ListPrintedInvoicesResponse);
-  // Disabled. PreviewOutgoingInvoice returns the draft XML without locking the record.
-  rpc CheckDocument(CheckDocumentRequest) returns (CheckDocumentResponse);
-  // Disabled. MarkInvoiceSent only records the person's declaration.
-  rpc SendDocument(SendDocumentRequest) returns (SendDocumentResponse);
   rpc CreateInvoiceDraft(CreateInvoiceDraftRequest) returns (InvoiceDraft);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
   // The XML stored at submission, including deliveries on a previous channel.
@@ -90,11 +81,7 @@ service Einvoicing {
 
   rpc GetInvoicePdf(GetInvoicePdfRequest) returns (InvoicePdf);
 
-  rpc LookupParticipant(LookupParticipantRequest) returns (Participant);
-
   rpc SetNotifyThreshold(SetNotifyThresholdRequest) returns (ThresholdSaved);
-
-  rpc AddSandboxInvoice(AddSandboxInvoiceRequest) returns (SandboxReceipt);
 
   // Original Standard Business Document including its routing header.
   rpc GetReceivedEnvelope(GetReceivedDocumentRequest) returns (ReceivedEnvelope);
@@ -143,17 +130,13 @@ enum Protocol {
 
 enum ProviderCapability {
   PROVIDER_CAPABILITY_UNSPECIFIED = 0;
-  PROVIDER_CAPABILITY_SEND = 1;
   PROVIDER_CAPABILITY_RECEIVE = 2;
-  PROVIDER_CAPABILITY_VALIDATE = 3;
   PROVIDER_CAPABILITY_TRACK = 4;
   PROVIDER_CAPABILITY_EVIDENCE = 5;
   PROVIDER_CAPABILITY_RECEIPT = 6;
   PROVIDER_CAPABILITY_INVOICE_WARNINGS = 7;
   PROVIDER_CAPABILITY_PDF = 8;
-  PROVIDER_CAPABILITY_PARTICIPANT_LOOKUP = 9;
   PROVIDER_CAPABILITY_CREDIT = 10;
-  PROVIDER_CAPABILITY_SANDBOX_INBOX = 12;
   PROVIDER_CAPABILITY_DOWNLOAD_HISTORY = 13;
   PROVIDER_CAPABILITY_RECEIVED_ENVELOPE = 14;
   PROVIDER_CAPABILITY_INVOICE_ANSWERS = 20;
@@ -288,7 +271,6 @@ message ChannelAccount {
   optional int64 sent = 5;
   optional int64 received = 6;
   // Effective permissions for this connection. The server checks again on use.
-  bool may_lookup_participant = 7;
   bool may_read_account = 8;
   // A sandbox account activated for production. CHANNEL_CHANGE_GO_LIVE connects it.
   bool activated = 9;
@@ -384,44 +366,6 @@ message OfficialValidation {
   repeated OfficialIssue issues = 2;
 }
 
-message CheckDocumentRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 record_id = 3;
-}
-
-message CheckDocumentResponse {
-  string xml = 1;
-  repeated Issue issues = 2;
-  // False if validation or channel configuration prevents delivery.
-  bool can_send = 4;
-  // An accepted, submitted, pending or unconfirmed delivery may already exist.
-  bool already_sent = 5;
-  OfficialValidation official_validation = 7;
-  bool requires_provider_validation = 9;
-  // Number of provider findings omitted from issues in the Send response.
-  uint32 provider_findings_omitted = 10;
-  kompress.tables_data.RowFreezeState freeze_state = 11;
-  // A refusal applies only to the same XML.
-  kompress.tables_data.RecordDelivery delivery_state = 12;
-  // Disclosed only to readers of all original sources.
-  string delivery_reason = 14;
-  // Identifies the reviewed XML when sending it.
-  string xml_sha256 = 13;
-}
-
-message SendDocumentRequest {
-  string profile_name = 1;
-  string channel = 2;
-  int64 record_id = 3;
-  // From the reviewed Check. Nothing is sent if the XML has changed since.
-  string xml_sha256 = 4;
-  reserved 5;
-  // Issued as PDF once the postman accepts. Without it the only usable one is taken.
-  // Several usable ones and none named here refuse the send.
-  InvoiceTemplate template = 6;
-}
-
 enum DeliveryStatus {
   DELIVERY_STATUS_UNSPECIFIED = 0;
   // Issued. Production transfer settled, acceptance recorded or SAPI-SK accepted.
@@ -493,8 +437,6 @@ message Delivery {
   string number = 24;
   // The PDF issued with an accepted invoice.
   PrintedInvoice printed = 25;
-  // What it can be issued with. Only while an accepted invoice has no PDF.
-  repeated InvoiceTemplate templates = 26;
 }
 
 enum TransferStatus {
@@ -550,15 +492,6 @@ message DeliveryReconciliation {
   string decided_at = 4;
 }
 
-message SendDocumentResponse {
-  CheckDocumentResponse check = 1;
-  Delivery delivery = 2;
-  // The legal archive entry of the sent document, once archived.
-  optional int64 archive_id = 3;
-  // The postman refused before anything was handed over. The checked document can be sent again.
-  PostmanProblem problem = 4;
-}
-
 // A text template that a profile attached to the invoice table.
 message InvoiceTemplate {
   string profile_name = 1;
@@ -578,35 +511,6 @@ message PrintedInvoice {
   string issued_at = 5;
 }
 
-message CheckPrintedInvoiceRequest {
-  string profile_name = 1;
-  oneof invoice {
-    // An open invoice that will be issued only as PDF.
-    int64 record_id = 2;
-    // An accepted invoice without its PDF.
-    int64 delivery_id = 3;
-  }
-  InvoiceTemplate template = 4;
-}
-
-message CheckPrintedInvoiceResponse {
-  // Problems with the linked source records for this invoice.
-  repeated Issue issues = 1;
-  bool can_issue = 2;
-  // The saved draft with the current data.
-  kompress.document_data.DocumentRevisionRequest revision = 3;
-}
-
-message IssuePrintedInvoiceRequest {
-  string profile_name = 1;
-  oneof invoice {
-    int64 record_id = 2;
-    int64 delivery_id = 3;
-  }
-  // From the reviewed check. Nothing is issued if the data has changed since.
-  kompress.document_data.DocumentRevisionRequest revision = 4;
-}
-
 message ListPrintedInvoicesRequest {
   string profile_name = 1;
   int64 before_id = 2;
@@ -621,20 +525,6 @@ message ClosedInvoice {
 message ListPrintedInvoicesResponse {
   repeated ClosedInvoice invoices = 1;
   int64 next_before_id = 2;
-}
-
-// Whether the law asks for an electronic invoice, from the invoice alone.
-enum InvoiceSuggestion {
-  // The invoice cannot be read.
-  INVOICE_SUGGESTION_UNSPECIFIED = 0;
-  // Electronic. A Slovak buyer with an IČO, IČ DPH or DIČ.
-  INVOICE_SUGGESTION_SLOVAK_BUSINESS = 1;
-  // Not needed. A Slovak buyer without any of these numbers.
-  INVOICE_SUGGESTION_SLOVAK_PERSON = 2;
-  // Not needed. A buyer in another country.
-  INVOICE_SUGGESTION_FOREIGN_BUYER = 3;
-  // No suggestion. The buyer or their country is missing.
-  INVOICE_SUGGESTION_BUYER_INCOMPLETE = 4;
 }
 
 // Reading a draft never creates a Documents revision or locks the source.
@@ -693,8 +583,6 @@ message IssuedInvoice {
   string sent_by = 7;
   string xml_sha256 = 8;
   string pdf_sha256 = 9;
-  string xml_unavailable = 10;
-  string pdf_unavailable = 11;
   ManualInvoiceState state = 12;
   repeated DraftKind draft_kinds = 13;
 }
@@ -732,9 +620,6 @@ message IssuedInvoiceFiles {
 
 message ListPreparedInvoicesRequest {
   string profile_name = 1;
-  // Empty needs no connected account. It also keeps invoices tried in the
-  // sandbox, because their PDF can still be issued.
-  string channel = 2;
   int64 before_id = 3;
 }
 
@@ -748,7 +633,6 @@ message PreparedInvoice {
   string recipient_participant_id = 6;
   // PreviewOutgoingInvoice explains why XML is unavailable.
   bool unreadable = 7;
-  InvoiceSuggestion suggestion = 8;
   // The templates of source_profile, or all attached ones when the invoice follows no record.
   repeated InvoiceTemplate templates = 9;
   // The profile of the record this invoice follows. Empty for one written by hand.
@@ -758,8 +642,6 @@ message PreparedInvoice {
 message ListPreparedInvoicesResponse {
   repeated PreparedInvoice invoices = 1;
   int64 next_before_id = 2;
-  // Permissions only. Sending also needs a connected account.
-  bool may_send = 3;
   bool may_issue = 4;
 }
 
@@ -1238,27 +1120,6 @@ message PostmanAccount {
   int64 channel_id = 3;
 }
 
-message LookupParticipantRequest {
-  PostmanAccount account = 1;
-  string participant_id = 2;
-}
-
-message Participant {
-  string peppol_id = 1;
-  // Not set while the register cannot be reached.
-  optional bool registered = 2;
-  optional bool receives_invoices = 3;
-  optional string access_point = 4;
-  optional string peppol_certificate = 5;
-  optional string host = 6;
-  optional string name = 7;
-  optional string country = 8;
-  optional string registered_on = 9;
-  string checked_at = 10;
-  // The account could not ask at all. Nothing is known about this participant.
-  PostmanProblem problem = 11;
-}
-
 // The provider names no currency, so the balance is for display only.
 message SubmissionBilling {
   optional string plan = 1;
@@ -1272,19 +1133,6 @@ message SetNotifyThresholdRequest {
 }
 
 message ThresholdSaved {}
-
-message AddSandboxInvoiceRequest {
-  PostmanAccount account = 1;
-  oneof source {
-    string xml = 2;
-    int64 issued_record = 3;
-  }
-}
-
-message SandboxReceipt {
-  string provider_document_id = 1;
-  string message_id = 2;
-}
 
 // The provider also lists the downloads, but names no fields of its rows.
 message DownloadHistory {
