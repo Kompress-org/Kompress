@@ -90,8 +90,7 @@ impl GuideRequest {
             Self::ExplainAuthority(request) => {
                 valid_name(&request.role)
                     && request.resource.valid()
-                    && ((request.resource.kind == ResourceKind::StructuralArea)
-                        == (request.action == PermissionAction::Manage))
+                    && request.resource.accepts(request.action)
             }
             Self::InspectValidation(request) => {
                 valid_name(&request.table) && request.column.as_ref().is_none_or(valid_name)
@@ -306,6 +305,16 @@ pub enum WireResponse {
 }
 
 impl PermissionResource {
+    pub fn accepts(&self, action: PermissionAction) -> bool {
+        match action {
+            PermissionAction::Manage => self.kind == ResourceKind::StructuralArea,
+            PermissionAction::Create | PermissionAction::EditOwn | PermissionAction::DeleteOwn => {
+                self.kind == ResourceKind::Templates
+            }
+            _ => !matches!(self.kind, ResourceKind::StructuralArea | ResourceKind::Templates),
+        }
+    }
+
     pub fn valid(&self) -> bool {
         match self.kind {
             ResourceKind::Table => {
@@ -313,6 +322,7 @@ impl PermissionResource {
             }
             ResourceKind::StructuralArea => self.table.is_none() && self.area.is_some(),
             ResourceKind::Profile
+            | ResourceKind::Templates
             | ResourceKind::Journal
             | ResourceKind::ExchangeRates
             | ResourceKind::Diagnostics

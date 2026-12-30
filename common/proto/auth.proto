@@ -127,8 +127,10 @@ message Permission {
   //   data:*                   every table everywhere
   //   journal:<profile>        one profile's accounting journal
   //   journal:*                every profile's journal
+  //   templates:<profile>      document templates owned in one profile
   string object = 1;
-  // manage for structural areas; read/insert/update/delete on the data plane.
+  // Template actions are create, edit_own and delete_own.
+  // Structural areas use manage. Data actions include read, insert, update and delete.
   string action = 2;
 }
 
@@ -201,7 +203,7 @@ message GrantableObject {
   string profile = 2;
   // Set only for a table-family root.
   string table = 3;
-  // One of global_data, global_journal, profile, journal, table, or diagnostics.
+  // One of global_data, global_journal, profile, journal, templates, table, or diagnostics.
   string kind = 4;
   // Actions the caller may grant to target_role for this object.
   repeated string allowed_actions = 5;

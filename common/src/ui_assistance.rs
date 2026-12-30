@@ -48,11 +48,11 @@ proto_enum!(StructArea {
     Profile, Table, Script, Validation, Role, User, Accounting, Analytics, Backup
 });
 proto_enum!(PermissionAction {
-    Manage, Read, Insert, Update, Delete, Export, Import
+    Manage, Read, Insert, Update, Delete, Export, Import, Create, EditOwn, DeleteOwn
 });
 proto_enum!(ResourceKind {
     Table, Profile, Journal, ExchangeRates, StructuralArea, Diagnostics, AllData, AllJournals,
-    AllExchangeRates
+    AllExchangeRates, Templates
 });
 proto_enum!(PermissionEffect { Allow, Deny });
 proto_enum!(DecisionOrigin { Direct, Inherited, None });
@@ -185,11 +185,15 @@ impl From<g::Permission> for p::Permission {
 impl TryFrom<p::Permission> for g::Permission {
     type Error = InvalidGuideValue;
     fn try_from(v: p::Permission) -> Result<Self, Self::Error> {
-        Ok(Self {
+        let permission = Self {
             resource: v.resource.ok_or(InvalidGuideValue)?.try_into()?,
             action: ProtoEnum(v.action).try_into()?,
             effect: ProtoEnum(v.effect).try_into()?,
-        })
+        };
+        if !permission.resource.accepts(permission.action) {
+            return Err(InvalidGuideValue);
+        }
+        Ok(permission)
     }
 }
 
@@ -639,6 +643,22 @@ mod tests {
         check_enum!(DiagnosticComponent);
         check_enum!(FormatHint);
         check_enum!(FieldMeaning);
+    }
+
+    #[test]
+    fn template_permissions_require_a_matching_resource_on_the_wire() {
+        let mut rule = p::Permission {
+            resource: Some(p::PermissionResource {
+                kind: p::ResourceKind::Templates as i32,
+                ..Default::default()
+            }),
+            action: p::PermissionAction::EditOwn as i32,
+            effect: p::PermissionEffect::Allow as i32,
+        };
+        let permission = g::Permission::try_from(rule.clone()).unwrap();
+        assert_eq!(p::Permission::from(permission), rule);
+        rule.action = p::PermissionAction::Update as i32;
+        assert!(g::Permission::try_from(rule).is_err());
     }
 
     #[test]

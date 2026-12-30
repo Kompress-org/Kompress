@@ -1509,9 +1509,11 @@ pub struct Permission {
     /// data:\*                   every table everywhere
     /// journal:<profile>        one profile's accounting journal
     /// journal:\*                every profile's journal
+    /// templates:<profile>      document templates owned in one profile
     #[prost(string, tag = "1")]
     pub object: ::prost::alloc::string::String,
-    /// manage for structural areas; read/insert/update/delete on the data plane.
+    /// Template actions are create, edit_own and delete_own.
+    /// Structural areas use manage. Data actions include read, insert, update and delete.
     #[prost(string, tag = "2")]
     pub action: ::prost::alloc::string::String,
 }
@@ -1621,7 +1623,7 @@ pub struct GrantableObject {
     /// Set only for a table-family root.
     #[prost(string, tag = "3")]
     pub table: ::prost::alloc::string::String,
-    /// One of global_data, global_journal, profile, journal, table, or diagnostics.
+    /// One of global_data, global_journal, profile, journal, templates, table, or diagnostics.
     #[prost(string, tag = "4")]
     pub kind: ::prost::alloc::string::String,
     /// Actions the caller may grant to target_role for this object.

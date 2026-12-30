@@ -112,6 +112,34 @@ pub struct DeleteDocumentTemplateRequest {
     #[prost(int64, tag = "1")]
     pub expected_template_version_id: i64,
 }
+/// Save and attach to existing tables using the profile's document format.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct SaveProfileDocumentTemplateRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub template_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "3")]
+    pub template_source: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub renderer_version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag = "5")]
+    pub existing_tables: ::core::option::Option<TextTemplateAttachment>,
+    #[prost(message, optional, tag = "6")]
+    pub pdf_layout: ::core::option::Option<TextPdfLayout>,
+    /// Omit to create. An edit must identify the current revision in this profile.
+    #[prost(int64, optional, tag = "7")]
+    pub expected_template_version_id: ::core::option::Option<i64>,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeleteProfileDocumentTemplateRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub expected_template_version_id: i64,
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListDocumentTemplatesRequest {
@@ -329,9 +357,15 @@ pub struct DocumentTemplateVersion {
     /// Fields and lists whose column was removed.
     #[prost(string, repeated, tag = "16")]
     pub lost_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Only set by ListDocumentTemplates. Deletion rechecks use across all profiles.
+    /// Eligibility for the current caller. Deletion rechecks use and permissions.
     #[prost(bool, tag = "17")]
     pub can_delete: bool,
+    #[prost(bool, tag = "18")]
+    pub profile_local: bool,
+    #[prost(bool, tag = "19")]
+    pub can_edit: bool,
+    #[prost(bool, tag = "20")]
+    pub owned_by_me: bool,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -734,6 +768,64 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn save_profile_document_template(
+            &mut self,
+            request: impl tonic::IntoRequest<super::SaveProfileDocumentTemplateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RegisterDocumentTemplateResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.document_data.DocumentDataService/SaveProfileDocumentTemplate",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.document_data.DocumentDataService",
+                        "SaveProfileDocumentTemplate",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn delete_profile_document_template(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DeleteProfileDocumentTemplateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.document_data.DocumentDataService/DeleteProfileDocumentTemplate",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.document_data.DocumentDataService",
+                        "DeleteProfileDocumentTemplate",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn list_document_templates(
             &mut self,
             request: impl tonic::IntoRequest<super::ListDocumentTemplatesRequest>,
@@ -1109,6 +1201,20 @@ pub mod document_data_service_server {
             tonic::Response<super::super::common::Empty>,
             tonic::Status,
         >;
+        async fn save_profile_document_template(
+            &self,
+            request: tonic::Request<super::SaveProfileDocumentTemplateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RegisterDocumentTemplateResponse>,
+            tonic::Status,
+        >;
+        async fn delete_profile_document_template(
+            &self,
+            request: tonic::Request<super::DeleteProfileDocumentTemplateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
+            tonic::Status,
+        >;
         async fn list_document_templates(
             &self,
             request: tonic::Request<super::ListDocumentTemplatesRequest>,
@@ -1355,6 +1461,114 @@ pub mod document_data_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = DeleteDocumentTemplateSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.document_data.DocumentDataService/SaveProfileDocumentTemplate" => {
+                    #[allow(non_camel_case_types)]
+                    struct SaveProfileDocumentTemplateSvc<T: DocumentDataService>(
+                        pub Arc<T>,
+                    );
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<
+                        super::SaveProfileDocumentTemplateRequest,
+                    > for SaveProfileDocumentTemplateSvc<T> {
+                        type Response = super::RegisterDocumentTemplateResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::SaveProfileDocumentTemplateRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::save_profile_document_template(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = SaveProfileDocumentTemplateSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.document_data.DocumentDataService/DeleteProfileDocumentTemplate" => {
+                    #[allow(non_camel_case_types)]
+                    struct DeleteProfileDocumentTemplateSvc<T: DocumentDataService>(
+                        pub Arc<T>,
+                    );
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<
+                        super::DeleteProfileDocumentTemplateRequest,
+                    > for DeleteProfileDocumentTemplateSvc<T> {
+                        type Response = super::super::common::Empty;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<
+                                super::DeleteProfileDocumentTemplateRequest,
+                            >,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::delete_profile_document_template(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DeleteProfileDocumentTemplateSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

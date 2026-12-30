@@ -275,6 +275,28 @@ fn ui_guide_mcp_exposes_exactly_fifteen_tools() {
 }
 
 #[test]
+fn ui_guide_keeps_template_permissions_separate_from_table_actions() {
+    let explain = |kind: &str, action: &str| {
+        let request = serde_json::json!({
+            "tool": "explain_authority",
+            "arguments": {
+                "role": { "untrusted_user_text": "accountant" },
+                "resource": { "kind": kind },
+                "action": action,
+            }
+        });
+        GuideRequest::parse(request.to_string().as_bytes())
+    };
+    for action in ["create", "edit_own", "delete_own"] {
+        assert!(explain("templates", action).is_ok());
+        assert_eq!(explain("profile", action).unwrap_err(), GuideError::InvalidRequest);
+    }
+    for action in ["manage", "read", "insert", "update", "delete"] {
+        assert_eq!(explain("templates", action).unwrap_err(), GuideError::InvalidRequest);
+    }
+}
+
+#[test]
 fn ui_guide_rejects_invalid_resource_shapes() {
     let invalid_resource = br#"{"tool":"explain_authority","arguments":{"role":{"untrusted_user_text":"admin"},"resource":{"kind":"structural_area"},"action":"manage"}}"#;
     assert_eq!(

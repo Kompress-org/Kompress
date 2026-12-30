@@ -22,13 +22,13 @@ use common::proto::kompress::carry_rules::{
 };
 use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
-    DeleteDocumentTemplateRequest,
+    DeleteDocumentTemplateRequest, DeleteProfileDocumentTemplateRequest,
     DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
     GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
     PrepareDocumentRequest, PrepareDocumentResponse, RefreshDocumentDraftRequest,
-    RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse,
+    RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse, SaveProfileDocumentTemplateRequest,
     document_data_service_client::DocumentDataServiceClient,
 };
 use common::proto::kompress::ecb::ecb_service_client::EcbServiceClient;
@@ -1513,6 +1513,35 @@ impl GrpcClient {
             .delete_document_template(request)
             .await
             .context("gRPC DeleteDocumentTemplate call failed")?;
+        Ok(())
+    }
+
+    pub async fn save_profile_document_template(
+        &mut self,
+        request: SaveProfileDocumentTemplateRequest,
+    ) -> Result<RegisterDocumentTemplateResponse> {
+        let request = self.authenticated_request(request)?;
+        let response = self
+            .document_data_client
+            .save_profile_document_template(request)
+            .await
+            .context("gRPC SaveProfileDocumentTemplate call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn delete_profile_document_template(
+        &mut self,
+        profile_name: String,
+        expected_template_version_id: i64,
+    ) -> Result<()> {
+        let request = self.authenticated_request(DeleteProfileDocumentTemplateRequest {
+            profile_name,
+            expected_template_version_id,
+        })?;
+        self.document_data_client
+            .delete_profile_document_template(request)
+            .await
+            .context("gRPC DeleteProfileDocumentTemplate call failed")?;
         Ok(())
     }
 
