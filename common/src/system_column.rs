@@ -44,8 +44,6 @@ pub const TRAILING_SYSTEM_COLUMNS: [SystemColumn; 1] = [SystemColumn {
 /// profile is known rather than spelled out here.
 pub const ACCOUNT_REFERENCE_COLUMN: &str = "account_id";
 pub const ACCOUNT_API_COLUMN: &str = "account";
-/// Internal version of a managed row. It is never exposed as editable data.
-pub const ROW_VERSION_COLUMN: &str = "version";
 /// Records the user who closed an accounting journal. It is exposed only by
 /// the dedicated accounting API, never by the generic table API.
 pub const CLOSED_BY_USER_ID_COLUMN: &str = "closed_by_user_id";
@@ -57,8 +55,7 @@ pub const ROW_RETIRED_AT_COLUMN: &str = "retired_at";
 pub const ROW_RETIRED_BY_COLUMN: &str = "retired_by";
 
 /// Fixed server-owned columns that generic table APIs must omit entirely.
-pub const INTERNAL_COLUMN_NAMES: [&str; 5] = [
-    ROW_VERSION_COLUMN,
+pub const INTERNAL_COLUMN_NAMES: [&str; 4] = [
     CLOSED_BY_USER_ID_COLUMN,
     ROW_FREEZE_STATE_COLUMN,
     ROW_RETIRED_AT_COLUMN,
@@ -151,7 +148,7 @@ mod tests {
     use super::{
         ACCOUNT_API_COLUMN, ACCOUNT_REFERENCE_COLUMN, CLOSED_BY_USER_ID_COLUMN,
         LONGEST_SYSTEM_COLUMN_NAME, ROW_FREEZE_STATE_COLUMN, ROW_RETIRED_AT_COLUMN,
-        ROW_RETIRED_BY_COLUMN, ROW_VERSION_COLUMN, is_internal_column, is_system_column,
+        ROW_RETIRED_BY_COLUMN, is_internal_column, is_system_column,
         system_column_name_list, system_column_names,
     };
 
@@ -171,7 +168,6 @@ mod tests {
     #[test]
     fn internal_columns_are_reserved_but_not_public() {
         for name in [
-            ROW_VERSION_COLUMN,
             CLOSED_BY_USER_ID_COLUMN,
             ROW_FREEZE_STATE_COLUMN,
             ROW_RETIRED_AT_COLUMN,
@@ -207,7 +203,7 @@ mod tests {
     fn the_name_list_reads_as_a_sentence_fragment() {
         assert_eq!(
             system_column_name_list(),
-            "'id', 'deleted', 'row_revision', 'created_at', 'account_id', 'version', 'closed_by_user_id', 'freeze_state', 'retired_at', 'retired_by', 'account'"
+            "'id', 'deleted', 'row_revision', 'created_at', 'account_id', 'closed_by_user_id', 'freeze_state', 'retired_at', 'retired_by', 'account'"
         );
     }
 }

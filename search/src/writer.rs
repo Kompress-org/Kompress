@@ -11,13 +11,11 @@ use std::path::Path;
 
 use common::search::normalize_column_name;
 use tantivy::indexer::{IndexWriterOptions, LogMergePolicy};
-use tantivy::query::RegexQuery;
 use tantivy::schema::{OwnedValue, Term};
 use tantivy::{Index, IndexWriter, TantivyDocument};
 
 use crate::schema::{
-    SchemaFields, create_search_schema, register_tokenizers, saved_version_search_row_key,
-    saved_versions_row_key_pattern, search_row_key,
+    SchemaFields, create_search_schema, register_tokenizers, search_row_key,
 };
 use crate::{SearchError, search_index_path, search_index_root};
 
@@ -121,24 +119,7 @@ impl ProfileIndexWriter {
             .delete_term(Term::from_field_text(self.fields.row_key, &row_key));
     }
 
-    /// Removes every saved version of a row.
-    pub fn delete_saved_versions(
-        &mut self,
-        table_definition_id: i64,
-        row_id: i64,
-    ) -> Result<(), SearchError> {
-        let query = RegexQuery::from_pattern(
-            &saved_versions_row_key_pattern(table_definition_id, row_id),
-            self.fields.row_key,
-        )
-        .map_err(SearchError::index("Saved-version pattern is invalid"))?;
-        self.writer
-            .delete_query(Box::new(query))
-            .map_err(SearchError::index("Saved-version delete failed"))?;
-        Ok(())
-    }
-
-    /// Removes every document of a table, current and saved.
+    /// Removes every document of a table.
     pub fn delete_table(&mut self, table_name: &str) {
         self.writer
             .delete_term(Term::from_field_text(self.fields.table_name, table_name));
@@ -157,31 +138,7 @@ impl ProfileIndexWriter {
             return Ok(false);
         };
         let row_key = search_row_key(table_name, row_id);
-        self.add_document(table_name, row_id, &row_key, None, row)
-    }
-
-    /// Replaces one saved version of a row, like [`Self::replace_current`].
-    pub fn replace_saved_version(
-        &mut self,
-        table_name: &str,
-        table_definition_id: i64,
-        row_id: i64,
-        version: i64,
-        row: Option<&RowDocument<'_>>,
-    ) -> Result<bool, SearchError> {
-        let row_key = saved_version_search_row_key(table_definition_id, row_id, version);
-        self.writer
-            .delete_term(Term::from_field_text(self.fields.row_key, &row_key));
-        let Some(row) = row else {
-            return Ok(false);
-        };
-        self.add_document(
-            table_name,
-            row_id,
-            &row_key,
-            Some((table_definition_id, version)),
-            row,
-        )
+        self.add_document(table_name, row_id, &row_key, row)
     }
 
     fn add_document(
@@ -189,7 +146,6 @@ impl ProfileIndexWriter {
         table_name: &str,
         row_id: i64,
         row_key: &str,
-        saved_version: Option<(i64, i64)>,
         row: &RowDocument<'_>,
     ) -> Result<bool, SearchError> {
         let object = indexed_object(row.values);
@@ -201,15 +157,6 @@ impl ProfileIndexWriter {
         let mut document = TantivyDocument::default();
         document.add_u64(fields.pg_id, row_id as u64);
         document.add_u64(fields.row_revision, row.row_revision);
-        document.add_u64(fields.is_saved_version, u64::from(saved_version.is_some()));
-        document.add_u64(
-            fields.table_definition_id,
-            saved_version.map(|item| item.0 as u64).unwrap_or_default(),
-        );
-        document.add_u64(
-            fields.version_number,
-            saved_version.map(|item| item.1 as u64).unwrap_or_default(),
-        );
         document.add_text(fields.table_name, table_name);
         document.add_text(fields.row_key, row_key);
         document.add_text(fields.all_text, aggregate_text(&object));
@@ -435,96 +382,4 @@ mod tests {
         );
     }
 
-    #[test]
-    fn updating_current_document_preserves_a_saved_version() {
-        let profile = ProfileIndex::in_memory().expect("test index should open");
-        let old = values(&[("1", "Old name")]);
-        let new = values(&[("1", "New name")]);
-        let mut writer = profile.writer().expect("test writer should open");
-        writer
-            .replace_saved_version("customers", 40, 7, 1, Some(&document(&old)))
-            .expect("saved version should index");
-        writer
-            .replace_current("customers", 7, Some(&document(&old)))
-            .expect("current row should index");
-        writer.commit().expect("initial documents should commit");
-        drop(writer);
-
-        let mut writer = profile.writer().expect("test writer should reopen");
-        writer
-            .replace_current("customers", 7, Some(&document(&new)))
-            .expect("current row should update");
-        writer
-            .commit()
-            .expect("updated current document should commit");
-
-        assert_eq!(
-            frequency(
-                &profile,
-                IndexedTerm::SavedVersion {
-                    table_definition_id: 40,
-                    row_id: 7,
-                    version: 1,
-                }
-            ),
-            1
-        );
-        assert_eq!(
-            frequency(
-                &profile,
-                IndexedTerm::CurrentRow {
-                    table_name: "customers",
-                    row_id: 7,
-                }
-            ),
-            1
-        );
-        assert_eq!(
-            frequency(
-                &profile,
-                IndexedTerm::Exact {
-                    column: "1",
-                    value: "old name",
-                }
-            ),
-            1
-        );
-        assert_eq!(
-            frequency(
-                &profile,
-                IndexedTerm::Exact {
-                    column: "1",
-                    value: "new name",
-                }
-            ),
-            1
-        );
-    }
-
-    #[test]
-    fn deleting_saved_versions_and_tables_removes_their_documents() {
-        let profile = ProfileIndex::in_memory().expect("test index should open");
-        let row = values(&[("1", "Kept")]);
-        let mut writer = profile.writer().expect("test writer should open");
-        for version in [1, 2] {
-            writer
-                .replace_saved_version("customers", 40, 7, version, Some(&document(&row)))
-                .expect("saved version should index");
-        }
-        writer
-            .replace_current("suppliers", 7, Some(&document(&row)))
-            .expect("other table should index");
-        writer.commit().expect("documents should commit");
-        profile.reload().expect("reader should reload");
-        assert_eq!(profile.num_docs(), 3);
-
-        writer
-            .delete_saved_versions(40, 7)
-            .expect("saved versions should delete");
-        writer.delete_table("suppliers");
-        writer.commit().expect("deletes should commit");
-        profile.reload().expect("reader should reload");
-
-        assert_eq!(profile.num_docs(), 0);
-    }
 }

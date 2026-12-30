@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 /// The on-disk index format. A new format lives in its own directory, so an
 /// executable with new projection semantics never opens old documents.
-pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v7";
+pub const SEARCH_INDEX_FORMAT_DIRECTORY: &str = "v8";
 
 /// Root for the current on-disk index format.
 pub fn search_index_root() -> PathBuf {

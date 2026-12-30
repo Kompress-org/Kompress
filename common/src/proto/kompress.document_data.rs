@@ -16,9 +16,8 @@ pub struct SourcePath {
     pub origin_index: u32,
     #[prost(message, repeated, tag = "2")]
     pub links: ::prost::alloc::vec::Vec<SourceLink>,
-    /// A copied generation can reuse an equivalent older business snapshot.
     #[prost(int64, tag = "3")]
-    pub position_version: i64,
+    pub source_revision: i64,
     /// Distinguish equal balances from different movements during draft review.
     #[prost(bytes = "vec", tag = "4")]
     pub movement_digest: ::prost::alloc::vec::Vec<u8>,
@@ -34,10 +33,9 @@ pub struct SourceRecord {
     pub table_def_id: i64,
     #[prost(int64, tag = "4")]
     pub record_id: i64,
-    /// Exact saved row used by an issue, absent on a live draft source.
-    #[prost(int64, optional, tag = "5")]
-    pub row_version: ::core::option::Option<i64>,
-    /// A pinned link can carry different ledger balances for the same row_version.
+    /// Index into the issue’s frozen source graph. Draft sources have no index.
+    #[prost(uint32, optional, tag = "5")]
+    pub member_index: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "6")]
     pub via: ::core::option::Option<SourcePath>,
 }
@@ -337,9 +335,6 @@ pub struct DocumentEdition {
     /// The permanent template number is assigned when this edition is issued.
     #[prost(int32, optional, tag = "5")]
     pub template_version: ::core::option::Option<i32>,
-    /// Saved root record. The selected issue also includes each line in source_records.
-    #[prost(int64, optional, tag = "6")]
-    pub row_version: ::core::option::Option<i64>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1236,6 +1231,32 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn get_document_sources(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
+        ) -> std::result::Result<tonic::Response<super::super::tables_data::RecordVersionGraph>, tonic::Status> {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.document_data.DocumentDataService/GetDocumentSources",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.document_data.DocumentDataService",
+                        "GetDocumentSources",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn finalize_document(
             &mut self,
             request: impl tonic::IntoRequest<super::FinalizeDocumentRequest>,
@@ -1486,6 +1507,10 @@ pub mod document_data_service_server {
             &self,
             request: tonic::Request<super::DocumentRevisionRequest>,
         ) -> std::result::Result<tonic::Response<super::DocumentOutput>, tonic::Status>;
+        async fn get_document_sources(
+            &self,
+            request: tonic::Request<super::DocumentRevisionRequest>,
+        ) -> std::result::Result<tonic::Response<super::super::tables_data::RecordVersionGraph>, tonic::Status>;
         async fn finalize_document(
             &self,
             request: tonic::Request<super::FinalizeDocumentRequest>,
@@ -2293,6 +2318,55 @@ pub mod document_data_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetDocumentOutputSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.document_data.DocumentDataService/GetDocumentSources" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetDocumentSourcesSvc<T: DocumentDataService>(pub Arc<T>);
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<super::DocumentRevisionRequest>
+                    for GetDocumentSourcesSvc<T> {
+                        type Response = super::super::tables_data::RecordVersionGraph;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::DocumentRevisionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::get_document_sources(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetDocumentSourcesSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

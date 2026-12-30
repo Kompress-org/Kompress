@@ -55,6 +55,18 @@ pub struct Blueprint {
     pub reports: Vec<ReportContract>,
     pub modules: Vec<String>,
     pub module_tables: Vec<ModuleTableCustomization>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub version_actions: Vec<VersionActions>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct VersionActions {
+    pub table: String,
+    pub global: bool,
+    pub manual: bool,
+    pub buttons: Vec<String>,
+    pub script: String,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -1221,6 +1233,22 @@ mod tests {
             ScriptDeclaration::declared_equation(Some(" Price doubled "), script),
             Some("Price doubled".to_string())
         );
+    }
+
+    #[test]
+    fn version_actions_default_off_and_round_trip_global_buttons_and_events() {
+        let mut profile = minimal();
+        let empty = parse(&profile.to_string()).unwrap();
+        assert!(empty.version_actions.is_empty());
+        assert!(serde_json::to_value(empty).unwrap().get("version_actions").is_none());
+        profile["version_actions"] = serde_json::json!([{
+            "table": "Invoices", "global": true, "manual": false, "buttons": ["Reviewed"],
+            "script": r#"(when (changed-to? "Stav" "k") (create-version "Order confirmed"))"#,
+        }]);
+        let configured = parse(&profile.to_string()).unwrap();
+        assert_eq!(serde_json::to_value(configured).unwrap()["version_actions"], profile["version_actions"]);
+        profile["version_actions"][0]["snapshots"] = serde_json::json!([]);
+        assert!(parse(&profile.to_string()).is_err());
     }
 
     #[test]

@@ -96,6 +96,7 @@ pub struct SelectCompanyResponse {
     /// A changed preview must be accepted again before selecting the reference.
     #[prost(bool, tag = "3")]
     pub preview_changed: bool,
+    /// Reviewed directory row revision to send with LinkValue.
     #[prost(int64, tag = "4")]
     pub version: i64,
 }
@@ -204,21 +205,12 @@ pub struct PreviewCompanyUpdateRequest {
     pub target: ::core::option::Option<CompanyLinkTarget>,
     #[prost(message, optional, tag = "2")]
     pub proposal: ::core::option::Option<CompanyUpdateProposal>,
-    #[prost(string, repeated, tag = "3")]
-    pub expected_affected_profiles: ::prost::alloc::vec::Vec<
-        ::prost::alloc::string::String,
-    >,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CompanyUpdateApproval {
     #[prost(message, optional, tag = "1")]
     pub proposal: ::core::option::Option<CompanyUpdateProposal>,
-    /// As for PutTableDataConfirmed, populated after reviewing TableUpdateImpact.
-    #[prost(string, repeated, tag = "2")]
-    pub expected_affected_profiles: ::prost::alloc::vec::Vec<
-        ::prost::alloc::string::String,
-    >,
     /// Dismiss this offer for this reference without advancing its accepted version.
     #[prost(bool, tag = "3")]
     pub keep_current: bool,
