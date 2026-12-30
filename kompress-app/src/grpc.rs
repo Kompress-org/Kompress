@@ -1145,7 +1145,7 @@ impl GrpcClient {
     }
 
     pub async fn get_table_data(
-        &mut self,
+        &self,
         profile_name: String,
         table_name: String,
         id: i64,
@@ -1158,6 +1158,7 @@ impl GrpcClient {
         let request = self.authenticated_request(grpc_request)?;
         let response = self
             .tables_data_client
+            .clone()
             .get_table_data(request)
             .await
             .context("gRPC GetTableData call failed")?;

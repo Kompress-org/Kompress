@@ -338,11 +338,9 @@ pub struct PutTableDataRequest {
     /// automatic source when inputs change. An automatic write removes the override.
     ///
     /// Passing an empty map results in a no-op success response.
-    /// A link with a version explicitly accepts its target's current version,
-    /// even when the row id is unchanged. Both values must be positive. The
-    /// server rejects a stale version and atomically updates the saved FK version
-    /// and all its stored linked values. A link without a version and with an
-    /// unchanged row id keeps the previously saved version and values.
+    /// The first selection accepts the source. When the id stays the same,
+    /// only an explicit LinkValue.version refreshes the accepted data. The
+    /// server rejects stale selections and applies reviewed changes atomically.
     /// On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
     #[prost(map = "string, message", tag = "4")]
     pub data: ::std::collections::HashMap<
@@ -422,6 +420,7 @@ pub struct RefreshedSource {
     pub column: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub source_id: i64,
+    /// Source row revisions before and after the refresh.
     #[prost(int64, tag = "3")]
     pub before_version: i64,
     #[prost(int64, tag = "4")]
@@ -675,6 +674,9 @@ pub struct PinnedField {
     pub field_type: i32,
     #[prost(message, optional, tag = "2")]
     pub value: ::core::option::Option<super::common::CellValue>,
+    /// Current public name of the field identified by the map key.
+    #[prost(string, tag = "3")]
+    pub name: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LedgerPosition {
@@ -1003,6 +1005,7 @@ pub struct GetTableDataVersionRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ResolvedTableLinkVersion {
+    /// Source history generation, which may span multiple revisions.
     #[prost(int64, tag = "1")]
     pub version: i64,
     #[prost(map = "string, string", tag = "2")]
@@ -1014,6 +1017,18 @@ pub struct ResolvedTableLinkVersion {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Source row revision represented by these values.
+    #[prost(int64, tag = "5")]
+    pub revision: i64,
+    /// Readable nested values keyed by the public link column name.
+    #[prost(map = "string, message", tag = "6")]
+    pub links: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ResolvedTableLinkVersion,
+    >,
+    /// Only a live LOOKUP may load further links from the current source.
+    #[prost(bool, tag = "7")]
+    pub live: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1029,18 +1044,25 @@ pub struct ResolvedTableLinkUpdate {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub changed_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Send this reviewed revision in LinkValue.version to refresh an ordinary reference.
+    #[prost(int64, tag = "5")]
+    pub revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ResolvedTableLink {
     #[prost(int64, tag = "1")]
     pub id: i64,
+    /// Values to display. COPIED and held LOOKUP use their stored values. Other LOOKUPs are live.
     #[prost(message, optional, tag = "2")]
     pub saved: ::core::option::Option<ResolvedTableLinkVersion>,
     #[prost(enumeration = "ResolvedTableLinkStatus", tag = "3")]
     pub status: i32,
     #[prost(message, optional, tag = "4")]
     pub newer: ::core::option::Option<ResolvedTableLinkUpdate>,
+    /// Values accepted on selection or explicit refresh, when available.
+    #[prost(message, optional, tag = "5")]
+    pub baseline: ::core::option::Option<ResolvedTableLinkVersion>,
 }
 /// Exact, immediate members of a saved row. Open each version through
 /// GetTableDataVersion to follow its own saved children.
@@ -1093,10 +1115,8 @@ pub struct GetTableDataResponse {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "3")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Links keyed by their public column name. Each value contains the row as
-    /// saved by this record and, when the caller may read the target table, its
-    /// newest available state. Restricted links contain only the target table's
-    /// configured display columns.
+    /// Links keyed by public column name. Restricted links expose only the
+    /// target's configured display columns.
     #[prost(map = "string, message", tag = "4")]
     pub resolved_links: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -1423,6 +1443,7 @@ pub struct CopiedField {
     pub source_table: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
     pub source_id: i64,
+    /// Accepted and latest source row revisions for this field.
     #[prost(int64, tag = "5")]
     pub source_version: i64,
     #[prost(int64, tag = "6")]
@@ -1496,8 +1517,7 @@ pub enum OverrideSource {
     Unspecified = 0,
     /// The value an overridable script computes.
     Script = 1,
-    /// The value an overridable COPIED linked value copies from the version its
-    /// link saved.
+    /// The accepted source value beneath a manual override.
     CopiedLinkedValue = 2,
     ExchangeRate = 3,
 }
@@ -1892,9 +1912,7 @@ impl RowRestoreAction {
         }
     }
 }
-/// A link resolved exactly as the source row stored it, together with the
-/// target row's current state. The physical companion version column remains
-/// an internal implementation detail.
+/// Compares the accepted values with the current source, subject to access.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -2352,7 +2370,7 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Performs a PUT after the user explicitly accepted changing a referenced version.
+        /// Applies a reviewed edit, including any explicitly accepted reference changes.
         pub async fn put_table_data_confirmed(
             &mut self,
             request: impl tonic::IntoRequest<super::PutTableDataConfirmedRequest>,
@@ -2382,7 +2400,7 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Lists profiles whose rows currently point at this row version.
+        /// Reports profiles whose accepted values would be affected by an edit.
         pub async fn get_table_update_impact(
             &mut self,
             request: impl tonic::IntoRequest<super::TableUpdateImpactRequest>,
@@ -2413,7 +2431,7 @@ pub mod tables_data_client {
             self.inner.unary(req, path, codec).await
         }
         /// Saves the current version of a row and advances its version.
-        /// Existing references remain immutable; new references use the new version.
+        /// Saving history leaves accepted reference values unchanged.
         pub async fn save_row_version(
             &mut self,
             request: impl tonic::IntoRequest<super::SaveRowVersionRequest>,
@@ -3501,7 +3519,7 @@ pub mod tables_data_server {
             tonic::Response<super::PutTableDataResponse>,
             tonic::Status,
         >;
-        /// Performs a PUT after the user explicitly accepted changing a referenced version.
+        /// Applies a reviewed edit, including any explicitly accepted reference changes.
         async fn put_table_data_confirmed(
             &self,
             request: tonic::Request<super::PutTableDataConfirmedRequest>,
@@ -3509,7 +3527,7 @@ pub mod tables_data_server {
             tonic::Response<super::PutTableDataResponse>,
             tonic::Status,
         >;
-        /// Lists profiles whose rows currently point at this row version.
+        /// Reports profiles whose accepted values would be affected by an edit.
         async fn get_table_update_impact(
             &self,
             request: tonic::Request<super::TableUpdateImpactRequest>,
@@ -3518,7 +3536,7 @@ pub mod tables_data_server {
             tonic::Status,
         >;
         /// Saves the current version of a row and advances its version.
-        /// Existing references remain immutable; new references use the new version.
+        /// Saving history leaves accepted reference values unchanged.
         async fn save_row_version(
             &self,
             request: tonic::Request<super::SaveRowVersionRequest>,
