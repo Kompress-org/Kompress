@@ -293,10 +293,10 @@ OK: ListRateSources, GetProfileExchangeRateSettings.
 
 | RPC | state | evidence (client-gui2) | note |
 |---|---|---|---|
-| PutFormat | MISSING | none | No custom format/rule/deadline editor; server permits superadmins. |
+| PutFormat | MISSING | none | The server lets superadmins manage formats. The desktop has no format editor. |
 | GetFormat | MISSING | none | No individual format lookup. ListFormats provides an alternative data path. |
 | DeleteFormat | MISSING | none | No format deletion. |
-| ListFormats | PARTIAL | src/features/einvoicing/api.ts:16; src/features/einvoicing/EinvoicingPage.tsx:200 | Only format names offered; descriptions, namespaces, validation rules and deadline configuration hidden. |
+| ListFormats | PARTIAL | src/modules/einvoicing/api.ts:137, src/modules/einvoicing/postman/ChannelEditor.tsx:167 | The selector shows only format names. Descriptions, root elements and namespaces are hidden. |
 | ListDeliveries | PARTIAL | src/features/einvoicing/EinvoicingPage.tsx:64,250 | No record filter; document SHA-256 omitted. |
 | ListReceivedDocuments | PARTIAL | src/features/einvoicing/EinvoicingPage.tsx:266 | Pagination works; archive/import IDs, document type/process, receiver and integrity details hidden. |
 | GetReceivedDocument | PARTIAL | src/features/einvoicing/api.ts:76 | Wrapper discards returned document metadata; UI opens XML only. |
@@ -372,7 +372,7 @@ No separate proto services in these module directories; shared document behavior
 - Expose pricing conversion choices so foreign-currency prices can use the server’s supported conversion options.
 - Add plain-text template registration, rendering, export and archiving.
 - Expose direct XML archiving; StoreXml currently has no UI caller.
-- Add e-invoice format administration for validation rules, namespaces and sending deadlines.
+- Let superadmins edit e-invoice format names, descriptions, XML root elements and namespaces.
 - Allow scanned/uploaded archive files to link to business records and carry searchable text.
 - Show archive provenance and support filtering entries by source record.
 - Add batch inventory cost acceptance and multiple cost portions.

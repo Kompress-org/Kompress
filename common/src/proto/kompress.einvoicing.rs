@@ -7,25 +7,6 @@ pub struct Namespace {
     #[prost(string, tag = "2")]
     pub uri: ::prost::alloc::string::String,
 }
-/// A rule on one place in the document, written like an XML mapping path
-/// (`cac:AccountingCustomerParty/cac:Party/cbc:EndpointID/@schemeID`).
-/// `required`: every occurrence of the path's parent has it, non-empty.
-/// `allowed_values`: every occurrence holds one of them.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct Rule {
-    #[prost(string, tag = "1")]
-    pub path: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
-    pub required: bool,
-    #[prost(string, repeated, tag = "3")]
-    pub allowed_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(enumeration = "Severity", tag = "4")]
-    pub severity: i32,
-    /// Shown to the user; the path is shown when empty.
-    #[prost(string, tag = "5")]
-    pub message: ::prost::alloc::string::String,
-}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Format {
@@ -38,14 +19,6 @@ pub struct Format {
     pub root_element: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "4")]
     pub namespaces: ::prost::alloc::vec::Vec<Namespace>,
-    #[prost(message, repeated, tag = "5")]
-    pub rules: ::prost::alloc::vec::Vec<Rule>,
-    /// A date in the document the sending deadline counts from, and the days
-    /// allowed. Empty path: no deadline.
-    #[prost(string, tag = "6")]
-    pub deadline_path: ::prost::alloc::string::String,
-    #[prost(int32, tag = "7")]
-    pub deadline_days: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -381,9 +354,6 @@ pub struct CheckDocumentResponse {
     pub xml: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "2")]
     pub issues: ::prost::alloc::vec::Vec<Issue>,
-    /// ISO date the document must be sent by; empty without a deadline.
-    #[prost(string, tag = "3")]
-    pub due_date: ::prost::alloc::string::String,
     /// False if validation or channel configuration prevents delivery.
     #[prost(bool, tag = "4")]
     pub can_send: bool,
@@ -634,7 +604,7 @@ pub mod check_printed_invoice_request {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CheckPrintedInvoiceResponse {
-    /// What the invoice needs by law, not what an electronic invoice needs.
+    /// Problems with the linked source records for this invoice.
     #[prost(message, repeated, tag = "1")]
     pub issues: ::prost::alloc::vec::Vec<Issue>,
     #[prost(bool, tag = "2")]
@@ -2794,9 +2764,8 @@ pub mod einvoicing_client {
     /// Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
     /// particular format:
     ///
-    /// * a format is what the law requires of a document: its root element and
-    ///  rules on places in it. Superadmins keep formats, because they are the same
-    ///  for every profile.
+    /// * a format identifies the XML root and its namespaces. Superadmins keep
+    ///  formats shared across profiles.
     /// * a channel is how one profile sends one XML mapping's records in a format to
     ///  an endpoint, and how it receives documents back.
     ///  Presets are profile blueprints that set up tables, a mapping, a format and a
@@ -4305,9 +4274,8 @@ pub mod einvoicing_server {
     /// Structured document exchange (eFaktúra, Peppol, ...). Nothing here knows a
     /// particular format:
     ///
-    /// * a format is what the law requires of a document: its root element and
-    ///  rules on places in it. Superadmins keep formats, because they are the same
-    ///  for every profile.
+    /// * a format identifies the XML root and its namespaces. Superadmins keep
+    ///  formats shared across profiles.
     /// * a channel is how one profile sends one XML mapping's records in a format to
     ///  an endpoint, and how it receives documents back.
     ///  Presets are profile blueprints that set up tables, a mapping, a format and a
