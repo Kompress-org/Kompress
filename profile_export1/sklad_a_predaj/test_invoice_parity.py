@@ -1,0 +1,146 @@
+"""Compare every shipped invoice form with the server's actual outgoing UBL mappings."""
+
+import json
+from pathlib import Path
+import re
+import unittest
+
+
+SALES = Path(__file__).resolve().parent
+ROOT = SALES.parents[1]
+PRESET = Path("src/modules/einvoicing/presets/sk_efaktura_peppol_bis3.json")
+
+# A nested list belongs to a particular parent row. A column with the same
+# name on a different repeat (e.g. VAT rate) is a different business value.
+SCOPES = {
+    (): ("einvoices", None),
+    ("accounts",): ("einvoice_accounts", "Invoice"),
+    ("items",): ("einvoice_lines", "Invoice"),
+    ("items", "properties"): ("einvoice_line_properties", "Line"),
+    ("rates",): ("einvoice_vat", "Invoice"),
+}
+
+
+def scope_for(aliases):
+    return tuple(SCOPES[tuple(aliases[:i])] for i in range(1, len(aliases) + 1))
+
+
+def outgoing():
+    # Separate worktrees place the server beside the parent checkout.
+    server = ROOT / "server"
+    if not (server / PRESET).is_file():
+        server = ROOT.with_name(ROOT.name + "-server")
+    preset = json.loads((server / PRESET).read_text(encoding="utf-8"))
+    tables = {t["name"]: {c["name"]: c for c in t["columns"]} for t in preset["tables"]}
+    mappings = [m for m in preset["profile"]["xml_mappings"] if m["table"] == "einvoices"]
+    return tables, mappings
+
+
+def xml_fields(tables, mapping):
+    """Resolve each exported leaf to its owning tables, links and field."""
+    routes = {}
+    nodes = [node for node in mapping["nodes"] if node.get("direction") != "import"]
+    repeats = {n["path"]: n for n in nodes if "repeat_table" in n}
+    for node in nodes:
+        if "column" not in node or "repeat_table" in node:
+            continue
+        path = node["path"].removeprefix("parent::").split("/")
+        prefixes = ("/".join(path[:i]) for i in range(1, len(path)))
+        parents = [repeats[p] for p in prefixes if p in repeats]
+        if node["path"].startswith("parent::"):
+            parents.pop()
+        if any("via_column" in repeat for repeat in parents):
+            continue
+        scope = tuple((n["repeat_table"], n["column"]) for n in parents)
+        table = scope[-1][0] if scope else mapping["table"]
+        column = node["column"]
+        # Equivalent UBL paths have different names on a credit note. Its
+        # header due date is written on the first payment.
+        route = node["path"]
+        if mapping["root"] == "CreditNote":
+            route = (route.replace("cac:CreditNoteLine", "cac:InvoiceLine")
+                     .replace("cbc:CreditedQuantity", "cbc:InvoicedQuantity")
+                     .replace("cbc:CreditNoteTypeCode", "cbc:InvoiceTypeCode")
+                     .replace("parent::cac:PaymentMeans/cbc:PaymentDueDate", "cbc:DueDate"))
+        if "via_column" in node:
+            # The line's VAT fields are live projections through its VAT row.
+            # The XML must follow that same link to that same source column.
+            for name, field in tables[table].items():
+                linked = field.get("linked_value")
+                if linked == {"link_column": node["via_column"], "source_column": column}:
+                    routes.setdefault((scope, name), set()).add(route)
+        else:
+            routes.setdefault((scope, column), set()).add(route)
+    return routes
+
+
+class InvoiceParity(unittest.TestCase):
+    def fields(self, source):
+        fields = set()
+        stack = []
+        for token in re.findall(r"\{\{\s*([^{}]+?)\s*\}\}", source):
+            if token.startswith("#"):
+                stack.append(token[1:].strip())
+                self.assertIn(tuple(stack), SCOPES)
+            elif token.startswith("/"):
+                self.assertEqual(stack.pop(), token[1:].strip())
+            else:
+                field = re.sub(r":\d+$", "", token)
+                table, column = field.split(".", 1)
+                self.assertEqual(table, SCOPES[tuple(stack)][0], field)
+                fields.add((scope_for(stack), column))
+        self.assertFalse(stack)
+        return fields
+
+    def test_every_invoice_form_uses_only_the_matching_outgoing_xml_sources(self):
+        tables, mappings = outgoing()
+        self.assertCountEqual([m["name"] for m in mappings], [
+            "Peppol invoice", "Peppol credit note",
+            "Peppol self-billing invoice", "Peppol self-billing credit note",
+        ])
+        routes = {m["name"]: xml_fields(tables, m) for m in mappings}
+        invoice = routes["Peppol invoice"]
+        forms = sorted(SALES.glob("faktura*.txt"))
+        self.assertTrue({"faktura.txt", "faktura_eu.txt", "faktura_eu2.txt"} <= {p.name for p in forms})
+        for path in forms:
+            with self.subTest(form=path.name):
+                fields = self.fields(path.read_text(encoding="utf-8"))
+                for name, mapping in routes.items():
+                    with self.subTest(mapping=name):
+                        self.assertEqual(fields - mapping.keys(), set())
+                        for field in fields:
+                            self.assertEqual(mapping[field], invoice[field], field)
+
+                # Deleting a field or replacing its placeholder with literal text
+                # must fail even if all the remaining fields still match the XML.
+                required = {
+                    (): {
+                        "Number", "Type code", "Issue date", "Tax point date", "Due date",
+                        "Delivery date", "Period start", "Period end", "Currency code", "Note",
+                        "Delivery name", "Delivery street", "Delivery postal code", "Delivery city",
+                        "Delivery country", "Delivery note", "Sales order reference", "Order reference",
+                        "Buyer reference", "Seller contact", "Seller telephone", "Seller legal information",
+                        "Payee name", "Payment terms", "Line total", "Discount total", "Charge total",
+                        "Tax exclusive total", "Tax total", "Tax inclusive total", "VAT currency code",
+                        "VAT in EUR", "Prepaid amount", "Rounding amount", "Payable amount",
+                    },
+                    ("accounts",): {"IBAN", "Payment ID", "Payment provider ID", "Account name", "Payment means"},
+                    ("items",): {
+                        "Line ID", "VAT rate", "VAT category", "Item", "Seller item ID", "Quantity",
+                        "Unit", "Unit price", "Price base quantity", "Line amount", "Description", "Line note",
+                    },
+                    ("items", "properties"): {"Name", "Value"},
+                    ("rates",): {
+                        "VAT rate", "VAT category", "Taxable amount", "Tax amount",
+                        "Exemption reason code", "Exemption reason",
+                    },
+                }
+                for party in ("Seller", "Buyer"):
+                    required[()].update(f"{party} {column}" for column in (
+                        "registration id", "vat id", "electronic address", "electronic address scheme",
+                        "name", "street", "postal code", "city", "country",
+                    ))
+                for aliases, columns in required.items():
+                    scope = scope_for(aliases)
+                    actual = {column for owner, column in fields if owner == scope}
+                    self.assertEqual(columns - actual, set(), f"{path.name} {aliases}: {columns - actual}")
