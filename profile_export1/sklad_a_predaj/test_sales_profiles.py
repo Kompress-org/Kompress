@@ -92,8 +92,8 @@ class SalesProfiles(unittest.TestCase):
                 balance, = register["scripts"]
                 self.assertEqual(balance["column"], "Zostava")
                 self.assertEqual(balance["script"], (
-                    '(money-sub (if (has-var? "Spolu") (steel_get_column "Spolu") (money-new "EUR" 0)) '
-                    '(if (has-var? "Uhradene") (steel_get_column "Uhradene") (money-new "EUR" 0)))'
+                    '(if (has-var? "Uhradene") (money-sub (steel_get_column "Spolu") (steel_get_column "Uhradene")) '
+                    '(steel_get_column "Spolu"))'
                 ))
                 rule, = [r for r in rules if r.get("follow") and any(
                     t["table"]["name"] == name for g in r["groups"] for t in g["targets"]

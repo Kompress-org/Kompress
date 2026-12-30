@@ -355,7 +355,7 @@ These are the formulas in the file. A result marked overridable can be corrected
 | `Prijata_faktura.Na uhradu` (overridable) | `(steel_get_column "Spolu s DPH")` |
 | `DPH_prijata.DPH` (overridable) | `(if (has-var? "Sadzba") (money-mul (steel_get_column "Zaklad") (decimal-div (steel_get_column "Sadzba") 100)) (money-mul (steel_get_column "Zaklad") 0))` |
 | `DPH_prijata.Spolu` | `(money-add (steel_get_column "Zaklad") (steel_get_column "DPH"))` |
-| `Zostava` in both invoice registers | `(money-sub (if (has-var? "Spolu") (steel_get_column "Spolu") (money-new "EUR" 0)) (if (has-var? "Uhradene") (steel_get_column "Uhradene") (money-new "EUR" 0)))` |
+| `Zostava` in both invoice registers | `(if (has-var? "Uhradene") (money-sub (steel_get_column "Spolu") (steel_get_column "Uhradene")) (steel_get_column "Spolu"))` |
 
 For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives `Zaklad` 300.00, `DPH` 69.00 and `Spolu` 369.00. Splitting the chairs into two lines still produces one tax group. Two lines of 0.02 at 23 % illustrate why grouping matters. The 0.04 base gives 0.01 DPH, whereas two separately rounded taxes would sum to 0.00. On incoming bills, 151.50 × 23 % is exactly 34.845 before rounding. Retain the supplied 34.84 even when the suggestion is 34.85. Sum actual tax amounts across bills.
 
@@ -585,7 +585,7 @@ Both registers display the original number, issue date, due date and payable amo
 2. Enter the amount in `Suma`. Use a positive amount for a payment in either direction and a negative amount for a refund. Keep a separate row for each payment. Entering the same payment twice counts it twice.
 3. Check `Uhradene` and `Zostava` against the bank statement. If you edit a payment directly, keep only the intended invoice link. Filling both links applies the full amount to both invoices.
 
-The order supplies the same amount to the outgoing invoice and to `Spolu`. The supplier’s original `Payable amount` already excludes prepayments. The `Uhradene` ledger starts at 0.00 EUR and adds each linked payment or refund once. Both registers calculate `Zostava` as `Spolu` minus `Uhradene`, treating an empty total as zero. Editing or deleting a payment updates the balance and leaves the invoice itself unchanged.
+The order supplies the same amount to the outgoing invoice and to `Spolu`. The supplier’s original `Payable amount` already excludes prepayments. The `Uhradene` ledger starts at 0.00 EUR and adds each linked payment or refund once. Both registers calculate `Zostava` as `Spolu` minus `Uhradene`. An invoice without a total shows no remaining amount. Editing or deleting a payment updates the balance and leaves the invoice itself unchanged.
 
 Closing an invoice keeps its balance available for later payments. Removing an unpaid draft removes its register entry. A payment or refund linked to the register blocks removal, even after a full refund. A separate credit note does not settle the original automatically.
 
