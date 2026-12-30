@@ -60,15 +60,20 @@ an error. Rerun the submodule jobs if only the Kompress branch changed.
 All builds contain and apply the SQLx migrations. See
 [`server/README.md`](server/README.md) for configuration.
 
-The provider validates Billing and Self-Billing before sending. To check
-Billing locally as well, install the optional [standalone validator](peppol-validator/README.md)
+Review an eFaktúra in **Outgoing invoices**. You can edit its issue date
+until you confirm issuance. The server freezes the reviewed data and saves
+the available originals in Legal Archive. Confirm any missing files explicitly.
+Generating a PDF in Documents leaves the invoice open. Deliver it separately,
+then use **Mark as sent** to record who marked it and when.
+This declaration provides no delivery evidence.
+
+To check Billing locally, install the optional [standalone validator](peppol-validator/README.md)
 and [register it on the server](server/docs/peppol_validation.md).
-Local errors keep a draft editable. Warnings or a missing report allow it to lock.
+Local validation errors require a separate confirmation to proceed.
 In **Admin → Invoice validation**, administrators can test each program with
 sample invoices, choose a primary and backups, or turn off local checks for
 all profiles in the database. Save the default selection to keep newly
-registered helpers inactive until explicitly selected. Peppol delivery still
-requires validation by the selected digital postman.
+registered helpers inactive until explicitly selected.
 
 The [server](server/src/modules/einvoicing/local_validation/) and
 [desktop](client-gui2/src/modules/einvoicing/local_validation/) integrations

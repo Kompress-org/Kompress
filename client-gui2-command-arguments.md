@@ -49,14 +49,12 @@ old shape.
 - Fails when: saving a field validation or a reusable rule that has any
   position-based pattern rule.
 
-### 4. E-invoicing preset omits `keep_existing_tables`
+### 4. Resolved in the e-invoicing preset
 
 - Commands: `plan_profile_blueprint_import`, `import_profile_blueprint`
-- Backend: `common/src/proto/kompress.table_definition.rs:783` and `:868` —
-  `keep_existing_tables` is required.
-- Frontend: `client-gui2/src/features/einvoicing/EinvoicingPage.tsx:76` and
-  `:78` — both calls leave it out.
-- Fails when: applying an e-invoicing preset. The planning call fails first.
+The desktop includes `keep_existing_tables: []` in the request shared by
+planning and import. See `client-gui2/src/modules/einvoicing/useInvoiceSetup.ts`
+and the corresponding `useInvoiceSetup.test.ts`.
 
 ## B. Fails only on unusual input
 

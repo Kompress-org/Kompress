@@ -112,6 +112,7 @@ vocabulary! {
         Delete => "delete",
         Export => "export",
         Import => "import",
+        CreateDelete => "create_delete",
     }
 }
 vocabulary! {
@@ -125,6 +126,7 @@ vocabulary! {
         AllData => "all_data",
         AllJournals => "all_journals",
         AllExchangeRates => "all_exchange_rates",
+        Templates => "templates",
     }
 }
 vocabulary! {

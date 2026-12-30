@@ -49,9 +49,10 @@ message Connection {
   // Date columns of the source record. The first one that is not empty decides
   // the financial year it belongs to, whenever it arrived.
   repeated Column year_dates = 7;
-  // The created record always equals the saved source record. Nobody reviews it.
+  // Follow source changes automatically. The person keeps editable defaults,
+  // including the issue date on an outgoing invoice.
   bool follow = 8;
-  // Seal the source after the destination has been sealed and its postings saved.
+  // Seal the source when the destination is sealed, even without a posting.
   bool seal_source = 9;
   // Runs only from a button on the saved source record, never by a save and
   // never through a review. The conditions say when the record is ready.
@@ -132,12 +133,13 @@ message Target {
   // A new row can be made when none is found or picked.
   bool can_create = 7;
   repeated Pair pairs = 8;
-  // Applied when the created main record is sealed. Both on_seal and seal_date
-  // can also update a row found through find when can_create is false.
+  // Optional posting on accepted delivery. A posting can update a row
+  // selected through find when can_create is false.
   repeated Pair on_seal = 9;
+  // Date of the posting. The invoice keeps its own chosen issue date.
   Column seal_date = 10;
-  // Takes the place of on_seal when the main record is closed by a printed
-  // document alone, so the source can end in another final state.
+  // Optional posting on manual issue. When omitted, manual issue leaves
+  // the target's values and posting date alone, even if on_seal is set.
   repeated Pair on_issue = 12;
   // Suggest the last choice for this target in this connection if still active.
   // If unavailable, suggest the only active row or ask the person to choose.
