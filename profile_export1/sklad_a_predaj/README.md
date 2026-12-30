@@ -355,7 +355,7 @@ These are the formulas in the file. A result marked overridable can be corrected
 | `Prijata_faktura.Na uhradu` (overridable) | `(steel_get_column "Spolu s DPH")` |
 | `DPH_prijata.DPH` (overridable) | `(if (has-var? "Sadzba") (money-mul (steel_get_column "Zaklad") (decimal-div (steel_get_column "Sadzba") 100)) (money-mul (steel_get_column "Zaklad") 0))` |
 | `DPH_prijata.Spolu` | `(money-add (steel_get_column "Zaklad") (steel_get_column "DPH"))` |
-| `Zostava` in both invoice registers | `(if (has-var? "Spolu") (money-sub (steel_get_column "Spolu") (steel_get_column "Uhradene")) (money-mul (steel_get_column "Uhradene") -1))` |
+| `Zostava` in both invoice registers | `(money-sub (if (has-var? "Spolu") (steel_get_column "Spolu") (money-new "EUR" 0)) (if (has-var? "Uhradene") (steel_get_column "Uhradene") (money-new "EUR" 0)))` |
 
 For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives `Zaklad` 300.00, `DPH` 69.00 and `Spolu` 369.00. Splitting the chairs into two lines still produces one tax group. Two lines of 0.02 at 23 % illustrate why grouping matters. The 0.04 base gives 0.01 DPH, whereas two separately rounded taxes would sum to 0.00. On incoming bills, 151.50 × 23 % is exactly 34.845 before rounding. Retain the supplied 34.84 even when the suggestion is 34.85. Sum actual tax amounts across bills.
 

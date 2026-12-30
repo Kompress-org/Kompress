@@ -1292,7 +1292,7 @@
       "scripts": [
         {
           "column": "Zostava",
-          "script": "(if (has-var? \"Spolu\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (money-mul (steel_get_column \"Uhradene\") -1))",
+          "script": "(money-sub (if (has-var? \"Spolu\") (steel_get_column \"Spolu\") (money-new \"EUR\" 0)) (if (has-var? \"Uhradene\") (steel_get_column \"Uhradene\") (money-new \"EUR\" 0)))",
           "description": "Zostávajúca suma na úhradu"
         }
       ],
@@ -1326,7 +1326,7 @@
       "scripts": [
         {
           "column": "Zostava",
-          "script": "(if (has-var? \"Spolu\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (money-mul (steel_get_column \"Uhradene\") -1))",
+          "script": "(money-sub (if (has-var? \"Spolu\") (steel_get_column \"Spolu\") (money-new \"EUR\" 0)) (if (has-var? \"Uhradene\") (steel_get_column \"Uhradene\") (money-new \"EUR\" 0)))",
           "description": "Zostávajúca suma na úhradu"
         }
       ],
