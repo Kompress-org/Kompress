@@ -65,6 +65,9 @@ fi
 mv -- "$app_dir/AppRun" "$app_dir/AppRun.gui"
 install -Dm755 "$script_dir/AppRun" "$app_dir/AppRun"
 install -Dm755 "$server_binary" "$app_dir/usr/bin/kompress-server"
+if [[ -f "$script_dir/../../server/src/documents/fonts/LICENSE-DejaVu" ]]; then
+    install -Dm644 "$script_dir/../../server/src/documents/fonts/LICENSE-DejaVu" "$app_dir/usr/share/licenses/kompress/LICENSE-DejaVu"
+fi
 install -d "$app_dir/usr/share/kompress"
 printf '%s\n' "$server_db_mode" > "$app_dir/usr/share/kompress/server-db-mode"
 

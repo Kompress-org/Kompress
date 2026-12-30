@@ -163,6 +163,7 @@ bootstrapRustPlatform.buildRustPackage {
 
   postInstall = ''
     test -x "$out/bin/server"
+    install -Dm644 ${source}/server/src/documents/fonts/LICENSE-DejaVu "$out/share/licenses/kompress/LICENSE-DejaVu"
     ! readelf -l "$out/bin/server" | grep -q 'Requesting program interpreter'
     ! readelf -d "$out/bin/server" | grep -q '(NEEDED)'
   '';

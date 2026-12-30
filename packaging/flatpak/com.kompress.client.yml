@@ -99,6 +99,7 @@ modules:
       - cd client-gui2 && corepack yarn install --frozen-lockfile --non-interactive
       - cd client-gui2 && CARGO_TARGET_DIR=/run/build/kompress/target/gui corepack yarn tauri build --no-bundle --features full-embed
       - install -Dm755 /run/build/kompress/target/server/release/server /app/bin/kompress-server
+      - install -Dm644 server/src/documents/fonts/LICENSE-DejaVu /app/share/licenses/kompress/LICENSE-DejaVu
       - install -Dm755 /run/build/kompress/target/gui/release/client-gui2 /app/bin/client-gui2
       - install -Dm755 packaging/flatpak/launcher.sh /app/bin/kompress
       - install -d /app/lib/kompress/themes
