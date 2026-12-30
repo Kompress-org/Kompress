@@ -386,7 +386,7 @@ XML import
   Import XML, inspect import history, revise imports, and create table structures from XML.
 
 Electronic-invoice formats
-  Configure expected XML structure, required values, and supported sending deadlines.
+  Configure the expected XML root element and namespaces.
 
 Delivery channels
   Choose iPoštár or a SAPI-SK access point per profile channel, test the connection, and disable exchange while retaining history.
