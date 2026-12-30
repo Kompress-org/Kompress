@@ -8,6 +8,7 @@ import unittest
 
 BLUEPRINT = Path(__file__).with_name("sklad_a_predaj2.kompress-profile.json")
 CONNECTIONS = Path(__file__).with_name("sklad_a_predaj2.kompress-connections.json")
+SERVER = BLUEPRINT.resolve().parents[2] / "server"
 
 
 def sales_profiles():
@@ -34,6 +35,27 @@ class SalesProfiles(unittest.TestCase):
             "Stav podľa dátumov", "Príjem tovaru", "DPH zo Zákazky", "Faktúra zo Zákazky",
             "Výdaj tovaru", "Evidencia prijatých faktúr",
         ])
+
+    def test_shared_invoice_tables_match_the_warehouse_preset(self):
+        if not (SERVER / "Cargo.toml").is_file():
+            self.skipTest("server submodule is not checked out")
+        preset = SERVER / "src/modules/einvoicing/presets/sk_efaktura_peppol_bis3.json"
+        blueprint = json.loads(preset.read_text(encoding="utf-8"))
+        expected = {t["name"]: t for t in blueprint["tables"]}
+
+        # Apply the same changes as warehouse_preset() in the server.
+        parties = ("Seller", "Buyer")
+        outgoing = columns(expected["einvoices"])
+        for party in parties:
+            outgoing[party]["field_type"] = "link(adresar)"
+        incoming = expected["received_invoices"]
+        incoming["columns"] = [c for c in incoming["columns"] if c["name"] not in parties]
+
+        _, tables, _ = next(sales_profiles())
+        for name in ("einvoices", "received_invoices"):
+            with self.subTest(table=name):
+                self.assertTrue(tables[name]["global"])
+                self.assertEqual(tables[name], {**expected[name], "create": False})
 
     def test_invoice_registers_follow_the_original_efaktura_ids(self):
         _, tables, rules = next(sales_profiles())
