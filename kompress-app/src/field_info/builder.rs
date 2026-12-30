@@ -176,17 +176,6 @@ fn resolve_link_target_inner(
     resolve_link_target_inner(tables, &next_table, &linked.source_column, visited)
 }
 
-fn posting_target(
-    tables: &[TableDetail],
-    source_table: &str,
-    posting: &LedgerPostingDefinition,
-) -> Option<String> {
-    if posting.link_column.is_empty() {
-        return Some(source_table.to_string());
-    }
-    resolve_link_target(tables, source_table, &posting.link_column)
-}
-
 fn posting_operation(
     source_column: &ColumnDefinition,
     posting: &LedgerPostingDefinition,
@@ -227,7 +216,11 @@ fn ledger_sources(
                 if posting.target_column != target_column {
                     continue;
                 }
-                if posting_target(tables, &table.name, posting).as_deref() != Some(target_table) {
+                let Some(resolved) = resolve_link_target(tables, &table.name, &posting.link_column)
+                else {
+                    continue;
+                };
+                if resolved != target_table {
                     continue;
                 }
                 push_ledger_source(
@@ -285,7 +278,8 @@ fn push_ledger_target(into: &mut Vec<LedgerTargetInfo>, entry: LedgerTargetInfo)
     }
 }
 
-/// Every ledger column that `source_column` or its script posts into.
+/// Every ledger column on another table that `source_column` (or its script)
+/// posts into.
 fn ledger_targets(
     tables: &[TableDetail],
     source_table: &str,
@@ -295,7 +289,9 @@ fn ledger_targets(
     let mut targets = Vec::new();
     if let Some(column) = definition {
         for posting in &column.ledger_postings {
-            let Some(target_table) = posting_target(tables, source_table, posting) else {
+            let Some(target_table) =
+                resolve_link_target(tables, source_table, &posting.link_column)
+            else {
                 continue;
             };
             push_ledger_target(

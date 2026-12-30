@@ -120,7 +120,8 @@ pub struct SourceScriptInfo {
     pub description: String,
 }
 
-/// One column or script that posts values into a ledger column.
+/// One column (or script) on another table that posts values into a ledger
+/// column.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LedgerSourceInfo {
     pub operation: LedgerEffectOperation,
@@ -135,7 +136,7 @@ pub struct LedgerSourceInfo {
     pub source_script: Option<SourceScriptInfo>,
 }
 
-/// One ledger column that this column posts values into.
+/// One ledger column on another table that this column posts values into.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LedgerTargetInfo {
     pub operation: LedgerEffectOperation,

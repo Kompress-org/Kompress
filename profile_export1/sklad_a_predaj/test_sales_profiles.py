@@ -68,7 +68,6 @@ class SalesProfiles(unittest.TestCase):
             with self.subTest(register=name):
                 register = tables[name]
                 self.assertTrue(register["global"])
-                self.assertFalse(register.get("scripts"))
                 fields = columns(register)
                 self.assertNotIn("Smer", fields)
                 self.assertEqual(fields["Faktura"], {
@@ -85,12 +84,17 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(fields["Dodavatel"]["field_type"], "link(adresar)")
                 for field, column in reads.items():
                     self.assertEqual(fields[field]["linked_value"], {"link_column": "Faktura", "source_column": column})
-                self.assertEqual(fields["Spolu"]["field_type"], "money")
-                self.assertEqual(fields["Spolu"]["currency"], "EUR")
-                self.assertEqual(fields["Spolu"]["ledger_postings"], [{"target_column": "Zostava"}])
-                for field in ("Uhradene", "Zostava"):
-                    self.assertTrue(fields[field]["quantity_ledger"])
+                for field in ("Spolu", "Uhradene", "Zostava"):
+                    self.assertEqual(fields[field]["field_type"], "money")
                     self.assertEqual(fields[field]["currency"], "EUR")
+                    self.assertEqual(fields[field].get("quantity_ledger", False), field == "Uhradene")
+                    self.assertFalse(fields[field].get("ledger_postings"))
+                balance, = register["scripts"]
+                self.assertEqual(balance["column"], "Zostava")
+                self.assertEqual(balance["script"], (
+                    '(if (has-var? "Spolu") (money-sub (steel_get_column "Spolu") (steel_get_column "Uhradene")) '
+                    '(money-mul (steel_get_column "Uhradene") -1))'
+                ))
                 rule, = [r for r in rules if r.get("follow") and any(
                     t["table"]["name"] == name for g in r["groups"] for t in g["targets"]
                 )]
@@ -125,7 +129,10 @@ class SalesProfiles(unittest.TestCase):
         self.assertTrue(fields["Datum"]["required"])
         self.assertTrue(fields["Suma"]["required"])
         self.assertEqual(fields["Suma"]["currency"], "EUR")
-        self.assertEqual(len(fields["Suma"]["ledger_postings"]), 4)
+        self.assertCountEqual(fields["Suma"]["ledger_postings"], [
+            {"link_column": "Vydana_faktura", "target_column": "Uhradene"},
+            {"link_column": "Prijata_faktura", "target_column": "Uhradene"},
+        ])
         for link, register, other in (
             ("Vydana_faktura", "Evidencia_vydanych_faktur", "Prijata_faktura"),
             ("Prijata_faktura", "Evidencia_prijatych_faktur", "Vydana_faktura"),
@@ -136,11 +143,6 @@ class SalesProfiles(unittest.TestCase):
             self.assertEqual(carry["fields"][other]["rule"], "clear")
             self.assertEqual(carry["fields"]["Suma"]["rule"], "clear")
             self.assertEqual(carry["fields"]["Datum"]["rule"], "today")
-            self.assertCountEqual([
-                (post["target_column"], post.get("direction", "add"))
-                for post in fields["Suma"]["ledger_postings"]
-                if post["link_column"] == link
-            ], [("Uhradene", "add"), ("Zostava", "subtract")])
 
     def test_connected_invoice_dates_are_initial_values_and_manual_postings_are_optional(self):
         prod11 = BLUEPRINT.parent.parent / "rok_2017_prod" / "rok_2017_prod11.kompress-profile.json"

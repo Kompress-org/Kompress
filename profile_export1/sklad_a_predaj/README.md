@@ -23,7 +23,7 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 
 ## Set it up once
 
-1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first so you can select both files. A database whose `adresar` still has the column `Prijima eFakturu` refuses this blueprint.
+1. **Check the shared address book.** A new year shares its address book and document settings with earlier years in the same database. If `adresar` still has the column `Prijima eFakturu`, the blueprint will be refused. In that case, start with a new database and keep the old one for its records. Update the program first so you can select both files.
 2. **Set up the shared company directory and the `sk-efaktura-peppol-bis3-sklad-a-predaj` preset.** Choose the Sklad a predaj variant so the order and invoice use the same `adresar`. For automatic reuse, `adresar`, `einvoices` and `received_invoices` must match the installed eFaktúra preset.
 3. **Set up your firm in `adresar`.** Use its existing row or add one. Select the company in `Firma`, set `Currency code` to EUR and enter your IBAN in `Ucet`. For a Slovak firm, check its suggested DIČ as `Electronic address` with scheme `0245` and `Registration ID scheme` `0158` for its IČO. Fill in `Register entry`, `Kontakt` and `tel.`. The bank name in `Banka` stays in the address book. Enter the payment provider ID and account name on the invoice account if needed. Repeat for each firm that issues invoices.
 4. **Import both files together** under the new year’s name. In **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu**, select `sklad_a_predaj2.kompress-profile.json`. Choose **Pridať JSON prepojení** and select `sklad_a_predaj2.kompress-connections.json`. Choose **Skontrolovať plán importu → Použiť skontrolovaný import**. Importing the blueprint alone skips all six rules. Select both customers and sellers from `adresar`.
@@ -355,6 +355,7 @@ These are the formulas in the file. A result marked overridable can be corrected
 | `Prijata_faktura.Na uhradu` (overridable) | `(steel_get_column "Spolu s DPH")` |
 | `DPH_prijata.DPH` (overridable) | `(if (has-var? "Sadzba") (money-mul (steel_get_column "Zaklad") (decimal-div (steel_get_column "Sadzba") 100)) (money-mul (steel_get_column "Zaklad") 0))` |
 | `DPH_prijata.Spolu` | `(money-add (steel_get_column "Zaklad") (steel_get_column "DPH"))` |
+| `Zostava` in both invoice registers | `(if (has-var? "Spolu") (money-sub (steel_get_column "Spolu") (steel_get_column "Uhradene")) (money-mul (steel_get_column "Uhradene") -1))` |
 
 For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives `Zaklad` 300.00, `DPH` 69.00 and `Spolu` 369.00. Splitting the chairs into two lines still produces one tax group. Two lines of 0.02 at 23 % illustrate why grouping matters. The 0.04 base gives 0.01 DPH, whereas two separately rounded taxes would sum to 0.00. On incoming bills, 151.50 × 23 % is exactly 34.845 before rounding. Retain the supplied 34.84 even when the suggestion is 34.85. Sum actual tax amounts across bills.
 
@@ -571,7 +572,7 @@ Enter the sale price `PC`, `Sarza`, `Expiracia`, `Balenie` and `V/P_cislo` by ha
 
 ### G. Debts and payments
 
-Import the warehouse eFaktúra preset first, then the yearly blueprint together with its connections. These definitions are for a fresh setup. Importing them does not transfer historical balances or payments from the earlier combined register.
+Import the warehouse eFaktúra preset first, then the yearly blueprint together with its connections. Importing them does not transfer historical balances or payments from the earlier combined register.
 
 | Register | Created by | Original invoice | Payment link |
 |---|---|---|---|
@@ -584,7 +585,7 @@ Both registers display the original number, issue date, due date and payable amo
 2. Enter the amount in `Suma`. Use a positive amount for a payment in either direction and a negative amount for a refund. Keep a separate row for each payment. Entering the same payment twice counts it twice.
 3. Check `Uhradene` and `Zostava` against the bank statement. If you edit a payment directly, keep only the intended invoice link. Filling both links applies the full amount to both invoices.
 
-The order supplies the same amount to the outgoing invoice and to `Spolu`. The supplier’s original `Payable amount` already excludes prepayments. Each invoice starts with `Uhradene` at 0.00 EUR and `Zostava` equal to `Spolu`. Changing the total adjusts the balance by the difference. A payment increases `Uhradene` and reduces `Zostava`. Editing or deleting it adjusts both balances. Payments leave the invoice itself unchanged.
+The order supplies the same amount to the outgoing invoice and to `Spolu`. The supplier’s original `Payable amount` already excludes prepayments. The `Uhradene` ledger starts at 0.00 EUR and adds each linked payment or refund once. Both registers calculate `Zostava` as `Spolu` minus `Uhradene`, treating an empty total as zero. Editing or deleting a payment updates the balance and leaves the invoice itself unchanged.
 
 Closing an invoice keeps its balance available for later payments. Removing an unpaid draft removes its register entry. A payment or refund linked to the register blocks removal, even after a full refund. A separate credit note does not settle the original automatically.
 

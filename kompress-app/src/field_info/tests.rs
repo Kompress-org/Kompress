@@ -790,48 +790,6 @@ fn serde_round_trip() {
 }
 
 #[test]
-fn invoice_balance_lists_its_own_total_and_linked_payments() {
-    let mut total = definition("Spolu", "money");
-    total.ledger_postings.push(LedgerPostingDefinition {
-        target_column: "Zostava".into(),
-        direction: LedgerPostingDirection::Add.into(),
-        ..Default::default()
-    });
-    let mut balance = definition("Zostava", "money");
-    balance.quantity_ledger = true;
-    let mut amount = definition("Suma", "money");
-    amount.ledger_postings.push(LedgerPostingDefinition {
-        link_column: "Faktura".into(),
-        target_column: "Zostava".into(),
-        direction: LedgerPostingDirection::Subtract.into(),
-        ..Default::default()
-    });
-    let tables = [
-        table("Register", vec![total, balance]),
-        table("Uhrady", vec![definition("Faktura", "link(Register)"), amount]),
-    ];
-    let mut due = structure_column("Zostava", "money");
-    due.quantity_ledger = true;
-    due.read_only = true;
-    let structure = TableStructureResponse {
-        columns: vec![structure_column("Spolu", "money"), due],
-        ..Default::default()
-    };
-    let fields = build_table_column_info("Register", &structure, &tables, &[], &[]).unwrap();
-    let sources = &info(&fields, "Zostava").ledger_sources;
-    assert_eq!(sources.len(), 2);
-    assert_eq!(sources[0].column, "Spolu");
-    assert!(sources[0].link_column.is_empty());
-    assert_eq!(sources[0].operation, LedgerEffectOperation::Add);
-    assert_eq!(sources[1].column, "Suma");
-    assert_eq!(sources[1].operation, LedgerEffectOperation::Subtract);
-    let targets = &info(&fields, "Spolu").ledger_targets;
-    assert_eq!(targets.len(), 1);
-    assert_eq!(targets[0].target_table, "Register");
-    assert_eq!(targets[0].target_column, "Zostava");
-}
-
-#[test]
 fn ledger_sources_targets_and_formula_ledger_inputs() {
     let mut hodnota = definition("Hodnota", "money");
     hodnota.quantity_ledger = true;

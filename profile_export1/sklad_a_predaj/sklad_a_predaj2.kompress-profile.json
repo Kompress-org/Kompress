@@ -1284,17 +1284,18 @@
         {"name": "Nazov_odberatela", "linked_value": {"link_column": "Faktura", "source_column": "Buyer name"}},
         {"name": "Datum_vystavenia", "linked_value": {"link_column": "Faktura", "source_column": "Issue date"}},
         {"name": "Datum_splatnosti", "linked_value": {"link_column": "Faktura", "source_column": "Due date"}},
-        {
-          "name": "Spolu",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up",
-          "ledger_postings": [{"target_column": "Zostava"}]
-        },
+        {"name": "Spolu", "field_type": "money", "currency": "EUR", "rounding": "half_up"},
         {"name": "Uhradene", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true},
-        {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true}
+        {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up"}
       ],
       "row_display_columns": ["Cislo_faktury", "Nazov_odberatela", "Datum_vystavenia", "Zostava"],
+      "scripts": [
+        {
+          "column": "Zostava",
+          "script": "(if (has-var? \"Spolu\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (money-mul (steel_get_column \"Uhradene\") -1))",
+          "description": "Zostávajúca suma na úhradu"
+        }
+      ],
       "carry": [
         {
           "destination": {"kind": "child", "table": "Uhrady", "link_column": "Vydana_faktura"},
@@ -1317,17 +1318,18 @@
         {"name": "Nazov_dodavatela", "linked_value": {"link_column": "Faktura", "source_column": "Seller name"}},
         {"name": "Datum_vystavenia", "linked_value": {"link_column": "Faktura", "source_column": "Issue date"}},
         {"name": "Datum_splatnosti", "linked_value": {"link_column": "Faktura", "source_column": "Due date"}},
-        {
-          "name": "Spolu",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up",
-          "ledger_postings": [{"target_column": "Zostava"}]
-        },
+        {"name": "Spolu", "field_type": "money", "currency": "EUR", "rounding": "half_up"},
         {"name": "Uhradene", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true},
-        {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true}
+        {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up"}
       ],
       "row_display_columns": ["Cislo_faktury", "Nazov_dodavatela", "Datum_vystavenia", "Zostava"],
+      "scripts": [
+        {
+          "column": "Zostava",
+          "script": "(if (has-var? \"Spolu\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (money-mul (steel_get_column \"Uhradene\") -1))",
+          "description": "Zostávajúca suma na úhradu"
+        }
+      ],
       "carry": [
         {
           "destination": {"kind": "child", "table": "Uhrady", "link_column": "Prijata_faktura"},
@@ -1355,9 +1357,7 @@
           "rounding": "half_up",
           "ledger_postings": [
             {"link_column": "Vydana_faktura", "target_column": "Uhradene"},
-            {"link_column": "Vydana_faktura", "target_column": "Zostava", "direction": "subtract"},
-            {"link_column": "Prijata_faktura", "target_column": "Uhradene"},
-            {"link_column": "Prijata_faktura", "target_column": "Zostava", "direction": "subtract"}
+            {"link_column": "Prijata_faktura", "target_column": "Uhradene"}
           ]
         }
       ],
