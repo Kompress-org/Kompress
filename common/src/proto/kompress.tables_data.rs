@@ -773,6 +773,55 @@ pub struct RecordVersionGraph {
     /// The participant through which this version was opened. The root is always first.
     #[prost(uint32, tag = "2")]
     pub member_index: u32,
+    #[prost(message, repeated, tag = "3")]
+    pub tables: ::prost::alloc::vec::Vec<VersionTable>,
+    #[prost(bool, tag = "4")]
+    pub more_incoming: bool,
+    /// The table list remains available even if the related records exceed one response.
+    #[prost(bool, tag = "5")]
+    pub overview_too_large: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct VersionTable {
+    #[prost(int64, tag = "1")]
+    pub table_id: i64,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub table_version_id: i64,
+    #[prost(int64, tag = "4")]
+    pub number: i64,
+    #[prost(int64, tag = "5")]
+    pub row_count: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetVersionRowsRequest {
+    #[prost(message, optional, tag = "1")]
+    pub version: ::core::option::Option<GetRecordVersionRequest>,
+    #[prost(int64, tag = "2")]
+    pub table_version_id: i64,
+    /// Inclusive cursor within the frozen table, ordered by row id.
+    #[prost(int64, optional, tag = "3")]
+    pub start_row_id: ::core::option::Option<i64>,
+    #[prost(uint32, tag = "4")]
+    pub limit: u32,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct VersionRows {
+    /// Previews only. Open GetVersionRow for the graph including held values.
+    #[prost(message, repeated, tag = "1")]
+    pub rows: ::prost::alloc::vec::Vec<VersionMember>,
+    #[prost(int64, optional, tag = "2")]
+    pub next_row_id: ::core::option::Option<i64>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GetVersionRowRequest {
+    #[prost(message, optional, tag = "1")]
+    pub version: ::core::option::Option<GetRecordVersionRequest>,
+    #[prost(int64, tag = "2")]
+    pub table_version_id: i64,
+    #[prost(int64, tag = "3")]
+    pub row_id: i64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct VersionMember {
@@ -806,6 +855,8 @@ pub struct VersionMember {
     pub postings: ::prost::alloc::vec::Vec<DuplicateMovement>,
     #[prost(bool, tag = "16")]
     pub include_movements: bool,
+    #[prost(int64, tag = "17")]
+    pub table_version_id: i64,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VersionFieldMetadata {
@@ -830,6 +881,10 @@ pub struct VersionRelation {
     pub captured_at: ::core::option::Option<::prost_types::Timestamp>,
     #[prost(int64, optional, tag = "6")]
     pub key: ::core::option::Option<i64>,
+    #[prost(int64, tag = "7")]
+    pub table_version_id: i64,
+    #[prost(int64, tag = "8")]
+    pub row_id: i64,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VersionCalculation {
@@ -863,6 +918,7 @@ pub struct GetRecordVersionRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
+    /// Zero opens a table-scoped history entry at its original root.
     #[prost(int64, tag = "3")]
     pub id: i64,
     #[prost(int64, tag = "4")]
@@ -2529,6 +2585,7 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Use id zero for every snapshot of this table, including empty tables.
         pub async fn list_record_versions(
             &mut self,
             request: impl tonic::IntoRequest<super::GetTableDataRequest>,
@@ -2604,6 +2661,58 @@ pub mod tables_data_client {
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new("kompress.tables_data.TablesData", "GetRecordVersion"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_version_rows(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetVersionRowsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::VersionRows>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/GetVersionRows",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.tables_data.TablesData", "GetVersionRows"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        pub async fn get_version_row(
+            &mut self,
+            request: impl tonic::IntoRequest<super::GetVersionRowRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordVersionGraph>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/GetVersionRow",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new("kompress.tables_data.TablesData", "GetVersionRow"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -3304,6 +3413,7 @@ pub mod tables_data_server {
             tonic::Response<super::ResolveRowCurrencyResponse>,
             tonic::Status,
         >;
+        /// Use id zero for every snapshot of this table, including empty tables.
         async fn list_record_versions(
             &self,
             request: tonic::Request<super::GetTableDataRequest>,
@@ -3321,6 +3431,20 @@ pub mod tables_data_server {
         async fn get_record_version(
             &self,
             request: tonic::Request<super::GetRecordVersionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordVersionGraph>,
+            tonic::Status,
+        >;
+        async fn get_version_rows(
+            &self,
+            request: tonic::Request<super::GetVersionRowsRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::VersionRows>,
+            tonic::Status,
+        >;
+        async fn get_version_row(
+            &self,
+            request: tonic::Request<super::GetVersionRowRequest>,
         ) -> std::result::Result<
             tonic::Response<super::RecordVersionGraph>,
             tonic::Status,
@@ -4623,6 +4747,96 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = GetRecordVersionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/GetVersionRows" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetVersionRowsSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::GetVersionRowsRequest>
+                    for GetVersionRowsSvc<T> {
+                        type Response = super::VersionRows;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetVersionRowsRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::get_version_rows(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetVersionRowsSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/GetVersionRow" => {
+                    #[allow(non_camel_case_types)]
+                    struct GetVersionRowSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::GetVersionRowRequest>
+                    for GetVersionRowSvc<T> {
+                        type Response = super::RecordVersionGraph;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::GetVersionRowRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::get_version_row(&inner, request).await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = GetVersionRowSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

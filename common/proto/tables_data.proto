@@ -92,9 +92,12 @@ service TablesData {
   // `link_id`. Empty when that source has none.
   rpc ResolveRowCurrency(ResolveRowCurrencyRequest) returns (ResolveRowCurrencyResponse);
 
+  // Use id zero for every snapshot of this table, including empty tables.
   rpc ListRecordVersions(GetTableDataRequest) returns (RecordVersionList);
   rpc CreateRecordVersion(CreateRecordVersionRequest) returns (RecordVersionInfo);
   rpc GetRecordVersion(GetRecordVersionRequest) returns (RecordVersionGraph);
+  rpc GetVersionRows(GetVersionRowsRequest) returns (VersionRows);
+  rpc GetVersionRow(GetVersionRowRequest) returns (RecordVersionGraph);
   rpc GetVersionHook(GetTableDataRequest) returns (VersionHook);
   rpc SetVersionHook(VersionHook) returns (VersionHook);
 
@@ -767,6 +770,38 @@ message RecordVersionGraph {
   repeated VersionMember members = 1;
   // The participant through which this version was opened. The root is always first.
   uint32 member_index = 2;
+  repeated VersionTable tables = 3;
+  bool more_incoming = 4;
+  // The table list remains available even if the related records exceed one response.
+  bool overview_too_large = 5;
+}
+
+message VersionTable {
+  int64 table_id = 1;
+  string table_name = 2;
+  int64 table_version_id = 3;
+  int64 number = 4;
+  int64 row_count = 5;
+}
+
+message GetVersionRowsRequest {
+  GetRecordVersionRequest version = 1;
+  int64 table_version_id = 2;
+  // Inclusive cursor within the frozen table, ordered by row id.
+  optional int64 start_row_id = 3;
+  uint32 limit = 4;
+}
+
+message VersionRows {
+  // Previews only. Open GetVersionRow for the graph including held values.
+  repeated VersionMember rows = 1;
+  optional int64 next_row_id = 2;
+}
+
+message GetVersionRowRequest {
+  GetRecordVersionRequest version = 1;
+  int64 table_version_id = 2;
+  int64 row_id = 3;
 }
 
 message VersionMember {
@@ -785,6 +820,7 @@ message VersionMember {
   bool baseline = 14;
   repeated DuplicateMovement postings = 15;
   bool include_movements = 16;
+  int64 table_version_id = 17;
 }
 
 enum VersionRounding {
@@ -805,6 +841,8 @@ message VersionRelation {
   bool baseline = 4;
   optional google.protobuf.Timestamp captured_at = 5;
   optional int64 key = 6;
+  int64 table_version_id = 7;
+  int64 row_id = 8;
 }
 
 message VersionCalculation {
@@ -827,6 +865,7 @@ message VersionField {
 message GetRecordVersionRequest {
   string profile_name = 1;
   string table_name = 2;
+  // Zero opens a table-scoped history entry at its original root.
   int64 id = 3;
   int64 snapshot_id = 4;
 }
