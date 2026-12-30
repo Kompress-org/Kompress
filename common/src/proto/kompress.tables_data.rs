@@ -808,7 +808,7 @@ pub struct GetVersionRowsRequest {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct VersionRows {
-    /// Previews only. Open GetVersionRow for the graph including held values.
+    /// Previews only. A deferred preview is too large to include its fields.
     #[prost(message, repeated, tag = "1")]
     pub rows: ::prost::alloc::vec::Vec<VersionMember>,
     #[prost(int64, optional, tag = "2")]
@@ -822,6 +822,9 @@ pub struct GetVersionRowRequest {
     pub table_version_id: i64,
     #[prost(int64, tag = "3")]
     pub row_id: i64,
+    /// Outgoing relation ordinals from this saved row, including held variants.
+    #[prost(uint32, repeated, tag = "4")]
+    pub relation_path: ::prost::alloc::vec::Vec<u32>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct VersionMember {
@@ -857,6 +860,11 @@ pub struct VersionMember {
     pub include_movements: bool,
     #[prost(int64, tag = "17")]
     pub table_version_id: i64,
+    /// For a deferred graph link, replay its path from the original saved row.
+    #[prost(bool, tag = "18")]
+    pub deferred: bool,
+    #[prost(uint32, repeated, tag = "19")]
+    pub relation_path: ::prost::alloc::vec::Vec<u32>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VersionFieldMetadata {

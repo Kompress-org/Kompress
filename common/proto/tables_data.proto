@@ -793,7 +793,7 @@ message GetVersionRowsRequest {
 }
 
 message VersionRows {
-  // Previews only. Open GetVersionRow for the graph including held values.
+  // Previews only. A deferred preview is too large to include its fields.
   repeated VersionMember rows = 1;
   optional int64 next_row_id = 2;
 }
@@ -802,6 +802,8 @@ message GetVersionRowRequest {
   GetRecordVersionRequest version = 1;
   int64 table_version_id = 2;
   int64 row_id = 3;
+  // Outgoing relation ordinals from this saved row, including held variants.
+  repeated uint32 relation_path = 4;
 }
 
 message VersionMember {
@@ -821,6 +823,9 @@ message VersionMember {
   repeated DuplicateMovement postings = 15;
   bool include_movements = 16;
   int64 table_version_id = 17;
+  // For a deferred graph link, replay its path from the original saved row.
+  bool deferred = 18;
+  repeated uint32 relation_path = 19;
 }
 
 enum VersionRounding {
