@@ -15,6 +15,8 @@ service DocumentDataService {
   rpc GetRecordDocument(PrepareDocumentRequest) returns (GetDocumentResponse);
   rpc RefreshDocumentDraft(RefreshDocumentDraftRequest) returns (GetDocumentResponse);
   rpc DiscardDocumentDraft(DocumentRevisionRequest) returns (GetDocumentResponse);
+  rpc GetDocumentRenderer(kompress.common.Empty) returns (DocumentRenderer);
+  rpc RenderDocumentPreview(RenderDocumentPreviewRequest) returns (DocumentPdf);
   // Returns the original, immutable output for an exact issued revision.
   rpc GetDocumentOutput(DocumentRevisionRequest) returns (DocumentOutput);
   rpc FinalizeDocument(FinalizeDocumentRequest) returns (FinalizeDocumentResponse);
@@ -337,11 +339,36 @@ message GetDocumentTemplateVersionResponse {
   optional DocumentTemplateVersion template_version = 1;
 }
 
+message DocumentRenderer {
+  string version = 1;
+}
+
+message RenderDocumentPreviewRequest {
+  oneof source {
+    // Already expanded text, printed literally using the page layout.
+    string text = 1;
+    // Typst source evaluated with data_json.
+    string template_source = 2;
+  }
+  string data_json = 3;
+  optional TextPdfLayout pdf_layout = 4;
+}
+
+message DocumentPdf {
+  bytes content = 1;
+  string renderer_version = 2;
+  uint32 pages = 3;
+}
+
 message DocumentOutput {
   // PDF bytes for Typst or UTF-8 for plain text. Never included in list responses.
   bytes content = 1;
   DocumentFormat format = 2;
   string output_sha256 = 3;
+  // Additional printable copy for text templates with a saved page layout.
+  optional DocumentPdf printable_pdf = 4;
+  // Actual PDF compiler used at issue, independent of the template revision.
+  string pdf_renderer_version = 5;
 }
 
 // The expected revision is the stable snapshot sequence, including discarded drafts.
@@ -358,14 +385,6 @@ message RefreshDocumentDraftRequest {
   optional int64 apply_template_version_id = 2;
 }
 
-message RenderedDocumentPdf {
-  bytes content = 1;
-  string renderer_version = 2;
-  // Binds these bytes to the exact snapshot, template, data and compiler.
-  // Detects accidental mismatches. The client is trusted to run Typst.
-  bytes render_sha256 = 3;
-}
-
 // One conditional posting on the root table of an enabled template.
 message IssueClosure {
   string state_column = 1;
@@ -378,8 +397,7 @@ message IssueClosure {
 
 message FinalizeDocumentRequest {
   DocumentRevisionRequest revision = 1;
-  // Required for Typst. Plain text is rendered on the server.
-  RenderedDocumentPdf pdf = 2;
+  reserved 2;
   // Echo the action shown to the person. The server resolves it again.
   IssueClosure expected_closure = 3;
 }
