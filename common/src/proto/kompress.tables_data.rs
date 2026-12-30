@@ -448,7 +448,7 @@ pub struct PutTableDataResponse {
     #[prost(message, repeated, tag = "6")]
     pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RecordStatus {
     #[prost(bool, tag = "1")]
     pub supported: bool,
@@ -477,6 +477,141 @@ pub struct RecordStatus {
     /// Disclosed only to readers of all original sources.
     #[prost(string, tag = "13")]
     pub delivery_reason: ::prost::alloc::string::String,
+    /// Everything that protects this record, the deciding reason first.
+    #[prost(message, repeated, tag = "14")]
+    pub protections: ::prost::alloc::vec::Vec<ProtectionReason>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProtectedRecord {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "3")]
+    pub id: i64,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProtectionReason {
+    #[prost(enumeration = "ProtectionCause", tag = "1")]
+    pub cause: i32,
+    #[prost(enumeration = "ProtectionOutcome", tag = "2")]
+    pub outcome: i32,
+    /// Public names of the protected fields. Empty protects the whole record.
+    #[prost(string, repeated, tag = "3")]
+    pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The record behind the protection, such as the issued invoice. Absent when
+    /// there is none or the person may not read it.
+    #[prost(message, optional, tag = "4")]
+    pub source: ::core::option::Option<ProtectedRecord>,
+    /// How people know the source, such as an invoice number or a period.
+    #[prost(string, tag = "5")]
+    pub source_label: ::prost::alloc::string::String,
+    /// Set when the protection comes from the record that owns this one.
+    #[prost(message, optional, tag = "6")]
+    pub owner: ::core::option::Option<ProtectedRecord>,
+    #[prost(message, optional, tag = "7")]
+    pub protected_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// Display name. Empty when the system protected the record.
+    #[prost(string, tag = "8")]
+    pub protected_by: ::prost::alloc::string::String,
+    /// What the person who locked the record wrote.
+    #[prost(string, tag = "9")]
+    pub note: ::prost::alloc::string::String,
+    /// The next change of `source` replaces the value again.
+    #[prost(bool, tag = "10")]
+    pub source_replaces: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecordProtectionRequest {
+    /// For a new line, the record that will own it.
+    #[prost(message, optional, tag = "1")]
+    pub record: ::core::option::Option<ProtectedRecord>,
+    #[prost(int64, tag = "2")]
+    pub expected_revision: i64,
+    /// Public names of the fields the person wants to change. Empty asks about
+    /// the whole record, as for a deletion or a new line.
+    #[prost(string, repeated, tag = "3")]
+    pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct RecordProtection {
+    /// The strictest outcome over the requested fields.
+    #[prost(enumeration = "ProtectionOutcome", tag = "1")]
+    pub outcome: i32,
+    /// Every reason on the record, the deciding one first.
+    #[prost(message, repeated, tag = "2")]
+    pub reasons: ::prost::alloc::vec::Vec<ProtectionReason>,
+    /// Only for EDIT_ONCE and CREATE_COPY.
+    #[prost(message, optional, tag = "3")]
+    pub confirmation: ::core::option::Option<ProtectionConfirmation>,
+}
+/// Belongs to one person, one record, its revision and its locks. When any of
+/// them changes, the code no longer fits and the person confirms again.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProtectionConfirmation {
+    /// Random for every review, returned unchanged.
+    #[prost(string, tag = "1")]
+    pub challenge: ::prost::alloc::string::String,
+    /// Four characters without 0, 1, I and O. Letter case is ignored.
+    #[prost(string, tag = "2")]
+    pub code: ::prost::alloc::string::String,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ProtectedChangeRequest {
+    #[prost(message, optional, tag = "4")]
+    pub confirmation: ::core::option::Option<ProtectionConfirmation>,
+    #[prost(oneof = "protected_change_request::Change", tags = "1, 2, 3")]
+    pub change: ::core::option::Option<protected_change_request::Change>,
+}
+/// Nested message and enum types in `ProtectedChangeRequest`.
+pub mod protected_change_request {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Change {
+        /// `owner_move` is needed only after a review-required refusal.
+        #[prost(message, tag = "1")]
+        Update(super::PutTableDataConfirmedRequest),
+        /// A new line of a protected record. The code belongs to that record.
+        #[prost(message, tag = "2")]
+        Insert(super::PostTableDataRequest),
+        /// A line of a protected record. The protected record itself stays.
+        #[prost(message, tag = "3")]
+        Delete(super::DeleteTableDataRequest),
+    }
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ProtectedChangeResponse {
+    #[prost(oneof = "protected_change_response::Result", tags = "1, 2, 3")]
+    pub result: ::core::option::Option<protected_change_response::Result>,
+}
+/// Nested message and enum types in `ProtectedChangeResponse`.
+pub mod protected_change_response {
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Result {
+        #[prost(message, tag = "1")]
+        Updated(super::PutTableDataResponse),
+        #[prost(message, tag = "2")]
+        Inserted(super::PostTableDataResponse),
+        #[prost(message, tag = "3")]
+        Deleted(super::DeleteTableDataResponse),
+    }
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CopyIssuedInvoiceRequest {
+    #[prost(message, optional, tag = "1")]
+    pub record: ::core::option::Option<ProtectedRecord>,
+    #[prost(int64, tag = "2")]
+    pub expected_revision: i64,
+    #[prost(message, optional, tag = "3")]
+    pub confirmation: ::core::option::Option<ProtectionConfirmation>,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CopyIssuedInvoiceResponse {
+    #[prost(int64, tag = "1")]
+    pub new_id: i64,
+    #[prost(int64, tag = "2")]
+    pub row_revision: i64,
+    #[prost(message, repeated, tag = "3")]
+    pub omitted: ::prost::alloc::vec::Vec<DuplicateOmission>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RetiredRecordsRequest {
@@ -1565,6 +1700,127 @@ impl RecordDelivery {
         }
     }
 }
+/// What a person can do about a protected record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ProtectionOutcome {
+    Unspecified = 0,
+    /// Nothing protects it.
+    Open = 1,
+    /// The confirmation code lets one change through.
+    EditOnce = 2,
+    /// The record never changes. The code creates an editable copy.
+    CreateCopy = 3,
+    /// Another step has to come first, such as reopening a period.
+    ResolveFirst = 4,
+    /// Nothing can change it.
+    Final = 5,
+}
+impl ProtectionOutcome {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PROTECTION_OUTCOME_UNSPECIFIED",
+            Self::Open => "PROTECTION_OUTCOME_OPEN",
+            Self::EditOnce => "PROTECTION_OUTCOME_EDIT_ONCE",
+            Self::CreateCopy => "PROTECTION_OUTCOME_CREATE_COPY",
+            Self::ResolveFirst => "PROTECTION_OUTCOME_RESOLVE_FIRST",
+            Self::Final => "PROTECTION_OUTCOME_FINAL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PROTECTION_OUTCOME_UNSPECIFIED" => Some(Self::Unspecified),
+            "PROTECTION_OUTCOME_OPEN" => Some(Self::Open),
+            "PROTECTION_OUTCOME_EDIT_ONCE" => Some(Self::EditOnce),
+            "PROTECTION_OUTCOME_CREATE_COPY" => Some(Self::CreateCopy),
+            "PROTECTION_OUTCOME_RESOLVE_FIRST" => Some(Self::ResolveFirst),
+            "PROTECTION_OUTCOME_FINAL" => Some(Self::Final),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum ProtectionCause {
+    Unspecified = 0,
+    /// Somebody locked the record by hand.
+    ManualLock = 1,
+    Retired = 2,
+    /// Another record, such as an invoice, was made from this one.
+    TakenByRecord = 3,
+    /// This record takes the fields from `source`.
+    FilledFromRecord = 4,
+    /// The document made from this record was issued or accepted.
+    ConnectedDocumentIssued = 5,
+    SalesDocument = 6,
+    /// A document other than an invoice was issued for this record.
+    DocumentIssued = 7,
+    InvoiceIssued = 8,
+    /// The provider has not confirmed the outcome yet.
+    DeliveryPending = 9,
+    PeriodClosed = 10,
+    SingleEntryPeriodClosed = 11,
+    BankMatch = 12,
+    InventoryResult = 13,
+    ProfileApproved = 14,
+}
+impl ProtectionCause {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PROTECTION_CAUSE_UNSPECIFIED",
+            Self::ManualLock => "PROTECTION_CAUSE_MANUAL_LOCK",
+            Self::Retired => "PROTECTION_CAUSE_RETIRED",
+            Self::TakenByRecord => "PROTECTION_CAUSE_TAKEN_BY_RECORD",
+            Self::FilledFromRecord => "PROTECTION_CAUSE_FILLED_FROM_RECORD",
+            Self::ConnectedDocumentIssued => "PROTECTION_CAUSE_CONNECTED_DOCUMENT_ISSUED",
+            Self::SalesDocument => "PROTECTION_CAUSE_SALES_DOCUMENT",
+            Self::DocumentIssued => "PROTECTION_CAUSE_DOCUMENT_ISSUED",
+            Self::InvoiceIssued => "PROTECTION_CAUSE_INVOICE_ISSUED",
+            Self::DeliveryPending => "PROTECTION_CAUSE_DELIVERY_PENDING",
+            Self::PeriodClosed => "PROTECTION_CAUSE_PERIOD_CLOSED",
+            Self::SingleEntryPeriodClosed => {
+                "PROTECTION_CAUSE_SINGLE_ENTRY_PERIOD_CLOSED"
+            }
+            Self::BankMatch => "PROTECTION_CAUSE_BANK_MATCH",
+            Self::InventoryResult => "PROTECTION_CAUSE_INVENTORY_RESULT",
+            Self::ProfileApproved => "PROTECTION_CAUSE_PROFILE_APPROVED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PROTECTION_CAUSE_UNSPECIFIED" => Some(Self::Unspecified),
+            "PROTECTION_CAUSE_MANUAL_LOCK" => Some(Self::ManualLock),
+            "PROTECTION_CAUSE_RETIRED" => Some(Self::Retired),
+            "PROTECTION_CAUSE_TAKEN_BY_RECORD" => Some(Self::TakenByRecord),
+            "PROTECTION_CAUSE_FILLED_FROM_RECORD" => Some(Self::FilledFromRecord),
+            "PROTECTION_CAUSE_CONNECTED_DOCUMENT_ISSUED" => {
+                Some(Self::ConnectedDocumentIssued)
+            }
+            "PROTECTION_CAUSE_SALES_DOCUMENT" => Some(Self::SalesDocument),
+            "PROTECTION_CAUSE_DOCUMENT_ISSUED" => Some(Self::DocumentIssued),
+            "PROTECTION_CAUSE_INVOICE_ISSUED" => Some(Self::InvoiceIssued),
+            "PROTECTION_CAUSE_DELIVERY_PENDING" => Some(Self::DeliveryPending),
+            "PROTECTION_CAUSE_PERIOD_CLOSED" => Some(Self::PeriodClosed),
+            "PROTECTION_CAUSE_SINGLE_ENTRY_PERIOD_CLOSED" => {
+                Some(Self::SingleEntryPeriodClosed)
+            }
+            "PROTECTION_CAUSE_BANK_MATCH" => Some(Self::BankMatch),
+            "PROTECTION_CAUSE_INVENTORY_RESULT" => Some(Self::InventoryResult),
+            "PROTECTION_CAUSE_PROFILE_APPROVED" => Some(Self::ProfileApproved),
+            _ => None,
+        }
+    }
+}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1580,6 +1836,11 @@ pub enum RowAuditEventKind {
     PeriodClosed = 8,
     PeriodReopened = 9,
     ProfileApproved = 10,
+    /// A confirmed change of a protected record. `details_json` has the reasons
+    /// and the changed values.
+    ProtectedChange = 11,
+    /// An editable copy was made from this issued invoice.
+    IssuedCopied = 12,
 }
 impl RowAuditEventKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1599,6 +1860,8 @@ impl RowAuditEventKind {
             Self::PeriodClosed => "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED",
             Self::PeriodReopened => "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED",
             Self::ProfileApproved => "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED",
+            Self::ProtectedChange => "ROW_AUDIT_EVENT_KIND_PROTECTED_CHANGE",
+            Self::IssuedCopied => "ROW_AUDIT_EVENT_KIND_ISSUED_COPIED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1615,6 +1878,8 @@ impl RowAuditEventKind {
             "ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED" => Some(Self::PeriodClosed),
             "ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
             "ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
+            "ROW_AUDIT_EVENT_KIND_PROTECTED_CHANGE" => Some(Self::ProtectedChange),
+            "ROW_AUDIT_EVENT_KIND_ISSUED_COPIED" => Some(Self::IssuedCopied),
             _ => None,
         }
     }
@@ -2337,6 +2602,130 @@ pub mod tables_data_client {
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new("kompress.tables_data.TablesData", "UnretireRow"),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Explains why a record is protected and what a person can do about it.
+        /// Issues a new confirmation code when the outcome accepts one.
+        pub async fn review_record_protection(
+            &mut self,
+            request: impl tonic::IntoRequest<super::RecordProtectionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordProtection>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/ReviewRecordProtection",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ReviewRecordProtection",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Lets one confirmed change of one person through. Every lock stays in
+        /// place, so the next change needs a new code.
+        pub async fn apply_protected_change(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ProtectedChangeResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/ApplyProtectedChange",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ApplyProtectedChange",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// The review PreviewOwnerMove gives, for a confirmed update. The same
+        /// confirmation then applies the change.
+        pub async fn preview_protected_change(
+            &mut self,
+            request: impl tonic::IntoRequest<super::ProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::OwnerMovePreview>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/PreviewProtectedChange",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "PreviewProtectedChange",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
+        /// Creates an editable invoice from the data of an issued one. The issued
+        /// invoice stays as it is and remains valid.
+        pub async fn copy_issued_invoice(
+            &mut self,
+            request: impl tonic::IntoRequest<super::CopyIssuedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopyIssuedInvoiceResponse>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.tables_data.TablesData/CopyIssuedInvoice",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "CopyIssuedInvoice",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -3242,6 +3631,42 @@ pub mod tables_data_server {
             request: tonic::Request<super::RowLifecycleActionRequest>,
         ) -> std::result::Result<
             tonic::Response<super::RowLifecycleActionResponse>,
+            tonic::Status,
+        >;
+        /// Explains why a record is protected and what a person can do about it.
+        /// Issues a new confirmation code when the outcome accepts one.
+        async fn review_record_protection(
+            &self,
+            request: tonic::Request<super::RecordProtectionRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordProtection>,
+            tonic::Status,
+        >;
+        /// Lets one confirmed change of one person through. Every lock stays in
+        /// place, so the next change needs a new code.
+        async fn apply_protected_change(
+            &self,
+            request: tonic::Request<super::ProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::ProtectedChangeResponse>,
+            tonic::Status,
+        >;
+        /// The review PreviewOwnerMove gives, for a confirmed update. The same
+        /// confirmation then applies the change.
+        async fn preview_protected_change(
+            &self,
+            request: tonic::Request<super::ProtectedChangeRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::OwnerMovePreview>,
+            tonic::Status,
+        >;
+        /// Creates an editable invoice from the data of an issued one. The issued
+        /// invoice stays as it is and remains valid.
+        async fn copy_issued_invoice(
+            &self,
+            request: tonic::Request<super::CopyIssuedInvoiceRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::CopyIssuedInvoiceResponse>,
             tonic::Status,
         >;
         async fn list_deletion_blockers(
@@ -4211,6 +4636,190 @@ pub mod tables_data_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = UnretireRowSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/ReviewRecordProtection" => {
+                    #[allow(non_camel_case_types)]
+                    struct ReviewRecordProtectionSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::RecordProtectionRequest>
+                    for ReviewRecordProtectionSvc<T> {
+                        type Response = super::RecordProtection;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::RecordProtectionRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::review_record_protection(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ReviewRecordProtectionSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/ApplyProtectedChange" => {
+                    #[allow(non_camel_case_types)]
+                    struct ApplyProtectedChangeSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::ProtectedChangeRequest>
+                    for ApplyProtectedChangeSvc<T> {
+                        type Response = super::ProtectedChangeResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ProtectedChangeRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::apply_protected_change(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = ApplyProtectedChangeSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/PreviewProtectedChange" => {
+                    #[allow(non_camel_case_types)]
+                    struct PreviewProtectedChangeSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::ProtectedChangeRequest>
+                    for PreviewProtectedChangeSvc<T> {
+                        type Response = super::OwnerMovePreview;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::ProtectedChangeRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::preview_protected_change(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = PreviewProtectedChangeSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.tables_data.TablesData/CopyIssuedInvoice" => {
+                    #[allow(non_camel_case_types)]
+                    struct CopyIssuedInvoiceSvc<T: TablesData>(pub Arc<T>);
+                    impl<
+                        T: TablesData,
+                    > tonic::server::UnaryService<super::CopyIssuedInvoiceRequest>
+                    for CopyIssuedInvoiceSvc<T> {
+                        type Response = super::CopyIssuedInvoiceResponse;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::CopyIssuedInvoiceRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as TablesData>::copy_issued_invoice(&inner, request)
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = CopyIssuedInvoiceSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

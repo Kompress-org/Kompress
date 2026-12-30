@@ -11,6 +11,10 @@ pub const ROW_STALE_REASON: &str = "row-stale";
 pub const ROW_ID_CONFLICT_REASON: &str = "row-id-conflict";
 pub const REVIEW_REQUIRED_REASON: &str = "review-required";
 pub const DOCUMENT_RENDERER_BUSY_REASON: &str = "document-renderer-busy";
+/// Ask ReviewRecordProtection what the person can do.
+pub const RECORD_PROTECTED_REASON: &str = "record-protected";
+/// The code no longer fits the record. Review it again for a new one.
+pub const PROTECTION_STALE_REASON: &str = "protection-stale";
 
 pub const NEGATIVE_BALANCE_BLOCKERS_KEY: &str = "kompress-negative-balance-blockers-bin";
 
@@ -30,6 +34,32 @@ pub fn negative_balance_blockers(
     status: &tonic::Status,
 ) -> Option<crate::proto::kompress::table_definition::NegativeBalanceBlockers> {
     let bytes = status.metadata().get_bin(NEGATIVE_BALANCE_BLOCKERS_KEY)?.to_bytes().ok()?;
+    prost::Message::decode(bytes.as_ref()).ok()
+}
+
+pub const PROTECTED_RECORD_METADATA_KEY: &str = "kompress-protected-record-bin";
+
+/// Names the record whose protection refused the change.
+pub fn with_protected_record(
+    mut status: tonic::Status,
+    record: &crate::proto::kompress::tables_data::ProtectedRecord,
+) -> tonic::Status {
+    status.metadata_mut().insert(
+        ERROR_REASON_METADATA_KEY,
+        tonic::metadata::MetadataValue::from_static(RECORD_PROTECTED_REASON),
+    );
+    let bytes = prost::Message::encode_to_vec(record);
+    status.metadata_mut().insert_bin(
+        PROTECTED_RECORD_METADATA_KEY,
+        tonic::metadata::MetadataValue::from_bytes(&bytes),
+    );
+    status
+}
+
+pub fn protected_record(
+    status: &tonic::Status,
+) -> Option<crate::proto::kompress::tables_data::ProtectedRecord> {
+    let bytes = status.metadata().get_bin(PROTECTED_RECORD_METADATA_KEY)?.to_bytes().ok()?;
     prost::Message::decode(bytes.as_ref()).ok()
 }
 

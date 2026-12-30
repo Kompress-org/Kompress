@@ -49,7 +49,8 @@ pub struct Connection {
     /// including the issue date on an outgoing invoice.
     #[prost(bool, tag = "8")]
     pub follow: bool,
-    /// Seal the source when the destination is sealed, even without a posting.
+    /// Protect the whole source when the destination is sealed, even without a
+    /// posting. A person can still confirm a change of the source.
     #[prost(bool, tag = "9")]
     pub seal_source: bool,
     /// Runs only from a button on the saved source record, never by a save and

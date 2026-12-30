@@ -63,6 +63,20 @@ service TablesData {
   rpc RetireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
   rpc PreviewUnretireRow(RowLifecycleActionRequest) returns (OwnerMovePreview);
   rpc UnretireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+
+  // Explains why a record is protected and what a person can do about it.
+  // Issues a new confirmation code when the outcome accepts one.
+  rpc ReviewRecordProtection(RecordProtectionRequest) returns (RecordProtection);
+  // Lets one confirmed change of one person through. Every lock stays in
+  // place, so the next change needs a new code.
+  rpc ApplyProtectedChange(ProtectedChangeRequest) returns (ProtectedChangeResponse);
+  // The review PreviewOwnerMove gives, for a confirmed update. The same
+  // confirmation then applies the change.
+  rpc PreviewProtectedChange(ProtectedChangeRequest) returns (OwnerMovePreview);
+  // Creates an editable invoice from the data of an issued one. The issued
+  // invoice stays as it is and remains valid.
+  rpc CopyIssuedInvoice(CopyIssuedInvoiceRequest) returns (CopyIssuedInvoiceResponse);
+
   rpc ListDeletionBlockers(DeletionBlockersRequest) returns (DeletionBlockers);
   rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
   rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
@@ -557,6 +571,133 @@ message RecordStatus {
   RecordDelivery delivery_state = 12;
   // Disclosed only to readers of all original sources.
   string delivery_reason = 13;
+  // Everything that protects this record, the deciding reason first.
+  repeated ProtectionReason protections = 14;
+}
+
+// What a person can do about a protected record.
+enum ProtectionOutcome {
+  PROTECTION_OUTCOME_UNSPECIFIED = 0;
+  // Nothing protects it.
+  PROTECTION_OUTCOME_OPEN = 1;
+  // The confirmation code lets one change through.
+  PROTECTION_OUTCOME_EDIT_ONCE = 2;
+  // The record never changes. The code creates an editable copy.
+  PROTECTION_OUTCOME_CREATE_COPY = 3;
+  // Another step has to come first, such as reopening a period.
+  PROTECTION_OUTCOME_RESOLVE_FIRST = 4;
+  // Nothing can change it.
+  PROTECTION_OUTCOME_FINAL = 5;
+}
+
+enum ProtectionCause {
+  PROTECTION_CAUSE_UNSPECIFIED = 0;
+  // Somebody locked the record by hand.
+  PROTECTION_CAUSE_MANUAL_LOCK = 1;
+  PROTECTION_CAUSE_RETIRED = 2;
+  // Another record, such as an invoice, was made from this one.
+  PROTECTION_CAUSE_TAKEN_BY_RECORD = 3;
+  // This record takes the fields from `source`.
+  PROTECTION_CAUSE_FILLED_FROM_RECORD = 4;
+  // The document made from this record was issued or accepted.
+  PROTECTION_CAUSE_CONNECTED_DOCUMENT_ISSUED = 5;
+  PROTECTION_CAUSE_SALES_DOCUMENT = 6;
+  // A document other than an invoice was issued for this record.
+  PROTECTION_CAUSE_DOCUMENT_ISSUED = 7;
+  PROTECTION_CAUSE_INVOICE_ISSUED = 8;
+  // The provider has not confirmed the outcome yet.
+  PROTECTION_CAUSE_DELIVERY_PENDING = 9;
+  PROTECTION_CAUSE_PERIOD_CLOSED = 10;
+  PROTECTION_CAUSE_SINGLE_ENTRY_PERIOD_CLOSED = 11;
+  PROTECTION_CAUSE_BANK_MATCH = 12;
+  PROTECTION_CAUSE_INVENTORY_RESULT = 13;
+  PROTECTION_CAUSE_PROFILE_APPROVED = 14;
+}
+
+message ProtectedRecord {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+}
+
+message ProtectionReason {
+  ProtectionCause cause = 1;
+  ProtectionOutcome outcome = 2;
+  // Public names of the protected fields. Empty protects the whole record.
+  repeated string columns = 3;
+  // The record behind the protection, such as the issued invoice. Absent when
+  // there is none or the person may not read it.
+  optional ProtectedRecord source = 4;
+  // How people know the source, such as an invoice number or a period.
+  string source_label = 5;
+  // Set when the protection comes from the record that owns this one.
+  optional ProtectedRecord owner = 6;
+  google.protobuf.Timestamp protected_at = 7;
+  // Display name. Empty when the system protected the record.
+  string protected_by = 8;
+  // What the person who locked the record wrote.
+  string note = 9;
+  // The next change of `source` replaces the value again.
+  bool source_replaces = 10;
+}
+
+message RecordProtectionRequest {
+  // For a new line, the record that will own it.
+  ProtectedRecord record = 1;
+  int64 expected_revision = 2;
+  // Public names of the fields the person wants to change. Empty asks about
+  // the whole record, as for a deletion or a new line.
+  repeated string columns = 3;
+}
+
+message RecordProtection {
+  // The strictest outcome over the requested fields.
+  ProtectionOutcome outcome = 1;
+  // Every reason on the record, the deciding one first.
+  repeated ProtectionReason reasons = 2;
+  // Only for EDIT_ONCE and CREATE_COPY.
+  optional ProtectionConfirmation confirmation = 3;
+}
+
+// Belongs to one person, one record, its revision and its locks. When any of
+// them changes, the code no longer fits and the person confirms again.
+message ProtectionConfirmation {
+  // Random for every review, returned unchanged.
+  string challenge = 1;
+  // Four characters without 0, 1, I and O. Letter case is ignored.
+  string code = 2;
+}
+
+message ProtectedChangeRequest {
+  oneof change {
+    // `owner_move` is needed only after a review-required refusal.
+    PutTableDataConfirmedRequest update = 1;
+    // A new line of a protected record. The code belongs to that record.
+    PostTableDataRequest insert = 2;
+    // A line of a protected record. The protected record itself stays.
+    DeleteTableDataRequest delete = 3;
+  }
+  ProtectionConfirmation confirmation = 4;
+}
+
+message ProtectedChangeResponse {
+  oneof result {
+    PutTableDataResponse updated = 1;
+    PostTableDataResponse inserted = 2;
+    DeleteTableDataResponse deleted = 3;
+  }
+}
+
+message CopyIssuedInvoiceRequest {
+  ProtectedRecord record = 1;
+  int64 expected_revision = 2;
+  ProtectionConfirmation confirmation = 3;
+}
+
+message CopyIssuedInvoiceResponse {
+  int64 new_id = 1;
+  int64 row_revision = 2;
+  repeated DuplicateOmission omitted = 3;
 }
 
 message RetiredRecordsRequest {
@@ -608,6 +749,11 @@ enum RowAuditEventKind {
   ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
   ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
   ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
+  // A confirmed change of a protected record. `details_json` has the reasons
+  // and the changed values.
+  ROW_AUDIT_EVENT_KIND_PROTECTED_CHANGE = 11;
+  // An editable copy was made from this issued invoice.
+  ROW_AUDIT_EVENT_KIND_ISSUED_COPIED = 12;
 }
 
 message DeletionBlockersRequest {
