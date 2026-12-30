@@ -569,9 +569,8 @@ pub struct ColumnDefinition {
     /// `currency`. Money columns naming the same column share it.
     #[prost(message, optional, tag = "9")]
     pub row_currency: ::core::option::Option<RowCurrencyDefinition>,
-    /// Posts this column's value into ledger columns of the rows LINK columns of
-    /// this table point at, on every save. No script is needed. One column may
-    /// post into several ledgers, each link and target pair once.
+    /// Posts on every save to ledgers on linked rows or, for MONEY, on this row.
+    /// One column may post to several ledgers, each link and target pair once.
     #[prost(message, repeated, tag = "12")]
     pub ledger_postings: ::prost::alloc::vec::Vec<LedgerPostingDefinition>,
     /// Read-only reverse-link column automatically managed by the server when a
@@ -659,11 +658,11 @@ pub struct ChildReferenceDefinition {
 #[serde(default)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LedgerPostingDefinition {
-    /// Display name of a LINK column in this table: the row it points at
-    /// receives the value.
+    /// Display name of a LINK column pointing to the receiving row.
+    /// Empty only for MONEY posting to a ledger on the same row.
     #[prost(string, tag = "1")]
     pub link_column: ::prost::alloc::string::String,
-    /// Display name of the ledger column in the linked table.
+    /// Display name of the ledger column in the receiving table.
     #[prost(string, tag = "2")]
     pub target_column: ::prost::alloc::string::String,
     /// ENUM_LEDGER targets only: display name of a required DATE column in this

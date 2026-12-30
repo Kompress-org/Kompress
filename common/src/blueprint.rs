@@ -556,10 +556,11 @@ impl LedgerPostingDirection {
     }
 }
 
-/// A column posting into a ledger column of the table a LINK column points at.
+/// A posting to a linked row, or to the same row for a money column.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct LedgerPostingDeclaration {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub link_column: String,
     pub target_column: String,
     /// The DATE column dating each push, for ENUM_LEDGER targets only.
@@ -1006,6 +1007,19 @@ mod tests {
         ] {
             assert!(request.get("copy_suggestions").is_none());
         }
+    }
+
+    #[test]
+    fn money_posting_without_a_link_round_trips_as_a_local_balance() {
+        let json = serde_json::json!({
+            "name": "Total", "field_type": "money", "currency": "EUR",
+            "ledger_postings": [{"target_column": "Outstanding"}]
+        });
+        let column: ColumnDeclaration = serde_json::from_value(json.clone()).unwrap();
+        let definition = column.to_definition();
+        assert!(definition.ledger_postings[0].link_column.is_empty());
+        let restored = ColumnDeclaration::from_definition(&definition).unwrap();
+        assert_eq!(serde_json::to_value(restored).unwrap(), json);
     }
 
     #[test]

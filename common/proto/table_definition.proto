@@ -596,9 +596,8 @@ message ColumnDefinition {
   // `currency`. Money columns naming the same column share it.
   optional RowCurrencyDefinition row_currency = 9;
 
-  // Posts this column's value into ledger columns of the rows LINK columns of
-  // this table point at, on every save. No script is needed. One column may
-  // post into several ledgers, each link and target pair once.
+  // Posts on every save to ledgers on linked rows or, for MONEY, on this row.
+  // One column may post to several ledgers, each link and target pair once.
   repeated LedgerPostingDefinition ledger_postings = 12;
 
   // Read-only reverse-link column automatically managed by the server when a
@@ -674,11 +673,11 @@ enum LedgerPostingDirection {
 // An empty value posts nothing. Saving the row again with the same value
 // changes nothing; a changed value replaces what the row posted before.
 message LedgerPostingDefinition {
-  // Display name of a LINK column in this table: the row it points at
-  // receives the value.
+  // Display name of a LINK column pointing to the receiving row.
+  // Empty only for MONEY posting to a ledger on the same row.
   string link_column = 1;
 
-  // Display name of the ledger column in the linked table.
+  // Display name of the ledger column in the receiving table.
   string target_column = 2;
 
   // ENUM_LEDGER targets only: display name of a required DATE column in this
