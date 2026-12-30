@@ -24,7 +24,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/search.proto",
         "proto/search2.proto",
         "proto/carry_rules.proto",
-        "proto/table_deletion.proto",
         "proto/table_definition.proto",
         "proto/table_interaction.proto",
         "proto/table_script.proto",
@@ -137,7 +136,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.pricing.PricingHistory", serde)
         .type_attribute(".kompress.document_data", serde)
         .type_attribute(".kompress.document_data.TextTemplateAttachment", "#[derive(Eq)]")
-        .type_attribute(".kompress.document_data.DocumentTemplateDeletionTable", "#[derive(Eq)]")
         .field_attribute(
             ".kompress.document_data.Document.archive_entry_id",
             "#[serde(default)]",
