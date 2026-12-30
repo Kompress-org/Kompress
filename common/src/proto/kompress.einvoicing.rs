@@ -73,7 +73,7 @@ pub struct Channel {
     /// An XML mapping of the profile.
     #[prost(string, tag = "4")]
     pub mapping: ::prost::alloc::string::String,
-    /// Where the protocol sends. Empty: documents can be checked but not sent.
+    /// Provider endpoint. Manual review and issue work without a connection.
     #[prost(string, tag = "5")]
     pub endpoint: ::prost::alloc::string::String,
     /// Sent with every request, e.g. an Authorization header.
@@ -91,11 +91,10 @@ pub struct Channel {
         ::prost::alloc::string::String,
         ::prost::alloc::string::String,
     >,
-    /// The profile's own Peppol participant id (`0245:2020123456`). Receiving
-    /// needs it; sent documents must come from it when it is set.
+    /// The profile's own Peppol participant id (`0245:2020123456`) for receiving.
     #[prost(string, tag = "9")]
     pub participant_id: ::prost::alloc::string::String,
-    /// A disabled channel sends and receives nothing. As long as it has its
+    /// A disabled channel stops collecting new invoices. As long as it has its
     /// credentials it is still told what was decided about its earlier documents,
     /// and an explicit connection test contacts it too.
     #[prost(bool, tag = "10")]
@@ -215,7 +214,7 @@ pub struct ChannelAccount {
     pub may_lookup_participant: bool,
     #[prost(bool, tag = "8")]
     pub may_read_account: bool,
-    /// A sandbox connection whose account now sends for real. CHANNEL_CHANGE_GO_LIVE connects it.
+    /// A sandbox account activated for production. CHANNEL_CHANGE_GO_LIVE connects it.
     #[prost(bool, tag = "9")]
     pub activated: bool,
 }
@@ -836,7 +835,7 @@ pub struct PreparedInvoice {
     pub issue_date: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub recipient_participant_id: ::prost::alloc::string::String,
-    /// The record can not be written as XML, so only its number is known. Check says why.
+    /// PreviewOutgoingInvoice explains why XML is unavailable.
     #[prost(bool, tag = "7")]
     pub unreadable: bool,
     #[prost(enumeration = "InvoiceSuggestion", tag = "8")]
@@ -1747,7 +1746,6 @@ pub enum Protocol {
     /// SAPI-SK 1.0, the Slovak standard interface between software and a Peppol
     /// access point (<https://www.sapi-sk.sk>). The endpoint is the provider's
     /// base URL (ending in /sapi); credentials client_id and client_secret.
-    /// Sends and receives.
     SapiSk = 2,
     /// iPoštár account REST API. Fixed endpoint, credential api_key.
     Ipostar = 3,
@@ -1879,7 +1877,7 @@ pub enum ChannelChange {
     UseAgain = 2,
     Rename = 3,
     ChangeKey = 4,
-    /// Connect the activated sandbox account in target_id for real sending, under
+    /// Connect the activated sandbox account in target_id for production use, under
     /// the name in channel and with the stored key. The sandbox history stays apart.
     GoLive = 5,
 }
@@ -1942,8 +1940,7 @@ impl WaitingPolicy {
         }
     }
 }
-/// What a failed question to a digital postman means. Sending, the customer
-/// lookup, receiving and the background work all use the same meaning and words.
+/// A problem reported while contacting the digital postman.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
@@ -1958,7 +1955,7 @@ pub enum PostmanProblemKind {
     /// Too many requests, or a pause the postman asked for.
     Wait = 4,
     NoAnswer = 5,
-    /// The sandbox account now sends for real and has to be connected again.
+    /// The sandbox account has entered production and must be connected again.
     Activated = 6,
 }
 impl PostmanProblemKind {
@@ -2944,8 +2941,8 @@ pub mod einvoicing_client {
     ///
     /// * a format identifies the XML root and its namespaces. Superadmins keep
     ///  formats shared across profiles.
-    /// * a channel is how one profile sends one XML mapping's records in a format to
-    ///  an endpoint, and how it receives documents back.
+    /// * a channel identifies a profile's invoice mappings and its provider for
+    ///  incoming documents, supplier decisions and delivery history.
     ///  Presets are profile blueprints that set up tables, a mapping, a format and a
     ///  channel in one import.
     #[derive(Debug, Clone)]
@@ -4636,8 +4633,8 @@ pub mod einvoicing_server {
     ///
     /// * a format identifies the XML root and its namespaces. Superadmins keep
     ///  formats shared across profiles.
-    /// * a channel is how one profile sends one XML mapping's records in a format to
-    ///  an endpoint, and how it receives documents back.
+    /// * a channel identifies a profile's invoice mappings and its provider for
+    ///  incoming documents, supplier decisions and delivery history.
     ///  Presets are profile blueprints that set up tables, a mapping, a format and a
     ///  channel in one import.
     #[derive(Debug)]
