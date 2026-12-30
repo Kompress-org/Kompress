@@ -114,7 +114,6 @@ message Format {
   // `prefix:Name`, resolved through `namespaces`.
   string root_element = 3;
   repeated Namespace namespaces = 4;
-  reserved 5, 6, 7;
 }
 
 message PutFormatRequest { Format format = 1; }
@@ -390,7 +389,6 @@ message CheckDocumentRequest {
 message CheckDocumentResponse {
   string xml = 1;
   repeated Issue issues = 2;
-  reserved 3;
   // False if validation or channel configuration prevents delivery.
   bool can_send = 4;
   // An accepted, submitted, pending or unconfirmed delivery may already exist.
