@@ -389,10 +389,6 @@
         {
           "name": "Tovar",
           "field_type": "link(Sk_Osnova)"
-        },
-        {
-          "name": "Kusov_v_baleni",
-          "field_type": "numeric"
         }
       ],
       "unique_groups": [

@@ -156,6 +156,27 @@ class SalesProfiles(unittest.TestCase):
                 self.assertTrue(issue["Karta"]["required"])
                 self.assertTrue(issue["Pocet_MJ"]["required"])
 
+    def test_receipts_copy_invoice_quantity_and_unit_price(self):
+        _, tables, rules = next(sales_profiles())
+        lines = {"name": "received_lines", "global": True}
+        goods, = [
+            group for rule in rules
+            if rule["source"] == {"name": "received_invoices", "global": True}
+            for group in rule["groups"] if group.get("each", {}).get("table") == lines
+        ]
+        targets = {t["table"]["name"]: t for t in goods["targets"]}
+        pairs = {p["column"]["name"]: p["value"] for p in targets["Prijem"]["pairs"]}
+        for field, source in (("Pocet_MJ", "Quantity"), ("Cena", "Unit price")):
+            self.assertEqual(pairs[field], {"kind": {"Source": {"table": lines, "name": source}}})
+
+        memory = targets["Sk_Osnova"]["remember"]
+        self.assertEqual(memory["table"]["name"], "Prevod_tovaru")
+        self.assertEqual([k["column"]["name"] for k in memory["keys"]],
+                         ["Dodavatel", "Kod_dodavatela", "Jednotka"])
+        self.assertEqual(memory["row"]["name"], "Tovar")
+        self.assertFalse(memory.get("inputs"))
+        self.assertNotIn("Kusov_v_baleni", columns(tables["Prevod_tovaru"]))
+
 
 if __name__ == "__main__":
     unittest.main()
