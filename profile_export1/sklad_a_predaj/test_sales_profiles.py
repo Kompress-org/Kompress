@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import re
 import unittest
 
 
@@ -58,9 +59,17 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(header[field]["Source"], {"table": {"name": "Zakazka"}, "name": source})
                 for field in ("Discount total", "Charge total", "Prepaid amount", "Rounding amount"):
                     self.assertEqual(header[field]["Fixed"]["kind"], {"Money": {"currency": "EUR", "amount": "0.00"}})
-                self.assertEqual(targets["einvoice_accounts"]["Payment means"]["Fixed"]["kind"], {"Text": "30"})
+                account = targets["einvoice_accounts"]
+                self.assertEqual(account["Payment means"]["Fixed"]["kind"], {"Text": "30"})
+                self.assertEqual(columns(tables["Zakazka"])["Ucet_dodavatela"]["linked_value"],
+                                 {"link_column": "Dodavatel", "source_column": "Ucet"})
+                for field, source in (("IBAN", "Ucet_dodavatela"), ("Payment ID", "VS")):
+                    self.assertEqual(account[field]["Source"], {"table": {"name": "Zakazka"}, "name": source})
+                self.assertNotIn("Account name", account)
+                self.assertNotIn("Payment provider ID", account)
                 line = targets["einvoice_lines"]
                 self.assertIn("PC", {s["column"] for s in tables["Tovar"]["scripts"]})
+                self.assertEqual(line["Unit"]["Ask"]["initial"]["kind"]["Fixed"]["kind"], {"Text": "H87"})
                 self.assertEqual(line["Line amount"]["Source"], {"table": {"name": "Tovar"}, "name": "PC"})
                 self.assertEqual(line["Price base quantity"]["Fixed"]["kind"], {"Decimal": "1"})
                 for field, source in (("Taxable amount", "Zaklad"), ("Tax amount", "DPH")):
@@ -70,6 +79,21 @@ class SalesProfiles(unittest.TestCase):
                     rate, = child["find"][0]["pairs"]
                     self.assertEqual(rate["column"]["name"], "Sadzba")
                     self.assertEqual(rate["value"]["kind"]["Source"], {"table": {"name": "Tovar"}, "name": "DPH %"})
+
+    def test_invoice_layouts_keep_each_payment_together_and_omit_fixed_claims(self):
+        for name in ("faktura.txt", "faktura_eu.txt", "faktura_eu2.txt"):
+            with self.subTest(layout=name):
+                source = BLUEPRINT.with_name(name).read_text(encoding="utf-8")
+                payments = re.findall(r"{{\s*#accounts\s*}}(.*?){{\s*/accounts\s*}}", source, re.S)
+                self.assertEqual(len(payments), 1)
+                self.assertCountEqual(
+                    re.findall(r"{{\s*einvoice_accounts\.([^}:]+?)(?::\d+)?\s*}}", payments[0]),
+                    ["Payment means", "Payment ID", "IBAN", "Payment provider ID", "Account name"],
+                )
+                self.assertNotIn("einvoice_accounts.", source.replace(payments[0], ""))
+                for text in ("Banka", "DIC", "0008", "Ceska republika", "par.43",
+                             "Osobou povinnou", "SEPA creditor ID"):
+                    self.assertNotIn(text, source)
 
     def test_order_prepayment_fields_are_optional_and_clear_on_copy(self):
         for name, tables, _ in sales_profiles():
