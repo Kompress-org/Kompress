@@ -323,6 +323,8 @@ message DocumentTemplateVersion {
   bool owned_by_me = 20;
   // Enabled profile templates only. Includes issues using any earlier revision.
   bool has_issued_documents = 21;
+  // Current tables and parent links for an installation that created its own tables.
+  TextTemplateAttachment generated_tables = 22;
 }
 
 // One profile-specific source mapping for an enabled template version.

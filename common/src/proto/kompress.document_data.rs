@@ -453,6 +453,9 @@ pub struct DocumentTemplateVersion {
     /// Enabled profile templates only. Includes issues using any earlier revision.
     #[prost(bool, tag = "21")]
     pub has_issued_documents: bool,
+    /// Current tables and parent links for an installation that created its own tables.
+    #[prost(message, optional, tag = "22")]
+    pub generated_tables: ::core::option::Option<TextTemplateAttachment>,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]
