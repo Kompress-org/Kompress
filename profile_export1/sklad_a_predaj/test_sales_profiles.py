@@ -157,7 +157,7 @@ class SalesProfiles(unittest.TestCase):
                 self.assertTrue(issue["Pocet_MJ"]["required"])
 
     def test_receipts_copy_invoice_quantity_and_unit_price(self):
-        _, tables, rules = next(sales_profiles())
+        _, _, rules = next(sales_profiles())
         lines = {"name": "received_lines", "global": True}
         goods, = [
             group for rule in rules
@@ -169,13 +169,32 @@ class SalesProfiles(unittest.TestCase):
         for field, source in (("Pocet_MJ", "Quantity"), ("Cena", "Unit price")):
             self.assertEqual(pairs[field], {"kind": {"Source": {"table": lines, "name": source}}})
 
+    def test_receipts_match_products_by_supplier_code_unit_and_optional_pack_size(self):
+        _, tables, rules = next(sales_profiles())
+        goods, = [
+            group for rule in rules if rule["name"] == "Príjem tovaru"
+            for group in rule["groups"] if group["key"] == "goods"
+        ]
+        targets = {target["table"]["name"]: target for target in goods["targets"]}
         memory = targets["Sk_Osnova"]["remember"]
         self.assertEqual(memory["table"]["name"], "Prevod_tovaru")
-        self.assertEqual([k["column"]["name"] for k in memory["keys"]],
-                         ["Dodavatel", "Kod_dodavatela", "Jednotka"])
+        key = ["Dodavatel", "Kod_dodavatela", "Jednotka", "Kusov_v_baleni"]
+        mapping = tables["Prevod_tovaru"]
+        self.assertEqual(mapping["unique_groups"], [{"columns": key}])
+        fields = columns(mapping)
+        self.assertTrue(all(fields[name]["required"] for name in key[:3]))
+        self.assertEqual(fields["Kusov_v_baleni"]["field_type"], "int")
+        self.assertFalse(fields["Kusov_v_baleni"].get("required", False))
+        self.assertEqual([k["column"]["name"] for k in memory["keys"]], key)
+        self.assertEqual(memory["keys"][-1]["value"]["kind"],
+                         {"Ask": {"key": "pieces", "label": "Kusov v balení"}})
         self.assertEqual(memory["row"]["name"], "Tovar")
+        self.assertEqual(fields["Tovar"]["field_type"], "link(Sk_Osnova)")
         self.assertFalse(memory.get("inputs"))
-        self.assertNotIn("Kusov_v_baleni", columns(tables["Prevod_tovaru"]))
+        for table, field, source in (("Skladova_karta", "C.Tovaru", "Sk_Osnova"),
+                                     ("Prijem", "Karta", "Skladova_karta")):
+            pair, = [p for p in targets[table]["pairs"] if p["column"]["name"] == field]
+            self.assertEqual(pair["value"]["kind"], {"Row": targets[source]["key"]})
 
 
 if __name__ == "__main__":

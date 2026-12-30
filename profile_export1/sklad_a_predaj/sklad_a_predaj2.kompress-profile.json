@@ -389,11 +389,15 @@
         {
           "name": "Tovar",
           "field_type": "link(Sk_Osnova)"
+        },
+        {
+          "name": "Kusov_v_baleni",
+          "field_type": "int"
         }
       ],
       "unique_groups": [
         {
-          "columns": ["Dodavatel", "Kod_dodavatela", "Jednotka"]
+          "columns": ["Dodavatel", "Kod_dodavatela", "Jednotka", "Kusov_v_baleni"]
         }
       ]
     },
