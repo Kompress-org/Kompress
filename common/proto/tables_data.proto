@@ -639,6 +639,8 @@ message ProtectionReason {
   string note = 9;
   // The next change of `source` replaces the value again.
   bool source_replaces = 10;
+  // The accounting or single entry period to reopen.
+  optional int64 period_id = 11;
 }
 
 message RecordProtectionRequest {
@@ -646,8 +648,11 @@ message RecordProtectionRequest {
   ProtectedRecord record = 1;
   int64 expected_revision = 2;
   // Public names of the fields the person wants to change. Empty asks about
-  // the whole record, as for a deletion or a new line.
+  // the whole record, as for a deletion.
   repeated string columns = 3;
+  // The person wants to add a line to this record. Protection of single
+  // fields of the record does not count then, unless it covers its lines.
+  bool new_line = 4;
 }
 
 message RecordProtection {
@@ -814,6 +819,8 @@ message RowAuditEvent {
   optional int64 version_number = 8;
   string reason = 9;
   string details_json = 10;
+  // Empty when the system did it or the person no longer exists.
+  string actor_name = 11;
 }
 
 message ListAuditEventsResponse {

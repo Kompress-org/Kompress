@@ -520,6 +520,9 @@ pub struct ProtectionReason {
     /// The next change of `source` replaces the value again.
     #[prost(bool, tag = "10")]
     pub source_replaces: bool,
+    /// The accounting or single entry period to reopen.
+    #[prost(int64, optional, tag = "11")]
+    pub period_id: ::core::option::Option<i64>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordProtectionRequest {
@@ -529,9 +532,13 @@ pub struct RecordProtectionRequest {
     #[prost(int64, tag = "2")]
     pub expected_revision: i64,
     /// Public names of the fields the person wants to change. Empty asks about
-    /// the whole record, as for a deletion or a new line.
+    /// the whole record, as for a deletion.
     #[prost(string, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The person wants to add a line to this record. Protection of single
+    /// fields of the record does not count then, unless it covers its lines.
+    #[prost(bool, tag = "4")]
+    pub new_line: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RecordProtection {
@@ -766,6 +773,9 @@ pub struct RowAuditEvent {
     pub reason: ::prost::alloc::string::String,
     #[prost(string, tag = "10")]
     pub details_json: ::prost::alloc::string::String,
+    /// Empty when the system did it or the person no longer exists.
+    #[prost(string, tag = "11")]
+    pub actor_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
