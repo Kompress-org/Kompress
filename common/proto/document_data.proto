@@ -2,7 +2,6 @@ syntax = "proto3";
 package kompress.document_data;
 
 import "common.proto";
-import "table_deletion.proto";
 
 service DocumentDataService {
   rpc RegisterDocumentTemplate(RegisterDocumentTemplateRequest) returns (RegisterDocumentTemplateResponse);
@@ -119,7 +118,6 @@ message DocumentTemplateDeletionTable {
   string table_name = 4;
   int64 table_revision = 5;
   int64 applied_template_version_id = 6;
-  repeated kompress.table_definition.TableDeletionNavigation removed_navigations = 7;
 }
 
 // A source that stays intact when its template is detached. An attachment

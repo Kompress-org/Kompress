@@ -107,8 +107,7 @@ pub struct RegisterDocumentTemplateResponse {
 }
 /// A generated table and the installation reviewed for deletion.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Eq)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DocumentTemplateDeletionTable {
     #[prost(int64, tag = "1")]
     pub table_definition_id: i64,
@@ -122,10 +121,6 @@ pub struct DocumentTemplateDeletionTable {
     pub table_revision: i64,
     #[prost(int64, tag = "6")]
     pub applied_template_version_id: i64,
-    #[prost(message, repeated, tag = "7")]
-    pub removed_navigations: ::prost::alloc::vec::Vec<
-        super::table_definition::TableDeletionNavigation,
-    >,
 }
 /// A source that stays intact when its template is detached. An attachment
 /// may read a table in a different profile, including a shared table.
