@@ -797,12 +797,14 @@ message VersionRelation {
   bool incoming = 3;
   bool baseline = 4;
   optional google.protobuf.Timestamp captured_at = 5;
+  optional int64 key = 6;
 }
 
 message VersionCalculation {
   string column = 1;
   string formula = 2;
   repeated uint32 contributor_indices = 3;
+  optional int64 key = 4;
 }
 
 message VersionField {

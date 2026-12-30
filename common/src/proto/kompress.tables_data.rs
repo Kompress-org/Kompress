@@ -816,6 +816,8 @@ pub struct VersionRelation {
     pub baseline: bool,
     #[prost(message, optional, tag = "5")]
     pub captured_at: ::core::option::Option<::prost_types::Timestamp>,
+    #[prost(int64, optional, tag = "6")]
+    pub key: ::core::option::Option<i64>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VersionCalculation {
@@ -825,6 +827,8 @@ pub struct VersionCalculation {
     pub formula: ::prost::alloc::string::String,
     #[prost(uint32, repeated, tag = "3")]
     pub contributor_indices: ::prost::alloc::vec::Vec<u32>,
+    #[prost(int64, optional, tag = "4")]
+    pub key: ::core::option::Option<i64>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct VersionField {
