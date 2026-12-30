@@ -111,9 +111,21 @@ message RegisterDocumentTemplateResponse {
   DocumentTemplateVersion template_version = 1;
 }
 
+// A generated table and the installation reviewed for deletion.
+message DocumentTemplateDeletionTable {
+  int64 table_definition_id = 1;
+  int64 schema_id = 2;
+  string profile_name = 3;
+  string table_name = 4;
+  int64 table_revision = 5;
+  int64 applied_template_version_id = 6;
+}
+
 message DeleteDocumentTemplateRequest {
   // The reviewed library head. Deletion removes the entire unused template.
   int64 expected_template_version_id = 1;
+  // Must match the complete current set. An empty list authorizes no table deletions.
+  repeated DocumentTemplateDeletionTable expected_deletion_tables = 2;
 }
 
 // Save and attach to existing tables using the profile's document format.
@@ -270,6 +282,8 @@ message DocumentTemplateVersion {
   bool profile_local = 18;
   bool can_edit = 19;
   bool owned_by_me = 20;
+  // Generated tables to confirm with the user for an eligible library template.
+  repeated DocumentTemplateDeletionTable deletion_tables = 21;
 }
 
 // One profile-specific source mapping for an enabled template version.
