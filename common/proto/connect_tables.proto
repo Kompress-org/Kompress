@@ -14,9 +14,6 @@ service ConnectTablesSetup {
   // with a name and no id is created in the same transaction.
   rpc PutConnection(PutConnectionRequest) returns (Connection);
   rpc DeleteConnection(DeleteConnectionRequest) returns (DeleteConnectionResponse);
-  rpc ExportConnections(ExportConnectionsRequest) returns (ConnectionsFile);
-  rpc PlanConnectionsImport(ConnectionsImportRequest) returns (ConnectionsImportPlan);
-  rpc ImportConnections(ApplyConnectionsImportRequest) returns (ImportConnectionsResponse);
 }
 
 service ConnectTablesReview {
@@ -286,43 +283,6 @@ message PutConnectionRequest {
 }
 message DeleteConnectionRequest { string profile = 1; string name = 2; int64 revision = 3; }
 message DeleteConnectionResponse {}
-
-message ExportConnectionsRequest {
-  string profile = 1;
-  // Explicit selection, including when exporting every saved connection.
-  repeated string names = 2;
-}
-message ConnectionsFile { string json = 1; }
-message ConnectionsImportRequest {
-  string profile = 1;
-  string json = 2;
-}
-enum ConnectionImportAction {
-  CONNECTION_IMPORT_ACTION_UNSPECIFIED = 0;
-  CONNECTION_IMPORT_ACTION_CREATE = 1;
-  CONNECTION_IMPORT_ACTION_UNCHANGED = 2;
-  CONNECTION_IMPORT_ACTION_REPLACE = 3;
-  CONNECTION_IMPORT_ACTION_INVALID = 4;
-}
-message ConnectionImportItem {
-  string name = 1;
-  ConnectionImportAction action = 2;
-  string detail = 3;
-  // An identical rule saved under another name requires individual selection.
-  string duplicate_of = 4;
-}
-message ConnectionsImportPlan {
-  repeated ConnectionImportItem items = 1;
-  string digest = 2;
-}
-message ApplyConnectionsImportRequest {
-  ConnectionsImportRequest source = 1;
-  string digest = 2;
-  // Only selected names are written. A create never authorizes a replacement.
-  repeated string create = 3;
-  repeated string replace = 4;
-}
-message ImportConnectionsResponse {}
 
 // Review.
 message SourcesRequest {

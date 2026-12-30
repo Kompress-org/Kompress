@@ -786,6 +786,33 @@ pub fn parse(json: &str) -> Result<Blueprint, ParseError> {
     Ok(blueprint)
 }
 
+/// Restore the normal module setting before the existing blueprint review and import.
+pub fn parse_with_connections(json: &str, connections: &str) -> Result<Blueprint, ParseError> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Connections {
+        format: String,
+        version: u32,
+        table_connections: Vec<Value>,
+    }
+
+    if json.len() + connections.len() > MAX_SIZE {
+        return Err(ParseError::TooLarge);
+    }
+    let mut blueprint = parse(json)?;
+    let file: Connections = serde_json::from_str(connections)
+        .map_err(|error| ParseError::Invalid(error.to_string()))?;
+    if file.format != "kompress-table-connections" || file.version != 1
+        || file.table_connections.is_empty()
+        || !blueprint.modules.iter().any(|module| module == "connect_tables")
+        || blueprint.profile.settings.contains_key("table_connections")
+    {
+        return Err(ParseError::Invalid("Invalid connections file for this blueprint".into()));
+    }
+    blueprint.profile.settings.insert("table_connections".into(), Value::Array(file.table_connections));
+    Ok(blueprint)
+}
+
 /// Checks that every declared column has a type, except a linked value, which
 /// takes its source's.
 fn check_column_types(table: &TableDeclaration) -> Result<(), ParseError> {
@@ -1341,6 +1368,38 @@ mod tests {
         ] {
             let tables = serde_json::json!([{ "name": "orders", "columns": [column] }]);
             assert!(matches!(with_tables(tables), Err(ParseError::Invalid(_))));
+        }
+    }
+
+    #[test]
+    fn separate_connections_match_an_embedded_blueprint() {
+        let mut profile = minimal();
+        profile["modules"] = serde_json::json!(["connect_tables"]);
+        let file = serde_json::json!({
+            "format": "kompress-table-connections", "version": 1,
+            "table_connections": [{"name": "Invoice", "groups": [{"targets": [{"on_issue": []}]}]}],
+        });
+        let split = parse_with_connections(&profile.to_string(), &file.to_string()).unwrap();
+        profile["profile"]["table_connections"] = file["table_connections"].clone();
+        assert_eq!(split, parse(&profile.to_string()).unwrap());
+        assert!(parse_with_connections(&profile.to_string(), &file.to_string()).is_err());
+    }
+
+    #[test]
+    fn separate_connections_require_the_module_and_a_valid_file() {
+        let mut profile = minimal();
+        let file = serde_json::json!({
+            "format": "kompress-table-connections", "version": 1, "table_connections": [{"name": "Invoice"}],
+        });
+        assert!(parse_with_connections(&profile.to_string(), &file.to_string()).is_err());
+        profile["modules"] = serde_json::json!(["connect_tables"]);
+        for (key, value) in [
+            ("format", Value::from(FORMAT)), ("version", Value::from(2)),
+            ("table_connections", serde_json::json!([])), ("extra", Value::Null),
+        ] {
+            let mut invalid = file.clone();
+            invalid[key] = value;
+            assert!(parse_with_connections(&profile.to_string(), &invalid.to_string()).is_err());
         }
     }
 
