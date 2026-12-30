@@ -490,7 +490,10 @@ pub struct RenderDocumentPreviewRequest {
     pub data_json: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "4")]
     pub pdf_layout: ::core::option::Option<TextPdfLayout>,
-    #[prost(oneof = "render_document_preview_request::Source", tags = "1, 2")]
+    /// Authoring scope for text and template_source. A revision carries its own profile.
+    #[prost(string, tag = "6")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(oneof = "render_document_preview_request::Source", tags = "1, 2, 5")]
     pub source: ::core::option::Option<render_document_preview_request::Source>,
 }
 /// Nested message and enum types in `RenderDocumentPreviewRequest`.
@@ -504,6 +507,9 @@ pub mod render_document_preview_request {
         /// Typst source evaluated with data_json.
         #[prost(string, tag = "2")]
         TemplateSource(::prost::alloc::string::String),
+        /// Read the template and data from this authorized revision on the server.
+        #[prost(message, tag = "5")]
+        Revision(super::DocumentRevisionRequest),
     }
 }
 #[derive(serde::Serialize, serde::Deserialize)]

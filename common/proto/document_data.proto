@@ -349,9 +349,13 @@ message RenderDocumentPreviewRequest {
     string text = 1;
     // Typst source evaluated with data_json.
     string template_source = 2;
+    // Read the template and data from this authorized revision on the server.
+    DocumentRevisionRequest revision = 5;
   }
   string data_json = 3;
   optional TextPdfLayout pdf_layout = 4;
+  // Authoring scope for text and template_source. A revision carries its own profile.
+  string profile_name = 6;
 }
 
 message DocumentPdf {
