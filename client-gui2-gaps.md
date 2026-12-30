@@ -291,17 +291,26 @@ OK: ListRateSources, GetProfileExchangeRateSettings.
 
 ## Einvoicing
 
+The manual workflow uses `ListPreparedInvoices`, `PreviewOutgoingInvoice`,
+`IssueOutgoingInvoice`, `ListIssuedInvoices`, `GetIssuedInvoice` and
+`MarkInvoiceSent`. See `src/modules/einvoicing/outgoing/` and
+`src-tauri/src/commands/einvoicing.rs`. The user delivers the invoice
+separately. The desktop has no outgoing submission, provider validation,
+customer lookup or sandbox upload action. Ordinary Documents can use the
+same invoice rows without closing the invoice or the order.
+
 | RPC | state | evidence (client-gui2) | note |
 |---|---|---|---|
 | PutFormat | MISSING | none | The server lets superadmins manage formats. The desktop has no format editor. |
 | GetFormat | MISSING | none | No individual format lookup. ListFormats provides an alternative data path. |
 | DeleteFormat | MISSING | none | No format deletion. |
-| ListFormats | PARTIAL | src/modules/einvoicing/api.ts:137, src/modules/einvoicing/postman/ChannelEditor.tsx:167 | The selector shows only format names. Descriptions, root elements and namespaces are hidden. |
-| ListDeliveries | PARTIAL | src/features/einvoicing/EinvoicingPage.tsx:64,250 | No record filter; document SHA-256 omitted. |
-| ListReceivedDocuments | PARTIAL | src/features/einvoicing/EinvoicingPage.tsx:266 | Pagination works; archive/import IDs, document type/process, receiver and integrity details hidden. |
-| GetReceivedDocument | PARTIAL | src/features/einvoicing/api.ts:76 | Wrapper discards returned document metadata; UI opens XML only. |
+| ListFormats | PARTIAL | src/modules/einvoicing/postman/ChannelEditor.tsx | The selector shows only format names. Descriptions, root elements and namespaces are hidden. |
+| DeleteChannel | MISSING | src-tauri/src/commands/einvoicing.rs | The desktop manages the active connection with PutChannel. |
+| ListDeliveries | PARTIAL | src/modules/einvoicing/outgoing/History.tsx, src/modules/einvoicing/DeliveryRecovery.tsx | History filters by channel. The request keeps record_id at zero. Recovery shows the document hash. |
+| GetReceivedDocument | PARTIAL | src-tauri/src/commands/einvoicing.rs, src/modules/einvoicing/received/page/SupportDetails.tsx | The command returns XML or evidence. The inbox supplies the displayed identifiers separately. |
 
-OK: PutChannel, ListChannels, DeleteChannel, CheckDocument, SendDocument, TestChannel, ReceiveDocuments, ListProviders, ListPresets.
+The desktop also uses `PutChannel`, `ListChannels`, `TestChannel`, `ReceiveDocuments`,
+`ListReceivedDocuments`, `ListProviders` and `ListPresets`.
 
 ## Eshop
 
