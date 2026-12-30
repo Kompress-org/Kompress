@@ -1194,8 +1194,11 @@
           "name": "eFaktura",
           "field_type": "link(received_invoices)",
           "unique": true
-        }
+        },
+        {"name": "Suma_eFaktury", "linked_value": {"link_column": "eFaktura", "source_column": "Payable amount"}},
+        {"name": "Typ_eFaktury", "linked_value": {"link_column": "eFaktura", "source_column": "Type code"}}
       ],
+      "hidden_from_forms": ["Suma_eFaktury", "Typ_eFaktury"],
       "row_display_columns": [
         "C.Faktury",
         "Dodavatel",
@@ -1270,90 +1273,95 @@
       ]
     },
     {
-      "name": "Evidencia_faktur",
+      "name": "Evidencia_vydanych_faktur",
       "global": true,
       "default_currency": "EUR",
       "columns": [
-        {
-          "name": "Faktura",
-          "field_type": "text"
-        },
-        {
-          "name": "Firma",
-          "field_type": "link(adresar)"
-        },
-        {
-          "name": "Smer",
-          "field_type": "text"
-        },
-        {
-          "name": "Datum_splatnosti",
-          "field_type": "date"
-        },
-        {
-          "name": "Spolu",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up"
-        },
-        {
-          "name": "Uhradene",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up"
-        },
-        {
-          "name": "Zostava",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up"
-        }
+        {"name": "Faktura", "field_type": "link(einvoices)", "required": true, "unique": true},
+        {"name": "Cislo_faktury", "linked_value": {"link_column": "Faktura", "source_column": "Number"}},
+        {"name": "Stav", "linked_value": {"link_column": "Faktura", "source_column": "Status"}},
+        {"name": "Odberatel", "linked_value": {"link_column": "Faktura", "source_column": "Buyer"}},
+        {"name": "Nazov_odberatela", "linked_value": {"link_column": "Faktura", "source_column": "Buyer name"}},
+        {"name": "Datum_vystavenia", "linked_value": {"link_column": "Faktura", "source_column": "Issue date"}},
+        {"name": "Datum_splatnosti", "linked_value": {"link_column": "Faktura", "source_column": "Due date"}},
+        {"name": "Spolu", "field_type": "money", "currency": "EUR", "rounding": "half_up"},
+        {"name": "Uhradene", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true},
+        {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up"}
       ],
-      "row_display_columns": [
-        "Faktura",
-        "Firma",
-        "Smer",
-        "Zostava"
-      ],
+      "row_display_columns": ["Cislo_faktury", "Nazov_odberatela", "Datum_vystavenia", "Zostava"],
       "scripts": [
         {
-          "column": "Uhradene",
-          "script": "(steel_related_aggregate \"sum\" \"Uhrada\" \"Suma\" \"Uhrada\")",
-          "description": "Súčet úhrad"
-        },
-        {
           "column": "Zostava",
-          "script": "(if (has-var? \"Spolu\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (money-mul (steel_get_column \"Uhradene\") -1))",
-          "description": "Spolu - Uhradené, po storne len - Uhradené"
+          "script": "(if (has-var? \"Uhradene\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (steel_get_column \"Spolu\"))",
+          "description": "Zostávajúca suma na úhradu"
+        }
+      ],
+      "carry": [
+        {
+          "destination": {"kind": "child", "table": "Uhrady", "link_column": "Vydana_faktura"},
+          "fields": {
+            "Datum": {"rule": "today"},
+            "Prijata_faktura": {"rule": "clear"},
+            "Suma": {"rule": "clear"}
+          }
         }
       ]
     },
     {
-      "name": "Uhrada",
+      "name": "Evidencia_prijatych_faktur",
       "global": true,
       "default_currency": "EUR",
       "columns": [
+        {"name": "Faktura", "field_type": "link(received_invoices)", "required": true, "unique": true},
+        {"name": "Cislo_faktury", "linked_value": {"link_column": "Faktura", "source_column": "Number"}},
+        {"name": "Dodavatel", "field_type": "link(adresar)"},
+        {"name": "Nazov_dodavatela", "linked_value": {"link_column": "Faktura", "source_column": "Seller name"}},
+        {"name": "Datum_vystavenia", "linked_value": {"link_column": "Faktura", "source_column": "Issue date"}},
+        {"name": "Datum_splatnosti", "linked_value": {"link_column": "Faktura", "source_column": "Due date"}},
+        {"name": "Spolu", "field_type": "money", "currency": "EUR", "rounding": "half_up"},
+        {"name": "Uhradene", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true},
+        {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up"}
+      ],
+      "row_display_columns": ["Cislo_faktury", "Nazov_dodavatela", "Datum_vystavenia", "Zostava"],
+      "scripts": [
         {
-          "name": "Datum",
-          "field_type": "date",
-          "required": true
-        },
+          "column": "Zostava",
+          "script": "(if (has-var? \"Uhradene\") (money-sub (steel_get_column \"Spolu\") (steel_get_column \"Uhradene\")) (steel_get_column \"Spolu\"))",
+          "description": "Zostávajúca suma na úhradu"
+        }
+      ],
+      "carry": [
         {
-          "name": "Faktura",
-          "field_type": "link(Evidencia_faktur)",
-          "required": true
-        },
+          "destination": {"kind": "child", "table": "Uhrady", "link_column": "Prijata_faktura"},
+          "fields": {
+            "Datum": {"rule": "today"},
+            "Vydana_faktura": {"rule": "clear"},
+            "Suma": {"rule": "clear"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Uhrady",
+      "global": true,
+      "default_currency": "EUR",
+      "columns": [
+        {"name": "Datum", "field_type": "date", "required": true},
+        {"name": "Vydana_faktura", "field_type": "link(Evidencia_vydanych_faktur)"},
+        {"name": "Prijata_faktura", "field_type": "link(Evidencia_prijatych_faktur)"},
         {
           "name": "Suma",
+          "required": true,
           "field_type": "money",
           "currency": "EUR",
           "rounding": "half_up",
-          "required": true
+          "ledger_postings": [
+            {"link_column": "Vydana_faktura", "target_column": "Uhradene"},
+            {"link_column": "Prijata_faktura", "target_column": "Uhradene"}
+          ]
         }
       ],
-      "row_display_columns": [
-        "Datum"
-      ]
+      "row_display_columns": ["Datum", "Vydana_faktura", "Prijata_faktura", "Suma"]
     },
     {
       "name": "Preprava",
@@ -1543,6 +1551,190 @@
           "description": "Schéma slovenského IČO je 0158."
         }
       ]
+    },
+    {
+      "name": "einvoices",
+      "global": true,
+      "create": false,
+      "columns": [
+        {"name": "Number", "field_type": "text"},
+        {"name": "Issue date", "field_type": "date"},
+        {"name": "Due date", "field_type": "date"},
+        {"name": "Delivery date", "field_type": "date"},
+        {"name": "Tax point date", "field_type": "date"},
+        {"name": "Type code", "field_type": "text", "required": true},
+        {"name": "Status", "field_type": "einvoice_status"},
+        {"name": "Buyer reference", "field_type": "text"},
+        {"name": "Order reference", "field_type": "text"},
+        {"name": "Note", "field_type": "text"},
+        {"name": "Seller", "field_type": "link(adresar)"},
+        {"name": "Buyer", "field_type": "link(adresar)"},
+        {"name": "Tax exclusive total", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Tax total", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Tax inclusive total", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "VAT currency code", "field_type": "currency"},
+        {"name": "VAT in EUR", "currency": "EUR", "field_type": "money", "rounding": "half_up"},
+        {"name": "Prepaid amount", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Payable amount", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Period start", "field_type": "date"},
+        {"name": "Period end", "field_type": "date"},
+        {"name": "Sales order reference", "field_type": "text"},
+        {"name": "Delivery note", "field_type": "text"},
+        {"name": "Receipt reference", "field_type": "text"},
+        {"name": "Tender reference", "field_type": "text"},
+        {"name": "Contract reference", "field_type": "text"},
+        {"name": "Delivery location ID", "field_type": "text"},
+        {"name": "Delivery name", "field_type": "text"},
+        {"name": "Delivery street", "field_type": "text"},
+        {"name": "Delivery city", "field_type": "text"},
+        {"name": "Delivery postal code", "field_type": "text"},
+        {"name": "Delivery country", "field_type": "text"},
+        {"name": "Project reference", "field_type": "text"},
+        {"name": "Payment terms", "field_type": "text"},
+        {"name": "Seller contact", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Kontakt"}},
+        {"name": "Seller telephone", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "tel."}},
+        {"name": "Seller email", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Email"}},
+        {"name": "Buyer contact", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Kontakt"}},
+        {"name": "Buyer telephone", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "tel."}},
+        {"name": "Buyer email", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Email"}},
+        {"name": "Payee identifier", "field_type": "text"},
+        {"name": "Payee identifier scheme", "field_type": "text"},
+        {"name": "Payee name", "field_type": "text"},
+        {"name": "Payee registration ID", "field_type": "text"},
+        {"name": "Payee registration scheme", "field_type": "text"},
+        {"name": "SEPA creditor ID", "field_type": "text"},
+        {"name": "Rounding amount", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Line total", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Discount total", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Charge total", "field_type": "money", "rounding": "half_up", "row_currency": {"column": "Currency code", "fill": {"kind": "default_from_source", "source": {"link_column": "Seller", "source_column": "Currency code"}}}},
+        {"name": "Seller name", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Nazov"}},
+        {"name": "Seller street", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Ulica"}},
+        {"name": "Seller city", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Mesto"}},
+        {"name": "Seller postal code", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "PSC"}},
+        {"name": "Seller country", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Stat"}},
+        {"name": "Seller registration id", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "ICO"}},
+        {"name": "Seller registration ID scheme", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Registration ID scheme"}},
+        {"name": "Seller vat id", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "IC DPH"}},
+        {"name": "Seller electronic address", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Electronic address"}},
+        {"name": "Seller electronic address scheme", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Electronic address scheme"}},
+        {"name": "Seller legal information", "linked_value": {"link_column": "Seller", "mode": "Copied", "overridable": true, "source_column": "Register entry"}},
+        {"name": "Buyer name", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Nazov"}},
+        {"name": "Buyer street", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Ulica"}},
+        {"name": "Buyer city", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Mesto"}},
+        {"name": "Buyer postal code", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "PSC"}},
+        {"name": "Buyer country", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Stat"}},
+        {"name": "Buyer registration id", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "ICO"}},
+        {"name": "Buyer registration ID scheme", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Registration ID scheme"}},
+        {"name": "Buyer vat id", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "IC DPH"}},
+        {"name": "Buyer electronic address", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Electronic address"}},
+        {"name": "Buyer electronic address scheme", "linked_value": {"link_column": "Buyer", "mode": "Copied", "overridable": true, "source_column": "Electronic address scheme"}}
+      ],
+      "unique_groups": [{"columns": ["Seller", "Number"]}],
+      "row_display_columns": ["Number", "Buyer name", "Issue date", "Payable amount"],
+      "validations": [
+        {"column": "Currency code", "changes": {"required": true}},
+        {"column": "VAT currency code", "changes": {"allowed_values": {"allow_empty": true, "case_insensitive": false, "values": ["EUR"]}}},
+        {"column": "Type code", "changes": {"allowed_values": {"allow_empty": false, "case_insensitive": false, "values": ["80", "84", "380", "381", "383", "384", "388", "389", "393", "396", "527", "261"]}}}
+      ]
+    },
+    {
+      "name": "received_invoices",
+      "global": true,
+      "create": false,
+      "columns": [
+        {"name": "Specification ID", "field_type": "text"},
+        {"name": "Business process", "field_type": "text"},
+        {"name": "Number", "field_type": "text"},
+        {"name": "Issue date", "field_type": "date"},
+        {"name": "Due date", "field_type": "date"},
+        {"name": "Type code", "field_type": "text"},
+        {"name": "Note", "field_type": "text"},
+        {"name": "Tax point date", "field_type": "date"},
+        {"name": "VAT currency code", "field_type": "text"},
+        {"name": "Buyer accounting reference", "field_type": "text"},
+        {"name": "Buyer reference", "field_type": "text"},
+        {"name": "Period start", "field_type": "date"},
+        {"name": "Period end", "field_type": "date"},
+        {"name": "VAT point date code", "field_type": "text"},
+        {"name": "Order reference", "field_type": "text"},
+        {"name": "Sales order reference", "field_type": "text"},
+        {"name": "Delivery note", "field_type": "text"},
+        {"name": "Receipt reference", "field_type": "text"},
+        {"name": "Tender reference", "field_type": "text"},
+        {"name": "Contract reference", "field_type": "text"},
+        {"name": "Project reference", "field_type": "text"},
+        {"name": "Seller electronic address", "field_type": "text"},
+        {"name": "Seller electronic address scheme", "field_type": "text"},
+        {"name": "Seller trading name", "field_type": "text"},
+        {"name": "Seller street", "field_type": "text"},
+        {"name": "Seller additional street", "field_type": "text"},
+        {"name": "Seller city", "field_type": "text"},
+        {"name": "Seller postal code", "field_type": "text"},
+        {"name": "Seller country subdivision", "field_type": "text"},
+        {"name": "Seller address line 3", "field_type": "text"},
+        {"name": "Seller country", "field_type": "text"},
+        {"name": "Seller name", "field_type": "text"},
+        {"name": "Seller registration id", "field_type": "text"},
+        {"name": "Seller registration ID scheme", "field_type": "text"},
+        {"name": "Seller legal information", "field_type": "text"},
+        {"name": "Seller contact", "field_type": "text"},
+        {"name": "Seller telephone", "field_type": "text"},
+        {"name": "Seller email", "field_type": "text"},
+        {"name": "Buyer electronic address", "field_type": "text"},
+        {"name": "Buyer electronic address scheme", "field_type": "text"},
+        {"name": "Buyer identifier", "field_type": "text"},
+        {"name": "Buyer identifier scheme", "field_type": "text"},
+        {"name": "Buyer trading name", "field_type": "text"},
+        {"name": "Buyer street", "field_type": "text"},
+        {"name": "Buyer additional street", "field_type": "text"},
+        {"name": "Buyer city", "field_type": "text"},
+        {"name": "Buyer postal code", "field_type": "text"},
+        {"name": "Buyer country subdivision", "field_type": "text"},
+        {"name": "Buyer address line 3", "field_type": "text"},
+        {"name": "Buyer country", "field_type": "text"},
+        {"name": "Buyer vat id", "field_type": "text"},
+        {"name": "Buyer name", "field_type": "text"},
+        {"name": "Buyer registration id", "field_type": "text"},
+        {"name": "Buyer registration ID scheme", "field_type": "text"},
+        {"name": "Buyer contact", "field_type": "text"},
+        {"name": "Buyer telephone", "field_type": "text"},
+        {"name": "Buyer email", "field_type": "text"},
+        {"name": "Payee identifier", "field_type": "text"},
+        {"name": "Payee identifier scheme", "field_type": "text"},
+        {"name": "Payee name", "field_type": "text"},
+        {"name": "Payee registration ID", "field_type": "text"},
+        {"name": "Payee registration scheme", "field_type": "text"},
+        {"name": "Tax representative name", "field_type": "text"},
+        {"name": "Tax representative street", "field_type": "text"},
+        {"name": "Tax representative additional street", "field_type": "text"},
+        {"name": "Tax representative city", "field_type": "text"},
+        {"name": "Tax representative postal code", "field_type": "text"},
+        {"name": "Tax representative country subdivision", "field_type": "text"},
+        {"name": "Tax representative address line 3", "field_type": "text"},
+        {"name": "Tax representative country", "field_type": "text"},
+        {"name": "Tax representative VAT ID", "field_type": "text"},
+        {"name": "Delivery date", "field_type": "date"},
+        {"name": "Delivery location ID", "field_type": "text"},
+        {"name": "Delivery location ID scheme", "field_type": "text"},
+        {"name": "Delivery street", "field_type": "text"},
+        {"name": "Delivery additional street", "field_type": "text"},
+        {"name": "Delivery city", "field_type": "text"},
+        {"name": "Delivery postal code", "field_type": "text"},
+        {"name": "Delivery country subdivision", "field_type": "text"},
+        {"name": "Delivery address line 3", "field_type": "text"},
+        {"name": "Delivery country", "field_type": "text"},
+        {"name": "Delivery name", "field_type": "text"},
+        {"name": "Payment terms", "field_type": "text"},
+        {"name": "Line total", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}},
+        {"name": "Tax exclusive total", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}},
+        {"name": "Tax inclusive total", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}},
+        {"name": "Discount total", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}},
+        {"name": "Charge total", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}},
+        {"name": "Prepaid amount", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}},
+        {"name": "Rounding amount", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}},
+        {"name": "Payable amount", "field_type": "money", "row_currency": {"column": "Currency code", "fill": {"kind": "manual"}}}
+      ],
+      "row_display_columns": ["Number", "Seller name", "Issue date", "Payable amount"]
     },
     {
       "name": "Dodacia_adresa",

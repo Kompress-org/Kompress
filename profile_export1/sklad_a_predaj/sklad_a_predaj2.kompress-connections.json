@@ -365,6 +365,14 @@
               ]
             },
             {
+              "key": "issued_invoice", "label": "Evidencia vydaných faktúr",
+              "table": {"name": "Evidencia_vydanych_faktur", "global": true}, "can_create": true,
+              "pairs": [
+                {"column": {"name": "Faktura"}, "value": {"kind": {"Row": "invoice"}}},
+                {"column": {"name": "Spolu"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}}}, "lock_empty": true}
+              ]
+            },
+            {
               "key": "account", "label": "Účet",
               "table": {"name": "einvoice_accounts", "global": true}, "can_create": true,
               "pairs": [
@@ -470,33 +478,6 @@
       ]
     },
     {
-      "name": "Evidencia vystavených faktúr",
-      "source": {"name": "Zakazka"},
-      "follow": true,
-      "conditions": [{"column": {"name": "Stav"}, "values": ["k", "os", "fs", "fv", "s"]}],
-      "groups": [
-        {
-          "key": "owed_to_us", "label": "Evidencia faktúr", "main": "issued_invoice",
-          "targets": [
-            {
-              "key": "issued_invoice", "label": "Faktúra",
-              "table": {"name": "Evidencia_faktur", "global": true}, "can_create": true,
-              "pairs": [
-                {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}}},
-                {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Odberatel"}}}},
-                {"column": {"name": "Smer"}, "value": {"kind": {"Fixed": {"kind": {"Text": "dlžia nám"}}}}},
-                {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}},
-                {"column": {"name": "Spolu"}, "value": {
-                  "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}},
-                  "only_when": [{"column": {"name": "Stav"}, "values": ["k", "os", "fs", "fv"]}]
-                }}
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "name": "Výdaj tovaru",
       "source": {"name": "Zakazka"},
       "conditions": [{"column": {"name": "Stav"}, "values": ["k"]}],
@@ -538,19 +519,18 @@
       "name": "Evidencia prijatých faktúr",
       "source": {"name": "Prijata_faktura"},
       "follow": true,
+      "conditions": [{"column": {"name": "Typ_eFaktury"}, "values": ["380"]}],
       "groups": [
         {
-          "key": "we_owe", "label": "Evidencia faktúr", "main": "received_invoice",
+          "key": "we_owe", "label": "Evidencia prijatých faktúr", "main": "received_invoice",
           "targets": [
             {
               "key": "received_invoice", "label": "Faktúra",
-              "table": {"name": "Evidencia_faktur", "global": true}, "can_create": true,
+              "table": {"name": "Evidencia_prijatych_faktur", "global": true}, "can_create": true,
               "pairs": [
-                {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "C.Faktury"}}}},
-                {"column": {"name": "Firma"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Dodavatel"}}}},
-                {"column": {"name": "Smer"}, "value": {"kind": {"Fixed": {"kind": {"Text": "dlžíme my"}}}}},
-                {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Datum_splatnosti"}}}},
-                {"column": {"name": "Spolu"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Na uhradu"}}}}
+                {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "eFaktura"}}}},
+                {"column": {"name": "Dodavatel"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Dodavatel"}}}, "lock_empty": true},
+                {"column": {"name": "Spolu"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Suma_eFaktury"}}}, "lock_empty": true}
               ]
             }
           ]
