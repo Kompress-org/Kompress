@@ -104,6 +104,12 @@ service TablesData {
 
   // Version zero selects the live row. Positive numbers select immutable snapshots.
   rpc GetRowHistory(GetTableDataVersionRequest) returns (RowHistoryResponse);
+  rpc ListRecordVersions(GetTableDataRequest) returns (RecordVersionList);
+  rpc CreateRecordVersion(CreateRecordVersionRequest) returns (RecordVersionInfo);
+  rpc GetRecordVersion(GetTableDataVersionRequest) returns (RecordVersionGraph);
+  rpc GetVersionHook(GetTableDataRequest) returns (VersionHook);
+  rpc SetVersionHook(VersionHook) returns (VersionHook);
+
   rpc PreviewCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
   rpc ApplyCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
   rpc PreviewRowRestore(RowRestoreRequest) returns (RowRestoreResponse);
@@ -792,6 +798,61 @@ message GetTableDataRequest {
   // Required. Id of the row to fetch.
   int64 id = 3;
 
+}
+
+// A named version has its own sequence per root, separate from link generations.
+message RecordVersionInfo {
+  int64 number = 1;
+  string name = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+message RecordVersionList {
+  repeated RecordVersionInfo versions = 1;
+}
+
+message CreateRecordVersionRequest {
+  string profile_name = 1;
+  string table_name = 2;
+  int64 id = 3;
+  int64 expected_revision = 4;
+  string name = 5;
+  string operation_id = 6;
+}
+
+message VersionHook {
+  string profile_name = 1;
+  string table_name = 2;
+  string script = 3;
+  int64 revision = 4;
+}
+
+message RecordVersionGraph {
+  repeated VersionMember members = 1;
+}
+
+message VersionMember {
+  int64 table_id = 1;
+  string table_name = 2;
+  int64 row_id = 3;
+  int64 generation = 4;
+  repeated RowHistoryField fields = 5;
+  repeated VersionRelation relations = 6;
+  repeated LedgerMovement movements = 7;
+  repeated ValueOverride overrides = 8;
+  repeated VersionCalculation calculations = 9;
+}
+
+message VersionRelation {
+  string column = 1;
+  uint32 member_index = 2;
+  bool incoming = 3;
+}
+
+message VersionCalculation {
+  string column = 1;
+  string formula = 2;
+  repeated uint32 contributor_indices = 3;
 }
 
 message RowHistoryVersion {
