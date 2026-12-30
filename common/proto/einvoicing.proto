@@ -660,6 +660,8 @@ message OutgoingInvoicePreview {
   OfficialValidation official_validation = 9;
   bool requires_validation_override = 10;
   bool can_issue = 11;
+  // The invoice date in this reviewed version, independent of the issue timestamp.
+  string issue_date = 12;
 }
 
 message IssueOutgoingInvoiceRequest {

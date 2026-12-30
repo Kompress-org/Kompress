@@ -698,6 +698,9 @@ pub struct OutgoingInvoicePreview {
     pub requires_validation_override: bool,
     #[prost(bool, tag = "11")]
     pub can_issue: bool,
+    /// The invoice date in this reviewed version, independent of the issue timestamp.
+    #[prost(string, tag = "12")]
+    pub issue_date: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
