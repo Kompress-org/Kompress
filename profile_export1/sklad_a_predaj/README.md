@@ -14,7 +14,7 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 | 4. Prepare the invoice | In `Zakazka`, pick your firm in `Dodavatel` beside `Odberatel`. Enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti` and save once. | Writes the invoice into the `eFaktúra` tables and records that the customer owes the total. `Stav` is **Fakturovať**. |
 | 5. Review | Open **eFaktúra → Odchádzajúce faktúry**, choose the invoice and select **Šablóna PDF** if several are available. | Shows the available PDF and XML for preview or download. The invoice stays open. |
 | 6. Issue | Check the issue date, click **Označiť ako vystavenú** and confirm the reviewed invoice. | Locks the invoice and the order and archives the available files. Nothing is sent. |
-| 7. Payment | Enter it in `Uhrada`. | Lowers what the customer owes. |
+| 7. Payment | Open `Pohyby_faktur` from the invoice and fill in `Uhrada`. | Lowers what the customer owes. |
 
 - **Until step 6 the invoice follows the order.** Change the goods, delivery date, due date or customer on `Zakazka` and save. Set the final `Issue date` on the invoice itself. It starts with the order’s date and stays as you chose it. Review again after any change.
 - **At step 6** confirm any missing files explicitly. You can issue with PDF and XML, either one, or just the invoice data. Local validation errors require a separate confirmation.
@@ -26,7 +26,7 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 1. **Start with a new database.** A new year in an old database still shares its address book and document settings with earlier years. Keep the old database for its records. Update the program first so you can select both files. A database whose `adresar` still has the column `Prijima eFakturu` refuses this blueprint.
 2. **Set up the shared company directory and the `sk-efaktura-peppol-bis3-sklad-a-predaj` preset.** Choose the Sklad a predaj variant so the order and invoice use the same `adresar`.
 3. **Set up your firm in `adresar`.** Use its existing row or add one. Select the company in `Firma`, set `Currency code` to EUR and enter your IBAN in `Ucet`. For a Slovak firm, check its suggested DIČ as `Electronic address` with scheme `0245` and `Registration ID scheme` `0158` for its IČO. Fill in `Register entry`, `Kontakt` and `tel.`. The bank name in `Banka` stays in the address book. Enter the payment provider ID and account name on the invoice account if needed. Repeat for each firm that issues invoices.
-4. **Import both files together** under the new year’s name. In **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu**, select `sklad_a_predaj2.kompress-profile.json`. Choose **Pridať JSON prepojení** and select `sklad_a_predaj2.kompress-connections.json`. Choose **Skontrolovať plán importu → Použiť skontrolovaný import**. Importing the blueprint alone skips all seven rules. Select both customers and sellers from `adresar`.
+4. **Import both files together** under the new year’s name. In **Nastavenia profilu → Prenos štruktúry → Vybrať JSON návrhu**, select `sklad_a_predaj2.kompress-profile.json`. Choose **Pridať JSON prepojení** and select `sklad_a_predaj2.kompress-connections.json`. Choose **Skontrolovať plán importu → Použiť skontrolovaný import**. Importing the blueprint alone skips all six rules. Select both customers and sellers from `adresar`.
 5. **Set the dates of the year.** Open **Účtovníctvo** and click **Nastaviť účtovné dátumy profilu**. Leave **12 mesiacov**, enter 1 January of the year under **Dátum začiatku** and click **Uložiť**. For the next year also choose the last one under **Predchádzajúci účtovný profil**. Without these dates the program cannot know that an invoice delivered in January 2027 does not belong to 2026, and enters it there.
 6. **Attach the invoice text to the `eFaktúra` tables and `dodaci_list.txt` to `Zakazka`**, see [The printed forms](#the-printed-forms). Generating a PDF needs an attached invoice template. You can also attach it later for a copy from locked data.
 
@@ -51,7 +51,7 @@ There are ten chairs on a stock card. On `Zakazka`, enter the number and custome
 | Nová zákazka `e` | Leave `Datum_dodania` empty. | Saving the order leaves stock unchanged. |
 | Vydať tovar `v` | Enter `Datum_dodania`. The issue or due date is still empty. | No invoice exists and nobody owes anything yet. Stock changes only when you record the movement. |
 | Fakturovať `k` | On `Zakazka`, choose `Dodavatel` and enter `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and `C.Faktury`. You can save them together. | The invoice in the `eFaktúra` tables follows the order, for every customer. The customer owes 369.00 EUR. Stock does not change. |
-| Zrušiť zákazku `s` | Choose this by hand before closing. | The draft invoice disappears. The payment record and any `Vydaj` stay in place. Record any stock correction separately. |
+| Zrušiť zákazku `s` | Choose this by hand before closing. | An unpaid draft and its opening amount disappear. A recorded payment blocks removal. Any `Vydaj` stays in place. Record any stock correction separately. |
 | Odoslaná eFaktúra `fs` | Earlier invoices accepted by the provider retain this state. | The order, goods, tax rows, invoicing entry and the invoice are locked. Eight chairs remain. You can still enter payments. |
 | Vystavená papierová faktúra `fv` | Mark the invoice as issued. This existing state name covers manual issuance with any combination of files. | Everything is locked in the same way. Eight chairs remain. You can still enter payments. |
 
@@ -59,13 +59,13 @@ There are ten chairs on a stock card. On `Zakazka`, enter the number and custome
 
 **Exceptions.** On a saved order, use `Stav` in the form or list. You need permission to change `Fakturacia`. Otherwise you see the state as text. **Automaticky** means the dates decide. **Nastavené ručne** keeps a manual state, including cancellation, when dates change. Choose **Obnoviť automatický výpočet** to let the dates decide again.
 
-**Orders from a CSV file.** The import page names the automatic steps it leaves out. If you may not see every table a step uses, it only says that some steps are left out. An imported order stays at `e`, even with all its dates. It has no row in `Fakturacia`, no DPH rows and so no totals, no debt in `Evidencia_faktur` and no invoice. `Stav` cannot be chosen by hand yet either.
+**Orders from a CSV file.** The import page names the automatic steps it leaves out. If you may not see every table a step uses, it only says that some steps are left out. An imported order stays at `e`, even with all its dates. It has no row in `Fakturacia`, no DPH rows and so no totals, no debt in `Evidencia_vydanych_faktur` and no invoice. `Stav` cannot be chosen by hand yet either.
 
-To get all of it, change something on every `Tovar` line and save it. Then do the same on every order. Saving only the order sets its state, but the DPH and the amounts stay missing until every goods line is saved too. You can also type the orders in instead of importing them. Do not import `Fakturacia`, because the next save of the order is then refused. An imported `Prijata_faktura` has no debt until you change and save it too.
+To get all of it, change something on every `Tovar` line and save it. Then do the same on every order. Saving only the order sets its state, but the DPH and the amounts stay missing until every goods line is saved too. You can also type the orders in instead of importing them. Do not import `Fakturacia`, because the next save of the order is then refused. An imported `Prijata_faktura` needs a link to the original eFaktúra and a save to enter the register.
 
-**Collect.** When 200.00 EUR arrives, record it in `Uhrada`. Under `dlžia nám` in `Evidencia_faktur`, `Zostava` falls to 169.00 EUR. The last 169.00 EUR brings it to 0.00 EUR. Check both payments against the bank statement.
+**Collect.** Open the invoice in `Evidencia_vydanych_faktur` and add a row in `Pohyby_faktur`. Check the date and enter 200.00 EUR in `Uhrada`. The invoice’s `Zostava` falls to 169.00 EUR. The last 169.00 EUR brings it to 0.00 EUR. Check both payments against the bank statement.
 
-**If the buyer pays 200.00 before closing and you cancel**, `s` leaves `Spolu` blank and `Zostava` at −200.00. Enter the refund as −200.00 in `Uhrada` to reach 0.00. After closing, issue a separate `dobropis` for a credit. Decide whether to restock through a new card and `Prijem`.
+**If the buyer pays before closing**, a payment blocks cancellation of the draft. A negative payment records a refund and keeps the original payment history. After closing, issue a separate `dobropis` for a credit. Decide whether to restock through a new card and `Prijem`.
 
 ### The printed forms
 
@@ -112,14 +112,14 @@ The page is saved with the form. It stays when you import a changed text, copy t
 | 5 Picking | Use the `Tovar` lines | 16 Delivered | Enter `Datum_dodania` |
 | 6 Picked | No separate mark | 17 Invoiced | Mark the invoice as issued at `k` to reach `fv`. Record sending separately. |
 | 7 Packing | Use the same lines | 18 Awaiting payment | Positive `Zostava` |
-| 8 Packed | No separate mark | 19 Paid | `Uhrada` and bank record |
+| 8 Packed | No separate mark | 19 Paid | `Pohyby_faktur` and bank record |
 | 9 Transport ordered | `Datum_objednania` in optional `Preprava` | 20 Reconciled | Compare with books by hand |
 | 10 Shipment registered | `Preprava.C.zasielky`, label from courier | 21 Completed | Check delivery, invoicing and settlement. No extra letter. |
 | 11 Ready for dispatch | `C.DL`, then print the `dodací list` | | |
 
 ### Receiving goods and paying suppliers
 
-Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off and approve it, see [Tick off a received invoice](#tick-off-a-received-invoice). Skip carriage for stock and check pack sizes. Enter paper bills and DPH by hand. At 23 %, our calculation on 151.50 gives 34.85. Keep the supplier’s 34.84. We owe **186.34 EUR** under `dlžíme my`. Enter 186.34 when you pay.
+Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off and approve it, see [Tick off a received invoice](#tick-off-a-received-invoice). Skip carriage for stock and check pack sizes. Enter paper bills and DPH by hand. At 23 %, our calculation on 151.50 gives 34.85. Keep the supplier’s 34.84. For a linked invoice, open `Evidencia_prijatych_faktur` and add a movement for **186.34 EUR** when you pay. Paper bills without an eFaktúra stay in `Prijata_faktura` only.
 
 ### Where to enter things
 
@@ -141,8 +141,9 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 | `DPH_zakazky` | Read one base, DPH and total per rate. Duplicating the order, or restoring an older version with its lines, calculates them again from the goods. |
 | `Prijata_faktura` | Check supplier, dates and amount due. The DPH rows give the total. |
 | `DPH_prijata` | Keep the supplier’s amounts. Paper entries get a suggested DPH. |
-| `Evidencia_faktur` | Read both directions, totals, payments and balances together. One list for all years. |
-| `Uhrada` | Enter date, invoice and amount for each payment or refund. Also shared by all years. |
+| `Evidencia_vydanych_faktur` | What each buyer owes us. |
+| `Evidencia_prijatych_faktur` | What we owe each supplier. |
+| `Pohyby_faktur` | Open it from either register to record a payment or refund. All three tables are shared across years. |
 | `Uc_Osnova` | Set up the accounts and their classes. |
 | `Uctovnictvo` | Enter the books separately, with the same three dates. `Datum_dodania` selects the period. |
 
@@ -284,11 +285,11 @@ See #94 for old fields, dates and zero DPH, #42 for stock valuation, #96 for tra
 
 ### A. Shared tables and year setup
 
-Use `sklad_a_predaj2.kompress-profile.json` for each year. It defines 14 tables for the year and six shared tables. The seven connections described below are in `sklad_a_predaj2.kompress-connections.json`. If this guide and the files ever disagree, the files count.
+Use `sklad_a_predaj2.kompress-profile.json` for each year. It defines 14 tables for the year and seven shared tables. The six connections described below are in `sklad_a_predaj2.kompress-connections.json`. If this guide and the files ever disagree, the files count.
 - The blueprint uses version 5 of the profile format. The currency is EUR.
 - The `modules` list is `sales`, `bank_reconciliation`, `pricing`, `accounting`, `documents_text`, `financial_reports_basic`, `posting_templates`, `carry_exact`, `connect_tables`. They switch functions on. Accounts, price lists and bank matching still have to be set up. `documents_text` is on and holds no form, see E4. One price rule comes with the file, `Odberateľ, potom množstvo`, the customer first and then the quantity. It allows a price entered by hand and asks for a reason. No price list uses it yet.
-- Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_faktur`, `Uhrada`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep both files for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The warehouse invoice preset shares `adresar` with the sales profile.
-- The inbox, the original electronic invoices, your own invoices and closed documents are shared across years. All `received_*`, `einvoice_*` and `einvoices` tables below are shared too. The connections belong to the year. The program remembers which order an invoice came from. It does not fill in `Zakazka.Odoslana_eFaktura`. Stock and orders belong to one year. `Evidencia_faktur` and `Uhrada` are shared, so every year sees the same balances. Bank matching cannot use `Uhrada` yet (#100). Save the list of open balances on 31 December, because later payments change it. Closing a year does not yet stop a payment dated in that year.
+- Set up the shared company directory and the Slovak `eFaktúra` preset once. The years reuse `adresar`, `Sk_Osnova`, `Evidencia_vydanych_faktur`, `Evidencia_prijatych_faktur`, `Pohyby_faktur`, `Dodacia_adresa` and `Otvaracie_hodiny`. Keep both files for later years because a year export can omit `Otvaracie_hodiny`. Leave `company_directory` in the shared area. The warehouse invoice preset shares `adresar` with the sales profile.
+- The inbox, the original electronic invoices, your own invoices and closed documents are shared across years. All `received_*`, `einvoice_*` and `einvoices` tables below are shared too. The connections belong to the year. The program remembers which order an invoice came from. It does not fill in `Zakazka.Odoslana_eFaktura`. Stock and orders belong to one year. Both registers and `Pohyby_faktur` are shared, so every year sees the same balances. Bank matching cannot use `Pohyby_faktur` yet (#100). Save the list of open balances on 31 December, because later payments change it. Closing a year does not yet stop a payment dated in that year.
 
 ### B. Table and column inventory
 
@@ -317,8 +318,9 @@ A link points to a row. A live value follows later changes. A copied value keeps
 
 - **`Prijata_faktura`** requires `C.Faktury` (text), the number of the bill. `Dodavatel` (`link(adresar)`) is the firm we owe. `Datum_vystavenia`, `Datum_dodania` and `Datum_splatnosti` (dates) separate issue, supply and payment. `Spolu s DPH` (money) sums tax rows. `Na uhradu` (money) defaults to gross but accepts the actual payable amount, which can differ. `eFaktura` (unique `link(received_invoices)`) points to the electronic original and stays empty for paper. Deleting the bill frees its `eFaktúra`.
 - **`DPH_prijata`** requires `Prijata_faktura` (`link(Prijata_faktura)`). `Sadzba` (numeric) is optional. `Zaklad`, `DPH` and `Spolu` are money. The DPH calculation is a suggestion. The supplier’s amount wins and the total adds that actual amount. `Riadok_DPH` (`link(received_vat)`) points to the original row on the electronic bill.
-- **`Evidencia_faktur`** is shared by all years. The seven columns are `Faktura` (text for the number), `Firma` (`link(adresar)` for the counterparty), `Smer` (text for the direction), `Datum_splatnosti` (date for maturity), `Spolu` (money due before local payments), `Uhradene` (money paid) and `Zostava` (money remaining). Only this table holds the paid and remaining totals.
-- **`Uhrada`** is shared by all years. All three fields are required. `Datum` (date) records when money moved. `Faktura` (`link(Evidencia_faktur)`) points to the exact balance. `Suma` (money) is positive for payment in either direction and negative for a refund. It holds no account, bank reference or cash mark, and the program does not notice a payment entered twice.
+- **`Evidencia_vydanych_faktur`** links each `Faktura` to one unique `einvoices` record. `Odberatel` and `Nazov_odberatela` follow its buyer.
+- **`Evidencia_prijatych_faktur`** links each `Faktura` to one unique `received_invoices` record. `Nazov_dodavatela` follows its seller name. The chosen `Dodavatel` comes from `Prijata_faktura`.
+- **`Pohyby_faktur`** holds the opening amount and dated payments for both registers. See section G for how each balance changes.
 
 #### B4. Books and contacts
 
@@ -353,8 +355,6 @@ These are the formulas in the file. A result marked overridable can be corrected
 | `Prijata_faktura.Na uhradu` (overridable) | `(steel_get_column "Spolu s DPH")` |
 | `DPH_prijata.DPH` (overridable) | `(if (has-var? "Sadzba") (money-mul (steel_get_column "Zaklad") (decimal-div (steel_get_column "Sadzba") 100)) (money-mul (steel_get_column "Zaklad") 0))` |
 | `DPH_prijata.Spolu` | `(money-add (steel_get_column "Zaklad") (steel_get_column "DPH"))` |
-| `Evidencia_faktur.Uhradene` | `(steel_related_aggregate "sum" "Uhrada" "Suma" "Uhrada")` |
-| `Evidencia_faktur.Zostava` | `(if (has-var? "Spolu") (money-sub (steel_get_column "Spolu") (steel_get_column "Uhradene")) (money-mul (steel_get_column "Uhradene") -1))` |
 
 For the chairs, `Tovar.PC` is 2 × 150.00 = 300.00. The single 23 % group gives `Zaklad` 300.00, `DPH` 69.00 and `Spolu` 369.00. Splitting the chairs into two lines still produces one tax group. Two lines of 0.02 at 23 % illustrate why grouping matters. The 0.04 base gives 0.01 DPH, whereas two separately rounded taxes would sum to 0.00. On incoming bills, 151.50 × 23 % is exactly 34.845 before rounding. Retain the supplied 34.84 even when the suggestion is 34.85. Sum actual tax amounts across bills.
 
@@ -378,12 +378,13 @@ For each card, `Pocet_MJ` equals receipts in `Prijem` minus issues in `Vydaj`. C
 
 For the two chairs, the invoice and debt depend on the order state.
 
-| `Zakazka.Stav` | Invoice in the `eFaktúra` tables | `Spolu` in `Evidencia_faktur` |
+| `Zakazka.Stav` | Invoice in the `eFaktúra` tables | `Spolu` in `Evidencia_vydanych_faktur` |
 |---|---|---|
 | `e` | None | No row |
 | `v` | None | No row |
 | `k` | Open | 369.00 |
-| `s` | None | Row without an amount |
+| `os` | Open after dispatch | 369.00 |
+| `s` | None | No row. A payment blocks cancellation. |
 | `fs` | Sent and locked | 369.00 |
 | `fv` | Manually issued and locked | 369.00 |
 
@@ -537,7 +538,7 @@ The bill and its tax rows are kept even if every goods line is skipped. The prog
 
 Each tax row of the bill makes its own row, also when two have the same rate. The total of the bill is calculated here. The tax category of a line decides the DPH rate of a new card, `DPH_prijata` has no column for it.
 
-**When the supplier already deducted a payment**, use the supplied `Payable amount` as the starting debt. For example, with 123.00 EUR gross and 20.00 EUR prepaid, `Na uhradu` and `Evidencia_faktur.Spolu` start at 103.00 EUR. Entering the same 20.00 EUR in `Uhrada` against this bill would deduct it twice. The original `received_invoices` keeps the paid and rounding amounts. Earlier invoice numbers are in `received_references`. The connection processes type `380` only. Handle a separate advance tax invoice (`388`) outside this stock receipt and skip settlement lines when receiving goods.
+**When the supplier already deducted a payment**, use the supplied `Payable amount` as the starting debt. For example, with 123.00 EUR gross and 20.00 EUR prepaid, `Na uhradu` and `Evidencia_prijatych_faktur.Spolu` start at 103.00 EUR. Entering the same 20.00 EUR in `Pohyby_faktur.Uhrada` against this bill would deduct it twice. The original `received_invoices` keeps the paid and rounding amounts. Earlier invoice numbers are in `received_references`. The connection processes type `380` only. Handle a separate advance tax invoice (`388`) outside this stock receipt and skip settlement lines when receiving goods.
 
 #### F3. Goods, only if you want them in stock
 
@@ -570,22 +571,22 @@ Enter the sale price `PC`, `Sarza`, `Expiracia`, `Balenie` and `V/P_cislo` by ha
 
 ### G. Debts and payments
 
-| `Evidencia_faktur` | `Evidencia vystavených faktúr` | `Evidencia prijatých faktúr` |
-|---|---|---|
-| Comes from | `Zakazka` where `Stav` is `k`, `fs`, `fv` or `s` | Every `Prijata_faktura`, electronic or paper |
-| `Faktura` | `C.Faktury` | `C.Faktury` |
-| `Firma` | `Odberatel` | `Dodavatel` |
-| `Smer` | Fixed `dlžia nám` | Fixed `dlžíme my` |
-| `Datum_splatnosti` | `Datum_splatnosti` | `Datum_splatnosti` |
-| `Spolu` | `Spolu s DPH` only at `k`, `fs`, `fv` | `Na uhradu` |
+Import the warehouse eFaktúra preset first, then the yearly blueprint together with its connections. These definitions are for a fresh setup. Importing them does not transfer historical balances or payments from the earlier combined register.
 
-Each invoice makes one row. A price correction can change the total without dropping partial payments. A payment belongs to the row, not to the number, so check the firm too. Every added, changed or deleted `Uhrada` changes the sums. A paid row stays visible. A negative balance can be an overpayment or refund owed. A zero balance does not replace a check against the bank statement.
+| Register | Created by | Original invoice | Payment link |
+|---|---|---|---|
+| `Evidencia_vydanych_faktur` | `Faktúra zo Zákazky` creates the invoice, register row and opening together. | `einvoices` | `Vydana_faktura` |
+| `Evidencia_prijatych_faktur` | `Evidencia prijatých faktúr` follows the linked `Prijata_faktura`. | `received_invoices` | `Prijata_faktura` |
 
-- At `fs` and `fv` later payments still count without changing the closed invoice.
-- At `s` the row stays and its `Spolu` is cleared, so `Zostava` shows minus the sum of payments. Even an order cancelled before invoicing gets a row with an empty `Spolu`. Going back to `k` restores the amount.
-- Moving back to `v` or `e` removes the row. A payment in `Uhrada` blocks that, even after a refund. The message names the invoice and the payment with the details you may read. A bill from a supplier with a payment cannot be deleted either.
-- Before `k` there is no row, so an advance cannot be recorded against the order. A separate advance invoice (388) does not make one. A `dobropis` for 24.60 against 123.00 still leaves 123.00 recorded.
-- A payment does not change the invoice. After an advance it still asks for the whole amount. Check amounts already paid by hand and keep advances with their own tax document apart from simple payments.
+Both registers display the original number, issue date, due date and payable amount as `Spolu`. The invoice link identifies the record even when two invoices have the same number. A supplier bill without an electronic original stays outside the register. Use EUR invoices for these balances.
+
+1. Open the register row for the buyer or supplier. Add a child record in `Pohyby_faktur`. Check the invoice link and change today’s date to the payment date if needed.
+2. Enter the amount in `Uhrada`. Use a positive amount for a payment in either direction and a negative amount for a refund. Keep a separate row for each payment. Entering the same payment twice counts it twice.
+3. Check `Uhradene` and `Zostava` against the bank statement. The program rejects a movement with both invoice links, neither link or both amounts.
+
+The connection writes `Predpis` once and updates that same movement when the source changes. The order supplies the same gross amount as its outgoing invoice. The supplier’s original `Payable amount` already excludes prepayments. The ledger adds `Predpis` to `Zostava`. Each payment adds to `Uhradene` and subtracts from `Zostava`. Editing or deleting a payment adjusts both balances. Payments leave the invoice itself unchanged.
+
+Closing an invoice keeps its balance available for later payments. Removing an unpaid draft also removes its opening and register entry. A payment or refund linked to the register blocks removal, including cancellation of a draft or deletion of a linked supplier bill. A separate credit note does not settle the original automatically.
 
 ### H. New records and Duplicate
 
@@ -652,5 +653,5 @@ In a disposable copy, run these checks for each blueprint before issuing anythin
 1. Enter a sample order and check the number, company and dates. Confirm that the total in the order list matches the lines.
 2. Check `Vydaj`, a date correction and cancellation against the stock card. Duplicate a mixed rate order and check each tax amount once.
 3. In a copy of the database, compare XML and each attached PDF layout on one trial invoice. Check the addresses and schemes, two payment rows with different IBANs and references, units, properties, VAT reasons and totals. Mark it as issued and confirm the order reaches `fv`. Check that you can no longer change `Zakazka.Dodavatel`. Print one `dodací list`. Never send a trial invoice to a customer.
-4. Record a partial payment and compare the number, company and balance in `Evidencia_faktur`. Check both years when paying a December invoice in January.
+4. Record a partial payment and compare the number, company and balance in each register. Confirm that the other register stays unchanged. Check both years when paying a December invoice in January.
 5. Keep the yearly files and the four texts together. The year in the variable symbol follows the delivery date, nothing has to be changed for a new year.
