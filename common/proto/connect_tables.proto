@@ -308,6 +308,8 @@ message ConnectionImportItem {
   string name = 1;
   ConnectionImportAction action = 2;
   string detail = 3;
+  // An identical rule saved under another name requires individual selection.
+  string duplicate_of = 4;
 }
 message ConnectionsImportPlan {
   repeated ConnectionImportItem items = 1;

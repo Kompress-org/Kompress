@@ -497,6 +497,9 @@ pub struct ConnectionImportItem {
     pub action: i32,
     #[prost(string, tag = "3")]
     pub detail: ::prost::alloc::string::String,
+    /// An identical rule saved under another name requires individual selection.
+    #[prost(string, tag = "4")]
+    pub duplicate_of: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

@@ -43,6 +43,10 @@ Only PDF works without a connected digital postman.
 
 **To transfer rules between existing years**, open **Prepojené tabuľky → Nastavenie → Exportovať JSON** in the source year and select the connections to save. A blueprint export leaves these rules out. In the destination year, follow step 5. Identical rules stay as they are. Select each replacement explicitly and review its warning before confirming. The program saves the selection together and leaves unselected rules alone.
 
+If a rule already exists under a different name, the preview shows that name and leaves the new copy unchecked. A second copy could create duplicate invoices. If the destination changed during review, choose **Znova skontrolovať** and review the new selection. To pick up edits to the JSON itself, reopen the file.
+
+A record ID can identify different suppliers in different databases. File transfer rejects rules with a fixed record ID in a mapping or condition. Use a lookup or a link from the source record, or leave that rule out of the export.
+
 **Optional invoice links.** The blueprint includes `Prijem.Riadok_faktury`. To use the extra links described below, add them in **Nastavenia tabuľky**. Link `Vydaj.Riadok_faktury` to `received_lines`, `Zakazka.Prijata_eFaktura` to `received_invoices`, `Zakazka.Odoslana_eFaktura` to `einvoices` and `Riadok_odoslanej_faktury` on both `Prijem` and `Vydaj` to `einvoice_lines`. Set both new order links to clear when duplicating the order. The outgoing invoice connection works without these optional columns.
 
 **Existing years keep their saved tables and connections.** These changes apply to new years set up from this blueprint. Copying an older year also copies its rules. Before removing formulas from shared invoice tables, update `Faktúra zo Zákazky` in every year that still creates drafts. Use the mappings in E1 and E2 and check the amounts on open drafts.
