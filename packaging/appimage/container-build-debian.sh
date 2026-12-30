@@ -150,9 +150,6 @@ if [[ "$server_feature" != gui ]]; then
         exit 1
     fi
     install -Dm755 "$server_binary" /out/bin/server
-    install -d /out/libexec/kompress-documents
-    cp -R /opt/kompress-documents/. /out/libexec/kompress-documents/
-    export KOMPRESS_DOCUMENT_RUNTIME=/out/libexec/kompress-documents
 fi
 
 cd "$source_root/client-gui2"

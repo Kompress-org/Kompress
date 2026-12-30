@@ -16,16 +16,9 @@ indexes are never packaged.
 
 ## Document PDFs
 
-The Debian combined images include Typst, DejaVu fonts, Bubblewrap and
-`prlimit` beside the server. Keep `debian-dist/libexec/kompress-documents`
-alongside `debian-dist/bin` when deploying the standalone server. The host needs
-`ldd` and support for unprivileged user namespaces.
-
-For manual assembly or the Nix AppImage build, set `KOMPRESS_DOCUMENT_RUNTIME`
-to a directory containing portable `typst`, `bwrap` and `prlimit` executables and
-a `fonts` directory with DejaVu Sans and DejaVu Sans Mono. Without a bundled
-runtime the server uses those tools and fonts installed on the host. A missing
-runtime disables PDF rendering. Native text output remains available.
+The server binary includes the Typst renderer and fonts in both combined
+AppImages and standalone deployments. The host needs no rendering tools.
+A client-only image uses the connected server for document previews and issuance.
 
 ## Build both and combine
 

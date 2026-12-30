@@ -162,14 +162,6 @@ bootstrapRustPlatform.buildRustPackage {
   '';
 
   postInstall = ''
-    renderer="$out/libexec/kompress-documents"
-    mkdir -p "$renderer"
-    ln -s ${pkgs.typst}/bin/typst "$renderer/typst"
-    ln -s ${pkgs.bubblewrap}/bin/bwrap "$renderer/bwrap"
-    ln -s ${pkgs.util-linux.bin}/bin/prlimit "$renderer/prlimit"
-    ln -s ${pkgs.glibc.bin}/bin/ldd "$renderer/ldd"
-    ln -s ${pkgs.dejavu_fonts}/share/fonts/truetype "$renderer/fonts"
-
     test -x "$out/bin/server"
     ! readelf -l "$out/bin/server" | grep -q 'Requesting program interpreter'
     ! readelf -d "$out/bin/server" | grep -q '(NEEDED)'

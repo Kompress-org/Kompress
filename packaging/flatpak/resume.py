@@ -22,7 +22,7 @@ def sync_sources(repo, workspace, module):
     excluded = module["sources"][0].get("skip", []) + [
         ".git", ".flatpak-builder", "__pycache__", "cargo-home", "corepack",
         "yarn-cache", "target", "node_modules", ".theseus", "protoc-source",
-        "postgresql-cache", "typst-source",
+        "postgresql-cache",
     ]
     arguments = ["rsync", "--archive", "--checksum", "--delete", "--itemize-changes"]
     arguments.extend(f"--exclude={pattern}" for pattern in excluded)
@@ -59,7 +59,7 @@ def resume(workspace, state_dir, output):
     workspace = workspace.resolve(strict=True)
     for required in ("Cargo.toml", "Cargo.lock", "client-gui2/package.json",
                      "protoc-source/protoc", "protoc-source/google",
-                     "postgresql-cache", "typst-source/typst", "cargo-home", "target"):
+                     "postgresql-cache", "cargo-home", "target"):
         if not (workspace / required).exists():
             raise ValueError(f"Incomplete build workspace: missing {workspace / required}")
     if (workspace / "cargo-home").is_symlink() or (workspace / "target").is_symlink():

@@ -65,10 +65,6 @@ fi
 mv -- "$app_dir/AppRun" "$app_dir/AppRun.gui"
 install -Dm755 "$script_dir/AppRun" "$app_dir/AppRun"
 install -Dm755 "$server_binary" "$app_dir/usr/bin/kompress-server"
-if [[ -n "${KOMPRESS_DOCUMENT_RUNTIME:-}" ]]; then
-    install -d "$app_dir/usr/libexec/kompress-documents"
-    cp -RL "$KOMPRESS_DOCUMENT_RUNTIME/." "$app_dir/usr/libexec/kompress-documents/"
-fi
 install -d "$app_dir/usr/share/kompress"
 printf '%s\n' "$server_db_mode" > "$app_dir/usr/share/kompress/server-db-mode"
 

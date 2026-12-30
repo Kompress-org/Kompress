@@ -39,8 +39,6 @@
           FONTCONFIG_FILE = "${pkgs.fontconfig.out}/etc/fonts/fonts.conf";
           FONTCONFIG_PATH = "${pkgs.fontconfig.out}/etc/fonts";
 
-          KOMPRESS_DOCUMENT_FONTS = "${pkgs.dejavu_fonts}/share/fonts/truetype";
-
           buildInputs = with pkgs; [
             mermaid-cli
             # Rust toolchain
@@ -81,11 +79,6 @@
             protobuf
             protoc-gen-doc
 	    buf
-          ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [
-            pkgs.typst
-            pkgs.bubblewrap
-            pkgs.util-linux.bin
-            pkgs.glibc.bin
           ];
 
           shellHook = ''

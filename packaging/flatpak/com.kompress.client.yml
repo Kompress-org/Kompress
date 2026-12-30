@@ -89,10 +89,6 @@ modules:
         sha256: 333937dac26a33d367810b0db20892bbca6cf244f670e26f54f3e0b57dcb50b6
         dest: postgresql-cache
         dest-filename: postgresql-17.10.0-x86_64-unknown-linux-gnu.tar.gz
-      - type: archive
-        url: https://github.com/typst/typst/releases/download/v0.13.1/typst-x86_64-unknown-linux-musl.tar.xz
-        sha256: 7d214bfeffc2e585dc422d1a09d2b144969421281e8c7f5d784b65fc69b5673f
-        dest: typst-source
     build-commands:
       - install -Dm755 protoc-source/protoc /app/bin/protoc
       - install -d /app/include
@@ -105,7 +101,6 @@ modules:
       - install -Dm755 /run/build/kompress/target/server/release/server /app/bin/kompress-server
       - install -Dm755 /run/build/kompress/target/gui/release/client-gui2 /app/bin/client-gui2
       - install -Dm755 packaging/flatpak/launcher.sh /app/bin/kompress
-      - install -Dm755 typst-source/typst /app/bin/typst
       - install -d /app/lib/kompress/themes
       - cp -a client/runtime/themes/. /app/lib/kompress/themes/
       - install -Dm644 packaging/flatpak/com.kompress.client.desktop /app/share/applications/com.kompress.client.desktop

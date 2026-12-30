@@ -67,7 +67,6 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 
 export GRPC_ENDPOINT=http://127.0.0.1:50051
-export KOMPRESS_TYPST=/app/bin/typst
 
 if (exec 3<>/dev/tcp/127.0.0.1/50051) 2>/dev/null; then
     echo "Kompress: local port 50051 is already in use" >&2
