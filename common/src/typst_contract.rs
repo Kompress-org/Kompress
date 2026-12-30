@@ -504,6 +504,34 @@ mod tests {
     }
 
     #[test]
+    fn manual_invoice_issue_never_accepts_client_pdf_or_render_status() {
+        use crate::proto::kompress::document_data::DocumentFormat;
+        use crate::proto::kompress::einvoicing::{InvoiceTemplate, IssueOutgoingInvoiceRequest};
+        use prost::Message;
+
+        for format in [DocumentFormat::PlainText, DocumentFormat::Typst] {
+            let request = IssueOutgoingInvoiceRequest {
+                profile_name: "invoices".into(),
+                record_id: 17,
+                template: Some(InvoiceTemplate {
+                    profile_name: "books".into(),
+                    template_name: "Invoice".into(),
+                    template_version_id: 3,
+                    may_use: true,
+                    format: format.into(),
+                }),
+                review_sha256: "review".into(),
+                confirm_missing_file: false,
+                accept_validation_errors: false,
+            };
+            let mut wire = request.encode_to_vec();
+            // Reserved tags 5 and 8 once let the client supply PDF bytes or report failure.
+            wire.extend_from_slice(&[0x2a, 3, 1, 2, 3, 0x40, 1]);
+            assert_eq!(IssueOutgoingInvoiceRequest::decode(wire.as_slice()).unwrap(), request);
+        }
+    }
+
+    #[test]
     fn parses_fields_comments_escapes_and_nested_collection_scopes() {
         let contract = parse(
             r#"#let kompress_fields = (

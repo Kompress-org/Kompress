@@ -60,9 +60,11 @@ an error. Rerun the submodule jobs if only the Kompress branch changed.
 All builds contain and apply the SQLx migrations. See
 [`server/README.md`](server/README.md) for configuration.
 
-Review an eFaktúra in **Outgoing invoices**. You can edit its issue date
+Review an eFaktúra in **Outgoing invoices**. Choose a text or Typst template
+attached to the invoice table to preview its PDF. You can edit the issue date
 until you confirm issuance. The server freezes the reviewed data and saves
 the available originals in Legal Archive. Confirm any missing files explicitly.
+A missing PDF can be generated later from the frozen invoice.
 Generating a PDF in Documents leaves the invoice open. Deliver it separately,
 then use **Mark as sent** to record who marked it and when.
 This declaration provides no delivery evidence.
