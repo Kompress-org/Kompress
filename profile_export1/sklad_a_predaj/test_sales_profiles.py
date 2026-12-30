@@ -35,6 +35,28 @@ class SalesProfiles(unittest.TestCase):
             "Evidencia vystavených faktúr", "Výdaj tovaru", "Evidencia prijatých faktúr",
         ])
 
+    def test_connected_invoice_dates_are_initial_values_and_manual_postings_are_optional(self):
+        prod11 = BLUEPRINT.parent.parent / "rok_2017_prod" / "rok_2017_prod11.kompress-profile.json"
+        sales = json.loads(CONNECTIONS.read_text(encoding="utf-8"))
+        production = json.loads(prod11.read_text(encoding="utf-8"))["profile"]
+        order_date = {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}
+        for profile, initial, posting in ((sales, order_date, "fv"), (production, {"Today": {}}, None)):
+            with self.subTest(initial=initial):
+                rule, = [r for r in profile["table_connections"] if r["name"] == "Faktúra zo Zákazky"]
+                targets = {t["key"]: t for t in rule["groups"][0]["targets"]}
+                fields = {p["column"]["name"]: p for p in targets["invoice"]["pairs"]}
+                date = fields["Issue date"]
+                self.assertEqual(date["value"]["kind"]["Ask"]["initial"]["kind"], initial)
+                self.assertFalse(date.get("lock_empty", False))
+                self.assertIn("Source", fields["Delivery date"]["value"]["kind"])
+                actions = targets["posting"]
+                self.assertEqual(actions["on_seal"][0]["value"]["kind"]["Fixed"]["kind"]["Text"], "fs")
+                if posting is None:
+                    self.assertNotIn("on_issue", actions)
+                else:
+                    self.assertTrue(rule["seal_source"])
+                    self.assertEqual(actions["on_issue"][0]["value"]["kind"]["Fixed"]["kind"]["Text"], posting)
+
     def test_orders_supply_outgoing_invoice_amounts_and_defaults(self):
         for name, tables, rules in sales_profiles():
             with self.subTest(profile=name):

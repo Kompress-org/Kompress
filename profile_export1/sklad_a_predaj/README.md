@@ -13,10 +13,10 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 | 3. Deliver | Enter `Datum_dodania` on the order. | Sets **Vydať tovar** if the issue or due date is missing. Stock stays unchanged. |
 | 4. Prepare the invoice | In `Zakazka`, pick your firm in `Dodavatel` beside `Odberatel`. Enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti` and save once. | Writes the invoice into the `eFaktúra` tables and records that the customer owes the total. `Stav` is **Fakturovať**. |
 | 5. Review | Open **eFaktúra → Odchádzajúce faktúry**, choose the invoice and select **Šablóna PDF** if several are available. | Shows the available PDF and XML for preview or download. The invoice stays open. |
-| 6. Issue | Click **Označiť ako vystavenú**, review the invoice and confirm. | Locks the invoice and the order and archives the available files. Nothing is sent. |
+| 6. Issue | Check the issue date, click **Označiť ako vystavenú** and confirm the reviewed invoice. | Locks the invoice and the order and archives the available files. Nothing is sent. |
 | 7. Payment | Enter it in `Uhrada`. | Lowers what the customer owes. |
 
-- **Until step 6 the invoice follows the order.** Change the goods, a date or the customer on `Zakazka` and save. The invoice and the debt change with it. After a change check the invoice again.
+- **Until step 6 the invoice follows the order.** Change the goods, delivery date, due date or customer on `Zakazka` and save. Set the final `Issue date` on the invoice itself. It starts with the order’s date and stays as you chose it. Review again after any change.
 - **At step 6** confirm any missing files explicitly. You can issue with PDF and XML, either one, or just the invoice data. Local validation errors require a separate confirmation.
 - **After step 6 nothing on the order, its goods or the invoice can change.** You can still enter payments. A mistake is corrected by another document.
 - **After sending it yourself**, choose **Označiť ako odoslanú**. This records who marked the issued invoice as sent and when. A recorded payment or a manual mark cannot prove delivery.
@@ -71,9 +71,9 @@ To get all of it, change something on every `Tovar` line and save it. Then do th
 
 The year starts without printed forms. There are three invoice layouts and a separate delivery note.
 
-| File | What it prints | Where it is attached | What issuing it does |
+| File | What it prints | Where it is attached | What closes the record |
 |---|---|---|---|
-| `faktura.txt` | Invoice with a separate dates section | The `eFaktúra` tables, `einvoices` | Closes the invoice and its order in step 6 |
+| `faktura.txt` | Invoice with a separate dates section | The `eFaktúra` tables, `einvoices` | Confirming issue in eFaktúra in step 6 |
 | `faktura_eu.txt` | Same invoice fields with dates beside the seller | `einvoices` | The same |
 | `faktura_eu2.txt` | Same fields plus space to record dispatch and receipt by hand | `einvoices` | The same |
 | `dodaci_list.txt` | `Dodací list` with driver, SPZ, OP number and two signatures, without prices | `Zakazka` | Closes nothing |
@@ -95,7 +95,7 @@ Repeat for `faktura_eu.txt` and `faktura_eu2.txt` if needed. Give them different
 | **Veľkosť textu (pt)** | 10 |
 | **Okraje (mm)** | **Horný** 11, **Dolný** 11, **Ľavý** 20, **Pravý** 20 |
 
-The page is saved with the form. It stays when you import a changed text, copy the year, or export and import the blueprint. **Do not set a closing rule on `dodaci_list.txt`.** The invoice forms offer none. The program closes the invoice and its order when you mark the invoice as issued.
+The page is saved with the form. It stays when you import a changed text, copy the year, or export and import the blueprint. **Do not set a closing rule on `dodaci_list.txt`.** Making a PDF in Documents leaves the invoice and its order open. Mark the invoice as issued in eFaktúra to close both.
 
 **Print the `dodací list`.** Fill in `C.DL`, `Sofer`, `SPZ` and `c.OP` on the order. Open **Dokumenty** there, choose **Dodací list** and click **Vystaviť dokument**. You can do this before or after the invoice. The driver signs under `Podpis vodica` and the person who takes the goods under `Podpis`.
 
@@ -305,7 +305,7 @@ A link points to a row. A live value follows later changes. A copied value keeps
 #### B2. Orders, dispatch and sales tax
 
 - **`Zakazka`** requires `C.Zakazky` (text). `C.Faktury` (text) and `Dodavatel` (`link(adresar)`) are required when invoicing. The hidden `Ucet_dodavatela` reads `Ucet` from the selected seller. `Odberatel` links to `adresar`. `Firma` follows `Odberatel.Firma`. The program accepts the same number twice, so check both numbers. `VS` (text) is calculated from the year of `Datum_dodania` and `C.Zakazky`, and stays empty until delivery. Use digits only in `C.Zakazky` and leave the year out. `C.DL` (text) is confirmed as the delivery note number. `Obj` (text) is the customer’s order number, it goes to the invoice. `Obsah`, `ObjObj`, `Parita`, `Sofer`, `SPZ` and `c.OP` are plain text. `Prijata_eFaktura` (link to `received_invoices`) and `Odoslana_eFaktura` (link to `einvoices`) are optional and picked by hand.
-- **`Zakazka` has three dates.** `Datum_dodania` records delivery. `Datum_vystavenia` is the issue date of the `faktúra`. `Datum_splatnosti` supplies payment terms independently of the accounting period. `Spolu bez DPH`, `Spolu DPH` and `Spolu s DPH` are EUR amounts rounded to cents. They sum the bases, taxes and gross amounts in every state. Only the gross feeds the register. `Stav` holds one of `e`, `v`, `k`, `os`, `s`, `fs` and `fv`. After `fs` or `fv` it cannot change any more.
+- **`Zakazka` has three dates.** `Datum_dodania` records delivery. `Datum_vystavenia` supplies the initial issue date for the `faktúra`. `Datum_splatnosti` supplies payment terms independently of the accounting period. `Spolu bez DPH`, `Spolu DPH` and `Spolu s DPH` are EUR amounts rounded to cents. They sum the bases, taxes and gross amounts in every state. Only the gross feeds the register. `Stav` holds one of `e`, `v`, `k`, `os`, `s`, `fs` and `fv`. After `fs` or `fv` it cannot change any more.
 - **For delivery `Zakazka` has** the optional `Dodacia_adresa` (`link(Dodacia_adresa)`) with five copied values `Dodanie Nazov` ← `Nazov`, `Dodanie Ulica` ← `Ulica`, `Dodanie Mesto` ← `Mesto`, `Dodanie PSC` ← `PSC` and `Dodanie Stat` ← `Stat`. They cannot be typed. The invoice and the `dodací list` take the address from these copies, so an old order keeps its place.
 - **`Tovar`** belongs to an order through the required `C.Zakazky` (`link(Zakazka)`). `Datum_dodania` reads the order live, so it cannot be typed on the line. `C.Karty` is a required `link(Skladova_karta)`. `C.Tovaru`, `Tovar` and `Dodavatel` read live from that card. `Stav` and `Odberatel` read live from the order. The card supplies copied `JNC` from `Nakupna_cena`, `Sarza` and `Expiracia` from the same named fields, `Cislo_karty` from `C.Karty` and `Ks v Kart` from `Balenie`, plus overridable copies `JPC` from `PC` and `DPH %` from the selling rate. `PocetMJ` is numeric. `Expiracia_text` is the expiry as text, because the invoice stores it as text. It is not on the form, and neither is `Cislo_karty`. `NC` is the cost of the line and `PC` its price before DPH, both rounded to cents. When picking a card you see its date and the current `Pocet_MJ`. Other open orders can refer to the same pieces.
 - **`Fakturacia`** gets one row per order through the unique `Zakazka` link. `Datum` starts at today. `Stav` is calculated and shown on the order. The three dates `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and the number `C.Faktury` follow the order. They are read only here, even when blank. A hidden, read-only `Dodavatel` follows the seller on `Zakazka` for the same check. `Datumy_zakazky` checks that the invoice has a seller, all three dates and a number with at least one character other than a space. Closing sets the final date and locks the entry.
@@ -415,7 +415,7 @@ If you need to recreate an unpaid, unissued draft, save any details you entered 
 | Seller | The exact `adresar` row you select in `Zakazka.Dodavatel`. The connection uses the link directly and creates no seller row. |
 | `einvoices.Number` | `C.Faktury` on the order. Fill it in by the time you save the last date. |
 | `einvoices.Type code` | Fixed text `380`. |
-| `einvoices.Issue date` | `Zakazka.Datum_vystavenia`. Always filled, because `k` requires it. Check again on the day you send or issue. |
+| `einvoices.Issue date` | Copied once from `Zakazka.Datum_vystavenia` when the draft is created. You can edit it on the invoice until you issue it. Changing either date leaves the other alone. |
 | `einvoices.Delivery date`, `einvoices.Tax point date` | `Zakazka.Datum_dodania`. |
 | `einvoices.Order reference` | Optional `Zakazka.Obj`. When it is empty, you can type the reference on the invoice. |
 | `einvoices.Due date` | `Zakazka.Datum_splatnosti`. |
@@ -431,7 +431,7 @@ If you need to recreate an unpaid, unissued draft, save any details you entered 
 | `einvoice_accounts.IBAN` | The connected account reads `Zakazka.Ucet_dodavatela` and is read-only, even when blank. Set `Ucet` on the seller’s `adresar` row before choosing the seller. Choosing a seller without an account clears the IBAN. Check any extra accounts separately. |
 | `einvoice_accounts.Payment ID` | `Zakazka.VS`, the `variabilný symbol`. |
 | `einvoice_accounts.Account name`, `Payment provider ID` | Optional on each payment row. Enter the account name and provider identifier, such as a BIC, separately. Neither field takes the bank’s display name from `adresar.Banka`. |
-| `Fakturacia` of this order | Manual issuance sets `Stav` to `fv`, records the date in `Datum` and locks the order. The separate manual mark for sending leaves the order at `fv`. |
+| `Fakturacia` of this order | This profile’s `on_issue` posting sets `Stav` to `fv` and records the day you confirmed in `Datum`. The invoice keeps its chosen issue date. The separate manual mark for sending leaves the order at `fv`. |
 
 #### E2. Lines and tax rows
 
@@ -466,9 +466,10 @@ The sales profile calculates the amounts. The shared invoice tables store the va
 
 #### E3. From the open invoice to a closed order
 
-- Change the order, the goods or the dates and save. The invoice follows. Values that come from the order cannot be edited on the invoice. Review again after any change.
+- Change the order or the goods and save. Edit the issue date on the open invoice. The delivery and due dates still follow the order. Review the saved date and amounts again after any change.
 - Previewing and downloading files leave the invoice open. Confirming issuance locks the reviewed data, records `fv` and archives the available files. An absent format can later be generated from those locked data if a suitable template or mapping becomes available. The archive stays unchanged.
 - Deliver the invoice yourself. The separate **Označiť ako odoslanú** action records the user and time. For older provider submissions check **História doručenia a staršie PDF** before considering another delivery.
+- For a custom connection, `on_issue` is optional. Without it, confirming issue preserves the posting’s status and date even if `on_seal` is set. The separate `seal_source` setting controls whether to seal the order. If a configured posting fails, the invoice remains open and nothing is archived.
 - Keep corrections, `dobropis` and payments separate. A replacement sale after closing needs a new order. Decide yourself whether returned goods go back to stock. A `dobropis` (381) and a corrected invoice (384) are written separately from the order (#85). On a copied draft, changing the quantity leaves the copied amounts in place. Supply the corrected line amounts, VAT bases and tax, invoice totals and amount payable before you send it.
 
 ### E4. The printed forms
