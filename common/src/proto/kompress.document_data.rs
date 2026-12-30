@@ -106,6 +106,13 @@ pub struct RegisterDocumentTemplateResponse {
     pub template_version: ::core::option::Option<DocumentTemplateVersion>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeleteDocumentTemplateRequest {
+    /// The reviewed library head. Deletion removes the entire unused template.
+    #[prost(int64, tag = "1")]
+    pub expected_template_version_id: i64,
+}
+#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListDocumentTemplatesRequest {
     #[prost(string, tag = "1")]
@@ -322,6 +329,9 @@ pub struct DocumentTemplateVersion {
     /// Fields and lists whose column was removed.
     #[prost(string, repeated, tag = "16")]
     pub lost_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Only set by ListDocumentTemplates. Deletion rechecks use across all profiles.
+    #[prost(bool, tag = "17")]
+    pub can_delete: bool,
 }
 /// One profile-specific source mapping for an enabled template version.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -695,6 +705,35 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        pub async fn delete_document_template(
+            &mut self,
+            request: impl tonic::IntoRequest<super::DeleteDocumentTemplateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
+            tonic::Status,
+        > {
+            self.inner
+                .ready()
+                .await
+                .map_err(|e| {
+                    tonic::Status::unknown(
+                        format!("Service was not ready: {}", e.into()),
+                    )
+                })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path = http::uri::PathAndQuery::from_static(
+                "/kompress.document_data.DocumentDataService/DeleteDocumentTemplate",
+            );
+            let mut req = request.into_request();
+            req.extensions_mut()
+                .insert(
+                    GrpcMethod::new(
+                        "kompress.document_data.DocumentDataService",
+                        "DeleteDocumentTemplate",
+                    ),
+                );
+            self.inner.unary(req, path, codec).await
+        }
         pub async fn list_document_templates(
             &mut self,
             request: impl tonic::IntoRequest<super::ListDocumentTemplatesRequest>,
@@ -1063,6 +1102,13 @@ pub mod document_data_service_server {
             tonic::Response<super::RegisterDocumentTemplateResponse>,
             tonic::Status,
         >;
+        async fn delete_document_template(
+            &self,
+            request: tonic::Request<super::DeleteDocumentTemplateRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::super::common::Empty>,
+            tonic::Status,
+        >;
         async fn list_document_templates(
             &self,
             request: tonic::Request<super::ListDocumentTemplatesRequest>,
@@ -1260,6 +1306,55 @@ pub mod document_data_service_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = RegisterDocumentTemplateSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/kompress.document_data.DocumentDataService/DeleteDocumentTemplate" => {
+                    #[allow(non_camel_case_types)]
+                    struct DeleteDocumentTemplateSvc<T: DocumentDataService>(pub Arc<T>);
+                    impl<
+                        T: DocumentDataService,
+                    > tonic::server::UnaryService<super::DeleteDocumentTemplateRequest>
+                    for DeleteDocumentTemplateSvc<T> {
+                        type Response = super::super::common::Empty;
+                        type Future = BoxFuture<
+                            tonic::Response<Self::Response>,
+                            tonic::Status,
+                        >;
+                        fn call(
+                            &mut self,
+                            request: tonic::Request<super::DeleteDocumentTemplateRequest>,
+                        ) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut = async move {
+                                <T as DocumentDataService>::delete_document_template(
+                                        &inner,
+                                        request,
+                                    )
+                                    .await
+                            };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = DeleteDocumentTemplateSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
