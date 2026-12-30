@@ -118,11 +118,6 @@ pub struct SearchRequest {
     pub offset: ::core::option::Option<u32>,
     #[prost(message, optional, tag = "7")]
     pub order: ::core::option::Option<SearchOrder>,
-    /// Current rows are the default so pickers and relationship counts never
-    /// select historical records. Callers may explicitly search immutable saved
-    /// row versions as well.
-    #[prost(enumeration = "SearchVersionScope", tag = "8")]
-    pub version_scope: i32,
     #[prost(message, repeated, tag = "9")]
     pub linked: ::prost::alloc::vec::Vec<LinkedConstraint>,
     #[prost(message, repeated, tag = "10")]
@@ -165,13 +160,6 @@ pub mod search_response {
         >,
         #[prost(uint64, optional, tag = "7")]
         pub position: ::core::option::Option<u64>,
-        /// Version 0 means the source predates managed row versioning. New managed
-        /// rows always return a positive version.
-        #[prost(int64, tag = "8")]
-        pub version_number: i64,
-        #[prost(bool, tag = "9")]
-        pub is_saved_version: bool,
-        /// Active overrides on the current row; empty for saved-version hits.
         #[prost(message, repeated, tag = "10")]
         pub value_overrides: ::prost::alloc::vec::Vec<
             super::super::tables_data::ValueOverride,
@@ -263,36 +251,6 @@ impl MatchMode {
             "MATCH_MODE_UNSPECIFIED" => Some(Self::Unspecified),
             "MATCH_MODE_FUZZY" => Some(Self::Fuzzy),
             "MATCH_MODE_EXACT" => Some(Self::Exact),
-            _ => None,
-        }
-    }
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum SearchVersionScope {
-    Current = 0,
-    SavedVersions = 1,
-    All = 2,
-}
-impl SearchVersionScope {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::Current => "SEARCH_VERSION_SCOPE_CURRENT",
-            Self::SavedVersions => "SEARCH_VERSION_SCOPE_SAVED_VERSIONS",
-            Self::All => "SEARCH_VERSION_SCOPE_ALL",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "SEARCH_VERSION_SCOPE_CURRENT" => Some(Self::Current),
-            "SEARCH_VERSION_SCOPE_SAVED_VERSIONS" => Some(Self::SavedVersions),
-            "SEARCH_VERSION_SCOPE_ALL" => Some(Self::All),
             _ => None,
         }
     }

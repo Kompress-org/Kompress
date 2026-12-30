@@ -80,7 +80,7 @@ use common::proto::kompress::table_validation::{
 };
 use common::proto::kompress::tables_data::{
     AbortTableDataImportRequest, AbortTableDataImportResponse, BeginTableDataImportRequest,
-    BeginTableDataImportResponse, SaveRowVersionRequest, SaveRowVersionResponse,
+    BeginTableDataImportResponse,
     CommitTableDataImportRequest, CommitTableDataImportResponse, DeleteTableDataRequest,
     DeleteTableDataResponse, GetAdjacentTableDataRequest, GetAdjacentTableDataResponse,
     GetLastTableDataRequest, GetLastTableDataResponse, GetTableDataByPositionRequest,
@@ -88,7 +88,7 @@ use common::proto::kompress::tables_data::{
     OwnerMovePreview, PostTableDataResponse, PutTableDataConfirmedRequest, PutTableDataRequest,
     PutTableDataResponse, RowIdDirection,
     RowNavigationMode, StageTableDataImportRequest, StageTableDataImportResponse,
-    TableUpdateImpactRequest, TableUpdateImpactResponse, tables_data_client::TablesDataClient,
+    tables_data_client::TablesDataClient,
 };
 use common::proto::kompress::common::CellWrite;
 use std::collections::HashMap;
@@ -1145,7 +1145,7 @@ impl GrpcClient {
     }
 
     pub async fn get_table_data(
-        &mut self,
+        &self,
         profile_name: String,
         table_name: String,
         id: i64,
@@ -1158,34 +1158,11 @@ impl GrpcClient {
         let request = self.authenticated_request(grpc_request)?;
         let response = self
             .tables_data_client
+            .clone()
             .get_table_data(request)
             .await
             .context("gRPC GetTableData call failed")?;
         Ok(response.into_inner())
-    }
-
-    pub async fn get_table_data_version(
-        &self,
-        profile_name: String,
-        table_name: String,
-        id: i64,
-        version: i64,
-    ) -> Result<GetTableDataResponse> {
-        let request = self.authenticated_request(
-            common::proto::kompress::tables_data::GetTableDataVersionRequest {
-                profile_name,
-                table_name,
-                id,
-                version,
-            },
-        )?;
-        Ok(self
-            .tables_data_client
-            .clone()
-            .get_table_data_version(request)
-            .await
-            .context("gRPC GetTableDataVersion call failed")?
-            .into_inner())
     }
 
     pub async fn delete_table_data(
@@ -1382,29 +1359,16 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn get_table_update_impact(
+    pub async fn create_record_version(
         &mut self,
-        request: TableUpdateImpactRequest,
-    ) -> Result<TableUpdateImpactResponse> {
+        request: common::proto::kompress::tables_data::CreateRecordVersionRequest,
+    ) -> Result<common::proto::kompress::tables_data::RecordVersionInfo> {
         let request = self.authenticated_request(request)?;
         Ok(self
             .tables_data_client
-            .get_table_update_impact(request)
+            .create_record_version(request)
             .await
-            .context("gRPC table update impact call failed")?
-            .into_inner())
-    }
-
-    pub async fn save_row_version(
-        &mut self,
-        request: SaveRowVersionRequest,
-    ) -> Result<SaveRowVersionResponse> {
-        let request = self.authenticated_request(request)?;
-        Ok(self
-            .tables_data_client
-            .save_row_version(request)
-            .await
-            .context("gRPC save row version call failed")?
+            .context("gRPC CreateRecordVersion call failed")?
             .into_inner())
     }
 
@@ -1674,7 +1638,6 @@ impl GrpcClient {
             limit,
             offset,
             order,
-            version_scope: 0,
         })?;
         self.search_client.search(request).await
     }
@@ -1700,7 +1663,6 @@ impl GrpcClient {
             limit: Some(1),
             offset: Some(offset),
             order,
-            version_scope: 0,
         })?;
         self.search_client.get_filtered_row(request).await
     }
@@ -1784,7 +1746,6 @@ impl GrpcClient {
             limit: None,
             offset: None,
             order: None,
-            version_scope: 0,
         })?;
         let response = self
             .search_client
@@ -2050,30 +2011,6 @@ impl GrpcClient {
             .await
             .context("gRPC ExecuteAnalyticsQuery call failed")?
             .into_inner())
-    }
-
-    pub async fn search_versions(
-        &mut self,
-        profile_name: String,
-        table_name: Option<String>,
-        free_query: String,
-        limit: Option<u32>,
-        offset: Option<u32>,
-        version_scope: common::proto::kompress::search::SearchVersionScope,
-    ) -> Result<SearchResponse> {
-        let request = self.authenticated_request(SearchRequest {
-            profile_name,
-            table_name,
-            free_query,
-            must: Vec::new(),
-            linked: Vec::new(),
-            children: Vec::new(),
-            limit,
-            offset,
-            order: None,
-            version_scope: version_scope as i32,
-        })?;
-        self.search_client.search(request).await
     }
 
     pub async fn search_table(

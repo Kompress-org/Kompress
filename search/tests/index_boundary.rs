@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use search::{
     Candidate, CandidateKey, CandidateValidator, ConstraintMode, IndexQuery, ProfileIndex,
-    RowDocument, SavedVersion, SearchConstraint, SearchConstraintTarget, SearchError, VersionScope,
+    RowDocument, SearchConstraint, SearchConstraintTarget, SearchError,
 };
 
 fn row(pairs: &[(&str, &str)]) -> HashMap<String, String> {
@@ -39,20 +39,6 @@ fn customers() -> ProfileIndex {
             )
             .expect("current row should index");
     }
-    let old = row(&[("1", "Alice Former")]);
-    writer
-        .replace_saved_version(
-            "customers",
-            40,
-            1,
-            2,
-            Some(&RowDocument {
-                row_revision: 2,
-                values: &old,
-                link_ids: &no_links,
-            }),
-        )
-        .expect("saved version should index");
     let linked = row(&[("1", "Invoice"), ("5", "Alice Example")]);
     writer
         .replace_current(
@@ -81,56 +67,31 @@ fn exact(column: &str, value: &str) -> SearchConstraint {
     }
 }
 
-/// Accepts only the keys it was given, each at its version, and records every
-/// batch it checked.
 struct Accepting {
-    valid: HashMap<CandidateKey, i64>,
+    valid: HashSet<CandidateKey>,
     checked: Mutex<Vec<usize>>,
 }
 
 impl CandidateValidator for Accepting {
     type Error = SearchError;
 
-    async fn valid_versions(
+    async fn valid_keys(
         &self,
         candidates: &[Candidate],
-    ) -> Result<HashMap<CandidateKey, i64>, SearchError> {
+    ) -> Result<HashSet<CandidateKey>, SearchError> {
         self.checked.lock().unwrap().push(candidates.len());
         Ok(candidates
             .iter()
             .map(Candidate::key)
-            .filter_map(|key| self.valid.get_key_value(&key))
-            .map(|(key, version)| (key.clone(), *version))
+            .filter(|key| self.valid.contains(key))
             .collect())
     }
 }
 
 #[test]
-fn typed_documents_come_back_as_typed_candidates() {
+fn current_search_excludes_values_absent_from_current_records() {
     let profile = customers();
     let constraints = [exact("1", "alice former")];
-    let saved = profile
-        .search(IndexQuery {
-            constraints: &constraints,
-            table_name: Some("customers"),
-            version_scope: VersionScope::SavedVersions,
-            ..IndexQuery::default()
-        })
-        .unwrap()
-        .ranked_candidates()
-        .unwrap();
-
-    assert_eq!(saved.len(), 1);
-    assert_eq!(saved[0].table_name, "customers");
-    assert_eq!(saved[0].row_id, 1);
-    assert_eq!(
-        saved[0].saved_version,
-        Some(SavedVersion {
-            table_definition_id: 40,
-            version: 2,
-        })
-    );
-
     let current = profile
         .search(IndexQuery {
             constraints: &constraints,
@@ -222,9 +183,9 @@ async fn valid_page_skips_candidates_the_caller_rejects() {
     let valid = ranked
         .iter()
         .filter(|candidate| candidate.row_id != 1)
-        .map(|candidate| (candidate.key(), candidate.row_id * 10))
-        .collect::<HashMap<_, _>>();
-    assert!(valid.contains_key(&CandidateKey::Current {
+        .map(Candidate::key)
+        .collect::<HashSet<_>>();
+    assert!(valid.contains(&CandidateKey {
         table_name: "customers".to_string(),
         row_id: 2,
         row_revision: 1,
@@ -236,15 +197,11 @@ async fn valid_page_skips_candidates_the_caller_rejects() {
 
     let page = run.valid_page(0, 1, &validator).await.unwrap();
     assert_eq!(page.len(), 1);
-    assert_ne!(page[0].candidate.row_id, 1);
+    assert_ne!(page[0].row_id, 1);
 
     let rest = run.valid_page(1, 5, &validator).await.unwrap();
     assert_eq!(rest.len(), 1);
-    assert_ne!(rest[0].candidate.row_id, page[0].candidate.row_id);
-    // Each one comes back at the version the caller confirmed it at.
-    for valid in page.iter().chain(&rest) {
-        assert_eq!(valid.version, valid.candidate.row_id * 10);
-    }
+    assert_ne!(rest[0].row_id, page[0].row_id);
     assert!(
         validator
             .checked

@@ -151,7 +151,7 @@ pub const FUNCTIONS: &[FunctionInfo] = {
         entry(F::PreviousEntry, "previous_entry", "Previous entry", NOR),
         entry(F::NextEntry, "next_entry", "Next entry", NOR),
         entry(F::DeleteEntry, "delete_entry", "Delete entry", NOR),
-        entry(F::SaveVersion, "save_version", "Save the current table-row version", NOR),
+        entry(F::SaveVersion, "save_version", "Create a named version of the current record", NOR),
         entry(F::GoToDefinition, "go_to_definition", "Go to the table this reference field points at", NOR),
         entry(F::ChooseRate, "choose_rate", "Choose the exchange rate for this row", NOR),
         entry(F::FindFilePaletteToggle, "find_file_palette_toggle", "Toggle the find-file palette", GLOBAL),

@@ -172,14 +172,15 @@ pub fn override_source(value: &ValueOverride) -> Result<OverrideSource, String> 
     }
 }
 
-pub fn accepted_link_value(id: i64, version: i64) -> Result<CellValue, String> {
-    if id <= 0 || version <= 0 {
-        return Err("Selected link id and version must be positive".into());
+/// Explicitly accept a reviewed source row, including a company directory entry.
+pub fn accepted_link_value(id: i64, revision: i64) -> Result<CellValue, String> {
+    if id <= 0 || revision <= 0 {
+        return Err("Selected link id and revision must be positive".into());
     }
     Ok(CellValue {
         kind: Some(Kind::Link(LinkValue {
             id,
-            version: Some(version),
+            version: Some(revision),
         })),
     })
 }

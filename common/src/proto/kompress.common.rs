@@ -218,8 +218,8 @@ pub mod cell_write {
 pub struct LinkValue {
     #[prost(int64, tag = "1")]
     pub id: i64,
-    /// Set to accept the linked row's current version. Unset keeps the saved
-    /// version when the id is unchanged.
+    /// Send the reviewed source row revision to refresh a reference, including
+    /// company selections. Omit it to keep accepted values for an unchanged id.
     #[prost(int64, optional, tag = "2")]
     pub version: ::core::option::Option<i64>,
 }

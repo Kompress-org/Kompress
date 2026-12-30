@@ -303,12 +303,6 @@ mod tests {
             link_ids: &HashMap::new(),
         };
         writer.replace_current("customers", 7, Some(&row))?;
-        let original = HashMap::from([("name".to_string(), "original".to_string())]);
-        let saved = RowDocument {
-            values: &original,
-            ..row
-        };
-        writer.replace_saved_version("customers", 40, 7, 1, Some(&saved))?;
         Ok(())
     }
 
@@ -350,7 +344,7 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(current_documents(&profile), 1);
-            assert_eq!(profile.num_docs(), 2);
+            assert_eq!(profile.num_docs(), 1);
         }
         handle.finish().await.unwrap();
         worker.finish().await.unwrap();
@@ -377,7 +371,7 @@ mod tests {
         assert!(result.is_err());
         handle.commit().await.unwrap();
         profile.reload().unwrap();
-        for (value, expected) in [("committed", 1), ("uncommitted", 0), ("original", 1)] {
+        for (value, expected) in [("committed", 1), ("uncommitted", 0)] {
             assert_eq!(
                 profile
                     .document_frequency(IndexedTerm::AllText(value))
