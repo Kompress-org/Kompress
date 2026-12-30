@@ -8,6 +8,7 @@ import unittest
 
 BLUEPRINT = Path(__file__).with_name("sklad_a_predaj2.kompress-profile.json")
 CONNECTIONS = Path(__file__).with_name("sklad_a_predaj2.kompress-connections.json")
+SERVER = BLUEPRINT.resolve().parents[2] / "server"
 
 
 def sales_profiles():
@@ -32,8 +33,116 @@ class SalesProfiles(unittest.TestCase):
         self.assertEqual(connections["version"], 1)
         self.assertCountEqual([c["name"] for c in connections["table_connections"]], [
             "Stav podľa dátumov", "Príjem tovaru", "DPH zo Zákazky", "Faktúra zo Zákazky",
-            "Evidencia vystavených faktúr", "Výdaj tovaru", "Evidencia prijatých faktúr",
+            "Výdaj tovaru", "Evidencia prijatých faktúr",
         ])
+
+    def test_shared_invoice_tables_match_the_warehouse_preset(self):
+        if not (SERVER / "Cargo.toml").is_file():
+            self.skipTest("server submodule is not checked out")
+        preset = SERVER / "src/modules/einvoicing/presets/sk_efaktura_peppol_bis3.json"
+        blueprint = json.loads(preset.read_text(encoding="utf-8"))
+        expected = {t["name"]: t for t in blueprint["tables"]}
+
+        # Apply the same changes as warehouse_preset() in the server.
+        parties = ("Seller", "Buyer")
+        outgoing = columns(expected["einvoices"])
+        for party in parties:
+            outgoing[party]["field_type"] = "link(adresar)"
+        incoming = expected["received_invoices"]
+        incoming["columns"] = [c for c in incoming["columns"] if c["name"] not in parties]
+
+        _, tables, _ = next(sales_profiles())
+        for name in ("einvoices", "received_invoices"):
+            with self.subTest(table=name):
+                self.assertTrue(tables[name]["global"])
+                self.assertEqual(tables[name], {**expected[name], "create": False})
+
+    def test_invoice_registers_follow_the_original_efaktura_ids(self):
+        _, tables, rules = next(sales_profiles())
+        self.assertNotIn("Evidencia_faktur", tables)
+        self.assertNotIn("Uhrada", tables)
+        self.assertNotIn("Pohyby_faktur", tables)
+        for issued in (True, False):
+            name = "Evidencia_vydanych_faktur" if issued else "Evidencia_prijatych_faktur"
+            original = "einvoices" if issued else "received_invoices"
+            with self.subTest(register=name):
+                register = tables[name]
+                self.assertTrue(register["global"])
+                fields = columns(register)
+                self.assertNotIn("Smer", fields)
+                self.assertEqual(fields["Faktura"], {
+                    "name": "Faktura", "field_type": f"link({original})", "required": True, "unique": True,
+                })
+                reads = {
+                    "Cislo_faktury": "Number", "Datum_vystavenia": "Issue date",
+                    "Datum_splatnosti": "Due date",
+                }
+                if issued:
+                    reads.update(Odberatel="Buyer", Nazov_odberatela="Buyer name", Stav="Status")
+                else:
+                    reads["Nazov_dodavatela"] = "Seller name"
+                    self.assertEqual(fields["Dodavatel"]["field_type"], "link(adresar)")
+                for field, column in reads.items():
+                    self.assertEqual(fields[field]["linked_value"], {"link_column": "Faktura", "source_column": column})
+                for field in ("Spolu", "Uhradene", "Zostava"):
+                    self.assertEqual(fields[field]["field_type"], "money")
+                    self.assertEqual(fields[field]["currency"], "EUR")
+                    self.assertEqual(fields[field].get("quantity_ledger", False), field == "Uhradene")
+                    self.assertFalse(fields[field].get("ledger_postings"))
+                balance, = register["scripts"]
+                self.assertEqual(balance["column"], "Zostava")
+                self.assertEqual(balance["script"], (
+                    '(if (has-var? "Uhradene") (money-sub (steel_get_column "Spolu") (steel_get_column "Uhradene")) '
+                    '(steel_get_column "Spolu"))'
+                ))
+                rule, = [r for r in rules if r.get("follow") and any(
+                    t["table"]["name"] == name for g in r["groups"] for t in g["targets"]
+                )]
+                targets = {t["table"]["name"]: t for t in rule["groups"][0]["targets"]}
+                header = targets[name]
+                self.assertTrue(header["table"]["global"])
+                pairs = {p["column"]["name"]: p for p in header["pairs"]}
+                self.assertTrue(pairs["Spolu"]["lock_empty"])
+                amount = pairs["Spolu"]["value"]["kind"]["Source"]
+                if issued:
+                    self.assertEqual(pairs["Faktura"]["value"]["kind"], {"Row": targets["einvoices"]["key"]})
+                    invoice = {p["column"]["name"]: p["value"] for p in targets["einvoices"]["pairs"]}
+                    self.assertEqual(amount, invoice["Payable amount"]["kind"]["Source"])
+                else:
+                    self.assertEqual(rule["conditions"], [{"column": {"name": "Typ_eFaktury"}, "values": ["380"]}])
+                    self.assertEqual(pairs["Faktura"]["value"]["kind"]["Source"]["name"], "eFaktura")
+                    self.assertEqual(pairs["Dodavatel"]["value"]["kind"]["Source"]["name"], "Dodavatel")
+                    bill = columns(tables["Prijata_faktura"])
+                    self.assertEqual(bill["Typ_eFaktury"]["linked_value"],
+                                     {"link_column": "eFaktura", "source_column": "Type code"})
+                    self.assertEqual(bill[amount["name"]]["linked_value"],
+                                     {"link_column": "eFaktura", "source_column": "Payable amount"})
+
+    def test_shared_payments_only_contain_payments_and_refunds(self):
+        _, tables, rules = next(sales_profiles())
+        payments = tables["Uhrady"]
+        self.assertTrue(payments["global"])
+        self.assertFalse(payments.get("scripts"))
+        self.assertNotIn("Uhrady", [t["table"]["name"] for r in rules for g in r["groups"] for t in g["targets"]])
+        fields = columns(payments)
+        self.assertEqual(list(fields), ["Datum", "Vydana_faktura", "Prijata_faktura", "Suma"])
+        self.assertTrue(fields["Datum"]["required"])
+        self.assertTrue(fields["Suma"]["required"])
+        self.assertEqual(fields["Suma"]["currency"], "EUR")
+        self.assertCountEqual(fields["Suma"]["ledger_postings"], [
+            {"link_column": "Vydana_faktura", "target_column": "Uhradene"},
+            {"link_column": "Prijata_faktura", "target_column": "Uhradene"},
+        ])
+        for link, register, other in (
+            ("Vydana_faktura", "Evidencia_vydanych_faktur", "Prijata_faktura"),
+            ("Prijata_faktura", "Evidencia_prijatych_faktur", "Vydana_faktura"),
+        ):
+            self.assertEqual(fields[link]["field_type"], f"link({register})")
+            carry, = tables[register]["carry"]
+            self.assertEqual(carry["destination"], {"kind": "child", "table": "Uhrady", "link_column": link})
+            self.assertEqual(carry["fields"][other]["rule"], "clear")
+            self.assertEqual(carry["fields"]["Suma"]["rule"], "clear")
+            self.assertEqual(carry["fields"]["Datum"]["rule"], "today")
 
     def test_connected_invoice_dates_are_initial_values_and_manual_postings_are_optional(self):
         prod11 = BLUEPRINT.parent.parent / "rok_2017_prod" / "rok_2017_prod11.kompress-profile.json"
