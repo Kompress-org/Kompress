@@ -1155,7 +1155,10 @@ pub mod document_data_service_client {
         pub async fn get_document_renderer(
             &mut self,
             request: impl tonic::IntoRequest<super::super::common::Empty>,
-        ) -> std::result::Result<tonic::Response<super::DocumentRenderer>, tonic::Status> {
+        ) -> std::result::Result<
+            tonic::Response<super::DocumentRenderer>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -1234,7 +1237,10 @@ pub mod document_data_service_client {
         pub async fn get_document_sources(
             &mut self,
             request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
-        ) -> std::result::Result<tonic::Response<super::super::tables_data::RecordVersionGraph>, tonic::Status> {
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::RecordVersionGraph>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -1497,7 +1503,10 @@ pub mod document_data_service_server {
         async fn get_document_renderer(
             &self,
             request: tonic::Request<super::super::common::Empty>,
-        ) -> std::result::Result<tonic::Response<super::DocumentRenderer>, tonic::Status>;
+        ) -> std::result::Result<
+            tonic::Response<super::DocumentRenderer>,
+            tonic::Status,
+        >;
         async fn render_document_preview(
             &self,
             request: tonic::Request<super::RenderDocumentPreviewRequest>,
@@ -1510,7 +1519,10 @@ pub mod document_data_service_server {
         async fn get_document_sources(
             &self,
             request: tonic::Request<super::DocumentRevisionRequest>,
-        ) -> std::result::Result<tonic::Response<super::super::tables_data::RecordVersionGraph>, tonic::Status>;
+        ) -> std::result::Result<
+            tonic::Response<super::super::tables_data::RecordVersionGraph>,
+            tonic::Status,
+        >;
         async fn finalize_document(
             &self,
             request: tonic::Request<super::FinalizeDocumentRequest>,

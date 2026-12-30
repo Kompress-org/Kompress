@@ -34,3 +34,4 @@ flatpak-dist/
 *.log
 profile_export1/rok_2017_grafy/
 laws/
+invoice_typst/

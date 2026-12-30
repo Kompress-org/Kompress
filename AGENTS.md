@@ -23,6 +23,8 @@
 
 ## Merging
 
+- Only merge a branch or pull request, enable auto-merge, or delegate a merge with the user's explicit approval for that specific merge. If approval is missing or unclear, ask and wait. This applies to submodules too.
+- A pause or a change to the proposed code cancels earlier merge approval. Ask again before merging. Approval to implement, resolve conflicts, push, or update a PR does not authorize a merge.
 - Resolve merge conflicts so the diff against the target branch stays readable for a human. When one side only reformatted code (for example a `cargo fmt` pass) and the other side changed it, keep the reformatted layout and hand-apply just the semantic change, e.g. only `-    now: i64,` / `+    now: jiff::Timestamp,`. Never take a side verbatim over a formatting-only change: that reverts the formatting and buries the real change in churn.
 
 ## Typed domain values

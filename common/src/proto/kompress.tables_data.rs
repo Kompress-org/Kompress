@@ -724,7 +724,7 @@ pub struct RecordVersionInfo {
     #[prost(int64, tag = "7")]
     pub root_id: i64,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RecordVersionList {
     #[prost(message, repeated, tag = "1")]
     pub versions: ::prost::alloc::vec::Vec<RecordVersionInfo>,
@@ -1619,6 +1619,32 @@ impl RowAuditEventKind {
         }
     }
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum VersionRounding {
+    None = 0,
+    HalfUp = 1,
+}
+impl VersionRounding {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::None => "VERSION_ROUNDING_NONE",
+            Self::HalfUp => "VERSION_ROUNDING_HALF_UP",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "VERSION_ROUNDING_NONE" => Some(Self::None),
+            "VERSION_ROUNDING_HALF_UP" => Some(Self::HalfUp),
+            _ => None,
+        }
+    }
+}
 /// Compares the accepted values with the current source, subject to access.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
@@ -1782,32 +1808,6 @@ impl CopiedFieldAction {
             "COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE" => {
                 Some(Self::RefreshReplaceOverride)
             }
-            _ => None,
-        }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
-#[repr(i32)]
-pub enum VersionRounding {
-    None = 0,
-    HalfUp = 1,
-}
-impl VersionRounding {
-    /// String value of the enum field names used in the ProtoBuf definition.
-    ///
-    /// The values are not transformed in any way and thus are considered stable
-    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
-    pub fn as_str_name(&self) -> &'static str {
-        match self {
-            Self::None => "VERSION_ROUNDING_NONE",
-            Self::HalfUp => "VERSION_ROUNDING_HALF_UP",
-        }
-    }
-    /// Creates an enum from field names used in the ProtoBuf definition.
-    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
-        match value {
-            "VERSION_ROUNDING_NONE" => Some(Self::None),
-            "VERSION_ROUNDING_HALF_UP" => Some(Self::HalfUp),
             _ => None,
         }
     }
@@ -2551,7 +2551,10 @@ pub mod tables_data_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.tables_data.TablesData", "ListRecordVersions"),
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "ListRecordVersions",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -2577,7 +2580,10 @@ pub mod tables_data_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.tables_data.TablesData", "CreateRecordVersion"),
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "CreateRecordVersion",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -2603,17 +2609,17 @@ pub mod tables_data_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.tables_data.TablesData", "GetRecordVersion"),
+                    GrpcMethod::new(
+                        "kompress.tables_data.TablesData",
+                        "GetRecordVersion",
+                    ),
                 );
             self.inner.unary(req, path, codec).await
         }
         pub async fn get_version_hook(
             &mut self,
             request: impl tonic::IntoRequest<super::GetTableDataRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::VersionHook>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::VersionHook>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -2636,10 +2642,7 @@ pub mod tables_data_client {
         pub async fn set_version_hook(
             &mut self,
             request: impl tonic::IntoRequest<super::VersionHook>,
-        ) -> std::result::Result<
-            tonic::Response<super::VersionHook>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::VersionHook>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -3328,17 +3331,11 @@ pub mod tables_data_server {
         async fn get_version_hook(
             &self,
             request: tonic::Request<super::GetTableDataRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::VersionHook>,
-            tonic::Status,
-        >;
+        ) -> std::result::Result<tonic::Response<super::VersionHook>, tonic::Status>;
         async fn set_version_hook(
             &self,
             request: tonic::Request<super::VersionHook>,
-        ) -> std::result::Result<
-            tonic::Response<super::VersionHook>,
-            tonic::Status,
-        >;
+        ) -> std::result::Result<tonic::Response<super::VersionHook>, tonic::Status>;
         async fn preview_copied_fields(
             &self,
             request: tonic::Request<super::CopiedFieldsRequest>,
@@ -4521,7 +4518,8 @@ pub mod tables_data_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::list_record_versions(&inner, request).await
+                                <T as TablesData>::list_record_versions(&inner, request)
+                                    .await
                             };
                             Box::pin(fut)
                         }
@@ -4566,7 +4564,8 @@ pub mod tables_data_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::create_record_version(&inner, request).await
+                                <T as TablesData>::create_record_version(&inner, request)
+                                    .await
                             };
                             Box::pin(fut)
                         }
@@ -4686,9 +4685,7 @@ pub mod tables_data_server {
                 "/kompress.tables_data.TablesData/SetVersionHook" => {
                     #[allow(non_camel_case_types)]
                     struct SetVersionHookSvc<T: TablesData>(pub Arc<T>);
-                    impl<
-                        T: TablesData,
-                    > tonic::server::UnaryService<super::VersionHook>
+                    impl<T: TablesData> tonic::server::UnaryService<super::VersionHook>
                     for SetVersionHookSvc<T> {
                         type Response = super::VersionHook;
                         type Future = BoxFuture<

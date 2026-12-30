@@ -356,7 +356,7 @@ pub struct InvoiceDraft {
     pub record_id: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Delivery {
     #[prost(int64, tag = "1")]
     pub id: i64,
@@ -3046,10 +3046,7 @@ pub mod einvoicing_client {
         pub async fn issue_outgoing_invoice(
             &mut self,
             request: impl tonic::IntoRequest<super::IssueOutgoingInvoiceRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::IssuedInvoice>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::IssuedInvoice>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -3123,20 +3120,14 @@ pub mod einvoicing_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new(
-                        "kompress.einvoicing.Einvoicing",
-                        "GetIssuedInvoice",
-                    ),
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "GetIssuedInvoice"),
                 );
             self.inner.unary(req, path, codec).await
         }
         pub async fn mark_invoice_sent(
             &mut self,
             request: impl tonic::IntoRequest<super::IssuedInvoiceRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::IssuedInvoice>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::IssuedInvoice>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -3152,10 +3143,7 @@ pub mod einvoicing_client {
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new(
-                        "kompress.einvoicing.Einvoicing",
-                        "MarkInvoiceSent",
-                    ),
+                    GrpcMethod::new("kompress.einvoicing.Einvoicing", "MarkInvoiceSent"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -3957,10 +3945,7 @@ pub mod einvoicing_server {
         async fn issue_outgoing_invoice(
             &self,
             request: tonic::Request<super::IssueOutgoingInvoiceRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::IssuedInvoice>,
-            tonic::Status,
-        >;
+        ) -> std::result::Result<tonic::Response<super::IssuedInvoice>, tonic::Status>;
         async fn list_issued_invoices(
             &self,
             request: tonic::Request<super::ListIssuedInvoicesRequest>,
@@ -3978,10 +3963,7 @@ pub mod einvoicing_server {
         async fn mark_invoice_sent(
             &self,
             request: tonic::Request<super::IssuedInvoiceRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::IssuedInvoice>,
-            tonic::Status,
-        >;
+        ) -> std::result::Result<tonic::Response<super::IssuedInvoice>, tonic::Status>;
         /// Page through the records that were neither sent nor issued, newest first.
         async fn list_prepared_invoices(
             &self,
@@ -4863,8 +4845,7 @@ pub mod einvoicing_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Einvoicing>::get_issued_invoice(&inner, request)
-                                    .await
+                                <T as Einvoicing>::get_issued_invoice(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -4909,8 +4890,7 @@ pub mod einvoicing_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as Einvoicing>::mark_invoice_sent(&inner, request)
-                                    .await
+                                <T as Einvoicing>::mark_invoice_sent(&inner, request).await
                             };
                             Box::pin(fut)
                         }
