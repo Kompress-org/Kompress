@@ -10,6 +10,7 @@ pub const ACCOUNT_NOT_FOUND_REASON: &str = "account-not-found";
 pub const ROW_STALE_REASON: &str = "row-stale";
 pub const ROW_ID_CONFLICT_REASON: &str = "row-id-conflict";
 pub const REVIEW_REQUIRED_REASON: &str = "review-required";
+pub const DOCUMENT_RENDERER_BUSY_REASON: &str = "document-renderer-busy";
 
 pub const NEGATIVE_BALANCE_BLOCKERS_KEY: &str = "kompress-negative-balance-blockers-bin";
 
