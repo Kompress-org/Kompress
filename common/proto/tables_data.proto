@@ -813,6 +813,8 @@ message VersionField {
   string name = 2;
   RecordFieldKind field_type = 3;
   kompress.common.CellValue value = 4;
+  // Display text at capture, independent of the stored option code.
+  optional string label = 5;
 }
 
 message GetRecordVersionRequest {

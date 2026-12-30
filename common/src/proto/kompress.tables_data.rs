@@ -841,6 +841,9 @@ pub struct VersionField {
     pub field_type: i32,
     #[prost(message, optional, tag = "4")]
     pub value: ::core::option::Option<super::common::CellValue>,
+    /// Display text at capture, independent of the stored option code.
+    #[prost(string, optional, tag = "5")]
+    pub label: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetRecordVersionRequest {
