@@ -1716,7 +1716,7 @@ pub struct DeleteTableRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     /// Table to drop (must exist in the profile).
-    /// Executes DROP TABLE "profile"."table" RESTRICT and then removes metadata.
+    /// Executes DROP TABLE "profile"."table" CASCADE and then removes metadata.
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
     /// Required. TableDeletionPlan.table_revision of the plan the user reviewed.
