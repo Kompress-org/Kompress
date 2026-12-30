@@ -1196,9 +1196,9 @@
           "unique": true
         },
         {"name": "Suma_eFaktury", "linked_value": {"link_column": "eFaktura", "source_column": "Payable amount"}},
-        {"name": "Datum_eFaktury", "linked_value": {"link_column": "eFaktura", "source_column": "Issue date"}}
+        {"name": "Typ_eFaktury", "linked_value": {"link_column": "eFaktura", "source_column": "Type code"}}
       ],
-      "hidden_from_forms": ["Suma_eFaktury", "Datum_eFaktury"],
+      "hidden_from_forms": ["Suma_eFaktury", "Typ_eFaktury"],
       "row_display_columns": [
         "C.Faktury",
         "Dodavatel",
@@ -1279,22 +1279,29 @@
       "columns": [
         {"name": "Faktura", "field_type": "link(einvoices)", "required": true, "unique": true},
         {"name": "Cislo_faktury", "linked_value": {"link_column": "Faktura", "source_column": "Number"}},
+        {"name": "Stav", "linked_value": {"link_column": "Faktura", "source_column": "Status"}},
         {"name": "Odberatel", "linked_value": {"link_column": "Faktura", "source_column": "Buyer"}},
         {"name": "Nazov_odberatela", "linked_value": {"link_column": "Faktura", "source_column": "Buyer name"}},
         {"name": "Datum_vystavenia", "linked_value": {"link_column": "Faktura", "source_column": "Issue date"}},
         {"name": "Datum_splatnosti", "linked_value": {"link_column": "Faktura", "source_column": "Due date"}},
-        {"name": "Spolu", "linked_value": {"link_column": "Faktura", "source_column": "Payable amount"}},
+        {
+          "name": "Spolu",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up",
+          "ledger_postings": [{"target_column": "Zostava"}]
+        },
         {"name": "Uhradene", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true},
         {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true}
       ],
       "row_display_columns": ["Cislo_faktury", "Nazov_odberatela", "Datum_vystavenia", "Zostava"],
       "carry": [
         {
-          "destination": {"kind": "child", "table": "Pohyby_faktur", "link_column": "Vydana_faktura"},
+          "destination": {"kind": "child", "table": "Uhrady", "link_column": "Vydana_faktura"},
           "fields": {
             "Datum": {"rule": "today"},
             "Prijata_faktura": {"rule": "clear"},
-            "Uhrada": {"rule": "clear"}
+            "Suma": {"rule": "clear"}
           }
         }
       ]
@@ -1310,24 +1317,30 @@
         {"name": "Nazov_dodavatela", "linked_value": {"link_column": "Faktura", "source_column": "Seller name"}},
         {"name": "Datum_vystavenia", "linked_value": {"link_column": "Faktura", "source_column": "Issue date"}},
         {"name": "Datum_splatnosti", "linked_value": {"link_column": "Faktura", "source_column": "Due date"}},
-        {"name": "Spolu", "linked_value": {"link_column": "Faktura", "source_column": "Payable amount"}},
+        {
+          "name": "Spolu",
+          "field_type": "money",
+          "currency": "EUR",
+          "rounding": "half_up",
+          "ledger_postings": [{"target_column": "Zostava"}]
+        },
         {"name": "Uhradene", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true},
         {"name": "Zostava", "field_type": "money", "currency": "EUR", "rounding": "half_up", "quantity_ledger": true}
       ],
       "row_display_columns": ["Cislo_faktury", "Nazov_dodavatela", "Datum_vystavenia", "Zostava"],
       "carry": [
         {
-          "destination": {"kind": "child", "table": "Pohyby_faktur", "link_column": "Prijata_faktura"},
+          "destination": {"kind": "child", "table": "Uhrady", "link_column": "Prijata_faktura"},
           "fields": {
             "Datum": {"rule": "today"},
             "Vydana_faktura": {"rule": "clear"},
-            "Uhrada": {"rule": "clear"}
+            "Suma": {"rule": "clear"}
           }
         }
       ]
     },
     {
-      "name": "Pohyby_faktur",
+      "name": "Uhrady",
       "global": true,
       "default_currency": "EUR",
       "columns": [
@@ -1335,17 +1348,8 @@
         {"name": "Vydana_faktura", "field_type": "link(Evidencia_vydanych_faktur)"},
         {"name": "Prijata_faktura", "field_type": "link(Evidencia_prijatych_faktur)"},
         {
-          "name": "Predpis",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up",
-          "ledger_postings": [
-            {"link_column": "Vydana_faktura", "target_column": "Zostava"},
-            {"link_column": "Prijata_faktura", "target_column": "Zostava"}
-          ]
-        },
-        {
-          "name": "Uhrada",
+          "name": "Suma",
+          "required": true,
           "field_type": "money",
           "currency": "EUR",
           "rounding": "half_up",
@@ -1357,8 +1361,7 @@
           ]
         }
       ],
-      "hidden_from_forms": ["Predpis"],
-      "row_display_columns": ["Datum", "Vydana_faktura", "Prijata_faktura", "Uhrada"]
+      "row_display_columns": ["Datum", "Vydana_faktura", "Prijata_faktura", "Suma"]
     },
     {
       "name": "Preprava",

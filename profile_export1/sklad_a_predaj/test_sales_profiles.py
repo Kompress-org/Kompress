@@ -39,10 +39,10 @@ class SalesProfiles(unittest.TestCase):
         _, tables, rules = next(sales_profiles())
         self.assertNotIn("Evidencia_faktur", tables)
         self.assertNotIn("Uhrada", tables)
+        self.assertNotIn("Pohyby_faktur", tables)
         for issued in (True, False):
             name = "Evidencia_vydanych_faktur" if issued else "Evidencia_prijatych_faktur"
             original = "einvoices" if issued else "received_invoices"
-            link = "Vydana_faktura" if issued else "Prijata_faktura"
             with self.subTest(register=name):
                 register = tables[name]
                 self.assertTrue(register["global"])
@@ -54,15 +54,18 @@ class SalesProfiles(unittest.TestCase):
                 })
                 reads = {
                     "Cislo_faktury": "Number", "Datum_vystavenia": "Issue date",
-                    "Datum_splatnosti": "Due date", "Spolu": "Payable amount",
+                    "Datum_splatnosti": "Due date",
                 }
                 if issued:
-                    reads.update(Odberatel="Buyer", Nazov_odberatela="Buyer name")
+                    reads.update(Odberatel="Buyer", Nazov_odberatela="Buyer name", Stav="Status")
                 else:
                     reads["Nazov_dodavatela"] = "Seller name"
                     self.assertEqual(fields["Dodavatel"]["field_type"], "link(adresar)")
                 for field, column in reads.items():
                     self.assertEqual(fields[field]["linked_value"], {"link_column": "Faktura", "source_column": column})
+                self.assertEqual(fields["Spolu"]["field_type"], "money")
+                self.assertEqual(fields["Spolu"]["currency"], "EUR")
+                self.assertEqual(fields["Spolu"]["ledger_postings"], [{"target_column": "Zostava"}])
                 for field in ("Uhradene", "Zostava"):
                     self.assertTrue(fields[field]["quantity_ledger"])
                     self.assertEqual(fields[field]["currency"], "EUR")
@@ -72,47 +75,50 @@ class SalesProfiles(unittest.TestCase):
                 targets = {t["table"]["name"]: t for t in rule["groups"][0]["targets"]}
                 header = targets[name]
                 self.assertTrue(header["table"]["global"])
-                pairs = {p["column"]["name"]: p["value"]["kind"] for p in header["pairs"]}
+                pairs = {p["column"]["name"]: p for p in header["pairs"]}
+                self.assertTrue(pairs["Spolu"]["lock_empty"])
+                amount = pairs["Spolu"]["value"]["kind"]["Source"]
                 if issued:
-                    self.assertEqual(pairs["Faktura"], {"Row": targets["einvoices"]["key"]})
-                else:
-                    self.assertEqual(rule["conditions"], [{"column": {"name": "eFaktura"}, "filled": True}])
-                    self.assertEqual(pairs["Faktura"]["Source"]["name"], "eFaktura")
-                    self.assertEqual(pairs["Dodavatel"]["Source"]["name"], "Dodavatel")
-                opening = targets["Pohyby_faktur"]
-                mapped = {p["column"]["name"]: p for p in opening["pairs"]}
-                self.assertEqual(set(mapped), {link, "Datum", "Predpis"})
-                self.assertEqual(mapped[link]["value"]["kind"], {"Row": header["key"]})
-                self.assertTrue(mapped["Predpis"]["lock_empty"])
-                amount = mapped["Predpis"]["value"]["kind"]["Source"]["name"]
-                if issued:
+                    self.assertEqual(pairs["Faktura"]["value"]["kind"], {"Row": targets["einvoices"]["key"]})
                     invoice = {p["column"]["name"]: p["value"] for p in targets["einvoices"]["pairs"]}
-                    self.assertEqual(amount, invoice["Payable amount"]["kind"]["Source"]["name"])
+                    self.assertEqual(amount, invoice["Payable amount"]["kind"]["Source"])
                 else:
-                    self.assertEqual(columns(tables["Prijata_faktura"])[amount]["linked_value"],
+                    self.assertEqual(rule["conditions"], [{"column": {"name": "Typ_eFaktury"}, "values": ["380"]}])
+                    self.assertEqual(pairs["Faktura"]["value"]["kind"]["Source"]["name"], "eFaktura")
+                    self.assertEqual(pairs["Dodavatel"]["value"]["kind"]["Source"]["name"], "Dodavatel")
+                    bill = columns(tables["Prijata_faktura"])
+                    self.assertEqual(bill["Typ_eFaktury"]["linked_value"],
+                                     {"link_column": "eFaktura", "source_column": "Type code"})
+                    self.assertEqual(bill[amount["name"]]["linked_value"],
                                      {"link_column": "eFaktura", "source_column": "Payable amount"})
 
-    def test_shared_movements_post_to_one_register_without_steel(self):
-        _, tables, _ = next(sales_profiles())
-        moves = tables["Pohyby_faktur"]
-        self.assertTrue(moves["global"])
-        self.assertFalse(moves.get("scripts"))
-        self.assertTrue(columns(moves)["Datum"]["required"])
-        self.assertIn("Predpis", moves["hidden_from_forms"])
+    def test_shared_payments_only_contain_payments_and_refunds(self):
+        _, tables, rules = next(sales_profiles())
+        payments = tables["Uhrady"]
+        self.assertTrue(payments["global"])
+        self.assertFalse(payments.get("scripts"))
+        self.assertNotIn("Uhrady", [t["table"]["name"] for r in rules for g in r["groups"] for t in g["targets"]])
+        fields = columns(payments)
+        self.assertEqual(list(fields), ["Datum", "Vydana_faktura", "Prijata_faktura", "Suma"])
+        self.assertTrue(fields["Datum"]["required"])
+        self.assertTrue(fields["Suma"]["required"])
+        self.assertEqual(fields["Suma"]["currency"], "EUR")
+        self.assertEqual(len(fields["Suma"]["ledger_postings"]), 4)
         for link, register, other in (
             ("Vydana_faktura", "Evidencia_vydanych_faktur", "Prijata_faktura"),
             ("Prijata_faktura", "Evidencia_prijatych_faktur", "Vydana_faktura"),
         ):
-            self.assertEqual(columns(moves)[link]["field_type"], f"link({register})")
+            self.assertEqual(fields[link]["field_type"], f"link({register})")
             carry, = tables[register]["carry"]
-            self.assertEqual(carry["destination"], {"kind": "child", "table": "Pohyby_faktur", "link_column": link})
+            self.assertEqual(carry["destination"], {"kind": "child", "table": "Uhrady", "link_column": link})
             self.assertEqual(carry["fields"][other]["rule"], "clear")
+            self.assertEqual(carry["fields"]["Suma"]["rule"], "clear")
             self.assertEqual(carry["fields"]["Datum"]["rule"], "today")
             self.assertCountEqual([
-                (field["name"], post["target_column"], post.get("direction", "add"))
-                for field in moves["columns"] for post in field.get("ledger_postings", [])
+                (post["target_column"], post.get("direction", "add"))
+                for post in fields["Suma"]["ledger_postings"]
                 if post["link_column"] == link
-            ], [("Predpis", "Zostava", "add"), ("Uhrada", "Uhradene", "add"), ("Uhrada", "Zostava", "subtract")])
+            ], [("Uhradene", "add"), ("Zostava", "subtract")])
 
     def test_connected_invoice_dates_are_initial_values_and_manual_postings_are_optional(self):
         prod11 = BLUEPRINT.parent.parent / "rok_2017_prod" / "rok_2017_prod11.kompress-profile.json"
