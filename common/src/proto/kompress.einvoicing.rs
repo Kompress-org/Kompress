@@ -469,7 +469,7 @@ pub struct DeliveryReconciliation {
     #[prost(string, tag = "4")]
     pub decided_at: ::prost::alloc::string::String,
 }
-/// A text template that a profile attached to the invoice table.
+/// A Documents template that a profile attached to the invoice table.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct InvoiceTemplate {
@@ -482,6 +482,8 @@ pub struct InvoiceTemplate {
     /// False when the person may not read every table the template uses.
     #[prost(bool, tag = "4")]
     pub may_use: bool,
+    #[prost(enumeration = "super::document_data::DocumentFormat", tag = "5")]
+    pub format: i32,
 }
 /// An issued document in the profile of its template.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -541,11 +543,6 @@ pub struct PreviewOutgoingInvoiceRequest {
 pub struct OutgoingInvoicePreview {
     #[prost(string, tag = "1")]
     pub xml: ::prost::alloc::string::String,
-    /// The desktop renders the PDF from this exact text and layout.
-    #[prost(string, tag = "2")]
-    pub text: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "3")]
-    pub pdf_layout: ::core::option::Option<super::document_data::TextPdfLayout>,
     #[prost(message, optional, tag = "4")]
     pub template: ::core::option::Option<InvoiceTemplate>,
     #[prost(string, tag = "5")]
@@ -565,6 +562,11 @@ pub struct OutgoingInvoicePreview {
     /// The invoice date in this reviewed version, independent of the issue timestamp.
     #[prost(string, tag = "12")]
     pub issue_date: ::prost::alloc::string::String,
+    /// The server-rendered PDF covered by review_sha256. Empty when unavailable.
+    #[prost(bytes = "vec", tag = "13")]
+    pub pdf: ::prost::alloc::vec::Vec<u8>,
+    #[prost(uint32, tag = "14")]
+    pub pdf_pages: u32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -577,17 +579,11 @@ pub struct IssueOutgoingInvoiceRequest {
     pub template: ::core::option::Option<InvoiceTemplate>,
     #[prost(string, tag = "4")]
     pub review_sha256: ::prost::alloc::string::String,
-    /// Exact reviewed bytes when rendering succeeded.
-    #[prost(bytes = "vec", tag = "5")]
-    pub pdf: ::prost::alloc::vec::Vec<u8>,
     /// Applies when either or both files are absent. The data is always frozen.
     #[prost(bool, tag = "6")]
     pub confirm_missing_file: bool,
     #[prost(bool, tag = "7")]
     pub accept_validation_errors: bool,
-    /// The desktop could not render the text returned by the preview.
-    #[prost(bool, tag = "8")]
-    pub pdf_render_failed: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -652,13 +648,9 @@ pub struct IssuedInvoiceFiles {
     pub issue: ::core::option::Option<IssuedInvoice>,
     #[prost(string, tag = "2")]
     pub xml: ::prost::alloc::string::String,
-    /// Original bytes only. Render derived_text locally when no original exists.
+    /// Original bytes or, when derived_pdf is true, a PDF rendered from the frozen invoice.
     #[prost(bytes = "vec", tag = "3")]
     pub pdf: ::prost::alloc::vec::Vec<u8>,
-    #[prost(string, tag = "4")]
-    pub derived_text: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "5")]
-    pub pdf_layout: ::core::option::Option<super::document_data::TextPdfLayout>,
     #[prost(bool, tag = "6")]
     pub derived_xml: bool,
     #[prost(string, tag = "7")]
@@ -667,6 +659,8 @@ pub struct IssuedInvoiceFiles {
     pub pdf_unavailable: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "9")]
     pub templates: ::prost::alloc::vec::Vec<InvoiceTemplate>,
+    #[prost(bool, tag = "10")]
+    pub derived_pdf: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

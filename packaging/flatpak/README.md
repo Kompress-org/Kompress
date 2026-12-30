@@ -7,7 +7,7 @@ unchanged.
 
 The build uses the official Flatpak Rust and Node SDK extensions. Cargo and
 Yarn resolve the committed lockfiles inside the build sandbox with network
-access. The PostgreSQL 17.10.0 archive, Typst 0.13.1 binary and protoc 21.12
+access. The PostgreSQL 17.10.0 archive and protoc 21.12
 binary are downloaded by `flatpak-builder` as checksum-pinned sources. A
 compatible libxml2 ABI is included for the embedded PostgreSQL binaries.
 
@@ -94,8 +94,9 @@ For an offline destination, transfer the runtime through a Flatpak repository
 or offline-update workflow as well as the application bundle.
 
 Application configuration and embedded database state live in Flatpak's
-per-user persistent XDG directories. Typst is included for document rendering;
-no host Typst installation or `.env` file is required.
+per-user persistent XDG directories. The embedded server contains the Typst
+renderer and fonts. It runs PDF jobs inside the existing Flatpak sandbox.
+No separate renderer installation or `.env` file is required.
 
 The manifest deliberately grants build-time network access for the locked
 Cargo and Yarn dependency graphs. This keeps private bundle builds automatic.

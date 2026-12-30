@@ -492,13 +492,14 @@ message DeliveryReconciliation {
   string decided_at = 4;
 }
 
-// A text template that a profile attached to the invoice table.
+// A Documents template that a profile attached to the invoice table.
 message InvoiceTemplate {
   string profile_name = 1;
   string template_name = 2;
   int64 template_version_id = 3;
   // False when the person may not read every table the template uses.
   bool may_use = 4;
+  kompress.document_data.DocumentFormat format = 5;
 }
 
 // An issued document in the profile of its template.
@@ -536,9 +537,7 @@ message PreviewOutgoingInvoiceRequest {
 
 message OutgoingInvoicePreview {
   string xml = 1;
-  // The desktop renders the PDF from this exact text and layout.
-  string text = 2;
-  kompress.document_data.TextPdfLayout pdf_layout = 3;
+  reserved 2, 3;
   InvoiceTemplate template = 4;
   string review_sha256 = 5;
   string xml_unavailable = 6;
@@ -549,6 +548,9 @@ message OutgoingInvoicePreview {
   bool can_issue = 11;
   // The invoice date in this reviewed version, independent of the issue timestamp.
   string issue_date = 12;
+  // The server-rendered PDF covered by review_sha256. Empty when unavailable.
+  bytes pdf = 13;
+  uint32 pdf_pages = 14;
 }
 
 message IssueOutgoingInvoiceRequest {
@@ -556,13 +558,10 @@ message IssueOutgoingInvoiceRequest {
   int64 record_id = 2;
   InvoiceTemplate template = 3;
   string review_sha256 = 4;
-  // Exact reviewed bytes when rendering succeeded.
-  bytes pdf = 5;
+  reserved 5, 8;
   // Applies when either or both files are absent. The data is always frozen.
   bool confirm_missing_file = 6;
   bool accept_validation_errors = 7;
-  // The desktop could not render the text returned by the preview.
-  bool pdf_render_failed = 8;
 }
 
 // These are manual actions. Neither is evidence of delivery by a provider.
@@ -608,14 +607,14 @@ message IssuedInvoiceRequest {
 message IssuedInvoiceFiles {
   IssuedInvoice issue = 1;
   string xml = 2;
-  // Original bytes only. Render derived_text locally when no original exists.
+  // Original bytes or, when derived_pdf is true, a PDF rendered from the frozen invoice.
   bytes pdf = 3;
-  string derived_text = 4;
-  kompress.document_data.TextPdfLayout pdf_layout = 5;
+  reserved 4, 5;
   bool derived_xml = 6;
   string xml_unavailable = 7;
   string pdf_unavailable = 8;
   repeated InvoiceTemplate templates = 9;
+  bool derived_pdf = 10;
 }
 
 message ListPreparedInvoicesRequest {

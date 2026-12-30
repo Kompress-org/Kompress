@@ -40,3 +40,9 @@ Use the external PostgreSQL build on NixOS when preferred:
 ```sh
 cargo build --release --package server --no-default-features
 ```
+
+## Document PDFs
+
+The portable server contains the Typst renderer and fonts. It starts another
+instance of its own executable for each PDF job. Copying the server executable
+also deploys the complete document renderer.

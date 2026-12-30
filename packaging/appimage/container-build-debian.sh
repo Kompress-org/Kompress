@@ -150,6 +150,7 @@ if [[ "$server_feature" != gui ]]; then
         exit 1
     fi
     install -Dm755 "$server_binary" /out/bin/server
+    install -Dm644 server/src/documents/fonts/LICENSE-DejaVu /out/share/licenses/kompress/LICENSE-DejaVu
 fi
 
 cd "$source_root/client-gui2"

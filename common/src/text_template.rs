@@ -462,6 +462,11 @@ impl Output {
                         Some(Value::Null) => String::new(),
                         Some(Value::String(text)) => text.clone(),
                         Some(value @ (Value::Bool(_) | Value::Number(_))) => value.to_string(),
+                        Some(value @ Value::Object(_)) => {
+                            let money = crate::iso_money::serde::deserialize(value)
+                                .map_err(|_| TextTemplateError::FieldNotScalar(path.clone()))?;
+                            crate::iso_money::money_text(&money)
+                        }
                         Some(_) => return Err(TextTemplateError::FieldNotScalar(path.clone())),
                     };
                     // Rust pads by characters, so `Č` takes one place.
@@ -541,6 +546,34 @@ mod tests {
         assert!(render("{{customer.name}}", &json!({"customer": {}})).is_err());
         assert!(render("{{#lines}}{{name}}{{/lines}}", &json!({"lines": "wrong"})).is_err());
         assert!(render("{{lines}}", &json!({"lines": []})).is_err());
+    }
+
+    #[test]
+    fn money_fields_render_the_padded_amount_without_rounding_or_repeating_the_currency() {
+        let data = json!({"lines": [
+            {"price": {"amount": "10.5", "currency": "EUR"}},
+            {"price": {"amount": "10.555", "currency": "EUR"}},
+            {"price": {"amount": "100", "currency": "JPY"}},
+            {"price": {"amount": "1.5", "currency": "KWD"}},
+            {"price": null}
+        ]});
+        assert_eq!(render("{{#lines}}[{{price:5}}]{{/lines}}", &data).unwrap(),
+            "[10.50][10.555][100  ][1.500][     ]");
+        let data = json!({"price": {"amount": "10.5", "currency": "EUR"}});
+        assert_eq!(render("{{price.currency}}", &data).unwrap(), "EUR");
+    }
+
+    #[test]
+    fn money_fields_reject_other_objects_and_invalid_currencies() {
+        for value in [
+            json!({"amount": "5"}),
+            json!({"amount": "5", "currency": "BAD_CODE"}),
+            json!({"amount": "5", "currency": "EUR", "other": true}),
+            json!({"name": "customer"}),
+        ] {
+            assert_eq!(render("{{price}}", &json!({"price": value})),
+                Err(TextTemplateError::FieldNotScalar("price".into())));
+        }
     }
 
     #[test]

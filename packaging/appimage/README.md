@@ -14,6 +14,12 @@ supplied through `RUST_DB_*` environment variables. Both modes create fresh
 runtime Tantivy indexes under the application-data root; existing repository
 indexes are never packaged.
 
+## Document PDFs
+
+The server binary includes the Typst renderer and fonts in both combined
+AppImages and standalone deployments. The host needs no rendering tools.
+A client-only image uses the connected server for document previews and issuance.
+
 ## Build both and combine
 
 The frontend dependencies must already be present in `client-gui2/node_modules`.

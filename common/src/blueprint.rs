@@ -784,8 +784,9 @@ pub fn parse(json: &str) -> Result<Blueprint, ParseError> {
             version: header.version,
         });
     }
-    let blueprint: Blueprint =
+    let mut blueprint: Blueprint =
         serde_json::from_str(json).map_err(|error| ParseError::Invalid(error.to_string()))?;
+    normalize_documents(&mut blueprint)?;
     for table in &blueprint.tables {
         check_column_types(table)?;
         crate::carry::validate(&table.carry).map_err(|error| {
@@ -796,6 +797,45 @@ pub fn parse(json: &str) -> Result<Blueprint, ParseError> {
         })?;
     }
     Ok(blueprint)
+}
+
+/// Earlier files selected one renderer for every template in the profile.
+fn normalize_documents(blueprint: &mut Blueprint) -> Result<(), ParseError> {
+    for (old, format) in [("documents_text", "plain_text"), ("documents_typst", "typst")] {
+        let Some(index) = blueprint.modules.iter().position(|module| module == old) else {
+            continue;
+        };
+        if blueprint.modules.iter().any(|module| module == "documents")
+            || blueprint.profile.settings.contains_key("documents")
+        {
+            return Err(ParseError::Invalid(format!(
+                "Conflicting modules {old} and documents. Move the templates, bindings and activations into profile.documents and specify each template's format."
+            )));
+        }
+        blueprint.modules[index] = "documents".into();
+        for table in &mut blueprint.module_tables {
+            if table.module == old {
+                table.module = "documents".into();
+            }
+        }
+        if let Some(mut settings) = blueprint.profile.settings.remove(old) {
+            if let Some(templates) = settings.get_mut("templates").and_then(Value::as_array_mut) {
+                for (index, template) in templates.iter_mut().enumerate() {
+                    let Some(fields) = template.as_object_mut() else {
+                        return Err(ParseError::Invalid(format!("Invalid profile.{old}.templates[{index}]")));
+                    };
+                    if fields.get("format").is_some_and(|value| value.as_str() != Some(format)) {
+                        return Err(ParseError::Invalid(format!(
+                            "profile.{old}.templates[{index}].format must be {format}. Use the documents module for mixed formats."
+                        )));
+                    }
+                    fields.insert("format".into(), Value::String(format.into()));
+                }
+            }
+            blueprint.profile.settings.insert("documents".into(), settings);
+        }
+    }
+    Ok(())
 }
 
 /// Restore the normal module setting before the existing blueprint review and import.
@@ -1064,6 +1104,43 @@ mod tests {
         let mut blueprint = minimal();
         blueprint["tables"] = tables;
         parse(&blueprint.to_string())
+    }
+
+    #[test]
+    fn legacy_document_modules_preserve_settings_and_table_customizations() {
+        for (old, format) in [("documents_text", "plain_text"), ("documents_typst", "typst")] {
+            let mut input = minimal();
+            input["modules"] = serde_json::json!([old]);
+            input["module_tables"] = serde_json::json!([{
+                "module": old, "table": "doc_runs", "columns": { "id": { "alias": "Number" } }
+            }]);
+            let mut settings = serde_json::json!({
+                "templates": [{"name": "Invoice", "source_code": "original", "renderer_version": "v1"}],
+                "enabled_templates": [{"root_table": "orders"}],
+                "invoice_bindings": [{"field_path": "number"}]
+            });
+            input["profile"][old] = settings.clone();
+            let parsed = parse(&input.to_string()).unwrap();
+            assert_eq!(parsed.modules, ["documents"]);
+            assert_eq!(parsed.module_tables[0].module, "documents");
+            assert_eq!(parsed.module_tables[0].columns["id"].alias.as_deref(), Some("Number"));
+            settings["templates"][0]["format"] = format.into();
+            assert_eq!(parsed.profile.settings["documents"], settings);
+            assert!(!parsed.profile.settings.contains_key(old));
+            assert_eq!(parse(&serde_json::to_string(&parsed).unwrap()).unwrap(), parsed);
+        }
+    }
+
+    #[test]
+    fn legacy_document_modules_reject_conflicting_settings() {
+        let mut input = minimal();
+        input["modules"] = serde_json::json!(["documents_text"]);
+        input["profile"]["documents_text"] = serde_json::json!({"templates": [{"format": "typst"}]});
+        assert!(matches!(parse(&input.to_string()), Err(ParseError::Invalid(detail))
+            if detail.contains("profile.documents_text.templates[0].format")));
+        input["profile"]["documents"] = serde_json::json!({"templates": []});
+        assert!(matches!(parse(&input.to_string()), Err(ParseError::Invalid(detail))
+            if detail.contains("profile.documents")));
     }
 
     #[test]

@@ -24,11 +24,11 @@ use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
     DeleteDocumentTemplateRequest, DeleteProfileDocumentTemplateRequest, DocumentTemplateDeletionTable,
     DocumentTemplateRetainedTable, ReviewDocumentTemplateDeletionRequest, ReviewDocumentTemplateDeletionResponse,
-    DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
+    DocumentPdf, DocumentRenderer, DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
     GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
-    PrepareDocumentRequest, PrepareDocumentResponse, RefreshDocumentDraftRequest,
+    PrepareDocumentRequest, PrepareDocumentResponse, RefreshDocumentDraftRequest, RenderDocumentPreviewRequest,
     RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse, SaveProfileDocumentTemplateRequest,
     document_data_service_client::DocumentDataServiceClient,
 };
@@ -1587,6 +1587,20 @@ impl GrpcClient {
             .get_document_template_version(request)
             .await
             .context("gRPC GetDocumentTemplateVersion call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn get_document_renderer(&mut self) -> Result<DocumentRenderer> {
+        let request = self.authenticated_request(Empty {})?;
+        let response = self.document_data_client.get_document_renderer(request).await
+            .context("gRPC get_document_renderer call failed")?;
+        Ok(response.into_inner())
+    }
+
+    pub async fn render_document_preview(&mut self, request: RenderDocumentPreviewRequest) -> Result<DocumentPdf> {
+        let request = self.authenticated_request(request)?;
+        let response = self.document_data_client.render_document_preview(request).await
+            .context("gRPC render_document_preview call failed")?;
         Ok(response.into_inner())
     }
 
