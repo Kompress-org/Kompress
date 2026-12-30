@@ -40,3 +40,13 @@ Use the external PostgreSQL build on NixOS when preferred:
 ```sh
 cargo build --release --package server --no-default-features
 ```
+
+## Optional document PDF runtime
+
+The Nix package includes links to Typst, Bubblewrap, `prlimit`, `ldd` and
+DejaVu fonts in `result/libexec/kompress-documents`. Keep the Nix closure to use
+those tools. A deployment that copies only the portable server needs the same
+tools installed on the host for PDF output, plus unprivileged user namespaces.
+Set `KOMPRESS_DOCUMENT_FONTS` to a directory containing `DejaVuSans.ttf` and
+`DejaVuSansMono.ttf` outside the usual Debian font path. Native text output
+works without this runtime.

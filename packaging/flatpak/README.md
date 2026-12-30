@@ -101,3 +101,10 @@ The manifest deliberately grants build-time network access for the locked
 Cargo and Yarn dependency graphs. This keeps private bundle builds automatic.
 A Flathub submission should replace that build permission with generated Cargo
 and Yarn source manifests from `flatpak-builder-tools`.
+
+## Document PDFs
+
+The embedded Flatpak server cannot run the required nested Bubblewrap sandbox
+in the standard Flatpak runtime. Its native text output remains available.
+For PDF preview or issuance, connect the client to a Linux server with the
+document runtime installed. Already issued PDFs are read from storage.
