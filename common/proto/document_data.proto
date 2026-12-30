@@ -147,12 +147,14 @@ message ReviewDocumentTemplateDeletionRequest {
   optional string profile_name = 2;
 }
 
+// Review runs deletion and rolls it back. Both lists may be empty.
 message ReviewDocumentTemplateDeletionResponse {
   repeated DocumentTemplateRetainedTable retained_tables = 1;
+  repeated DocumentTemplateDeletionTable deletion_tables = 2;
 }
 
 message DeleteDocumentTemplateRequest {
-  // The reviewed library head. Deletion removes the entire unused template.
+  // The reviewed library head. Confirmation removes the template and all its revisions.
   int64 expected_template_version_id = 1;
   // Must match the complete current set. An empty list authorizes no table deletions.
   repeated DocumentTemplateDeletionTable expected_deletion_tables = 2;
@@ -310,13 +312,9 @@ message DocumentTemplateVersion {
   IssueClosure issue_closure = 14;
   // Fields and lists whose column was removed.
   repeated string lost_fields = 16;
-  // Eligibility for the current caller. Deletion rechecks use and permissions.
-  bool can_delete = 17;
   bool profile_local = 18;
   bool can_edit = 19;
   bool owned_by_me = 20;
-  // Generated tables to confirm with the user for an eligible library template.
-  repeated DocumentTemplateDeletionTable deletion_tables = 21;
 }
 
 // One profile-specific source mapping for an enabled template version.
