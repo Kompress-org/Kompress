@@ -236,6 +236,40 @@ class DocumentTemplates(unittest.TestCase):
         lines = self.one_page("invoice.typ", invoice({"Delivery note": "DL-2026001"}))
         self.assertLines(lines, f"{'Objednávka: OBJ-7':45}spôsob úhrady: PREVOD", "Dodací list: DL-2026001")
 
+    def test_both_order_numbers_are_printed_when_present(self):
+        for sales, buyer, printed in (
+            ("SO-1", "PO-1", "SO-1/PO-1"),
+            ("SO-1", None, "SO-1"),
+            (None, "PO-1", "PO-1"),
+            ("PO-1", "PO-1", "PO-1"),
+            (None, None, ""),
+            ("", "", ""),
+        ):
+            data = invoice({"Sales order reference": sales, "Order reference": buyer})
+            order = "Objednávka: " + printed
+            for template, expected in (
+                ("invoice.typ", f"{order:22}{'Dodací list: DL-55':23}spôsob úhrady: PREVOD"),
+                ("proforma.typ", f"{order:45}spôsob úhrady: PREVOD"),
+                ("delivery_note.typ", order),
+            ):
+                with self.subTest(template=template, sales=sales, buyer=buyer):
+                    lines = self.one_page(template, data)
+                    self.assertEqual([line for line in lines if "Objednávka" in line], [expected])
+
+    def test_long_order_numbers_break_between_the_two(self):
+        sales, buyer = "1" * 35, "2" * 35
+        data = invoice({"Sales order reference": sales, "Order reference": buyer})
+        beside_payment = [f"{'Objednávka:':45}spôsob úhrady: PREVOD", sales + "/", buyer]
+        for template, expected in (
+            ("invoice.typ", [*beside_payment, "Dodací list: DL-55"]),
+            ("proforma.typ", beside_payment),
+            ("delivery_note.typ", ["Objednávka:", f"{sales}/{buyer}"]),
+        ):
+            with self.subTest(template=template):
+                lines = self.one_page(template, data)
+                start = lines.index(expected[0])
+                self.assertEqual(lines[start:start + len(expected)], expected)
+
     def test_the_days_to_pay_are_declined(self):
         for due, days, word in (("2026-12-29", "1", "deň"), ("2026-12-31", "3", "dni"), ("2027-01-02", "5", "dní"),
                                 ("2026-12-27", "-1", "deň"), ("2026-12-26", "-2", "dni")):

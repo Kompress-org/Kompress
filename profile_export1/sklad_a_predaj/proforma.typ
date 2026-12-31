@@ -8,6 +8,7 @@
   "einvoices.Due date",
   "einvoices.Delivery date",
   "einvoices.Order reference",
+  "einvoices.Sales order reference",
   "einvoices.Note",
   "einvoices.Payee name",
   "einvoices.Seller name",
@@ -409,6 +410,9 @@
   let delivery = if length-of(street) < 22 and length-of(city) < 23 {
     (row((0, street), (22, city)),)
   } else { wrap(street, 44) + wrap(city, 44) }
+  // Our own order number stands before the one of the customer, a missing one is left out.
+  let orders = (field(invoice, "Sales order reference"), field(invoice, "Order reference"))
+  let order = "Objednávka: " + orders.filter(text => text != "").dedup().join("/", default: "")
   let means = field(paid-to, "Payment means")
   let has-iban = accounts.any(account => field(account, "IBAN") != "")
   let payment = if means == "" and has-iban { "PREVOD" } else { payments.at(means, default: "") }
@@ -448,7 +452,7 @@
     "Adresa skladu kupujúceho: " + field(invoice, "Delivery name"),
     ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
     ..beside(
-      wrap("Objednávka: " + field(invoice, "Order reference"), 44),
+      wrap(order, 44),
       if payment == "" { () } else { wrap("spôsob úhrady: " + payment, 30) },
     ),
     ..goods-head,

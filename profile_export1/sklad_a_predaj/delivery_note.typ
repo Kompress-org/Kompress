@@ -6,6 +6,7 @@
   "einvoices.Issue date",
   "einvoices.Delivery date",
   "einvoices.Order reference",
+  "einvoices.Sales order reference",
   "einvoices.Seller name",
   "einvoices.Seller street",
   "einvoices.Seller postal code",
@@ -282,6 +283,9 @@
   let delivery = if length-of(street) < 22 and length-of(city) < 23 {
     (row((0, street), (22, city)),)
   } else { wrap(street, 44) + wrap(city, 44) }
+  // Our own order number stands before the one of the customer, a missing one is left out.
+  let orders = (field(invoice, "Sales order reference"), field(invoice, "Order reference"))
+  let order = "Objednávka: " + orders.filter(text => text != "").dedup().join("/", default: "")
   let contact = (field(invoice, "Seller telephone"), field(invoice, "Seller contact"))
 
   let head = fold((
@@ -308,7 +312,7 @@
     "-" * width,
     "Adresa skladu odberateľa: " + field(invoice, "Delivery name"),
     ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
-    "Objednávka: " + field(invoice, "Order reference"),
+    order,
     ..goods-head,
   ))
 
