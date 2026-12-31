@@ -38,7 +38,7 @@
     {
       "name": "Príjem tovaru",
       "source": {"name": "received_invoices", "global": true},
-      "conditions": [{"column": {"name": "Type code"}, "values": ["380"]}],
+      "conditions": [{"column": {"name": "Type code"}, "values": ["80", "84", "380", "383", "388", "393"]}],
       "year_dates": [{"name": "Delivery date"}, {"name": "Tax point date"}, {"name": "Issue date"}],
       "groups": [
         {
@@ -140,14 +140,7 @@
                 {"column": {"name": "C.Faktury"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Number"}}}},
                 {"column": {"name": "Dodavatel"}, "value": {"kind": {"Row": "firm"}}},
                 {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Issue date"}}}},
-                {
-                  "column": {"name": "Datum_dodania"},
-                  "value": {"kind": {"First": {"values": [
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}},
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Tax point date"}}},
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Issue date"}}}
-                  ]}}}
-                },
+                {"column": {"name": "Datum_dodania"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}}},
                 {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Due date"}}}},
                 {"column": {"name": "Na uhradu"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Payable amount"}}}}
               ]
@@ -251,14 +244,7 @@
                   "column": {"name": "C.Karty"},
                   "value": {"kind": {"Ask": {"key": "card_number", "label": "Číslo karty", "suggest_next": true}}}
                 },
-                {
-                  "column": {"name": "Datum"},
-                  "value": {"kind": {"First": {"values": [
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}},
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Tax point date"}}},
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Issue date"}}}
-                  ]}}}
-                }
+                {"column": {"name": "Datum"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}}}
               ]
             },
             {
@@ -270,14 +256,7 @@
                 {"column": {"name": "Karta"}, "value": {"kind": {"Row": "card"}}},
                 {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Source": {"table": {"name": "received_lines", "global": true}, "name": "Quantity"}}}},
                 {"column": {"name": "Cena"}, "value": {"kind": {"Source": {"table": {"name": "received_lines", "global": true}, "name": "Unit price"}}}},
-                {
-                  "column": {"name": "Datum"},
-                  "value": {"kind": {"First": {"values": [
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}},
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Tax point date"}}},
-                    {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Issue date"}}}
-                  ]}}}
-                }
+                {"column": {"name": "Datum"}, "value": {"kind": {"Source": {"table": {"name": "received_invoices", "global": true}, "name": "Delivery date"}}}}
               ]
             }
           ]
@@ -517,7 +496,7 @@
       "name": "Evidencia prijatých faktúr",
       "source": {"name": "Prijata_faktura"},
       "follow": true,
-      "conditions": [{"column": {"name": "Typ_eFaktury"}, "values": ["380"]}],
+      "conditions": [{"column": {"name": "Typ_eFaktury"}, "values": ["80", "84", "380", "383", "388", "393"]}],
       "groups": [
         {
           "key": "we_owe", "label": "Evidencia prijatých faktúr", "main": "received_invoice",

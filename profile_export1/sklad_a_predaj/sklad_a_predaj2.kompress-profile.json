@@ -1253,7 +1253,7 @@
       "scripts": [
         {
           "column": "DPH",
-          "script": "(if (has-var? \"Sadzba\") (money-mul (steel_get_column \"Zaklad\") (decimal-div (steel_get_column \"Sadzba\") 100)) (money-mul (steel_get_column \"Zaklad\") 0))",
+          "script": "(money-mul (steel_get_column \"Zaklad\") (decimal-div (steel_get_column \"Sadzba\") 100))",
           "description": "Základ × sadzba",
           "enforcement": "overridable"
         },

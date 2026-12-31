@@ -10,6 +10,11 @@ BLUEPRINT = Path(__file__).with_name("sklad_a_predaj2.kompress-profile.json")
 CONNECTIONS = Path(__file__).with_name("sklad_a_predaj2.kompress-connections.json")
 SERVER = BLUEPRINT.resolve().parents[2] / "server"
 
+# Each of these adds its own amount to what we owe a supplier.
+SUPPLIER_BILLS = ["80", "84", "380", "383", "388", "393"]
+# A credit note lowers the debt, a correction repeats the whole invoice and a self-billed one is our own sale.
+OTHER_DOCUMENTS = {"credit notes": ["381", "396", "261"], "correction": ["384"], "self-billed": ["389", "527"]}
+
 
 def sales_profiles():
     blueprint = json.loads(BLUEPRINT.read_text(encoding="utf-8"))
@@ -115,7 +120,7 @@ class SalesProfiles(unittest.TestCase):
                     self.assertNotIn("only_when", invoice["Payable amount"])
                 else:
                     self.assertNotIn("only_when", pairs["Spolu"]["value"])
-                    self.assertEqual(rule["conditions"], [{"column": {"name": "Typ_eFaktury"}, "values": ["380"]}])
+                    self.assertEqual(rule["conditions"], [{"column": {"name": "Typ_eFaktury"}, "values": SUPPLIER_BILLS}])
                     self.assertEqual(pairs["Faktura"]["value"]["kind"]["Source"]["name"], "eFaktura")
                     self.assertEqual(pairs["Dodavatel"]["value"]["kind"]["Source"]["name"], "Dodavatel")
                     bill = columns(tables["Prijata_faktura"])
@@ -454,6 +459,53 @@ class SalesProfiles(unittest.TestCase):
         pairs = {p["column"]["name"]: p["value"] for p in targets["Prijem"]["pairs"]}
         for field, source in (("Pocet_MJ", "Quantity"), ("Cena", "Unit price")):
             self.assertEqual(pairs[field], {"kind": {"Source": {"table": lines, "name": source}}})
+
+    def test_received_bills_take_every_type_that_adds_to_the_debt(self):
+        _, tables, rules = next(sales_profiles())
+        rules = {r["name"]: r for r in rules}
+        for name, column in (("Príjem tovaru", "Type code"), ("Evidencia prijatých faktúr", "Typ_eFaktury")):
+            with self.subTest(connection=name):
+                self.assertEqual(rules[name]["conditions"], [{"column": {"name": column}, "values": SUPPLIER_BILLS}])
+        # A type added to the preset has to be sorted into one of the two lists.
+        validation, = [v for v in tables["einvoices"]["validations"] if v["column"] == "Type code"]
+        others = [code for codes in OTHER_DOCUMENTS.values() for code in codes]
+        self.assertCountEqual(validation["changes"]["allowed_values"]["values"], SUPPLIER_BILLS + others)
+
+    def test_received_goods_and_bills_never_guess_the_delivery_date(self):
+        _, tables, rules = next(sales_profiles())
+        invoices = {"name": "received_invoices", "global": True}
+        rule, = [r for r in rules if r["name"] == "Príjem tovaru"]
+        targets = {t["table"]["name"]: t for g in rule["groups"] for t in g["targets"]}
+        # A blank date is allowed on the bill and the card. A receipt asks a person for it.
+        for table, column, required in (
+            ("Prijata_faktura", "Datum_dodania", False), ("Skladova_karta", "Datum", False), ("Prijem", "Datum", True),
+        ):
+            with self.subTest(table=table):
+                pair, = [p for p in targets[table]["pairs"] if p["column"]["name"] == column]
+                self.assertEqual(pair["value"], {"kind": {"Source": {"table": invoices, "name": "Delivery date"}}})
+                self.assertEqual(columns(tables[table])[column].get("required", False), required)
+        # This order only chooses the year of the invoice. It never fills in a missing date.
+        self.assertEqual(rule["year_dates"],
+                         [{"name": "Delivery date"}, {"name": "Tax point date"}, {"name": "Issue date"}])
+
+    def test_received_vat_stays_blank_without_a_rate_or_a_base(self):
+        _, tables, rules = next(sales_profiles())
+        rows = tables["DPH_prijata"]
+        fields = columns(rows)
+        for field in ("Sadzba", "Zaklad", "DPH"):
+            self.assertFalse(fields[field].get("required", False))
+        # The server skips a formula with an unguarded blank input and leaves its result blank.
+        scripts = {s["column"]: s for s in rows["scripts"]}
+        self.assertEqual(scripts["DPH"]["script"],
+                         '(money-mul (steel_get_column "Zaklad") (decimal-div (steel_get_column "Sadzba") 100))')
+        self.assertEqual(scripts["DPH"]["enforcement"], "overridable")
+        self.assertEqual(scripts["Spolu"]["script"],
+                         '(money-add (steel_get_column "Zaklad") (steel_get_column "DPH"))')
+        # The amount of the supplier still wins, also a stated 0.00.
+        target, = [t for r in rules for g in r["groups"] for t in g["targets"] if t["table"]["name"] == "DPH_prijata"]
+        pairs = {p["column"]["name"]: p["value"] for p in target["pairs"]}
+        self.assertEqual(pairs["DPH"], {
+            "kind": {"Source": {"table": {"name": "received_vat", "global": True}, "name": "Tax amount"}}})
 
     def test_receipts_match_products_by_supplier_code_unit_and_optional_pack_size(self):
         _, tables, rules = next(sales_profiles())
