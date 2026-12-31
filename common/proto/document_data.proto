@@ -12,7 +12,6 @@ service DocumentDataService {
   rpc DeleteProfileDocumentTemplate(DeleteProfileDocumentTemplateRequest) returns (kompress.common.Empty);
   rpc ListDocumentTemplates(ListDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
   rpc ListEnabledDocumentTemplates(ListEnabledDocumentTemplatesRequest) returns (ListDocumentTemplatesResponse);
-  rpc PrepareDocument(PrepareDocumentRequest) returns (PrepareDocumentResponse);
   rpc GetRecordDocument(PrepareDocumentRequest) returns (GetDocumentResponse);
   rpc RefreshDocumentDraft(RefreshDocumentDraftRequest) returns (GetDocumentResponse);
   rpc DiscardDocumentDraft(DocumentRevisionRequest) returns (GetDocumentResponse);
@@ -70,13 +69,6 @@ message PrepareDocumentRequest {
   string template_name = 2;
   int64 expected_template_version_id = 3;
   int64 record_id = 4;
-}
-
-message PrepareDocumentResponse {
-  string data_json = 1;
-  repeated SourceRecord source_records = 2;
-  uint32 collection_rows = 3;
-  uint32 linked_records = 4;
 }
 
 enum PdfPaper {

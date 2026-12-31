@@ -48,9 +48,6 @@ The server exposes physical `account_id` as API column `account` — TEXT, slash
 **11. Column presentation is managed by the table-definition UI.**
 `SetColumnPresentation` atomically updates aliases and presentation order from the admin table workspace.
 
-**12. `CreateInvoiceTemplateTable` not used.**
-The server added table bundles generated from Typst invoice templates (a5c8e08); the client ships the `typst-template` feature but has no call or screen for it.
-
 ## Verified synced (no drift)
 
 - register (no role, always `guest`), login response fields

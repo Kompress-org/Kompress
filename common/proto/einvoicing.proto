@@ -30,7 +30,8 @@ service Einvoicing {
   rpc TestLocalValidator(TestLocalValidatorRequest) returns (TestLocalValidatorResponse);
 
   // Manual issuance, retrieval and tracking without a provider submission.
-  rpc PreviewOutgoingInvoice(PreviewOutgoingInvoiceRequest) returns (OutgoingInvoicePreview);
+  // Reading a draft never creates a Documents revision or locks the source.
+  rpc PreviewOutgoingInvoice(InvoiceDocumentRequest) returns (OutgoingInvoicePreview);
   rpc IssueOutgoingInvoice(IssueOutgoingInvoiceRequest) returns (IssuedInvoice);
   rpc ListIssuedInvoices(ListIssuedInvoicesRequest) returns (ListIssuedInvoicesResponse);
   rpc GetIssuedInvoice(IssuedInvoiceRequest) returns (IssuedInvoiceFiles);
@@ -590,6 +591,7 @@ message StandardLayout {
   DocumentLanguage language = 2;
 }
 
+// One PDF of an invoice. Without a layout the only usable template prints it.
 message InvoiceDocumentRequest {
   string profile_name = 1;
   int64 record_id = 2;
@@ -597,15 +599,6 @@ message InvoiceDocumentRequest {
     InvoiceTemplate template = 3;
     StandardLayout standard = 4;
   }
-}
-
-// Reading a draft never creates a Documents revision or locks the source.
-message PreviewOutgoingInvoiceRequest {
-  string profile_name = 1;
-  int64 record_id = 2;
-  InvoiceTemplate template = 3;
-  // When set, the PDF is the standard invoice in this language, not a template.
-  DocumentLanguage standard_language = 4;
 }
 
 message OutgoingInvoicePreview {
@@ -627,16 +620,12 @@ message OutgoingInvoicePreview {
 }
 
 message IssueOutgoingInvoiceRequest {
-  string profile_name = 1;
-  int64 record_id = 2;
-  InvoiceTemplate template = 3;
-  string review_sha256 = 4;
-  reserved 5, 8;
-  // Applies when either or both files are absent. The data is always frozen.
-  bool confirm_missing_file = 6;
-  bool accept_validation_errors = 7;
   // As in the reviewed preview.
-  DocumentLanguage standard_language = 9;
+  InvoiceDocumentRequest document = 1;
+  string review_sha256 = 2;
+  // Applies when either or both files are absent. The data is always frozen.
+  bool confirm_missing_file = 3;
+  bool accept_validation_errors = 4;
 }
 
 // These are manual actions. Neither is evidence of delivery by a provider.
@@ -716,7 +705,6 @@ message PreparedInvoice {
 message ListPreparedInvoicesResponse {
   repeated PreparedInvoice invoices = 1;
   int64 next_before_id = 2;
-  bool may_issue = 4;
 }
 
 message ListDeliveriesRequest {

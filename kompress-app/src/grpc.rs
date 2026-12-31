@@ -28,7 +28,7 @@ use common::proto::kompress::document_data::{
     GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
-    PrepareDocumentRequest, PrepareDocumentResponse, RefreshDocumentDraftRequest, RenderDocumentPreviewRequest,
+    PrepareDocumentRequest, RefreshDocumentDraftRequest, RenderDocumentPreviewRequest,
     RegisterDocumentTemplateRequest, RegisterDocumentTemplateResponse, SaveProfileDocumentTemplateRequest,
     document_data_service_client::DocumentDataServiceClient,
 };
@@ -1372,19 +1372,6 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn prepare_document(
-        &mut self,
-        request: PrepareDocumentRequest,
-    ) -> Result<PrepareDocumentResponse> {
-        let request = self.authenticated_request(request)?;
-        let response = self
-            .document_data_client
-            .prepare_document(request)
-            .await
-            .context("gRPC PrepareDocument call failed")?;
-        Ok(response.into_inner())
-    }
-
     pub async fn get_record_document(
         &mut self,
         request: PrepareDocumentRequest,
@@ -1907,19 +1894,6 @@ impl GrpcClient {
             .get_alias_change_history(request)
             .await
             .context("gRPC GetAliasChangeHistory call failed")?
-            .into_inner())
-    }
-
-    pub async fn create_invoice_template_table(
-        &mut self,
-        request: common::proto::kompress::table_definition::CreateInvoiceTemplateTableRequest,
-    ) -> Result<CreateInvoiceTemplateTableResponse> {
-        let request = self.authenticated_request(request)?;
-        Ok(self
-            .table_definition_client
-            .create_invoice_template_table(request)
-            .await
-            .context("gRPC CreateInvoiceTemplateTable call failed")?
             .into_inner())
     }
 

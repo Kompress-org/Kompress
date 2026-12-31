@@ -588,6 +588,7 @@ pub struct StandardLayout {
     #[prost(enumeration = "DocumentLanguage", tag = "2")]
     pub language: i32,
 }
+/// One PDF of an invoice. Without a layout the only usable template prints it.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct InvoiceDocumentRequest {
@@ -608,20 +609,6 @@ pub mod invoice_document_request {
         #[prost(message, tag = "4")]
         Standard(super::StandardLayout),
     }
-}
-/// Reading a draft never creates a Documents revision or locks the source.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PreviewOutgoingInvoiceRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub record_id: i64,
-    #[prost(message, optional, tag = "3")]
-    pub template: ::core::option::Option<InvoiceTemplate>,
-    /// When set, the PDF is the standard invoice in this language, not a template.
-    #[prost(enumeration = "DocumentLanguage", tag = "4")]
-    pub standard_language: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -656,22 +643,16 @@ pub struct OutgoingInvoicePreview {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct IssueOutgoingInvoiceRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
-    pub record_id: i64,
-    #[prost(message, optional, tag = "3")]
-    pub template: ::core::option::Option<InvoiceTemplate>,
-    #[prost(string, tag = "4")]
+    /// As in the reviewed preview.
+    #[prost(message, optional, tag = "1")]
+    pub document: ::core::option::Option<InvoiceDocumentRequest>,
+    #[prost(string, tag = "2")]
     pub review_sha256: ::prost::alloc::string::String,
     /// Applies when either or both files are absent. The data is always frozen.
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag = "3")]
     pub confirm_missing_file: bool,
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag = "4")]
     pub accept_validation_errors: bool,
-    /// As in the reviewed preview.
-    #[prost(enumeration = "DocumentLanguage", tag = "9")]
-    pub standard_language: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -791,8 +772,6 @@ pub struct ListPreparedInvoicesResponse {
     pub invoices: ::prost::alloc::vec::Vec<PreparedInvoice>,
     #[prost(int64, tag = "2")]
     pub next_before_id: i64,
-    #[prost(bool, tag = "4")]
-    pub may_issue: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3173,9 +3152,10 @@ pub mod einvoicing_client {
             self.inner.unary(req, path, codec).await
         }
         /// Manual issuance, retrieval and tracking without a provider submission.
+        /// Reading a draft never creates a Documents revision or locks the source.
         pub async fn preview_outgoing_invoice(
             &mut self,
-            request: impl tonic::IntoRequest<super::PreviewOutgoingInvoiceRequest>,
+            request: impl tonic::IntoRequest<super::InvoiceDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::OutgoingInvoicePreview>,
             tonic::Status,
@@ -4153,9 +4133,10 @@ pub mod einvoicing_server {
             tonic::Status,
         >;
         /// Manual issuance, retrieval and tracking without a provider submission.
+        /// Reading a draft never creates a Documents revision or locks the source.
         async fn preview_outgoing_invoice(
             &self,
-            request: tonic::Request<super::PreviewOutgoingInvoiceRequest>,
+            request: tonic::Request<super::InvoiceDocumentRequest>,
         ) -> std::result::Result<
             tonic::Response<super::OutgoingInvoicePreview>,
             tonic::Status,
@@ -4927,7 +4908,7 @@ pub mod einvoicing_server {
                     struct PreviewOutgoingInvoiceSvc<T: Einvoicing>(pub Arc<T>);
                     impl<
                         T: Einvoicing,
-                    > tonic::server::UnaryService<super::PreviewOutgoingInvoiceRequest>
+                    > tonic::server::UnaryService<super::InvoiceDocumentRequest>
                     for PreviewOutgoingInvoiceSvc<T> {
                         type Response = super::OutgoingInvoicePreview;
                         type Future = BoxFuture<
@@ -4936,7 +4917,7 @@ pub mod einvoicing_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::PreviewOutgoingInvoiceRequest>,
+                            request: tonic::Request<super::InvoiceDocumentRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {

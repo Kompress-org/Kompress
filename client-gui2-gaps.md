@@ -26,7 +26,6 @@ Evidence paths below are relative to `client-gui2/`.
 |---|---|---|---|
 | PostTableDefinition | PARTIAL | src/pages/BuilderPage.tsx:362 | Ordinary builder hardcodes Boolean ledger off; server supports ANY/ALL. |
 | CreateCustomExchangeRatesTable | MISSING | none | Cannot explicitly provision the managed custom-rate table. |
-| CreateInvoiceTemplateTable | MISSING | none | Automatic template-derived table creation absent; reviewed mapping through ApplyInvoiceTemplateTable exists. |
 | AddTableColumns | PARTIAL | src/pages/DesignPage.tsx:919 | No Boolean ledger selection; generated aliases always empty. |
 | PutTableDefinition | PARTIAL | src/pages/DesignPage.tsx:965 | Replacement/reordering supported, but new-column options omit Boolean ledgers and generated aliases. |
 | GetAliasChangeHistory | PARTIAL | src-tauri/src/commands/design.rs:438; src/pages/DesignPage.tsx:3183 | Hardcodes column aliases only; omits option-alias history, column/value filters, configurable limit. |
