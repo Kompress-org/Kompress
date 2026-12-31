@@ -354,6 +354,9 @@ message DocumentPdf {
   bytes content = 1;
   string renderer_version = 2;
   uint32 pages = 3;
+  // What the template itself warns about with <kompress-warning>, in document order.
+  // The PDF is complete either way.
+  repeated string warnings = 4;
 }
 
 message DocumentOutput {
