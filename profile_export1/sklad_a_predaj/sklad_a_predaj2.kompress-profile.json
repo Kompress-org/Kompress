@@ -570,10 +570,17 @@
           "rounding": "half_up"
         },
         {
+          "name": "Vydana_faktura",
+          "field_type": "link(Evidencia_vydanych_faktur)",
+          "unique": true
+        },
+        {
           "name": "Uhradena suma",
-          "field_type": "money",
-          "currency": "EUR",
-          "rounding": "half_up"
+          "linked_value": {"link_column": "Vydana_faktura", "source_column": "Uhradene"}
+        },
+        {
+          "name": "Zostava",
+          "linked_value": {"link_column": "Vydana_faktura", "source_column": "Zostava"}
         },
         {
           "name": "Cislo predfaktury",
@@ -737,7 +744,7 @@
             "C.DL": {
               "rule": "clear"
             },
-            "Uhradena suma": {
+            "Vydana_faktura": {
               "rule": "clear"
             },
             "Cislo predfaktury": {

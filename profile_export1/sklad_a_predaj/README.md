@@ -14,11 +14,11 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 | 4. Prepare the invoice | In `Zakazka`, pick your firm in `Dodavatel` beside `Odberatel`. Enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti` and save once. | Writes the invoice into the `eFaktúra` tables and records that the customer owes the total. `Stav` is **Fakturovať**. |
 | 5. Review | Open **eFaktúra → Odchádzajúce faktúry**, choose the invoice and select **Šablóna PDF** if several are available. | Shows the available PDF and XML for preview or download. The invoice stays open. |
 | 6. Issue | Check the issue date, click **Označiť ako vystavenú** and confirm the reviewed invoice. | Locks the invoice and the order and archives the available files. Nothing is sent. |
-| 7. Payment | Add a row in `Uhrady` from the invoice and enter `Suma`. | Lowers what the customer owes. |
+| 7. Payment | Open `Vydana_faktura` on the order. Add a row in `Uhrady` from that register entry and enter `Suma`. | The register and the order show the paid and remaining amounts. |
 
 - **Until step 6 the invoice follows the order.** Change the goods, delivery date, due date or customer on `Zakazka` and save. Set the final `Issue date` on the invoice itself. It starts with the order’s date and stays as you chose it. Review again after any change.
 - **At step 6** confirm any missing files explicitly. You can issue with PDF and XML, either one, or just the invoice data. Local validation errors require a separate confirmation.
-- **After step 6 nothing on the order, its goods or the invoice can change.** You can still enter payments. A mistake is corrected by another document.
+- **After step 6 the order, its goods and the invoice are locked.** The order still shows the current balance from the register. A mistake is corrected by another document.
 - **After sending it yourself**, choose **Označiť ako odoslanú**. This records who marked the issued invoice as sent and when. A recorded payment or a manual mark cannot prove delivery.
 
 ## Set it up once
@@ -459,7 +459,11 @@ Each goods line of the order makes one line of the invoice. Lines with the same 
 
 The sales profile calculates the amounts. The shared invoice tables store the values the connection supplies. You can override the copied price (`JPC`) and VAT rate (`DPH %`) on `Tovar`. The invoice follows those values. Changing a starting value such as `Prepaid amount` on the invoice itself leaves `Payable amount` unchanged. If you add a discount, freight, prepayment or rounding rule to your sales profile, update the connection to supply all affected amounts together.
 
-**Prepayments on an order.** Enter the amount already paid in `Zakazka.Uhradena suma` (EUR) and the proforma number in `Cislo predfaktury` (text). Both are optional. These entries stay on the order. The current connection still creates a draft for the full gross amount and records no payment. Before issuing a prepaid invoice, make sure the draft accounts for the advance.
+**Payments on an order.** When the invoice draft is created, `Faktúra zo Zákazky` fills `Zakazka.Vydana_faktura` with the new register row. Enter payments only in `Uhrady` against that row. The order reads `Uhradena suma` from `Uhradene` and `Zostava` from the register. A remaining balance of 0.00 EUR means the invoice is settled. Both fields are blank before invoicing. Removing an unpaid draft clears the link. A new draft gets a new link.
+
+The connection sets `source_link` on the register target. Its `live_after_seal` option keeps these linked values current after issue, even for payments entered in a later year. Existing years keep their saved setup. The new blueprint does not convert manually entered amounts into payments or backfill already issued orders.
+
+**Advances.** `Cislo predfaktury` is an optional reference. Recording a payment changes the balance only. The invoice still starts at the full gross amount. Before issuing a prepaid invoice, make sure the draft accounts for the advance.
 
 - If the payment only reduces the balance, supply it as `einvoices.Prepaid amount` and supply gross less that payment as `Payable amount` when there is no rounding. See [Peppol BR-CO-16](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/).
 - If an earlier tax invoice covered the advance, deduct it on a separate line with quantity −1 at the original VAT rate. Use the tax invoice number in `einvoice_references` with purpose `advance`. A proforma number alone cannot identify that tax invoice. Leave this advance out of `Prepaid amount`. See [Financial Administration FAQ, example 38, page 66](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf#page=66).
@@ -597,7 +601,7 @@ A new record starts with some values already filled in. A number goes up by one 
 |---|---|
 | Next `Skladova_karta` | `C.Karty` goes up by one. |
 | `Prijem` opened from a card | `Datum` of the card. |
-| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. The new order leaves `C.DL`, `Uhradena suma`, `Cislo predfaktury`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Prijata_eFaktura` and `Odoslana_eFaktura` empty. `VS` follows the new number once the delivery date is there. |
+| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. The new order leaves `C.DL`, `Vydana_faktura`, `Cislo predfaktury`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Prijata_eFaktura` and `Odoslana_eFaktura` empty. `VS` follows the new number once the delivery date is there. |
 
 A new order counts from the record it was opened from, **Duplikovať** from the last order. The program does not reserve a number, so two people can get the same one.
 

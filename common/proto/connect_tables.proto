@@ -144,6 +144,15 @@ message Target {
   // Suggest the last choice for this target in this connection if still active.
   // If unavailable, suggest the only active row or ask the person to choose.
   bool suggest_last = 11;
+  // A following connection can link the source to this newly created row.
+  SourceLink source_link = 13;
+}
+
+message SourceLink {
+  // An optional LOOKUP link on the source record. Cleared with the draft.
+  Column column = 1;
+  // Keep this link's LOOKUP values current when the connection seals the source.
+  bool live_after_seal = 2;
 }
 
 message Match {

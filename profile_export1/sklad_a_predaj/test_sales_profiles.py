@@ -226,19 +226,25 @@ class SalesProfiles(unittest.TestCase):
                              "Osobou povinnou", "SEPA creditor ID"):
                     self.assertNotIn(text, source)
 
-    def test_order_prepayment_fields_are_optional_and_clear_on_copy(self):
-        for name, tables, _ in sales_profiles():
+    def test_order_reads_payments_through_its_generated_register_row(self):
+        for name, tables, rules in sales_profiles():
             with self.subTest(profile=name):
                 order = tables["Zakazka"]
                 fields = columns(order)
-                start = list(fields).index("Spolu s DPH") + 1
-                self.assertEqual(list(fields)[start:start + 2], ["Uhradena suma", "Cislo predfaktury"])
-                self.assertEqual(fields["Uhradena suma"]["field_type"], "money")
-                self.assertEqual(fields["Uhradena suma"]["currency"], "EUR")
-                self.assertEqual(fields["Cislo predfaktury"]["field_type"], "text")
-                self.assertNotIn("K uhrade", fields)
+                rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
+                self.assertEqual(rule["source"]["name"], "Zakazka")
+                self.assertTrue(rule["follow"] and rule["seal_source"])
+                target, = [t for t in rule["groups"][0]["targets"] if t["key"] == "issued_invoice"]
+                self.assertEqual(target["table"], {"name": "Evidencia_vydanych_faktur", "global": True})
+                self.assertEqual(target["source_link"], {"column": {"name": "Vydana_faktura"}, "live_after_seal": True})
+                self.assertEqual(fields["Vydana_faktura"]["field_type"], "link(Evidencia_vydanych_faktur)")
+                self.assertTrue(fields["Vydana_faktura"]["unique"])
                 carry, = order["carry"]
-                for field in ("Uhradena suma", "Cislo predfaktury"):
+                for field, source in (("Uhradena suma", "Uhradene"), ("Zostava", "Zostava")):
+                    self.assertEqual(fields[field]["linked_value"], {"link_column": "Vydana_faktura", "source_column": source})
+                    self.assertNotIn(field, carry["fields"])
+                self.assertEqual(fields["Cislo predfaktury"]["field_type"], "text")
+                for field in ("Vydana_faktura", "Cislo predfaktury"):
                     self.assertFalse(fields[field].get("required", False))
                     self.assertNotIn(field, {s["column"] for s in order["scripts"]})
                     self.assertEqual(carry["fields"][field]["rule"], "clear")

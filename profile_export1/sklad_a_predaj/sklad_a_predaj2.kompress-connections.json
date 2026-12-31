@@ -366,6 +366,7 @@
             },
             {
               "key": "issued_invoice", "label": "Evidencia vydaných faktúr",
+              "source_link": {"column": {"name": "Vydana_faktura"}, "live_after_seal": true},
               "table": {"name": "Evidencia_vydanych_faktur", "global": true}, "can_create": true,
               "pairs": [
                 {"column": {"name": "Faktura"}, "value": {"kind": {"Row": "invoice"}}},
