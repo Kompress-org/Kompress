@@ -340,6 +340,23 @@
           "description": "Hodnota zásoby v nákupnej cene"
         }
       ],
+      "validations": [
+        {
+          "column": "DPH %",
+          "changes": {
+            "allowed_values": {
+              "values": [
+                "0",
+                "5",
+                "19",
+                "23"
+              ],
+              "allow_empty": false,
+              "case_insensitive": false
+            }
+          }
+        }
+      ],
       "carry": [
         {
           "destination": {
