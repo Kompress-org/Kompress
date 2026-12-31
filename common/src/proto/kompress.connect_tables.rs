@@ -45,8 +45,9 @@ pub struct Connection {
     /// the financial year it belongs to, whenever it arrived.
     #[prost(message, repeated, tag = "7")]
     pub year_dates: ::prost::alloc::vec::Vec<Column>,
-    /// Follow source changes automatically. The person keeps editable defaults,
-    /// including the issue date on an outgoing invoice.
+    /// Every save of the source rewrites the values it supplies, source columns
+    /// and fixed values alike. They stay read only here, also while blank.
+    /// Only an Ask is left for the person.
     #[prost(bool, tag = "8")]
     pub follow: bool,
     /// Seal the source when the destination is sealed, even without a posting.
@@ -204,7 +205,8 @@ pub struct Pair {
     pub column: ::core::option::Option<Column>,
     #[prost(message, optional, tag = "2")]
     pub value: ::core::option::Option<Value>,
-    /// Follow an empty source too, keeping the destination read only.
+    /// Ignored. A blank value is always followed and read only. Kept so that
+    /// saved connections and older files still load.
     #[prost(bool, tag = "3")]
     pub lock_empty: bool,
 }

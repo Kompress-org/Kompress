@@ -49,8 +49,9 @@ message Connection {
   // Date columns of the source record. The first one that is not empty decides
   // the financial year it belongs to, whenever it arrived.
   repeated Column year_dates = 7;
-  // Follow source changes automatically. The person keeps editable defaults,
-  // including the issue date on an outgoing invoice.
+  // Every save of the source rewrites the values it supplies, source columns
+  // and fixed values alike. They stay read only here, also while blank.
+  // Only an Ask is left for the person.
   bool follow = 8;
   // Seal the source when the destination is sealed, even without a posting.
   bool seal_source = 9;
@@ -156,7 +157,8 @@ message Match {
 message Pair {
   Column column = 1;
   Value value = 2;
-  // Follow an empty source too, keeping the destination read only.
+  // Ignored. A blank value is always followed and read only. Kept so that
+  // saved connections and older files still load.
   bool lock_empty = 3;
 }
 

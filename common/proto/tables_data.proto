@@ -557,6 +557,16 @@ message RecordStatus {
   RecordDelivery delivery_state = 12;
   // Disclosed only to readers of all original sources.
   string delivery_reason = 13;
+  // Columns filled in for this record, which a person cannot change here.
+  repeated LockedColumn locked_columns = 14;
+}
+
+message LockedColumn {
+  // Public name, as in the record itself.
+  string column_name = 1;
+  // The table where the value is changed. Empty when the column has none,
+  // or when the reader may not see it.
+  string source_table = 2;
 }
 
 message RetiredRecordsRequest {
