@@ -184,7 +184,7 @@
   let found = raw.match(regex("^(\\d{4})-(\\d{2})-(\\d{2})([T ]|$)"))
   if found == none { return none }
   let (year, month, day) = found.captures.slice(0, 3).map(int)
-  if month < 1 or month > 12 or day < 1 { return none }
+  if year > 9998 or month < 1 or month > 12 or day < 1 { return none }
   let next-month = datetime(year: year + calc.quo(month, 12), month: calc.rem(month, 12) + 1, day: 1)
   if day > (next-month - duration(days: 1)).day() { return none }
   datetime(year: year, month: month, day: day)

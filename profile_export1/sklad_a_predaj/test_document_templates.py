@@ -201,8 +201,9 @@ class DocumentTemplates(unittest.TestCase):
             {"Charge": "true", "Reason": None, "Amount": money("1.00")},
             {"Charge": True, "Reason": "bez sumy", "Amount": None},
         ])
-        for template, total in (("invoice.typ", f"{'Spolu':>43}{'95.00':>13}{'21.85':>13}"),
-                                ("proforma.typ", f"{'Spolu bez DPH':>43}{'95.00':>13}")):
+        # The VAT base of the invoice already counts them in, so they stand above its heading.
+        for template, following in (("invoice.typ", f"{'Základ':>56}{'DPH':>13}"),
+                                    ("proforma.typ", f"{'Spolu bez DPH':>43}{'95.00':>13}")):
             with self.subTest(template=template):
                 lines = self.one_page(template, data)
                 changes = [
@@ -211,9 +212,45 @@ class DocumentTemplates(unittest.TestCase):
                     f"{'Príplatok':>43}{'1.00':>13}",
                 ]
                 start = lines.index(changes[0])
-                self.assertEqual(lines[start:start + 4], [*changes, total])
+                self.assertEqual(lines[start:start + 4], [*changes, following])
                 self.assertLines(lines, " " * 8 + "Zľava, vernostná: -5.00", f"{'Preddavok':>43}{'-16.85':>13}")
                 self.assertNotIn("bez sumy", "\n".join(lines))
+
+    def test_a_long_batch_number_leaves_the_other_columns_in_place(self):
+        data = invoice()
+        data["einvoice_lines"][0]["einvoice_lines"]["Item"] = "Stolička"
+        data["einvoice_lines"][0]["einvoice_line_properties"] = rows(
+            "einvoice_line_properties", {"Name": "Šarža", "Value": "ŠARŽA-2027-0001-ABCD"},
+            {"Name": "Expirácia", "Value": "2027-01-31"})
+        for template in ("invoice.typ", "proforma.typ"):
+            with self.subTest(template=template):
+                self.assertLines(
+                    self.one_page(template, data),
+                    f"{'    DPH Tovar':18}{'Šarža':22}{'EXP':12}{'MJ':10}JCzaMJ{'Počet':>7}",
+                    f"{'1001 23 Stolička':18}{'ŠARŽA-2027-0001-ABCD':22}{'2027-01-31':12}{'KS':11}50.00{'2':>7}",
+                )
+
+    def test_a_long_delivery_note_number_keeps_its_own_line(self):
+        lines = self.one_page("invoice.typ", invoice())
+        self.assertLines(lines, f"{'Objednávka: OBJ-7':22}{'Dodací list: DL-55':23}spôsob úhrady: PREVOD")
+        lines = self.one_page("invoice.typ", invoice({"Delivery note": "DL-2026001"}))
+        self.assertLines(lines, f"{'Objednávka: OBJ-7':45}spôsob úhrady: PREVOD", "Dodací list: DL-2026001")
+
+    def test_the_days_to_pay_are_declined(self):
+        for due, days, word in (("2026-12-29", "1", "deň"), ("2026-12-31", "3", "dni"), ("2027-01-02", "5", "dní"),
+                                ("2026-12-27", "-1", "deň"), ("2026-12-26", "-2", "dni")):
+            with self.subTest(due=due):
+                data = invoice({"Due date": due})
+                self.assertIn(f"Splatná{days + word:>7}", "\n".join(self.one_page("invoice.typ", data)))
+                self.assertIn(f" {days} {word}", "\n".join(self.one_page("proforma.typ", data)))
+
+    def test_the_last_year_of_the_calendar_still_prints(self):
+        late = "9999-12-31"
+        for template in ("invoice.typ", "proforma.typ"):
+            with self.subTest(template=template):
+                self.one_page(template, invoice({"Due date": late}), "dátum splatnosti")
+        lines = self.one_page("delivery_note.typ", invoice({"Delivery date": late}), "dátum dodania")
+        self.assertIn(f"Dátum dodania    :{late}", "\n".join(lines))
 
     def test_a_price_for_more_pieces_names_their_number(self):
         data = invoice()
@@ -271,6 +308,10 @@ class DocumentTemplates(unittest.TestCase):
         self.assertLines(lines, " " * 22 + "Záloha, faktúra č.: 2026000100 zo dňa 01-12-26")
         for code in ("381", "384", "261", "396"):
             self.one_page("invoice.typ", invoice({"Type code": code}), "číslo pôvodnej faktúry")
+        # Money goes back with a dobropis, so it needs no due date and no account.
+        for code in ("381", "261", "396"):
+            self.one_page("invoice.typ", invoice({"Type code": code, "Due date": None}, einvoice_accounts=[],
+                                                 einvoice_references=[reference("change")]))
 
     def test_an_advance_invoice_names_the_day_of_the_payment(self):
         advance = {"Type code": "388", "Delivery date": None, "Tax point date": "2026-12-20"}
@@ -306,7 +347,9 @@ class DocumentTemplates(unittest.TestCase):
                     f"č.účtu-IBAN: {OTHER_IBAN}, BIC: GIBASKBX", "Príjemca platby: Faktor, a.s."])
                 self.assertIn("spôsob úhrady: PREVOD", "\n".join(lines))
         self.one_page("invoice.typ", invoice(einvoice_accounts=[]), "IBAN")
-        self.one_page("invoice.typ", invoice(einvoice_accounts=[account("", **{"Payment means": "10"})]))
+        self.one_page("proforma.typ", invoice(einvoice_accounts=[account("")]), "IBAN")
+        for template in ("invoice.typ", "proforma.typ"):
+            self.one_page(template, invoice(einvoice_accounts=[account("", **{"Payment means": "10"})]))
 
     def test_addresses_name_their_country_once_one_is_abroad(self):
         for template in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
