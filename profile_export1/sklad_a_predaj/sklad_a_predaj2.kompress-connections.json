@@ -322,7 +322,7 @@
       "seal_source": true,
       "source": {"name": "Zakazka"},
       "follow": true,
-      "conditions": [{"column": {"name": "Stav"}, "values": ["k", "os"]}],
+      "conditions": [{"column": {"name": "Stav"}, "values": ["e", "os"]}],
       "groups": [
         {
           "key": "document", "label": "Faktúra", "main": "invoice",
@@ -336,10 +336,7 @@
                   {"kind": {"Ask": {"key": "number", "label": "Číslo faktúry"}}}
                 ]}}}},
                 {"column": {"name": "Type code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "380"}}}}},
-                {"column": {"name": "Issue date"}, "value": {"kind": {"Ask": {
-                  "key": "issue_date", "label": "Dátum vystavenia",
-                  "initial": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}
-                }}}},
+                {"column": {"name": "Issue date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}},
                 {"column": {"name": "Delivery date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}},
                 {"column": {"name": "Due date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}},
                 {"column": {"name": "Tax point date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}},
@@ -369,7 +366,10 @@
               "table": {"name": "Evidencia_vydanych_faktur", "global": true}, "can_create": true,
               "pairs": [
                 {"column": {"name": "Faktura"}, "value": {"kind": {"Row": "invoice"}}},
-                {"column": {"name": "Spolu"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}}}, "lock_empty": true}
+                {"column": {"name": "Spolu"}, "value": {
+                  "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}},
+                  "only_when": [{"column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"]}]
+                }, "lock_empty": true}
               ]
             },
             {
@@ -480,7 +480,7 @@
     {
       "name": "Výdaj tovaru",
       "source": {"name": "Zakazka"},
-      "conditions": [{"column": {"name": "Stav"}, "values": ["k"]}],
+      "conditions": [{"column": {"name": "Stav"}, "values": ["e"]}, {"column": {"name": "Datum_dodania"}, "filled": true}],
       "button": {
         "label": "Vydať tovar",
         "done_label": "Vydané",

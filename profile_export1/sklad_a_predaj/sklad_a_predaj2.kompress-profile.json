@@ -3,7 +3,7 @@
   "version": 5,
   "source_profile": "sklad_a_predaj",
   "profile": {
-    "description": "Sklad a predaj. Stav zákazky sa riadi dátumom dodania, vystavenia a splatnosti.",
+    "description": "Sklad a predaj. Stav zákazky sa mení výdajom tovaru, zrušením a vystavením alebo odoslaním faktúry.",
     "is_active": true,
     "accounting_currency": "EUR",
     "documents_text": {"templates": [], "enabled_templates": [], "invoice_bindings": []},
@@ -537,7 +537,7 @@
         },
         {
           "name": "Stav",
-          "field_type": "enum_ledger(e, v, k, os, s, fs!, fv!)"
+          "field_type": "enum_ledger(e, os, s, fs!, fv!)"
         },
         {
           "name": "C.Faktury",
@@ -990,13 +990,13 @@
         {
           "column": "Stav",
           "enforcement": "overridable",
-          "script": "(if (has-var? \"Datum_dodania\") (if (and (has-var? \"Datum_vystavenia\") (has-var? \"Datum_splatnosti\")) \"k\" \"v\") \"e\")",
-          "description": "Dátumy na zákazke určia stav. Ručná voľba platí až do obnovenia automatického výpočtu."
+          "script": "\"e\"",
+          "description": "Zákazka začína ako nová. Stav zmení výdaj tovaru, ručné zrušenie a vystavenie alebo odoslanie faktúry."
         },
         {
           "column": "Datumy_zakazky",
-          "script": "(if (member (steel_get_column \"Stav\") (list \"k\" \"os\" \"fs\" \"fv\")) (if (has-var? \"Datum_dodania\") (if (has-var? \"Datum_vystavenia\") (if (has-var? \"Datum_splatnosti\") (if (has-var? \"C.Faktury\") (if (string=? (trim (steel_get_column \"C.Faktury\")) \"\") \"Chýba C.Faktury\" (if (has-var? \"Dodavatel\") \"ano\" \"Chýba Dodavatel\")) \"Chýba C.Faktury\") \"Chýba Datum_splatnosti\") \"Chýba Datum_vystavenia\") \"Chýba Datum_dodania\") \"ano\")",
-          "description": "V tabuľke Zakazka vyberte vlastnú firmu v poli Dodavatel a vyplňte dátum dodania (Datum_dodania), vystavenia (Datum_vystavenia), splatnosti (Datum_splatnosti) a číslo faktúry (C.Faktury). Samotné medzery v čísle faktúry nestačia."
+          "script": "(if (string=? (steel_get_column \"Stav\") \"os\") (if (has-var? \"Datum_dodania\") \"ano\" \"Chýba Datum_dodania\") (if (member (steel_get_column \"Stav\") (list \"fs\" \"fv\")) (if (has-var? \"Datum_dodania\") (if (has-var? \"Datum_vystavenia\") (if (has-var? \"Datum_splatnosti\") (if (has-var? \"C.Faktury\") (if (string=? (trim (steel_get_column \"C.Faktury\")) \"\") \"Chýba C.Faktury\" (if (has-var? \"Dodavatel\") \"ano\" \"Chýba Dodavatel\")) \"Chýba C.Faktury\") \"Chýba Datum_splatnosti\") \"Chýba Datum_vystavenia\") \"Chýba Datum_dodania\") \"ano\"))",
+          "description": "Na výdaj tovaru vyplňte v tabuľke Zakazka dátum dodania (Datum_dodania). Pred vystavením alebo odoslaním faktúry tam vyberte aj vlastnú firmu v poli Dodavatel a vyplňte dátum vystavenia (Datum_vystavenia), splatnosti (Datum_splatnosti) a číslo faktúry (C.Faktury). Samotné medzery v čísle faktúry nestačia."
         }
       ],
       "validations": [
@@ -1018,8 +1018,6 @@
             "allowed_values": {
               "values": [
                 "e",
-                "v",
-                "k",
                 "os",
                 "s",
                 "fs",
@@ -1040,14 +1038,6 @@
           {
             "canonical_value": "e",
             "display_alias": "Nová zákazka"
-          },
-          {
-            "canonical_value": "v",
-            "display_alias": "Vydať tovar"
-          },
-          {
-            "canonical_value": "k",
-            "display_alias": "Fakturovať"
           },
           {
             "canonical_value": "os",
