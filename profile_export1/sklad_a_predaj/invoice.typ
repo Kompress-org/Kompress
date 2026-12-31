@@ -9,6 +9,7 @@
   "einvoices.Delivery date",
   "einvoices.Due date",
   "einvoices.Order reference",
+  "einvoices.Sales order reference",
   "einvoices.Delivery note",
   "einvoices.Note",
   "einvoices.Seller name",
@@ -476,7 +477,9 @@
   let delivery = if length-of(street) < 22 and length-of(city) < 23 {
     (row((0, street), (22, city)),)
   } else { wrap(street, 44) + wrap(city, 44) }
-  let order = "Objednávka: " + field(invoice, "Order reference")
+  // Our own order number stands before the one of the customer, a missing one is left out.
+  let orders = (field(invoice, "Sales order reference"), field(invoice, "Order reference"))
+  let order = "Objednávka: " + orders.filter(text => text != "").dedup().join("/", default: "")
   let delivery-note = if field(invoice, "Delivery note") == "" { "" } else { "Dodací list: " + field(invoice, "Delivery note") }
   let ordered = row((0, order), (22, delivery-note))
   // Both share a line only when they fit there whole.

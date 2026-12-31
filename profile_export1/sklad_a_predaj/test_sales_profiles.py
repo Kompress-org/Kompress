@@ -221,6 +221,19 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(rate["column"]["name"], "Sadzba")
                     self.assertEqual(rate["value"]["kind"]["Source"], {"table": {"name": "Tovar"}, "name": "DPH %"})
 
+    def test_order_numbers_reach_the_invoice_without_a_fallback(self):
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
+                header, = [t for g in rule["groups"] for t in g["targets"] if t["table"]["name"] == "einvoices"]
+                for field, source in (("Order reference", "Obj"), ("Sales order reference", "ObjObj")):
+                    self.assertIn(source, columns(tables["Zakazka"]))
+                    self.assertIn(field, columns(tables["einvoices"]))
+                    pair, = [p for p in header["pairs"] if p["column"]["name"] == field]
+                    self.assertEqual(pair["value"], {
+                        "kind": {"Source": {"table": {"name": "Zakazka"}, "name": source}}})
+                self.assertNotIn("Buyer reference", [p["column"]["name"] for p in header["pairs"]])
+
     def test_expiry_is_text_from_the_stock_card_to_the_invoice(self):
         for name, tables, rules in sales_profiles():
             with self.subTest(profile=name):
