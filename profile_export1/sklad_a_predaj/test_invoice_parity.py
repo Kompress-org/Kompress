@@ -167,11 +167,49 @@ class InvoiceParity(unittest.TestCase):
                     for table in lists:
                         self.assertIn(f"link({parent})", {c.get("field_type") for c in tables[table].values()})
                         parent = table
-                    table, *links, column = column.split(".")
+                    # A path through a link, such as Seller.DIC, is no column of the invoice table.
+                    table, column = column.split(".", 1)
                     self.assertEqual(table, parent)
-                    for link in links:
-                        table = re.fullmatch(r"link\((\w+)\)", tables[table][link]["field_type"]).group(1)
                     self.assertIn(column, tables[table])
+
+    def test_every_typst_field_is_written_to_every_outgoing_xml(self):
+        tables, mappings = outgoing()
+        self.assertEqual(len(mappings), 4)
+        for mapping in mappings:
+            written = xml_fields(tables, mapping)
+            for name in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+                fields = template_fields(name)
+                self.assertTrue(fields)
+                for field in fields:
+                    with self.subTest(mapping=mapping["name"], template=name, field=field):
+                        *lists, column = field.split("[].")
+                        # The templates attach the lists of a line via Line and all others via Invoice.
+                        parents = ["einvoices", *lists]
+                        scope = tuple((table, "Line" if parent == "einvoice_lines" else "Invoice")
+                                      for parent, table in zip(parents, lists))
+                        table, column = column.split(".", 1)
+                        self.assertEqual(table, parents[-1])
+                        self.assertIn((scope, column), written)
+
+    def test_typst_tax_ids_and_accounts_have_no_print_only_columns(self):
+        tables, _ = outgoing()
+        self.assertEqual(tables["einvoices"]["Seller tax id"]["linked_value"],
+                         {"link_column": "Seller", "source_column": "DIC"})
+        account = {"IBAN", "Payment ID", "Payment means", "Payment provider ID", "Account name"}
+        for name, columns in (("invoice.typ", account), ("proforma.typ", account), ("delivery_note.typ", set())):
+            with self.subTest(template=name):
+                fields = template_fields(name)
+                self.assertIn("einvoices.Seller tax id", fields)
+                for party in ("Seller", "Buyer"):
+                    self.assertIn(f"einvoices.{party} electronic address", fields)
+                    self.assertIn(f"einvoices.{party} electronic address scheme", fields)
+                prefix = "einvoice_accounts[].einvoice_accounts."
+                self.assertEqual({field.removeprefix(prefix) for field in fields if field.startswith(prefix)}, columns)
+                source = (SALES / name).read_text(encoding="utf-8")
+                # A column that is read but not declared would only be missing on the paper.
+                for absent in ("Buyer tax id", "Bank name", "banka:", '"Purpose"'):
+                    self.assertNotIn(absent, source)
+                self.assertNotRegex(source, r'part\(invoice, "(Seller|Buyer)"\)')
 
     def test_proforma_and_delivery_note_never_ask_for_what_they_must_not_print(self):
         tables, _ = outgoing()
@@ -180,7 +218,7 @@ class InvoiceParity(unittest.TestCase):
             self.assertFalse([field for field in proforma + note if table in field])
         for column in ("Tax total", "Tax inclusive total", "VAT in EUR", "Tax point date", "Delivery note"):
             self.assertNotIn(f"einvoices.{column}", proforma)
-        for column in ("Note", "Type code", "Due date", "Tax point date", "Seller.Banka"):
+        for column in ("Note", "Type code", "Due date", "Tax point date"):
             self.assertNotIn(f"einvoices.{column}", note)
         self.assertFalse([field for field in note if "einvoice_accounts" in field or "discounts" in field])
         amounts = {(table, column) for table, columns in tables.items() for column, declared in columns.items()

@@ -201,7 +201,10 @@ class SalesProfiles(unittest.TestCase):
                 self.assertEqual(kinds["Number"], {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}})
                 parties = {c: v for c, v in columns(tables["einvoices"]).items() if c.startswith(("Seller ", "Buyer "))
                            and v.get("linked_value", {}).get("link_column") in ("Seller", "Buyer")}
-                self.assertEqual(len(parties), 27)
+                self.assertEqual(len(parties), 28)
+                # The XML carries the DIČ of the seller. The buyer has a place only for the electronic address.
+                self.assertEqual(parties["Seller tax id"]["linked_value"], {"link_column": "Seller", "source_column": "DIC"})
+                self.assertNotIn("Buyer tax id", columns(tables["einvoices"]))
                 for column, value in parties.items():
                     self.assertEqual(set(value["linked_value"]), {"link_column", "source_column"}, column)
                     self.assertNotIn(column, kinds)
@@ -266,6 +269,10 @@ class SalesProfiles(unittest.TestCase):
                 account = targets["einvoice_accounts"]
                 self.assertEqual(columns(tables["Zakazka"])["Ucet_dodavatela"]["linked_value"],
                                  {"link_column": "Dodavatel", "source_column": "Ucet"})
+                self.assertIn("Ucet_dodavatela", tables["Zakazka"]["hidden_from_forms"])
+                # The XML has no place for the name of a bank.
+                self.assertNotIn("Banka_dodavatela", json.dumps([tables, rules]))
+                self.assertNotIn("Bank name", account)
                 for field, source in (("Payment means", "Sposob_uhrady"), ("IBAN", "Ucet_dodavatela"),
                                       ("Payment ID", "VS")):
                     self.assertEqual(account[field]["Source"], {"table": {"name": "Zakazka"}, "name": source})
@@ -466,6 +473,16 @@ class SalesProfiles(unittest.TestCase):
                     self.assertFalse(fields[field].get("required", False))
                     self.assertNotIn(field, {s["column"] for s in order["scripts"]})
                     self.assertEqual(carry["fields"][field]["rule"], "clear")
+
+    def test_a_new_order_waits_for_its_invoice_number(self):
+        for name, tables, _ in sales_profiles():
+            with self.subTest(profile=name):
+                order = tables["Zakazka"]
+                self.assertEqual(columns(order)["C.Faktury"], {"name": "C.Faktury", "field_type": "text"})
+                self.assertNotIn("C.Faktury", {s["column"] for s in order["scripts"]})
+                carry, = order["carry"]
+                self.assertEqual(carry["fields"]["C.Faktury"], {"rule": "clear"})
+                self.assertEqual(carry["fields"]["C.Zakazky"], {"rule": "increment", "source": "C.Zakazky"})
 
     def test_order_dates_follow_through_to_invoicing_and_clear_on_copy(self):
         dates = {"Datum_dodania", "Datum_vystavenia", "Datum_splatnosti"}

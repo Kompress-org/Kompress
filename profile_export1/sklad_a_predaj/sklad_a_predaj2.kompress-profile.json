@@ -813,8 +813,7 @@
           },
           "fields": {
             "C.Faktury": {
-              "rule": "increment",
-              "source": "C.Zakazky"
+              "rule": "clear"
             },
             "C.Zakazky": {
               "rule": "increment",
@@ -1732,6 +1731,7 @@
         {"name": "Seller registration id", "linked_value": {"link_column": "Seller", "source_column": "ICO"}},
         {"name": "Seller registration ID scheme", "linked_value": {"link_column": "Seller", "source_column": "Registration ID scheme"}},
         {"name": "Seller vat id", "linked_value": {"link_column": "Seller", "source_column": "IC DPH"}},
+        {"name": "Seller tax id", "linked_value": {"link_column": "Seller", "source_column": "DIC"}},
         {"name": "Seller electronic address", "linked_value": {"link_column": "Seller", "source_column": "Electronic address"}},
         {"name": "Seller electronic address scheme", "linked_value": {"link_column": "Seller", "source_column": "Electronic address scheme"}},
         {"name": "Seller legal information", "linked_value": {"link_column": "Seller", "source_column": "Register entry"}},

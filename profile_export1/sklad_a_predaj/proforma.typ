@@ -21,8 +21,9 @@
   "einvoices.Seller legal information",
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
-  "einvoices.Seller.DIC",
-  "einvoices.Seller.Banka",
+  "einvoices.Seller tax id",
+  "einvoices.Seller electronic address",
+  "einvoices.Seller electronic address scheme",
   "einvoices.Buyer name",
   "einvoices.Buyer street",
   "einvoices.Buyer postal code",
@@ -31,7 +32,8 @@
   "einvoices.Buyer registration id",
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
-  "einvoices.Buyer.DIC",
+  "einvoices.Buyer electronic address",
+  "einvoices.Buyer electronic address scheme",
   "einvoices.Delivery name",
   "einvoices.Delivery street",
   "einvoices.Delivery postal code",
@@ -45,6 +47,7 @@
   "einvoice_accounts[].einvoice_accounts.Payment ID",
   "einvoice_accounts[].einvoice_accounts.Payment means",
   "einvoice_accounts[].einvoice_accounts.Payment provider ID",
+  "einvoice_accounts[].einvoice_accounts.Account name",
   "einvoice_discounts[].einvoice_discounts.Charge",
   "einvoice_discounts[].einvoice_discounts.Reason",
   "einvoice_discounts[].einvoice_discounts.Amount",
@@ -254,6 +257,11 @@
   codes.filter(code => code != "").first(default: "")
 }
 
+// The XML has no DIČ of the buyer and may miss the one of the seller. An electronic address of the scheme 0245 is a DIČ.
+#let address-tax-id(invoice, side) = {
+  if field(invoice, side + " electronic address scheme") == "0245" { field(invoice, side + " electronic address") } else { "" }
+}
+
 // 20.00 -> 20
 #let plain-number(raw) = if raw.contains(".") { raw.trim("0", at: std.end).trim(".", at: std.end) } else { raw }
 
@@ -281,33 +289,17 @@
   iban.replace(regex(".{4}"), part => part.text + " ").trim()
 }
 
-// Every account of the seller once, the first one behind the name of the bank.
-#let account-lines(bank, accounts) = {
-  let ibans = accounts.filter(account => field(account, "IBAN") != "")
-    .dedup(key: account => account-number(field(account, "IBAN")))
-  if ibans.len() == 0 { return if bank == "" { () } else { ("banka: " + bank,) } }
-  // Banka may end with the BIC. The last word is one when BIC stands before it or when it names the
-  // country of the IBAN, so SBERBANK stays a part of the name.
-  let written = ""
-  let found = bank.match(regex("\\b(BIC:? ?)?([A-Z]{4}([A-Z]{2})[A-Z0-9]{2}([A-Z0-9]{3})?)$"))
-  if found != none {
-    let (marker, bic, country, _) = found.captures
-    if marker != none or upper(field(ibans.first(), "IBAN")).starts-with(country) {
-      written = bic
-      bank = bank.slice(0, found.start).trim(regex("[ ,:/-]"))
-    }
-  }
-  let lines = ibans.enumerate().map(((i, account)) => {
-    let given = field(account, "Payment provider ID")
-    // Banka belongs to the first account only.
-    let bic = if given == "" and i == 0 { written } else { given }
-    "č.účtu-IBAN: " + account-number(field(account, "IBAN")) + if bic == "" { "" } else { ", BIC: " + bic }
-  })
-  if bank == "" { return lines }
-  let first = "banka: " + bank + ", " + lines.first()
+// Every account once, with the number, the BIC and the name of its own row. The XML has no name of a bank.
+#let account-lines(accounts) = accounts.map(account => {
+  let parts = (
+    ("č.účtu-IBAN: ", account-number(field(account, "IBAN"))),
+    ("BIC: ", field(account, "Payment provider ID")),
+    ("účet: ", field(account, "Account name")),
+  ).filter(((_, value)) => value != "").map(((label, value)) => label + value)
+  let line = parts.join(", ", default: "")
   // A long name keeps its own line, so that no account number breaks in two.
-  if length-of(first) <= width { (first, ..lines.slice(1)) } else { ("banka: " + bank, ..lines) }
-}
+  if length-of(line) <= width or parts.len() == 1 { (line,) } else { (parts.slice(0, -1).join(", "), parts.last()) }
+}).dedup().flatten()
 
 // What a finished proforma has. A gap stays blank on the paper and is named in a warning above the preview.
 // To refuse the print instead, call panic with the same text.
@@ -380,7 +372,8 @@
   ))
   // Long numbers start further left, so the line in the middle stays straight.
   let before-middle(column, text) = (calc.min(column, 39 - length-of(text)), text)
-  let buyer-tax = field(part(invoice, "Buyer"), "DIC")
+  let seller-tax = (field(invoice, "Seller tax id"), address-tax-id(invoice, "Seller")).filter(text => text != "").first(default: "")
+  let buyer-tax = address-tax-id(invoice, "Buyer")
 
   let number = "PREDFAKTÚRA č.: " + field(invoice, "Number")
   let title(page) = fold((row(
@@ -413,9 +406,7 @@
   // Our own order number stands before the one of the customer, a missing one is left out.
   let orders = (field(invoice, "Sales order reference"), field(invoice, "Order reference"))
   let order = "Objednávka: " + orders.filter(text => text != "").dedup().join("/", default: "")
-  let means = field(paid-to, "Payment means")
-  let has-iban = accounts.any(account => field(account, "IBAN") != "")
-  let payment = if means == "" and has-iban { "PREVOD" } else { payments.at(means, default: "") }
+  let payment = payments.at(field(paid-to, "Payment means"), default: "")
   let payee = field(invoice, "Payee name")
 
   let head = fold((
@@ -427,7 +418,7 @@
       (34, "Dátum vyhotovenia:" + short-date(issued)),
     ),
     row(
-      (0, "DIČ:" + field(part(invoice, "Seller"), "DIC")),
+      (0, "DIČ:" + seller-tax),
       (34, "Splatná do       :" + short-date(due)), (61, due-days),
     ),
     row(
@@ -437,7 +428,7 @@
     "sídlo: " + seat,
     ..(
       field(invoice, "Seller legal information"),
-      ..account-lines(field(part(invoice, "Seller"), "Banka"), accounts),
+      ..account-lines(accounts),
       if payee == "" { "" } else { "Príjemca platby: " + payee },
     ).filter(text => text != ""),
     "tel.kontakt: " + field(invoice, "Seller telephone"),
