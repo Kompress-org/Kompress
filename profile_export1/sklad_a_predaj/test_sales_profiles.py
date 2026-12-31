@@ -201,10 +201,10 @@ class SalesProfiles(unittest.TestCase):
                 self.assertEqual(kinds["Number"], {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}})
                 parties = {c: v for c, v in columns(tables["einvoices"]).items() if c.startswith(("Seller ", "Buyer "))
                            and v.get("linked_value", {}).get("link_column") in ("Seller", "Buyer")}
-                self.assertEqual(len(parties), 29)
-                for party in ("Seller", "Buyer"):
-                    self.assertEqual(parties[f"{party} tax id"]["linked_value"],
-                                     {"link_column": party, "source_column": "DIC"})
+                self.assertEqual(len(parties), 28)
+                # The XML carries the DIČ of the seller. The buyer has a place only for the electronic address.
+                self.assertEqual(parties["Seller tax id"]["linked_value"], {"link_column": "Seller", "source_column": "DIC"})
+                self.assertNotIn("Buyer tax id", columns(tables["einvoices"]))
                 for column, value in parties.items():
                     self.assertEqual(set(value["linked_value"]), {"link_column", "source_column"}, column)
                     self.assertNotIn(column, kinds)
@@ -267,12 +267,14 @@ class SalesProfiles(unittest.TestCase):
                     self.assertIn(field, columns(tables["einvoices"]))
                     self.assertNotIn(field, header)
                 account = targets["einvoice_accounts"]
-                for field, source in (("Ucet_dodavatela", "Ucet"), ("Banka_dodavatela", "Banka")):
-                    self.assertEqual(columns(tables["Zakazka"])[field]["linked_value"],
-                                     {"link_column": "Dodavatel", "source_column": source})
-                    self.assertIn(field, tables["Zakazka"]["hidden_from_forms"])
-                for field, source in (("Payment means", "Sposob_uhrady"), ("Bank name", "Banka_dodavatela"),
-                                      ("IBAN", "Ucet_dodavatela"), ("Payment ID", "VS")):
+                self.assertEqual(columns(tables["Zakazka"])["Ucet_dodavatela"]["linked_value"],
+                                 {"link_column": "Dodavatel", "source_column": "Ucet"})
+                self.assertIn("Ucet_dodavatela", tables["Zakazka"]["hidden_from_forms"])
+                # The XML has no place for the name of a bank.
+                self.assertNotIn("Banka_dodavatela", json.dumps([tables, rules]))
+                self.assertNotIn("Bank name", account)
+                for field, source in (("Payment means", "Sposob_uhrady"), ("IBAN", "Ucet_dodavatela"),
+                                      ("Payment ID", "VS")):
                     self.assertEqual(account[field]["Source"], {"table": {"name": "Zakazka"}, "name": source})
                 self.assertNotIn("Account name", account)
                 self.assertNotIn("Payment provider ID", account)

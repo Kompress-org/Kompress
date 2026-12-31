@@ -667,13 +667,6 @@
           }
         },
         {
-          "name": "Banka_dodavatela",
-          "linked_value": {
-            "link_column": "Dodavatel",
-            "source_column": "Banka"
-          }
-        },
-        {
           "name": "Firma",
           "linked_value": {
             "link_column": "Odberatel",
@@ -723,7 +716,6 @@
       ],
       "hidden_from_forms": [
         "Ucet_dodavatela",
-        "Banka_dodavatela",
         "Vydaj_cislo"
       ],
       "indexes": [
@@ -1751,7 +1743,6 @@
         {"name": "Buyer registration id", "linked_value": {"link_column": "Buyer", "source_column": "ICO"}},
         {"name": "Buyer registration ID scheme", "linked_value": {"link_column": "Buyer", "source_column": "Registration ID scheme"}},
         {"name": "Buyer vat id", "linked_value": {"link_column": "Buyer", "source_column": "IC DPH"}},
-        {"name": "Buyer tax id", "linked_value": {"link_column": "Buyer", "source_column": "DIC"}},
         {"name": "Buyer electronic address", "linked_value": {"link_column": "Buyer", "source_column": "Electronic address"}},
         {"name": "Buyer electronic address scheme", "linked_value": {"link_column": "Buyer", "source_column": "Electronic address scheme"}}
       ],

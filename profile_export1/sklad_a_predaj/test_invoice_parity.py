@@ -172,21 +172,43 @@ class InvoiceParity(unittest.TestCase):
                     self.assertEqual(table, parent)
                     self.assertIn(column, tables[table])
 
-    def test_tax_ids_and_bank_names_come_from_columns_of_the_invoice_tables(self):
+    def test_every_typst_field_is_written_to_every_outgoing_xml(self):
+        tables, mappings = outgoing()
+        self.assertEqual(len(mappings), 4)
+        for mapping in mappings:
+            written = xml_fields(tables, mapping)
+            for name in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+                fields = template_fields(name)
+                self.assertTrue(fields)
+                for field in fields:
+                    with self.subTest(mapping=mapping["name"], template=name, field=field):
+                        *lists, column = field.split("[].")
+                        # The templates attach the lists of a line via Line and all others via Invoice.
+                        parents = ["einvoices", *lists]
+                        scope = tuple((table, "Line" if parent == "einvoice_lines" else "Invoice")
+                                      for parent, table in zip(parents, lists))
+                        table, column = column.split(".", 1)
+                        self.assertEqual(table, parents[-1])
+                        self.assertIn((scope, column), written)
+
+    def test_typst_tax_ids_and_accounts_have_no_print_only_columns(self):
         tables, _ = outgoing()
-        for party in ("Seller", "Buyer"):
-            self.assertEqual(tables["einvoices"][f"{party} tax id"]["linked_value"],
-                             {"link_column": party, "source_column": "DIC"})
-        # The accounts are declared only by the server, the sales profile fills them in.
-        self.assertEqual(tables["einvoice_accounts"]["Bank name"]["field_type"], "text")
-        bank = "einvoice_accounts[].einvoice_accounts.Bank name"
-        for name, prints_bank in (("invoice.typ", True), ("proforma.typ", True), ("delivery_note.typ", False)):
+        self.assertEqual(tables["einvoices"]["Seller tax id"]["linked_value"],
+                         {"link_column": "Seller", "source_column": "DIC"})
+        account = {"IBAN", "Payment ID", "Payment means", "Payment provider ID", "Account name"}
+        for name, columns in (("invoice.typ", account), ("proforma.typ", account), ("delivery_note.typ", set())):
             with self.subTest(template=name):
                 fields = template_fields(name)
                 self.assertIn("einvoices.Seller tax id", fields)
-                self.assertIn("einvoices.Buyer tax id", fields)
-                self.assertEqual(bank in fields, prints_bank)
+                for party in ("Seller", "Buyer"):
+                    self.assertIn(f"einvoices.{party} electronic address", fields)
+                    self.assertIn(f"einvoices.{party} electronic address scheme", fields)
+                prefix = "einvoice_accounts[].einvoice_accounts."
+                self.assertEqual({field.removeprefix(prefix) for field in fields if field.startswith(prefix)}, columns)
                 source = (SALES / name).read_text(encoding="utf-8")
+                # A column that is read but not declared would only be missing on the paper.
+                for absent in ("Buyer tax id", "Bank name", "banka:", '"Purpose"'):
+                    self.assertNotIn(absent, source)
                 self.assertNotRegex(source, r'part\(invoice, "(Seller|Buyer)"\)')
 
     def test_proforma_and_delivery_note_never_ask_for_what_they_must_not_print(self):

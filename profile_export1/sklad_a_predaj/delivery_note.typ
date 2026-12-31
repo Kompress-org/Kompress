@@ -18,6 +18,8 @@
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
   "einvoices.Seller tax id",
+  "einvoices.Seller electronic address",
+  "einvoices.Seller electronic address scheme",
   "einvoices.Buyer name",
   "einvoices.Buyer street",
   "einvoices.Buyer postal code",
@@ -26,7 +28,8 @@
   "einvoices.Buyer registration id",
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
-  "einvoices.Buyer tax id",
+  "einvoices.Buyer electronic address",
+  "einvoices.Buyer electronic address scheme",
   "einvoices.Delivery name",
   "einvoices.Delivery street",
   "einvoices.Delivery postal code",
@@ -177,6 +180,11 @@
   value.filter(item => type(item) == dictionary).map(item => item + part(item, name))
 }
 
+// The XML has no DIČ of the buyer and may miss the one of the seller. An electronic address of the scheme 0245 is a DIČ.
+#let address-tax-id(invoice, side) = {
+  if field(invoice, side + " electronic address scheme") == "0245" { field(invoice, side + " electronic address") } else { "" }
+}
+
 // 20.00 -> 20
 #let plain-number(raw) = if raw.contains(".") { raw.trim("0", at: std.end).trim(".", at: std.end) } else { raw }
 
@@ -251,7 +259,8 @@
   ))
   // Long numbers start further left, so the line in the middle stays straight.
   let before-middle(column, text) = (calc.min(column, 39 - length-of(text)), text)
-  let buyer-tax = field(invoice, "Buyer tax id")
+  let seller-tax = (field(invoice, "Seller tax id"), address-tax-id(invoice, "Seller")).filter(text => text != "").first(default: "")
+  let buyer-tax = address-tax-id(invoice, "Buyer")
 
   let (own-number, invoice-number) = (field(invoice, "Delivery note"), field(invoice, "Number"))
   // The number of the invoice never stands in for the number of the delivery note.
@@ -296,7 +305,7 @@
       (34, "Dátum dodania    :" + short-date(delivered)),
     ),
     row(
-      (0, "DIČ:" + field(invoice, "Seller tax id")),
+      (0, "DIČ:" + seller-tax),
       (34, if issued == "" { "" } else { "Dátum vyhotovenia:" + short-date(issued) }),
     ),
     "IČ DPH:" + field(invoice, "Seller vat id"),

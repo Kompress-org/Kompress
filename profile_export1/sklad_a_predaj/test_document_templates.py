@@ -25,7 +25,7 @@ def rows(table, *values):
 
 def account(iban, **changes):
     return {"IBAN": iban.replace(" ", ""), "Payment ID": "2026000123", "Payment means": "30",
-            "Bank name": None, "Payment provider ID": None} | changes
+            "Account name": None, "Payment provider ID": None} | changes
 
 
 def tax(category, rate, reason=None, code=None):
@@ -42,11 +42,12 @@ INVOICE = {
         "Seller name": "Predajca, s.r.o.", "Seller street": "Moyzesova 3", "Seller postal code": "811 05",
         "Seller city": "Bratislava", "Seller country": "SK", "Seller registration id": "12345678",
         "Seller vat id": "SK2120000773", "Seller tax id": "2120000773",
+        "Seller electronic address": "2120000773", "Seller electronic address scheme": "0245",
         "Seller legal information": "Mestský súd Bratislava III, vložka 1/B",
         "Seller telephone": "+421944111111", "Seller contact": "Ján Novák",
         "Buyer name": "Kupec, a.s.", "Buyer street": "Dlhá 1", "Buyer postal code": "949 01",
         "Buyer city": "Nitra", "Buyer country": "SK", "Buyer registration id": "87654321",
-        "Buyer vat id": "SK2020000001", "Buyer tax id": "2020000001",
+        "Buyer vat id": "SK2020000001", "Buyer electronic address": "2020000001", "Buyer electronic address scheme": "0245",
         "Buyer telephone": "+421900222222", "Buyer contact": "Eva Malá",
         "Delivery name": "Sklad Nitra", "Delivery street": "Poľná 5", "Delivery postal code": "949 05",
         "Delivery city": "Nitra", "Delivery country": "SK",
@@ -55,8 +56,7 @@ INVOICE = {
         "Rounding amount": money("0.00"), "Payable amount": money("100.00"),
     },
     "einvoice_references": [],
-    "einvoice_accounts": rows("einvoice_accounts", account(
-        IBAN, **{"Bank name": "Tatra banka", "Payment provider ID": "TATRSKBX"})),
+    "einvoice_accounts": rows("einvoice_accounts", account(IBAN, **{"Payment provider ID": "TATRSKBX"})),
     "einvoice_discounts": [],
     "einvoice_lines": [{
         "einvoice_lines": {
@@ -157,7 +157,6 @@ class DocumentTemplates(unittest.TestCase):
             f"{'DIČ:2120000773':34}Dátum vyhotovenia:28-12-26 Splatná  14dní",
             f"{'IČ DPH:SK2120000773':34}Dátum dodania    :27-12-26 do 11-01-27",
             "sídlo: Predajca, s.r.o., Moyzesova 3, 811 05 Bratislava",
-            "banka: Tatra banka",
             f"č.účtu-IBAN: {IBAN}, BIC: TATRSKBX",
             f"{'Kupujúci  :':21}{'IČO:':8}{'87654321':11}|    Poštová adresa kupujúceho:",
             f"{'DIČ:2020000001,':19}IČ DPH:SK2020000001  |",
@@ -174,8 +173,26 @@ class DocumentTemplates(unittest.TestCase):
         )
         text = "\n".join(lines)
         self.assertIn("spôsob úhrady: PREVOD", text)
-        for absent in ("KS 0008", "Mena:", "DPH v EUR", "Zaokrúhlenie", "Príjemca platby"):
+        for absent in ("KS 0008", "Mena:", "DPH v EUR", "Zaokrúhlenie", "Príjemca platby", "banka:", "účet:"):
             self.assertNotIn(absent, text)
+
+    def test_a_tax_id_is_printed_only_when_the_xml_carries_it(self):
+        for changes, seller, buyer in (
+            ({"Seller tax id": "2120000999"}, "2120000999", "2020000001,"),
+            ({"Seller tax id": None}, "2120000773", "2020000001,"),
+            ({"Seller tax id": "", "Seller electronic address scheme": "9950"}, "", "2020000001,"),
+            ({"Seller tax id": None, "Seller electronic address": None}, "", "2020000001,"),
+            ({"Buyer electronic address": "ATU12345678", "Buyer electronic address scheme": "9914"}, "2120000773", ""),
+            ({"Buyer electronic address scheme": None}, "2120000773", ""),
+            ({"Buyer electronic address": None}, "2120000773", ""),
+        ):
+            # No XML has a place for this column, so its value never reaches the paper.
+            data = invoice({"Buyer tax id": "2020000999"} | changes)
+            for template in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+                with self.subTest(template=template, changes=changes):
+                    lines = self.one_page(template, data)
+                    self.assertEqual([line[4:19].strip() for line in lines if line.startswith("DIČ:")], [seller, buyer])
+                    self.assertNotIn("2020000999", "\n".join(lines))
 
     def test_no_date_stands_in_for_another_date(self):
         seller = f"{'Predávajúci:':17}{'IČO:':6}{'12345678':11}Daňová povinnosť :"
@@ -344,8 +361,10 @@ class DocumentTemplates(unittest.TestCase):
             " " * 22 + "K faktúre č.: 2026000100 zo dňa 01-12-26",
             f"{'| Dobropis':>43}{'100.00':>13} EUR{'|':>11}",
         )
+        # The purpose is not in the XML, so an advance has the same label.
         lines = self.one_page("invoice.typ", invoice(einvoice_references=[reference("advance")]))
-        self.assertLines(lines, " " * 22 + "Záloha, faktúra č.: 2026000100 zo dňa 01-12-26")
+        self.assertLines(lines, " " * 22 + "K faktúre č.: 2026000100 zo dňa 01-12-26")
+        self.assertNotIn("Záloha", "\n".join(lines))
         for code in ("381", "384", "261", "396"):
             self.one_page("invoice.typ", invoice({"Type code": code}), "číslo pôvodnej faktúry")
         # Money goes back with a dobropis, so it needs no due date and no account.
@@ -382,26 +401,27 @@ class DocumentTemplates(unittest.TestCase):
         for absent in ("Základ", "Spolu s DPH"):
             self.assertNotIn(absent, "\n".join(lines))
 
-    def test_every_account_is_printed_once_with_its_own_bank_and_bic(self):
+    def test_every_account_is_printed_once_with_its_own_bic_and_name(self):
         data = invoice({"Payee name": "Faktor, a.s."}, einvoice_accounts=[
-            # The last word of a bank name is never taken for its BIC.
-            account(IBAN, **{"Bank name": "Tatra banka TATRSKBX"}),
-            account(IBAN, **{"Bank name": "Tatra banka TATRSKBX", "Payment ID": "7"}),
-            account(OTHER_IBAN, **{"Bank name": "Slovenská sporiteľňa", "Payment provider ID": "GIBASKBX"}),
+            # No XML has a place for the name of a bank, so it never reaches the paper.
+            account(IBAN, **{"Account name": "Predajca", "Bank name": "Tatra banka TATRSKBX"}),
+            account(IBAN, **{"Account name": "Predajca", "Payment ID": "7"}),
+            account(OTHER_IBAN, **{"Account name": "Predajca, s.r.o., pobočka Nitra", "Payment provider ID": "GIBASKBX"}),
             account(OTHER_IBAN),
-            account("", **{"Bank name": "Tatra banka", "Payment provider ID": "TATRSKBX"}),
+            account("", **{"Account name": "Predajca", "Payment provider ID": "TATRSKBX"}),
         ])
         for template in ("invoice.typ", "proforma.typ"):
             with self.subTest(template=template):
                 lines = self.one_page(template, data)
-                start = lines.index(f"banka: Tatra banka TATRSKBX, č.účtu-IBAN: {IBAN}")
+                start = lines.index(f"č.účtu-IBAN: {IBAN}, účet: Predajca")
                 self.assertEqual(lines[start + 1:start + 6], [
-                    "banka: Slovenská sporiteľňa",
                     f"č.účtu-IBAN: {OTHER_IBAN}, BIC: GIBASKBX",
+                    "účet: Predajca, s.r.o., pobočka Nitra",
                     f"č.účtu-IBAN: {OTHER_IBAN}",
-                    "banka: Tatra banka, BIC: TATRSKBX",
+                    "BIC: TATRSKBX, účet: Predajca",
                     "Príjemca platby: Faktor, a.s.",
                 ])
+                self.assertNotIn("banka", "\n".join(lines))
         self.one_page("invoice.typ", invoice(einvoice_accounts=[]), "IBAN")
         self.one_page("proforma.typ", invoice(einvoice_accounts=[account("")]), "IBAN")
         for template in ("invoice.typ", "proforma.typ"):

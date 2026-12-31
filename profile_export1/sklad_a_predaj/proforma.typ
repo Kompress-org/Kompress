@@ -22,6 +22,8 @@
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
   "einvoices.Seller tax id",
+  "einvoices.Seller electronic address",
+  "einvoices.Seller electronic address scheme",
   "einvoices.Buyer name",
   "einvoices.Buyer street",
   "einvoices.Buyer postal code",
@@ -30,7 +32,8 @@
   "einvoices.Buyer registration id",
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
-  "einvoices.Buyer tax id",
+  "einvoices.Buyer electronic address",
+  "einvoices.Buyer electronic address scheme",
   "einvoices.Delivery name",
   "einvoices.Delivery street",
   "einvoices.Delivery postal code",
@@ -40,11 +43,11 @@
   "einvoices.Prepaid amount",
   "einvoices.Rounding amount",
   "einvoices.Payable amount",
-  "einvoice_accounts[].einvoice_accounts.Bank name",
   "einvoice_accounts[].einvoice_accounts.IBAN",
   "einvoice_accounts[].einvoice_accounts.Payment ID",
   "einvoice_accounts[].einvoice_accounts.Payment means",
   "einvoice_accounts[].einvoice_accounts.Payment provider ID",
+  "einvoice_accounts[].einvoice_accounts.Account name",
   "einvoice_discounts[].einvoice_discounts.Charge",
   "einvoice_discounts[].einvoice_discounts.Reason",
   "einvoice_discounts[].einvoice_discounts.Amount",
@@ -254,6 +257,11 @@
   codes.filter(code => code != "").first(default: "")
 }
 
+// The XML has no DIČ of the buyer and may miss the one of the seller. An electronic address of the scheme 0245 is a DIČ.
+#let address-tax-id(invoice, side) = {
+  if field(invoice, side + " electronic address scheme") == "0245" { field(invoice, side + " electronic address") } else { "" }
+}
+
 // 20.00 -> 20
 #let plain-number(raw) = if raw.contains(".") { raw.trim("0", at: std.end).trim(".", at: std.end) } else { raw }
 
@@ -281,16 +289,16 @@
   iban.replace(regex(".{4}"), part => part.text + " ").trim()
 }
 
-// Every account once, with the bank, the number and the BIC of its own row.
+// Every account once, with the number, the BIC and the name of its own row. The XML has no name of a bank.
 #let account-lines(accounts) = accounts.map(account => {
   let parts = (
-    ("banka: ", field(account, "Bank name")),
     ("č.účtu-IBAN: ", account-number(field(account, "IBAN"))),
     ("BIC: ", field(account, "Payment provider ID")),
+    ("účet: ", field(account, "Account name")),
   ).filter(((_, value)) => value != "").map(((label, value)) => label + value)
   let line = parts.join(", ", default: "")
   // A long name keeps its own line, so that no account number breaks in two.
-  if length-of(line) <= width or parts.len() == 1 { (line,) } else { (parts.first(), parts.slice(1).join(", ")) }
+  if length-of(line) <= width or parts.len() == 1 { (line,) } else { (parts.slice(0, -1).join(", "), parts.last()) }
 }).dedup().flatten()
 
 // What a finished proforma has. A gap stays blank on the paper and is named in a warning above the preview.
@@ -364,7 +372,8 @@
   ))
   // Long numbers start further left, so the line in the middle stays straight.
   let before-middle(column, text) = (calc.min(column, 39 - length-of(text)), text)
-  let buyer-tax = field(invoice, "Buyer tax id")
+  let seller-tax = (field(invoice, "Seller tax id"), address-tax-id(invoice, "Seller")).filter(text => text != "").first(default: "")
+  let buyer-tax = address-tax-id(invoice, "Buyer")
 
   let number = "PREDFAKTÚRA č.: " + field(invoice, "Number")
   let title(page) = fold((row(
@@ -409,7 +418,7 @@
       (34, "Dátum vyhotovenia:" + short-date(issued)),
     ),
     row(
-      (0, "DIČ:" + field(invoice, "Seller tax id")),
+      (0, "DIČ:" + seller-tax),
       (34, "Splatná do       :" + short-date(due)), (61, due-days),
     ),
     row(
