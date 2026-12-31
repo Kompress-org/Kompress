@@ -236,7 +236,7 @@ class SalesProfiles(unittest.TestCase):
                 for field in ("Name", "Value"):
                     self.assertEqual(pairs[field]["only_when"], [{"column": source, "filled": True}])
 
-    def test_stock_card_vat_rate_choices_are_zero_five_and_twenty_three(self):
+    def test_stock_card_vat_rate_choices_are_zero_five_nineteen_and_twenty_three(self):
         for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
                 card = tables["Skladova_karta"]
@@ -245,7 +245,7 @@ class SalesProfiles(unittest.TestCase):
                 self.assertTrue(vat["required"])
                 validation, = [v for v in card["validations"] if v["column"] == "DPH %"]
                 self.assertEqual(validation["changes"]["allowed_values"], {
-                    "values": ["0", "5", "23"],
+                    "values": ["0", "5", "19", "23"],
                     "allow_empty": False,
                     "case_insensitive": False,
                 })
