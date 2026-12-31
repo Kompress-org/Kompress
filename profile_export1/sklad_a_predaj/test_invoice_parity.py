@@ -74,6 +74,13 @@ def xml_fields(tables, mapping):
     return routes
 
 
+def template_fields(name):
+    """The paths a Typst template asks for, in the order it declares them."""
+    source = (SALES / name).read_text(encoding="utf-8")
+    declared = source.split("#let kompress_fields = (\n", 1)[1].split("\n)\n", 1)[0]
+    return re.findall(r'"([^"]+)"', declared)
+
+
 class InvoiceParity(unittest.TestCase):
     def fields(self, source):
         fields = set()
@@ -144,3 +151,40 @@ class InvoiceParity(unittest.TestCase):
                     scope = scope_for(aliases)
                     actual = {column for owner, column in fields if owner == scope}
                     self.assertEqual(columns - actual, set(), f"{path.name} {aliases}: {columns - actual}")
+
+    def test_every_typst_template_reads_only_columns_of_the_invoice_tables(self):
+        tables, _ = outgoing()
+        templates = sorted(path.name for path in SALES.glob("*.typ"))
+        self.assertEqual(templates, ["delivery_note.typ", "invoice.typ", "proforma.typ"])
+        for name in templates:
+            fields = template_fields(name)
+            self.assertCountEqual(fields, set(fields), name)
+            for field in fields:
+                with self.subTest(template=name, field=field):
+                    # Every list hangs on the table before it through a link.
+                    *lists, column = field.split("[].")
+                    parent = "einvoices"
+                    for table in lists:
+                        self.assertIn(f"link({parent})", {c.get("field_type") for c in tables[table].values()})
+                        parent = table
+                    table, *links, column = column.split(".")
+                    self.assertEqual(table, parent)
+                    for link in links:
+                        table = re.fullmatch(r"link\((\w+)\)", tables[table][link]["field_type"]).group(1)
+                    self.assertIn(column, tables[table])
+
+    def test_proforma_and_delivery_note_never_ask_for_what_they_must_not_print(self):
+        tables, _ = outgoing()
+        proforma, note = template_fields("proforma.typ"), template_fields("delivery_note.typ")
+        for table in ("einvoice_vat", "einvoice_references"):
+            self.assertFalse([field for field in proforma + note if table in field])
+        for column in ("Tax total", "Tax inclusive total", "VAT in EUR", "Tax point date", "Delivery note"):
+            self.assertNotIn(f"einvoices.{column}", proforma)
+        for column in ("Note", "Type code", "Due date", "Tax point date", "Seller.Banka"):
+            self.assertNotIn(f"einvoices.{column}", note)
+        self.assertFalse([field for field in note if "einvoice_accounts" in field or "discounts" in field])
+        amounts = {(table, column) for table, columns in tables.items() for column, declared in columns.items()
+                   if declared.get("field_type") == "money"}
+        for field in note:
+            table, column = field.split("[].")[-1].split(".", 1)
+            self.assertNotIn((table, column), amounts)
