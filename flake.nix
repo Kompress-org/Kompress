@@ -35,6 +35,10 @@
             pkgs.libxkbcommon
           ];
 
+          # Bake OpenSSL into ELF RUNPATH so server --render-worker (which clears its env)
+          # still resolves libssl/libcrypto when built via cargo watch-server with lld.
+          NIX_CFLAGS_LINK = "-Wl,-rpath,${pkgs.openssl.out}/lib";
+
           # Keep font discovery deterministic when running the prebuilt GUI.
           FONTCONFIG_FILE = "${pkgs.fontconfig.out}/etc/fonts/fonts.conf";
           FONTCONFIG_PATH = "${pkgs.fontconfig.out}/etc/fonts";
