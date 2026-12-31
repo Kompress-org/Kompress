@@ -22,9 +22,25 @@ def columns(table):
     return {c["name"]: c for c in table["columns"]}
 
 
-def allowed_values(table, column):
+def changes(table, column):
     rule, = [v for v in table["validations"] if v["column"] == column]
-    return rule["changes"]["allowed_values"]
+    return rule["changes"]
+
+
+def allowed_values(table, column):
+    return changes(table, column)["allowed_values"]
+
+
+def explained(guide):
+    """The codes a guide explains, in its order. Each has a line of its own."""
+    return re.findall(r"^([A-Z0-9-]+): \S", guide, re.M)
+
+
+def targets_of(rules, name):
+    """The rows a connection writes, with the values of their columns."""
+    rule, = [r for r in rules if r["name"] == name]
+    return {t["key"]: {p["column"]["name"]: p["value"] for p in t.get("pairs", [])}
+            for g in rule["groups"] for t in g["targets"]}
 
 
 def source_value(table, column):
@@ -50,6 +66,11 @@ def money_of_the_order(name, link, rounding="half_up"):
 
 
 IN_EUR = {"column": {"table": {"name": "Zakazka"}, "name": "Mena"}, "values": ["EUR"]}
+# UN/ECE Rec 20 and 21. A pallet is XPX, XPA is a small packet.
+UNIT_CODES = ["H87", "KGM", "GRM", "LTR", "MLT", "MTR", "MTK", "MTQ", "HUR", "DAY", "MON", "SET",
+              "XPK", "XBX", "XCT", "XPX", "C62"]
+PAYMENT_CODES = ["1", "10", "30", "42", "48", "49", "54", "55", "58", "59", "97"]
+CREDIT_AND_DEBIT = ["80", "84", "381", "383", "384", "396", "527", "261"]
 
 
 class SalesProfiles(unittest.TestCase):
@@ -63,8 +84,26 @@ class SalesProfiles(unittest.TestCase):
         self.assertEqual(connections["version"], 1)
         self.assertCountEqual([c["name"] for c in connections["table_connections"]], [
             "Stav podľa dátumov", "Príjem tovaru", "DPH zo Zákazky", "Faktúra zo Zákazky",
-            "Výdaj tovaru", "Evidencia prijatých faktúr",
+            "Pôvodná faktúra zo Zákazky", "Výdaj tovaru", "Evidencia prijatých faktúr",
         ])
+
+    def test_the_files_repeat_no_key_table_column_or_rule(self):
+        def once(names):
+            self.assertEqual(len(names), len(set(names)), names)
+
+        def unique(pairs):
+            once([key for key, _ in pairs])
+            return dict(pairs)
+
+        for path in (BLUEPRINT, CONNECTIONS):
+            json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
+        blueprint = json.loads(BLUEPRINT.read_text(encoding="utf-8"))
+        once([t["name"] for t in blueprint["tables"]])
+        for table in blueprint["tables"]:
+            with self.subTest(table=table["name"]):
+                once([c["name"] for c in table["columns"]])
+                for part in ("scripts", "validations"):
+                    once([item["column"] for item in table.get(part, [])])
 
     def test_shared_invoice_tables_match_the_warehouse_preset(self):
         if not (SERVER / "Cargo.toml").is_file():
@@ -86,6 +125,36 @@ class SalesProfiles(unittest.TestCase):
             with self.subTest(table=name):
                 self.assertTrue(tables[name]["global"])
                 self.assertEqual(tables[name], {**expected[name], "create": False})
+
+    def test_the_address_book_matches_the_warehouse_preset(self):
+        if not (SERVER / "Cargo.toml").is_file():
+            self.skipTest("server submodule is not checked out")
+        preset = SERVER / "src/modules/einvoicing/presets/sklad_a_predaj_adresar.json"
+        expected = json.loads(preset.read_text(encoding="utf-8"))
+        _, tables, _ = next(sales_profiles())
+        # The server refuses a year whose shared table differs from the one it has.
+        self.assertEqual(tables["adresar"], {**expected, "create": False})
+
+    def test_the_address_book_keeps_the_account_name_and_the_bic_and_no_fax(self):
+        _, tables, rules = next(sales_profiles())
+        book, order = columns(tables["adresar"]), columns(tables["Zakazka"])
+        names = list(book)
+        start = names.index("Ucet")
+        self.assertEqual(names[start:start + 4], ["Ucet", "Nazov_uctu", "BIC", "SkladM"])
+        self.assertNotIn("Fax.", names)
+        # The other old columns wait for a decision of their own.
+        for kept in ("KZ", "Banka", "Pravna forma"):
+            self.assertIn(kept, names)
+        account = targets_of(rules, "Faktúra zo Zákazky")["account"]
+        for column, live, target in (("Nazov_uctu", "Nazov_uctu_dodavatela", "Account name"),
+                                     ("BIC", "BIC_dodavatela", "Payment provider ID")):
+            with self.subTest(column=column):
+                self.assertEqual(book[column], {"name": column, "field_type": "text"})
+                self.assertNotIn(column, {s["column"] for s in tables["adresar"]["scripts"]})
+                self.assertEqual(order[live], {
+                    "name": live, "linked_value": {"link_column": "Dodavatel", "source_column": column}})
+                self.assertIn(live, tables["Zakazka"]["hidden_from_forms"])
+                self.assertEqual(account[target], source_value("Zakazka", live))
 
     def test_invoice_registers_follow_the_original_efaktura_ids(self):
         _, tables, rules = next(sales_profiles())
@@ -296,10 +365,11 @@ class SalesProfiles(unittest.TestCase):
                 self.assertNotIn("Banka_dodavatela", json.dumps([tables, rules]))
                 self.assertNotIn("Bank name", account)
                 for field, source in (("Payment means", "Sposob_uhrady"), ("IBAN", "Ucet_dodavatela"),
-                                      ("Payment ID", "VS")):
+                                      ("Account name", "Nazov_uctu_dodavatela"),
+                                      ("Payment provider ID", "BIC_dodavatela"), ("Payment ID", "VS")):
                     self.assertEqual(account[field]["Source"], {"table": {"name": "Zakazka"}, "name": source})
-                self.assertNotIn("Account name", account)
-                self.assertNotIn("Payment provider ID", account)
+                # The order has no text of its own for the payment, so it stays open on the draft.
+                self.assertNotIn("Payment means text", account)
                 line = targets["einvoice_lines"]
                 self.assertIn("PC", {s["column"] for s in tables["Tovar"]["scripts"]})
                 self.assertEqual(line["Unit"]["Source"], {"table": {"name": "Tovar"}, "name": "Jednotka"})
@@ -323,9 +393,11 @@ class SalesProfiles(unittest.TestCase):
         rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
         pairs = {(t["table"]["name"], p["column"]["name"]): p["value"]
                  for g in rule["groups"] for t in g["targets"] for p in t.get("pairs", [])}
-        # Only the names of the item properties are written by the connection itself.
-        self.assertEqual({key for key, value in pairs.items() if {"Fixed", "First"} & set(value["kind"])},
-                         {("einvoice_line_properties", "Name")})
+        # The connection itself writes only the names of the item properties, the scheme of a customs code
+        # and what a reference is for. The XML has no place for the last one.
+        self.assertEqual({key for key, value in pairs.items() if {"Fixed", "First"} & set(value["kind"])}, {
+            ("einvoice_line_properties", "Name"), ("einvoice_line_codes", "Scheme"), ("einvoice_references", "Purpose"),
+        })
         for target, column, table, field in (
             ("einvoices", "Type code", "Zakazka", "Typ_dokladu"),
             ("einvoices", "Tax point date", "Zakazka", "Datum_danovej_povinnosti"),
@@ -346,8 +418,7 @@ class SalesProfiles(unittest.TestCase):
                          {"name": "Datum_danovej_povinnosti", "field_type": "date"})
         self.assertEqual(order["Sposob_uhrady"], {"name": "Sposob_uhrady", "field_type": "text"})
         self.assertEqual(allowed_values(tables["Zakazka"], "Sposob_uhrady"), {
-            "values": ["1", "10", "30", "42", "48", "49", "54", "55", "58", "59"],
-            "allow_empty": True, "case_insensitive": False,
+            "values": PAYMENT_CODES, "allow_empty": True, "case_insensitive": False,
         })
         self.assertEqual(columns(tables["Skladova_karta"])["Jednotka"], {"name": "Jednotka", "field_type": "text"})
         self.assertEqual(goods["Jednotka"]["linked_value"], {
@@ -364,7 +435,133 @@ class SalesProfiles(unittest.TestCase):
         guide = category["description"]
         codes = allowed_values(card, "Kategoria_DPH")["values"]
         self.assertEqual(re.findall(r"\b([A-Z]+): ", guide), codes)
+        # Not only E needs a reason.
+        self.assertIn("Kategórie E, AE, K, G a O vyžadujú na faktúre dôvod.", guide)
         self.assertNotRegex(guide, "[;—–]")
+
+    def test_every_code_list_of_the_invoice_has_a_guide_that_checks_nothing(self):
+        _, tables, _ = next(sales_profiles())
+        for table, column in (("Skladova_karta", "Jednotka"), ("Tovar", "Jednotka"), ("Zakazka", "Sposob_uhrady"),
+                              ("Zakazka", "Typ_dokladu"), ("DPH_zakazky", "Kod_oslobodenia")):
+            with self.subTest(table=table, column=column):
+                rule = changes(tables[table], column)
+                self.assertEqual(set(rule), {"allowed_values", "pattern"})
+                # Without the empty rules the server would not keep the guide of a code list.
+                self.assertEqual(set(rule["pattern"]), {"description", "rules"})
+                self.assertEqual(rule["pattern"]["rules"], [])
+                guide = rule["pattern"]["description"]
+                self.assertCountEqual(explained(guide), rule["allowed_values"]["values"])
+                self.assertNotRegex(guide, "[;—–]")
+                self.assertNotIn(column, {s["column"] for s in tables[table].get("scripts", [])})
+
+    def test_units_are_codes_and_the_supplier_keeps_its_own(self):
+        _, tables, _ = next(sales_profiles())
+        for table in ("Skladova_karta", "Tovar"):
+            with self.subTest(table=table):
+                self.assertEqual(allowed_values(tables[table], "Jednotka"),
+                                 {"values": UNIT_CODES, "allow_empty": True, "case_insensitive": False})
+        self.assertEqual(changes(tables["Skladova_karta"], "Jednotka"), changes(tables["Tovar"], "Jednotka"))
+        # A received invoice can use any unit, so the remembered one stays free text.
+        self.assertEqual(columns(tables["Prevod_tovaru"])["Jednotka"],
+                         {"name": "Jednotka", "field_type": "text", "required": True})
+        self.assertFalse(tables["Prevod_tovaru"].get("validations"))
+
+    def test_the_templates_have_a_word_for_every_code_that_can_be_chosen(self):
+        for name in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+            source = BLUEPRINT.with_name(name).read_text(encoding="utf-8")
+            for words, codes in (("units", UNIT_CODES), ("payments", [c for c in PAYMENT_CODES if c != "1"])):
+                if (name, words) == ("delivery_note.typ", "payments"):
+                    continue
+                with self.subTest(template=name, words=words):
+                    block = source.split(f"#let {words} = (\n", 1)[1].split("\n)\n", 1)[0]
+                    known = re.findall(r'"?(\w+)"?: "[^"]+"', block)
+                    self.assertEqual(set(codes) - set(known), set())
+
+    def test_the_new_invoice_texts_of_an_order_are_optional_and_start_blank(self):
+        _, tables, rules = next(sales_profiles())
+        order = tables["Zakazka"]
+        invoice = targets_of(rules, "Faktúra zo Zákazky")["invoice"]
+        for column, target in (("Referencia_odberatela", "Buyer reference"), ("Poznamka", "Note"),
+                               ("Platobne_podmienky", "Payment terms")):
+            with self.subTest(column=column):
+                self.assertEqual(columns(order)[column], {"name": column, "field_type": "text"})
+                self.assertNotIn(column, {s["column"] for s in order["scripts"]})
+                self.assertNotIn(column, {v["column"] for v in order["validations"]})
+                self.assertEqual(invoice[target], source_value("Zakazka", column))
+                self.assertIn(target, columns(tables["einvoices"]))
+        # Nobody asked for the country of a delivery address to be required.
+        self.assertEqual(columns(tables["Dodacia_adresa"])["Stat"], {"name": "Stat", "field_type": "text"})
+
+    def test_only_a_chosen_original_invoice_makes_a_reference(self):
+        _, tables, rules = next(sales_profiles())
+        order, helper = tables["Zakazka"], tables["Povodna_faktura_zakazky"]
+        self.assertEqual(columns(order)["Povodna_faktura"], {"name": "Povodna_faktura", "field_type": "link(einvoices)"})
+        # A copied order corrects nothing until somebody chooses an invoice again.
+        self.assertEqual(order["carry"][0]["fields"]["Povodna_faktura"], {"rule": "clear"})
+        self.assertFalse(helper.get("global", False))
+        self.assertEqual(helper["columns"], [
+            {"name": "Zakazka", "field_type": "link(Zakazka)", "required": True, "unique": True},
+            {"name": "Faktura", "field_type": "link(einvoices)", "required": True},
+        ])
+        # A connection has no condition for a single row of the invoice, and Purpose is required there.
+        # So the helper has a row only while the order names an invoice, and only that row makes a reference.
+        chosen, = [r for r in rules if r["name"] == "Pôvodná faktúra zo Zákazky"]
+        self.assertTrue(chosen["follow"])
+        self.assertEqual(chosen["source"], {"name": "Zakazka"})
+        self.assertEqual(chosen["conditions"], [{"column": {"name": "Povodna_faktura"}, "filled": True}])
+        group, = chosen["groups"]
+        target, = group["targets"]
+        self.assertEqual((target["table"], target["can_create"]), ({"name": "Povodna_faktura_zakazky"}, True))
+        self.assertEqual({p["column"]["name"]: p["value"] for p in target["pairs"]}, {
+            "Zakazka": {"kind": {"ThisRecord": {}}}, "Faktura": source_value("Zakazka", "Povodna_faktura"),
+        })
+        rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
+        group, = [g for g in rule["groups"] if any(t["table"]["name"] == "einvoice_references" for t in g["targets"])]
+        self.assertEqual(group["each"], {"table": {"name": "Povodna_faktura_zakazky"}, "name": "Zakazka"})
+        self.assertEqual([t["key"] for t in group["targets"]], [group["main"]])
+        reference = targets_of(rules, "Faktúra zo Zákazky")[group["main"]]
+        # The number and the date follow the chosen invoice, nobody types them.
+        self.assertEqual(set(reference), {"Invoice", "Original invoice", "Purpose"})
+        self.assertEqual(reference["Invoice"], {"kind": {"Row": "invoice"}})
+        self.assertEqual(reference["Original invoice"], source_value("Povodna_faktura_zakazky", "Faktura"))
+        advance, change = reference["Purpose"]["kind"]["First"]["values"]
+        self.assertEqual(change, {"kind": {"Fixed": {"kind": {"Text": "change"}}}})
+        self.assertEqual(advance["kind"], {"Fixed": {"kind": {"Text": "advance"}}})
+        condition, = advance["only_when"]
+        self.assertEqual(condition["column"], {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"})
+        self.assertCountEqual(condition["values"] + CREDIT_AND_DEBIT, allowed_values(order, "Typ_dokladu")["values"])
+
+    def test_the_reason_of_a_zero_rate_is_entered_on_the_tax_row_of_the_order(self):
+        _, tables, rules = next(sales_profiles())
+        totals = tables["DPH_zakazky"]
+        for column in ("Kod_oslobodenia", "Dovod_oslobodenia"):
+            self.assertEqual(columns(totals)[column], {"name": column, "field_type": "text"})
+        # The connection that makes the tax row leaves both columns to the person, so they stay when goods change.
+        made = targets_of(rules, "DPH zo Zákazky")["own_vat"]
+        self.assertEqual(set(made), {"Zakazka", "Sadzba", "Kategoria_DPH"})
+        codes = allowed_values(totals, "Kod_oslobodenia")
+        self.assertTrue(codes["allow_empty"])
+        self.assertEqual(len(codes["values"]), 62)
+        for code in codes["values"]:
+            self.assertRegex(code, r"^VATEX-EU-[A-Z0-9]+(-[A-Z0-9]+)*$")
+        self.assertLess({"VATEX-EU-AE", "VATEX-EU-IC", "VATEX-EU-G", "VATEX-EU-O", "VATEX-EU-79-C", "VATEX-EU-132",
+                         "VATEX-EU-132-1Q", "VATEX-EU-135-1", "VATEX-EU-151-1AA", "VATEX-EU-309"}, set(codes["values"]))
+        guide = changes(totals, "Kod_oslobodenia")["pattern"]["description"]
+        # The law wants these words on the invoice and the program adds none of them.
+        for words in ("prenesenie daňovej povinnosti", "dodanie je oslobodené od dane"):
+            self.assertIn(words, guide)
+        vat = targets_of(rules, "Faktúra zo Zákazky")["vat"]
+        for target, column in (("Exemption reason code", "Kod_oslobodenia"), ("Exemption reason", "Dovod_oslobodenia")):
+            with self.subTest(column=column):
+                self.assertEqual(vat[target], {
+                    "kind": {"Child": {
+                        "via": {"table": {"name": "DPH_zakazky"}, "name": "Zakazka"},
+                        "column": {"name": column},
+                        "find": vat["Taxable amount"]["kind"]["Child"]["find"],
+                    }},
+                    "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"},
+                                   "values": ["E", "AE", "K", "G", "O"]}],
+                })
 
     def test_goods_copy_the_vat_category_of_the_card_and_may_change_it(self):
         _, tables, _ = next(sales_profiles())
@@ -515,23 +712,23 @@ class SalesProfiles(unittest.TestCase):
             "values": ["-", *(c for c in categories if c != "O")],
         }]})
         # The standard and the zero rate must not carry a reason.
-        self.assertIn("Ask", pairs["Exemption reason"]["kind"])
-        self.assertEqual(pairs["Exemption reason"]["only_when"], [{
-            "column": chosen, "values": [c for c in categories if c not in ("S", "Z")],
-        }])
+        for reason in ("Exemption reason code", "Exemption reason"):
+            self.assertEqual(pairs[reason]["only_when"], [{
+                "column": chosen, "values": [c for c in categories if c not in ("S", "Z")],
+            }])
 
     def test_order_numbers_reach_the_invoice_without_a_fallback(self):
         for name, tables, rules in sales_profiles():
             with self.subTest(profile=name):
                 rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
                 header, = [t for g in rule["groups"] for t in g["targets"] if t["table"]["name"] == "einvoices"]
-                for field, source in (("Order reference", "Obj"), ("Sales order reference", "ObjObj")):
+                for field, source in (("Order reference", "Obj"), ("Sales order reference", "ObjObj"),
+                                      ("Buyer reference", "Referencia_odberatela")):
                     self.assertIn(source, columns(tables["Zakazka"]))
                     self.assertIn(field, columns(tables["einvoices"]))
                     pair, = [p for p in header["pairs"] if p["column"]["name"] == field]
                     self.assertEqual(pair["value"], {
                         "kind": {"Source": {"table": {"name": "Zakazka"}, "name": source}}})
-                self.assertNotIn("Buyer reference", [p["column"]["name"] for p in header["pairs"]])
 
     def test_expiry_is_text_from_the_stock_card_to_the_invoice(self):
         for name, tables, rules in sales_profiles():
@@ -554,8 +751,8 @@ class SalesProfiles(unittest.TestCase):
         for name in ("EAN", "SUKL_kod"):
             self.assertEqual(columns(catalogue)[name], {"name": name, "field_type": "text"})
         # The ŠÚKL code is free text, only the EAN has a rule. A blank EAN is allowed.
-        rule, = catalogue["validations"]
-        self.assertEqual(rule["column"], "EAN")
+        self.assertNotIn("SUKL_kod", {v["column"] for v in catalogue["validations"]})
+        rule, = [v for v in catalogue["validations"] if v["column"] == "EAN"]
         self.assertEqual(set(rule["changes"]), {"limits", "pattern"})
         # The server compares a shared table with its stored form, so every field is written out.
         # The count mode 1 is characters, the position 3 is from the start and the constraint 2 is digits.
@@ -584,6 +781,48 @@ class SalesProfiles(unittest.TestCase):
         line, = [t for g in rule["groups"] for t in g["targets"] if t["table"]["name"] == "einvoice_lines"]
         pair, = [p for p in line["pairs"] if p["column"]["name"] == "EAN"]
         self.assertEqual(pair, {"column": {"name": "EAN"}, "value": source_value("Tovar", "EAN")})
+
+    def test_the_customs_code_and_the_origin_follow_the_product_to_the_invoice_line(self):
+        _, tables, rules = next(sales_profiles())
+        catalogue, card, goods = (tables[name] for name in ("Sk_Osnova", "Skladova_karta", "Tovar"))
+        for name in ("Colny_kod", "Krajina_povodu"):
+            self.assertEqual(columns(catalogue)[name], {"name": name, "field_type": "text"})
+            for table in (catalogue, card, goods):
+                self.assertNotIn(name, {s["column"] for s in table.get("scripts", [])})
+            self.assertEqual(columns(goods)[name], {
+                "name": name, "linked_value": {"link_column": "C.Karty", "source_column": name}})
+        self.assertEqual(columns(card)["Colny_kod"], {
+            "name": "Colny_kod", "linked_value": {"link_column": "C.Tovaru", "source_column": "Colny_kod"}})
+        # The same product can come from another country in the next batch.
+        self.assertEqual(columns(card)["Krajina_povodu"], {"name": "Krajina_povodu", "linked_value": {
+            "link_column": "C.Tovaru", "source_column": "Krajina_povodu", "mode": "Copied", "overridable": True,
+        }})
+        made = targets_of(rules, "Faktúra zo Zákazky")
+        self.assertEqual(made["line"]["Origin country"], source_value("Tovar", "Krajina_povodu"))
+        # The scheme goes with the code. A scheme alone would write an empty code into the XML.
+        filled = [{"column": {"table": {"name": "Tovar"}, "name": "Colny_kod"}, "filled": True}]
+        self.assertEqual(made["customs"], {
+            "Line": {"kind": {"Row": "line"}},
+            "Code": {**source_value("Tovar", "Colny_kod"), "only_when": filled},
+            "Scheme": {"kind": {"Fixed": {"kind": {"Text": "TSP"}}}, "only_when": filled},
+        })
+
+    def test_the_customs_code_has_eight_digits_and_a_country_two_capitals(self):
+        _, tables, _ = next(sales_profiles())
+        for table, column, size, constraint in (
+            ("Sk_Osnova", "Colny_kod", 8, (2, None)), ("Sk_Osnova", "Krajina_povodu", 2, (6, "^[A-Z]$")),
+            ("Skladova_karta", "Krajina_povodu", 2, (6, "^[A-Z]$")),
+        ):
+            with self.subTest(table=table, column=column):
+                rule = changes(tables[table], column)
+                self.assertEqual(set(rule), {"limits", "pattern"})
+                self.assertEqual(rule["limits"], {"min": size, "max": size, "warn_at": None, "count_mode": 1})
+                # The constraint 2 is digits and 6 a regular expression for each character from the start.
+                self.assertEqual(rule["pattern"]["rules"], [{
+                    "position": {"kind": 3, "single": 0, "start": 0, "end": 0, "positions": []},
+                    "constraint": {"kind": constraint[0], "exact": None, "one_of": [], "regex": constraint[1]},
+                }])
+                self.assertNotRegex(rule["pattern"]["description"], "[;—–]")
 
     def test_the_sukl_code_never_leaves_the_product(self):
         blueprint = json.loads(BLUEPRINT.read_text(encoding="utf-8"))

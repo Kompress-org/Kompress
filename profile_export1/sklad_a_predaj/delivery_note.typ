@@ -1,5 +1,6 @@
 // The delivery note that goes with the goods, read from the same eFaktura tables as invoice.typ.
-// It names no price. The signed foot also proves that goods sold to another EU country arrived there.
+// It names no price and adds no sentence of its own. The signed foot also proves that goods sold to another
+// EU country arrived there.
 #let kompress_fields = (
   "einvoices.Number",
   "einvoices.Delivery note",
@@ -17,6 +18,7 @@
   "einvoices.Seller legal information",
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
+  "einvoices.Seller email",
   "einvoices.Seller tax id",
   "einvoices.Seller electronic address",
   "einvoices.Seller electronic address scheme",
@@ -28,6 +30,7 @@
   "einvoices.Buyer registration id",
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
+  "einvoices.Buyer email",
   "einvoices.Buyer electronic address",
   "einvoices.Buyer electronic address scheme",
   "einvoices.Delivery name",
@@ -56,7 +59,7 @@
 
 #let units = (
   C62: "KS", H87: "KS", EA: "KS", KGM: "KG", GRM: "G", LTR: "L", MLT: "ML", MTR: "M", MTK: "M2", MTQ: "M3",
-  HUR: "HOD", DAY: "DEŇ", SET: "SADA", PR: "PÁR", XPK: "BAL", XBX: "KRAB", XCT: "KART", XPX: "PAL",
+  HUR: "HOD", DAY: "DEŇ", MON: "MES", SET: "SADA", PR: "PÁR", XPK: "BAL", XBX: "KRAB", XCT: "KART", XPX: "PAL",
   TNE: "T", KMT: "KM", KWH: "KWH", NAR: "KS", PCE: "KS", XPP: "KS",
 )
 
@@ -296,7 +299,11 @@
   // Our own order number stands before the one of the customer, a missing one is left out.
   let orders = (field(invoice, "Sales order reference"), field(invoice, "Order reference"))
   let order = "Objednávka: " + orders.filter(text => text != "").dedup().join("/", default: "")
-  let contact = (field(invoice, "Seller telephone"), field(invoice, "Seller contact"))
+  let contact = (field(invoice, "Seller telephone"), field(invoice, "Seller contact"), field(invoice, "Seller email"))
+  let buyer-email = field(invoice, "Buyer email")
+  // An address too long for the narrow column gets its own line, so that it never breaks in two.
+  let (beside-email, own-line) = if length-of(buyer-email) <= 30 { (buyer-email, ()) } else { ("", ("e-mail: " + buyer-email,)) }
+  let buyer-contact = (field(invoice, "Buyer telephone"), beside-email).filter(text => text != "").map(text => wrap(text, 30)).flatten()
 
   let head = fold((
     rule,
@@ -321,7 +328,8 @@
     ..addresses,
     "-" * width,
     "Adresa skladu odberateľa: " + field(invoice, "Delivery name"),
-    ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
+    ..beside(delivery, buyer-contact),
+    ..own-line,
     order,
     ..goods-head,
   ))
@@ -334,7 +342,7 @@
   // are what the tax office asks for when the goods left for another EU country.
   let foot = (
     "",
-    "Tovar prevzatý v uvedenom množstve. Viditeľné vady a chýbajúce kusy:",
+    "Viditeľné vady a chýbajúce kusy:",
     "",
     rule,
     "",
