@@ -232,6 +232,7 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 | 31 Dec | `Jednotka` is picked from the codes of the `eFaktúra`. Every code is explained in **Nápoveda**. A pallet is `XPX`. `XPA` is a small packet. | A typed `ks` is no code, so the `eFaktúra` would be refused. |
 | 31 Dec | The order has no columns for the driver, SPZ and OP number. They are written by hand on the `dodací list`. | The columns were not used. |
 | 31 Dec | The contents of a pack are text in `Balenie`, which goes to the `eFaktúra` under the same name. The Typst templates print every property of an item as `Name: Value`. This replaces `Ks v kartóne` and the column `MJ/KART`. | A pack is not always a carton. `KS/2 ks` looked like a unit, and any other property was missing on the paper. |
+| 31 Dec | The Typst invoice prints every value of the XML that is filled in. The `predfaktúra` leaves out the VAT and the `dodací list` the prices and payments. A blank value leaves no label. | The paper and the `eFaktúra` would say different things. |
 
 ### Which `eFaktúra` belongs to it
 
@@ -513,9 +514,9 @@ Each goods line of the order makes one line of the invoice. Lines with the same 
 | `einvoice_lines.Line ID` | Suggests the next number on this invoice. |
 | `einvoice_lines.Item` | `Tovar.Tovar`. |
 | `einvoice_lines.Seller item ID` | `Tovar.Cislo_karty`, printed as `KOD`. |
-| `einvoice_lines.EAN` | `Tovar.EAN`, which follows `Sk_Osnova` live. The XML carries it as the standard item identifier (BT-157) with scheme `0160`. When it is empty, it stays empty and the XML leaves the element out. The printed forms do not show it. |
-| `einvoice_lines.Origin country` | Optional `Tovar.Krajina_povodu` (BT-159). The printed forms do not show it. |
-| `einvoice_line_codes` | One row for each line. `Code` is `Tovar.Colny_kod` (BT-158) and `Scheme` is `TSP`, the Combined Nomenclature. Without a customs code both stay blank and the `eFaktúra` leaves the row out. |
+| `einvoice_lines.EAN` | `Tovar.EAN`, which follows `Sk_Osnova` live. The XML carries it as the standard item identifier (BT-157) with scheme `0160`. When it is empty, it stays empty and the XML leaves the element out. The Typst templates print it under the item, the text forms do not show it. |
+| `einvoice_lines.Origin country` | Optional `Tovar.Krajina_povodu` (BT-159). The Typst templates print it under the item, the text forms do not show it. |
+| `einvoice_line_codes` | One row for each line. `Code` is `Tovar.Colny_kod` (BT-158) and `Scheme` is `TSP`, the Combined Nomenclature. Without a customs code both stay blank and the `eFaktúra` leaves the row out. The Typst templates print it under the item as `Colný kód`. |
 | `einvoice_lines.Quantity` | `Tovar.PocetMJ`. |
 | `einvoice_lines.Unit` | `Tovar.Jednotka`, which copies the unit of the card. When it is empty, the unit is missing in the PDF and XML too. |
 | `einvoice_lines.Unit price` | `Tovar.JPC` before DPH. |
@@ -563,22 +564,35 @@ The forms have labels and no sentences of their own. Neither the reverse charge 
 
 An empty column stays blank on the paper. What an invoice should have is named above the preview in one warning, which is never printed.
 
+`invoice.typ` prints every value that the `eFaktúra` carries. It leaves out only schemes and their versions, the currency codes (each amount has its own currency), `Line total`, `Discount total` and `Charge total` (sums of what is printed), `Line ID`, and the content and format of an attached file. A few values are printed only when they tell something: countries once one of them is abroad, a VAT category other than `S`, a price base other than 1, a prepayment or rounding other than zero, and the code of a payment as its word. `proforma.typ` prints the same without the VAT totals, `Tax point date`, `Delivery note` and the original invoice. `delivery_note.typ` leaves out prices, payments, attachments, the billing period and `Note`. `test_invoice_parity.py` holds these lists, so a new column of the XML fails there until it is printed.
+
 | On the paper | Column and what happens without it |
 |---|---|
 | `DIČ` of the seller | `Seller tax id`. When it is empty, `Seller electronic address` if its scheme is `0245`. |
 | `DIČ` of the buyer | `Buyer electronic address`, only if its scheme is `0245`. |
+| `el. adresa` | `Seller electronic address` and `Buyer electronic address` with the scheme in front, for example `9914:ATU12345678`. Left out when the same number is already printed as `DIČ`. |
 | Title of the invoice | `Type code` in words, for example `FAKTÚRA` for `380` and `388`. An unknown code is printed as it is. Without a code only `č.:` and the number stand there. The warning names `typ dokladu` in both cases. |
 | `Daňová povinnosť` | Only `Tax point date`. |
 | `Dátum dodania` | Only `Delivery date`. The invoice leaves the label out when it is empty. |
 | `spôsob úhrady` | `Payment means text` of each account exactly as it is written. Without it a word for the code in `Payment means`, and the code itself when there is no word, for example `1`. The same method is printed once. An IBAN alone does not mean a transfer. |
+| Beside the delivery address | `Buyer contact`, `Buyer telephone` and `Buyer email`. |
+| `ID miesta dodania` | `Delivery location ID`. |
+| `Referencia odberateľa`, `Zmluva`, `Projekt`, `Fakturovaný objekt`, `Príjemka`, `Verejné obstarávanie`, `Obdobie` | `Buyer reference`, `Contract reference`, `Project reference`, an attachment with the code `130`, `Receipt reference`, `Tender reference` and the billing period, below the order number. The `dodací list` has no `Fakturovaný objekt` and no `Obdobie` there. |
 | `e-mail` | `Seller email` and `Buyer email`. A long one gets its own line, so that it never breaks in two. |
 | Reason for a row without DPH | `Exemption reason code` and `Exemption reason` with a colon between them, or the one that is filled in. When both are missing for `E`, `AE`, `K`, `G` or `O`, nothing is printed and the warning names `dôvod oslobodenia od DPH`. |
 | `Platobné podmienky` | `Payment terms`, on the invoice and the `predfaktúra`. |
-| `Prílohy` | `File name` of each attachment, or its `Document ID` without one, on the invoice and the `predfaktúra`. A project (`50`) and an invoiced object (`130`) are no attachments. |
-| `č.účtu-IBAN`, `BIC`, `účet` | `IBAN`, `Payment provider ID` and `Account name` of the same account. Each account prints its own. |
+| `Prílohy` | `File name` of each attachment with its `Document ID`, `Description` and `URI` in brackets, on the invoice and the `predfaktúra`. Without a file name the next filled value stands in front. A project (`50`) and an invoiced object (`130`) are no attachments and stand with the references. |
+| Lines of the note | `Note` keeps the lines it was written in. A note longer than 20 lines flows over the next pages. |
+| `č.účtu-IBAN`, `VS`, `BIC`, `účet` | `IBAN`, `Payment ID`, `Payment provider ID` and `Account name` of the same account. Each account prints its own. The `VS` of a single account stands only beside the number of the invoice. |
+| `mandát`, `účet platiteľa`, `ID príjemcu inkasa` | Direct debit, from `Mandate reference`, `Debited account` and `SEPA creditor ID`. |
+| `karta`, `typ karty`, `držiteľ karty` | Card payment, from `Card last 4 to 6 digits`, `Card network ID` and `Card holder`. |
+| `Príjemca platby`, `IČO príjemcu`, `ID príjemcu` | `Payee name`, `Payee registration ID` and `Payee identifier`. |
+| `Zľava`, `Príplatok` | `Reason code`, `Reason`, `Percent` and `Base amount` before the amount, for example `Zľava, 95: vernostná, 5% z 100.00: -5.00`. |
+| `DPH %` of an item | `VAT rate`, with `VAT category` behind it unless it is `S`, for example `0 AE`. |
+| `Spolu` of an item | `Line amount`. Without one on any item the column is not there. |
 | `Šarža`, `EXP` | `Value` of the first property of the item named `Šarža` and of the first one named `Expirácia`. |
 | `MJ` | `Unit` in words, for example `KS` for `H87`. A code without a word is printed as it is. |
-| Lines under an item | Every other row of `einvoice_line_properties` as `Name: Value`, for example `Balenie: 2 ks`. This includes a second `Šarža` and a property of any other name. |
+| Lines under an item | Every other row of `einvoice_line_properties` as `Name: Value`, for example `Balenie: 2 ks`. This includes a second `Šarža` and a property of any other name. `Description`, `EAN`, the customs code, `Origin country`, `Buyer item ID` (`Kód odberateľa`), `Order line reference` (`Riadok objednávky`), the period of the item and `Line note` stand there too, short ones beside each other. |
 | `K faktúre č.` | `Original invoice number` and `Original issue date` of each reference. An advance has the same label, because the XML does not carry `Purpose`. |
 | `DODACÍ LIST č.` | Only `Delivery note`. The number of the invoice stands beside it as `Faktúra č.` and never replaces it. Without `Delivery note` the warning names `číslo dodacieho listu`. |
 

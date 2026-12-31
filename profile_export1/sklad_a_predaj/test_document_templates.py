@@ -1,8 +1,10 @@
 """Print the shipped Typst documents and read every line and warning back from the Typst compiler."""
 
 import copy
+from datetime import date, timedelta
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -80,6 +82,41 @@ def invoice(changes=(), **lists):
     return data
 
 
+def with_everything():
+    """The invoice with a value in every optional place of the XML that a person reads."""
+    data = invoice({
+        "Buyer reference": "NAKUP-12", "Contract reference": "ZML-7", "Project reference": "PRJ-3",
+        "Receipt reference": "PRI-9", "Tender reference": "VO-2026-4", "Delivery location ID": "8581234567890",
+        "Period start": "2026-12-01", "Period end": "2026-12-31", "Buyer email": "nakup@kupec.sk",
+        "Buyer electronic address": "ATU12345678", "Buyer electronic address scheme": "9914",
+        "Payee name": "Faktor, a.s.", "Payee registration ID": "11223344", "Payee identifier": "FAK-1",
+        "SEPA creditor ID": "SK07ZZZ70000000022", "Note": "Prvý riadok\nDruhý riadok\r\n\n  Tretí  riadok",
+    }, einvoice_accounts=[
+        account(IBAN, **{"Payment provider ID": "TATRSKBX"}),
+        account(OTHER_IBAN, **{"Payment ID": "778899", "Payment means": "59", "Mandate reference": "MANDAT-5",
+                               "Debited account": "SK9811000000002918599669"}),
+        account("", **{"Payment ID": None, "Payment means": "48", "Card last 4 to 6 digits": "1234",
+                       "Card network ID": "VISA", "Card holder": "Eva Malá"}),
+    ], einvoice_attachments=[
+        {"Document ID": "OBJ-7", "File name": "objednavka.pdf", "Description": "Objednávka", "URI": "https://kupec.example/obj-7"},
+        {"Document ID": "OBJEKT-1", "Document type code": "130"},
+    ], einvoice_discounts=[
+        {"Charge": True, "Reason": "doprava", "Reason code": "FC", "Percent": "2.50", "Base amount": money("100"),
+         "Amount": money("2.50")},
+    ])
+    line = data["einvoice_lines"][0]
+    line["einvoice_lines"].update({
+        "Description": "Masív, lakovaná", "Line note": "Krehký tovar", "EAN": "8586000000017", "Origin country": "SK",
+        "Buyer item ID": "K-77", "Order line reference": "3", "Period start": "2026-12-01", "Period end": "2026-12-31",
+        "Line amount": money("95.00"), "VAT category": "S",
+    })
+    line["einvoice_line_codes"] = rows(
+        "einvoice_line_codes", {"Code": "94016100", "Scheme": "TSP"}, {"Code": "39112000", "Scheme": "STI"})
+    line["einvoice_line_discounts"][0]["einvoice_line_discounts"].update({
+        "Reason code": "95", "Percent": "5.00", "Base amount": money("100.00")})
+    return data
+
+
 @unittest.skipUnless(shutil.which("typst"), "requires the typst command")
 class DocumentTemplates(unittest.TestCase):
     def printed(self, template, data):
@@ -113,6 +150,12 @@ class DocumentTemplates(unittest.TestCase):
     def assertLines(self, lines, *expected):
         for line in expected:
             self.assertIn(line, lines)
+
+    def assertBlock(self, lines, *expected):
+        """The lines stand directly below each other."""
+        self.assertIn(expected[0], lines)
+        start = lines.index(expected[0])
+        self.assertEqual(lines[start:start + len(expected)], list(expected))
 
     def test_empty_drafts_print_one_page_and_name_every_gap(self):
         empty = {
@@ -287,6 +330,162 @@ class DocumentTemplates(unittest.TestCase):
                     self.assertEqual(text.count(printed), 1)
                 for absent in ("MJ/", "KS/"):
                     self.assertNotIn(absent, text)
+
+    def test_everything_the_xml_carries_is_on_the_paper(self):
+        data = with_everything()
+        # The commas join short texts of one kind as long as they fit on the line.
+        item = [
+            "Masív, lakovaná",
+            "EAN: 8586000000017, Colný kód: 94016100, Kód STI: 39112000",
+            "Krajina pôvodu: SK, Kód odberateľa: K-77, Riadok objednávky: 3",
+            "Obdobie: 01-12-26 / 31-12-26",
+            "Krehký tovar",
+        ]
+        place = (
+            f"{'Poľná 5':22}{'949 05 Nitra':23}Eva Malá, +421900222222",
+            f"{'ID miesta dodania: 8581234567890':45}nakup@kupec.sk",
+            "el. adresa: 9914:ATU12345678",
+        )
+        for template, order in (("invoice.typ", f"{'Objednávka: OBJ-7':22}{'Dodací list: DL-55':23}"),
+                                ("proforma.typ", f"{'Objednávka: OBJ-7':45}")):
+            with self.subTest(template=template):
+                pages, warnings = self.printed(template, data)
+                self.assertEqual(warnings, [])
+                lines = [line for page in pages for line in page]
+                self.assertBlock(
+                    lines,
+                    f"č.účtu-IBAN: {IBAN}, VS: 2026000123, BIC: TATRSKBX",
+                    f"č.účtu-IBAN: {OTHER_IBAN}, VS: 778899, mandát: MANDAT-5",
+                    "účet platiteľa: SK98 1100 0000 0029 1859 9669",
+                    "karta: 1234, typ karty: VISA, držiteľ karty: Eva Malá",
+                    "ID príjemcu inkasa: SK07ZZZ70000000022",
+                    "Príjemca platby: Faktor, a.s., IČO príjemcu: 11223344, ID príjemcu: FAK-1",
+                )
+                self.assertBlock(
+                    lines,
+                    *place,
+                    order + "spôsob úhrady: PREVOD, INKASO,",
+                    " " * 45 + "KARTA",
+                    "Referencia odberateľa: NAKUP-12, Zmluva: ZML-7, Projekt: PRJ-3",
+                    "Fakturovaný objekt: OBJEKT-1, Príjemka: PRI-9",
+                    "Verejné obstarávanie: VO-2026-4, Obdobie: 01-12-26 / 31-12-26",
+                    "_" * WIDTH,
+                )
+                self.assertBlock(
+                    lines,
+                    f"{'    DPH Tovar':31}{'Šarža':19}{'MJ':4}JCzaMJ{'Počet':>7}{'Spolu':>8}",
+                    f"{'      %':54}bezDPH{'bezDPH':>15}",
+                )
+                self.assertBlock(
+                    lines,
+                    f"{'1001 23 Dubová stolička':31}{'ŽLT-01':19}{'KS':5}50.00{'2':>7}{'95.00':>8}",
+                    *(" " * 8 + text for text in (*item, "Zľava, 95: vernostná, 5% z 100.00: -5.00")),
+                )
+                self.assertBlock(
+                    lines,
+                    "Prvý riadok", "Druhý riadok", "Tretí riadok",
+                    "Prílohy: objednavka.pdf (OBJ-7, Objednávka, https://kupec.example/obj-7)",
+                )
+                self.assertLines(lines, f"{'Príplatok, FC: doprava, 2.5% z 100.00':>43}{'2.50':>13}")
+
+        pages, warnings = self.printed("delivery_note.typ", data)
+        self.assertEqual(warnings, [])
+        lines = [line for page in pages for line in page]
+        self.assertBlock(
+            lines,
+            *place,
+            "Objednávka: OBJ-7",
+            "Referencia odberateľa: NAKUP-12, Zmluva: ZML-7, Projekt: PRJ-3",
+            "Príjemka: PRI-9, Verejné obstarávanie: VO-2026-4",
+            "_" * WIDTH,
+        )
+        self.assertBlock(lines, f"{'1001':6}{'Dubová stolička':30}{'ŽLT-01':30}KS{'2':>7}", *(" " * 6 + text for text in item))
+        text = "\n".join(lines)
+        for absent in ("50.00", "95.00", "2.50", "Zľava", "Príplatok", "IBAN", "MANDAT", "VISA", "Faktor", "Prvý riadok", "Prílohy"):
+            self.assertNotIn(absent, text)
+
+    def test_every_column_a_template_asks_for_reaches_the_paper(self):
+        amounts = {"Unit price", "Line amount", "Amount", "Base amount", "Taxable amount", "Tax amount", "Tax exclusive total",
+                   "Tax total", "Tax inclusive total", "Prepaid amount", "Rounding amount", "Payable amount"}
+        # The type code of an attachment sorts it, the text of a payment replaces its code and the proforma only checks
+        # what kind of document it comes from.
+        silent = {"einvoice_attachments.Document type code", "einvoice_accounts.Payment means"}
+        for template in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+            source = (SALES / template).read_text(encoding="utf-8")
+            declared = re.findall(r'"([^"]+)"', source.split("#let kompress_fields = (\n", 1)[1].split("\n)\n", 1)[0])
+            data, marks = {"einvoices": {}}, {}
+            for number, path in enumerate(declared):
+                *lists, column = path.split("[].")
+                table, column = column.split(".", 1)
+                # Every column gets a value that no other one has.
+                value = mark = f"T{number:03}"
+                if column in amounts:
+                    mark = f"{100 + number}.11"
+                    value = money(mark, "CZK")
+                elif column == "VAT in EUR":
+                    mark = f"{100 + number}.11"
+                    value = money(mark)
+                elif column.endswith(" date") or column in ("Period start", "Period end"):
+                    day = date(2026, 1, 1) + timedelta(days=number)
+                    value, mark = day.isoformat(), f"{day:%d-%m-%y}"
+                elif column in ("Quantity", "Price base quantity", "Percent", "VAT rate"):
+                    value = mark = f"{100 + number}.5"
+                elif column == "Charge":
+                    value, mark = True, "Príplatok"
+                parent = data
+                for name in lists:
+                    parent = parent.setdefault(name, [{name: {}}])[0]
+                parent[table][column] = value
+                if f"{table}.{column}" not in silent and (template, column) != ("proforma.typ", "Type code"):
+                    marks[path] = mark
+            pages, _ = self.printed(template, data)
+            text = "\n".join(line for page in pages for line in page)
+            for path, mark in marks.items():
+                with self.subTest(template=template, column=path):
+                    self.assertIn(mark, text)
+
+    def test_a_blank_value_leaves_no_label_and_no_line(self):
+        for blank in (None, ""):
+            data = invoice(dict.fromkeys((
+                "Buyer reference", "Contract reference", "Project reference", "Receipt reference", "Tender reference",
+                "Period start", "Period end", "Delivery location ID", "Payee name", "Payee registration ID",
+                "Payee identifier", "SEPA creditor ID", "Note"), blank),
+                einvoice_attachments=[dict.fromkeys(("Document ID", "Document type code", "File name", "Description", "URI"), blank)])
+            data["einvoice_accounts"][0]["einvoice_accounts"].update(dict.fromkeys((
+                "Mandate reference", "Debited account", "Card last 4 to 6 digits", "Card network ID", "Card holder"), blank))
+            line = data["einvoice_lines"][0]
+            line["einvoice_lines"].update(dict.fromkeys((
+                "Description", "Line note", "EAN", "Origin country", "Buyer item ID", "Order line reference",
+                "Period start", "Period end", "Line amount", "VAT category"), blank))
+            line["einvoice_line_codes"] = rows("einvoice_line_codes", {"Code": blank, "Scheme": "TSP"})
+            line["einvoice_line_discounts"][0]["einvoice_line_discounts"].update(
+                dict.fromkeys(("Reason code", "Percent", "Base amount"), blank))
+            for template in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+                with self.subTest(template=template, blank=blank):
+                    self.assertEqual(self.one_page(template, data), self.one_page(template, invoice()))
+                    lines = self.one_page(template, invoice({"Buyer contact": blank}))
+                    self.assertLines(lines, f"{'Poľná 5':22}{'949 05 Nitra':23}+421900222222")
+
+    def test_a_line_names_its_vat_category_unless_it_is_the_ordinary_one(self):
+        for category, rate, printed in (("S", "23.00", "1001 23 Dubová"), ("AE", "0.00", "1001 0 AE Dubová"),
+                                        ("O", None, "1001 O Dubová")):
+            row = tax(category, rate, None, None if category == "S" else "VATEX-EU-" + category)
+            data = invoice({"Seller vat id": None} if category == "O" else {}, einvoice_vat=[row])
+            data["einvoice_lines"][0]["einvoice_lines"].update({"VAT category": category, "VAT rate": rate})
+            for template in ("invoice.typ", "proforma.typ"):
+                with self.subTest(template=template, category=category):
+                    line, = [line for line in self.one_page(template, data) if "Dubová stolička" in line]
+                    self.assertEqual(re.sub(" +", " ", line), f"{printed} stolička ŽLT-01 KS 50.00 2")
+
+    def test_a_very_long_note_keeps_its_lines_over_the_pages(self):
+        note = [f"riadok {number}" for number in range(1, 61)]
+        for template in ("invoice.typ", "proforma.typ"):
+            with self.subTest(template=template):
+                pages, warnings = self.printed(template, invoice({"Note": "\n".join(note)}))
+                self.assertEqual(warnings, [])
+                self.assertGreater(len(pages), 1)
+                self.assertEqual([line for page in pages for line in page if line.startswith("riadok ")], note)
+                self.assertTrue(any("Pečiatka a podpis" in line for line in pages[-1]))
 
     def test_a_long_property_wraps_below_itself(self):
         data = invoice()
@@ -470,14 +669,17 @@ class DocumentTemplates(unittest.TestCase):
         for template in ("invoice.typ", "proforma.typ"):
             with self.subTest(template=template):
                 lines = self.one_page(template, data)
-                start = lines.index(f"č.účtu-IBAN: {IBAN}, účet: Predajca")
-                self.assertEqual(lines[start + 1:start + 6], [
-                    f"č.účtu-IBAN: {OTHER_IBAN}, BIC: GIBASKBX",
+                # Several accounts can differ in their VS, so each one names its own.
+                self.assertBlock(
+                    lines,
+                    f"č.účtu-IBAN: {IBAN}, VS: 2026000123, účet: Predajca",
+                    f"č.účtu-IBAN: {IBAN}, VS: 7, účet: Predajca",
+                    f"č.účtu-IBAN: {OTHER_IBAN}, VS: 2026000123, BIC: GIBASKBX",
                     "účet: Predajca, s.r.o., pobočka Nitra",
-                    f"č.účtu-IBAN: {OTHER_IBAN}",
-                    "BIC: TATRSKBX, účet: Predajca",
+                    f"č.účtu-IBAN: {OTHER_IBAN}, VS: 2026000123",
+                    "VS: 2026000123, BIC: TATRSKBX, účet: Predajca",
                     "Príjemca platby: Faktor, a.s.",
-                ])
+                )
                 self.assertNotIn("banka", "\n".join(lines))
         self.one_page("invoice.typ", invoice(einvoice_accounts=[]), "IBAN")
         self.one_page("proforma.typ", invoice(einvoice_accounts=[account("")]), "IBAN")
@@ -509,7 +711,7 @@ class DocumentTemplates(unittest.TestCase):
 
     def test_the_contacts_print_their_e_mail_whole(self):
         short, long = "nakup@kupec.sk", "fakturacia.dodavatelia@velkoobchod-kupec.example"
-        own, delivery = f"e-mail: {long}", f"{'Poľná 5':22}{'949 05 Nitra':23}+421900222222"
+        own, delivery = f"e-mail: {long}", f"{'Poľná 5':22}{'949 05 Nitra':23}Eva Malá, +421900222222"
         for template in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
             with self.subTest(template=template):
                 note = template == "delivery_note.typ"
@@ -528,7 +730,7 @@ class DocumentTemplates(unittest.TestCase):
         files = [
             {"Document ID": "OBJ-7", "Document type code": None, "File name": "objednavka.pdf"},
             {"Document ID": "PROT-1", "Document type code": "", "File name": None},
-            # A project and an invoiced object are no attachments.
+            # A project and an invoiced object are no attachments. They stand with the other references.
             {"Document ID": "PRJ-1", "Document type code": "50", "File name": None},
             {"Document ID": "OBJEKT-1", "Document type code": "130", "File name": None},
         ]
@@ -538,8 +740,9 @@ class DocumentTemplates(unittest.TestCase):
                                                         einvoice_attachments=files))
                 start = lines.index("Platobné podmienky: 14 dní")
                 self.assertEqual(lines[start - 1:start + 4], [
-                    "", "Platobné podmienky: 14 dní", "Ďakujeme.", "Prílohy: objednavka.pdf, PROT-1", "",
+                    "", "Platobné podmienky: 14 dní", "Ďakujeme.", "Prílohy: objednavka.pdf (OBJ-7), PROT-1", "",
                 ])
+                self.assertLines(lines, "Projekt: PRJ-1, Fakturovaný objekt: OBJEKT-1")
                 lines = self.one_page(template, invoice({"Payment terms": terms}))
                 start = next(i for i, line in enumerate(lines) if line.startswith("Platobné podmienky:"))
                 self.assertEqual(" ".join(lines[start:start + 2]), "Platobné podmienky: " + terms)

@@ -20,6 +20,40 @@ SCOPES = {
     ("rates",): ("einvoice_vat", "Invoice"),
 }
 
+# Values of the outgoing XML that invoice.typ does not read, each with its reason. Everything else has to be on the paper.
+NOT_PRINTED = {
+    "einvoices.Seller registration ID scheme": "only the scheme of a number that is printed",
+    "einvoices.Buyer registration ID scheme": "only the scheme of a number that is printed",
+    "einvoices.Payee registration scheme": "only the scheme of a number that is printed",
+    "einvoices.Payee identifier scheme": "only the scheme of a number that is printed",
+    "einvoice_lines[].einvoice_line_codes[].einvoice_line_codes.Scheme version": "only the version of a scheme",
+    "einvoices.Currency code": "every amount carries its currency, the payable one is printed with it",
+    "einvoices.VAT currency code": "always the euro of the printed DPH v EUR",
+    "einvoices.Line total": "the sum of the printed line amounts (BR-CO-10)",
+    "einvoices.Discount total": "the sum of the printed discounts (BR-CO-11)",
+    "einvoices.Charge total": "the sum of the printed charges (BR-CO-12)",
+    "einvoice_lines[].einvoice_lines.Line ID": "only counts the rows of the XML",
+    "einvoice_attachments[].einvoice_attachments.Content": "the file itself, its name is printed",
+    "einvoice_attachments[].einvoice_attachments.MIME type": "only the format of the file",
+}
+# A proforma states no VAT and goes out before the goods, so it reads all of the invoice but this.
+NOT_ON_A_PROFORMA = {
+    "einvoices.Delivery note", "einvoices.Tax point date", "einvoices.Tax total", "einvoices.VAT in EUR",
+    "einvoices.Tax inclusive total",
+}, ("einvoice_vat", "einvoice_references")
+# A delivery note names no price and no payment. The note of the invoice can ask for one.
+NOT_ON_A_DELIVERY_NOTE = {
+    *(f"einvoices.{column}" for column in (
+        "Type code", "Tax point date", "Due date", "Period start", "Period end", "Note", "Payment terms",
+        "Payee name", "Payee registration ID", "Payee identifier", "SEPA creditor ID",
+        "Tax exclusive total", "Tax total", "VAT in EUR", "Tax inclusive total", "Prepaid amount", "Rounding amount",
+        "Payable amount",
+    )),
+    *(f"einvoice_lines[].einvoice_lines.{column}" for column in (
+        "Unit price", "Price base quantity", "Line amount", "VAT category", "VAT rate")),
+}, ("einvoice_vat", "einvoice_references", "einvoice_accounts", "einvoice_attachments", "einvoice_discounts",
+    "einvoice_line_discounts")
+
 
 def scope_for(aliases):
     return tuple(SCOPES[tuple(aliases[:i])] for i in range(1, len(aliases) + 1))
@@ -79,6 +113,12 @@ def template_fields(name):
     source = (SALES / name).read_text(encoding="utf-8")
     declared = source.split("#let kompress_fields = (\n", 1)[1].split("\n)\n", 1)[0]
     return re.findall(r'"([^"]+)"', declared)
+
+
+def template_path(scope, column):
+    """A column of the XML written the way a Typst template asks for it."""
+    tables = [table for table, _ in scope]
+    return "".join(f"{table}[]." for table in tables) + f"{(['einvoices'] + tables)[-1]}.{column}"
 
 
 class InvoiceParity(unittest.TestCase):
@@ -191,11 +231,30 @@ class InvoiceParity(unittest.TestCase):
                         self.assertEqual(table, parents[-1])
                         self.assertIn((scope, column), written)
 
+    def test_every_value_of_every_outgoing_xml_is_read_by_the_invoice(self):
+        tables, mappings = outgoing()
+        self.assertEqual(len(mappings), 4)
+        printed = set(template_fields("invoice.typ"))
+        for mapping in mappings:
+            with self.subTest(mapping=mapping["name"]):
+                written = {template_path(scope, column) for scope, column in xml_fields(tables, mapping)}
+                # A new column of the XML fails here until the invoice prints it or its reason is written down.
+                self.assertEqual(written - printed, set(NOT_PRINTED))
+
+    def test_the_proforma_and_the_delivery_note_read_the_rest_of_the_invoice_too(self):
+        invoice = set(template_fields("invoice.typ"))
+        for name, (columns, lists) in (("proforma.typ", NOT_ON_A_PROFORMA), ("delivery_note.typ", NOT_ON_A_DELIVERY_NOTE)):
+            with self.subTest(template=name):
+                left_out = columns | {field for field in invoice if any(f"{table}[]." in field for table in lists)}
+                self.assertEqual(columns - invoice, set())
+                self.assertEqual(set(template_fields(name)), invoice - left_out)
+
     def test_typst_tax_ids_and_accounts_have_no_print_only_columns(self):
         tables, _ = outgoing()
         self.assertEqual(tables["einvoices"]["Seller tax id"]["linked_value"],
                          {"link_column": "Seller", "source_column": "DIC"})
-        account = {"IBAN", "Payment ID", "Payment means", "Payment means text", "Payment provider ID", "Account name"}
+        account = {"IBAN", "Payment ID", "Payment means", "Payment means text", "Payment provider ID", "Account name",
+                   "Mandate reference", "Debited account", "Card last 4 to 6 digits", "Card network ID", "Card holder"}
         for name, columns in (("invoice.typ", account), ("proforma.typ", account), ("delivery_note.typ", set())):
             with self.subTest(template=name):
                 fields = template_fields(name)
@@ -212,14 +271,15 @@ class InvoiceParity(unittest.TestCase):
                 self.assertNotRegex(source, r'part\(invoice, "(Seller|Buyer)"\)')
 
     def test_the_templates_read_the_contacts_the_terms_and_the_attachments(self):
-        attachments = {"Document ID", "Document type code", "File name"}
+        attachments = {"Document ID", "Document type code", "File name", "Description", "URI"}
         prefix = "einvoice_attachments[].einvoice_attachments."
         for name, terms, files in (("invoice.typ", True, attachments), ("proforma.typ", True, attachments),
                                    ("delivery_note.typ", False, set())):
             with self.subTest(template=name):
                 fields = template_fields(name)
                 for party in ("Seller", "Buyer"):
-                    self.assertIn(f"einvoices.{party} email", fields)
+                    for column in ("contact", "telephone", "email"):
+                        self.assertIn(f"einvoices.{party} {column}", fields)
                 self.assertEqual("einvoices.Payment terms" in fields, terms)
                 self.assertEqual({field.removeprefix(prefix) for field in fields if field.startswith(prefix)}, files)
 
