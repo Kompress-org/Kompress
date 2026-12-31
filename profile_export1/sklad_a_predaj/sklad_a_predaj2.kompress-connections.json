@@ -460,8 +460,8 @@
               "table": {"name": "einvoice_line_properties", "global": true}, "can_create": true,
               "pairs": [
                 {"column": {"name": "Line"}, "value": {"kind": {"Row": "line"}}},
-                {"column": {"name": "Name"}, "value": {"kind": {"Fixed": {"kind": {"Text": "Expirácia"}}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Expiracia_text"}, "filled": true}]}},
-                {"column": {"name": "Value"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Expiracia_text"}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Expiracia_text"}, "filled": true}]}}
+                {"column": {"name": "Name"}, "value": {"kind": {"Fixed": {"kind": {"Text": "Expirácia"}}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Expiracia"}, "filled": true}]}},
+                {"column": {"name": "Value"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Expiracia"}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Expiracia"}, "filled": true}]}}
               ]
             },
             {
