@@ -251,15 +251,19 @@
   iban.replace(regex(".{4}"), part => part.text + " ").trim()
 }
 
-// What the invoice can not do without. A gap here stops it, it is never printed half empty.
+// What a finished invoice has. A gap stays blank on the paper and is named in a warning above the preview.
+// To refuse the print instead, call panic with the same text.
 #let missing(data) = {
   let invoice = part(data, "einvoices")
+  let texts = (("Number", "číslo faktúry"), ("Seller name", "názov predávajúceho"), ("Buyer name", "názov kupujúceho"))
+  let dates = (("Issue date", "dátum vyhotovenia"), ("Due date", "dátum splatnosti"))
+  let totals = (("Tax exclusive total", "základ DPH spolu"), ("Tax total", "DPH spolu"), ("Payable amount", "suma na úhradu"))
+  let lists = (("einvoice_lines", "položky faktúry"), ("einvoice_vat", "rozpis DPH"))
   let gaps = ()
-  for name in ("Number", "Seller name", "Buyer name") { if field(invoice, name) == "" { gaps.push(name) } }
-  for name in ("Issue date", "Due date") { if day(field(invoice, name)) == none { gaps.push(name) } }
-  for name in ("Tax exclusive total", "Tax total", "Payable amount") { if money(invoice, name) == "" { gaps.push(name) } }
-  if list(data, "einvoice_lines").len() == 0 { gaps.push("einvoice_lines") }
-  if list(data, "einvoice_vat").len() == 0 { gaps.push("einvoice_vat") }
+  for (name, label) in texts { if field(invoice, name) == "" { gaps.push(label) } }
+  for (name, label) in dates { if day(field(invoice, name)) == none { gaps.push(label) } }
+  for (name, label) in totals { if money(invoice, name) == "" { gaps.push(label) } }
+  for (name, label) in lists { if list(data, name).len() == 0 { gaps.push(label) } }
   gaps
 }
 
@@ -268,7 +272,6 @@
 #let kompress_render(data) = {
   let gaps = missing(data)
   let invoice = part(data, "einvoices")
-  if gaps.len() > 0 { panic("Chýbajú údaje: " + gaps.join(", ")) }
   let paid-to = list(data, "einvoice_accounts").at(0, default: (:))
   let items = list(data, "einvoice_lines")
   let property(item, name) = {
@@ -278,8 +281,11 @@
   let with-expiry = items.any(item => property(item, "Expirácia") != "")
   let with-carton = items.any(item => property(item, "Ks v kartóne") != "")
   let issued = field(invoice, "Issue date")
-  let supplied = ("Tax point date", "Delivery date", "Issue date").map(name => field(invoice, name)).find(text => text != "")
-  let due-days = str(int((day(field(invoice, "Due date")) - day(issued)).days())).replace("\u{2212}", "-")
+  let supplied = ("Tax point date", "Delivery date", "Issue date").map(name => field(invoice, name)).filter(text => text != "").first(default: "")
+  let (issued-day, due-day) = (day(issued), day(field(invoice, "Due date")))
+  let due-days = if issued-day == none or due-day == none { "" } else {
+    str(int((due-day - issued-day).days())).replace("\u{2212}", "-") + "dni"
+  }
 
   // The BIC is written behind the bank name in Banka.
   let bank = field(part(invoice, "Seller"), "Banka")
@@ -294,7 +300,7 @@
     if code == field(invoice, "Seller country") { "" } else { code }
   }
   let place(side) = clean(field(invoice, side + " postal code") + " " + field(invoice, side + " city") + " " + country(side))
-  let seat = (field(invoice, "Seller name"), field(invoice, "Seller street"), place("Seller")).filter(text => text != "").join(", ")
+  let seat = (field(invoice, "Seller name"), field(invoice, "Seller street"), place("Seller")).filter(text => text != "").join(", ", default: "")
 
   let address(limit) = (
     field(invoice, "Buyer name"),
@@ -354,7 +360,7 @@
     ),
     row(
       (0, "DIC:" + field(part(invoice, "Seller"), "DIC") + ",IcDPH:" + field(invoice, "Seller vat id")),
-      (34, "Datum vyhotovenia:" + short-date(issued)), (61, "Splatna"), end(width, due-days + "dni"),
+      (34, "Datum vyhotovenia:" + short-date(issued)), (61, "Splatna"), end(width, due-days),
     ),
     "sidlo: " + seat,
     ..(field(invoice, "Seller legal information"), account).filter(text => text != ""),
@@ -375,7 +381,7 @@
 
   // Every product is a group of lines that stays together on one page.
   // Only an absurdly long product is cut, so that a page can hold it.
-  let goods = table.rows.map(group => fold(group).chunks(15)).join()
+  let goods = table.rows.map(group => fold(group).chunks(15)).join(default: ())
 
   let rates = list(data, "einvoice_vat")
   let taxes = rates.map(tax => (plain-number(field(tax, "VAT rate")), money(tax, "Taxable amount"), money(tax, "Tax amount")))
@@ -383,7 +389,9 @@
   let summary-line(label, net, tax) = (end(43, label), end(56, net), end(69, tax))
   let summary = (
     (end(56, "Zaklad"), end(69, "DPH")),
-    ..taxes.sorted(key: tax => decimal(tax.first())).map(((rate, net, tax)) => summary-line(rate + "%", net, tax)),
+    // A row without a rate stands last.
+    ..taxes.sorted(key: ((rate, ..)) => if is-number(rate) { decimal(rate) } else { decimal(100) })
+      .map(((rate, net, tax)) => summary-line(if rate == "" { "" } else { rate + "%" }, net, tax)),
     summary-line("Spolu", money(invoice, "Tax exclusive total"), money(invoice, "Tax total")),
     ..(("Preddavok", "Prepaid amount", "-"), ("Zaokruhlenie", "Rounding amount", "")).map(((label, name, sign)) => (label, sign + money(invoice, name)))
       .filter(((_, amount)) => amount.match(regex("[1-9]")) != none).map(((label, amount)) => (end(43, label), end(56, amount))),
@@ -465,6 +473,8 @@
     font: ("JetBrainsMonoNL NFM", "DejaVu Sans Mono"),
     size: letters, fill: black, top-edge: 0.8em, bottom-edge: -0.2em,
   )
+  // Kompress shows this above the PDF, nothing of it is printed. It has to stand behind `set page`.
+  if gaps.len() > 0 { [#metadata("Chýbajú údaje: " + gaps.join(", ")) <kompress-warning>] }
   // The block is wider than the lines, so no font can break them.
   pages.map(lines => block(width: 120%, raw(lines.join("\n"), block: true))).join(pagebreak())
 }
