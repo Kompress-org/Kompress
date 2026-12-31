@@ -6,6 +6,7 @@
   "einvoices.Issue date",
   "einvoices.Delivery date",
   "einvoices.Order reference",
+  "einvoices.Sales order reference",
   "einvoices.Seller name",
   "einvoices.Seller street",
   "einvoices.Seller postal code",
@@ -176,6 +177,13 @@
   value.filter(item => type(item) == dictionary).map(item => item + part(item, name))
 }
 
+// Our number of the order before the customer's. The eFaktúra carries N/A when the customer gave none.
+#let order-number(invoice) = {
+  let customer = field(invoice, "Order reference")
+  if upper(customer) == "N/A" { customer = "" }
+  (field(invoice, "Sales order reference"), customer).filter(text => text != "").dedup().join("/", default: "")
+}
+
 // 20.00 -> 20
 #let plain-number(raw) = if raw.contains(".") { raw.trim("0", at: std.end).trim(".", at: std.end) } else { raw }
 
@@ -308,7 +316,7 @@
     "-" * width,
     "Adresa skladu odberateľa: " + field(invoice, "Delivery name"),
     ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
-    "Objednávka: " + field(invoice, "Order reference"),
+    "Objednávka: " + order-number(invoice),
     ..goods-head,
   ))
 

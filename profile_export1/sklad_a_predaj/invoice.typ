@@ -9,6 +9,7 @@
   "einvoices.Delivery date",
   "einvoices.Due date",
   "einvoices.Order reference",
+  "einvoices.Sales order reference",
   "einvoices.Delivery note",
   "einvoices.Note",
   "einvoices.Seller name",
@@ -238,6 +239,13 @@
   if type(value) != array { return () }
   // Keep child lists alongside the columns of their parent row.
   value.filter(item => type(item) == dictionary).map(item => item + part(item, name))
+}
+
+// Our number of the order before the customer's. The eFaktúra carries N/A when the customer gave none.
+#let order-number(invoice) = {
+  let customer = field(invoice, "Order reference")
+  if upper(customer) == "N/A" { customer = "" }
+  (field(invoice, "Sales order reference"), customer).filter(text => text != "").dedup().join("/", default: "")
 }
 
 #let is-number(text) = text.match(regex("^-?\\d+(\\.\\d+)?$")) != none
@@ -476,7 +484,7 @@
   let delivery = if length-of(street) < 22 and length-of(city) < 23 {
     (row((0, street), (22, city)),)
   } else { wrap(street, 44) + wrap(city, 44) }
-  let order = "Objednávka: " + field(invoice, "Order reference")
+  let order = "Objednávka: " + order-number(invoice)
   let delivery-note = if field(invoice, "Delivery note") == "" { "" } else { "Dodací list: " + field(invoice, "Delivery note") }
   let ordered = row((0, order), (22, delivery-note))
   // Both share a line only when they fit there whole.

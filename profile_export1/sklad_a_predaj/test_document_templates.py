@@ -38,6 +38,7 @@ INVOICE = {
     "einvoices": {
         "Number": "2026000123", "Type code": "380", "Issue date": "2026-12-28", "Tax point date": None,
         "Delivery date": "2026-12-27", "Due date": "2027-01-11", "Order reference": "OBJ-7",
+        "Sales order reference": None,
         "Delivery note": "DL-55", "Note": None, "Payee name": None,
         "Seller name": "Predajca, s.r.o.", "Seller street": "Moyzesova 3", "Seller postal code": "811 05",
         "Seller city": "Bratislava", "Seller country": "SK", "Seller registration id": "12345678",
@@ -235,6 +236,33 @@ class DocumentTemplates(unittest.TestCase):
         self.assertLines(lines, f"{'Objednávka: OBJ-7':22}{'Dodací list: DL-55':23}spôsob úhrady: PREVOD")
         lines = self.one_page("invoice.typ", invoice({"Delivery note": "DL-2026001"}))
         self.assertLines(lines, f"{'Objednávka: OBJ-7':45}spôsob úhrady: PREVOD", "Dodací list: DL-2026001")
+
+    def test_the_order_prints_our_number_before_the_number_of_the_customer(self):
+        for own, customer, number in (
+            ("120", "PO-5", "120/PO-5"), ("120", "N/A", "120"), ("120", "n/a", "120"), ("120", None, "120"),
+            (None, "PO-5", "PO-5"), ("PO-5", "PO-5", "PO-5"), (None, "N/A", ""), (None, None, ""),
+        ):
+            order = "Objednávka: " + number
+            for template, expected in {
+                "invoice.typ": f"{order:22}{'Dodací list: DL-55':23}spôsob úhrady: PREVOD",
+                "proforma.typ": f"{order:45}spôsob úhrady: PREVOD",
+                "delivery_note.typ": order.rstrip(),
+            }.items():
+                with self.subTest(template=template, own=own, customer=customer):
+                    lines = self.one_page(template, invoice({
+                        "Sales order reference": own, "Order reference": customer}))
+                    self.assertEqual([line.rstrip() for line in lines if line.startswith("Objednávka:")], [expected])
+                    self.assertNotIn("N/A", "\n".join(lines).upper())
+
+    def test_two_long_order_numbers_stay_clear_of_the_payment(self):
+        data = invoice({"Sales order reference": "ZAKAZKA-2026-000120", "Order reference": "PO-2026-12-0000005"})
+        number = "ZAKAZKA-2026-000120/PO-2026-12-0000005"
+        for template in ("invoice.typ", "proforma.typ"):
+            with self.subTest(template=template):
+                lines = self.one_page(template, data)
+                start = lines.index(f"{'Objednávka:':45}spôsob úhrady: PREVOD")
+                self.assertEqual(lines[start + 1], number)
+        self.assertLines(self.one_page("delivery_note.typ", data), "Objednávka: " + number)
 
     def test_the_days_to_pay_are_declined(self):
         for due, days, word in (("2026-12-29", "1", "deň"), ("2026-12-31", "3", "dni"), ("2027-01-02", "5", "dní"),

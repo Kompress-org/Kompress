@@ -221,6 +221,37 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(rate["column"]["name"], "Sadzba")
                     self.assertEqual(rate["value"]["kind"]["Source"], {"table": {"name": "Tovar"}, "name": "DPH %"})
 
+    def test_orders_send_both_order_numbers_and_never_ours_alone(self):
+        for name, _, rules in sales_profiles():
+            rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
+            target, = [t for g in rule["groups"] for t in g["targets"] if t["key"] == "invoice"]
+            header = {p["column"]["name"]: p["value"] for p in target["pairs"]}
+
+            def sent(field, order):
+                value = header[field]
+                for choice in value["kind"].get("First", {"values": [value]})["values"]:
+                    # The server writes a fixed value only into a new draft. A condition on it would
+                    # leave the draft without a reference when ObjObj is typed later.
+                    self.assertNotIn("only_when", choice)
+                    kind = choice["kind"]
+                    if "Fixed" in kind:
+                        return kind["Fixed"]["kind"]["Text"]
+                    self.assertEqual(kind["Source"]["table"], {"name": "Zakazka"})
+                    if order[kind["Source"]["name"]]:
+                        return order[kind["Source"]["name"]]
+                return ""
+
+            # UBL allows SalesOrderID only beside ID, and Peppol R003 asks for ID or BuyerReference.
+            for customer, own, reference in (
+                ("PO-5", "120", "PO-5"), ("PO-5", "", "PO-5"), ("", "120", "N/A"), ("", "", "N/A"),
+            ):
+                with self.subTest(profile=name, Obj=customer, ObjObj=own):
+                    order = {"Obj": customer, "ObjObj": own}
+                    self.assertEqual(sent("Order reference", order), reference)
+                    self.assertEqual(sent("Sales order reference", order), own)
+            # Only the customer can give this one, so it stays free to type on the invoice.
+            self.assertNotIn("Buyer reference", header)
+
     def test_expiry_is_text_from_the_stock_card_to_the_invoice(self):
         for name, tables, rules in sales_profiles():
             with self.subTest(profile=name):

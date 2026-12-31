@@ -8,6 +8,7 @@
   "einvoices.Due date",
   "einvoices.Delivery date",
   "einvoices.Order reference",
+  "einvoices.Sales order reference",
   "einvoices.Note",
   "einvoices.Payee name",
   "einvoices.Seller name",
@@ -212,6 +213,13 @@
   if type(value) != array { return () }
   // Keep child lists alongside the columns of their parent row.
   value.filter(item => type(item) == dictionary).map(item => item + part(item, name))
+}
+
+// Our number of the order before the customer's. The eFaktúra carries N/A when the customer gave none.
+#let order-number(invoice) = {
+  let customer = field(invoice, "Order reference")
+  if upper(customer) == "N/A" { customer = "" }
+  (field(invoice, "Sales order reference"), customer).filter(text => text != "").dedup().join("/", default: "")
 }
 
 #let is-number(text) = text.match(regex("^-?\\d+(\\.\\d+)?$")) != none
@@ -448,7 +456,7 @@
     "Adresa skladu kupujúceho: " + field(invoice, "Delivery name"),
     ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
     ..beside(
-      wrap("Objednávka: " + field(invoice, "Order reference"), 44),
+      wrap("Objednávka: " + order-number(invoice), 44),
       if payment == "" { () } else { wrap("spôsob úhrady: " + payment, 30) },
     ),
     ..goods-head,
