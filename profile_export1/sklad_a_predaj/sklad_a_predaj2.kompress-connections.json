@@ -344,7 +344,7 @@
                 {"column": {"name": "Delivery note"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.DL"}}}},
                 {"column": {"name": "Seller"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}},
                 {"column": {"name": "Buyer"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Odberatel"}}}},
-                {"column": {"name": "Currency code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "EUR"}}}}},
+                {"column": {"name": "Currency code"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Mena"}}}},
                 {"column": {"name": "Line total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu bez DPH"}}}},
                 {"column": {"name": "Tax exclusive total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu bez DPH"}}}},
                 {"column": {"name": "Tax total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu DPH"}}}},
@@ -367,7 +367,8 @@
                   "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Na uhradu"}},
                   "only_when": [
                     {"column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"]},
-                    {"column": {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"}, "values": ["80", "84", "380", "383", "384", "388", "393"]}
+                    {"column": {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"}, "values": ["80", "84", "380", "383", "384", "388", "393"]},
+                    {"column": {"table": {"name": "Zakazka"}, "name": "Mena"}, "values": ["EUR"]}
                   ]
                 }}
               ]
@@ -524,7 +525,10 @@
                 {"column": {"name": "Zakazka"}, "value": {"kind": {"SourceRecord": {}}}},
                 {"column": {"name": "Karta"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Karty"}}}},
                 {"column": {"name": "Pocet_MJ"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
-                {"column": {"name": "Cena"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}},
+                {"column": {"name": "Cena"}, "value": {
+                  "kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}},
+                  "only_when": [{"column": {"table": {"name": "Zakazka"}, "name": "Mena"}, "values": ["EUR"]}]
+                }},
                 {"column": {"name": "Sarza"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Sarza"}}}}
               ]
             }
