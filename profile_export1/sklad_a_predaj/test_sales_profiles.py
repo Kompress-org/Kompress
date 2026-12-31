@@ -880,6 +880,38 @@ class SalesProfiles(unittest.TestCase):
                     self.assertNotIn(field, {s["column"] for s in order["scripts"]})
                     self.assertEqual(carry["fields"][field]["rule"], "clear")
 
+    def test_the_unused_old_columns_of_an_order_are_gone(self):
+        dropped = {"Firma", "Obsah", "Parita", "Sofer", "SPZ", "c.OP"}
+        _, tables, rules = next(sales_profiles())
+        order = tables["Zakazka"]
+        names = [c["name"] for c in order["columns"]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertFalse(dropped & set(names))
+        for kept in ("ObjObj", "Cislo predfaktury", "C.DL"):
+            self.assertIn(kept, names)
+
+        # Nothing may still ask the order for one of them.
+        self.assertFalse(dropped & set(order["hidden_from_forms"] + order["row_display_columns"] + order["indexes"]))
+        self.assertFalse(dropped & {item["column"] for part in ("scripts", "validations") for item in order[part]})
+        self.assertFalse(dropped & {field for carry in order["carry"] for field in carry["fields"]})
+        for name, table in tables.items():
+            fields = columns(table)
+            for column in fields.values():
+                value = column.get("linked_value")
+                if value and fields[value["link_column"]].get("field_type") == "link(Zakazka)":
+                    self.assertNotIn(value["source_column"], dropped, f"{name}.{column['name']}")
+        connections = json.dumps(rules, ensure_ascii=False)
+        for column in dropped:
+            self.assertNotIn(json.dumps(source_value("Zakazka", column)["kind"]["Source"]), connections)
+        for path in (*BLUEPRINT.parent.glob("*.txt"), *BLUEPRINT.parent.glob("*.typ")):
+            read = re.findall(r'\bZakazka\."?(Firma|Obsah|Parita|Sofer|SPZ|c\.OP)\b', path.read_text(encoding="utf-8"))
+            self.assertEqual(read, [], path.name)
+
+    def test_the_delivery_note_leaves_space_to_write_the_driver_and_the_recipient(self):
+        lines = BLUEPRINT.with_name("dodaci_list.txt").read_text(encoding="utf-8").splitlines()
+        for label in ("SPZ  :", "Vodic:", "Podpis vodica:", "Prevzal:", "c.OP   :", "Podpis :"):
+            self.assertIn(label, lines)
+
     def test_a_new_order_waits_for_its_invoice_number(self):
         for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
