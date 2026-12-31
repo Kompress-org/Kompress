@@ -294,15 +294,17 @@
           "key": "vat", "label": "DPH", "main": "vat_item",
           "targets": [
             {
-              "key": "own_vat", "label": "DPH podľa sadzby",
+              "key": "own_vat", "label": "DPH podľa sadzby a kategórie",
               "table": {"name": "DPH_zakazky"}, "can_create": true,
               "find": [{"pairs": [
                 {"column": {"name": "Zakazka"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Zakazky"}}}},
-                {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}}
+                {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}},
+                {"column": {"name": "Kategoria_DPH"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Skupina_DPH"}}}}
               ]}],
               "pairs": [
                 {"column": {"name": "Zakazka"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "C.Zakazky"}}}},
-                {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}}
+                {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}},
+                {"column": {"name": "Kategoria_DPH"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Skupina_DPH"}}}}
               ]
             },
             {
@@ -332,11 +334,11 @@
               "table": {"name": "einvoices", "global": true}, "can_create": true,
               "pairs": [
                 {"column": {"name": "Number"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}}},
-                {"column": {"name": "Type code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "380"}}}}},
+                {"column": {"name": "Type code"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"}}}},
                 {"column": {"name": "Issue date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}},
                 {"column": {"name": "Delivery date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}},
                 {"column": {"name": "Due date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}},
-                {"column": {"name": "Tax point date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}},
+                {"column": {"name": "Tax point date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_danovej_povinnosti"}}}},
                 {"column": {"name": "Order reference"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Obj"}}}},
                 {"column": {"name": "Sales order reference"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "ObjObj"}}}},
                 {"column": {"name": "Delivery note"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.DL"}}}},
@@ -347,11 +349,8 @@
                 {"column": {"name": "Tax exclusive total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu bez DPH"}}}},
                 {"column": {"name": "Tax total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu DPH"}}}},
                 {"column": {"name": "Tax inclusive total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}}}},
-                {"column": {"name": "Payable amount"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}}}},
-                {"column": {"name": "Discount total"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
-                {"column": {"name": "Charge total"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
-                {"column": {"name": "Prepaid amount"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
-                {"column": {"name": "Rounding amount"}, "value": {"kind": {"Fixed": {"kind": {"Money": {"currency": "EUR", "amount": "0.00"}}}}}},
+                {"column": {"name": "Prepaid amount"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Uhradena suma"}}}},
+                {"column": {"name": "Payable amount"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Na uhradu"}}}},
                 {"column": {"name": "Delivery name"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Nazov"}}}},
                 {"column": {"name": "Delivery street"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Ulica"}}}},
                 {"column": {"name": "Delivery city"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodanie Mesto"}}}},
@@ -365,8 +364,11 @@
               "pairs": [
                 {"column": {"name": "Faktura"}, "value": {"kind": {"Row": "invoice"}}},
                 {"column": {"name": "Spolu"}, "value": {
-                  "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}},
-                  "only_when": [{"column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"]}]
+                  "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Na uhradu"}},
+                  "only_when": [
+                    {"column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"]},
+                    {"column": {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"}, "values": ["80", "84", "380", "383", "384", "388", "393"]}
+                  ]
                 }}
               ]
             },
@@ -375,7 +377,7 @@
               "table": {"name": "einvoice_accounts", "global": true}, "can_create": true,
               "pairs": [
                 {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
-                {"column": {"name": "Payment means"}, "value": {"kind": {"Fixed": {"kind": {"Text": "30"}}}}},
+                {"column": {"name": "Payment means"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Sposob_uhrady"}}}},
                 {"column": {"name": "IBAN"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Ucet_dodavatela"}}}},
                 {"column": {"name": "Payment ID"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "VS"}}}}
               ]
@@ -398,30 +400,46 @@
             {
               "key": "vat", "label": "DPH",
               "table": {"name": "einvoice_vat", "global": true}, "can_create": true,
-              "find": [{"pairs": [
-                {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
-                {"column": {"name": "VAT rate"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}}
-              ]}],
+              "find": [
+                {"pairs": [
+                  {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
+                  {"column": {"name": "VAT rate"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}},
+                  {"column": {"name": "VAT category"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"}}}}
+                ]},
+                {
+                  "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"}, "values": ["O"]}],
+                  "pairs": [
+                    {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
+                    {"column": {"name": "VAT category"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"}}}}
+                  ]
+                }
+              ],
               "pairs": [
                 {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
-                {"column": {"name": "VAT rate"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}},
-                {"column": {"name": "VAT category"}, "value": {"kind": {"First": {"values": [
-                  {"kind": {"Fixed": {"kind": {"Text": "E"}}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "DPH %"}, "values": ["0"]}]},
-                  {"kind": {"Fixed": {"kind": {"Text": "S"}}}}
-                ]}}}},
+                {"column": {"name": "VAT rate"}, "value": {
+                  "kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}},
+                  "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Skupina_DPH"}, "values": ["-", "S", "E", "AE", "K", "G", "Z"]}]
+                }},
+                {"column": {"name": "VAT category"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"}}}},
                 {"column": {"name": "Exemption reason"}, "value": {
                   "kind": {"Ask": {"key": "reason", "label": "Dôvod oslobodenia od DPH"}},
-                  "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "DPH %"}, "values": ["0"]}]
+                  "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"}, "values": ["E", "AE", "K", "G", "O"]}]
                 }},
                 {"column": {"name": "Taxable amount"}, "value": {"kind": {"Child": {
                   "via": {"table": {"name": "DPH_zakazky"}, "name": "Zakazka"},
                   "column": {"name": "Zaklad"},
-                  "find": [{"pairs": [{"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}}]}]
+                  "find": [{"pairs": [
+                    {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}},
+                    {"column": {"name": "Kategoria_DPH"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"}}}}
+                  ]}]
                 }}}},
                 {"column": {"name": "Tax amount"}, "value": {"kind": {"Child": {
                   "via": {"table": {"name": "DPH_zakazky"}, "name": "Zakazka"},
                   "column": {"name": "DPH"},
-                  "find": [{"pairs": [{"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}}]}]
+                  "find": [{"pairs": [
+                    {"column": {"name": "Sadzba"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "DPH %"}}}},
+                    {"column": {"name": "Kategoria_DPH"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Kategoria_DPH"}}}}
+                  ]}]
                 }}}}
               ]
             },
@@ -437,9 +455,9 @@
                 {"column": {"name": "Item"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Tovar"}}}},
                 {"column": {"name": "Seller item ID"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Cislo_karty"}}}},
                 {"column": {"name": "Quantity"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
-                {"column": {"name": "Unit"}, "value": {"kind": {"Ask": {"key": "unit", "label": "Jednotka", "initial": {"kind": {"Fixed": {"kind": {"Text": "H87"}}}}}}}},
+                {"column": {"name": "Unit"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Jednotka"}}}},
                 {"column": {"name": "Unit price"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}},
-                {"column": {"name": "Price base quantity"}, "value": {"kind": {"Fixed": {"kind": {"Decimal": "1"}}}}},
+                {"column": {"name": "Price base quantity"}, "value": {"kind": {"Ask": {"key": "price_base", "label": "Cena za množstvo", "initial": {"kind": {"Fixed": {"kind": {"Decimal": "1"}}}}}}}},
                 {"column": {"name": "Line amount"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PC"}}}},
                 {"column": {"name": "VAT row"}, "value": {"kind": {"Row": "vat"}}}
               ]
