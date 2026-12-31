@@ -40,6 +40,12 @@ service Einvoicing {
   rpc ListPreparedInvoices(ListPreparedInvoicesRequest) returns (ListPreparedInvoicesResponse);
   // Page through the invoices issued only as PDF, newest first.
   rpc ListPrintedInvoices(ListPrintedInvoicesRequest) returns (ListPrintedInvoicesResponse);
+  // The invoices that follow one saved record, such as an order, with the
+  // templates each can be printed with. A row of the invoice table is its own.
+  rpc ListRecordInvoices(RecordInvoicesRequest) returns (RecordInvoices);
+  // Prints the invoice rows as they are now. Nothing is stored, sealed or
+  // sent, so it works on an unfinished draft and also after the issue.
+  rpc RenderInvoiceDocument(InvoiceDocumentRequest) returns (kompress.document_data.DocumentPdf);
   rpc CreateInvoiceDraft(CreateInvoiceDraftRequest) returns (InvoiceDraft);
   rpc ListDeliveries(ListDeliveriesRequest) returns (ListDeliveriesResponse);
   // The XML stored at submission, including deliveries on a previous channel.
@@ -528,11 +534,78 @@ message ListPrintedInvoicesResponse {
   int64 next_before_id = 2;
 }
 
+message RecordInvoicesRequest {
+  // The profile the invoices are issued in.
+  string profile_name = 1;
+  string source_profile_name = 2;
+  string source_table_name = 3;
+  int64 record_id = 4;
+}
+
+message RecordInvoices {
+  // The invoice table that holds the records below.
+  string table_name = 1;
+  repeated RecordInvoice invoices = 2;
+  bool may_issue = 3;
+  // Whether a connection makes invoices from the source table at all.
+  bool followed = 4;
+  // What the source record has to meet before its invoice is made.
+  repeated InvoiceCondition conditions = 5;
+}
+
+message RecordInvoice {
+  PreparedInvoice invoice = 1;
+  // Neither issued nor handed to a provider yet.
+  bool open = 2;
+  // The manual issue that holds the original files. 0 when there is none.
+  int64 issue_id = 3;
+}
+
+message InvoiceCondition {
+  string column = 1;
+  repeated string values = 2;
+  // Any value fits. `values` stays empty then.
+  bool filled = 3;
+}
+
+// Layouts that need no template. They print what the invoice's XML says, and
+// leave out what it does not say yet.
+enum StandardDocument {
+  STANDARD_DOCUMENT_UNSPECIFIED = 0;
+  STANDARD_DOCUMENT_INVOICE = 1;
+  STANDARD_DOCUMENT_DELIVERY_NOTE = 2;
+  STANDARD_DOCUMENT_PROFORMA = 3;
+}
+
+enum DocumentLanguage {
+  DOCUMENT_LANGUAGE_UNSPECIFIED = 0;
+  DOCUMENT_LANGUAGE_ENGLISH = 1;
+  DOCUMENT_LANGUAGE_SLOVAK = 2;
+  DOCUMENT_LANGUAGE_CZECH = 3;
+  DOCUMENT_LANGUAGE_HUNGARIAN = 4;
+}
+
+message StandardLayout {
+  StandardDocument document = 1;
+  DocumentLanguage language = 2;
+}
+
+message InvoiceDocumentRequest {
+  string profile_name = 1;
+  int64 record_id = 2;
+  oneof layout {
+    InvoiceTemplate template = 3;
+    StandardLayout standard = 4;
+  }
+}
+
 // Reading a draft never creates a Documents revision or locks the source.
 message PreviewOutgoingInvoiceRequest {
   string profile_name = 1;
   int64 record_id = 2;
   InvoiceTemplate template = 3;
+  // When set, the PDF is the standard invoice in this language, not a template.
+  DocumentLanguage standard_language = 4;
 }
 
 message OutgoingInvoicePreview {
@@ -562,6 +635,8 @@ message IssueOutgoingInvoiceRequest {
   // Applies when either or both files are absent. The data is always frozen.
   bool confirm_missing_file = 6;
   bool accept_validation_errors = 7;
+  // As in the reviewed preview.
+  DocumentLanguage standard_language = 9;
 }
 
 // These are manual actions. Neither is evidence of delivery by a provider.
