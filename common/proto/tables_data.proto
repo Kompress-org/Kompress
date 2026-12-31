@@ -152,6 +152,9 @@ enum RecordChangeKind {
   RECORD_CHANGE_KIND_DATA_MENU = 3;
   // Reload live rows after a batch, an ownership change or a linked update.
   RECORD_CHANGE_KIND_TABLE = 4;
+  // The search index of the active profile now holds saved rows of this table or
+  // of one that counts them. Stored rows did not change. Search again if shown.
+  RECORD_CHANGE_KIND_SEARCH_INDEX = 5;
 }
 
 message RecordChange {

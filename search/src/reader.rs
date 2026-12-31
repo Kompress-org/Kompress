@@ -23,7 +23,7 @@ const SEARCH_SCORE_RELATIVE_FLOOR: f32 = 0.25;
 const SEARCH_SCORE_GROUP_WIDTH: f32 = 0.25;
 
 /// Open profile indexes, shared by every search. A reader is opened on first
-/// use and kept until its profile index is replaced.
+/// use and kept until [`Self::replace_profile_index`] drops it.
 #[derive(Default)]
 pub struct IndexCache {
     profiles: Mutex<HashMap<String, Arc<ProfileIndex>>>,
