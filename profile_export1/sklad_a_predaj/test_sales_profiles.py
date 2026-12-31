@@ -209,13 +209,14 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(amount, invoice["Payable amount"]["kind"]["Source"])
                     # A draft that has not left the warehouse is not owed yet. A credit note
                     # and an invoice the buyer writes for the seller are never owed to us.
+                    # A corrected invoice repeats an amount that its original already added.
                     state, document, currency = pairs["Spolu"]["value"]["only_when"]
                     self.assertEqual(state, {
                         "column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"],
                     })
                     self.assertEqual(document["column"], {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"})
                     self.assertEqual(set(allowed_values(tables["Zakazka"], "Typ_dokladu")["values"])
-                                     - set(document["values"]), {"381", "396", "261", "389", "527"})
+                                     - set(document["values"]), {"381", "384", "396", "261", "389", "527"})
                     # The register counts payments in EUR, so an amount in another currency stays out.
                     self.assertEqual(currency, IN_EUR)
                     self.assertNotIn("only_when", invoice["Payable amount"])
@@ -993,13 +994,55 @@ class SalesProfiles(unittest.TestCase):
         self.assertEqual(rules["Faktúra zo Zákazky"]["conditions"],
                          [{"column": {"name": "Stav"}, "values": ["e", "os"]}])
         dispatch = rules["Výdaj tovaru"]
-        self.assertEqual(dispatch["conditions"], [
-            {"column": {"name": "Stav"}, "values": ["e"]},
-            {"column": {"name": "Datum_dodania"}, "filled": True},
-        ])
+        state, document, delivery = dispatch["conditions"]
+        self.assertEqual(state, {"column": {"name": "Stav"}, "values": ["e"]})
+        self.assertEqual(document["column"], {"name": "Typ_dokladu"})
+        self.assertEqual(delivery, {"column": {"name": "Datum_dodania"}, "filled": True})
         success = dispatch["button"]["on_success"]
         self.assertEqual(success["column"], {"table": {"name": "Fakturacia"}, "name": "Stav"})
         self.assertEqual(success["value"], {"kind": {"Fixed": {"kind": {"Text": "os"}}}})
+
+    def test_a_corrected_invoice_neither_issues_goods_nor_adds_a_debt(self):
+        _, tables, rules = next(sales_profiles())
+        codes = allowed_values(tables["Zakazka"], "Typ_dokladu")["values"]
+        self.assertIn("384", codes)
+        dispatch, = [r for r in rules if r["name"] == "Výdaj tovaru"]
+        types, = [c for c in dispatch["conditions"] if c["column"]["name"] == "Typ_dokladu"]
+        self.assertCountEqual(types["values"], [code for code in codes if code != "384"])
+
+        draft = targets_of(rules, "Faktúra zo Zákazky")
+        amount = draft["issued_invoice"]["Spolu"]
+        debt, = [c for c in amount["only_when"] if c["column"]["name"] == "Typ_dokladu"]
+        self.assertNotIn("384", debt["values"])
+        self.assertIn("380", debt["values"])
+        # The correction repeats the full sale on paper and in the XML.
+        self.assertEqual(draft["invoice"]["Payable amount"], source_value("Zakazka", "Na uhradu"))
+        self.assertEqual(draft["invoice"]["Tax total"], source_value("Zakazka", "Spolu DPH"))
+        self.assertEqual(draft["line"]["Quantity"], source_value("Tovar", "PocetMJ"))
+        self.assertEqual(draft["line"]["Line amount"], source_value("Tovar", "PC"))
+
+    def test_an_order_with_issued_goods_cannot_be_a_corrected_invoice(self):
+        _, tables, _ = next(sales_profiles())
+        # Check both writes. A closed stock period can hold the issue still, and issuance locks the order.
+        for table, field, formula in (
+            ("Zakazka", "Typ_a_vydaj",
+             '(if (and (equal? (steel_get_column "Typ_dokladu") "384") (steel_related_exists "Vydaj" "Vydaj")) "nie" "ano")'),
+            ("Vydaj", "Zakazka_povolena",
+             '(if (equal? (steel_get_column "Zakazka" "Typ_dokladu") "384") "nie" "ano")'),
+        ):
+            with self.subTest(table=table):
+                definition = tables[table]
+                self.assertEqual(columns(definition)[field]["field_type"], "text")
+                self.assertIn(field, definition["hidden_from_forms"])
+                check, = [s for s in definition["scripts"] if s["column"] == field]
+                self.assertEqual(check["script"], formula)
+                self.assertNotIn("enforcement", check)
+                self.assertIn("384", check["description"])
+                self.assertNotRegex(check["description"], "[;—–]")
+                self.assertEqual(allowed_values(definition, field),
+                                 {"values": ["ano"], "allow_empty": True, "case_insensitive": False})
+        # A manual stock movement can still be entered without an order.
+        self.assertEqual(columns(tables["Vydaj"])["Zakazka"], {"name": "Zakazka", "field_type": "link(Zakazka)"})
 
     def test_only_receipts_and_issues_post_stock_without_reservations(self):
         for name, tables, rules in sales_profiles():

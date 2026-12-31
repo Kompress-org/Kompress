@@ -370,7 +370,7 @@
                   "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Na uhradu"}},
                   "only_when": [
                     {"column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"]},
-                    {"column": {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"}, "values": ["80", "84", "380", "383", "384", "388", "393"]},
+                    {"column": {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"}, "values": ["80", "84", "380", "383", "388", "393"]},
                     {"column": {"table": {"name": "Zakazka"}, "name": "Mena"}, "values": ["EUR"]}
                   ]
                 }}
@@ -573,7 +573,11 @@
     {
       "name": "Výdaj tovaru",
       "source": {"name": "Zakazka"},
-      "conditions": [{"column": {"name": "Stav"}, "values": ["e"]}, {"column": {"name": "Datum_dodania"}, "filled": true}],
+      "conditions": [
+        {"column": {"name": "Stav"}, "values": ["e"]},
+        {"column": {"name": "Typ_dokladu"}, "values": ["80", "84", "380", "381", "383", "388", "389", "393", "396", "527", "261"]},
+        {"column": {"name": "Datum_dodania"}, "filled": true}
+      ],
       "button": {
         "label": "Vydať tovar",
         "done_label": "Vydané",
