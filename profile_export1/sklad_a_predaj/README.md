@@ -8,7 +8,7 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 
 | Step | What you do | What the program does |
 |---|---|---|
-| 1. Order | Create `Zakazka` with a customer and add the goods in `Tovar`. | Counts DPH and the total and writes a draft invoice into the `eFaktúra` tables. `Stav` is **Nová zákazka**. Nobody owes anything yet. |
+| 1. Order | Create `Zakazka` with a customer and its `Typ_dokladu`, `380` for an ordinary invoice. Add the goods in `Tovar` and pick `Kategoria_DPH` on each line. | Counts DPH and the total and writes a draft invoice into the `eFaktúra` tables. `Stav` is **Nová zákazka**. Nobody owes anything yet. |
 | 2. Delivery date | Enter `Datum_dodania` on the order. | Makes the button **Vydať tovar** available. `Stav` and stock stay unchanged. |
 | 3. Dispatch | When goods leave, click **Vydať tovar** on the order. Print the `dodací list` if needed. | Writes one `Vydaj` for each goods line and deducts the stock. `Stav` is **Vydané zo skladu** and the customer owes the total. |
 | 4. Complete the invoice | In `Zakazka`, pick your firm in `Dodavatel` beside `Odberatel`. Enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti`. You can do this any time before step 6. | Fills in the draft. `Stav` does not change. |
@@ -39,7 +39,7 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 
 ### Two chairs from order to payment
 
-There are ten chairs on a stock card. On `Zakazka`, enter the number and customer. Add one `Tovar` line for two chairs at 150.00 EUR each before DPH. At 23 % the order comes to **300.00 + 69.00 = 369.00 EUR**.
+There are ten chairs on a stock card. On `Zakazka`, enter the number and customer and pick `Typ_dokladu` `380`. Add one `Tovar` line for two chairs at 150.00 EUR each before DPH with `Kategoria_DPH` `S`. At 23 % the order comes to **300.00 + 69.00 = 369.00 EUR**.
 
 **Save the dates on `Zakazka`.** Dates never change `Stav`. You can enter several at once. Saving never sends and never issues an invoice.
 
@@ -129,16 +129,16 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 | `Dodacia_adresa` | One row for each place where a customer takes goods. Pick it on `Zakazka` and the street, town, postal code and country fill themselves. Enter `Stat` as a code such as `SK`. A correction here reaches every open order and its draft, see [Delivery to another place](#delivery-to-another-place). Leave the order empty to deliver to the firm itself. |
 | `Otvaracie_hodiny` | Optional. Say what it is in `Nazov`, for example an office, or pick the delivery address. Then days, from and to. A lunch break is a second row. |
 | `Sk_Osnova` | Give a product its number and name once. Every year uses the same list. |
-| `Skladova_karta` | Choose the product and pick `DPH %` (`0`, `5`, `19`, or `23`). Enter `Sarza` and, if known, `Expiracia`. Stock and value follow movements. |
+| `Skladova_karta` | Choose the product and pick `DPH %` (`0`, `5`, `19`, or `23`). Enter `Sarza`, the unit of one piece in `Jednotka` and, if known, `Expiracia`. Stock and value follow movements. |
 | `Prijem` | Enter or accept the date, quantity and unit cost. It adds stock and calculates value. |
 | `Prevod_tovaru` | The program remembers your product choice for each supplier, item code, unit and pack size. |
-| `Zakazka` | Choose the customer in `Odberatel` and your firm in `Dodavatel`. Enter the order number and dates. You need only `Datum_dodania` to dispatch. The seller, invoice number and both invoice dates can wait until you issue the invoice. Enter the customer’s order number in `Obj`. The state, totals and `VS` fill themselves. |
-| `Tovar` | Pick a card and quantity. Check the suggested price and DPH. The line adds up. |
+| `Zakazka` | Choose the customer in `Odberatel` and your firm in `Dodavatel`. Enter the order number, `Typ_dokladu` and dates. An order cannot be saved without `Typ_dokladu`. You need only `Datum_dodania` to dispatch. The seller, invoice number and both invoice dates can wait until you issue the invoice. Enter the customer’s order number in `Obj`. The state, totals and `VS` fill themselves. |
+| `Tovar` | Pick a card and quantity. Check the suggested price, DPH and unit. Pick `Kategoria_DPH`. The line adds up. |
 | `Fakturacia` | One row per order appears automatically. Change the seller, dates and invoice number on `Zakazka`. Use the state list only for exceptions. |
 | `Vydaj` | **Vydať tovar** on the order fills it in. For a split delivery write it by hand, one row for each card and order. Enter `Datum`, `Karta` and `Pocet_MJ`. `V/P_cislo` and `Zakazka` are optional. The card supplies the product, batch and sale price. Type over `Cena` if you agreed another price. |
 | `Preprava` | Enter one row per shipment. The order shows the count. |
-| `DPH_polozka` | Each goods line joins its DPH rate automatically. |
-| `DPH_zakazky` | Read one base, DPH and total per rate. Duplicating the order, or restoring an older version with its lines, calculates them again from the goods. |
+| `DPH_polozka` | Each goods line joins its DPH rate and category automatically. |
+| `DPH_zakazky` | Read one base, DPH and total per rate and category. A hyphen in `Kategoria_DPH` means that some lines still have none. Duplicating the order, or restoring an older version with its lines, calculates them again from the goods. |
 | `Prijata_faktura` | Check supplier, dates and amount due. The DPH rows give the total. |
 | `DPH_prijata` | Keep the supplier’s amounts. Paper entries get a suggested DPH. |
 | `Evidencia_vydanych_faktur` | What each buyer owes us. A draft has no amount here until its goods are dispatched. |
@@ -149,10 +149,11 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 
 ### Before you send
 
-- An `eFaktúra` needs the customer’s order number or their reference ([Peppol R003](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/PEPPOL-EN16931-R003/)). Enter the order number in `Obj` on the order. If the customer gave you none, enter their reference in `Buyer reference` on the invoice. Check seller, account, dates and amount due. If the customer already paid something, the invoice still asks for the whole amount.
+- An `eFaktúra` needs the customer’s order number or their reference ([Peppol R003](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-peppol/PEPPOL-EN16931-R003/)). Enter the order number in `Obj` on the order. If the customer gave you none, enter their reference in `Buyer reference` on the invoice. Check seller, account, dates and amount due. If the customer already paid something, enter it in `Uhradena suma` on the order and the invoice asks only for the rest.
+- Check that every goods line has `Kategoria_DPH` and `Jednotka` and the order has `Sposob_uhrady`. What is missing on the order stays empty on the invoice.
 - Enter the applicable exemption code or wording on each relevant tax row. The three invoice layouts print both `Exemption reason code` and `Exemption reason`.
 - For an ordinary domestic sale covered from 1 January 2027, issue within 15 days of delivery. Delivery on 10 February gives 25 February. Track this yourself. See [VAT Act § 85o(2), (3) and (6)(a)](https://static.slov-lex.sk/pdf/SK/ZZ/2004/222/ZZ_2004_222_20270101.pdf).
-- A `dobropis` leaves the recorded debt unchanged. There is no order confirmation yet.
+- A `dobropis` leaves the recorded debt unchanged. Its own row in `Evidencia_vydanych_faktur` has no amount. There is no order confirmation yet.
 
 ### Why these choices were made
 
@@ -307,7 +308,7 @@ A link points to a row. A live value follows later changes. A copied value keeps
 #### B1. Products and stock
 
 - **`Sk_Osnova`** is shared by all years. A renamed product shows its new name in every year. `C.Tovaru` is `int`, `Tovar` is `text`. This is the product catalogue. Putting stock here would obscure which card can supply a line.
-- **`Skladova_karta`** has `Datum` (date), `C.Tovaru` (link to `Sk_Osnova`), live `Tovar` from that product, unique `C.Karty` (text), required `DPH %` (numeric sales rate limited to `0`, `5`, `19`, or `23`), `Sarza` (text), optional `Expiracia` (text), `Balenie` (text), `Dodavatel` (link to `adresar`) and sale unit price `PC` (money). `Nakupna_cena` (money) takes the purchase unit cost from the receipt. `Hodnota` (money, rounded to cents) values physical stock at that cost. `Pocet_MJ` counts pieces in stock and cannot go below zero. Card links show the card, product, batch and expiry. This also distinguishes cards on `Prijem` and `Vydaj` without storing the expiry on either movement.
+- **`Skladova_karta`** has `Datum` (date), `C.Tovaru` (link to `Sk_Osnova`), live `Tovar` from that product, unique `C.Karty` (text), required `DPH %` (numeric sales rate limited to `0`, `5`, `19`, or `23`), `Sarza` (text), optional `Expiracia` (text), `Balenie` (text), optional `Jednotka` (text, the unit code of one piece such as `H87`), `Dodavatel` (link to `adresar`) and sale unit price `PC` (money). `Nakupna_cena` (money) takes the purchase unit cost from the receipt. `Hodnota` (money, rounded to cents) values physical stock at that cost. `Pocet_MJ` counts pieces in stock and cannot go below zero. Card links show the card, product, batch and expiry. This also distinguishes cards on `Prijem` and `Vydaj` without storing the expiry on either movement.
 - **`Prijem`** belongs to `Karta` (required unique link to `Skladova_karta`). A card may await its first receipt. `Datum` (date), `V/P_cislo` (text) and `Riadok_faktury` (link to `received_lines`) identify the movement and optional evidence. `Riadok_odoslanej_faktury` (link to `einvoice_lines`) is for goods a customer returns. `C.Tovaru` copies the card link, `Tovar` reads the product name live, `Sarza` copies the card batch with override. `Cena` (money, not rounded to cents) becomes `Nakupna_cena` on the card. `Spolu` (money, rounded to cents) is the cost of the whole receipt. `Pocet_MJ` (numeric) adds to stock. Raise the quantity on this one receipt for more of the same stock. A second receipt would add its unit price to the first. `Datum` is required. A receipt dated in a closed month cannot be changed.
 - **`Vydaj`** requires `Datum`, `Karta` and `Pocet_MJ`. An issue dated in a closed month cannot be changed. The optional `Zakazka` link identifies the order for the shipment. `Riadok_faktury` (link to `received_lines`) and `Riadok_odoslanej_faktury` (link to `einvoice_lines`) are optional. `Pocet_MJ` (numeric) subtracts from stock via `Karta` (copied link to `Skladova_karta`). `V/P_cislo` is text entered by hand. `C.Tovaru`, `Tovar` and `Sarza` behave as on `Prijem`. `Cena` copies the card’s `PC` with override. `Spolu` (money, rounded to cents) is the sales value. Read the cost on the card.
 - **`Prevod_tovaru`** requires `Dodavatel` (`link(adresar)`), `Kod_dodavatela` (text) and `Jednotka` (text). The fourth part of the match is `Kusov_v_baleni` (optional whole number). `Tovar` links to `Sk_Osnova`.
@@ -315,12 +316,14 @@ A link points to a row. A live value follows later changes. A copied value keeps
 #### B2. Orders, dispatch and sales tax
 
 - **`Zakazka`** requires `C.Zakazky` (text). `C.Faktury` (text) and `Dodavatel` (`link(adresar)`) are required when invoicing. The hidden `Ucet_dodavatela` reads `Ucet` from the selected seller. `Odberatel` links to `adresar`. `Firma` follows `Odberatel.Firma`. The program accepts the same number twice, so check both numbers. `VS` (text) is calculated from the year of `Datum_dodania` and `C.Zakazky`, and stays empty until delivery. Use digits only in `C.Zakazky` and leave the year out. `C.DL` (text) is confirmed as the delivery note number. `Obj` (text) is the customer’s order number, it goes to the invoice. `Obsah`, `ObjObj`, `Parita`, `Sofer`, `SPZ` and `c.OP` are plain text. `Prijata_eFaktura` (link to `received_invoices`) and `Odoslana_eFaktura` (link to `einvoices`) are optional and picked by hand.
-- **`Zakazka` has three dates.** `Datum_dodania` records delivery. `Datum_vystavenia` supplies the issue date of the invoice. `Datum_splatnosti` supplies payment terms independently of the accounting period. `Spolu bez DPH`, `Spolu DPH` and `Spolu s DPH` are EUR amounts rounded to cents. They sum the bases, taxes and gross amounts in every state. Only the gross feeds the register. `Stav` holds one of `e`, `os`, `s`, `fs` and `fv`. After `fs` or `fv` it cannot change any more.
+- **For the invoice `Zakazka` also has** the required `Typ_dokladu` (text) with the same twelve codes as `einvoices.Type code`, optional `Sposob_uhrady` (text) with ten payment codes and optional `Datum_danovej_povinnosti` (date). [E1](#e1-the-invoice) lists the codes. None of them is suggested. `Uhradena suma` (money) is what the customer already paid. `Na uhradu` (money) is the gross less that payment, or the whole gross when nothing was paid. It carries the amount to pay to the invoice and to the register.
+- **`Zakazka` has three dates.** `Datum_dodania` records delivery. `Datum_vystavenia` supplies the issue date of the invoice. `Datum_splatnosti` supplies payment terms independently of the accounting period. `Spolu bez DPH`, `Spolu DPH` and `Spolu s DPH` are EUR amounts rounded to cents. They sum the bases, taxes and gross amounts in every state. The gross less `Uhradena suma` feeds the register as `Na uhradu`. `Stav` holds one of `e`, `os`, `s`, `fs` and `fv`. After `fs` or `fv` it cannot change any more.
 - **For delivery `Zakazka` has** the optional `Dodacia_adresa` (`link(Dodacia_adresa)`) with five live values `Dodanie Nazov` ← `Nazov`, `Dodanie Ulica` ← `Ulica`, `Dodanie Mesto` ← `Mesto`, `Dodanie PSC` ← `PSC` and `Dodanie Stat` ← `Stat`. They cannot be typed. The invoice and the `dodací list` take the address from these values. After `fs` or `fv` the order keeps the address it was closed with.
 - **`Tovar`** belongs to an order through the required `C.Zakazky` (`link(Zakazka)`). `Datum_dodania` reads the order live, so it cannot be typed on the line. `C.Karty` is a required `link(Skladova_karta)`. `C.Tovaru`, `Tovar` and `Dodavatel` read live from that card. `Stav` and `Odberatel` read live from the order. The card supplies copied `JNC` from `Nakupna_cena`, `Sarza` and `Expiracia` from the same named fields, `Cislo_karty` from `C.Karty` and `Ks v Kart` from `Balenie`, plus overridable copies `JPC` from `PC` and `DPH %` from the selling rate. `PocetMJ` is numeric. `Cislo_karty` is not on the form. `NC` is the cost of the line and `PC` its price before DPH, both rounded to cents. When picking a card you see its date and the current `Pocet_MJ`. Other open orders can refer to the same pieces.
+- **For the invoice `Tovar` also has** optional `Kategoria_DPH` (text), one of `S`, `E`, `AE`, `K`, `G`, `O` and `Z`, and `Jednotka`, an overridable copy from the card. The hidden `Skupina_DPH` holds the category or a hyphen while none is picked. It only groups the lines in `DPH_zakazky`.
 - **`Fakturacia`** gets one row per order through the unique `Zakazka` link. `Datum` starts at today. `Stav` starts at `e` and is shown on the order. The three dates `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti` and the number `C.Faktury` follow the order. They are read only here, even when blank. A hidden, read-only `Dodavatel` follows the seller on `Zakazka` for the same check. `Datumy_zakazky` requires `Datum_dodania` at `os`. At `fs` and `fv` it requires a seller, all three dates and a number with at least one character other than a space. Closing sets the final date and locks the entry.
 - **`Preprava`** requires `Zakazka` (`link(Zakazka)`), which allows many shipments per order. Optional `Dopravca` (`link(adresar)`), `C.zasielky` (text and display value), `Datum_objednania` and `Datum_vyzdvihnutia` (dates) record courier, tracking, booking and collection. It has no price and no goods lines, and it changes nothing on the order. The count on the order can lag.
-- **`DPH_zakazky`** requires `Zakazka` (`link(Zakazka)`) and `Sadzba` (numeric). There is one row for each rate on an order. `Zaklad`, `DPH` and `Spolu` (money) compute the base, tax and gross for each rate. The rows belong to the order. After closing you cannot add, edit or remove them.
+- **`DPH_zakazky`** requires `Zakazka` (`link(Zakazka)`) and `Sadzba` (numeric). `Kategoria_DPH` (text) comes from `Tovar.Skupina_DPH`. There is one row for each rate and category on an order. `Zaklad`, `DPH` and `Spolu` (money) compute the base, tax and gross for each row. The rows belong to the order. After closing you cannot add, edit or remove them.
 - **`DPH_polozka`** assigns one goods line, the required unique `Polozka` (`link(Tovar)`), to one required `DPH` (`link(DPH_zakazky)`). Live `PC` reads `Polozka.PC`. This lets a rate sum exactly its own lines without a column for each possible percentage.
 
 #### B3. Bills and settlement
@@ -351,9 +354,11 @@ These are the formulas in the file. A result marked overridable can be corrected
 | `Zakazka.Spolu bez DPH` | `(steel_related_aggregate "sum" "DPH_zakazky" "Zaklad" "DPH_zakazky")` |
 | `Zakazka.Spolu DPH` | `(steel_related_aggregate "sum" "DPH_zakazky" "DPH" "DPH_zakazky")` |
 | `Zakazka.Spolu s DPH` | `(steel_related_aggregate "sum" "DPH_zakazky" "Spolu" "DPH_zakazky")` |
+| `Zakazka.Na uhradu` | `(if (has-var? "Uhradena suma") (money-sub (steel_get_column "Spolu s DPH") (steel_get_column "Uhradena suma")) (steel_get_column "Spolu s DPH"))` |
 | `Zakazka.VS` | `(if (has-var? "Datum_dodania") (string-append (substring (steel_get_column "Datum_dodania") 0 4) (steel_get_column "C.Zakazky")) "")` |
 | `Tovar.NC` | `(money-mul (steel_get_column "JNC") (steel_get_column "PocetMJ"))` |
 | `Tovar.PC` | `(money-mul (steel_get_column "JPC") (steel_get_column "PocetMJ"))` |
+| `Tovar.Skupina_DPH` | `(if (has-var? "Kategoria_DPH") (steel_get_column "Kategoria_DPH") "-")` |
 | `Fakturacia.Stav` (overridable) | `(begin "e")` |
 | `Fakturacia.Datumy_zakazky` | `(if (string=? (steel_get_column "Stav") "os") (if (has-var? "Datum_dodania") "ano" "Chýba Datum_dodania") (if (member (steel_get_column "Stav") (list "fs" "fv")) (if (has-var? "Datum_dodania") (if (has-var? "Datum_vystavenia") (if (has-var? "Datum_splatnosti") (if (has-var? "C.Faktury") (if (string=? (trim (steel_get_column "C.Faktury")) "") "Chýba C.Faktury" (if (has-var? "Dodavatel") "ano" "Chýba Dodavatel")) "Chýba C.Faktury") "Chýba Datum_splatnosti") "Chýba Datum_vystavenia") "Chýba Datum_dodania") "ano"))` |
 | `DPH_zakazky.Zaklad` | `(steel_related_aggregate "sum" "DPH_polozka" "PC" "DPH_polozka")` |
@@ -377,7 +382,7 @@ Correct an automatically filled value on its source. If a rule stops applying, t
 
 #### D1. Tax on goods lines
 
-**`DPH zo Zákazky`** works on every goods line in every state. It finds the row in `DPH_zakazky` with the same order and rate, or makes one, and joins the line to it in `DPH_polozka`. Changes to price or quantity flow through. A changed rate moves the line to the row of the new rate. When the last line leaves a row that the program made, the row disappears. Each line needs a rate. Cancelling keeps the lines and their tax rows.
+**`DPH zo Zákazky`** works on every goods line in every state. It finds the row in `DPH_zakazky` with the same order, rate and category, or makes one, and joins the line to it in `DPH_polozka`. Lines of one rate without a category share one row, so the order total is right before anybody picks it. Changes to price or quantity flow through. A changed rate or category moves the line to its new row. When the last line leaves a row that the program made, the row disappears. Each line needs a rate. Cancelling keeps the lines and their tax rows.
 
 **`Výdaj tovaru`** is the button **Vydať tovar**. It works at `e` once `Datum_dodania` is filled in, writes `Vydaj` and sets `os`. Saving an order never moves the physical stock.
 
@@ -403,7 +408,7 @@ You can enter all three dates together. `os` requires only `Datum_dodania`. `fs`
 
 ### E. Outgoing invoices and closing
 
-**`Faktúra zo Zákazky`** works at `e` and `os`, for every customer. It keeps one invoice per order with all its lines in the shared `eFaktúra` tables. Cancelling removes the invoice. Returning to `e` makes a fresh one, so enter again what you typed on it by hand. That can only be a column the connection leaves alone, such as `Buyer reference`, or one it only suggests, such as `Unit`.
+**`Faktúra zo Zákazky`** works at `e` and `os`, for every customer. It keeps one invoice per order with all its lines in the shared `eFaktúra` tables. Cancelling removes the invoice. Returning to `e` makes a fresh one, so enter again what you typed on it by hand. That can only be a column the connection leaves alone, such as `Buyer reference`, or one it only suggests, such as `Price base quantity`.
 
 #### E1. The invoice
 
@@ -417,14 +422,24 @@ If the seller field is still on the `Fakturacia` form, your year uses the older 
 
 If you need to recreate an unpaid, unissued draft, save any details you entered by hand first. Set `Stav` to **Zrušiť zákazku** and save. This removes the draft and the debt. Change `Zakazka.Dodavatel`, choose **Obnoviť automatický výpočet** and check the new invoice. If the goods had already left, click **Vydať tovar** again. It deducts nothing twice.
 
+**Pick the codes on the order and its goods.** The draft copies them and locks them, so nothing has to be changed on the invoice.
+
+| Column | Codes |
+|---|---|
+| `Zakazka.Typ_dokladu` | `380` invoice, `381` `dobropis`, `384` corrected invoice, `388` tax invoice, `80`, `84` and `383` `ťarchopis`, `393` and `396` factored invoice and `dobropis`, `389`, `527` and `261` invoice, `ťarchopis` and `dobropis` that the buyer writes for the seller. The `eFaktúra` preset has no code `386` for an advance invoice. |
+| `Zakazka.Sposob_uhrady` | `10` cash, `30` and `42` bank transfer, `58` SEPA transfer, `48` card, `54` credit card, `55` debit card, `49` direct debit, `59` SEPA direct debit, `1` not defined. |
+| `Tovar.Kategoria_DPH` | `S` a rate above zero, `E` exempt, `AE` `prenesenie daňovej povinnosti`, `K` delivery to another EU country, `G` export outside the EU, `O` outside the scope of DPH, `Z` zero rate. Set `DPH %` to `0` for every category except `S`. |
+| `Tovar.Jednotka` | Any unit code of the `eFaktúra`, such as `H87` for pieces, `KGM`, `LTR` or `MTR`. |
+
 | Target | Value or selection |
 |---|---|
 | Buyer | The `adresar` row selected in `Zakazka.Odberatel`. |
 | Seller | The exact `adresar` row you select in `Zakazka.Dodavatel`. The connection uses the link directly and creates no seller row. |
 | `einvoices.Number` | Always `Zakazka.C.Faktury`. It can stay empty on the draft. Fill it in on the order before issuing or sending. |
-| `einvoices.Type code` | Fixed text `380`. |
+| `einvoices.Type code` | `Zakazka.Typ_dokladu`. |
 | `einvoices.Issue date` | Always `Zakazka.Datum_vystavenia`. Change it on the order. When the order has no date, the invoice has none and cannot be issued. |
-| `einvoices.Delivery date`, `einvoices.Tax point date` | `Zakazka.Datum_dodania`. |
+| `einvoices.Delivery date` | `Zakazka.Datum_dodania`. |
+| `einvoices.Tax point date` | Optional `Zakazka.Datum_danovej_povinnosti`. Enter it when it differs from the delivery. When it is empty, it stays empty on the invoice too. |
 | `einvoices.Order reference` | Optional `Zakazka.Obj`. When it is empty, it stays empty on the invoice too. |
 | `einvoices.Due date` | `Zakazka.Datum_splatnosti`. |
 | `einvoices.Delivery note` | Optional `Zakazka.C.DL`. Corrections follow. Empty is allowed. |
@@ -433,9 +448,11 @@ If you need to recreate an unpaid, unissued draft, save any details you entered 
 | `einvoices.Currency code` | Fixed text `EUR`. |
 | `einvoices.Line total`, `Tax exclusive total` | `Zakazka.Spolu bez DPH`. |
 | `einvoices.Tax total` | `Zakazka.Spolu DPH`. |
-| `einvoices.Tax inclusive total`, `Payable amount` | `Zakazka.Spolu s DPH`. |
-| `einvoices.Discount total`, `Charge total`, `Prepaid amount`, `Rounding amount` | Always 0.00 EUR. |
-| `einvoice_accounts.Payment means` | Always `30` for bank transfer on the connected account. |
+| `einvoices.Tax inclusive total` | `Zakazka.Spolu s DPH`. |
+| `einvoices.Prepaid amount` | Optional `Zakazka.Uhradena suma`. |
+| `einvoices.Payable amount` | `Zakazka.Na uhradu`. |
+| `einvoices.Discount total`, `Charge total`, `Rounding amount` | The connection leaves them alone. They are empty and you can type them on the draft. |
+| `einvoice_accounts.Payment means` | Optional `Zakazka.Sposob_uhrady`. The printed invoice names a transfer when it is empty and there is an IBAN. The XML then has an account without a payment method, which the rules of the `eFaktúra` do not accept, so fill it in before you deliver the XML. |
 | `einvoice_accounts.IBAN` | The connected account reads `Zakazka.Ucet_dodavatela` and is read-only, even when blank. Set `Ucet` on the seller’s `adresar` row before choosing the seller. Choosing a seller without an account clears the IBAN. Check any extra accounts separately. |
 | `einvoice_accounts.Payment ID` | `Zakazka.VS`, the `variabilný symbol`. |
 | `einvoice_accounts.Account name`, `Payment provider ID` | Optional on each payment row. Enter the account name and provider identifier, such as a BIC, separately. Neither field takes the bank’s display name from `adresar.Banka`. |
@@ -443,34 +460,34 @@ If you need to recreate an unpaid, unissued draft, save any details you entered 
 
 #### E2. Lines and tax rows
 
-Each goods line of the order makes one line of the invoice. Lines with the same rate share one tax row. The base and tax of that row come from `DPH_zakazky` with the same rate.
+Each goods line of the order makes one line of the invoice. Lines with the same rate and category share one tax row. The base and tax of that row come from `DPH_zakazky` with the same rate and category. A line without `Kategoria_DPH` has a tax row of its own with the rate only. Its category, base and tax stay empty until you pick the category on `Tovar`.
 
 | Target | Value |
 |---|---|
-| `einvoice_vat.VAT rate` | `Tovar.DPH %`. |
-| `einvoice_vat.VAT category` | `E` at zero, otherwise `S`. |
-| `einvoice_vat.Exemption reason` | You enter it on the invoice, only for zero. |
-| `einvoice_vat.Taxable amount` | `DPH_zakazky.Zaklad` of the same rate. |
-| `einvoice_vat.Tax amount` | `DPH_zakazky.DPH` of the same rate. |
+| `einvoice_vat.VAT rate` | `Tovar.DPH %`. Empty for category `O`, which has no rate in the `eFaktúra`. |
+| `einvoice_vat.VAT category` | `Tovar.Kategoria_DPH`. |
+| `einvoice_vat.Exemption reason` | You enter it on the invoice for `E`, `AE`, `K`, `G` and `O`. Leave it empty for `S` and `Z`. |
+| `einvoice_vat.Taxable amount` | `DPH_zakazky.Zaklad` of the same rate and category. |
+| `einvoice_vat.Tax amount` | `DPH_zakazky.DPH` of the same rate and category. |
 | `einvoice_lines.Line ID` | Suggests the next number on this invoice. |
 | `einvoice_lines.Item` | `Tovar.Tovar`. |
 | `einvoice_lines.Seller item ID` | `Tovar.Cislo_karty`, printed as `KOD`. |
 | `einvoice_lines.Quantity` | `Tovar.PocetMJ`. |
-| `einvoice_lines.Unit` | Suggests `H87` for pieces. You can change it on the line. If you clear it, the unit is missing in the PDF and XML too. |
+| `einvoice_lines.Unit` | `Tovar.Jednotka`, which copies the unit of the card. When it is empty, the unit is missing in the PDF and XML too. |
 | `einvoice_lines.Unit price` | `Tovar.JPC` before DPH. |
-| `einvoice_lines.Price base quantity` | Always 1. |
+| `einvoice_lines.Price base quantity` | Suggests 1, because `JPC` is the price of one unit. You can change it on the line. Do not clear it on a line with a unit. The XML would then carry an empty quantity and be refused. |
 | `einvoice_lines.Line amount` | `Tovar.PC`, the net price of the whole line. |
-| `einvoice_lines.VAT row` | The tax row of this rate. |
+| `einvoice_lines.VAT row` | The tax row of this rate and category. |
 | `einvoice_line_properties` | Three rows for each line, `Šarža` from `Tovar.Sarza`, `Expirácia` from `Tovar.Expiracia` and `Ks v kartóne` from `Tovar.Ks v Kart`. Without a value the row stays blank and is left out of the `eFaktúra`. |
 
-The sales profile calculates the amounts. The shared invoice tables store the values the connection supplies. You can override the copied price (`JPC`) and VAT rate (`DPH %`) on `Tovar`. The invoice follows those values. The discount, charge, prepayment and rounding are fixed at zero and locked on the draft. If you add a discount, freight, prepayment or rounding rule to your sales profile, update the connection to supply all affected amounts together.
+The sales profile calculates the amounts. The shared invoice tables store the values the connection supplies. You can override the copied price (`JPC`), VAT rate (`DPH %`) and unit (`Jednotka`) on `Tovar`. The invoice follows those values. The totals for discounts, charges and rounding are empty and open on the draft. **A number typed there changes no other amount**, and the net total, tax and amount to pay stay locked to the order. If you add a discount, freight or rounding rule to your sales profile, update the connection to supply all affected amounts together.
 
-**Prepayments on an order.** Enter the amount already paid in `Zakazka.Uhradena suma` (EUR) and the proforma number in `Cislo predfaktury` (text). Both are optional. These entries stay on the order. The current connection still creates a draft for the full gross amount and records no payment. Before issuing a prepaid invoice, make sure the draft accounts for the advance.
+**Prepayments on an order.** Enter the amount already paid in `Zakazka.Uhradena suma` (EUR) and the proforma number in `Cislo predfaktury` (text). Both are optional. The number of the proforma stays on the order. The draft takes the paid amount and asks for the rest, and from `os` the customer owes only the rest. With 369.00 EUR gross and 100.00 EUR paid, `Na uhradu`, the invoice and `Evidencia_vydanych_faktur.Spolu` show 269.00 EUR. The connection records no payment. Do not enter the same 100.00 EUR in `Uhrady` against this invoice, or it is deducted twice.
 
-- If the payment only reduces the balance, let the connection supply it as `einvoices.Prepaid amount`, which is locked on the draft, and supply gross less that payment as `Payable amount` when there is no rounding. See [Peppol BR-CO-16](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/).
-- If an earlier tax invoice covered the advance, deduct it on a separate line with quantity −1 at the original VAT rate. Use the tax invoice number in `einvoice_references` with purpose `advance`. A proforma number alone cannot identify that tax invoice. Leave this advance out of `Prepaid amount`. See [Financial Administration FAQ, example 38, page 66](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf#page=66).
+- If the payment only reduces the balance, enter it in `Uhradena suma`. The draft shows it as `einvoices.Prepaid amount` and the gross less that payment as `Payable amount`. See [Peppol BR-CO-16](https://docs.peppol.eu/poacc/billing/3.0/rules/ubl-tc434/BR-CO-16/).
+- If an earlier tax invoice covered the advance, deduct it on a separate line with quantity −1 at the original VAT rate. Use the tax invoice number in `einvoice_references` with purpose `advance`. A proforma number alone cannot identify that tax invoice. Leave this advance out of `Uhradena suma`. See [Financial Administration FAQ, example 38, page 66](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf#page=66).
 
-**Fields left to you.** The order connection leaves `Buyer reference` empty, omits the carrier and sets the currency to EUR. `ObjObj` is not copied, because nobody knows what it means (#98). The driver, SPZ and OP number stay on the order. When deciding how to deliver the invoice, consider the place of supply, any Slovak establishment of a foreign firm and any exemption. Check the actual sale against [the 1 January 2027 text of § 85o(1) to (3)](https://static.slov-lex.sk/pdf/SK/ZZ/2004/222/ZZ_2004_222_20270101.pdf). The tax office confirms it in its [questions and answers of 20 November 2026](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf): example 4 on page 7 for private people, example 16 on page 10 for customers abroad, example 62 on page 25 for the second phase expected on 1 July 2030. Revisit the scope before that date. A zero rate alone cannot tell an exemption, an export and `prenesenie daňovej povinnosti` apart. The last one is not covered yet (#94).
+**Fields left to you.** The order connection leaves `Buyer reference` empty, omits the carrier and sets the currency to EUR. `ObjObj` is not copied, because nobody knows what it means (#98). The driver, SPZ and OP number stay on the order. When deciding how to deliver the invoice, consider the place of supply, any Slovak establishment of a foreign firm and any exemption. Check the actual sale against [the 1 January 2027 text of § 85o(1) to (3)](https://static.slov-lex.sk/pdf/SK/ZZ/2004/222/ZZ_2004_222_20270101.pdf). The tax office confirms it in its [questions and answers of 20 November 2026](https://www.financnasprava.sk/_img/pfsedit/Dokumenty_PFS/Zverejnovanie_dok/Aktualne/DPH/2026/2026.11.20_009_DPH_2026_IM_FAQ_eFakt.pdf): example 4 on page 7 for private people, example 16 on page 10 for customers abroad, example 62 on page 25 for the second phase expected on 1 July 2030. Revisit the scope before that date. A zero rate alone cannot tell an exemption, an export and `prenesenie daňovej povinnosti` apart, so pick `Kategoria_DPH` on each goods line. The program does not check whether the category fits the sale (#94).
 
 #### E3. From the open invoice to a closed order
 
@@ -478,7 +495,7 @@ The sales profile calculates the amounts. The shared invoice tables store the va
 - Previewing and downloading files leave the invoice open. Confirming issuance locks the reviewed data, records `fv` and archives the available files. An absent format can later be generated from those locked data if a suitable template or mapping becomes available. The archive stays unchanged.
 - Deliver the invoice yourself. The separate **Označiť ako odoslanú** action records the user and time. For older provider submissions check **História doručenia a staršie PDF** before considering another delivery.
 - For a custom connection, `on_issue` is optional. Without it, confirming issue preserves the posting’s status and date even if `on_seal` is set. The separate `seal_source` setting controls whether to seal the order. If a configured posting fails, the invoice remains open and nothing is archived.
-- Keep corrections, `dobropis` and payments separate. A replacement sale after closing needs a new order. Decide yourself whether returned goods go back to stock. A `dobropis` (381) and a corrected invoice (384) are written separately from the order (#85). On a copied draft, changing the quantity leaves the copied amounts in place. Supply the corrected line amounts, VAT bases and tax, invoice totals and amount payable before you send it.
+- Keep corrections, `dobropis` and payments separate. A replacement sale after closing needs a new order. Decide yourself whether returned goods go back to stock. A `dobropis` (381) and a corrected invoice (384) are written separately from the original order (#85), for example as a new order with that `Typ_dokladu`. Enter the original invoice in `einvoice_references` on the draft. Do not click **Vydať tovar** on a `dobropis`, because it would deduct the goods again. On a copied draft, changing the quantity leaves the copied amounts in place. Supply the corrected line amounts, VAT bases and tax, invoice totals and amount payable before you send it.
 
 ### E4. The printed forms
 
@@ -591,7 +608,7 @@ Both registers display the original number, issue date, due date and payable amo
 2. Enter the amount in `Suma`. Use a positive amount for a payment in either direction and a negative amount for a refund. Keep a separate row for each payment. Entering the same payment twice counts it twice.
 3. Check `Uhradene` and `Zostava` against the bank statement. If you edit a payment directly, keep only the intended invoice link. Filling both links applies the full amount to both invoices.
 
-The order supplies the same amount to the outgoing invoice and, from `os`, to `Spolu`. The supplier’s original `Payable amount` already excludes prepayments. The `Uhradene` ledger starts at 0.00 EUR and adds each linked payment or refund once. Both registers calculate `Zostava` as `Spolu` minus `Uhradene`. An invoice without a total shows no remaining amount. Editing or deleting a payment updates the balance and leaves the invoice itself unchanged.
+The order supplies the same `Na uhradu` to the outgoing invoice and, from `os`, to `Spolu`. A `dobropis` (381, 396) and the documents that the buyer writes for the seller (389, 527, 261) get no `Spolu`, because nobody owes us that amount. The supplier’s original `Payable amount` already excludes prepayments. The `Uhradene` ledger starts at 0.00 EUR and adds each linked payment or refund once. Both registers calculate `Zostava` as `Spolu` minus `Uhradene`. An invoice without a total shows no remaining amount. Editing or deleting a payment updates the balance and leaves the invoice itself unchanged.
 
 Closing an invoice keeps its balance available for later payments. Removing an unpaid draft removes its register entry. A payment or refund linked to the register blocks removal, even after a full refund. A separate credit note does not settle the original automatically.
 
@@ -603,7 +620,7 @@ A new record starts with some values already filled in. A number goes up by one 
 |---|---|
 | Next `Skladova_karta` | `C.Karty` goes up by one. |
 | `Prijem` opened from a card | `Datum` of the card. |
-| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. The new order leaves `C.DL`, `Uhradena suma`, `Cislo predfaktury`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Prijata_eFaktura` and `Odoslana_eFaktura` empty. `VS` follows the new number once the delivery date is there. |
+| Next `Zakazka` | `C.Zakazky` and `C.Faktury` both become the previous `C.Zakazky` plus one. The new order leaves `C.DL`, `Uhradena suma`, `Cislo predfaktury`, `Datum_dodania`, `Datum_vystavenia`, `Datum_splatnosti`, `Datum_danovej_povinnosti`, `Prijata_eFaktura` and `Odoslana_eFaktura` empty. `VS` follows the new number once the delivery date is there. |
 
 A new order counts from the record it was opened from, **Duplikovať** from the last order. The program does not reserve a number, so two people can get the same one.
 
@@ -653,6 +670,9 @@ In a disposable copy, run these checks for each blueprint before issuing anythin
 - **Invoice with a partial delivery.** On a card with five pieces, order five and write a `Vydaj` for four linked to the order. **Vydať tovar** must be refused. Write a `Vydaj` for the last one and click again. The order must reach `os` with a stock balance of zero and no further `Vydaj`. Then close it with **Označiť ako vystavenú**.
 - **Missing seller.** Save a `Zakazka` with a buyer, invoice number and delivery date. Leave `Dodavatel` empty. Dispatch and adding the issue and due dates should work. Issuing the invoice should be refused.
 - **Invoice amounts.** Save two pieces at 10.00 EUR and 23 % DPH. Check the draft for 20.00 EUR on the line, 4.60 EUR DPH and 24.60 EUR payable. Change the quantity on `Tovar` to three. Check the same draft for 30.00 EUR, 6.90 EUR and 36.90 EUR respectively.
+- **Prepayment.** On that order enter 10.00 EUR in `Uhradena suma`. Check the draft for 36.90 EUR with DPH, 10.00 EUR prepaid and 26.90 EUR payable. Clear it and check that the prepaid amount is empty and 36.90 EUR is payable again.
+- **Codes from the order.** Save an order without `Typ_dokladu`. It must be refused. Leave `Sposob_uhrady`, `Datum_danovej_povinnosti`, `Kategoria_DPH` and `Jednotka` empty and check that they are empty on the draft too. Fill them in and check that the draft follows. Try a `381` and check that its register row has no amount after dispatch.
+- **Two categories at one rate.** Add two lines at 0 %, one with `AE` and one with `K`. Check for two rows in `DPH_zakazky` and two tax rows on the draft, each with its own base. Give both the same category and check for one row. Clear both categories and check that the order total stays the same.
 - **One save.** Prepare your firm in `adresar` with EUR and an IBAN. On the same order, choose it in `Dodavatel` and save the missing dates together. Check that the draft links the exact seller row and the correct buyer. Verify the seller’s name, town, country, VAT number, electronic address and IBAN. No edit in `Fakturacia` should be needed.
 - **Existing seller.** On a second order select the same seller. Check that both drafts use the same seller row. If two rows have the same `Firma`, verify that the draft uses the row you selected and its IBAN.
 - **Change the seller.** On the first completed order, change `Zakazka.Dodavatel` to another EUR firm and back. After each save, check the seller and IBAN on the same draft. Try a firm without an account and check that the IBAN clears. The buyer, invoice lines, debt and second draft should stay unchanged. Clearing `Dodavatel` before closing should clear the seller on the draft.
