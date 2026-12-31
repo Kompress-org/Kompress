@@ -288,7 +288,14 @@ class SalesProfiles(unittest.TestCase):
                 self.assertEqual(validation["changes"]["allowed_values"]["values"], states)
                 state, = [s for s in invoicing["scripts"] if s["column"] == "Stav"]
                 self.assertEqual(state["enforcement"], "overridable")
-                self.assertEqual(state["script"], '"e"')
+                self.assertEqual(state["script"], '(begin "e")')
+
+    def test_all_scripts_start_with_an_opening_parenthesis(self):
+        for name, tables, _ in sales_profiles():
+            for table_name, table in tables.items():
+                for script in table.get("scripts", []):
+                    with self.subTest(profile=name, table=table_name, column=script["column"]):
+                        self.assertTrue(script["script"].lstrip().startswith("("))
 
     def test_dispatch_needs_only_delivery_and_closing_needs_all_invoice_inputs(self):
         for name, tables, _ in sales_profiles():

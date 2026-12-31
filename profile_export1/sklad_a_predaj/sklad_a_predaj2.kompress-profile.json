@@ -990,7 +990,7 @@
         {
           "column": "Stav",
           "enforcement": "overridable",
-          "script": "\"e\"",
+          "script": "(begin \"e\")",
           "description": "Zákazka začína ako nová. Stav zmení výdaj tovaru, ručné zrušenie a vystavenie alebo odoslanie faktúry."
         },
         {

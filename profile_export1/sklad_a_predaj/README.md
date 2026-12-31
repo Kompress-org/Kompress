@@ -349,7 +349,7 @@ These are the formulas in the file. A result marked overridable can be corrected
 | `Tovar.Expiracia_text` | `(if (has-var? "Expiracia") (steel_get_column "Expiracia") "")` |
 | `Tovar.NC` | `(money-mul (steel_get_column "JNC") (steel_get_column "PocetMJ"))` |
 | `Tovar.PC` | `(money-mul (steel_get_column "JPC") (steel_get_column "PocetMJ"))` |
-| `Fakturacia.Stav` (overridable) | `"e"` |
+| `Fakturacia.Stav` (overridable) | `(begin "e")` |
 | `Fakturacia.Datumy_zakazky` | `(if (string=? (steel_get_column "Stav") "os") (if (has-var? "Datum_dodania") "ano" "Chýba Datum_dodania") (if (member (steel_get_column "Stav") (list "fs" "fv")) (if (has-var? "Datum_dodania") (if (has-var? "Datum_vystavenia") (if (has-var? "Datum_splatnosti") (if (has-var? "C.Faktury") (if (string=? (trim (steel_get_column "C.Faktury")) "") "Chýba C.Faktury" (if (has-var? "Dodavatel") "ano" "Chýba Dodavatel")) "Chýba C.Faktury") "Chýba Datum_splatnosti") "Chýba Datum_vystavenia") "Chýba Datum_dodania") "ano"))` |
 | `DPH_zakazky.Zaklad` | `(steel_related_aggregate "sum" "DPH_polozka" "PC" "DPH_polozka")` |
 | `DPH_zakazky.DPH` | `(money-mul (steel_get_column "Zaklad") (decimal-div (steel_get_column "Sadzba") 100))` |
