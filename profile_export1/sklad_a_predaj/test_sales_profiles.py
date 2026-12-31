@@ -745,6 +745,39 @@ class SalesProfiles(unittest.TestCase):
                 for field in ("Name", "Value"):
                     self.assertEqual(pairs[field]["only_when"], [{"column": source, "filled": True}])
 
+    def test_the_pack_contents_follow_the_card_to_the_invoice_only_when_filled(self):
+        _, tables, rules = next(sales_profiles())
+        card, goods = tables["Skladova_karta"], tables["Tovar"]
+        self.assertEqual(columns(card)["Balenie"], {"name": "Balenie", "field_type": "text"})
+        self.assertEqual(columns(goods)["Balenie"], {"name": "Balenie", "linked_value": {
+            "link_column": "C.Karty", "source_column": "Balenie", "mode": "Copied"}})
+        # The guide only explains the field, any text can be entered.
+        rule = changes(card, "Balenie")
+        self.assertEqual(set(rule), {"pattern"})
+        self.assertEqual(set(rule["pattern"]), {"description", "rules"})
+        self.assertEqual(rule["pattern"]["rules"], [])
+        guide = rule["pattern"]["description"]
+        for example in ("napríklad 2 ks alebo 12 ks", "nechajte pole prázdne"):
+            self.assertIn(example, guide)
+        self.assertNotRegex(guide, "[;—–]")
+
+        target, = [t for r in rules for g in r["groups"] for t in g["targets"] if t["key"] == "pack"]
+        self.assertEqual(target["label"], "Balenie")
+        self.assertEqual(target["table"], {"name": "einvoice_line_properties", "global": True})
+        filled = [{"column": {"table": {"name": "Tovar"}, "name": "Balenie"}, "filled": True}]
+        self.assertEqual(targets_of(rules, "Faktúra zo Zákazky")["pack"], {
+            "Line": {"kind": {"Row": "line"}},
+            "Name": {"kind": {"Fixed": {"kind": {"Text": "Balenie"}}}, "only_when": filled},
+            "Value": {**source_value("Tovar", "Balenie"), "only_when": filled},
+        })
+
+    def test_the_pieces_in_a_carton_are_gone(self):
+        paths = [BLUEPRINT, CONNECTIONS, *BLUEPRINT.parent.glob("*.typ"), *BLUEPRINT.parent.glob("*.txt")]
+        self.assertEqual({path.suffix for path in paths}, {".json", ".typ", ".txt"})
+        for path in paths:
+            with self.subTest(file=path.name):
+                self.assertNotRegex(path.read_text(encoding="utf-8"), "(?i)Ks v Kart|MJ/KART|carton")
+
     def test_the_product_has_an_optional_ean_of_digits_and_a_free_sukl_code(self):
         _, tables, _ = next(sales_profiles())
         catalogue = tables["Sk_Osnova"]
@@ -911,6 +944,15 @@ class SalesProfiles(unittest.TestCase):
         lines = BLUEPRINT.with_name("dodaci_list.txt").read_text(encoding="utf-8").splitlines()
         for label in ("SPZ  :", "Vodic:", "Podpis vodica:", "Prevzal:", "c.OP   :", "Podpis :"):
             self.assertIn(label, lines)
+
+    def test_the_delivery_note_prints_the_unit_under_its_heading(self):
+        source = BLUEPRINT.with_name("dodaci_list.txt").read_text(encoding="utf-8")
+        heading, = [line for line in source.splitlines() if "KOD" in line]
+        self.assertEqual(heading.split(), ["Tovar", "Sarza", "EXP", "KOD", "MJ", "Pocet"])
+        read = re.findall(r"{{ Tovar\.([^\".:}]+?)(?::\d+)? }}", source)
+        self.assertEqual(read, ["Sarza", "Expiracia", "Cislo_karty", "Jednotka", "PocetMJ"])
+        _, tables, _ = next(sales_profiles())
+        self.assertEqual(set(read) - set(columns(tables["Tovar"])), set())
 
     def test_a_new_order_waits_for_its_invoice_number(self):
         for name, tables, _ in sales_profiles():

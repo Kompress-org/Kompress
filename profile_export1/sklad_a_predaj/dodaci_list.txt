@@ -42,7 +42,7 @@ _____________________________________________________________________________
 
 {{ #items }}        {{ Tovar."C.Karty".Tovar }}
 
-                       {{ Tovar.Sarza:9 }} {{ Tovar.Expiracia:11 }} {{ Tovar.Cislo_karty:8 }} {{ Tovar.Ks v Kart:5 }}           {{ Tovar.PocetMJ }}
+                       {{ Tovar.Sarza:9 }} {{ Tovar.Expiracia:11 }} {{ Tovar.Cislo_karty:8 }} {{ Tovar.Jednotka:5 }}           {{ Tovar.PocetMJ }}
 
 {{ /items }}
 

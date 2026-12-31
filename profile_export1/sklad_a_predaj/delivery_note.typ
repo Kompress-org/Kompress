@@ -1,6 +1,6 @@
 // The delivery note that goes with the goods, read from the same eFaktura tables as invoice.typ.
 // It names no price and adds no sentence of its own. The signed foot also proves that goods sold to another
-// EU country arrived there.
+// EU country arrived there. Attach einvoice_line_properties and einvoice_line_codes via Line.
 #let kompress_fields = (
   "einvoices.Number",
   "einvoices.Delivery note",
@@ -8,6 +8,11 @@
   "einvoices.Delivery date",
   "einvoices.Order reference",
   "einvoices.Sales order reference",
+  "einvoices.Buyer reference",
+  "einvoices.Contract reference",
+  "einvoices.Project reference",
+  "einvoices.Receipt reference",
+  "einvoices.Tender reference",
   "einvoices.Seller name",
   "einvoices.Seller street",
   "einvoices.Seller postal code",
@@ -30,6 +35,7 @@
   "einvoices.Buyer registration id",
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
+  "einvoices.Buyer contact",
   "einvoices.Buyer email",
   "einvoices.Buyer electronic address",
   "einvoices.Buyer electronic address scheme",
@@ -38,10 +44,21 @@
   "einvoices.Delivery postal code",
   "einvoices.Delivery city",
   "einvoices.Delivery country",
+  "einvoices.Delivery location ID",
   "einvoice_lines[].einvoice_lines.Seller item ID",
   "einvoice_lines[].einvoice_lines.Item",
+  "einvoice_lines[].einvoice_lines.Description",
+  "einvoice_lines[].einvoice_lines.Line note",
+  "einvoice_lines[].einvoice_lines.EAN",
+  "einvoice_lines[].einvoice_lines.Origin country",
+  "einvoice_lines[].einvoice_lines.Buyer item ID",
+  "einvoice_lines[].einvoice_lines.Order line reference",
+  "einvoice_lines[].einvoice_lines.Period start",
+  "einvoice_lines[].einvoice_lines.Period end",
   "einvoice_lines[].einvoice_lines.Quantity",
   "einvoice_lines[].einvoice_lines.Unit",
+  "einvoice_lines[].einvoice_line_codes[].einvoice_line_codes.Code",
+  "einvoice_lines[].einvoice_line_codes[].einvoice_line_codes.Scheme",
   "einvoice_lines[].einvoice_line_properties[].einvoice_line_properties.Name",
   "einvoice_lines[].einvoice_line_properties[].einvoice_line_properties.Value",
 )
@@ -110,6 +127,20 @@
   lines + (line,)
 }
 
+// Puts short texts beside each other, with a comma between them. A text that does not fit any more starts its own line.
+#let packed(texts, limit) = {
+  let lines = ()
+  for text in texts.filter(text => text != "") {
+    if lines.len() > 0 and length-of(lines.last()) + 2 + length-of(text) <= limit {
+      lines.at(-1) = lines.last() + ", " + text
+    } else { lines.push(text) }
+  }
+  lines
+}
+
+// Without a value there is no label either.
+#let labelled(label, text) = if text == "" { "" } else { label + ": " + text }
+
 // Breaks only the lines that would run off the page.
 #let fold(lines) = lines.map(line => if length-of(line) > width { wrap(line, width) } else { (line,) }).flatten()
 
@@ -121,12 +152,12 @@
 // The goods as a table. Every product has its numbers on its first line, and a
 // long text goes on below itself, inside its own column. Without the prices the
 // names and the batch numbers have the whole middle of the line.
-#let goods-table(products, expiry-label, unit-label) = {
+#let goods-table(products, expiry-label) = {
   let widest(key, least, most) = calc.min(most, calc.max(least, ..products.map(product => length-of(product.at(key)))))
   let card = widest("card", 4, 12)
   let (name, batch) = (widest("name", 5, width), widest("batch", 5, width))
   let expiry = if expiry-label == "" { 0 } else { widest("expiry", length-of(expiry-label), 10) }
-  let unit = widest("unit", length-of(unit-label), 8)
+  let unit = widest("unit", 2, 8)
 
   let name-start = card + 2
   let unit-start = width - widest("count", 5, width) - unit - 2
@@ -155,9 +186,12 @@
       wrap(product.card, card), wrap(product.name, name), wrap(product.batch, batch),
       wrap(product.expiry, calc.max(8, expiry)), wrap(product.unit, unit), (product.count,),
     )
-    range(calc.max(..cells.map(cell => cell.len()))).map(i => line(..cells.map(cell => cell.at(i, default: ""))))
+    let lines = range(calc.max(..cells.map(cell => cell.len()))).map(i => line(..cells.map(cell => cell.at(i, default: ""))))
+    // Everything else about a product stands under its name and may use the rest of the line.
+    let details = product.details.map(texts => packed(texts, width - name-start)).flatten().map(text => wrap(text, width - name-start))
+    lines + details.flatten().map(text => row((name-start, text)))
   })
-  (head: line("KÓD", "Tovar", "Šarža", expiry-label, unit-label, "Počet"), rows: rows)
+  (head: line("KÓD", "Tovar", "Šarža", expiry-label, "MJ", "Počet"), rows: rows)
 }
 
 // ---------- Reading the data ----------
@@ -188,6 +222,14 @@
   if field(invoice, side + " electronic address scheme") == "0245" { field(invoice, side + " electronic address") } else { "" }
 }
 
+// An electronic address that is not on the paper as the DIČ stands there with its scheme.
+#let electronic-address(invoice, side, tax-id) = {
+  let (scheme, address) = (field(invoice, side + " electronic address scheme"), field(invoice, side + " electronic address"))
+  if address == "" or (scheme == "0245" and address == tax-id) { "" } else {
+    "el. adresa: " + (scheme, address).filter(text => text != "").join(":")
+  }
+}
+
 // 20.00 -> 20
 #let plain-number(raw) = if raw.contains(".") { raw.trim("0", at: std.end).trim(".", at: std.end) } else { raw }
 
@@ -207,6 +249,25 @@
   let date = day(raw)
   if date == none { raw } else { date.display("[day]-[month]-[year repr:last_two]") }
 }
+
+// 01-12-17 / 31-12-17, or only the day that is there.
+#let period(record) = {
+  let days = ("Period start", "Period end").map(name => short-date(field(record, name)))
+  days.filter(text => text != "").join(" / ", default: "")
+}
+
+// What the XML says about an item besides its properties. The scheme TSP is the customs nomenclature.
+#let item-codes(item) = (
+  labelled("EAN", field(item, "EAN")),
+  ..list(item, "einvoice_line_codes").map(code => {
+    let scheme = field(code, "Scheme")
+    labelled(if scheme == "TSP" { "Colný kód" } else { clean("Kód " + scheme) }, field(code, "Code"))
+  }),
+  labelled("Krajina pôvodu", field(item, "Origin country")),
+  labelled("Kód odberateľa", field(item, "Buyer item ID")),
+  labelled("Riadok objednávky", field(item, "Order line reference")),
+  labelled("Obdobie", period(item)),
+)
 
 // What a finished delivery note has. A gap stays blank on the paper and is named in a warning above the preview.
 // To refuse the print instead, call panic with the same text.
@@ -238,8 +299,16 @@
     let found = list(item, "einvoice_line_properties").find(property => field(property, "Name") == name)
     if found == none { "" } else { field(found, "Value") }
   }
+  // The first batch and the first expiry have a column of their own. Every other property is printed as Name: Value.
+  let others(item) = {
+    let properties = list(item, "einvoice_line_properties")
+    let in-columns = ("Šarža", "Expirácia").map(name => properties.position(property => field(property, "Name") == name))
+    let rest = properties.enumerate().filter(((i, _)) => i not in in-columns).map(((_, property)) => {
+      ("Name", "Value").map(name => field(property, name)).filter(text => text != "").join(": ", default: "")
+    })
+    rest.filter(text => text != "")
+  }
   let with-expiry = items.any(item => property(item, "Expirácia") != "")
-  let with-carton = items.any(item => property(item, "Ks v kartóne") != "")
   let (issued, delivered) = (field(invoice, "Issue date"), field(invoice, "Delivery date"))
 
   // Once the buyer or the delivery is in another country than the seller, every address names its own.
@@ -278,17 +347,19 @@
     ..if below-number == "" { () } else { (row((22, below-number)),) },
   ))
   let products = items.map(item => {
-    let (code, carton) = (field(item, "Unit"), property(item, "Ks v kartóne"))
+    let code = field(item, "Unit")
     (
       card: field(item, "Seller item ID"),
       name: field(item, "Item"),
       batch: property(item, "Šarža"),
       expiry: property(item, "Expirácia"),
-      unit: (units.at(code, default: code), carton).filter(text => text != "").join("/", default: ""),
+      unit: units.at(code, default: code),
       count: plain-number(field(item, "Quantity")),
+      // The texts of one group may share a line.
+      details: ((field(item, "Description"),), ..others(item).map(text => (text,)), item-codes(item), (field(item, "Line note"),)),
     )
   })
-  let table = goods-table(products, if with-expiry { "EXP" } else { "" }, if with-carton { "MJ/KART" } else { "MJ" })
+  let table = goods-table(products, if with-expiry { "EXP" } else { "" })
   let goods-head = (rule, table.head, "")
 
   let street = field(invoice, "Delivery street")
@@ -296,14 +367,24 @@
   let delivery = if length-of(street) < 22 and length-of(city) < 23 {
     (row((0, street), (22, city)),)
   } else { wrap(street, 44) + wrap(city, 44) }
+  let place-id = labelled("ID miesta dodania", field(invoice, "Delivery location ID"))
+  if place-id != "" { delivery += wrap(place-id, 44) }
   // Our own order number stands before the one of the customer, a missing one is left out.
   let orders = (field(invoice, "Sales order reference"), field(invoice, "Order reference"))
   let order = "Objednávka: " + orders.filter(text => text != "").dedup().join("/", default: "")
+  let references = packed((
+    labelled("Referencia odberateľa", field(invoice, "Buyer reference")),
+    labelled("Zmluva", field(invoice, "Contract reference")),
+    labelled("Projekt", field(invoice, "Project reference")),
+    labelled("Príjemka", field(invoice, "Receipt reference")),
+    labelled("Verejné obstarávanie", field(invoice, "Tender reference")),
+  ), width)
   let contact = (field(invoice, "Seller telephone"), field(invoice, "Seller contact"), field(invoice, "Seller email"))
   let buyer-email = field(invoice, "Buyer email")
   // An address too long for the narrow column gets its own line, so that it never breaks in two.
-  let (beside-email, own-line) = if length-of(buyer-email) <= 30 { (buyer-email, ()) } else { ("", ("e-mail: " + buyer-email,)) }
-  let buyer-contact = (field(invoice, "Buyer telephone"), beside-email).filter(text => text != "").map(text => wrap(text, 30)).flatten()
+  let (beside-email, own-email) = if length-of(buyer-email) <= 30 { (buyer-email, "") } else { ("", "e-mail: " + buyer-email) }
+  let own-line = packed((own-email, electronic-address(invoice, "Buyer", buyer-tax)), width)
+  let buyer-contact = packed((field(invoice, "Buyer contact"), field(invoice, "Buyer telephone"), beside-email), 30).map(text => wrap(text, 30)).flatten()
 
   let head = fold((
     rule,
@@ -318,7 +399,10 @@
     "IČ DPH:" + field(invoice, "Seller vat id"),
     "sídlo: " + seat,
     ..(field(invoice, "Seller legal information"),).filter(text => text != ""),
-    "tel.kontakt: " + contact.filter(text => text != "").join(", ", default: ""),
+    ..packed((
+      "tel.kontakt: " + contact.filter(text => text != "").join(", ", default: ""),
+      electronic-address(invoice, "Seller", seller-tax),
+    ), width),
     rule,
     row(
       (0, "Odberateľ :"), before-middle(21, row((0, "IČO:"), (8, field(invoice, "Buyer registration id")))),
@@ -331,6 +415,7 @@
     ..beside(delivery, buyer-contact),
     ..own-line,
     order,
+    ..references,
     ..goods-head,
   ))
 

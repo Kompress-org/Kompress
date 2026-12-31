@@ -523,6 +523,15 @@
           }
         },
         {
+          "column": "Balenie",
+          "changes": {
+            "pattern": {
+              "description": "Obsah jedného balenia ako text, napríklad 2 ks alebo 12 ks. Prenesie sa na riadok zákazky a do eFaktúry ako vlastnosť Balenie. Na faktúre sa vytlačí pod tovarom, napríklad Balenie: 2 ks. Keď ho netreba uviesť, nechajte pole prázdne.",
+              "rules": []
+            }
+          }
+        },
+        {
           "column": "Jednotka",
           "changes": {
             "allowed_values": {
@@ -1266,7 +1275,7 @@
           }
         },
         {
-          "name": "Ks v Kart",
+          "name": "Balenie",
           "linked_value": {
             "link_column": "C.Karty",
             "source_column": "Balenie",
