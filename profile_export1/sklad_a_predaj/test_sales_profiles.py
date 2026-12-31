@@ -89,6 +89,7 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(fields[field]["currency"], "EUR")
                     self.assertEqual(fields[field].get("quantity_ledger", False), field == "Uhradene")
                     self.assertFalse(fields[field].get("ledger_postings"))
+                # A blank Spolu leaves Zostava blank too. The server skips a formula with an unguarded blank input.
                 balance, = register["scripts"]
                 self.assertEqual(balance["column"], "Zostava")
                 self.assertEqual(balance["script"], (
@@ -108,7 +109,13 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(pairs["Faktura"]["value"]["kind"], {"Row": targets["einvoices"]["key"]})
                     invoice = {p["column"]["name"]: p["value"] for p in targets["einvoices"]["pairs"]}
                     self.assertEqual(amount, invoice["Payable amount"]["kind"]["Source"])
+                    # A draft that has not left the warehouse is not owed yet.
+                    self.assertEqual(pairs["Spolu"]["value"]["only_when"], [{
+                        "column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"],
+                    }])
+                    self.assertNotIn("only_when", invoice["Payable amount"])
                 else:
+                    self.assertNotIn("only_when", pairs["Spolu"]["value"])
                     self.assertEqual(rule["conditions"], [{"column": {"name": "Typ_eFaktury"}, "values": ["380"]}])
                     self.assertEqual(pairs["Faktura"]["value"]["kind"]["Source"]["name"], "eFaktura")
                     self.assertEqual(pairs["Dodavatel"]["value"]["kind"]["Source"]["name"], "Dodavatel")
@@ -144,18 +151,21 @@ class SalesProfiles(unittest.TestCase):
             self.assertEqual(carry["fields"]["Suma"]["rule"], "clear")
             self.assertEqual(carry["fields"]["Datum"]["rule"], "today")
 
-    def test_connected_invoice_dates_are_initial_values_and_manual_postings_are_optional(self):
+    def test_connected_invoice_dates_and_manual_postings(self):
         prod11 = BLUEPRINT.parent.parent / "rok_2017_prod" / "rok_2017_prod11.kompress-profile.json"
         sales = json.loads(CONNECTIONS.read_text(encoding="utf-8"))
         production = json.loads(prod11.read_text(encoding="utf-8"))["profile"]
         order_date = {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}
-        for profile, initial, posting in ((sales, order_date, "fv"), (production, {"Today": {}}, None)):
-            with self.subTest(initial=initial):
+        for name, profile, posting in (("sales", sales, "fv"), ("production", production, None)):
+            with self.subTest(profile=name):
                 rule, = [r for r in profile["table_connections"] if r["name"] == "Faktúra zo Zákazky"]
                 targets = {t["key"]: t for t in rule["groups"][0]["targets"]}
                 fields = {p["column"]["name"]: p for p in targets["invoice"]["pairs"]}
                 date = fields["Issue date"]
-                self.assertEqual(date["value"]["kind"]["Ask"]["initial"]["kind"], initial)
+                if profile is sales:
+                    self.assertEqual(date["value"], {"kind": order_date})
+                else:
+                    self.assertEqual(date["value"]["kind"]["Ask"]["initial"]["kind"], {"Today": {}})
                 self.assertFalse(date.get("lock_empty", False))
                 self.assertIn("Source", fields["Delivery date"]["value"]["kind"])
                 actions = targets["posting"]
@@ -265,12 +275,12 @@ class SalesProfiles(unittest.TestCase):
                                      {"table": {"name": "Zakazka"}, "name": date})
                     self.assertTrue(pairs[date]["lock_empty"])
 
-    def test_order_states_match_the_three_date_rule(self):
-        states = ["e", "v", "k", "os", "s", "fs", "fv"]
+    def test_order_states_follow_actions(self):
+        states = ["e", "os", "s", "fs", "fv"]
         for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
                 self.assertEqual(columns(tables["Zakazka"])["Stav"]["field_type"],
-                                 "enum_ledger(e, v, k, os, s, fs!, fv!)")
+                                 "enum_ledger(e, os, s, fs!, fv!)")
                 invoicing = tables["Fakturacia"]
                 aliases = invoicing["option_aliases"]["Stav"]
                 self.assertEqual([a["canonical_value"] for a in aliases], states)
@@ -278,10 +288,39 @@ class SalesProfiles(unittest.TestCase):
                 self.assertEqual(validation["changes"]["allowed_values"]["values"], states)
                 state, = [s for s in invoicing["scripts"] if s["column"] == "Stav"]
                 self.assertEqual(state["enforcement"], "overridable")
-                self.assertEqual(state["script"], (
-                    '(if (has-var? "Datum_dodania") '
-                    '(if (and (has-var? "Datum_vystavenia") (has-var? "Datum_splatnosti")) "k" "v") "e")'
+                self.assertEqual(state["script"], '"e"')
+
+    def test_dispatch_needs_only_delivery_and_closing_needs_all_invoice_inputs(self):
+        for name, tables, _ in sales_profiles():
+            with self.subTest(profile=name):
+                invoicing = tables["Fakturacia"]
+                validation, = [v for v in invoicing["validations"] if v["column"] == "Datumy_zakazky"]
+                self.assertEqual(validation["changes"]["allowed_values"]["values"], ["ano"])
+                self.assertFalse(validation["changes"]["allowed_values"]["allow_empty"])
+                check, = [s for s in invoicing["scripts"] if s["column"] == "Datumy_zakazky"]
+                self.assertEqual(check["script"], (
+                    '(if (string=? (steel_get_column "Stav") "os") '
+                    '(if (has-var? "Datum_dodania") "ano" "Chýba Datum_dodania") '
+                    '(if (member (steel_get_column "Stav") (list "fs" "fv")) '
+                    '(if (has-var? "Datum_dodania") (if (has-var? "Datum_vystavenia") (if (has-var? "Datum_splatnosti") '
+                    '(if (has-var? "C.Faktury") (if (string=? (trim (steel_get_column "C.Faktury")) "") "Chýba C.Faktury" '
+                    '(if (has-var? "Dodavatel") "ano" "Chýba Dodavatel")) "Chýba C.Faktury") '
+                    '"Chýba Datum_splatnosti") "Chýba Datum_vystavenia") "Chýba Datum_dodania") "ano"))'
                 ))
+
+    def test_drafts_start_at_a_new_order_and_dispatch_waits_for_delivery(self):
+        _, _, rules = next(sales_profiles())
+        rules = {r["name"]: r for r in rules}
+        self.assertEqual(rules["Faktúra zo Zákazky"]["conditions"],
+                         [{"column": {"name": "Stav"}, "values": ["e", "os"]}])
+        dispatch = rules["Výdaj tovaru"]
+        self.assertEqual(dispatch["conditions"], [
+            {"column": {"name": "Stav"}, "values": ["e"]},
+            {"column": {"name": "Datum_dodania"}, "filled": True},
+        ])
+        success = dispatch["button"]["on_success"]
+        self.assertEqual(success["column"], {"table": {"name": "Fakturacia"}, "name": "Stav"})
+        self.assertEqual(success["value"], {"kind": {"Fixed": {"kind": {"Text": "os"}}}})
 
     def test_only_receipts_and_issues_post_stock_without_reservations(self):
         for name, tables, rules in sales_profiles():
