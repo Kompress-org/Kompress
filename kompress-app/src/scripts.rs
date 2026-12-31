@@ -8,6 +8,12 @@ use common::proto::kompress::table_script::{
 use common::script_operations::{AggregateOperation, LedgerEffectOperation};
 use std::collections::{HashMap, HashSet};
 
+mod row_currency;
+use row_currency::{
+    RowCurrencySource, SourceCurrency, currency_field, currency_sources, resolve_source_currencies,
+    settle_row_currencies,
+};
+
 #[derive(Debug, Clone)]
 pub struct TableScript {
     pub id: i64,
@@ -664,6 +670,7 @@ struct ScriptTableMetadata {
     types: HashMap<String, HashMap<String, FieldType>>,
     currencies: HashMap<String, String>,
     row_currencies: HashMap<String, String>,
+    currency_sources: Vec<RowCurrencySource>,
     rounding: HashMap<String, MoneyRounding>,
 }
 
@@ -696,13 +703,13 @@ impl ScriptTableMetadata {
         for column in &table.columns {
             if let Some(source) = &column.row_currency {
                 if types[table_name][&column.name].is_money() {
-                    let field = if source.column.is_empty() { "currency" } else { &source.column };
-                    row_currencies.insert(column.name.clone(), field.to_string());
+                    row_currencies.insert(column.name.clone(), currency_field(source).to_string());
                 }
             } else if !column.currency.is_empty() {
                 currencies.insert(column.name.clone(), column.currency.clone());
             }
         }
+        let currency_sources = currency_sources(table, &types[table_name])?;
         let rounding = table
             .columns
             .iter()
@@ -716,6 +723,7 @@ impl ScriptTableMetadata {
             types,
             currencies,
             row_currencies,
+            currency_sources,
             rounding,
         })
     }
@@ -818,6 +826,7 @@ pub struct ScriptPreviewSnapshot {
     scripts: GetTableScriptsResponse,
     tables: Vec<common::proto::kompress::table_definition::TableDetail>,
     dependencies: common::proto::kompress::table_script::HydrateScriptDependenciesResponse,
+    source_currencies: HashMap<String, SourceCurrency>,
     row_data: HashMap<String, String>,
 }
 
@@ -838,7 +847,12 @@ pub async fn load_script_preview(
     } else {
         client.get_profile_details(profile_name.clone()).await?.tables
     };
-    let mut complete_row = if !parsed.is_empty() {
+    let currency_sources = if parsed.is_empty() {
+        Vec::new()
+    } else {
+        ScriptTableMetadata::from_tables(&table_name, &tables)?.currency_sources
+    };
+    let stored_row = if !parsed.is_empty() {
         if let Some(id) = row_id {
             client.get_table_data(profile_name.clone(), table_name.clone(), id).await?.data
         } else {
@@ -847,11 +861,24 @@ pub async fn load_script_preview(
     } else {
         HashMap::new()
     };
+    let mut complete_row = stored_row.clone();
     complete_row.extend(row_data);
+    let source_currencies = resolve_source_currencies(&currency_sources, &stored_row, &complete_row, |source, link| {
+        let mut client = client.clone();
+        let (profile_name, table_name) = (profile_name.clone(), table_name.clone());
+        async move {
+            client.follow_currency_source(
+                profile_name, table_name, source.field, &link, source.account_number,
+                "", "", "", source.fill, "", true,
+            ).await.map(|followed| followed.currency)
+        }
+    }).await?;
     let dependencies = if needs_hydration {
         let schema = client.get_table_structure(profile_name.clone(), table_name.clone()).await?;
+        let mut settled_row = complete_row.clone();
+        settle_row_currencies(&mut settled_row, &currency_sources, &source_currencies);
         client
-            .hydrate_script_dependencies(profile_name, table_name.clone(), row_id.unwrap_or(0), crate::value::convert_hydration_data(&complete_row, &schema).map_err(anyhow::Error::msg)?)
+            .hydrate_script_dependencies(profile_name, table_name.clone(), row_id.unwrap_or(0), crate::value::convert_hydration_data(&settled_row, &schema).map_err(anyhow::Error::msg)?)
             .await?
     } else {
         Default::default()
@@ -861,6 +888,7 @@ pub async fn load_script_preview(
         scripts,
         tables,
         dependencies,
+        source_currencies,
         row_data: complete_row,
     })
 }
@@ -885,6 +913,7 @@ pub fn evaluate_script_preview_with_overrides(
     let metadata = ScriptTableMetadata::from_tables(&snapshot.table_name, &snapshot.tables)?;
     let mut complete_row = snapshot.row_data;
     complete_row.extend(row_data);
+    settle_row_currencies(&mut complete_row, &metadata.currency_sources, &snapshot.source_currencies);
     let currencies = metadata.currencies_for_row(&snapshot.table_name, &complete_row);
     let (pinned, active): (Vec<_>, Vec<_>) = scripts.into_iter().partition(|script| {
         !script.enforcement.is_strict() && overridden.contains(&script.target_column)

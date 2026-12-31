@@ -1,7 +1,9 @@
 use super::*;
 use common::proto::kompress::table_definition::{ColumnDefinition, TableDetail};
+use common::proto::kompress::common::CurrencyFill;
 use common::proto::kompress::table_script::{
-    HydrateScriptDependenciesResponse, HydratedColumnValue, ScriptDependencyKind as ProtoKind,
+    HydrateScriptDependenciesResponse, HydratedAggregateValue, HydratedColumnValue,
+    ScriptDependencyKind as ProtoKind,
 };
 
 fn column(name: &str, field_type: &str) -> ColumnDefinition {
@@ -52,6 +54,7 @@ fn snapshot(
             ..Default::default()
         }],
         dependencies: HydrateScriptDependenciesResponse::default(),
+        source_currencies: HashMap::new(),
         row_data: HashMap::new(),
     }
 }
@@ -518,6 +521,7 @@ fn preview_calculates_from_an_overridden_copied_value() {
         },
         tables: vec![table],
         dependencies: Default::default(),
+        source_currencies: HashMap::new(),
         row_data: HashMap::from([("product".into(), "1".into()), ("price".into(), "5".into())]),
     };
     let result = evaluate_script_preview_with_overrides(
@@ -731,6 +735,7 @@ fn preview_keeps_own_and_linked_columns_separate_when_link_names_own_table() {
             }],
             aggregates: Vec::new(),
         },
+        source_currencies: HashMap::new(),
         row_data: HashMap::from([("Tovar".into(), "7".into()), ("Cena".into(), "12".into())]),
     };
 
@@ -802,4 +807,317 @@ fn row_currency_refuses_mixed_inputs_and_wrong_target_currency() {
         ]);
         assert!(evaluate_script_preview(preview, row).is_err());
     }
+}
+
+fn table_preview(name: &str, columns: Vec<ColumnDefinition>, scripts: Vec<StoredTableScript>) -> ScriptPreviewSnapshot {
+    let mut preview = snapshot(columns, scripts);
+    preview.table_name = name.into();
+    preview.tables[0].name = name.into();
+    preview
+}
+
+fn sourced_money(name: &str, fill: CurrencyFill, link: &str, source: &str) -> ColumnDefinition {
+    let mut amount = row_money(name, "Mena");
+    let currency = amount.row_currency.as_mut().unwrap();
+    currency.fill = fill.into();
+    currency.source_link_column = link.into();
+    currency.source_column = source.into();
+    amount
+}
+
+fn from_link(link: &str, currency: &str) -> HashMap<String, SourceCurrency> {
+    HashMap::from([("Mena".into(), SourceCurrency { link: link.into(), currency: currency.into() })])
+}
+
+fn form_row(values: &[(&str, &str)]) -> HashMap<String, String> {
+    values.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect()
+}
+
+/// A script summing `column` of `table`, and the sum in `currency` it is
+/// hydrated with. Without a currency there is nothing to sum.
+fn related_sum(target: &str, table: &str, column: &str, amount: &str, currency: &str) -> (StoredTableScript, HydratedAggregateValue) {
+    use common::proto::kompress::common::{CellValue, Empty, Money, cell_value::Kind};
+    use common::proto::kompress::table_script::{AggregateOperation as ProtoOperation, script_dependency::Operation};
+
+    let mut sum = dependency(table, table, "", column);
+    sum.dependency_type = ProtoKind::RelatedAggregate.into();
+    sum.via_table = table.into();
+    sum.operation = Some(Operation::AggregateOperation(ProtoOperation::Sum.into()));
+    let value = if currency.is_empty() {
+        Kind::Empty(Empty {})
+    } else {
+        Kind::Money(Money { amount: amount.into(), currency: currency.into() })
+    };
+    (
+        script(target, "money", &format!(r#"(steel_related_aggregate "sum" "{table}" "{column}" "{table}")"#), vec![sum]),
+        HydratedAggregateValue {
+            operation: ProtoOperation::Sum.into(),
+            target_table: table.into(), column: column.into(), via_table: table.into(),
+            value: Some(CellValue { kind: Some(value) }), field_type: "money".into(),
+        },
+    )
+}
+
+/// The order of the warehouse profile, whose currency is chosen on the row or
+/// starts from its seller.
+fn order_preview(fill: CurrencyFill, currency: &str) -> ScriptPreviewSnapshot {
+    let amount = |name| match fill {
+        CurrencyFill::DefaultFromSource => sourced_money(name, fill, "Dodavatel", "Currency code"),
+        _ => sourced_money(name, fill, "", ""),
+    };
+    let (mut scripts, aggregates): (Vec<_>, Vec<_>) = [
+        related_sum("Spolu bez DPH", "DPH_zakazky", "Zaklad", "100", currency),
+        related_sum("Spolu DPH", "DPH_zakazky", "DPH", "23", currency),
+        related_sum("Spolu s DPH", "DPH_zakazky", "Spolu", "123", currency),
+    ].into_iter().unzip();
+    let mut paid = dependency("Zakazka", "Zakazka", "", "Uhradena suma");
+    paid.presence_only = true;
+    scripts.push(script(
+        "Na uhradu", "money",
+        r#"(if (has-var? "Uhradena suma") (money-sub (steel_get_column "Spolu s DPH") (steel_get_column "Uhradena suma")) (steel_get_column "Spolu s DPH"))"#,
+        vec![paid, dependency("Zakazka", "Zakazka", "", "Spolu s DPH")],
+    ));
+    let mut preview = table_preview("Zakazka", vec![
+        column("Dodavatel", "link(Dodavatelia)"), column("Mena", "currency"),
+        amount("Spolu bez DPH"), amount("Spolu DPH"), amount("Spolu s DPH"),
+        amount("Uhradena suma"), amount("Na uhradu"),
+    ], scripts);
+    preview.dependencies.aggregates = aggregates;
+    preview
+}
+
+const ORDER_TOTALS: [&str; 4] = ["Spolu bez DPH", "Spolu DPH", "Spolu s DPH", "Na uhradu"];
+
+#[test]
+fn order_totals_use_the_currency_chosen_on_the_row() {
+    for fill in [CurrencyFill::Unspecified, CurrencyFill::Manual, CurrencyFill::DefaultFromSource] {
+        for currency in ["EUR", "CZK"] {
+            let mut preview = order_preview(fill, currency);
+            // The seller's currency only fills an empty field.
+            preview.source_currencies = from_link("4", "USD");
+            for (paid, due) in [("", "123.00"), ("20", "103.00")] {
+                let row = form_row(&[("Dodavatel", "4"), ("Mena", currency), ("Uhradena suma", paid)]);
+                let result = evaluate_script_preview(preview.clone(), row).unwrap();
+                assert_eq!(ORDER_TOTALS.map(|total| result[total].as_str()), ["100.00", "23.00", "123.00", due]);
+            }
+        }
+    }
+}
+
+#[test]
+fn order_totals_start_from_the_currency_of_the_seller() {
+    for currency in ["EUR", "CZK"] {
+        let mut preview = order_preview(CurrencyFill::DefaultFromSource, currency);
+        preview.source_currencies = from_link("4", currency);
+        let row = form_row(&[("Dodavatel", "4"), ("Mena", ""), ("Uhradena suma", "20")]);
+        let result = evaluate_script_preview(preview.clone(), row).unwrap();
+        assert_eq!(ORDER_TOTALS.map(|total| result[total].as_str()), ["100.00", "23.00", "123.00", "103.00"]);
+        // Another seller was chosen since, and its currency is not known yet.
+        let row = form_row(&[("Dodavatel", "5"), ("Mena", ""), ("Uhradena suma", "20")]);
+        assert!(evaluate_script_preview(preview, row).is_err());
+    }
+}
+
+#[test]
+fn a_new_order_without_a_currency_has_empty_totals() {
+    for fill in [CurrencyFill::Manual, CurrencyFill::DefaultFromSource] {
+        for row in [form_row(&[]), form_row(&[("Dodavatel", ""), ("Mena", ""), ("Uhradena suma", "")])] {
+            let result = evaluate_script_preview(order_preview(fill, ""), row).unwrap();
+            assert_eq!(ORDER_TOTALS.map(|total| result[total].as_str()), [""; 4]);
+        }
+        // An amount typed before its currency is still an error.
+        let row = form_row(&[("Mena", ""), ("Uhradena suma", "20")]);
+        assert!(evaluate_script_preview(order_preview(fill, ""), row).is_err());
+    }
+}
+
+fn vat_line_preview(currency: &str) -> ScriptPreviewSnapshot {
+    let amount = |name| sourced_money(name, CurrencyFill::LockedToSource, "Zakazka", "Mena");
+    let own = |name| dependency("DPH_zakazky", "DPH_zakazky", "", name);
+    let (base, sum) = related_sum("Zaklad", "DPH_polozka", "PC", "100", currency);
+    let mut preview = table_preview("DPH_zakazky", vec![
+        column("Zakazka", "link(Zakazka)"), column("Sadzba", "numeric"),
+        amount("Zaklad"), amount("DPH"), amount("Spolu"),
+    ], vec![
+        base,
+        script("DPH", "money", r#"(money-mul (steel_get_column "Zaklad") (decimal-div (steel_get_column "Sadzba") 100))"#,
+            vec![own("Zaklad"), own("Sadzba")]),
+        script("Spolu", "money", r#"(money-add (steel_get_column "Zaklad") (steel_get_column "DPH"))"#,
+            vec![own("Zaklad"), own("DPH")]),
+    ]);
+    preview.dependencies.aggregates = vec![sum];
+    preview
+}
+
+#[test]
+fn vat_line_amounts_are_in_the_currency_of_their_order() {
+    let amounts = ["Zaklad", "DPH", "Spolu"];
+    for currency in ["EUR", "CZK"] {
+        let mut preview = vat_line_preview(currency);
+        preview.source_currencies = from_link("7", currency);
+        // The form has not followed the link yet, or shows the previous one.
+        for shown in ["", "USD"] {
+            let row = form_row(&[("Zakazka", "7"), ("Sadzba", "23"), ("Mena", shown)]);
+            let result = evaluate_script_preview(preview.clone(), row).unwrap();
+            assert_eq!(amounts.map(|amount| result[amount].as_str()), ["100.00", "23.00", "123.00"]);
+        }
+    }
+    let row = form_row(&[("Zakazka", ""), ("Sadzba", "23")]);
+    let result = evaluate_script_preview(vat_line_preview(""), row).unwrap();
+    assert_eq!(amounts.map(|amount| result[amount].as_str()), [""; 3]);
+}
+
+fn order_item_columns() -> Vec<ColumnDefinition> {
+    let amount = |name| sourced_money(name, CurrencyFill::LockedToSource, "C.Zakazky", "Mena");
+    vec![
+        column("C.Zakazky", "link(Zakazka)"), column("PocetMJ", "numeric"),
+        ColumnDefinition { currency: "EUR".into(), ..column("JPC_karty", "money") },
+        amount("JPC"), amount("PC"),
+    ]
+}
+
+/// An item of the order 7, whose price starts from the card for an order in EUR.
+fn order_item_preview(currency: &str) -> ScriptPreviewSnapshot {
+    let own = |name| dependency("Tovar", "Tovar", "", name);
+    let mut price = script(
+        "JPC", "money",
+        r#"(if (equal? (steel_get_column "C.Zakazky" "Mena") "EUR") (steel_get_column "JPC_karty") void)"#,
+        vec![dependency("Zakazka", "C.Zakazky", "C.Zakazky", "Mena"), own("JPC_karty")],
+    );
+    price.enforcement = ScriptEnforcement::Overridable.to_proto();
+    let mut preview = table_preview("Tovar", order_item_columns(), vec![
+        price,
+        script("PC", "money", r#"(money-mul (steel_get_column "JPC") (steel_get_column "PocetMJ"))"#,
+            vec![own("JPC"), own("PocetMJ")]),
+    ]);
+    preview.dependencies.columns = vec![HydratedColumnValue {
+        target_table: "Zakazka".into(), row_id: 7, column: "Mena".into(), field_type: "currency".into(),
+        value: Some(common::proto::kompress::common::CellValue {
+            kind: Some(common::proto::kompress::common::cell_value::Kind::Text(currency.into())),
+        }),
+    }];
+    preview.source_currencies = from_link("7", currency);
+    preview
+}
+
+#[test]
+fn order_item_prices_are_in_the_currency_of_their_order() {
+    let row = |order: &str, price: &str| form_row(&[
+        ("C.Zakazky", order), ("PocetMJ", "2"), ("JPC_karty", "10.5"), ("JPC", price), ("Mena", ""),
+    ]);
+    let result = evaluate_script_preview(order_item_preview("EUR"), row("7", "")).unwrap();
+    assert_eq!((result["JPC"].as_str(), result["PC"].as_str()), ("10.50", "21.00"));
+
+    // An order in another currency takes the price typed on the item.
+    let typed = HashSet::from(["JPC".to_string()]);
+    let result = evaluate_script_preview_with_overrides(order_item_preview("CZK"), row("7", "250"), &typed).unwrap();
+    assert_eq!((result["JPC"].as_str(), result["PC"].as_str()), ("", "500.00"));
+
+    let result = evaluate_script_preview(order_item_preview("EUR"), row("", "")).unwrap();
+    assert_eq!((result["JPC"].as_str(), result["PC"].as_str()), ("", ""));
+    // A price typed before its order is still an error.
+    assert!(evaluate_script_preview_with_overrides(order_item_preview("EUR"), row("", "250"), &typed).is_err());
+}
+
+#[test]
+fn a_cached_snapshot_does_not_keep_the_currency_of_the_previous_order() {
+    let mut preview = vat_line_preview("CZK");
+    preview.source_currencies = from_link("7", "EUR");
+    let row = form_row(&[("Zakazka", "8"), ("Sadzba", "23"), ("Mena", "CZK")]);
+    assert_eq!(evaluate_script_preview(preview, row).unwrap()["Spolu"], "123.00");
+}
+
+#[test]
+fn hydration_sends_new_amounts_in_the_currency_of_their_order() {
+    use common::proto::kompress::common::{CellKind, cell_value::Kind};
+    use common::proto::kompress::table_structure::{TableColumn, TableStructureResponse};
+
+    let preview = order_item_preview("CZK");
+    let sources = ScriptTableMetadata::from_tables("Tovar", &preview.tables).unwrap().currency_sources;
+    let schema = TableStructureResponse { columns: vec![
+        TableColumn { name: "C.Zakazky".into(), field_type: "link(Zakazka)".into(), cell_kind: CellKind::Link.into(), ..Default::default() },
+        TableColumn {
+            name: "JPC".into(), field_type: "money".into(), cell_kind: CellKind::Money.into(),
+            currency_column: "Mena".into(), currency_fill: CurrencyFill::LockedToSource.into(),
+            currency_source_link: "C.Zakazky".into(), ..Default::default()
+        },
+    ] };
+    let mut row = form_row(&[("C.Zakazky", "7"), ("JPC", "250")]);
+    settle_row_currencies(&mut row, &sources, &preview.source_currencies);
+    let request = crate::value::convert_hydration_data(&row, &schema).unwrap();
+    let Some(Kind::Money(price)) = &request["JPC"].kind else { panic!("money expected") };
+    assert_eq!((price.amount.as_str(), price.currency.as_str()), ("250.00", "CZK"));
+    assert!(!request.contains_key("Mena"), "a locked currency is no column");
+}
+
+/// The currencies resolved for a row, and the reads that needed the server.
+async fn resolved(table: &TableDetail, stored: &[(&str, &str)], row: &[(&str, &str)]) -> (HashMap<String, SourceCurrency>, Vec<(String, String)>) {
+    let metadata = ScriptTableMetadata::from_tables(&table.name, std::slice::from_ref(table)).unwrap();
+    let reads = std::sync::Mutex::new(Vec::new());
+    let currencies = resolve_source_currencies(&metadata.currency_sources, &form_row(stored), &form_row(row), |source, link| {
+        reads.lock().unwrap().push((source.field, link));
+        std::future::ready(Ok("CZK".to_string()))
+    }).await.unwrap();
+    (currencies, reads.into_inner().unwrap())
+}
+
+#[tokio::test]
+async fn a_locked_currency_is_read_once_through_the_link_of_the_row() {
+    let table = TableDetail { name: "Tovar".into(), columns: order_item_columns(), ..Default::default() };
+    let read = |link: &str| vec![("Mena".to_string(), link.to_string())];
+
+    assert_eq!(resolved(&table, &[], &[("C.Zakazky", "7")]).await, (from_link("7", "CZK"), read("7")));
+    assert_eq!(resolved(&table, &[], &[("C.Zakazky", "")]).await, (HashMap::new(), vec![]));
+    let stored = [("C.Zakazky", "7"), ("Mena", "EUR")];
+    assert_eq!(resolved(&table, &stored, &[("C.Zakazky", "7")]).await, (from_link("7", "EUR"), vec![]));
+    assert_eq!(resolved(&table, &stored, &[("C.Zakazky", "8")]).await, (from_link("8", "CZK"), read("8")));
+}
+
+#[tokio::test]
+async fn a_default_currency_is_read_unless_the_row_was_saved_without_one() {
+    let table = order_preview(CurrencyFill::DefaultFromSource, "").tables.remove(0);
+    let read = |link: &str| vec![("Mena".to_string(), link.to_string())];
+
+    assert_eq!(resolved(&table, &[], &[("Dodavatel", "4"), ("Mena", "")]).await, (from_link("4", "CZK"), read("4")));
+    let stored = [("Dodavatel", "4"), ("Mena", "")];
+    assert_eq!(resolved(&table, &stored, &[("Dodavatel", "4"), ("Mena", "")]).await, (HashMap::new(), vec![]));
+    assert_eq!(resolved(&table, &stored, &[("Dodavatel", "5"), ("Mena", "")]).await, (from_link("5", "CZK"), read("5")));
+    let manual = order_preview(CurrencyFill::Manual, "").tables.remove(0);
+    assert_eq!(resolved(&manual, &[], &[("Dodavatel", "4")]).await, (HashMap::new(), vec![]));
+}
+
+#[tokio::test]
+async fn a_currency_locked_to_an_account_is_read_by_the_account_number() {
+    use common::proto::kompress::table_definition::ColumnBehavior;
+    let table = TableDetail {
+        name: "Pohyby".into(),
+        columns: vec![
+            column("C.Uctu", "link(ledger_accounts)"),
+            sourced_money("MD", CurrencyFill::LockedToSource, "C.Uctu", "currency"),
+        ],
+        column_behaviors: HashMap::from([(
+            "C.Uctu".into(), ColumnBehavior { generated_from: "accounting".into(), ..Default::default() },
+        )]),
+        ..Default::default()
+    };
+    assert_eq!(resolved(&table, &[], &[("C.Uctu", "311/40/2")]).await,
+        (from_link("311/40/2", "CZK"), vec![("Mena".to_string(), "311402".to_string())]));
+    assert_eq!(resolved(&table, &[], &[("C.Uctu", "31x")]).await, (from_link("31x", ""), vec![]));
+}
+
+#[test]
+fn money_without_a_fixed_or_row_currency_is_still_an_error() {
+    let preview = snapshot(
+        vec![column("total", "money")],
+        vec![script("total", "money", r#"(money-new "EUR" 1)"#, vec![])],
+    );
+    let error = evaluate_script_preview(preview, HashMap::new()).unwrap_err();
+    assert!(error.to_string().contains("Money target column has no currency"));
+
+    let preview = snapshot(
+        vec![sourced_money("total", CurrencyFill::LockedToSource, "order", "Mena")],
+        vec![script("total", "money", r#"(money-new "EUR" 1)"#, vec![])],
+    );
+    let error = evaluate_script_preview(preview, HashMap::new()).unwrap_err();
+    assert!(error.to_string().contains("follows an unknown link 'order'"));
 }
