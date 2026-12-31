@@ -454,6 +454,7 @@
                 }}}},
                 {"column": {"name": "Item"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Tovar"}}}},
                 {"column": {"name": "Seller item ID"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Cislo_karty"}}}},
+                {"column": {"name": "EAN"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "EAN"}}}},
                 {"column": {"name": "Quantity"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "PocetMJ"}}}},
                 {"column": {"name": "Unit"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Jednotka"}}}},
                 {"column": {"name": "Unit price"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "JPC"}}}},
