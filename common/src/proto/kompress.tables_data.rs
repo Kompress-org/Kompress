@@ -509,7 +509,7 @@ pub struct ProtectionReason {
     /// there is none or the person may not read it.
     #[prost(message, optional, tag = "5")]
     pub source: ::core::option::Option<ProtectedRecord>,
-    /// How people know the source, such as an invoice number or a period.
+    /// How people know the source, such as an invoice number.
     #[prost(string, tag = "6")]
     pub source_label: ::prost::alloc::string::String,
     /// Set when the protection comes from the record that owns this one.
@@ -529,6 +529,11 @@ pub struct ProtectionReason {
     /// The accounting or single entry period to reopen.
     #[prost(int64, optional, tag = "12")]
     pub period_id: ::core::option::Option<i64>,
+    /// Its first and last day as civil dates. Empty for people who may not read it.
+    #[prost(string, tag = "13")]
+    pub period_start: ::prost::alloc::string::String,
+    #[prost(string, tag = "14")]
+    pub period_end: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordUnlock {
@@ -547,12 +552,9 @@ pub struct RecordUnlock {
     #[prost(int64, tag = "5")]
     pub id: i64,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RelockRecordRequest {
-    /// The unlocked record or anything it owns.
-    #[prost(message, optional, tag = "1")]
-    pub record: ::core::option::Option<ProtectedRecord>,
-    #[prost(int64, tag = "2")]
+    #[prost(int64, tag = "1")]
     pub unlock_id: i64,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

@@ -633,7 +633,7 @@ message ProtectionReason {
   // The record behind the protection, such as the issued invoice. Absent when
   // there is none or the person may not read it.
   optional ProtectedRecord source = 5;
-  // How people know the source, such as an invoice number or a period.
+  // How people know the source, such as an invoice number.
   string source_label = 6;
   // Set when the protection comes from the record that owns this one.
   optional ProtectedRecord owner = 7;
@@ -646,6 +646,9 @@ message ProtectionReason {
   bool source_replaces = 11;
   // The accounting or single entry period to reopen.
   optional int64 period_id = 12;
+  // Its first and last day as civil dates. Empty for people who may not read it.
+  string period_start = 13;
+  string period_end = 14;
 }
 
 message RecordUnlock {
@@ -661,9 +664,7 @@ message RecordUnlock {
 }
 
 message RelockRecordRequest {
-  // The unlocked record or anything it owns.
-  ProtectedRecord record = 1;
-  int64 unlock_id = 2;
+  int64 unlock_id = 1;
 }
 
 message RelockRecordResponse {}
