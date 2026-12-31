@@ -191,6 +191,35 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(set(value["linked_value"]), {"link_column", "source_column"}, column)
                     self.assertNotIn(column, kinds)
 
+    def test_a_corrected_delivery_address_reaches_open_orders_and_their_drafts(self):
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                self.assertTrue(tables["Dodacia_adresa"]["global"])
+                address, order = columns(tables["Dodacia_adresa"]), columns(tables["Zakazka"])
+                self.assertEqual(order["Dodacia_adresa"]["field_type"], "link(Dodacia_adresa)")
+                self.assertEqual(order["Dodacia_adresa"]["where"], {"Firma": "Odberatel"})
+                rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
+                # The connection follows the live values of its source, and issuing locks the order with them.
+                self.assertTrue(rule["follow"])
+                self.assertTrue(rule["seal_source"])
+                target, = [t for g in rule["groups"] for t in g["targets"] if t["table"]["name"] == "einvoices"]
+                draft = {p["column"]["name"]: p["value"] for p in target["pairs"]}
+                invoice = columns(tables["einvoices"])
+                for source, delivery in (
+                    ("Nazov", "Delivery name"),
+                    ("Ulica", "Delivery street"),
+                    ("Mesto", "Delivery city"),
+                    ("PSC", "Delivery postal code"),
+                    ("Stat", "Delivery country"),
+                ):
+                    self.assertIn(source, address)
+                    # Without a mode the value is live. A copy would keep the old address on open orders.
+                    self.assertEqual(order[f"Dodanie {source}"]["linked_value"],
+                                     {"link_column": "Dodacia_adresa", "source_column": source})
+                    self.assertEqual(draft[delivery], {
+                        "kind": {"Source": {"table": {"name": "Zakazka"}, "name": f"Dodanie {source}"}}})
+                    self.assertEqual(invoice[delivery], {"name": delivery, "field_type": "text"})
+
     def test_orders_supply_outgoing_invoice_amounts_and_defaults(self):
         for name, tables, rules in sales_profiles():
             with self.subTest(profile=name):

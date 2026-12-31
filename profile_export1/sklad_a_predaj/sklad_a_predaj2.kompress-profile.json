@@ -659,40 +659,35 @@
           "name": "Dodanie Nazov",
           "linked_value": {
             "link_column": "Dodacia_adresa",
-            "source_column": "Nazov",
-            "mode": "Copied"
+            "source_column": "Nazov"
           }
         },
         {
           "name": "Dodanie Ulica",
           "linked_value": {
             "link_column": "Dodacia_adresa",
-            "source_column": "Ulica",
-            "mode": "Copied"
+            "source_column": "Ulica"
           }
         },
         {
           "name": "Dodanie Mesto",
           "linked_value": {
             "link_column": "Dodacia_adresa",
-            "source_column": "Mesto",
-            "mode": "Copied"
+            "source_column": "Mesto"
           }
         },
         {
           "name": "Dodanie PSC",
           "linked_value": {
             "link_column": "Dodacia_adresa",
-            "source_column": "PSC",
-            "mode": "Copied"
+            "source_column": "PSC"
           }
         },
         {
           "name": "Dodanie Stat",
           "linked_value": {
             "link_column": "Dodacia_adresa",
-            "source_column": "Stat",
-            "mode": "Copied"
+            "source_column": "Stat"
           }
         }
       ],
