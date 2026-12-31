@@ -322,18 +322,38 @@ class SalesProfiles(unittest.TestCase):
                          allowed_values(tables["einvoices"], "Type code"))
         self.assertEqual(order["Datum_danovej_povinnosti"],
                          {"name": "Datum_danovej_povinnosti", "field_type": "date"})
-        for name, table, fields, values in (
-            ("Sposob_uhrady", "Zakazka", order, ["1", "10", "30", "42", "48", "49", "54", "55", "58", "59"]),
-            ("Kategoria_DPH", "Tovar", goods, ["S", "E", "AE", "K", "G", "O", "Z"]),
-        ):
-            with self.subTest(choice=name):
-                self.assertEqual(fields[name], {"name": name, "field_type": "text"})
-                self.assertEqual(allowed_values(tables[table], name),
-                                 {"values": values, "allow_empty": True, "case_insensitive": False})
+        self.assertEqual(order["Sposob_uhrady"], {"name": "Sposob_uhrady", "field_type": "text"})
+        self.assertEqual(allowed_values(tables["Zakazka"], "Sposob_uhrady"), {
+            "values": ["1", "10", "30", "42", "48", "49", "54", "55", "58", "59"],
+            "allow_empty": True, "case_insensitive": False,
+        })
         self.assertEqual(columns(tables["Skladova_karta"])["Jednotka"], {"name": "Jednotka", "field_type": "text"})
         self.assertEqual(goods["Jednotka"]["linked_value"], {
             "link_column": "C.Karty", "source_column": "Jednotka", "mode": "Copied", "overridable": True,
         })
+
+    def test_the_vat_category_starts_as_standard_on_the_card_and_explains_every_code(self):
+        _, tables, _ = next(sales_profiles())
+        card = tables["Skladova_karta"]
+        self.assertEqual(columns(card)["Kategoria_DPH"], {"name": "Kategoria_DPH", "field_type": "text"})
+        category, = [s for s in card["scripts"] if s["column"] == "Kategoria_DPH"]
+        self.assertEqual(category["script"], '(begin "S")')
+        self.assertEqual(category["enforcement"], "overridable")
+        guide = category["description"]
+        codes = allowed_values(card, "Kategoria_DPH")["values"]
+        self.assertEqual(re.findall(r"\b([A-Z]+): ", guide), codes)
+        self.assertNotRegex(guide, "[;—–]")
+
+    def test_goods_copy_the_vat_category_of_the_card_and_may_change_it(self):
+        _, tables, _ = next(sales_profiles())
+        self.assertEqual(columns(tables["Tovar"])["Kategoria_DPH"], {"name": "Kategoria_DPH", "linked_value": {
+            "link_column": "C.Karty", "source_column": "Kategoria_DPH", "mode": "Copied", "overridable": True,
+        }})
+        for table in ("Skladova_karta", "Tovar"):
+            with self.subTest(table=table):
+                self.assertEqual(allowed_values(tables[table], "Kategoria_DPH"), {
+                    "values": ["S", "E", "AE", "K", "G", "O", "Z"], "allow_empty": True, "case_insensitive": False,
+                })
 
     def test_a_prepayment_lowers_the_amount_to_pay(self):
         _, tables, rules = next(sales_profiles())
