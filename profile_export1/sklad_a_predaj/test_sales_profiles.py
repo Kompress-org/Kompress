@@ -31,6 +31,27 @@ def source_value(table, column):
     return {"kind": {"Source": {"table": {"name": table}, "name": column}}}
 
 
+def order_money(name):
+    """An amount of the order in its own currency, which starts as the currency of the seller."""
+    return {"name": name, "field_type": "money", "rounding": "half_up", "row_currency": {
+        "column": "Mena",
+        "fill": {"kind": "default_from_source",
+                 "source": {"link_column": "Dodavatel", "source_column": "Currency code"}},
+    }}
+
+
+def money_of_the_order(name, link, rounding="half_up"):
+    """An amount that is always in the currency of the order its row belongs to."""
+    column = {"name": name, "field_type": "money", "row_currency": {
+        "column": "Mena",
+        "fill": {"kind": "locked_to_source", "source": {"link_column": link, "source_column": "Mena"}},
+    }}
+    return {**column, "rounding": rounding} if rounding else column
+
+
+IN_EUR = {"column": {"table": {"name": "Zakazka"}, "name": "Mena"}, "values": ["EUR"]}
+
+
 class SalesProfiles(unittest.TestCase):
     def test_connections_are_separate_from_the_enabled_module(self):
         blueprint = json.loads(BLUEPRINT.read_text(encoding="utf-8"))
@@ -119,13 +140,15 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(amount, invoice["Payable amount"]["kind"]["Source"])
                     # A draft that has not left the warehouse is not owed yet. A credit note
                     # and an invoice the buyer writes for the seller are never owed to us.
-                    state, document = pairs["Spolu"]["value"]["only_when"]
+                    state, document, currency = pairs["Spolu"]["value"]["only_when"]
                     self.assertEqual(state, {
                         "column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"],
                     })
                     self.assertEqual(document["column"], {"table": {"name": "Zakazka"}, "name": "Typ_dokladu"})
                     self.assertEqual(set(allowed_values(tables["Zakazka"], "Typ_dokladu")["values"])
                                      - set(document["values"]), {"381", "396", "261", "389", "527"})
+                    # The register counts payments in EUR, so an amount in another currency stays out.
+                    self.assertEqual(currency, IN_EUR)
                     self.assertNotIn("only_when", invoice["Payable amount"])
                 else:
                     self.assertNotIn("only_when", pairs["Spolu"]["value"])
@@ -196,8 +219,7 @@ class SalesProfiles(unittest.TestCase):
                 rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
                 invoice, = [t for g in rule["groups"] for t in g["targets"] if t["table"]["name"] == "einvoices"]
                 kinds = {p["column"]["name"]: p["value"]["kind"] for p in invoice["pairs"]}
-                self.assertEqual({kind for value in kinds.values() for kind in value}, {"Source", "Fixed"})
-                self.assertEqual([column for column, kind in kinds.items() if "Fixed" in kind], ["Currency code"])
+                self.assertEqual({kind for value in kinds.values() for kind in value}, {"Source"})
                 self.assertEqual(kinds["Number"], {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}})
                 parties = {c: v for c, v in columns(tables["einvoices"]).items() if c.startswith(("Seller ", "Buyer "))
                            and v.get("linked_value", {}).get("link_column") in ("Seller", "Buyer")}
@@ -301,9 +323,9 @@ class SalesProfiles(unittest.TestCase):
         rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
         pairs = {(t["table"]["name"], p["column"]["name"]): p["value"]
                  for g in rule["groups"] for t in g["targets"] for p in t.get("pairs", [])}
-        # Only the currency of the profile and the names of the item properties are written by the connection itself.
+        # Only the names of the item properties are written by the connection itself.
         self.assertEqual({key for key, value in pairs.items() if {"Fixed", "First"} & set(value["kind"])},
-                         {("einvoices", "Currency code"), ("einvoice_line_properties", "Name")})
+                         {("einvoice_line_properties", "Name")})
         for target, column, table, field in (
             ("einvoices", "Type code", "Zakazka", "Typ_dokladu"),
             ("einvoices", "Tax point date", "Zakazka", "Datum_danovej_povinnosti"),
@@ -358,8 +380,7 @@ class SalesProfiles(unittest.TestCase):
     def test_a_prepayment_lowers_the_amount_to_pay(self):
         _, tables, rules = next(sales_profiles())
         order = tables["Zakazka"]
-        self.assertEqual(columns(order)["Na uhradu"],
-                         {"name": "Na uhradu", "field_type": "money", "currency": "EUR", "rounding": "half_up"})
+        self.assertEqual(columns(order)["Na uhradu"], order_money("Na uhradu"))
         # A blank prepayment leaves the whole amount to pay.
         due, = [s for s in order["scripts"] if s["column"] == "Na uhradu"]
         self.assertNotIn("enforcement", due)
@@ -373,6 +394,85 @@ class SalesProfiles(unittest.TestCase):
         self.assertEqual(pairs["Tax inclusive total"], source_value("Zakazka", "Spolu s DPH"))
         self.assertEqual(pairs["Prepaid amount"], source_value("Zakazka", "Uhradena suma"))
         self.assertEqual(pairs["Payable amount"], source_value("Zakazka", "Na uhradu"))
+
+    def test_an_order_starts_in_the_currency_of_its_seller_and_may_change_it(self):
+        _, tables, _ = next(sales_profiles())
+        order = tables["Zakazka"]
+        amounts = [c for c in order["columns"] if c.get("field_type") == "money"]
+        self.assertEqual(amounts, [order_money(name) for name in (
+            "Spolu bez DPH", "Spolu DPH", "Spolu s DPH", "Uhradena suma", "Na uhradu")])
+        # The seller is a row of adresar, where the setup enters EUR once for each own firm.
+        self.assertEqual(columns(order)["Dodavatel"], {"name": "Dodavatel", "field_type": "link(adresar)"})
+        self.assertEqual(columns(tables["adresar"])["Currency code"], {"name": "Currency code", "field_type": "currency"})
+        # The amounts create the column. The server refuses a second declaration and a formula for a currency.
+        self.assertNotIn("Mena", columns(order))
+        self.assertNotIn("Mena", {s["column"] for s in order["scripts"]})
+        rule, = [v for v in order["validations"] if v["column"] == "Mena"]
+        self.assertEqual(rule["changes"], {"required": True})
+        self.assertNotIn("Mena", order["hidden_from_forms"])
+        # A duplicated order keeps the currency.
+        carry, = order["carry"]
+        self.assertNotIn("Mena", carry["fields"])
+
+    def test_sales_amounts_follow_the_order_and_stock_costs_stay_in_eur(self):
+        _, tables, _ = next(sales_profiles())
+        goods, vat = columns(tables["Tovar"]), columns(tables["DPH_zakazky"])
+        self.assertEqual(goods["JPC"], money_of_the_order("JPC", "C.Zakazky", rounding=None))
+        self.assertEqual(goods["PC"], money_of_the_order("PC", "C.Zakazky"))
+        for name in ("Zaklad", "DPH", "Spolu"):
+            self.assertEqual(vat[name], money_of_the_order(name, "Zakazka"))
+        # The line of the tax row reads the amount live and brings its currency along.
+        self.assertEqual(columns(tables["DPH_polozka"])["PC"],
+                         {"name": "PC", "linked_value": {"link_column": "Polozka", "source_column": "PC"}})
+        for table, name in (
+            ("Skladova_karta", "Nakupna_cena"), ("Skladova_karta", "Hodnota"), ("Skladova_karta", "PC"),
+            ("Prijem", "Cena"), ("Prijem", "Spolu"), ("Vydaj", "Spolu"), ("Tovar", "NC"),
+        ):
+            with self.subTest(table=table, column=name):
+                column = columns(tables[table])[name]
+                self.assertEqual((column["field_type"], column["currency"]), ("money", "EUR"))
+                self.assertNotIn("row_currency", column)
+        for table, name, link, source in (
+            ("Tovar", "JNC", "C.Karty", "Nakupna_cena"), ("Vydaj", "Cena", "Karta", "PC"),
+        ):
+            with self.subTest(table=table, column=name):
+                linked = columns(tables[table])[name]["linked_value"]
+                self.assertEqual((linked["link_column"], linked["source_column"]), (link, source))
+
+    def test_the_card_price_is_suggested_only_on_an_order_in_eur(self):
+        _, tables, _ = next(sales_profiles())
+        goods = tables["Tovar"]
+        # The copy keeps the price of the day when the card was picked. The formula reads that copy, not the card.
+        self.assertEqual(columns(goods)["JPC_karty"], {"name": "JPC_karty", "linked_value": {
+            "link_column": "C.Karty", "source_column": "PC", "mode": "Copied",
+        }})
+        # The form calculates only from the fields it shows.
+        self.assertNotIn("JPC_karty", goods["hidden_from_forms"])
+        price, = [s for s in goods["scripts"] if s["column"] == "JPC"]
+        self.assertEqual(price["enforcement"], "overridable")
+        self.assertEqual(price["script"], (
+            '(if (equal? (steel_get_column "C.Zakazky" "Mena") "EUR") (steel_get_column "JPC_karty") void)'
+        ))
+        self.assertNotRegex(price["description"], "[;—–]")
+
+    def test_the_invoice_takes_the_currency_of_the_order_and_euro_records_take_only_eur(self):
+        _, _, rules = next(sales_profiles())
+        rules = {r["name"]: r for r in rules}
+        pairs = {
+            (rule, t["table"]["name"], p["column"]["name"]): p["value"]
+            for rule in ("Faktúra zo Zákazky", "Výdaj tovaru")
+            for g in rules[rule]["groups"] for t in g["targets"] for p in t.get("pairs", [])
+        }
+        self.assertEqual(pairs["Faktúra zo Zákazky", "einvoices", "Currency code"], source_value("Zakazka", "Mena"))
+        for key, value in pairs.items():
+            with self.subTest(pair=key):
+                self.assertNotIn('"Text": "EUR"', json.dumps(value))
+        # Copying another currency into a column in EUR would refuse the whole save.
+        self.assertEqual({key for key, value in pairs.items() if IN_EUR in value.get("only_when", [])}, {
+            ("Faktúra zo Zákazky", "Evidencia_vydanych_faktur", "Spolu"), ("Výdaj tovaru", "Vydaj", "Cena"),
+        })
+        self.assertEqual(pairs["Výdaj tovaru", "Vydaj", "Cena"],
+                         {**source_value("Tovar", "JPC"), "only_when": [IN_EUR]})
 
     def test_vat_is_grouped_by_rate_and_category(self):
         _, tables, rules = next(sales_profiles())
@@ -484,8 +584,7 @@ class SalesProfiles(unittest.TestCase):
                 fields = columns(order)
                 start = list(fields).index("Spolu s DPH") + 1
                 self.assertEqual(list(fields)[start:start + 2], ["Uhradena suma", "Cislo predfaktury"])
-                self.assertEqual(fields["Uhradena suma"]["field_type"], "money")
-                self.assertEqual(fields["Uhradena suma"]["currency"], "EUR")
+                self.assertEqual(fields["Uhradena suma"], order_money("Uhradena suma"))
                 self.assertEqual(fields["Cislo predfaktury"]["field_type"], "text")
                 self.assertNotIn("K uhrade", fields)
                 carry, = order["carry"]
