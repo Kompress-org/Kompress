@@ -236,6 +236,20 @@ class SalesProfiles(unittest.TestCase):
                 for field in ("Name", "Value"):
                     self.assertEqual(pairs[field]["only_when"], [{"column": source, "filled": True}])
 
+    def test_stock_card_vat_rate_choices_are_zero_five_and_twenty_three(self):
+        for name, tables, _ in sales_profiles():
+            with self.subTest(profile=name):
+                card = tables["Skladova_karta"]
+                vat = columns(card)["DPH %"]
+                self.assertEqual(vat["field_type"], "numeric")
+                self.assertTrue(vat["required"])
+                validation, = [v for v in card["validations"] if v["column"] == "DPH %"]
+                self.assertEqual(validation["changes"]["allowed_values"], {
+                    "values": ["0", "5", "23"],
+                    "allow_empty": False,
+                    "case_insensitive": False,
+                })
+
     def test_invoice_layouts_keep_each_payment_together_and_omit_fixed_claims(self):
         for name in ("faktura.txt", "faktura_eu.txt", "faktura_eu2.txt"):
             with self.subTest(layout=name):
