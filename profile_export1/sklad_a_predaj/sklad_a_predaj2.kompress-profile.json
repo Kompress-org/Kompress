@@ -290,7 +290,7 @@
         },
         {
           "name": "Expiracia",
-          "field_type": "date"
+          "field_type": "text"
         },
         {
           "name": "Balenie",
@@ -854,10 +854,6 @@
           }
         },
         {
-          "name": "Expiracia_text",
-          "field_type": "text"
-        },
-        {
           "name": "Cislo_karty",
           "linked_value": {
             "link_column": "C.Karty",
@@ -908,15 +904,9 @@
           "column": "PC",
           "script": "(money-mul (steel_get_column \"JPC\") (steel_get_column \"PocetMJ\"))",
           "description": "JPC × PocetMJ"
-        },
-        {
-          "column": "Expiracia_text",
-          "script": "(if (has-var? \"Expiracia\") (steel_get_column \"Expiracia\") \"\")",
-          "description": "Expirácia ako text pre faktúru"
         }
       ],
       "hidden_from_forms": [
-        "Expiracia_text",
         "Cislo_karty"
       ],
       "ui_helper": {

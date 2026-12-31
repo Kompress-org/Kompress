@@ -221,6 +221,21 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(rate["column"]["name"], "Sadzba")
                     self.assertEqual(rate["value"]["kind"]["Source"], {"table": {"name": "Tovar"}, "name": "DPH %"})
 
+    def test_expiry_is_text_from_the_stock_card_to_the_invoice(self):
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                self.assertEqual(columns(tables["Skladova_karta"])["Expiracia"]["field_type"], "text")
+                goods = columns(tables["Tovar"])
+                self.assertEqual(goods["Expiracia"]["linked_value"],
+                                 {"link_column": "C.Karty", "source_column": "Expiracia", "mode": "Copied"})
+                self.assertNotIn("Expiracia_text", goods)
+                target, = [t for r in rules for g in r["groups"] for t in g["targets"] if t["key"] == "expiry"]
+                pairs = {p["column"]["name"]: p["value"] for p in target["pairs"]}
+                source = {"table": {"name": "Tovar"}, "name": "Expiracia"}
+                self.assertEqual(pairs["Value"]["kind"]["Source"], source)
+                for field in ("Name", "Value"):
+                    self.assertEqual(pairs[field]["only_when"], [{"column": source, "filled": True}])
+
     def test_invoice_layouts_keep_each_payment_together_and_omit_fixed_claims(self):
         for name in ("faktura.txt", "faktura_eu.txt", "faktura_eu2.txt"):
             with self.subTest(layout=name):

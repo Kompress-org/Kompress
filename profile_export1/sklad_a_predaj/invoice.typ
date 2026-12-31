@@ -325,7 +325,7 @@
       rate: plain-number(field(item, "VAT rate")),
       name: field(item, "Item"),
       batch: property(item, "Šarža"),
-      expiry: short-date(property(item, "Expirácia")),
+      expiry: property(item, "Expirácia"),
       unit: (units.at(code, default: code), carton).filter(text => text != "").join("/", default: ""),
       price: money(item, "Unit price"),
       count: plain-number(field(item, "Quantity")),
