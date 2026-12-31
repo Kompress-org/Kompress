@@ -46,9 +46,9 @@ _____________________________________________________________________________
 
 {{ /items }}
 
-SPZ  : {{ Zakazka.SPZ }}
+SPZ  :
 
-Vodic: {{ Zakazka.Sofer }}
+Vodic:
 
 Podpis vodica:
 
@@ -56,8 +56,8 @@ Podpis vodica:
 
 Odberatel potvrdzuje prevzatie tovaru dna {{ Zakazka.Datum_dodania }}
 
-Prevzal: {{ Zakazka.Sofer }}
+Prevzal:
 
-c.OP   : {{ Zakazka."c.OP" }}
+c.OP   :
 
 Podpis :

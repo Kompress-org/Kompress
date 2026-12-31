@@ -868,10 +868,6 @@
           "field_type": "text"
         },
         {
-          "name": "Obsah",
-          "field_type": "text"
-        },
-        {
           "name": "Obj",
           "field_type": "text"
         },
@@ -888,23 +884,7 @@
           "field_type": "text"
         },
         {
-          "name": "Parita",
-          "field_type": "text"
-        },
-        {
           "name": "C.DL",
-          "field_type": "text"
-        },
-        {
-          "name": "Sofer",
-          "field_type": "text"
-        },
-        {
-          "name": "SPZ",
-          "field_type": "text"
-        },
-        {
-          "name": "c.OP",
           "field_type": "text"
         },
         {
@@ -934,13 +914,6 @@
           "linked_value": {
             "link_column": "Dodavatel",
             "source_column": "BIC"
-          }
-        },
-        {
-          "name": "Firma",
-          "linked_value": {
-            "link_column": "Odberatel",
-            "source_column": "Firma"
           }
         },
         {
