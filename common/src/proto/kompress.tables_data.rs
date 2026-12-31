@@ -448,7 +448,7 @@ pub struct PutTableDataResponse {
     #[prost(message, repeated, tag = "6")]
     pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RecordStatus {
     #[prost(bool, tag = "1")]
     pub supported: bool,
@@ -477,6 +477,19 @@ pub struct RecordStatus {
     /// Disclosed only to readers of all original sources.
     #[prost(string, tag = "13")]
     pub delivery_reason: ::prost::alloc::string::String,
+    /// Columns filled in for this record, which a person cannot change here.
+    #[prost(message, repeated, tag = "14")]
+    pub locked_columns: ::prost::alloc::vec::Vec<LockedColumn>,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LockedColumn {
+    /// Public name, as in the record itself.
+    #[prost(string, tag = "1")]
+    pub column_name: ::prost::alloc::string::String,
+    /// The table where the value is changed. Empty when the column has none,
+    /// or when the reader may not see it.
+    #[prost(string, tag = "2")]
+    pub source_table: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RetiredRecordsRequest {

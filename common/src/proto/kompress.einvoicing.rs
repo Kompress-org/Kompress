@@ -639,6 +639,12 @@ pub struct OutgoingInvoicePreview {
     pub pdf: ::prost::alloc::vec::Vec<u8>,
     #[prost(uint32, tag = "14")]
     pub pdf_pages: u32,
+    /// Another record fills in the issue date, so the invoice does not accept a change.
+    #[prost(bool, tag = "15")]
+    pub issue_date_locked: bool,
+    /// The table that record is in. Empty when the caller may not read it.
+    #[prost(string, tag = "16")]
+    pub issue_date_source: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

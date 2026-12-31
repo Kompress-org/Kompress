@@ -103,7 +103,6 @@ class SalesProfiles(unittest.TestCase):
                 header = targets[name]
                 self.assertTrue(header["table"]["global"])
                 pairs = {p["column"]["name"]: p for p in header["pairs"]}
-                self.assertTrue(pairs["Spolu"]["lock_empty"])
                 amount = pairs["Spolu"]["value"]["kind"]["Source"]
                 if issued:
                     self.assertEqual(pairs["Faktura"]["value"]["kind"], {"Row": targets["einvoices"]["key"]})
@@ -166,7 +165,6 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(date["value"], {"kind": order_date})
                 else:
                     self.assertEqual(date["value"]["kind"]["Ask"]["initial"]["kind"], {"Today": {}})
-                self.assertFalse(date.get("lock_empty", False))
                 self.assertIn("Source", fields["Delivery date"]["value"]["kind"])
                 actions = targets["posting"]
                 self.assertEqual(actions["on_seal"][0]["value"]["kind"]["Fixed"]["kind"]["Text"], "fs")
@@ -175,6 +173,23 @@ class SalesProfiles(unittest.TestCase):
                 else:
                     self.assertTrue(rule["seal_source"])
                     self.assertEqual(actions["on_issue"][0]["value"]["kind"]["Fixed"]["kind"]["Text"], posting)
+
+    def test_a_draft_only_copies_the_order_and_the_address_book(self):
+        for name, tables, rules in sales_profiles():
+            with self.subTest(profile=name):
+                # A copied value is always locked on the target, also a blank one, so nothing has to ask for it.
+                self.assertNotIn("lock_empty", json.dumps(rules))
+                rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
+                invoice, = [t for g in rule["groups"] for t in g["targets"] if t["table"]["name"] == "einvoices"]
+                kinds = {p["column"]["name"]: p["value"]["kind"] for p in invoice["pairs"]}
+                self.assertEqual({kind for value in kinds.values() for kind in value}, {"Source", "Fixed"})
+                self.assertEqual(kinds["Number"], {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}})
+                parties = {c: v for c, v in columns(tables["einvoices"]).items() if c.startswith(("Seller ", "Buyer "))
+                           and v.get("linked_value", {}).get("link_column") in ("Seller", "Buyer")}
+                self.assertEqual(len(parties), 27)
+                for column, value in parties.items():
+                    self.assertEqual(set(value["linked_value"]), {"link_column", "source_column"}, column)
+                    self.assertNotIn(column, kinds)
 
     def test_orders_supply_outgoing_invoice_amounts_and_defaults(self):
         for name, tables, rules in sales_profiles():
@@ -315,7 +330,6 @@ class SalesProfiles(unittest.TestCase):
                     self.assertEqual(columns(tables["Fakturacia"])[date]["field_type"], "date")
                     self.assertEqual(pairs[date]["value"]["kind"]["Source"],
                                      {"table": {"name": "Zakazka"}, "name": date})
-                    self.assertTrue(pairs[date]["lock_empty"])
 
     def test_order_states_follow_actions(self):
         states = ["e", "os", "s", "fs", "fv"]

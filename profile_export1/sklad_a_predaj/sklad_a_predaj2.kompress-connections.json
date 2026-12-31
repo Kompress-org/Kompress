@@ -24,11 +24,11 @@
               "pairs": [
                 {"column": {"name": "Zakazka"}, "value": {"kind": {"ThisRecord": {}}}},
                 {"column": {"name": "Datum"}, "value": {"kind": {"Ask": {"key": "day", "label": "Datum", "initial": {"kind": {"Today": {}}}}}}},
-                {"column": {"name": "Datum_dodania"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}, "lock_empty": true},
-                {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}, "lock_empty": true},
-                {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}, "lock_empty": true},
-                {"column": {"name": "C.Faktury"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}}, "lock_empty": true},
-                {"column": {"name": "Dodavatel"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}, "lock_empty": true}
+                {"column": {"name": "Datum_dodania"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}},
+                {"column": {"name": "Datum_vystavenia"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}},
+                {"column": {"name": "Datum_splatnosti"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_splatnosti"}}}},
+                {"column": {"name": "C.Faktury"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}}},
+                {"column": {"name": "Dodavatel"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}}
               ]
             }
           ]
@@ -331,10 +331,7 @@
               "key": "invoice", "label": "Faktúra",
               "table": {"name": "einvoices", "global": true}, "can_create": true,
               "pairs": [
-                {"column": {"name": "Number"}, "value": {"kind": {"First": {"values": [
-                  {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}},
-                  {"kind": {"Ask": {"key": "number", "label": "Číslo faktúry"}}}
-                ]}}}},
+                {"column": {"name": "Number"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.Faktury"}}}},
                 {"column": {"name": "Type code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "380"}}}}},
                 {"column": {"name": "Issue date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_vystavenia"}}}},
                 {"column": {"name": "Delivery date"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Datum_dodania"}}}},
@@ -343,8 +340,8 @@
                 {"column": {"name": "Order reference"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Obj"}}}},
                 {"column": {"name": "Sales order reference"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "ObjObj"}}}},
                 {"column": {"name": "Delivery note"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "C.DL"}}}},
-                {"column": {"name": "Seller"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}, "lock_empty": true},
-                {"column": {"name": "Buyer"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Odberatel"}}}, "lock_empty": true},
+                {"column": {"name": "Seller"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Dodavatel"}}}},
+                {"column": {"name": "Buyer"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Odberatel"}}}},
                 {"column": {"name": "Currency code"}, "value": {"kind": {"Fixed": {"kind": {"Text": "EUR"}}}}},
                 {"column": {"name": "Line total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu bez DPH"}}}},
                 {"column": {"name": "Tax exclusive total"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu bez DPH"}}}},
@@ -370,7 +367,7 @@
                 {"column": {"name": "Spolu"}, "value": {
                   "kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Spolu s DPH"}},
                   "only_when": [{"column": {"table": {"name": "Zakazka"}, "name": "Stav"}, "values": ["os", "fs", "fv"]}]
-                }, "lock_empty": true}
+                }}
               ]
             },
             {
@@ -379,7 +376,7 @@
               "pairs": [
                 {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
                 {"column": {"name": "Payment means"}, "value": {"kind": {"Fixed": {"kind": {"Text": "30"}}}}},
-                {"column": {"name": "IBAN"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Ucet_dodavatela"}}}, "lock_empty": true},
+                {"column": {"name": "IBAN"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Ucet_dodavatela"}}}},
                 {"column": {"name": "Payment ID"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "VS"}}}}
               ]
             },
@@ -530,8 +527,8 @@
               "table": {"name": "Evidencia_prijatych_faktur", "global": true}, "can_create": true,
               "pairs": [
                 {"column": {"name": "Faktura"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "eFaktura"}}}},
-                {"column": {"name": "Dodavatel"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Dodavatel"}}}, "lock_empty": true},
-                {"column": {"name": "Spolu"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Suma_eFaktury"}}}, "lock_empty": true}
+                {"column": {"name": "Dodavatel"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Dodavatel"}}}},
+                {"column": {"name": "Spolu"}, "value": {"kind": {"Source": {"table": {"name": "Prijata_faktura"}, "name": "Suma_eFaktury"}}}}
               ]
             }
           ]

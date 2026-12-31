@@ -617,6 +617,10 @@ message OutgoingInvoicePreview {
   // The server-rendered PDF covered by review_sha256. Empty when unavailable.
   bytes pdf = 13;
   uint32 pdf_pages = 14;
+  // Another record fills in the issue date, so the invoice does not accept a change.
+  bool issue_date_locked = 15;
+  // The table that record is in. Empty when the caller may not read it.
+  string issue_date_source = 16;
 }
 
 message IssueOutgoingInvoiceRequest {
