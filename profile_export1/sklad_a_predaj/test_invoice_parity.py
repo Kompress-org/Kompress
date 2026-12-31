@@ -234,6 +234,40 @@ class InvoiceParity(unittest.TestCase):
                     self.assertNotIn(sentence.lower(), source.lower())
                 self.assertNotRegex(source, r'"[^"\n]*\w{3}\."')
 
+    def test_what_the_order_sends_is_written_to_every_outgoing_xml(self):
+        tables, mappings = outgoing()
+        connections = json.loads((SALES / "sklad_a_predaj2.kompress-connections.json").read_text(encoding="utf-8"))
+        rule, = [r for r in connections["table_connections"] if r["name"] == "Faktúra zo Zákazky"]
+        supplied = {(t["table"]["name"], p["column"]["name"])
+                    for g in rule["groups"] for t in g["targets"] for p in t.get("pairs", [])}
+        scopes = {
+            "einvoices": (), "einvoice_accounts": (("einvoice_accounts", "Invoice"),),
+            "einvoice_vat": (("einvoice_vat", "Invoice"),), "einvoice_references": (("einvoice_references", "Invoice"),),
+            "einvoice_lines": (("einvoice_lines", "Invoice"),),
+            "einvoice_line_codes": (("einvoice_lines", "Invoice"), ("einvoice_line_codes", "Line")),
+        }
+        for mapping in mappings:
+            written = xml_fields(tables, mapping)
+            for table, column in (
+                ("einvoices", "Buyer reference"), ("einvoices", "Note"), ("einvoices", "Payment terms"),
+                ("einvoice_accounts", "Account name"), ("einvoice_accounts", "Payment provider ID"),
+                ("einvoice_vat", "Exemption reason code"), ("einvoice_vat", "Exemption reason"),
+                ("einvoice_lines", "Origin country"), ("einvoice_line_codes", "Code"), ("einvoice_line_codes", "Scheme"),
+            ):
+                with self.subTest(mapping=mapping["name"], table=table, column=column):
+                    self.assertIn((table, column), supplied)
+                    self.assertIn((scopes[table], column), written)
+            # The number and the date of the original come with its link.
+            for column, source in (("Original invoice number", "Number"), ("Original issue date", "Issue date")):
+                with self.subTest(mapping=mapping["name"], column=column):
+                    linked = tables["einvoice_references"][column]["linked_value"]
+                    self.assertEqual((linked["link_column"], linked["source_column"]), ("Original invoice", source))
+                    self.assertIn((scopes["einvoice_references"], column), written)
+        self.assertIn(("einvoice_references", "Original invoice"), supplied)
+        # A reference without a purpose would be refused with the whole order.
+        self.assertTrue(tables["einvoice_references"]["Purpose"]["required"])
+        self.assertIn(("einvoice_references", "Purpose"), supplied)
+
     def test_proforma_and_delivery_note_never_ask_for_what_they_must_not_print(self):
         tables, _ = outgoing()
         proforma, note = template_fields("proforma.typ"), template_fields("delivery_note.typ")

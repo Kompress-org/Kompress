@@ -248,6 +248,14 @@
         {
           "name": "SUKL_kod",
           "field_type": "text"
+        },
+        {
+          "name": "Colny_kod",
+          "field_type": "text"
+        },
+        {
+          "name": "Krajina_povodu",
+          "field_type": "text"
         }
       ],
       "indexes": [
@@ -288,6 +296,68 @@
               "description": "8, 12, 13 alebo 14 číslic bez medzier, aj s nulami na začiatku. Je to číslo EAN (GTIN) z obalu predávaného kusu. Prenesie sa na riadky eFaktúry. Keď je prázdne, eFaktúra ho neuvedie."
             }
           }
+        },
+        {
+          "column": "Colny_kod",
+          "changes": {
+            "limits": {
+              "min": 8,
+              "max": 8,
+              "warn_at": null,
+              "count_mode": 1
+            },
+            "pattern": {
+              "rules": [
+                {
+                  "position": {
+                    "kind": 3,
+                    "single": 0,
+                    "start": 0,
+                    "end": 0,
+                    "positions": []
+                  },
+                  "constraint": {
+                    "kind": 2,
+                    "exact": null,
+                    "one_of": [],
+                    "regex": null
+                  }
+                }
+              ],
+              "description": "8 číslic bez medzier a bodiek. Je to kód tovaru z Kombinovanej nomenklatúry EÚ, ktorý sa uvádza v colnom vyhlásení a v Intrastate. Prvých 6 číslic je medzinárodný kód HS. Napríklad 94016100 sú čalúnené sedadlá s drevenou kostrou. Prenesie sa na riadky eFaktúry. Keď je prázdny, eFaktúra ho neuvedie."
+            }
+          }
+        },
+        {
+          "column": "Krajina_povodu",
+          "changes": {
+            "limits": {
+              "min": 2,
+              "max": 2,
+              "warn_at": null,
+              "count_mode": 1
+            },
+            "pattern": {
+              "rules": [
+                {
+                  "position": {
+                    "kind": 3,
+                    "single": 0,
+                    "start": 0,
+                    "end": 0,
+                    "positions": []
+                  },
+                  "constraint": {
+                    "kind": 6,
+                    "exact": null,
+                    "one_of": [],
+                    "regex": "^[A-Z]$"
+                  }
+                }
+              ],
+              "description": "Krajina, v ktorej bol tovar vyrobený. Zadajte dve veľké písmená podľa normy ISO 3166-1, napríklad SK pre Slovensko, CZ pre Česko, DE pre Nemecko alebo CN pre Čínu. Prenesie sa na riadky eFaktúry. Keď je prázdna, eFaktúra ju neuvedie."
+            }
+          }
         }
       ]
     },
@@ -320,6 +390,22 @@
           "linked_value": {
             "link_column": "C.Tovaru",
             "source_column": "EAN"
+          }
+        },
+        {
+          "name": "Colny_kod",
+          "linked_value": {
+            "link_column": "C.Tovaru",
+            "source_column": "Colny_kod"
+          }
+        },
+        {
+          "name": "Krajina_povodu",
+          "linked_value": {
+            "link_column": "C.Tovaru",
+            "source_column": "Krajina_povodu",
+            "mode": "Copied",
+            "overridable": true
           }
         },
         {
@@ -399,7 +485,7 @@
           "column": "Kategoria_DPH",
           "enforcement": "overridable",
           "script": "(begin \"S\")",
-          "description": "Predvolená kategória je S a dá sa zmeniť. S: štandardná sadzba DPH (23 %, 19 %, 5 %). E: oslobodené od DPH (0 %, vyžaduje dôvod oslobodenia). AE: prenesenie daňovej povinnosti (0 %, DPH odvedie odberateľ). K: dodanie tovaru v rámci EÚ (0 %, odberateľ s IČ DPH v EÚ). G: vývoz mimo EÚ (0 %). O: nie je predmetom DPH (neplatiteľ DPH, bez sadzby DPH). Z: nulová sadzba (0 %, zriedkavé v SR)."
+          "description": "Predvolená kategória je S a dá sa zmeniť. S: štandardná sadzba DPH (23 %, 19 %, 5 %). E: oslobodené od DPH (0 %). AE: prenesenie daňovej povinnosti (0 %, DPH odvedie odberateľ). K: dodanie tovaru v rámci EÚ (0 %, odberateľ s IČ DPH v EÚ). G: vývoz mimo EÚ (0 %). O: nie je predmetom DPH (neplatiteľ DPH, bez sadzby DPH). Z: nulová sadzba (0 %, zriedkavé v SR). Kategórie E, AE, K, G a O vyžadujú na faktúre dôvod. Zadajte ho na zákazke v tabuľke DPH_zakazky do poľa Kod_oslobodenia alebo Dovod_oslobodenia."
         }
       ],
       "validations": [
@@ -433,6 +519,69 @@
               ],
               "allow_empty": true,
               "case_insensitive": false
+            }
+          }
+        },
+        {
+          "column": "Jednotka",
+          "changes": {
+            "allowed_values": {
+              "values": [
+                "H87",
+                "KGM",
+                "GRM",
+                "LTR",
+                "MLT",
+                "MTR",
+                "MTK",
+                "MTQ",
+                "HUR",
+                "DAY",
+                "MON",
+                "SET",
+                "XPK",
+                "XBX",
+                "XCT",
+                "XPX",
+                "C62"
+              ],
+              "allow_empty": true,
+              "case_insensitive": false
+            },
+            "pattern": {
+              "description": "Jednotka, v ktorej tovar predávate. Kód sa prenesie do eFaktúry a na faktúre sa vytlačí slovom alebo skratkou. Keď je pole prázdne, jednotka chýba aj vo faktúre.\nH87: kus\nKGM: kilogram\nGRM: gram\nLTR: liter\nMLT: mililiter\nMTR: meter\nMTK: štvorcový meter\nMTQ: kubický meter\nHUR: hodina\nDAY: deň\nMON: mesiac\nSET: sada\nXPK: balenie\nXBX: krabica\nXCT: kartón\nXPX: paleta\nC62: jednotka, ktorá nemá vlastný kód\nPaleta má kód XPX. Kód XPA znamená malý balíček, preto v zozname nie je.",
+              "rules": []
+            }
+          }
+        },
+        {
+          "column": "Krajina_povodu",
+          "changes": {
+            "limits": {
+              "min": 2,
+              "max": 2,
+              "warn_at": null,
+              "count_mode": 1
+            },
+            "pattern": {
+              "rules": [
+                {
+                  "position": {
+                    "kind": 3,
+                    "single": 0,
+                    "start": 0,
+                    "end": 0,
+                    "positions": []
+                  },
+                  "constraint": {
+                    "kind": 6,
+                    "exact": null,
+                    "one_of": [],
+                    "regex": "^[A-Z]$"
+                  }
+                }
+              ],
+              "description": "Krajina, v ktorej bol tovar vyrobený. Zadajte dve veľké písmená podľa normy ISO 3166-1, napríklad SK pre Slovensko, CZ pre Česko, DE pre Nemecko alebo CN pre Čínu. Prenesie sa na riadky eFaktúry. Keď je prázdna, eFaktúra ju neuvedie. Na karte sa skopíruje z tovaru a dá sa zmeniť, keď je táto šarža z inej krajiny."
             }
           }
         }
@@ -646,6 +795,10 @@
           "required": true
         },
         {
+          "name": "Povodna_faktura",
+          "field_type": "link(einvoices)"
+        },
+        {
           "name": "C.Faktury",
           "field_type": "text"
         },
@@ -711,6 +864,10 @@
           "field_type": "text"
         },
         {
+          "name": "Platobne_podmienky",
+          "field_type": "text"
+        },
+        {
           "name": "Obsah",
           "field_type": "text"
         },
@@ -720,6 +877,14 @@
         },
         {
           "name": "ObjObj",
+          "field_type": "text"
+        },
+        {
+          "name": "Referencia_odberatela",
+          "field_type": "text"
+        },
+        {
+          "name": "Poznamka",
           "field_type": "text"
         },
         {
@@ -755,6 +920,20 @@
           "linked_value": {
             "link_column": "Dodavatel",
             "source_column": "Ucet"
+          }
+        },
+        {
+          "name": "Nazov_uctu_dodavatela",
+          "linked_value": {
+            "link_column": "Dodavatel",
+            "source_column": "Nazov_uctu"
+          }
+        },
+        {
+          "name": "BIC_dodavatela",
+          "linked_value": {
+            "link_column": "Dodavatel",
+            "source_column": "BIC"
           }
         },
         {
@@ -807,6 +986,8 @@
       ],
       "hidden_from_forms": [
         "Ucet_dodavatela",
+        "Nazov_uctu_dodavatela",
+        "BIC_dodavatela",
         "Vydaj_cislo"
       ],
       "indexes": [
@@ -878,6 +1059,10 @@
               ],
               "allow_empty": false,
               "case_insensitive": false
+            },
+            "pattern": {
+              "description": "Druh dokladu, ktorý zo zákazky vznikne. Kód sa prenesie do eFaktúry a určí nadpis faktúry.\n80: ťarchopis k dodanému tovaru alebo službe\n84: ťarchopis k finančnej úprave, napríklad k bonusu\n261: dobropis, ktorý za dodávateľa vyhotoví odberateľ\n380: bežná faktúra\n381: dobropis, ktorý znižuje sumu pôvodnej faktúry\n383: ťarchopis, ktorý zvyšuje sumu pôvodnej faktúry\n384: opravná faktúra, ktorá opraví údaj bez vplyvu na výšku DPH\n388: daňová faktúra\n389: faktúra, ktorú za dodávateľa vyhotoví odberateľ\n393: faktúra postúpená faktoringovej spoločnosti\n396: dobropis k postúpenej faktúre\n527: ťarchopis, ktorý za dodávateľa vyhotoví odberateľ\nPri dobropise, ťarchopise a opravnej faktúre vyberte pôvodnú faktúru v poli Povodna_faktura. Keď doklad vyhotoví odberateľ, zákon o DPH žiada slová vyhotovenie faktúry odberateľom. Napíšte ich do poľa Poznamka, program ich nedoplní.",
+              "rules": []
             }
           }
         },
@@ -895,10 +1080,15 @@
                 "54",
                 "55",
                 "58",
-                "59"
+                "59",
+                "97"
               ],
               "allow_empty": true,
               "case_insensitive": false
+            },
+            "pattern": {
+              "description": "Ako odberateľ faktúru zaplatí. Kód sa prenesie do eFaktúry. Keď je pole prázdne, faktúra spôsob úhrady neuvedie.\n10: hotovosť\n30: prevod na účet\n42: platba na bankový účet\n48: platobná karta\n49: inkaso\n54: kreditná karta\n55: debetná karta\n58: prevod SEPA\n59: inkaso SEPA\n97: zápočet vzájomných pohľadávok\n1: spôsob úhrady nie je určený\nPri prevode musí mať vaša firma v tabuľke adresar vyplnený Ucet. Pri inkase doplňte na faktúre číslo mandátu do poľa Mandate reference. Vlastný text, napríklad Dobierka, môžete napísať na faktúre do poľa Payment means text.",
+              "rules": []
             }
           }
         }
@@ -923,6 +1113,9 @@
               "rule": "clear"
             },
             "Cislo predfaktury": {
+              "rule": "clear"
+            },
+            "Povodna_faktura": {
               "rule": "clear"
             },
             "Datum_dodania": {
@@ -985,6 +1178,20 @@
           "linked_value": {
             "link_column": "C.Karty",
             "source_column": "EAN"
+          }
+        },
+        {
+          "name": "Colny_kod",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Colny_kod"
+          }
+        },
+        {
+          "name": "Krajina_povodu",
+          "linked_value": {
+            "link_column": "C.Karty",
+            "source_column": "Krajina_povodu"
           }
         },
         {
@@ -1159,6 +1366,38 @@
               "case_insensitive": false
             }
           }
+        },
+        {
+          "column": "Jednotka",
+          "changes": {
+            "allowed_values": {
+              "values": [
+                "H87",
+                "KGM",
+                "GRM",
+                "LTR",
+                "MLT",
+                "MTR",
+                "MTK",
+                "MTQ",
+                "HUR",
+                "DAY",
+                "MON",
+                "SET",
+                "XPK",
+                "XBX",
+                "XCT",
+                "XPX",
+                "C62"
+              ],
+              "allow_empty": true,
+              "case_insensitive": false
+            },
+            "pattern": {
+              "description": "Jednotka, v ktorej tovar predávate. Kód sa prenesie do eFaktúry a na faktúre sa vytlačí slovom alebo skratkou. Keď je pole prázdne, jednotka chýba aj vo faktúre.\nH87: kus\nKGM: kilogram\nGRM: gram\nLTR: liter\nMLT: mililiter\nMTR: meter\nMTK: štvorcový meter\nMTQ: kubický meter\nHUR: hodina\nDAY: deň\nMON: mesiac\nSET: sada\nXPK: balenie\nXBX: krabica\nXCT: kartón\nXPX: paleta\nC62: jednotka, ktorá nemá vlastný kód\nPaleta má kód XPX. Kód XPA znamená malý balíček, preto v zozname nie je.",
+              "rules": []
+            }
+          }
         }
       ],
       "hidden_from_forms": [
@@ -1327,6 +1566,14 @@
           "field_type": "text"
         },
         {
+          "name": "Kod_oslobodenia",
+          "field_type": "text"
+        },
+        {
+          "name": "Dovod_oslobodenia",
+          "field_type": "text"
+        },
+        {
           "name": "Zaklad",
           "field_type": "money",
           "row_currency": {
@@ -1374,6 +1621,104 @@
           "script": "(money-add (steel_get_column \"Zaklad\") (steel_get_column \"DPH\"))",
           "description": "Základ + DPH"
         }
+      ],
+      "validations": [
+        {
+          "column": "Kod_oslobodenia",
+          "changes": {
+            "allowed_values": {
+              "values": [
+                "VATEX-EU-AE",
+                "VATEX-EU-IC",
+                "VATEX-EU-G",
+                "VATEX-EU-O",
+                "VATEX-EU-79-C",
+                "VATEX-EU-132",
+                "VATEX-EU-132-1A",
+                "VATEX-EU-132-1B",
+                "VATEX-EU-132-1C",
+                "VATEX-EU-132-1D",
+                "VATEX-EU-132-1E",
+                "VATEX-EU-132-1F",
+                "VATEX-EU-132-1G",
+                "VATEX-EU-132-1H",
+                "VATEX-EU-132-1I",
+                "VATEX-EU-132-1J",
+                "VATEX-EU-132-1K",
+                "VATEX-EU-132-1L",
+                "VATEX-EU-132-1M",
+                "VATEX-EU-132-1N",
+                "VATEX-EU-132-1O",
+                "VATEX-EU-132-1P",
+                "VATEX-EU-132-1Q",
+                "VATEX-EU-135-1",
+                "VATEX-EU-D",
+                "VATEX-EU-F",
+                "VATEX-EU-I",
+                "VATEX-EU-J",
+                "VATEX-EU-309",
+                "VATEX-EU-143",
+                "VATEX-EU-143-1A",
+                "VATEX-EU-143-1B",
+                "VATEX-EU-143-1C",
+                "VATEX-EU-143-1D",
+                "VATEX-EU-143-1E",
+                "VATEX-EU-143-1F",
+                "VATEX-EU-143-1FA",
+                "VATEX-EU-143-1G",
+                "VATEX-EU-143-1H",
+                "VATEX-EU-143-1I",
+                "VATEX-EU-143-1J",
+                "VATEX-EU-143-1K",
+                "VATEX-EU-143-1L",
+                "VATEX-EU-144",
+                "VATEX-EU-146-1E",
+                "VATEX-EU-148",
+                "VATEX-EU-148-A",
+                "VATEX-EU-148-B",
+                "VATEX-EU-148-C",
+                "VATEX-EU-148-D",
+                "VATEX-EU-148-E",
+                "VATEX-EU-148-F",
+                "VATEX-EU-148-G",
+                "VATEX-EU-151",
+                "VATEX-EU-151-1A",
+                "VATEX-EU-151-1AA",
+                "VATEX-EU-151-1B",
+                "VATEX-EU-151-1C",
+                "VATEX-EU-151-1D",
+                "VATEX-EU-151-1E",
+                "VATEX-EU-153",
+                "VATEX-EU-159"
+              ],
+              "allow_empty": true,
+              "case_insensitive": false
+            },
+            "pattern": {
+              "description": "Prečo je v tomto riadku nulová DPH. Pri kategóriách E, AE, K, G a O vyplňte kód, text v poli Dovod_oslobodenia alebo oboje. Pri S a Z nechajte obe polia prázdne, na faktúru sa neprenesú.\nProgram žiadnu vetu nedoplní. Pri AE žiada zákon o DPH slová prenesenie daňovej povinnosti. Pri oslobodení stačí odkaz na paragraf alebo slová dodanie je oslobodené od dane. Napíšte ich do poľa Dovod_oslobodenia.\nNajčastejšie kódy\nVATEX-EU-AE: prenesenie daňovej povinnosti, len pri kategórii AE\nVATEX-EU-IC: dodanie tovaru do iného štátu EÚ podľa § 43, len pri kategórii K\nVATEX-EU-G: vývoz tovaru mimo EÚ podľa § 47, len pri kategórii G\nVATEX-EU-O: plnenie, ktoré nie je predmetom DPH, len pri kategórii O\nOslobodené činnosti, kategória E\nVATEX-EU-79-C: prechodné položky podľa § 22\nVATEX-EU-132: všeobecný kód pre činnosti podľa článku 132 smernice o DPH, presnejšie sú kódy pod ním\nVATEX-EU-132-1A: poštové služby podľa § 28\nVATEX-EU-132-1B: nemocničná a lekárska starostlivosť podľa § 29\nVATEX-EU-132-1C: starostlivosť lekárov a zdravotníckych pracovníkov podľa § 29\nVATEX-EU-132-1D: dodanie ľudských orgánov, krvi a materského mlieka podľa § 29\nVATEX-EU-132-1E: služby zubných technikov a zubné náhrady podľa § 29\nVATEX-EU-132-1F: služby nezávislého zoskupenia osôb pre jeho členov podľa § 32\nVATEX-EU-132-1G: sociálna pomoc podľa § 30\nVATEX-EU-132-1H: ochrana detí a mládeže podľa § 30\nVATEX-EU-132-1I: výchova a vzdelávanie podľa § 31\nVATEX-EU-132-1J: súkromné vyučovanie učiteľmi podľa § 31\nVATEX-EU-132-1K: poskytnutie pracovníkov cirkvou alebo filozofickou organizáciou\nVATEX-EU-132-1L: služby neziskových organizácií ich členom podľa § 32\nVATEX-EU-132-1M: služby súvisiace so športom a telesnou výchovou podľa § 33\nVATEX-EU-132-1N: kultúrne služby podľa § 34\nVATEX-EU-132-1O: podujatia na získanie finančných prostriedkov podľa § 35\nVATEX-EU-132-1P: preprava chorých a zranených osôb podľa § 29\nVATEX-EU-132-1Q: služby verejnoprávnej televízie a rozhlasu podľa § 36\nVATEX-EU-135-1: poistenie, nehnuteľnosti, finančné služby, poštové ceniny a kolky, lotérie podľa § 37 až § 41\nOsobitná úprava prirážky, kategória E\nVATEX-EU-D: použité dopravné prostriedky, pri ktorých sa DPH zaplatila podľa prechodnej úpravy\nVATEX-EU-F: použitý tovar\nVATEX-EU-I: umelecké diela\nVATEX-EU-J: zberateľské predmety a starožitnosti\nVATEX-EU-309: služby cestovných kancelárií mimo EÚ\nDovoz\nVATEX-EU-143: všeobecný kód pre oslobodený dovoz podľa článku 143 smernice o DPH\nVATEX-EU-143-1A: dovoz tovaru, ktorého dodanie je vždy oslobodené\nVATEX-EU-143-1B: dovoz upravený osobitnými smernicami, napríklad batožina cestujúcich a malé zásielky\nVATEX-EU-143-1C: dovoz z územia, ktoré patrí do colnej únie, ale nie do územia DPH\nVATEX-EU-143-1D: dovoz tovaru, ktorý sa hneď dodá do iného štátu EÚ\nVATEX-EU-143-1E: opätovný dovoz tovaru v nezmenenom stave tým, kto ho vyviezol\nVATEX-EU-143-1F: dovoz pre diplomatické a konzulárne zastúpenia\nVATEX-EU-143-1FA: dovoz pre inštitúcie EÚ\nVATEX-EU-143-1G: dovoz pre iné medzinárodné organizácie\nVATEX-EU-143-1H: dovoz pre ozbrojené sily štátov NATO\nVATEX-EU-143-1I: dovoz pre ozbrojené sily Spojeného kráľovstva na Cypre\nVATEX-EU-143-1J: dovoz nespracovaných úlovkov z morského rybolovu\nVATEX-EU-143-1K: dovoz zlata centrálnou bankou\nVATEX-EU-143-1L: dovoz plynu, elektriny, tepla a chladu cez siete\nVATEX-EU-144: služby súvisiace s dovozom, ktorých cena je v základe dane pri dovoze\nDoprava, diplomati a ostatné\nVATEX-EU-146-1E: preprava a iné služby priamo spojené s vývozom alebo dovozom\nVATEX-EU-148: všeobecný kód pre lode a lietadlá podľa článku 148 smernice o DPH\nVATEX-EU-148-A: zásobovanie námorných lodí\nVATEX-EU-148-B: zásobovanie vojnových lodí\nVATEX-EU-148-C: dodanie, oprava a prenájom námorných lodí\nVATEX-EU-148-D: iné služby pre priame potreby námorných lodí a ich nákladu\nVATEX-EU-148-E: zásobovanie lietadiel v medzinárodnej doprave\nVATEX-EU-148-F: dodanie, oprava a prenájom lietadiel v medzinárodnej doprave\nVATEX-EU-148-G: iné služby pre priame potreby týchto lietadiel a ich nákladu\nVATEX-EU-151: všeobecný kód pre diplomatov, medzinárodné organizácie a ozbrojené sily podľa článku 151 smernice o DPH\nVATEX-EU-151-1A: dodanie pre diplomatické a konzulárne zastúpenia\nVATEX-EU-151-1AA: dodanie pre inštitúcie EÚ\nVATEX-EU-151-1B: dodanie pre iné medzinárodné organizácie\nVATEX-EU-151-1C: dodanie v štáte NATO pre ozbrojené sily iného štátu NATO\nVATEX-EU-151-1D: dodanie do iného štátu EÚ pre ozbrojené sily štátu NATO\nVATEX-EU-151-1E: dodanie pre ozbrojené sily Spojeného kráľovstva na Cypre\nVATEX-EU-153: sprostredkovanie oslobodených dodaní v cudzom mene a na cudzí účet\nVATEX-EU-159: služby k tovaru v colnom sklade alebo v inom osobitnom režime",
+              "rules": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Povodna_faktura_zakazky",
+      "columns": [
+        {
+          "name": "Zakazka",
+          "field_type": "link(Zakazka)",
+          "required": true,
+          "unique": true
+        },
+        {
+          "name": "Faktura",
+          "field_type": "link(einvoices)",
+          "required": true
+        }
+      ],
+      "row_display_columns": [
+        "Faktura"
       ]
     },
     {
@@ -1671,6 +2016,14 @@
           "field_type": "text"
         },
         {
+          "name": "Nazov_uctu",
+          "field_type": "text"
+        },
+        {
+          "name": "BIC",
+          "field_type": "text"
+        },
+        {
           "name": "SkladM",
           "field_type": "text"
         },
@@ -1684,10 +2037,6 @@
         },
         {
           "name": "SkladU",
-          "field_type": "text"
-        },
-        {
-          "name": "Fax.",
           "field_type": "text"
         },
         {
