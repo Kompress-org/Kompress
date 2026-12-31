@@ -168,7 +168,7 @@
     }
   }
   let gap = if name-start + name + batch + 3 > expiry-start { 1 } else { 2 }
-  let batch-start = calc.max(31, name-start + name + gap)
+  let batch-start = calc.max(name-start + name + gap, calc.min(31, expiry-start - batch - gap))
 
   let line(card, rate, name, batch, expiry, unit, price, count) = row(
     (0, card), end(name-start - 1, rate), (name-start, name), (batch-start, batch),
@@ -261,7 +261,7 @@
   let found = raw.match(regex("^(\\d{4})-(\\d{2})-(\\d{2})([T ]|$)"))
   if found == none { return none }
   let (year, month, day) = found.captures.slice(0, 3).map(int)
-  if month < 1 or month > 12 or day < 1 { return none }
+  if year > 9998 or month < 1 or month > 12 or day < 1 { return none }
   let next-month = datetime(year: year + calc.quo(month, 12), month: calc.rem(month, 12) + 1, day: 1)
   if day > (next-month - duration(days: 1)).day() { return none }
   datetime(year: year, month: month, day: day)
@@ -315,6 +315,7 @@
   let (items, accounts) = (list(data, "einvoice_lines"), list(data, "einvoice_accounts"))
   let blank(..names) = names.pos().any(name => field(invoice, name) == "")
   let no-day(name) = day(field(invoice, name)) == none
+  let by-transfer = field(accounts.at(0, default: (:)), "Payment means") in ("30", "58", "")
   let gaps = (
     ("číslo predfaktúry", blank("Number")),
     ("názov predávajúceho", blank("Seller name")),
@@ -324,7 +325,7 @@
     ("dátum vyhotovenia", no-day("Issue date")),
     ("dátum splatnosti", no-day("Due date")),
     ("suma na úhradu", money(invoice, "Payable amount") == ""),
-    ("IBAN", accounts.all(account => field(account, "IBAN") == "")),
+    ("IBAN", by-transfer and accounts.all(account => field(account, "IBAN") == "")),
     ("variabilný symbol", field(accounts.at(0, default: (:)), "Payment ID") == ""),
     ("položky predfaktúry", items.len() == 0),
     ("množstvo položky", items.any(item => field(item, "Quantity") == "")),
@@ -353,7 +354,9 @@
   let (issued, due, planned) = ("Issue date", "Due date", "Delivery date").map(name => field(invoice, name))
   let (issued-day, due-day) = (day(issued), day(due))
   let due-days = if issued-day == none or due-day == none { "" } else {
-    str(int((due-day - issued-day).days())).replace("\u{2212}", "-") + " dní"
+    let days = int((due-day - issued-day).days())
+    let word = if calc.abs(days) == 1 { "deň" } else if calc.abs(days) in (2, 3, 4) { "dni" } else { "dní" }
+    str(days).replace("\u{2212}", "-") + " " + word
   }
 
   // Once the buyer or the delivery is in another country than the seller, every address names its own.

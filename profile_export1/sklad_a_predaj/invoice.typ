@@ -194,7 +194,7 @@
     }
   }
   let gap = if name-start + name + batch + 3 > expiry-start { 1 } else { 2 }
-  let batch-start = calc.max(31, name-start + name + gap)
+  let batch-start = calc.max(name-start + name + gap, calc.min(31, expiry-start - batch - gap))
 
   let line(card, rate, name, batch, expiry, unit, price, count) = row(
     (0, card), end(name-start - 1, rate), (name-start, name), (batch-start, batch),
@@ -292,7 +292,7 @@
   let found = raw.match(regex("^(\\d{4})-(\\d{2})-(\\d{2})([T ]|$)"))
   if found == none { return none }
   let (year, month, day) = found.captures.slice(0, 3).map(int)
-  if month < 1 or month > 12 or day < 1 { return none }
+  if year > 9998 or month < 1 or month > 12 or day < 1 { return none }
   let next-month = datetime(year: year + calc.quo(month, 12), month: calc.rem(month, 12) + 1, day: 1)
   if day > (next-month - duration(days: 1)).day() { return none }
   datetime(year: year, month: month, day: day)
@@ -351,13 +351,15 @@
   let category(tax) = field(tax, "VAT category")
   let unexplained(tax) = category(tax) == "E" and field(tax, "Exemption reason") == "" and field(tax, "Exemption reason code") == ""
   let untaxed = outside-vat(invoice, rates)
+  // Money goes back with a dobropis, so it needs no due date and no account.
+  let credit = field(invoice, "Type code") in credit-notes
   let by-transfer = field(accounts.at(0, default: (:)), "Payment means") in ("30", "58", "")
   let gaps = (
     ("číslo faktúry", blank("Number")),
     ("názov predávajúceho", blank("Seller name")),
     ("názov kupujúceho", blank("Buyer name")),
     ("dátum vyhotovenia", no-day("Issue date")),
-    ("dátum splatnosti", no-day("Due date")),
+    ("dátum splatnosti", not credit and no-day("Due date")),
     ("základ DPH spolu", no-money("Tax exclusive total")),
     ("DPH spolu", not untaxed and no-money("Tax total")),
     ("suma na úhradu", no-money("Payable amount")),
@@ -375,7 +377,7 @@
     ("DPH v eurách", not untaxed and currency-of(invoice) not in ("", "EUR") and no-money("VAT in EUR")),
     ("číslo pôvodnej faktúry", field(invoice, "Type code") in corrections
       and references.all(ref => field(ref, "Original invoice number") == "")),
-    ("IBAN", by-transfer and is-positive(money(invoice, "Payable amount"))
+    ("IBAN", not credit and by-transfer and is-positive(money(invoice, "Payable amount"))
       and accounts.all(account => field(account, "IBAN") == "")),
   )
   gaps.filter(((_, gap)) => gap).map(((label, _)) => label)
@@ -412,7 +414,9 @@
   } else { "Dátum dodania    :" + short-date(delivered) }
   let (issued-day, due-day) = (day(issued), day(due))
   let due-days = if issued-day == none or due-day == none { "" } else {
-    str(int((due-day - issued-day).days())).replace("\u{2212}", "-") + "dní"
+    let days = int((due-day - issued-day).days())
+    let word = if calc.abs(days) == 1 { "deň" } else if calc.abs(days) in (2, 3, 4) { "dni" } else { "dní" }
+    str(days).replace("\u{2212}", "-") + word
   }
 
   // Once the buyer or the delivery is in another country than the seller, every address names its own.
@@ -472,10 +476,13 @@
   let delivery = if length-of(street) < 22 and length-of(city) < 23 {
     (row((0, street), (22, city)),)
   } else { wrap(street, 44) + wrap(city, 44) }
-  let ordered = row(
-    (0, "Objednávka: " + field(invoice, "Order reference")),
-    (22, if field(invoice, "Delivery note") == "" { "" } else { "Dodací list: " + field(invoice, "Delivery note") }),
-  )
+  let order = "Objednávka: " + field(invoice, "Order reference")
+  let delivery-note = if field(invoice, "Delivery note") == "" { "" } else { "Dodací list: " + field(invoice, "Delivery note") }
+  let ordered = row((0, order), (22, delivery-note))
+  // Both share a line only when they fit there whole.
+  let ordered = if length-of(ordered) <= 44 { (ordered,) } else {
+    (order, delivery-note).filter(text => text != "").map(text => wrap(text, 44)).flatten()
+  }
   let means = field(paid-to, "Payment means")
   let has-iban = accounts.any(account => field(account, "IBAN") != "")
   let payment = if means == "" and has-iban { "PREVOD" } else { payments.at(means, default: "") }
@@ -513,7 +520,7 @@
     "-" * width,
     "Adresa skladu kupujúceho: " + field(invoice, "Delivery name"),
     ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
-    ..beside(wrap(ordered, 44), if payment == "" { () } else { wrap("spôsob úhrady: " + payment, 30) }),
+    ..beside(ordered, if payment == "" { () } else { wrap("spôsob úhrady: " + payment, 30) }),
     ..goods-head,
   ))
 
@@ -538,13 +545,14 @@
   // The sign belongs to the paper, some records already carry it.
   let prepaid = "-" + money(invoice, "Prepaid amount").trim("-", at: std.start)
   let summary = (
+    // The VAT base already counts these in, so they stand above it.
+    ..changes,
     ..if untaxed { () } else { (
       (end(56, "Základ"), end(69, "DPH")),
       // A row without a rate stands last.
       ..taxes.sorted(key: ((rate, ..)) => if is-number(rate) { decimal(rate) } else { decimal(100) })
         .map(((_, label, net, tax)) => summary-line(label, net, tax)),
     ) },
-    ..changes,
     summary-line("Spolu", money(invoice, "Tax exclusive total"), if untaxed { "" } else { money(invoice, "Tax total") }),
     // The number stands under the DPH of the other rows, its currency behind it.
     ..if foreign and not untaxed { ((end(43, "DPH v EUR"), end(73, if in-euros == "" { "" } else { in-euros + " EUR" })),) } else { () },
