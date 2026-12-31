@@ -543,7 +543,20 @@ pub struct RecordUnlock {
     pub by_you: bool,
     #[prost(message, optional, tag = "4")]
     pub locks_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// Names this unlock for RelockRecord.
+    #[prost(int64, tag = "5")]
+    pub id: i64,
 }
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelockRecordRequest {
+    /// The unlocked record or anything it owns.
+    #[prost(message, optional, tag = "1")]
+    pub record: ::core::option::Option<ProtectedRecord>,
+    #[prost(int64, tag = "2")]
+    pub unlock_id: i64,
+}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelockRecordResponse {}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordProtectionRequest {
     /// For a new line, the record that will own it.
@@ -2629,7 +2642,8 @@ pub mod tables_data_client {
         }
         /// Switches the protection of a record and everything it owns off. Until it is
         /// locked again it is an ordinary open record, saved with the ordinary calls.
-        /// Values taken from linked records stay as they were.
+        /// Values taken from linked records stay as they were. Locking and unlocking
+        /// change no value, so they never change a row_revision.
         pub async fn unlock_record(
             &mut self,
             request: impl tonic::IntoRequest<super::UnlockRecordRequest>,
@@ -2653,12 +2667,16 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Switches the protection on again. Without this call it happens at
-        /// RecordUnlock.locks_at. An already locked record is no error.
+        /// Ends one unlock. Without this call it ends at RecordUnlock.locks_at. When
+        /// it ended already, or the record is gone or was unlocked again since,
+        /// nothing changes and that is no error.
         pub async fn relock_record(
             &mut self,
-            request: impl tonic::IntoRequest<super::ProtectedRecord>,
-        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
+            request: impl tonic::IntoRequest<super::RelockRecordRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RelockRecordResponse>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -3624,17 +3642,22 @@ pub mod tables_data_server {
         >;
         /// Switches the protection of a record and everything it owns off. Until it is
         /// locked again it is an ordinary open record, saved with the ordinary calls.
-        /// Values taken from linked records stay as they were.
+        /// Values taken from linked records stay as they were. Locking and unlocking
+        /// change no value, so they never change a row_revision.
         async fn unlock_record(
             &self,
             request: tonic::Request<super::UnlockRecordRequest>,
         ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
-        /// Switches the protection on again. Without this call it happens at
-        /// RecordUnlock.locks_at. An already locked record is no error.
+        /// Ends one unlock. Without this call it ends at RecordUnlock.locks_at. When
+        /// it ended already, or the record is gone or was unlocked again since,
+        /// nothing changes and that is no error.
         async fn relock_record(
             &self,
-            request: tonic::Request<super::ProtectedRecord>,
-        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
+            request: tonic::Request<super::RelockRecordRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RelockRecordResponse>,
+            tonic::Status,
+        >;
         /// Creates an editable invoice from the data of an issued one. The issued
         /// invoice stays as it is and remains valid.
         async fn copy_issued_invoice(
@@ -4722,16 +4745,16 @@ pub mod tables_data_server {
                     struct RelockRecordSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
-                    > tonic::server::UnaryService<super::ProtectedRecord>
+                    > tonic::server::UnaryService<super::RelockRecordRequest>
                     for RelockRecordSvc<T> {
-                        type Response = super::RecordStatus;
+                        type Response = super::RelockRecordResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ProtectedRecord>,
+                            request: tonic::Request<super::RelockRecordRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {

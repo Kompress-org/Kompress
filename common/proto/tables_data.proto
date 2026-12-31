@@ -69,11 +69,13 @@ service TablesData {
   rpc ReviewRecordProtection(RecordProtectionRequest) returns (RecordProtection);
   // Switches the protection of a record and everything it owns off. Until it is
   // locked again it is an ordinary open record, saved with the ordinary calls.
-  // Values taken from linked records stay as they were.
+  // Values taken from linked records stay as they were. Locking and unlocking
+  // change no value, so they never change a row_revision.
   rpc UnlockRecord(UnlockRecordRequest) returns (RecordStatus);
-  // Switches the protection on again. Without this call it happens at
-  // RecordUnlock.locks_at. An already locked record is no error.
-  rpc RelockRecord(ProtectedRecord) returns (RecordStatus);
+  // Ends one unlock. Without this call it ends at RecordUnlock.locks_at. When
+  // it ended already, or the record is gone or was unlocked again since,
+  // nothing changes and that is no error.
+  rpc RelockRecord(RelockRecordRequest) returns (RelockRecordResponse);
   // Creates an editable invoice from the data of an issued one. The issued
   // invoice stays as it is and remains valid.
   rpc CopyIssuedInvoice(CopyIssuedInvoiceRequest) returns (CopyIssuedInvoiceResponse);
@@ -654,7 +656,17 @@ message RecordUnlock {
   // Only the person who unlocked the record can change it.
   bool by_you = 3;
   google.protobuf.Timestamp locks_at = 4;
+  // Names this unlock for RelockRecord.
+  int64 id = 5;
 }
+
+message RelockRecordRequest {
+  // The unlocked record or anything it owns.
+  ProtectedRecord record = 1;
+  int64 unlock_id = 2;
+}
+
+message RelockRecordResponse {}
 
 message RecordProtectionRequest {
   // For a new line, the record that will own it.
