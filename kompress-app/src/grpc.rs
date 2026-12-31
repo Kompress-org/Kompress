@@ -1897,19 +1897,6 @@ impl GrpcClient {
             .into_inner())
     }
 
-    pub async fn create_invoice_template_table(
-        &mut self,
-        request: common::proto::kompress::table_definition::CreateInvoiceTemplateTableRequest,
-    ) -> Result<CreateInvoiceTemplateTableResponse> {
-        let request = self.authenticated_request(request)?;
-        Ok(self
-            .table_definition_client
-            .create_invoice_template_table(request)
-            .await
-            .context("gRPC CreateInvoiceTemplateTable call failed")?
-            .into_inner())
-    }
-
     pub async fn apply_invoice_template_table(
         &mut self,
         request: ApplyInvoiceTemplateTableRequest,

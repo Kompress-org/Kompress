@@ -258,19 +258,6 @@ pub struct GeneratedColumnAlias {
     #[prost(string, tag = "2")]
     pub alias: ::prost::alloc::string::String,
 }
-/// Defines the input for explicitly creating tables backed by one invoice
-/// Enables a stored global Typst template for one profile and immediately
-/// creates the input-table family declared by that template.
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CreateInvoiceTemplateTableRequest {
-    #[prost(string, tag = "1")]
-    pub profile_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
-    pub template_name: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "3")]
-    pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ApplyInvoiceTemplateTableRequest {
@@ -2785,38 +2772,6 @@ pub mod table_definition_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Creates a regular user-table bundle from the restricted kompress_fields
-        /// contract embedded in a Typst invoice template. This is invoked explicitly
-        /// by the user; templates do not provision tables merely by existing.
-        pub async fn create_invoice_template_table(
-            &mut self,
-            request: impl tonic::IntoRequest<super::CreateInvoiceTemplateTableRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::CreateInvoiceTemplateTableResponse>,
-            tonic::Status,
-        > {
-            self.inner
-                .ready()
-                .await
-                .map_err(|e| {
-                    tonic::Status::unknown(
-                        format!("Service was not ready: {}", e.into()),
-                    )
-                })?;
-            let codec = tonic_prost::ProstCodec::default();
-            let path = http::uri::PathAndQuery::from_static(
-                "/kompress.table_definition.TableDefinition/CreateInvoiceTemplateTable",
-            );
-            let mut req = request.into_request();
-            req.extensions_mut()
-                .insert(
-                    GrpcMethod::new(
-                        "kompress.table_definition.TableDefinition",
-                        "CreateInvoiceTemplateTable",
-                    ),
-                );
-            self.inner.unary(req, path, codec).await
-        }
         /// Applies the administrator-reviewed, explicitly typed table bundle and
         /// exact kompress_fields bindings for an imported Typst template.
         pub async fn apply_invoice_template_table(
@@ -3870,16 +3825,6 @@ pub mod table_definition_server {
             tonic::Response<super::CreateCustomExchangeRatesTableResponse>,
             tonic::Status,
         >;
-        /// Creates a regular user-table bundle from the restricted kompress_fields
-        /// contract embedded in a Typst invoice template. This is invoked explicitly
-        /// by the user; templates do not provision tables merely by existing.
-        async fn create_invoice_template_table(
-            &self,
-            request: tonic::Request<super::CreateInvoiceTemplateTableRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::CreateInvoiceTemplateTableResponse>,
-            tonic::Status,
-        >;
         /// Applies the administrator-reviewed, explicitly typed table bundle and
         /// exact kompress_fields bindings for an imported Typst template.
         async fn apply_invoice_template_table(
@@ -4518,58 +4463,6 @@ pub mod table_definition_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = CreateCustomExchangeRatesTableSvc(inner);
-                        let codec = tonic_prost::ProstCodec::default();
-                        let mut grpc = tonic::server::Grpc::new(codec)
-                            .apply_compression_config(
-                                accept_compression_encodings,
-                                send_compression_encodings,
-                            )
-                            .apply_max_message_size_config(
-                                max_decoding_message_size,
-                                max_encoding_message_size,
-                            );
-                        let res = grpc.unary(method, req).await;
-                        Ok(res)
-                    };
-                    Box::pin(fut)
-                }
-                "/kompress.table_definition.TableDefinition/CreateInvoiceTemplateTable" => {
-                    #[allow(non_camel_case_types)]
-                    struct CreateInvoiceTemplateTableSvc<T: TableDefinition>(pub Arc<T>);
-                    impl<
-                        T: TableDefinition,
-                    > tonic::server::UnaryService<
-                        super::CreateInvoiceTemplateTableRequest,
-                    > for CreateInvoiceTemplateTableSvc<T> {
-                        type Response = super::CreateInvoiceTemplateTableResponse;
-                        type Future = BoxFuture<
-                            tonic::Response<Self::Response>,
-                            tonic::Status,
-                        >;
-                        fn call(
-                            &mut self,
-                            request: tonic::Request<
-                                super::CreateInvoiceTemplateTableRequest,
-                            >,
-                        ) -> Self::Future {
-                            let inner = Arc::clone(&self.0);
-                            let fut = async move {
-                                <T as TableDefinition>::create_invoice_template_table(
-                                        &inner,
-                                        request,
-                                    )
-                                    .await
-                            };
-                            Box::pin(fut)
-                        }
-                    }
-                    let accept_compression_encodings = self.accept_compression_encodings;
-                    let send_compression_encodings = self.send_compression_encodings;
-                    let max_decoding_message_size = self.max_decoding_message_size;
-                    let max_encoding_message_size = self.max_encoding_message_size;
-                    let inner = self.inner.clone();
-                    let fut = async move {
-                        let method = CreateInvoiceTemplateTableSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
