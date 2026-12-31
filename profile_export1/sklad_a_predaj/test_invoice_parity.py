@@ -195,7 +195,7 @@ class InvoiceParity(unittest.TestCase):
         tables, _ = outgoing()
         self.assertEqual(tables["einvoices"]["Seller tax id"]["linked_value"],
                          {"link_column": "Seller", "source_column": "DIC"})
-        account = {"IBAN", "Payment ID", "Payment means", "Payment provider ID", "Account name"}
+        account = {"IBAN", "Payment ID", "Payment means", "Payment means text", "Payment provider ID", "Account name"}
         for name, columns in (("invoice.typ", account), ("proforma.typ", account), ("delivery_note.typ", set())):
             with self.subTest(template=name):
                 fields = template_fields(name)
@@ -210,6 +210,29 @@ class InvoiceParity(unittest.TestCase):
                 for absent in ("Buyer tax id", "Bank name", "banka:", '"Purpose"'):
                     self.assertNotIn(absent, source)
                 self.assertNotRegex(source, r'part\(invoice, "(Seller|Buyer)"\)')
+
+    def test_the_templates_read_the_contacts_the_terms_and_the_attachments(self):
+        attachments = {"Document ID", "Document type code", "File name"}
+        prefix = "einvoice_attachments[].einvoice_attachments."
+        for name, terms, files in (("invoice.typ", True, attachments), ("proforma.typ", True, attachments),
+                                   ("delivery_note.typ", False, set())):
+            with self.subTest(template=name):
+                fields = template_fields(name)
+                for party in ("Seller", "Buyer"):
+                    self.assertIn(f"einvoices.{party} email", fields)
+                self.assertEqual("einvoices.Payment terms" in fields, terms)
+                self.assertEqual({field.removeprefix(prefix) for field in fields if field.startswith(prefix)}, files)
+
+    def test_the_templates_add_no_sentence_of_their_own(self):
+        # Whatever the law wants on the paper has to come from the invoice, as in its XML.
+        for name in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+            source = re.sub(r"//[^\n]*", "", (SALES / name).read_text(encoding="utf-8"))
+            with self.subTest(template=name):
+                for sentence in ("prenesenie daňovej povinnosti", "oslobodené od dane", "vyhotovenie faktúry",
+                                 "platiteľom", "daňový doklad", "vystavíme", "vrátane DPH", "čitateľná kópia",
+                                 "v uvedenom množstve"):
+                    self.assertNotIn(sentence.lower(), source.lower())
+                self.assertNotRegex(source, r'"[^"\n]*\w{3}\."')
 
     def test_proforma_and_delivery_note_never_ask_for_what_they_must_not_print(self):
         tables, _ = outgoing()

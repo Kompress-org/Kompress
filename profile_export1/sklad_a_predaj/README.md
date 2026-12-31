@@ -223,6 +223,7 @@ Open the supplier’s `faktúra` under **eFaktúra → Prijaté**, tick it off a
 | 31 Dec | Each order has its own `Mena`, which starts as the currency of the seller. Stock and both registers stay in EUR. | Every amount was fixed in EUR, so the first sale in another currency would need a new year file. Stock is valued in EUR. |
 | 31 Dec | The Typst templates print only columns that the XML carries too. They follow no link to `adresar` and guess no date, number, document type, payment method or BIC. | The paper would say something that is not in the XML. |
 | 31 Dec | `EAN` is entered once on `Sk_Osnova`. Open orders and drafts show it live and an issued invoice keeps it. `SUKL_kod` stays on `Sk_Osnova` alone. | A wrong EAN would have to be corrected on every card, order and draft. |
+| 31 Dec | The Typst forms add no sentence of their own. Reasons, notes and payment texts are printed as the XML has them. | The paper would say something that is not in the XML. |
 
 ### Which `eFaktúra` belongs to it
 
@@ -527,13 +528,15 @@ The sales profile calculates the amounts. The shared invoice tables store the va
 - **Totals.** Each VAT row shows the category, rate, base, tax and any exemption code and reason. The totals include discounts, charges, prepayments and rounding. `K uhrade` comes directly from `Payable amount`. Later payments leave the issued amount unchanged.
 - **`Dodací list`.** `Objednavka` joins `ObjObj` and `Obj` with a slash. `Sofer` fills both driver and recipient, change `Prevzal` by hand on the paper if somebody else takes the goods. The country of the customer and of the delivery address are printed, which helps to prove a delivery to another EU country.
 - **Typst templates.** `invoice.typ`, `proforma.typ` and `delivery_note.typ` read only columns of the invoice tables that the XML carries too, see [below](#what-the-typst-templates-print).
-- **Defaults.** An empty payment method, unit or electronic address stays empty in the PDF and XML. The only text the XML mapping adds to an empty field is the self-billing note. The PDF uses the same note. A note entered on the invoice takes precedence.
+- **Defaults.** An empty payment method, unit or electronic address stays empty in the PDF and XML. The XML mapping adds no text to an empty field either, not even the self-billing note.
 - Labels use ASCII. Values keep any accents. Expect dates like `2027-01-22`, amounts like `150.00` and countries like `CZ`. Empty values without a default leave spaces. The layouts target 77 characters per line, with 69 for an item name and 35 for the right address block. Widths are minimums, so review long values in the PDF. A4 portrait uses 10 pt. A blank source line starts a new output line.
 - The PDF uses the page set in **4. PDF (voliteľné)**. Without that step the margins are 25 mm at the top and left, 20 mm at the bottom and 15 mm on the right.
 
 **Rules for editing the text.** A name with a dot needs quotes, for example `Zakazka."C.DL"`. `:12` after a name is the smallest width. `{{ #items }}` to `{{ /items }}` repeats for each line, `{{ #properties }}` inside it for each property of that line, `{{ #rates }}` for each tax row and `{{ #accounts }}` for each account. The text has no conditions and no calculations. To use a changed file, select the form in **Dokumenty → Šablóny**, then choose **Upraviť → Importovať textový súbor → Aktualizovať šablónu**. It stays attached and keeps its page. A list can move to another table only after **Odpojiť šablónu**. A column that a form uses can be renamed, but it cannot be removed before **Odpojiť šablónu**. In a changed text use the new name.
 
 #### What the Typst templates print
+
+The forms have labels and no sentences of their own. Neither the reverse charge nor an exempt sale, self-billing or a seller who does not pay VAT is explained unless the invoice says it. `predfaktúra` and `dodací list` add nothing either. The empty place for visible defects on `dodací list` stays, because a person fills it in. So does its signed foot. [§ 43(5)(c) of the VAT Act](https://static.slov-lex.sk/pdf/SK/ZZ/2004/222/ZZ_2004_222_20270101.pdf) asks for the place, the day, the vehicle and the driver when goods leave for another EU country.
 
 An empty column stays blank on the paper. What an invoice should have is named above the preview in one warning, which is never printed.
 
@@ -544,7 +547,11 @@ An empty column stays blank on the paper. What an invoice should have is named a
 | Title of the invoice | `Type code` in words, for example `FAKTÚRA` for `380` and `388`. An unknown code is printed as it is. Without a code only `č.:` and the number stand there. The warning names `typ dokladu` in both cases. |
 | `Daňová povinnosť` | Only `Tax point date`. |
 | `Dátum dodania` | Only `Delivery date`. The invoice leaves the label out when it is empty. |
-| `spôsob úhrady` | Only `Payment means` of the first account. An IBAN alone does not mean a transfer. |
+| `spôsob úhrady` | `Payment means text` of each account exactly as it is written. Without it a word for the code in `Payment means`, and the code itself when there is no word, for example `1`. The same method is printed once. An IBAN alone does not mean a transfer. |
+| `e-mail` | `Seller email` and `Buyer email`. A long one gets its own line, so that it never breaks in two. |
+| Reason for a row without DPH | `Exemption reason code` and `Exemption reason` with a colon between them, or the one that is filled in. When both are missing for `E`, `AE`, `K`, `G` or `O`, nothing is printed and the warning names `dôvod oslobodenia od DPH`. |
+| `Platobné podmienky` | `Payment terms`, on the invoice and the `predfaktúra`. |
+| `Prílohy` | `File name` of each attachment, or its `Document ID` without one, on the invoice and the `predfaktúra`. A project (`50`) and an invoiced object (`130`) are no attachments. |
 | `č.účtu-IBAN`, `BIC`, `účet` | `IBAN`, `Payment provider ID` and `Account name` of the same account. Each account prints its own. |
 | `K faktúre č.` | `Original invoice number` and `Original issue date` of each reference. An advance has the same label, because the XML does not carry `Purpose`. |
 | `DODACÍ LIST č.` | Only `Delivery note`. The number of the invoice stands beside it as `Faktúra č.` and never replaces it. Without `Delivery note` the warning names `číslo dodacieho listu`. |

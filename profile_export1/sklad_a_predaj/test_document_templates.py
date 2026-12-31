@@ -24,7 +24,7 @@ def rows(table, *values):
 
 
 def account(iban, **changes):
-    return {"IBAN": iban.replace(" ", ""), "Payment ID": "2026000123", "Payment means": "30",
+    return {"IBAN": iban.replace(" ", ""), "Payment ID": "2026000123", "Payment means": "30", "Payment means text": None,
             "Account name": None, "Payment provider ID": None} | changes
 
 
@@ -169,11 +169,12 @@ class DocumentTemplates(unittest.TestCase):
             f"{'| K úhrade':>43}{'100.00':>13} EUR{'|':>11}",
             f"{'Vyhotovil: Ján Novák':33}|{'_' * 36}|",
             " " * 42 + "Pečiatka a podpis predávajúceho:",
-            "a toto je jej čitateľná kópia.",
+            "tel.kontakt: +421944111111",
         )
         text = "\n".join(lines)
         self.assertIn("spôsob úhrady: PREVOD", text)
-        for absent in ("KS 0008", "Mena:", "DPH v EUR", "Zaokrúhlenie", "Príjemca platby", "banka:", "účet:"):
+        for absent in ("KS 0008", "Mena:", "DPH v EUR", "Zaokrúhlenie", "Príjemca platby", "banka:", "účet:",
+                       "eFaktúra", "e-mail", "Platobné podmienky", "Prílohy"):
             self.assertNotIn(absent, text)
 
     def test_a_tax_id_is_printed_only_when_the_xml_carries_it(self):
@@ -316,39 +317,46 @@ class DocumentTemplates(unittest.TestCase):
             self.assertIn(" 50.00/100 ", "\n".join(self.one_page(template, data)))
 
     def test_a_self_billed_invoice_belongs_to_the_buyer(self):
-        sentence = "Vyhotovenie faktúry odberateľom."
-        for note, expected in ((None, sentence), ("VYHOTOVENIE FAKTÚRY ODBERATEĽOM podľa dohody.",) * 2):
+        written = "vyhotovenie faktúry odberateľom podľa dohody"
+        for note, expected in ((None, []), (written, [written])):
             with self.subTest(note=note):
                 lines = self.one_page("invoice.typ", invoice({"Type code": "389", "Note": note}))
-                said = [line for line in lines if "vyhotovenie faktúry odberateľom" in line.lower()]
-                self.assertEqual(said, [expected])
+                # Only the note of the invoice says it.
+                self.assertEqual([line for line in lines if "vyhotovenie faktúry" in line.lower()], expected)
                 self.assertLines(
                     lines,
                     f"{'Vyhotovil: Eva Malá':33}|{'_' * 36}|",
                     " " * 42 + "Pečiatka a podpis odberateľa:",
                 )
 
-    def test_exempt_supplies_say_why_exactly_once(self):
-        reverse, exempt = "Prenesenie daňovej povinnosti.", "Dodanie je oslobodené od dane."
-        own = "Dodanie tovaru je oslobodené od dane podľa § 43 zákona o DPH."
+    def test_a_row_without_vat_prints_only_the_code_and_the_reason_of_the_xml(self):
+        reverse, exempt = "prenesenie daňovej povinnosti", "dodanie je oslobodené od dane podľa § 43"
         for row, label, expected in (
-            (tax("AE", "0.00"), "0% AE", [reverse]),
-            (tax("AE", "0.00", "Reverse charge"), "0% AE", ["Reverse charge", reverse]),
-            (tax("AE", "0.00", "PRENESENIE DAŇOVEJ POVINNOSTI"), "0% AE", ["PRENESENIE DAŇOVEJ POVINNOSTI"]),
-            (tax("K", "0.00"), "0% K", [exempt]),
-            (tax("K", "0.00", own), "0% K", [own]),
-            (tax("G", "0.00", "Vývoz"), "0% G", ["Vývoz", exempt]),
-            (tax("E", "0.00", None, "VATEX-EU-132"), "0% E", [exempt]),
-            (tax("E", "0.00", "Poistenie"), "0% E", ["Poistenie"]),
+            (tax("AE", "0.00", None, "VATEX-EU-AE"), "0% AE", "VATEX-EU-AE"),
+            (tax("AE", "0.00", reverse), "0% AE", reverse),
+            (tax("AE", "0.00", reverse, "VATEX-EU-AE"), "0% AE", "VATEX-EU-AE: " + reverse),
+            (tax("K", "0.00", exempt, "VATEX-EU-IC"), "0% K", "VATEX-EU-IC: " + exempt),
+            (tax("G", "0.00", "Vývoz"), "0% G", "Vývoz"),
+            (tax("E", "0.00", None, "VATEX-EU-132"), "0% E", "VATEX-EU-132"),
         ):
             with self.subTest(label=label, expected=expected):
                 lines = self.one_page("invoice.typ", invoice(einvoice_vat=[row]))
-                start = lines.index(expected[0])
-                self.assertEqual(lines[start - 1:start + len(expected) + 1], ["", *expected, ""])
+                start = lines.index(expected)
+                self.assertEqual(lines[start - 1:start + 2], ["", expected, ""])
                 self.assertLines(lines, f"{label:>43}{'95.00':>13}{'0.00':>13}")
-        lines = self.one_page("invoice.typ", invoice(einvoice_vat=[tax("E", "0.00")]), "dôvod oslobodenia od DPH")
-        self.assertNotIn("oslobodené", "\n".join(lines))
-        self.one_page("invoice.typ", invoice({"Buyer vat id": None}, einvoice_vat=[tax("K", "0.00")]), "IČ DPH kupujúceho")
+        # Without a reason nothing is said on the paper, only the warning above the preview names it.
+        for category in ("E", "AE", "K", "G", "O"):
+            with self.subTest(category=category):
+                text = "\n".join(self.one_page("invoice.typ", invoice(einvoice_vat=[tax(category, "0.00")]),
+                                               "dôvod oslobodenia od DPH"))
+                for absent in ("oslobodené", "povinnosti.", "platiteľom", "VATEX"):
+                    self.assertNotIn(absent, text)
+        # Two rows with the same reason explain it once.
+        same = [tax("AE", rate, reverse, "VATEX-EU-AE") for rate in ("0.00", None)]
+        lines = self.one_page("invoice.typ", invoice(einvoice_vat=same))
+        self.assertEqual(lines.count("VATEX-EU-AE: " + reverse), 1)
+        self.one_page("invoice.typ", invoice({"Buyer vat id": None}, einvoice_vat=[tax("K", "0.00", None, "VATEX-EU-IC")]),
+                      "IČ DPH kupujúceho")
 
     def test_documents_name_the_invoices_before_them(self):
         def reference(purpose):
@@ -394,12 +402,14 @@ class DocumentTemplates(unittest.TestCase):
                 self.assertNotIn("FAKTÚRA", "\n".join(lines))
 
     def test_a_seller_outside_vat_prints_no_vat(self):
-        data = invoice({"Seller vat id": None, "Tax total": None}, einvoice_vat=[tax("O", None)])
-        data["einvoice_lines"][0]["einvoice_lines"]["VAT rate"] = None
-        lines = self.one_page("invoice.typ", data)
-        self.assertLines(lines, "Dodávateľ nie je platiteľom DPH.", f"{'Spolu':>43}{'95.00':>13}")
-        for absent in ("Základ", "Spolu s DPH"):
-            self.assertNotIn(absent, "\n".join(lines))
+        for code, expected in (("VATEX-EU-O", ["VATEX-EU-O"]), (None, [])):
+            with self.subTest(code=code):
+                data = invoice({"Seller vat id": None, "Tax total": None}, einvoice_vat=[tax("O", None, None, code)])
+                data["einvoice_lines"][0]["einvoice_lines"]["VAT rate"] = None
+                lines = self.one_page("invoice.typ", data, *([] if code else ["dôvod oslobodenia od DPH"]))
+                self.assertLines(lines, f"{'Spolu':>43}{'95.00':>13}", *expected)
+                for absent in ("Základ", "Spolu s DPH", "platiteľom"):
+                    self.assertNotIn(absent, "\n".join(lines))
 
     def test_every_account_is_printed_once_with_its_own_bic_and_name(self):
         data = invoice({"Payee name": "Faktor, a.s."}, einvoice_accounts=[
@@ -425,7 +435,71 @@ class DocumentTemplates(unittest.TestCase):
         self.one_page("invoice.typ", invoice(einvoice_accounts=[]), "IBAN")
         self.one_page("proforma.typ", invoice(einvoice_accounts=[account("")]), "IBAN")
         for template in ("invoice.typ", "proforma.typ"):
-            self.one_page(template, invoice(einvoice_accounts=[account("", **{"Payment means": "10"})]))
+            for means in ("10", "97"):
+                self.one_page(template, invoice(einvoice_accounts=[account("", **{"Payment means": means})]))
+            self.one_page(template, invoice(einvoice_accounts=[account("", **{"Payment means": "42"})]), "IBAN")
+
+    def test_the_payment_is_the_text_of_the_xml_or_a_word_for_its_code(self):
+        def paid(code, text=None):
+            return account(IBAN, **{"Payment means": code, "Payment means text": text})
+
+        for accounts, expected in (
+            ([paid("10")], "HOTOVOSŤ"), ([paid("30")], "PREVOD"), ([paid("42")], "PREVOD"), ([paid("48")], "KARTA"),
+            ([paid("49")], "INKASO"), ([paid("54")], "KARTA"), ([paid("55")], "KARTA"), ([paid("58")], "PREVOD"),
+            ([paid("59")], "INKASO"), ([paid("97")], "ZÁPOČET"),
+            # No code is left out, also when there is no word for it.
+            ([paid("20")], "20"), ([paid("1")], "1"),
+            # The text of the invoice is printed exactly as it is written.
+            ([paid("10", "Dobierka GLS")], "Dobierka GLS"), ([paid("97", "zápočet FV-15")], "zápočet FV-15"),
+            ([paid(None, "Dobierka")], "Dobierka"), ([paid("30", "")], "PREVOD"),
+            ([paid("48"), paid("10")], "KARTA, HOTOVOSŤ"), ([paid("30"), paid("58")], "PREVOD"),
+        ):
+            for template in ("invoice.typ", "proforma.typ"):
+                with self.subTest(template=template, expected=expected):
+                    lines = self.one_page(template, invoice(einvoice_accounts=accounts))
+                    self.assertEqual([line[45:] for line in lines if "spôsob úhrady" in line],
+                                     ["spôsob úhrady: " + expected])
+
+    def test_the_contacts_print_their_e_mail_whole(self):
+        short, long = "nakup@kupec.sk", "fakturacia.dodavatelia@velkoobchod-kupec.example"
+        own, delivery = f"e-mail: {long}", f"{'Poľná 5':22}{'949 05 Nitra':23}+421900222222"
+        for template in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
+            with self.subTest(template=template):
+                note = template == "delivery_note.typ"
+                lines = self.one_page(template, invoice({"Seller email": "predaj@predajca.sk", "Buyer email": short}))
+                self.assertLines(
+                    lines, "tel.kontakt: +421944111111, " + ("Ján Novák, " if note else "e-mail: ") + "predaj@predajca.sk")
+                start = lines.index(delivery)
+                self.assertEqual(lines[start + 1], " " * 45 + short)
+                # A long address would break in the narrow column.
+                lines = self.one_page(template, invoice({"Buyer email": long, "Seller email": long}))
+                self.assertEqual(lines[lines.index(delivery) + 1], own)
+                self.assertEqual(sum(long in line for line in lines), 2)
+
+    def test_the_terms_the_note_and_the_attachments_stand_below_the_goods(self):
+        terms = "Pri platbe do 7 dní zľava 2 %, inak splatné v plnej výške do dátumu splatnosti uvedeného na faktúre"
+        files = [
+            {"Document ID": "OBJ-7", "Document type code": None, "File name": "objednavka.pdf"},
+            {"Document ID": "PROT-1", "Document type code": "", "File name": None},
+            # A project and an invoiced object are no attachments.
+            {"Document ID": "PRJ-1", "Document type code": "50", "File name": None},
+            {"Document ID": "OBJEKT-1", "Document type code": "130", "File name": None},
+        ]
+        for template in ("invoice.typ", "proforma.typ"):
+            with self.subTest(template=template):
+                lines = self.one_page(template, invoice({"Payment terms": "14 dní", "Note": "Ďakujeme."},
+                                                        einvoice_attachments=files))
+                start = lines.index("Platobné podmienky: 14 dní")
+                self.assertEqual(lines[start - 1:start + 4], [
+                    "", "Platobné podmienky: 14 dní", "Ďakujeme.", "Prílohy: objednavka.pdf, PROT-1", "",
+                ])
+                lines = self.one_page(template, invoice({"Payment terms": terms}))
+                start = next(i for i, line in enumerate(lines) if line.startswith("Platobné podmienky:"))
+                self.assertEqual(" ".join(lines[start:start + 2]), "Platobné podmienky: " + terms)
+                self.assertNotIn("Prílohy", "\n".join(lines))
+        for absent in ("14 dní", "objednavka.pdf"):
+            lines = self.one_page("delivery_note.typ", invoice({"Payment terms": "14 dní"}, einvoice_attachments=files))
+            self.assertNotIn(absent, "\n".join(lines))
 
     def test_an_account_alone_names_no_payment_method(self):
         for means in (None, ""):
@@ -446,11 +520,7 @@ class DocumentTemplates(unittest.TestCase):
 
     def test_proforma_asks_for_the_payment_without_an_amount_of_vat(self):
         lines = self.one_page("proforma.typ", invoice())
-        self.assertEqual(lines[1:4], [
-            " " * 21 + "PREDFAKTÚRA č.: 2026000123 VS :2026000123",
-            "Toto je výzva na úhradu, nie daňový doklad.",
-            "Faktúru vystavíme po prijatí platby alebo po dodaní.",
-        ])
+        self.assertEqual(lines[1:3], [" " * 21 + "PREDFAKTÚRA č.: 2026000123 VS :2026000123", "_" * WIDTH])
         self.assertLines(
             lines,
             f"{'Predávajúci:':17}{'IČO:':6}{'12345678':11}Dátum vyhotovenia:28-12-26",
@@ -459,10 +529,10 @@ class DocumentTemplates(unittest.TestCase):
             f"{'1001 23 Dubová stolička':31}{'ŽLT-01':21}{'KS':11}50.00{'2':>7}",
             f"{'Spolu bez DPH':>43}{'95.00':>13}",
             f"{'| K úhrade':>43}{'100.00':>13} EUR{'|':>11}",
-            " " * 33 + "Suma na úhradu je vrátane DPH.",
         )
         text = "\n".join(lines)
-        for absent in ("21.85", "116.85", "Daňová povinnosť", "Dodací list", "DPH v EUR", "eFaktúra"):
+        for absent in ("21.85", "116.85", "Daňová povinnosť", "Dodací list", "DPH v EUR", "eFaktúra",
+                       "daňový doklad", "vystavíme", "vrátane DPH"):
             self.assertNotIn(absent, text)
         self.one_page("proforma.typ", invoice({"Type code": "388"}), "bežná faktúra ako podklad")
 
@@ -477,14 +547,15 @@ class DocumentTemplates(unittest.TestCase):
             f"{'Odberateľ :':21}{'IČO:':8}{'87654321':11}|    Poštová adresa odberateľa:",
             f"{'KÓD':6}{'Tovar':30}{'Šarža':30}{'MJ':4}Počet",
             f"{'1001':6}{'Dubová stolička':30}{'ŽLT-01':30}KS{'2':>7}",
-            "Tovar prevzatý v uvedenom množstve. Viditeľné vady a chýbajúce kusy:",
+            "Viditeľné vady a chýbajúce kusy:",
             f"{'Odovzdal:':40}Prevzal:",
             f"{'(meno, podpis)':40}(meno paličkovým písmom, podpis)",
             f"{'EČ vozidla: ' + '_' * 14:40}Dátum prevzatia: {'_' * 17}",
             f"{'Vodič: ' + '_' * 19:40}Miesto prevzatia: {'_' * 16}",
         )
         text = "\n".join(lines)
-        for absent in ("50.00", "100.00", "EUR", "IBAN", "Zľava", "Splatná", "Daňová povinnosť", "KS 0008", "eFaktúra"):
+        for absent in ("50.00", "100.00", "EUR", "IBAN", "Zľava", "Splatná", "Daňová povinnosť", "KS 0008", "eFaktúra",
+                       "prevzatý"):
             self.assertNotIn(absent, text)
 
     def test_delivery_note_keeps_both_numbers_apart(self):

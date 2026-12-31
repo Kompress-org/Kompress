@@ -1,6 +1,6 @@
-// The invoice as it was issued, read only from the columns that its XML carries too.
+// The invoice as it was issued, read only from the columns that its XML carries too. It adds no sentence of its own.
 // Attach einvoice_references via Invoice. Original invoice points to the earlier document.
-// Attach einvoice_discounts via Invoice too, and einvoice_line_discounts via Line.
+// Attach einvoice_discounts and einvoice_attachments via Invoice too, and einvoice_line_discounts via Line.
 #let kompress_fields = (
   "einvoices.Number",
   "einvoices.Type code",
@@ -12,6 +12,7 @@
   "einvoices.Sales order reference",
   "einvoices.Delivery note",
   "einvoices.Note",
+  "einvoices.Payment terms",
   "einvoices.Seller name",
   "einvoices.Seller street",
   "einvoices.Seller postal code",
@@ -22,6 +23,7 @@
   "einvoices.Seller legal information",
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
+  "einvoices.Seller email",
   "einvoices.Seller tax id",
   "einvoices.Seller electronic address",
   "einvoices.Seller electronic address scheme",
@@ -34,6 +36,7 @@
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
   "einvoices.Buyer contact",
+  "einvoices.Buyer email",
   "einvoices.Buyer electronic address",
   "einvoices.Buyer electronic address scheme",
   "einvoices.Delivery name",
@@ -54,8 +57,12 @@
   "einvoice_accounts[].einvoice_accounts.IBAN",
   "einvoice_accounts[].einvoice_accounts.Payment ID",
   "einvoice_accounts[].einvoice_accounts.Payment means",
+  "einvoice_accounts[].einvoice_accounts.Payment means text",
   "einvoice_accounts[].einvoice_accounts.Payment provider ID",
   "einvoice_accounts[].einvoice_accounts.Account name",
+  "einvoice_attachments[].einvoice_attachments.Document ID",
+  "einvoice_attachments[].einvoice_attachments.Document type code",
+  "einvoice_attachments[].einvoice_attachments.File name",
   "einvoice_discounts[].einvoice_discounts.Charge",
   "einvoice_discounts[].einvoice_discounts.Reason",
   "einvoice_discounts[].einvoice_discounts.Amount",
@@ -100,10 +107,15 @@
 #let corrections = ("381", "384", "261", "396")
 // The buyer writes these for the seller.
 #let self-billing = ("389", "527", "261")
-#let payments = ("10": "HOTOVOSŤ", "30": "PREVOD", "48": "KARTA", "49": "INKASO", "58": "PREVOD")
+#let payments = (
+  "10": "HOTOVOSŤ", "30": "PREVOD", "42": "PREVOD", "48": "KARTA", "49": "INKASO",
+  "54": "KARTA", "55": "KARTA", "58": "PREVOD", "59": "INKASO", "97": "ZÁPOČET",
+)
+// A reference with one of these codes names a project or what is invoiced. It is no attachment.
+#let other-references = ("50", "130")
 #let units = (
   C62: "KS", H87: "KS", EA: "KS", KGM: "KG", GRM: "G", LTR: "L", MLT: "ML", MTR: "M", MTK: "M2", MTQ: "M3",
-  HUR: "HOD", DAY: "DEŇ", SET: "SADA", PR: "PÁR", XPK: "BAL", XBX: "KRAB", XCT: "KART", XPX: "PAL",
+  HUR: "HOD", DAY: "DEŇ", MON: "MES", SET: "SADA", PR: "PÁR", XPK: "BAL", XBX: "KRAB", XCT: "KART", XPX: "PAL",
   TNE: "T", KMT: "KM", KWH: "KWH", NAR: "KS", PCE: "KS", XPP: "KS",
 )
 
@@ -330,6 +342,20 @@
   if length-of(line) <= width or parts.len() == 1 { (line,) } else { (parts.slice(0, -1).join(", "), parts.last()) }
 }).dedup().flatten()
 
+// The methods of payment, each once. The text of the XML is printed exactly as it is written, only a code alone gets
+// a word. A code without one is printed as it is. An account without a method names none.
+#let payment-words(accounts) = accounts.map(account => {
+  let (code, text) = (field(account, "Payment means"), field(account, "Payment means text"))
+  if text != "" { text } else { payments.at(code, default: code) }
+}).filter(text => text != "").dedup().join(", ", default: "")
+
+// The attachments by the names of their files. One without a file has only its number.
+#let attachment-names(data) = {
+  let files = list(data, "einvoice_attachments").filter(file => field(file, "Document type code") not in other-references)
+  let names = files.map(file => ("File name", "Document ID").map(name => field(file, name)).filter(text => text != "").first(default: ""))
+  names.filter(text => text != "").join(", ", default: "")
+}
+
 // What a finished invoice has. A gap stays blank on the paper and is named in a warning above the preview.
 // To refuse the print instead, call panic with the same text.
 #let missing(data) = {
@@ -340,11 +366,12 @@
   let no-day(name) = day(field(invoice, name)) == none
   let no-money(name) = money(invoice, name) == ""
   let category(tax) = field(tax, "VAT category")
-  let unexplained(tax) = category(tax) == "E" and field(tax, "Exemption reason") == "" and field(tax, "Exemption reason code") == ""
+  // Nothing explains a row without VAT unless the invoice does it itself.
+  let unexplained(tax) = category(tax) in ("E", "AE", "K", "G", "O") and field(tax, "Exemption reason") == "" and field(tax, "Exemption reason code") == ""
   let untaxed = outside-vat(invoice, rates)
   // Money goes back with a dobropis, so it needs no due date and no account.
   let credit = field(invoice, "Type code") in credit-notes
-  let by-transfer = field(accounts.at(0, default: (:)), "Payment means") in ("30", "58", "")
+  let by-transfer = field(accounts.at(0, default: (:)), "Payment means") in ("30", "42", "58", "1", "")
   let gaps = (
     ("číslo faktúry", blank("Number")),
     ("názov predávajúceho", blank("Seller name")),
@@ -474,8 +501,14 @@
   let ordered = if length-of(ordered) <= 44 { (ordered,) } else {
     (order, delivery-note).filter(text => text != "").map(text => wrap(text, 44)).flatten()
   }
-  let payment = payments.at(field(paid-to, "Payment means"), default: "")
+  let payment = payment-words(accounts)
   let payee = field(invoice, "Payee name")
+  let (seller-email, buyer-email) = (field(invoice, "Seller email"), field(invoice, "Buyer email"))
+  let contact = ("tel.kontakt: " + field(invoice, "Seller telephone"), ..if seller-email == "" { () } else { ("e-mail: " + seller-email,) })
+  let contact = if length-of(contact.join(", ")) <= width { (contact.join(", "),) } else { contact }
+  // An address too long for the narrow column gets its own line, so that it never breaks in two.
+  let (beside-email, own-line) = if length-of(buyer-email) <= 30 { (buyer-email, ()) } else { ("", ("e-mail: " + buyer-email,)) }
+  let buyer-contact = (field(invoice, "Buyer telephone"), beside-email).filter(text => text != "").map(text => wrap(text, 30)).flatten()
 
   let head = fold((
     rule,
@@ -498,7 +531,7 @@
       ..account-lines(accounts),
       if payee == "" { "" } else { "Príjemca platby: " + payee },
     ).filter(text => text != ""),
-    "tel.kontakt: " + field(invoice, "Seller telephone"),
+    ..contact,
     rule,
     row(
       (0, "Kupujúci  :"), before-middle(21, row((0, "IČO:"), (8, field(invoice, "Buyer registration id")))),
@@ -508,7 +541,8 @@
     ..addresses,
     "-" * width,
     "Adresa skladu kupujúceho: " + field(invoice, "Delivery name"),
-    ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
+    ..beside(delivery, buyer-contact),
+    ..own-line,
     ..beside(ordered, if payment == "" { () } else { wrap("spôsob úhrady: " + payment, 30) }),
     ..goods-head,
   ))
@@ -563,20 +597,17 @@
   let left = ("",) * calc.max(0, summary.len() - author.len()) + author
   summary = ((),) * calc.max(0, author.len() - summary.len()) + summary
 
-  // What the law wants to read on the paper. A sentence is added only when the invoice does not say it itself.
-  let reasons = rates.map(tax => field(tax, "Exemption reason")).filter(text => text != "").dedup()
-  let remark = field(invoice, "Note")
-  let said = lower((..reasons, remark).join(" "))
-  let categories = rates.map(tax => field(tax, "VAT category"))
-  let exempt = categories.any(category => category in ("K", "G")) or rates.any(tax =>
-    field(tax, "VAT category") == "E" and field(tax, "Exemption reason code") != "")
-  let duties = (
-    ("Prenesenie daňovej povinnosti.", "AE" in categories, ("prenesenie daňovej povinnosti",)),
-    ("Dodanie je oslobodené od dane.", exempt, ("oslobodené od dane", "oslobodene od dane")),
-    ("Vyhotovenie faktúry odberateľom.", self-billed, ("vyhotovenie faktúry odberateľom",)),
-    ("Dodávateľ nie je platiteľom DPH.", untaxed, ("dodávateľ nie je platiteľom dph",)),
-  ).filter(((_, needed, words)) => needed and not words.any(text => said.contains(text))).map(((text, ..)) => text)
-  let note = (..reasons, ..duties, remark).filter(text => text != "").map(text => wrap(text, width)).flatten()
+  // The invoice itself explains a row without VAT, with a code, with words or with both.
+  let reasons = rates.map(tax => {
+    ("Exemption reason code", "Exemption reason").map(name => field(tax, name)).filter(text => text != "").join(": ", default: "")
+  })
+  let labelled(label, text) = if text == "" { "" } else { label + ": " + text }
+  let note = (
+    ..reasons.dedup(),
+    labelled("Platobné podmienky", field(invoice, "Payment terms")),
+    field(invoice, "Note"),
+    labelled("Prílohy", attachment-names(data)),
+  ).filter(text => text != "").map(text => wrap(text, width)).flatten()
   let foot = fold((
     "",
     ..note,
@@ -585,8 +616,6 @@
     rule,
     row((42, "Pečiatka a podpis " + if self-billed { "odberateľa:" } else { "predávajúceho:" })),
     "", "", "", "",
-    "Ak bola táto faktúra odoslaná ako eFaktúra, platí eFaktúra",
-    "a toto je jej čitateľná kópia.",
   ))
 
   // ---------- Pages ----------

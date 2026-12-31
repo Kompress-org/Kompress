@@ -1,6 +1,7 @@
 // The request to pay before the delivery, read from the same eFaktura tables as invoice.typ.
-// Attach einvoice_discounts via Invoice and einvoice_line_discounts via Line.
+// Attach einvoice_discounts and einvoice_attachments via Invoice and einvoice_line_discounts via Line.
 // It is no invoice. The law makes whoever states VAT on paper pay it, so no amount of VAT is read or printed here.
+// It adds no sentence of its own.
 #let kompress_fields = (
   "einvoices.Number",
   "einvoices.Type code",
@@ -10,6 +11,7 @@
   "einvoices.Order reference",
   "einvoices.Sales order reference",
   "einvoices.Note",
+  "einvoices.Payment terms",
   "einvoices.Payee name",
   "einvoices.Seller name",
   "einvoices.Seller street",
@@ -21,6 +23,7 @@
   "einvoices.Seller legal information",
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
+  "einvoices.Seller email",
   "einvoices.Seller tax id",
   "einvoices.Seller electronic address",
   "einvoices.Seller electronic address scheme",
@@ -32,6 +35,7 @@
   "einvoices.Buyer registration id",
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
+  "einvoices.Buyer email",
   "einvoices.Buyer electronic address",
   "einvoices.Buyer electronic address scheme",
   "einvoices.Delivery name",
@@ -46,8 +50,12 @@
   "einvoice_accounts[].einvoice_accounts.IBAN",
   "einvoice_accounts[].einvoice_accounts.Payment ID",
   "einvoice_accounts[].einvoice_accounts.Payment means",
+  "einvoice_accounts[].einvoice_accounts.Payment means text",
   "einvoice_accounts[].einvoice_accounts.Payment provider ID",
   "einvoice_accounts[].einvoice_accounts.Account name",
+  "einvoice_attachments[].einvoice_attachments.Document ID",
+  "einvoice_attachments[].einvoice_attachments.Document type code",
+  "einvoice_attachments[].einvoice_attachments.File name",
   "einvoice_discounts[].einvoice_discounts.Charge",
   "einvoice_discounts[].einvoice_discounts.Reason",
   "einvoice_discounts[].einvoice_discounts.Amount",
@@ -76,10 +84,15 @@
 
 // ---------- Codes of the eFaktura in words ----------
 
-#let payments = ("10": "HOTOVOSŤ", "30": "PREVOD", "48": "KARTA", "49": "INKASO", "58": "PREVOD")
+#let payments = (
+  "10": "HOTOVOSŤ", "30": "PREVOD", "42": "PREVOD", "48": "KARTA", "49": "INKASO",
+  "54": "KARTA", "55": "KARTA", "58": "PREVOD", "59": "INKASO", "97": "ZÁPOČET",
+)
+// A reference with one of these codes names a project or what is invoiced. It is no attachment.
+#let other-references = ("50", "130")
 #let units = (
   C62: "KS", H87: "KS", EA: "KS", KGM: "KG", GRM: "G", LTR: "L", MLT: "ML", MTR: "M", MTK: "M2", MTQ: "M3",
-  HUR: "HOD", DAY: "DEŇ", SET: "SADA", PR: "PÁR", XPK: "BAL", XBX: "KRAB", XCT: "KART", XPX: "PAL",
+  HUR: "HOD", DAY: "DEŇ", MON: "MES", SET: "SADA", PR: "PÁR", XPK: "BAL", XBX: "KRAB", XCT: "KART", XPX: "PAL",
   TNE: "T", KMT: "KM", KWH: "KWH", NAR: "KS", PCE: "KS", XPP: "KS",
 )
 
@@ -238,7 +251,6 @@
 }
 
 #let is-zero(amount) = amount.match(regex("[1-9]")) == none
-#let is-positive(amount) = not is-zero(amount) and not amount.starts-with("-")
 
 // The discounts take from the price and the charges add to it. One without an amount is left out.
 #let price-changes(record, name) = {
@@ -301,6 +313,20 @@
   if length-of(line) <= width or parts.len() == 1 { (line,) } else { (parts.slice(0, -1).join(", "), parts.last()) }
 }).dedup().flatten()
 
+// The methods of payment, each once. The text of the XML is printed exactly as it is written, only a code alone gets
+// a word. A code without one is printed as it is. An account without a method names none.
+#let payment-words(accounts) = accounts.map(account => {
+  let (code, text) = (field(account, "Payment means"), field(account, "Payment means text"))
+  if text != "" { text } else { payments.at(code, default: code) }
+}).filter(text => text != "").dedup().join(", ", default: "")
+
+// The attachments by the names of their files. One without a file has only its number.
+#let attachment-names(data) = {
+  let files = list(data, "einvoice_attachments").filter(file => field(file, "Document type code") not in other-references)
+  let names = files.map(file => ("File name", "Document ID").map(name => field(file, name)).filter(text => text != "").first(default: ""))
+  names.filter(text => text != "").join(", ", default: "")
+}
+
 // What a finished proforma has. A gap stays blank on the paper and is named in a warning above the preview.
 // To refuse the print instead, call panic with the same text.
 #let missing(data) = {
@@ -308,7 +334,7 @@
   let (items, accounts) = (list(data, "einvoice_lines"), list(data, "einvoice_accounts"))
   let blank(..names) = names.pos().any(name => field(invoice, name) == "")
   let no-day(name) = day(field(invoice, name)) == none
-  let by-transfer = field(accounts.at(0, default: (:)), "Payment means") in ("30", "58", "")
+  let by-transfer = field(accounts.at(0, default: (:)), "Payment means") in ("30", "42", "58", "1", "")
   let gaps = (
     ("číslo predfaktúry", blank("Number")),
     ("názov predávajúceho", blank("Seller name")),
@@ -406,12 +432,16 @@
   // Our own order number stands before the one of the customer, a missing one is left out.
   let orders = (field(invoice, "Sales order reference"), field(invoice, "Order reference"))
   let order = "Objednávka: " + orders.filter(text => text != "").dedup().join("/", default: "")
-  let payment = payments.at(field(paid-to, "Payment means"), default: "")
+  let payment = payment-words(accounts)
   let payee = field(invoice, "Payee name")
+  let (seller-email, buyer-email) = (field(invoice, "Seller email"), field(invoice, "Buyer email"))
+  let contact = ("tel.kontakt: " + field(invoice, "Seller telephone"), ..if seller-email == "" { () } else { ("e-mail: " + seller-email,) })
+  let contact = if length-of(contact.join(", ")) <= width { (contact.join(", "),) } else { contact }
+  // An address too long for the narrow column gets its own line, so that it never breaks in two.
+  let (beside-email, own-line) = if length-of(buyer-email) <= 30 { (buyer-email, ()) } else { ("", ("e-mail: " + buyer-email,)) }
+  let buyer-contact = (field(invoice, "Buyer telephone"), beside-email).filter(text => text != "").map(text => wrap(text, 30)).flatten()
 
   let head = fold((
-    "Toto je výzva na úhradu, nie daňový doklad.",
-    "Faktúru vystavíme po prijatí platby alebo po dodaní.",
     rule,
     row(
       (0, "Predávajúci:"), (17, "IČO:"), (23, field(invoice, "Seller registration id")),
@@ -431,7 +461,7 @@
       ..account-lines(accounts),
       if payee == "" { "" } else { "Príjemca platby: " + payee },
     ).filter(text => text != ""),
-    "tel.kontakt: " + field(invoice, "Seller telephone"),
+    ..contact,
     rule,
     row(
       (0, "Kupujúci  :"), before-middle(21, row((0, "IČO:"), (8, field(invoice, "Buyer registration id")))),
@@ -441,7 +471,8 @@
     ..addresses,
     "-" * width,
     "Adresa skladu kupujúceho: " + field(invoice, "Delivery name"),
-    ..beside(delivery, wrap(field(invoice, "Buyer telephone"), 30)),
+    ..beside(delivery, buyer-contact),
+    ..own-line,
     ..beside(
       wrap(order, 44),
       if payment == "" { () } else { wrap("spôsob úhrady: " + payment, 30) },
@@ -474,13 +505,17 @@
   let left = ("",) * calc.max(0, summary.len() - author.len()) + author
   summary = ((),) * calc.max(0, author.len() - summary.len()) + summary
 
-  let taxed = items.any(item => is-positive(field(item, "VAT rate")))
+  let labelled(label, text) = if text == "" { "" } else { label + ": " + text }
+  let note = (
+    labelled("Platobné podmienky", field(invoice, "Payment terms")),
+    field(invoice, "Note"),
+    labelled("Prílohy", attachment-names(data)),
+  ).filter(text => text != "").map(text => wrap(text, width)).flatten()
   let foot = fold((
     "",
-    ..wrap(field(invoice, "Note"), width),
+    ..note,
     "",
     ..left.zip(summary).map(((left, right)) => row((0, left), ..right)),
-    ..if taxed { (row((33, "Suma na úhradu je vrátane DPH.")),) } else { () },
     rule,
     row((42, "Pečiatka a podpis predávajúceho:")),
     "", "", "", "",
