@@ -226,17 +226,16 @@ class SalesProfiles(unittest.TestCase):
                              "Osobou povinnou", "SEPA creditor ID"):
                     self.assertNotIn(text, source)
 
-    def test_order_reads_payments_through_its_generated_register_row(self):
-        for name, tables, rules in sales_profiles():
+    def test_order_reads_payments_through_the_selected_invoice_register_entry(self):
+        for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
                 order = tables["Zakazka"]
                 fields = columns(order)
-                rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
-                self.assertEqual(rule["source"]["name"], "Zakazka")
-                self.assertTrue(rule["follow"] and rule["seal_source"])
-                target, = [t for t in rule["groups"][0]["targets"] if t["key"] == "issued_invoice"]
-                self.assertEqual(target["table"], {"name": "Evidencia_vydanych_faktur", "global": True})
-                self.assertEqual(target["source_link"], {"column": {"name": "Vydana_faktura"}, "live_after_seal": True})
+                start = list(fields).index("Spolu s DPH") + 1
+                self.assertEqual(list(fields)[start:start + 4], [
+                    "Vydana_faktura", "Uhradena suma", "Zostava", "Cislo predfaktury",
+                ])
+                self.assertNotIn("K uhrade", fields)
                 self.assertEqual(fields["Vydana_faktura"]["field_type"], "link(Evidencia_vydanych_faktur)")
                 self.assertTrue(fields["Vydana_faktura"]["unique"])
                 carry, = order["carry"]

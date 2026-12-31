@@ -14,11 +14,12 @@ You write each sale once, on the order `Zakazka`. The program prepares an invoic
 | 4. Prepare the invoice | In `Zakazka`, pick your firm in `Dodavatel` beside `Odberatel`. Enter `C.Faktury`, `Datum_vystavenia` and `Datum_splatnosti` and save once. | Writes the invoice into the `eFaktúra` tables and records that the customer owes the total. `Stav` is **Fakturovať**. |
 | 5. Review | Open **eFaktúra → Odchádzajúce faktúry**, choose the invoice and select **Šablóna PDF** if several are available. | Shows the available PDF and XML for preview or download. The invoice stays open. |
 | 6. Issue | Check the issue date, click **Označiť ako vystavenú** and confirm the reviewed invoice. | Locks the invoice and the order and archives the available files. Nothing is sent. |
-| 7. Payment | Open `Vydana_faktura` on the order. Add a row in `Uhrady` from that register entry and enter `Suma`. | The register and the order show the paid and remaining amounts. |
+| 7. Payment | Open the invoice in `Evidencia_vydanych_faktur`, add a row in `Uhrady` and enter `Suma`. | The register shows the current paid and remaining amounts. |
 
+- **Before step 6**, select the existing register entry in `Zakazka.Vydana_faktura` and save the order to see its balance. Check the invoice number, customer and date before selecting it.
 - **Until step 6 the invoice follows the order.** Change the goods, delivery date, due date or customer on `Zakazka` and save. Set the final `Issue date` on the invoice itself. It starts with the order’s date and stays as you chose it. Review again after any change.
 - **At step 6** confirm any missing files explicitly. You can issue with PDF and XML, either one, or just the invoice data. Local validation errors require a separate confirmation.
-- **After step 6 the order, its goods and the invoice are locked.** The order still shows the current balance from the register. A mistake is corrected by another document.
+- **After step 6 the order, its goods and the invoice are locked.** The order keeps the amounts shown at issue. Check the register for later payments and refunds. A mistake is corrected by another document.
 - **After sending it yourself**, choose **Označiť ako odoslanú**. This records who marked the issued invoice as sent and when. A recorded payment or a manual mark cannot prove delivery.
 
 ## Set it up once
@@ -459,9 +460,9 @@ Each goods line of the order makes one line of the invoice. Lines with the same 
 
 The sales profile calculates the amounts. The shared invoice tables store the values the connection supplies. You can override the copied price (`JPC`) and VAT rate (`DPH %`) on `Tovar`. The invoice follows those values. Changing a starting value such as `Prepaid amount` on the invoice itself leaves `Payable amount` unchanged. If you add a discount, freight, prepayment or rounding rule to your sales profile, update the connection to supply all affected amounts together.
 
-**Payments on an order.** When the invoice draft is created, `Faktúra zo Zákazky` fills `Zakazka.Vydana_faktura` with the new register row. Enter payments only in `Uhrady` against that row. The order reads `Uhradena suma` from `Uhradene` and `Zostava` from the register. A remaining balance of 0.00 EUR means the invoice is settled. Both fields are blank before invoicing. Removing an unpaid draft clears the link. A new draft gets a new link.
+**Payments on an order.** `Faktúra zo Zákazky` creates the invoice and its register entry together. Select that entry once in `Zakazka.Vydana_faktura` while the order is open. Until selected, both balance fields are blank. The order reads `Uhradena suma` from the register’s `Uhradene` and `Zostava` from its `Zostava`. Record each payment once in `Uhrady`. A register balance of 0.00 EUR means the invoice is settled.
 
-The connection sets `source_link` on the register target. Its `live_after_seal` option keeps these linked values current after issue, even for payments entered in a later year. Existing years keep their saved setup. The new blueprint does not convert manually entered amounts into payments or backfill already issued orders.
+Before cancelling an unpaid draft or stepping back to `v`, clear `Vydana_faktura` and save. Otherwise the link prevents removal of the register entry. Select the new entry if you recreate the draft.
 
 **Advances.** `Cislo predfaktury` is an optional reference. Recording a payment changes the balance only. The invoice still starts at the full gross amount. Before issuing a prepaid invoice, make sure the draft accounts for the advance.
 

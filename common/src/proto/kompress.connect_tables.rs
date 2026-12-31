@@ -183,20 +183,6 @@ pub struct Target {
     /// If unavailable, suggest the only active row or ask the person to choose.
     #[prost(bool, tag = "11")]
     pub suggest_last: bool,
-    /// A following connection can link the source to this newly created row.
-    #[prost(message, optional, tag = "13")]
-    pub source_link: ::core::option::Option<SourceLink>,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
-#[serde(default)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SourceLink {
-    /// An optional LOOKUP link on the source record. Cleared with the draft.
-    #[prost(message, optional, tag = "1")]
-    pub column: ::core::option::Option<Column>,
-    /// Keep this link's LOOKUP values current when the connection seals the source.
-    #[prost(bool, tag = "2")]
-    pub live_after_seal: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
