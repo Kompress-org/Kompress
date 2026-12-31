@@ -548,6 +548,54 @@ class SalesProfiles(unittest.TestCase):
                 for field in ("Name", "Value"):
                     self.assertEqual(pairs[field]["only_when"], [{"column": source, "filled": True}])
 
+    def test_the_product_has_an_optional_ean_of_digits_and_a_free_sukl_code(self):
+        _, tables, _ = next(sales_profiles())
+        catalogue = tables["Sk_Osnova"]
+        for name in ("EAN", "SUKL_kod"):
+            self.assertEqual(columns(catalogue)[name], {"name": name, "field_type": "text"})
+        # The ŠÚKL code is free text, only the EAN has a rule. A blank EAN is allowed.
+        rule, = catalogue["validations"]
+        self.assertEqual(rule["column"], "EAN")
+        self.assertEqual(set(rule["changes"]), {"limits", "pattern"})
+        # The server compares a shared table with its stored form, so every field is written out.
+        # The count mode 1 is characters, the position 3 is from the start and the constraint 2 is digits.
+        self.assertEqual(rule["changes"]["limits"], {"min": 8, "max": 14, "warn_at": None, "count_mode": 1})
+        pattern = rule["changes"]["pattern"]
+        self.assertEqual(pattern["rules"], [{
+            "position": {"kind": 3, "single": 0, "start": 0, "end": 0, "positions": []},
+            "constraint": {"kind": 2, "exact": None, "one_of": [], "regex": None},
+        }])
+        self.assertTrue(pattern["description"].startswith("8, 12, 13 alebo 14 číslic"))
+        self.assertNotRegex(pattern["description"], "[;—–]")
+
+    def test_the_ean_reaches_the_invoice_line_live_and_without_a_fallback(self):
+        _, tables, rules = next(sales_profiles())
+        # Without a mode the value is live, the same way as the name of the product.
+        for table, link, target in (("Skladova_karta", "C.Tovaru", "Sk_Osnova"), ("Tovar", "C.Karty", "Skladova_karta")):
+            with self.subTest(table=table):
+                fields = columns(tables[table])
+                self.assertEqual(fields[link]["field_type"], f"link({target})")
+                for name in ("Tovar", "EAN"):
+                    self.assertEqual(fields[name], {
+                        "name": name, "linked_value": {"link_column": link, "source_column": name}})
+        rule, = [r for r in rules if r["name"] == "Faktúra zo Zákazky"]
+        self.assertTrue(rule["follow"])
+        self.assertTrue(rule["seal_source"])
+        line, = [t for g in rule["groups"] for t in g["targets"] if t["table"]["name"] == "einvoice_lines"]
+        pair, = [p for p in line["pairs"] if p["column"]["name"] == "EAN"]
+        self.assertEqual(pair, {"column": {"name": "EAN"}, "value": source_value("Tovar", "EAN")})
+
+    def test_the_sukl_code_never_leaves_the_product(self):
+        blueprint = json.loads(BLUEPRINT.read_text(encoding="utf-8"))
+        catalogue, = [t for t in blueprint["tables"] if t["name"] == "Sk_Osnova"]
+        catalogue["columns"] = [c for c in catalogue["columns"] if c["name"] != "SUKL_kod"]
+        self.assertNotIn("SUKL", json.dumps(blueprint).upper())
+        others = [CONNECTIONS, *BLUEPRINT.parent.glob("*.typ"), *BLUEPRINT.parent.glob("*.txt")]
+        self.assertEqual({path.suffix for path in others}, {".json", ".typ", ".txt"})
+        for path in others:
+            with self.subTest(file=path.name):
+                self.assertNotRegex(path.read_text(encoding="utf-8").upper(), "SUKL|ŠÚKL")
+
     def test_stock_card_vat_rate_choices_are_zero_five_nineteen_and_twenty_three(self):
         for name, tables, _ in sales_profiles():
             with self.subTest(profile=name):
