@@ -1291,6 +1291,9 @@ pub struct CopiedField {
     pub source_entry_id: ::core::option::Option<i64>,
     #[prost(int64, optional, tag = "12")]
     pub latest_entry_id: ::core::option::Option<i64>,
+    /// The field may hold a manual value over its copy.
+    #[prost(bool, tag = "13")]
+    pub overridable: bool,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CopiedFieldsResponse {
@@ -1776,6 +1779,9 @@ impl RecordValueMode {
 }
 /// An empty preview lists the saved terms. A selection changes only the
 /// named field's source position. Refresh keeps an existing manual value.
+/// Keep as manual accepts the latest source and stores the value the field
+/// copied until now over it. It needs an automatic, overridable field whose
+/// copy differs from its source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum CopiedFieldAction {
@@ -1783,6 +1789,7 @@ pub enum CopiedFieldAction {
     Refresh = 1,
     ResetOverride = 2,
     RefreshReplaceOverride = 3,
+    KeepAsManual = 4,
 }
 impl CopiedFieldAction {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1797,6 +1804,7 @@ impl CopiedFieldAction {
             Self::RefreshReplaceOverride => {
                 "COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE"
             }
+            Self::KeepAsManual => "COPIED_FIELD_ACTION_KEEP_AS_MANUAL",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1808,6 +1816,7 @@ impl CopiedFieldAction {
             "COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE" => {
                 Some(Self::RefreshReplaceOverride)
             }
+            "COPIED_FIELD_ACTION_KEEP_AS_MANUAL" => Some(Self::KeepAsManual),
             _ => None,
         }
     }

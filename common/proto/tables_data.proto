@@ -1111,11 +1111,15 @@ message LedgerCorrectionResponse {
 
 // An empty preview lists the saved terms. A selection changes only the
 // named field's source position. Refresh keeps an existing manual value.
+// Keep as manual accepts the latest source and stores the value the field
+// copied until now over it. It needs an automatic, overridable field whose
+// copy differs from its source.
 enum CopiedFieldAction {
   COPIED_FIELD_ACTION_UNSPECIFIED = 0;
   COPIED_FIELD_ACTION_REFRESH = 1;
   COPIED_FIELD_ACTION_RESET_OVERRIDE = 2;
   COPIED_FIELD_ACTION_REFRESH_REPLACE_OVERRIDE = 3;
+  COPIED_FIELD_ACTION_KEEP_AS_MANUAL = 4;
 }
 
 message CopiedFieldSelection {
@@ -1146,6 +1150,8 @@ message CopiedField {
   kompress.common.CellValue after = 10;
   optional int64 source_entry_id = 11;
   optional int64 latest_entry_id = 12;
+  // The field may hold a manual value over its copy.
+  bool overridable = 13;
 }
 
 message CopiedFieldsResponse {
