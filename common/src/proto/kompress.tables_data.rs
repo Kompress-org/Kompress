@@ -499,7 +499,8 @@ pub struct ProtectionReason {
     pub cause: i32,
     #[prost(enumeration = "ProtectionOutcome", tag = "2")]
     pub outcome: i32,
-    /// Public names of the protected fields. Empty protects the whole record.
+    /// Public names of the protected fields, when it is not the whole record. A
+    /// lock can also protect only what follows from the record, such as its lines.
     #[prost(string, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// The protection also covers the lines of the record, new ones included.
@@ -534,6 +535,8 @@ pub struct ProtectionReason {
     pub period_start: ::prost::alloc::string::String,
     #[prost(string, tag = "14")]
     pub period_end: ::prost::alloc::string::String,
+    #[prost(bool, tag = "15")]
+    pub whole_record: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordUnlock {

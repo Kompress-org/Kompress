@@ -626,7 +626,8 @@ message ProtectedRecord {
 message ProtectionReason {
   ProtectionCause cause = 1;
   ProtectionOutcome outcome = 2;
-  // Public names of the protected fields. Empty protects the whole record.
+  // Public names of the protected fields, when it is not the whole record. A
+  // lock can also protect only what follows from the record, such as its lines.
   repeated string columns = 3;
   // The protection also covers the lines of the record, new ones included.
   bool covers_lines = 4;
@@ -649,6 +650,7 @@ message ProtectionReason {
   // Its first and last day as civil dates. Empty for people who may not read it.
   string period_start = 13;
   string period_end = 14;
+  bool whole_record = 15;
 }
 
 message RecordUnlock {
