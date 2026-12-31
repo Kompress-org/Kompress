@@ -144,6 +144,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ".kompress.document_data.Document.archived_at",
             "#[serde(default)]",
         )
+        .field_attribute(
+            ".kompress.document_data.DocumentPdf.warnings",
+            "#[serde(default)]",
+        )
         .type_attribute(
             ".kompress.document_data.DocumentTemplateVersion",
             "#[derive(Eq)]",

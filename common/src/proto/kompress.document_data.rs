@@ -507,6 +507,11 @@ pub struct DocumentPdf {
     pub renderer_version: ::prost::alloc::string::String,
     #[prost(uint32, tag = "3")]
     pub pages: u32,
+    /// What the template itself warns about with <kompress-warning>, in document order.
+    /// The PDF is complete either way.
+    #[prost(string, repeated, tag = "4")]
+    #[serde(default)]
+    pub warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
