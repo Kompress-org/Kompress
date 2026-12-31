@@ -121,12 +121,12 @@
 // The goods as a table. Every product has its numbers on its first line, and a
 // long text goes on below itself, inside its own column. Without the prices the
 // names and the batch numbers have the whole middle of the line.
-#let goods-table(products, expiry-label, unit-label) = {
+#let goods-table(products, expiry-label) = {
   let widest(key, least, most) = calc.min(most, calc.max(least, ..products.map(product => length-of(product.at(key)))))
   let card = widest("card", 4, 12)
   let (name, batch) = (widest("name", 5, width), widest("batch", 5, width))
   let expiry = if expiry-label == "" { 0 } else { widest("expiry", length-of(expiry-label), 10) }
-  let unit = widest("unit", length-of(unit-label), 8)
+  let unit = widest("unit", 2, 8)
 
   let name-start = card + 2
   let unit-start = width - widest("count", 5, width) - unit - 2
@@ -155,9 +155,12 @@
       wrap(product.card, card), wrap(product.name, name), wrap(product.batch, batch),
       wrap(product.expiry, calc.max(8, expiry)), wrap(product.unit, unit), (product.count,),
     )
-    range(calc.max(..cells.map(cell => cell.len()))).map(i => line(..cells.map(cell => cell.at(i, default: ""))))
+    let lines = range(calc.max(..cells.map(cell => cell.len()))).map(i => line(..cells.map(cell => cell.at(i, default: ""))))
+    // The other properties of a product stand under its name and may use the rest of the line.
+    let details = product.details.map(text => wrap(text, width - name-start))
+    lines + details.flatten().map(text => row((name-start, text)))
   })
-  (head: line("KÓD", "Tovar", "Šarža", expiry-label, unit-label, "Počet"), rows: rows)
+  (head: line("KÓD", "Tovar", "Šarža", expiry-label, "MJ", "Počet"), rows: rows)
 }
 
 // ---------- Reading the data ----------
@@ -238,8 +241,16 @@
     let found = list(item, "einvoice_line_properties").find(property => field(property, "Name") == name)
     if found == none { "" } else { field(found, "Value") }
   }
+  // The first batch and the first expiry have a column of their own. Every other property is printed as Name: Value.
+  let others(item) = {
+    let properties = list(item, "einvoice_line_properties")
+    let in-columns = ("Šarža", "Expirácia").map(name => properties.position(property => field(property, "Name") == name))
+    let rest = properties.enumerate().filter(((i, _)) => i not in in-columns).map(((_, property)) => {
+      ("Name", "Value").map(name => field(property, name)).filter(text => text != "").join(": ", default: "")
+    })
+    rest.filter(text => text != "")
+  }
   let with-expiry = items.any(item => property(item, "Expirácia") != "")
-  let with-carton = items.any(item => property(item, "Ks v kartóne") != "")
   let (issued, delivered) = (field(invoice, "Issue date"), field(invoice, "Delivery date"))
 
   // Once the buyer or the delivery is in another country than the seller, every address names its own.
@@ -278,17 +289,18 @@
     ..if below-number == "" { () } else { (row((22, below-number)),) },
   ))
   let products = items.map(item => {
-    let (code, carton) = (field(item, "Unit"), property(item, "Ks v kartóne"))
+    let code = field(item, "Unit")
     (
       card: field(item, "Seller item ID"),
       name: field(item, "Item"),
       batch: property(item, "Šarža"),
       expiry: property(item, "Expirácia"),
-      unit: (units.at(code, default: code), carton).filter(text => text != "").join("/", default: ""),
+      unit: units.at(code, default: code),
       count: plain-number(field(item, "Quantity")),
+      details: others(item),
     )
   })
-  let table = goods-table(products, if with-expiry { "EXP" } else { "" }, if with-carton { "MJ/KART" } else { "MJ" })
+  let table = goods-table(products, if with-expiry { "EXP" } else { "" })
   let goods-head = (rule, table.head, "")
 
   let street = field(invoice, "Delivery street")

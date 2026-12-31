@@ -177,12 +177,12 @@
 // The goods as a table. Every product has its numbers on its first line, and a
 // long text goes on below itself, inside its own column. The columns stand where
 // the old form had them. Only when a text does not fit there do they move.
-#let goods-table(products, expiry-label, unit-label) = {
+#let goods-table(products, expiry-label) = {
   let widest(key, least, most) = calc.min(most, calc.max(least, ..products.map(product => length-of(product.at(key)))))
   let (card, rate) = (widest("card", 4, 12), widest("rate", 2, 6))
   let (name, batch) = (widest("name", 5, width), widest("batch", 5, width))
   let expiry = if expiry-label == "" { 0 } else { widest("expiry", length-of(expiry-label), 10) }
-  let unit = widest("unit", length-of(unit-label), 8)
+  let unit = widest("unit", 2, 8)
 
   let name-start = card + rate + 2
   let price-end = width - widest("count", 5, width) - 2
@@ -215,7 +215,7 @@
     (expiry-start, expiry), (unit-start, unit), end(price-end, price), end(width, count),
   )
   let head = (
-    line("", "DPH", "Tovar", "Šarža", expiry-label, unit-label, "JCzaMJ", "Počet"),
+    line("", "DPH", "Tovar", "Šarža", expiry-label, "MJ", "JCzaMJ", "Počet"),
     line("", "%", "", "", "", "", "bezDPH", ""),
   )
   let rows = products.map(product => {
@@ -224,9 +224,9 @@
       wrap(product.expiry, calc.max(8, expiry)), wrap(product.unit, unit), (product.price,), (product.count,),
     )
     let lines = range(calc.max(..cells.map(cell => cell.len()))).map(i => line(..cells.map(cell => cell.at(i, default: ""))))
-    // The discounts and charges of a product stand under its name and may use the rest of the line.
-    let changes = product.changes.map(change => wrap(change.label + ": " + change.amount, width - name-start))
-    lines + changes.flatten().map(text => row((name-start, text)))
+    // The other properties, the discounts and the charges of a product stand under its name and may use the rest of the line.
+    let details = product.details.map(text => wrap(text, width - name-start))
+    lines + details.flatten().map(text => row((name-start, text)))
   })
   (head: head, rows: rows)
 }
@@ -420,8 +420,16 @@
     let found = list(item, "einvoice_line_properties").find(property => field(property, "Name") == name)
     if found == none { "" } else { field(found, "Value") }
   }
+  // The first batch and the first expiry have a column of their own. Every other property is printed as Name: Value.
+  let others(item) = {
+    let properties = list(item, "einvoice_line_properties")
+    let in-columns = ("Šarža", "Expirácia").map(name => properties.position(property => field(property, "Name") == name))
+    let rest = properties.enumerate().filter(((i, _)) => i not in in-columns).map(((_, property)) => {
+      ("Name", "Value").map(name => field(property, name)).filter(text => text != "").join(": ", default: "")
+    })
+    rest.filter(text => text != "")
+  }
   let with-expiry = items.any(item => property(item, "Expirácia") != "")
-  let with-carton = items.any(item => property(item, "Ks v kartóne") != "")
   let issued = field(invoice, "Issue date")
   let due = field(invoice, "Due date")
   let (delivered, tax-point) = (field(invoice, "Delivery date"), field(invoice, "Tax point date"))
@@ -469,7 +477,7 @@
     (calc.max(0, calc.min(22, 47 - length-of(number))), number), (48, "VS :" + field(paid-to, "Payment ID")), end(width, page),
   ), ..originals))
   let products = items.map(item => {
-    let (code, carton) = (field(item, "Unit"), property(item, "Ks v kartóne"))
+    let code = field(item, "Unit")
     // 12.50/100 is a price for a hundred pieces.
     let (price, base) = (money(item, "Unit price"), plain-number(field(item, "Price base quantity")))
     (
@@ -478,13 +486,13 @@
       name: field(item, "Item"),
       batch: property(item, "Šarža"),
       expiry: property(item, "Expirácia"),
-      unit: (units.at(code, default: code), carton).filter(text => text != "").join("/", default: ""),
+      unit: units.at(code, default: code),
       price: price + if price == "" or base in ("", "1") { "" } else { "/" + base },
       count: plain-number(field(item, "Quantity")),
-      changes: price-changes(item, "einvoice_line_discounts"),
+      details: others(item) + price-changes(item, "einvoice_line_discounts").map(change => change.label + ": " + change.amount),
     )
   })
-  let table = goods-table(products, if with-expiry { "EXP" } else { "" }, if with-carton { "MJ/KART" } else { "MJ" })
+  let table = goods-table(products, if with-expiry { "EXP" } else { "" })
   let goods-head = (rule, ..table.head, "")
 
   let street = field(invoice, "Delivery street")

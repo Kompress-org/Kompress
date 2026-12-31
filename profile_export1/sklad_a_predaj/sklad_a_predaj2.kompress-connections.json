@@ -507,12 +507,12 @@
               ]
             },
             {
-              "key": "pack", "label": "Ks v kartóne",
+              "key": "pack", "label": "Balenie",
               "table": {"name": "einvoice_line_properties", "global": true}, "can_create": true,
               "pairs": [
                 {"column": {"name": "Line"}, "value": {"kind": {"Row": "line"}}},
-                {"column": {"name": "Name"}, "value": {"kind": {"Fixed": {"kind": {"Text": "Ks v kartóne"}}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Ks v Kart"}, "filled": true}]}},
-                {"column": {"name": "Value"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Ks v Kart"}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Ks v Kart"}, "filled": true}]}}
+                {"column": {"name": "Name"}, "value": {"kind": {"Fixed": {"kind": {"Text": "Balenie"}}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Balenie"}, "filled": true}]}},
+                {"column": {"name": "Value"}, "value": {"kind": {"Source": {"table": {"name": "Tovar"}, "name": "Balenie"}}, "only_when": [{"column": {"table": {"name": "Tovar"}, "name": "Balenie"}, "filled": true}]}}
               ]
             },
             {

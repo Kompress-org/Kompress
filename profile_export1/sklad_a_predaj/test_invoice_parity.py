@@ -245,6 +245,7 @@ class InvoiceParity(unittest.TestCase):
             "einvoice_vat": (("einvoice_vat", "Invoice"),), "einvoice_references": (("einvoice_references", "Invoice"),),
             "einvoice_lines": (("einvoice_lines", "Invoice"),),
             "einvoice_line_codes": (("einvoice_lines", "Invoice"), ("einvoice_line_codes", "Line")),
+            "einvoice_line_properties": (("einvoice_lines", "Invoice"), ("einvoice_line_properties", "Line")),
         }
         for mapping in mappings:
             written = xml_fields(tables, mapping)
@@ -253,6 +254,7 @@ class InvoiceParity(unittest.TestCase):
                 ("einvoice_accounts", "Account name"), ("einvoice_accounts", "Payment provider ID"),
                 ("einvoice_vat", "Exemption reason code"), ("einvoice_vat", "Exemption reason"),
                 ("einvoice_lines", "Origin country"), ("einvoice_line_codes", "Code"), ("einvoice_line_codes", "Scheme"),
+                ("einvoice_line_properties", "Name"), ("einvoice_line_properties", "Value"),
             ):
                 with self.subTest(mapping=mapping["name"], table=table, column=column):
                     self.assertIn((table, column), supplied)

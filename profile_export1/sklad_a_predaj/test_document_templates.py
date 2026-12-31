@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import textwrap
 import unittest
 
 
@@ -253,6 +254,52 @@ class DocumentTemplates(unittest.TestCase):
                     f"{'    DPH Tovar':18}{'Šarža':22}{'EXP':12}{'MJ':10}JCzaMJ{'Počet':>7}",
                     f"{'1001 23 Stolička':18}{'ŠARŽA-2027-0001-ABCD':22}{'2027-01-31':12}{'KS':11}50.00{'2':>7}",
                 )
+
+    def test_every_other_property_of_an_item_is_printed_under_it(self):
+        data = invoice()
+        data["einvoice_lines"][0]["einvoice_line_properties"] = rows(
+            "einvoice_line_properties", {"Name": "Balenie", "Value": "2 ks"}, {"Name": "Expirácia", "Value": "05/2028"},
+            {"Name": "Šarža", "Value": "ŽLT-01"}, {"Name": "Farba", "Value": "zelená"}, {"Name": "Šarža", "Value": "ŽLT-02"},
+            {"Name": "Expirácia", "Value": "06/2028"}, {"Name": "Krehké", "Value": None}, {"Name": None, "Value": None})
+        # Only the first batch and the first expiry have a column.
+        properties = ["Balenie: 2 ks", "Farba: zelená", "Šarža: ŽLT-02", "Expirácia: 06/2028", "Krehké"]
+        priced = (
+            f"{'    DPH Tovar':31}{'Šarža':11}{'EXP':10}{'MJ':10}JCzaMJ{'Počet':>7}",
+            f"{'1001 23 Dubová stolička':31}{'ŽLT-01':11}{'05/2028':10}{'KS':11}50.00{'2':>7}",
+            [" " * 8 + text for text in (*properties, "Zľava, vernostná: -5.00")],
+        )
+        for template, (heading, item, below) in {
+            "invoice.typ": priced,
+            "proforma.typ": priced,
+            "delivery_note.typ": (
+                f"{'KÓD':6}{'Tovar':30}{'Šarža':21}{'EXP':9}{'MJ':4}Počet",
+                f"{'1001':6}{'Dubová stolička':30}{'ŽLT-01':21}{'05/2028':9}KS{'2':>7}",
+                [" " * 6 + text for text in properties],
+            ),
+        }.items():
+            with self.subTest(template=template):
+                lines = self.one_page(template, data)
+                self.assertLines(lines, heading, item)
+                start = lines.index(item) + 1
+                self.assertEqual(lines[start:start + len(below)], below)
+                text = "\n".join(lines)
+                for printed in ("Balenie", "Farba", "Krehké"):
+                    self.assertEqual(text.count(printed), 1)
+                for absent in ("MJ/", "KS/"):
+                    self.assertNotIn(absent, text)
+
+    def test_a_long_property_wraps_below_itself(self):
+        data = invoice()
+        value = " ".join(["lakovaná dubová doska"] * 8)
+        data["einvoice_lines"][0]["einvoice_line_properties"] = rows(
+            "einvoice_line_properties", {"Name": "Popis", "Value": value})
+        for template, indent in (("invoice.typ", 8), ("proforma.typ", 8), ("delivery_note.typ", 6)):
+            with self.subTest(template=template):
+                lines = self.one_page(template, data)
+                expected = [" " * indent + line for line in textwrap.wrap("Popis: " + value, WIDTH - indent)]
+                self.assertGreater(len(expected), 1)
+                start = lines.index(expected[0])
+                self.assertEqual(lines[start:start + len(expected)], expected)
 
     def test_a_long_delivery_note_number_keeps_its_own_line(self):
         lines = self.one_page("invoice.typ", invoice())
