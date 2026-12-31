@@ -167,11 +167,27 @@ class InvoiceParity(unittest.TestCase):
                     for table in lists:
                         self.assertIn(f"link({parent})", {c.get("field_type") for c in tables[table].values()})
                         parent = table
-                    table, *links, column = column.split(".")
+                    # A path through a link, such as Seller.DIC, is no column of the invoice table.
+                    table, column = column.split(".", 1)
                     self.assertEqual(table, parent)
-                    for link in links:
-                        table = re.fullmatch(r"link\((\w+)\)", tables[table][link]["field_type"]).group(1)
                     self.assertIn(column, tables[table])
+
+    def test_tax_ids_and_bank_names_come_from_columns_of_the_invoice_tables(self):
+        tables, _ = outgoing()
+        for party in ("Seller", "Buyer"):
+            self.assertEqual(tables["einvoices"][f"{party} tax id"]["linked_value"],
+                             {"link_column": party, "source_column": "DIC"})
+        # The accounts are declared only by the server, the sales profile fills them in.
+        self.assertEqual(tables["einvoice_accounts"]["Bank name"]["field_type"], "text")
+        bank = "einvoice_accounts[].einvoice_accounts.Bank name"
+        for name, prints_bank in (("invoice.typ", True), ("proforma.typ", True), ("delivery_note.typ", False)):
+            with self.subTest(template=name):
+                fields = template_fields(name)
+                self.assertIn("einvoices.Seller tax id", fields)
+                self.assertIn("einvoices.Buyer tax id", fields)
+                self.assertEqual(bank in fields, prints_bank)
+                source = (SALES / name).read_text(encoding="utf-8")
+                self.assertNotRegex(source, r'part\(invoice, "(Seller|Buyer)"\)')
 
     def test_proforma_and_delivery_note_never_ask_for_what_they_must_not_print(self):
         tables, _ = outgoing()
@@ -180,7 +196,7 @@ class InvoiceParity(unittest.TestCase):
             self.assertFalse([field for field in proforma + note if table in field])
         for column in ("Tax total", "Tax inclusive total", "VAT in EUR", "Tax point date", "Delivery note"):
             self.assertNotIn(f"einvoices.{column}", proforma)
-        for column in ("Note", "Type code", "Due date", "Tax point date", "Seller.Banka"):
+        for column in ("Note", "Type code", "Due date", "Tax point date"):
             self.assertNotIn(f"einvoices.{column}", note)
         self.assertFalse([field for field in note if "einvoice_accounts" in field or "discounts" in field])
         amounts = {(table, column) for table, columns in tables.items() for column, declared in columns.items()

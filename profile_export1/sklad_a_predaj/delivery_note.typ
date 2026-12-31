@@ -17,7 +17,7 @@
   "einvoices.Seller legal information",
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
-  "einvoices.Seller.DIC",
+  "einvoices.Seller tax id",
   "einvoices.Buyer name",
   "einvoices.Buyer street",
   "einvoices.Buyer postal code",
@@ -26,7 +26,7 @@
   "einvoices.Buyer registration id",
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
-  "einvoices.Buyer.DIC",
+  "einvoices.Buyer tax id",
   "einvoices.Delivery name",
   "einvoices.Delivery street",
   "einvoices.Delivery postal code",
@@ -204,7 +204,7 @@
   let items = list(data, "einvoice_lines")
   let blank(..names) = names.pos().any(name => field(invoice, name) == "")
   let gaps = (
-    ("číslo dodacieho listu", blank("Delivery note") and blank("Number")),
+    ("číslo dodacieho listu", blank("Delivery note")),
     ("názov dodávateľa", blank("Seller name")),
     ("adresa dodávateľa", blank("Seller street", "Seller city")),
     ("názov odberateľa", blank("Buyer name")),
@@ -251,11 +251,12 @@
   ))
   // Long numbers start further left, so the line in the middle stays straight.
   let before-middle(column, text) = (calc.min(column, 39 - length-of(text)), text)
-  let buyer-tax = field(part(invoice, "Buyer"), "DIC")
+  let buyer-tax = field(invoice, "Buyer tax id")
 
   let (own-number, invoice-number) = (field(invoice, "Delivery note"), field(invoice, "Number"))
-  let number = "DODACÍ LIST č.: " + if own-number == "" { invoice-number } else { own-number }
-  let belongs = if own-number == "" or invoice-number in ("", own-number) { "" } else { "Faktúra č.: " + invoice-number }
+  // The number of the invoice never stands in for the number of the delivery note.
+  let number = "DODACÍ LIST č.: " + own-number
+  let belongs = if invoice-number == "" { "" } else { "Faktúra č.: " + invoice-number }
   // The invoice ends before the 13 characters of the page count. Beside a long number it goes to its own line.
   let fits = length-of(number) + length-of(belongs) <= 60
   let (beside-number, below-number) = if fits { (belongs, "") } else { ("", belongs) }
@@ -295,7 +296,7 @@
       (34, "Dátum dodania    :" + short-date(delivered)),
     ),
     row(
-      (0, "DIČ:" + field(part(invoice, "Seller"), "DIC")),
+      (0, "DIČ:" + field(invoice, "Seller tax id")),
       (34, if issued == "" { "" } else { "Dátum vyhotovenia:" + short-date(issued) }),
     ),
     "IČ DPH:" + field(invoice, "Seller vat id"),
@@ -384,7 +385,7 @@
     }
   })
 
-  set document(title: "Dodací list " + if own-number == "" { invoice-number } else { own-number })
+  set document(title: "Dodací list " + own-number)
   set page(paper: "a4", margin: margin, fill: white)
   let gap = (spacing - 1) * letters
   set par(leading: gap, spacing: gap)

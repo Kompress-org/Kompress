@@ -25,7 +25,7 @@ def rows(table, *values):
 
 def account(iban, **changes):
     return {"IBAN": iban.replace(" ", ""), "Payment ID": "2026000123", "Payment means": "30",
-            "Payment provider ID": None} | changes
+            "Bank name": None, "Payment provider ID": None} | changes
 
 
 def tax(category, rate, reason=None, code=None):
@@ -36,18 +36,18 @@ def tax(category, rate, reason=None, code=None):
 # Two chairs for 50.00 with a discount of 5.00, 21.85 of VAT and 16.85 already paid.
 INVOICE = {
     "einvoices": {
-        "Number": "2026000123", "Type code": "380", "Issue date": "2026-12-28", "Tax point date": None,
+        "Number": "2026000123", "Type code": "380", "Issue date": "2026-12-28", "Tax point date": "2026-12-26",
         "Delivery date": "2026-12-27", "Due date": "2027-01-11", "Order reference": "OBJ-7",
         "Delivery note": "DL-55", "Note": None, "Payee name": None,
         "Seller name": "Predajca, s.r.o.", "Seller street": "Moyzesova 3", "Seller postal code": "811 05",
         "Seller city": "Bratislava", "Seller country": "SK", "Seller registration id": "12345678",
-        "Seller vat id": "SK2120000773", "Seller legal information": "Mestský súd Bratislava III, vložka 1/B",
+        "Seller vat id": "SK2120000773", "Seller tax id": "2120000773",
+        "Seller legal information": "Mestský súd Bratislava III, vložka 1/B",
         "Seller telephone": "+421944111111", "Seller contact": "Ján Novák",
-        "Seller": {"DIC": "2120000773", "Banka": "Tatra banka TATRSKBX"},
         "Buyer name": "Kupec, a.s.", "Buyer street": "Dlhá 1", "Buyer postal code": "949 01",
         "Buyer city": "Nitra", "Buyer country": "SK", "Buyer registration id": "87654321",
-        "Buyer vat id": "SK2020000001", "Buyer telephone": "+421900222222", "Buyer contact": "Eva Malá",
-        "Buyer": {"DIC": "2020000001"},
+        "Buyer vat id": "SK2020000001", "Buyer tax id": "2020000001",
+        "Buyer telephone": "+421900222222", "Buyer contact": "Eva Malá",
         "Delivery name": "Sklad Nitra", "Delivery street": "Poľná 5", "Delivery postal code": "949 05",
         "Delivery city": "Nitra", "Delivery country": "SK",
         "Tax exclusive total": money("95.00"), "Tax total": money("21.85"), "VAT in EUR": None,
@@ -55,7 +55,8 @@ INVOICE = {
         "Rounding amount": money("0.00"), "Payable amount": money("100.00"),
     },
     "einvoice_references": [],
-    "einvoice_accounts": rows("einvoice_accounts", account(IBAN)),
+    "einvoice_accounts": rows("einvoice_accounts", account(
+        IBAN, **{"Bank name": "Tatra banka", "Payment provider ID": "TATRSKBX"})),
     "einvoice_discounts": [],
     "einvoice_lines": [{
         "einvoice_lines": {
@@ -123,6 +124,7 @@ class DocumentTemplates(unittest.TestCase):
                 "číslo faktúry", "názov predávajúceho", "názov kupujúceho", "dátum vyhotovenia",
                 "dátum splatnosti", "základ DPH spolu", "DPH spolu", "suma na úhradu", "položky faktúry",
                 "rozpis DPH", "adresa predávajúceho", "adresa kupujúceho", "IČ DPH predávajúceho", "dátum dodania",
+                "typ dokladu",
             ),
             "proforma.typ": (
                 "číslo predfaktúry", "názov predávajúceho", "adresa predávajúceho", "názov kupujúceho",
@@ -151,7 +153,7 @@ class DocumentTemplates(unittest.TestCase):
         self.assertLines(
             lines,
             " " * 22 + "FAKTÚRA č.: 2026000123    VS :2026000123",
-            f"{'Predávajúci:':17}{'IČO:':6}{'12345678':11}Daňová povinnosť :27-12-26 KS 0008",
+            f"{'Predávajúci:':17}{'IČO:':6}{'12345678':11}Daňová povinnosť :26-12-26",
             f"{'DIČ:2120000773':34}Dátum vyhotovenia:28-12-26 Splatná  14dní",
             f"{'IČ DPH:SK2120000773':34}Dátum dodania    :27-12-26 do 11-01-27",
             "sídlo: Predajca, s.r.o., Moyzesova 3, 811 05 Bratislava",
@@ -172,14 +174,18 @@ class DocumentTemplates(unittest.TestCase):
         )
         text = "\n".join(lines)
         self.assertIn("spôsob úhrady: PREVOD", text)
-        for absent in ("Mena:", "DPH v EUR", "Zaokrúhlenie", "Príjemca platby"):
+        for absent in ("KS 0008", "Mena:", "DPH v EUR", "Zaokrúhlenie", "Príjemca platby"):
             self.assertNotIn(absent, text)
 
-    def test_the_issue_date_never_stands_in_for_another_date(self):
-        lines = self.one_page("invoice.typ", invoice({"Delivery date": None}), "dátum dodania")
-        text = "\n".join(lines)
-        self.assertIn("Daňová povinnosť : ", text)
-        self.assertEqual(text.count("28-12-26"), 1)
+    def test_no_date_stands_in_for_another_date(self):
+        seller = f"{'Predávajúci:':17}{'IČO:':6}{'12345678':11}Daňová povinnosť :"
+        lines = self.one_page("invoice.typ", invoice({"Tax point date": None}))
+        self.assertLines(lines, seller, f"{'IČ DPH:SK2120000773':34}Dátum dodania    :27-12-26 do 11-01-27")
+        lines = self.one_page("invoice.typ", invoice({"Delivery date": None}))
+        self.assertLines(lines, seller + "26-12-26", f"{'IČ DPH:SK2120000773':61}do 11-01-27")
+        lines = self.one_page("invoice.typ", invoice({"Delivery date": None, "Tax point date": None}), "dátum dodania")
+        self.assertLines(lines, seller)
+        self.assertEqual("\n".join(lines).count("28-12-26"), 1)
         # The due date stays readable before the invoice has its day of issue.
         lines = self.one_page("invoice.typ", invoice({"Issue date": None}), "dátum vyhotovenia")
         self.assertLines(lines, f"{'IČ DPH:SK2120000773':34}Dátum dodania    :27-12-26 do 11-01-27")
@@ -347,17 +353,26 @@ class DocumentTemplates(unittest.TestCase):
             self.one_page("invoice.typ", invoice({"Type code": code, "Due date": None}, einvoice_accounts=[],
                                                  einvoice_references=[reference("change")]))
 
-    def test_an_advance_invoice_names_the_day_of_the_payment(self):
-        advance = {"Type code": "388", "Delivery date": None, "Tax point date": "2026-12-20"}
-        lines = self.one_page("invoice.typ", invoice(advance))
-        self.assertLines(
-            lines,
-            " " * 16 + "FAKTÚRA K PLATBE č.: 2026000123 VS :2026000123",
-            f"{'IČ DPH:SK2120000773':34}Platba prijatá   :20-12-26 do 11-01-27",
-        )
-        self.assertNotIn("Dátum dodania", "\n".join(lines))
-        lines = self.one_page("invoice.typ", invoice({"Type code": "388"}))
-        self.assertLines(lines, " " * 22 + "FAKTÚRA č.: 2026000123    VS :2026000123")
+    def test_a_tax_invoice_without_a_delivery_is_not_guessed_to_be_an_advance(self):
+        for delivered, supplied in ((None, ""), ("2026-12-27", "Dátum dodania    :27-12-26")):
+            with self.subTest(delivered=delivered):
+                lines = self.one_page("invoice.typ", invoice({
+                    "Type code": "388", "Delivery date": delivered, "Tax point date": "2026-12-20"}))
+                self.assertLines(
+                    lines,
+                    " " * 22 + "FAKTÚRA č.: 2026000123    VS :2026000123",
+                    f"{'Predávajúci:':17}{'IČO:':6}{'12345678':11}Daňová povinnosť :20-12-26",
+                    f"{'IČ DPH:SK2120000773':34}{supplied:27}do 11-01-27",
+                )
+                for absent in ("K PLATBE", "Platba prijatá"):
+                    self.assertNotIn(absent, "\n".join(lines))
+
+    def test_a_type_code_without_a_title_is_never_called_an_invoice(self):
+        for code, title in ((None, "č.: 2026000123"), ("", "č.: 2026000123"), ("999", "999 č.: 2026000123")):
+            with self.subTest(code=code):
+                lines = self.one_page("invoice.typ", invoice({"Type code": code}), "typ dokladu")
+                self.assertEqual(lines[1], f"{' ' * 22 + title:48}VS :2026000123")
+                self.assertNotIn("FAKTÚRA", "\n".join(lines))
 
     def test_a_seller_outside_vat_prints_no_vat(self):
         data = invoice({"Seller vat id": None, "Tax total": None}, einvoice_vat=[tax("O", None)])
@@ -367,23 +382,39 @@ class DocumentTemplates(unittest.TestCase):
         for absent in ("Základ", "Spolu s DPH"):
             self.assertNotIn(absent, "\n".join(lines))
 
-    def test_every_account_is_printed_once_with_its_own_bic(self):
-        data = invoice({"Seller": {"DIC": "2120000773", "Banka": "SBERBANK"}, "Payee name": "Faktor, a.s."},
-                       einvoice_accounts=[
-            account(IBAN, **{"Payment means": None}), account(IBAN),
-            account(OTHER_IBAN, **{"Payment provider ID": "GIBASKBX"}),
+    def test_every_account_is_printed_once_with_its_own_bank_and_bic(self):
+        data = invoice({"Payee name": "Faktor, a.s."}, einvoice_accounts=[
+            # The last word of a bank name is never taken for its BIC.
+            account(IBAN, **{"Bank name": "Tatra banka TATRSKBX"}),
+            account(IBAN, **{"Bank name": "Tatra banka TATRSKBX", "Payment ID": "7"}),
+            account(OTHER_IBAN, **{"Bank name": "Slovenská sporiteľňa", "Payment provider ID": "GIBASKBX"}),
+            account(OTHER_IBAN),
+            account("", **{"Bank name": "Tatra banka", "Payment provider ID": "TATRSKBX"}),
         ])
         for template in ("invoice.typ", "proforma.typ"):
             with self.subTest(template=template):
                 lines = self.one_page(template, data)
-                start = lines.index(f"banka: SBERBANK, č.účtu-IBAN: {IBAN}")
-                self.assertEqual(lines[start + 1:start + 3], [
-                    f"č.účtu-IBAN: {OTHER_IBAN}, BIC: GIBASKBX", "Príjemca platby: Faktor, a.s."])
-                self.assertIn("spôsob úhrady: PREVOD", "\n".join(lines))
+                start = lines.index(f"banka: Tatra banka TATRSKBX, č.účtu-IBAN: {IBAN}")
+                self.assertEqual(lines[start + 1:start + 6], [
+                    "banka: Slovenská sporiteľňa",
+                    f"č.účtu-IBAN: {OTHER_IBAN}, BIC: GIBASKBX",
+                    f"č.účtu-IBAN: {OTHER_IBAN}",
+                    "banka: Tatra banka, BIC: TATRSKBX",
+                    "Príjemca platby: Faktor, a.s.",
+                ])
         self.one_page("invoice.typ", invoice(einvoice_accounts=[]), "IBAN")
         self.one_page("proforma.typ", invoice(einvoice_accounts=[account("")]), "IBAN")
         for template in ("invoice.typ", "proforma.typ"):
             self.one_page(template, invoice(einvoice_accounts=[account("", **{"Payment means": "10"})]))
+
+    def test_an_account_alone_names_no_payment_method(self):
+        for means in (None, ""):
+            data = invoice(einvoice_accounts=[account(IBAN, **{"Payment means": means})])
+            for template in ("invoice.typ", "proforma.typ"):
+                with self.subTest(template=template, means=means):
+                    lines = self.one_page(template, data)
+                    self.assertLines(lines, f"č.účtu-IBAN: {IBAN}")
+                    self.assertNotIn("spôsob úhrady", "\n".join(lines))
 
     def test_addresses_name_their_country_once_one_is_abroad(self):
         for template in ("invoice.typ", "proforma.typ", "delivery_note.typ"):
@@ -437,8 +468,13 @@ class DocumentTemplates(unittest.TestCase):
             self.assertNotIn(absent, text)
 
     def test_delivery_note_keeps_both_numbers_apart(self):
-        lines = self.one_page("delivery_note.typ", invoice({"Delivery note": None}))
-        self.assertLines(lines, " " * 22 + "DODACÍ LIST č.: 2026000123")
+        # The number of the invoice never becomes the number of the delivery note.
+        lines = self.one_page("delivery_note.typ", invoice({"Delivery note": None}), "číslo dodacieho listu")
+        self.assertEqual(lines[1], " " * 22 + f"{'DODACÍ LIST č.:':18}Faktúra č.: 2026000123")
+        lines = self.one_page("delivery_note.typ", invoice({"Delivery note": "2026000123"}))
+        self.assertEqual(lines[1], " " * 12 + "DODACÍ LIST č.: 2026000123  Faktúra č.: 2026000123")
+        lines = self.one_page("delivery_note.typ", invoice({"Number": None}))
+        self.assertEqual(lines[1], " " * 22 + "DODACÍ LIST č.: DL-55")
         self.assertNotIn("Faktúra č.:", "\n".join(lines))
         number = "DL-" + "9" * 40
         lines = self.one_page("delivery_note.typ", invoice({"Delivery note": number}))

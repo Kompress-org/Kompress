@@ -378,6 +378,7 @@
               "pairs": [
                 {"column": {"name": "Invoice"}, "value": {"kind": {"Row": "invoice"}}},
                 {"column": {"name": "Payment means"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Sposob_uhrady"}}}},
+                {"column": {"name": "Bank name"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Banka_dodavatela"}}}},
                 {"column": {"name": "IBAN"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "Ucet_dodavatela"}}}},
                 {"column": {"name": "Payment ID"}, "value": {"kind": {"Source": {"table": {"name": "Zakazka"}, "name": "VS"}}}}
               ]

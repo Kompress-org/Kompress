@@ -22,8 +22,7 @@
   "einvoices.Seller legal information",
   "einvoices.Seller telephone",
   "einvoices.Seller contact",
-  "einvoices.Seller.DIC",
-  "einvoices.Seller.Banka",
+  "einvoices.Seller tax id",
   "einvoices.Buyer name",
   "einvoices.Buyer street",
   "einvoices.Buyer postal code",
@@ -33,7 +32,7 @@
   "einvoices.Buyer vat id",
   "einvoices.Buyer telephone",
   "einvoices.Buyer contact",
-  "einvoices.Buyer.DIC",
+  "einvoices.Buyer tax id",
   "einvoices.Delivery name",
   "einvoices.Delivery street",
   "einvoices.Delivery postal code",
@@ -50,6 +49,7 @@
   "einvoice_references[].einvoice_references.Original invoice number",
   "einvoice_references[].einvoice_references.Original issue date",
   "einvoice_references[].einvoice_references.Purpose",
+  "einvoice_accounts[].einvoice_accounts.Bank name",
   "einvoice_accounts[].einvoice_accounts.IBAN",
   "einvoice_accounts[].einvoice_accounts.Payment ID",
   "einvoice_accounts[].einvoice_accounts.Payment means",
@@ -104,7 +104,6 @@
   HUR: "HOD", DAY: "DEŇ", SET: "SADA", PR: "PÁR", XPK: "BAL", XBX: "KRAB", XCT: "KART", XPX: "PAL",
   TNE: "T", KMT: "KM", KWH: "KWH", NAR: "KS", PCE: "KS", XPP: "KS",
 )
-#let constant-symbol = "0008"
 
 // ---------- Placing text on the 75 character grid ----------
 
@@ -312,33 +311,17 @@
   iban.replace(regex(".{4}"), part => part.text + " ").trim()
 }
 
-// Every account of the seller once, the first one behind the name of the bank.
-#let account-lines(bank, accounts) = {
-  let ibans = accounts.filter(account => field(account, "IBAN") != "")
-    .dedup(key: account => account-number(field(account, "IBAN")))
-  if ibans.len() == 0 { return if bank == "" { () } else { ("banka: " + bank,) } }
-  // Banka may end with the BIC. The last word is one when BIC stands before it or when it names the
-  // country of the IBAN, so SBERBANK stays a part of the name.
-  let written = ""
-  let found = bank.match(regex("\\b(BIC:? ?)?([A-Z]{4}([A-Z]{2})[A-Z0-9]{2}([A-Z0-9]{3})?)$"))
-  if found != none {
-    let (marker, bic, country, _) = found.captures
-    if marker != none or upper(field(ibans.first(), "IBAN")).starts-with(country) {
-      written = bic
-      bank = bank.slice(0, found.start).trim(regex("[ ,:/-]"))
-    }
-  }
-  let lines = ibans.enumerate().map(((i, account)) => {
-    let given = field(account, "Payment provider ID")
-    // Banka belongs to the first account only.
-    let bic = if given == "" and i == 0 { written } else { given }
-    "č.účtu-IBAN: " + account-number(field(account, "IBAN")) + if bic == "" { "" } else { ", BIC: " + bic }
-  })
-  if bank == "" { return lines }
-  let first = "banka: " + bank + ", " + lines.first()
+// Every account once, with the bank, the number and the BIC of its own row.
+#let account-lines(accounts) = accounts.map(account => {
+  let parts = (
+    ("banka: ", field(account, "Bank name")),
+    ("č.účtu-IBAN: ", account-number(field(account, "IBAN"))),
+    ("BIC: ", field(account, "Payment provider ID")),
+  ).filter(((_, value)) => value != "").map(((label, value)) => label + value)
+  let line = parts.join(", ", default: "")
   // A long name keeps its own line, so that no account number breaks in two.
-  if length-of(first) <= width { (first, ..lines.slice(1)) } else { ("banka: " + bank, ..lines) }
-}
+  if length-of(line) <= width or parts.len() == 1 { (line,) } else { (parts.first(), parts.slice(1).join(", ")) }
+}).dedup().flatten()
 
 // What a finished invoice has. A gap stays blank on the paper and is named in a warning above the preview.
 // To refuse the print instead, call panic with the same text.
@@ -380,6 +363,7 @@
       and references.all(ref => field(ref, "Original invoice number") == "")),
     ("IBAN", not credit and by-transfer and is-positive(money(invoice, "Payable amount"))
       and accounts.all(account => field(account, "IBAN") == "")),
+    ("typ dokladu", field(invoice, "Type code") not in titles),
   )
   gaps.filter(((_, gap)) => gap).map(((label, _)) => label)
 }
@@ -407,12 +391,7 @@
   let issued = field(invoice, "Issue date")
   let due = field(invoice, "Due date")
   let (delivered, tax-point) = (field(invoice, "Delivery date"), field(invoice, "Tax point date"))
-  // An advance is invoiced before the delivery, its day is the day the payment came.
-  let advance = type-code == "388" and delivered == ""
-  let supplied = if advance { "Platba prijatá   :" + short-date(tax-point) } else if delivered == "" and tax-point != "" {
-    // The tax point alone is enough, for example for the services of a month.
-    ""
-  } else { "Dátum dodania    :" + short-date(delivered) }
+  let supplied = if delivered == "" { "" } else { "Dátum dodania    :" + short-date(delivered) }
   let (issued-day, due-day) = (day(issued), day(due))
   let due-days = if issued-day == none or due-day == none { "" } else {
     let days = int((due-day - issued-day).days())
@@ -440,10 +419,11 @@
   ))
   // Long numbers start further left, so the line in the middle stays straight.
   let before-middle(column, text) = (calc.min(column, 39 - length-of(text)), text)
-  let buyer-tax = field(part(invoice, "Buyer"), "DIC")
+  let buyer-tax = field(invoice, "Buyer tax id")
 
-  let kind = if advance { "FAKTÚRA K PLATBE" } else { titles.at(type-code, default: "FAKTÚRA") }
-  let number = kind + " č.: " + field(invoice, "Number")
+  // A code without a title is printed as it is, a missing one stays missing.
+  let kind = titles.at(type-code, default: type-code)
+  let number = (kind, "č.:", field(invoice, "Number")).filter(text => text != "").join(" ")
   // A dobropis or a correction names the invoice it belongs to, a final invoice names its advances.
   let originals = list(data, "einvoice_references").filter(ref => field(ref, "Original invoice number") != "").map(ref => {
     let label = if lower(field(ref, "Purpose")) == "advance" { "Záloha, faktúra č.: " } else { "K faktúre č.: " }
@@ -486,20 +466,18 @@
   let ordered = if length-of(ordered) <= 44 { (ordered,) } else {
     (order, delivery-note).filter(text => text != "").map(text => wrap(text, 44)).flatten()
   }
-  let means = field(paid-to, "Payment means")
-  let has-iban = accounts.any(account => field(account, "IBAN") != "")
-  let payment = if means == "" and has-iban { "PREVOD" } else { payments.at(means, default: "") }
+  let payment = payments.at(field(paid-to, "Payment means"), default: "")
   let payee = field(invoice, "Payee name")
 
   let head = fold((
     rule,
     row(
       (0, "Predávajúci:"), (17, "IČO:"), (23, field(invoice, "Seller registration id")),
-      // The day of issue never stands in for the tax point.
-      (34, "Daňová povinnosť :" + short-date(if tax-point == "" { delivered } else { tax-point })), (61, "KS " + constant-symbol),
+      // No other date stands in for the tax point.
+      (34, "Daňová povinnosť :" + short-date(tax-point)),
     ),
     row(
-      (0, "DIČ:" + field(part(invoice, "Seller"), "DIC")),
+      (0, "DIČ:" + field(invoice, "Seller tax id")),
       (34, "Dátum vyhotovenia:" + short-date(issued)), (61, "Splatná"), end(width, due-days),
     ),
     row(
@@ -509,7 +487,7 @@
     "sídlo: " + seat,
     ..(
       field(invoice, "Seller legal information"),
-      ..account-lines(field(part(invoice, "Seller"), "Banka"), accounts),
+      ..account-lines(accounts),
       if payee == "" { "" } else { "Príjemca platby: " + payee },
     ).filter(text => text != ""),
     "tel.kontakt: " + field(invoice, "Seller telephone"),
@@ -648,7 +626,7 @@
     }
   })
 
-  set document(title: "Faktúra " + field(invoice, "Number"))
+  set document(title: number)
   set page(paper: "a4", margin: margin, fill: white)
   let gap = (spacing - 1) * letters
   set par(leading: gap, spacing: gap)
