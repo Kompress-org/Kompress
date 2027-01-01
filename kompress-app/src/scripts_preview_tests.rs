@@ -341,7 +341,7 @@ async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_
         let mut row = stored.clone();
         row.insert("product".into(), "2".into());
         let values = resolve_linked_values(
-            &sources, &stored, &row, &ValueWrites::default(),
+            &sources, &stored, &row, &ValueWrites::default(), &HashMap::new(),
             async |table: String, id: i64| {
                 assert_eq!((table.as_str(), id), ("product", 2), "never fetch a nested generation");
                 let mut linked = GetTableDataResponse::default();
@@ -379,6 +379,7 @@ async fn restricted_nested_copies_never_fall_back_to_a_live_row() {
     ];
     let result = resolve_linked_values(
         &sources, &HashMap::new(), &HashMap::from([("product".into(), "2".into())]), &ValueWrites::default(),
+        &HashMap::new(),
         async |table: String, id: i64| {
             assert_eq!((table.as_str(), id), ("product", 2));
             let mut linked = GetTableDataResponse::default();
@@ -403,13 +404,24 @@ async fn deep_preview_continues_only_through_a_live_lookup_at_the_same_revision(
         projection("tax", "region", "region_id"),
         projection("region", "rate", "rate"),
     ];
-    for (live, revision) in [(true, 7), (true, 8), (false, 7)] {
+    let selected = HashMap::from([("product".to_owned(), "2".to_owned())]);
+    for (again, live, revision) in [
+        (false, true, 7), (false, true, 8), (false, false, 7),
+        (true, true, 7), (true, true, 8), (true, false, 7),
+    ] {
+        // Accepting the saved product again walks the same way as selecting it.
+        let (stored, accepted) = if again {
+            (selected.clone(), reviewed(&[("product", 2, 4)]))
+        } else {
+            (HashMap::new(), HashMap::new())
+        };
         let result = resolve_linked_values(
-            &sources, &HashMap::new(), &HashMap::from([("product".into(), "2".into())]), &ValueWrites::default(),
+            &sources, &stored, &selected, &ValueWrites::default(), &accepted,
             async |table: String, id: i64| {
                 let mut row = GetTableDataResponse::default();
                 let (column, target, effective) = match (table.as_str(), id) {
                     ("product", 2) => {
+                        row.data.insert("row_revision".into(), "4".into());
                         let tax = ResolvedLinkValues {
                             data: HashMap::from([("region_id".into(), "3".into())]),
                             source_revision: 7, live, ..Default::default()
@@ -463,6 +475,132 @@ fn copied_values_come_from_where_the_server_takes_them() {
     assert_eq!(price(CopiedFrom::Nothing, &linked), vec![("price".into(), String::new())]);
 }
 
+fn reviewed(links: &[(&str, i64, i64)]) -> HashMap<String, ReviewedLink> {
+    links.iter()
+        .map(|&(column, id, revision)| (column.to_owned(), ReviewedLink::new(id, revision).unwrap()))
+        .collect()
+}
+
+/// The price an invoice copies from product 1, which costs 9 at revision 8. The
+/// saved invoice accepted it earlier at 5.
+async fn copied_price(
+    source: &LinkedValueSource,
+    product: &str,
+    overrides: &ValueWrites,
+    accepted: &[(&str, i64, i64)],
+) -> Result<String> {
+    use common::proto::kompress::tables_data::GetTableDataResponse;
+    let stored = HashMap::from([("product".to_owned(), "1".to_owned()), ("price".to_owned(), "5".to_owned())]);
+    let row = HashMap::from([("product".to_owned(), product.to_owned())]);
+    let values = resolve_linked_values(
+        std::slice::from_ref(source), &stored, &row, overrides, &reviewed(accepted),
+        |table, id| {
+            assert_eq!((table.as_str(), id), ("product", 1));
+            std::future::ready(Ok(GetTableDataResponse {
+                data: HashMap::from([("row_revision".into(), "8".into()), ("price".into(), "9".into())]),
+                ..Default::default()
+            }))
+        },
+    ).await?;
+    Ok(values["price"].clone())
+}
+
+#[tokio::test]
+async fn an_accepted_link_copies_the_reviewed_values_while_its_record_stays_the_same() {
+    let source = &linked_value_sources(&projected_invoice()).unwrap()[0];
+    let none = ValueWrites::default();
+    assert_eq!(copied_price(source, "1", &none, &[]).await.unwrap(), "5", "an unchanged link keeps its copies");
+    let price = copied_price(source, "1", &none, &[("product", 1, 8)]).await.unwrap();
+    assert_eq!(price, "9");
+
+    // The form then calculates with the accepted value.
+    let snapshot = snapshot(
+        vec![column("price", "INT"), column("total", "INT")],
+        vec![script("total", "INT", "(decimal-mul @price 2)", vec![dependency("invoice", "invoice", "", "price")])],
+    );
+    let result = evaluate_script_preview(snapshot, HashMap::from([("price".into(), price)])).unwrap();
+    assert_eq!(result["total"], "18");
+}
+
+#[tokio::test]
+async fn an_accepted_link_never_copies_another_revision_or_record() {
+    let source = &linked_value_sources(&projected_invoice()).unwrap()[0];
+    for (product, accepted, refused) in [
+        ("1", ("product", 1, 7), InvalidValue::OtherRevision), // the record changed after the review
+        ("1", ("product", 1, 9), InvalidValue::OtherRevision),
+        ("2", ("product", 1, 8), InvalidValue::OtherRecord), // another record was selected after it
+        ("1", ("product", 2, 8), InvalidValue::OtherRecord),
+        ("", ("product", 1, 8), InvalidValue::OtherRecord), // the link was emptied
+    ] {
+        let error = copied_price(source, product, &ValueWrites::default(), &[accepted]).await.unwrap_err();
+        assert_eq!(error.downcast_ref::<InvalidValue>(), Some(&refused), "{product:?} {accepted:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_batch_reads_only_the_accepted_links_of_its_own_sources() {
+    let source = &linked_value_sources(&projected_invoice()).unwrap()[0];
+    // The customer belongs to another batch and is not part of this row.
+    let other = ("customer", 7, 3);
+    let none = ValueWrites::default();
+    assert_eq!(copied_price(source, "1", &none, &[other]).await.unwrap(), "5");
+    assert_eq!(copied_price(source, "1", &none, &[other, ("product", 1, 8)]).await.unwrap(), "9");
+}
+
+#[tokio::test]
+async fn accepting_a_link_keeps_manual_values_until_they_are_reset() {
+    let source = overridable_source();
+    let accepted = [("product", 1, 8)];
+    // The saved invoice has its own price of 5 above a copied 3.
+    let saved = ValueWrites {
+        stored_manual: HashMap::from([("price".to_owned(), "3".to_owned())]), ..Default::default()
+    };
+    assert_eq!(copied_price(&source, "1", &saved, &accepted).await.unwrap(), "5");
+    for (write, price) in [(OverrideWrite::Manual("23".into()), "23"), (OverrideWrite::Automatic, "9")] {
+        let mut overrides = saved.clone();
+        overrides.submitted.insert("price".into(), write);
+        assert_eq!(copied_price(&source, "1", &overrides, &accepted).await.unwrap(), price);
+    }
+}
+
+#[tokio::test]
+async fn accepting_a_link_renews_its_nested_copies_and_never_a_copied_link_alone() {
+    use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedLinkValues, ResolvedTableLink};
+    let sources = [projection("product", "category", "category_id"), projection("category", "rate", "rate")];
+    let stored = HashMap::from([
+        ("product".to_owned(), "1".to_owned()), ("category".to_owned(), "12".to_owned()),
+        ("rate".to_owned(), "5".to_owned()),
+    ]);
+    let copies = async |accepted: &[(&str, i64, i64)]| resolve_linked_values(
+        &sources, &stored, &stored, &ValueWrites::default(), &reviewed(accepted),
+        |table, id| {
+            assert_eq!((table.as_str(), id), ("product", 1), "never fetch a nested generation");
+            std::future::ready(Ok(GetTableDataResponse {
+                data: HashMap::from([("row_revision".into(), "8".into()), ("category_id".into(), "12".into())]),
+                resolved_links: HashMap::from([("category_id".into(), ResolvedTableLink {
+                    id: 12,
+                    effective: Some(ResolvedLinkValues {
+                        data: HashMap::from([("rate".into(), "9".into())]),
+                        source_revision: 6,
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                })]),
+                ..Default::default()
+            }))
+        },
+    ).await;
+
+    let unchanged = copies(&[]).await.unwrap();
+    assert_eq!((unchanged["category"].as_str(), unchanged["rate"].as_str()), ("12", "5"));
+    let renewed = copies(&[("product", 1, 8)]).await.unwrap();
+    assert_eq!((renewed["category"].as_str(), renewed["rate"].as_str()), ("12", "9"));
+    for accepted in [&[("category", 12, 6)][..], &[("product", 1, 8), ("category", 12, 6)]] {
+        let error = copies(accepted).await.unwrap_err();
+        assert_eq!(error.downcast_ref::<InvalidValue>(), Some(&InvalidValue::OtherRecord), "{accepted:?}");
+    }
+}
+
 /// What a form row with this customer and a quantity of 12 sends.
 fn hydration(
     customer: &str,
@@ -480,11 +618,9 @@ fn hydration(
     let row = HashMap::from([
         ("customer".to_owned(), customer.to_owned()), ("quantity".to_owned(), "12".to_owned()),
     ]);
-    let links = accepted.iter()
-        .map(|&(column, id, revision)| (column.to_owned(), ReviewedLink::new(id, revision).unwrap()))
-        .collect();
     crate::grpc::hydration_request(
-        "firma".into(), "orders".into(), 5, crate::value::convert_hydration_data(&row, &schema).unwrap(), links,
+        "firma".into(), "orders".into(), 5, crate::value::convert_hydration_data(&row, &schema).unwrap(),
+        reviewed(accepted),
     )
 }
 
@@ -523,7 +659,7 @@ fn a_reviewed_link_to_another_record_than_the_row_is_refused() {
     // One wrong selection refuses the whole preview instead of being left out.
     assert!(hydration("12", &[("customer", 12, 8), ("supplier", 12, 8)]).is_err());
 
-    let links = HashMap::from([("customer".to_owned(), ReviewedLink::new(12, 8).unwrap())]);
+    let links = reviewed(&[("customer", 12, 8)]);
     for (customer, expected) in [
         (Some("12"), Ok(())),
         (Some("13"), Err(InvalidValue::OtherRecord)),

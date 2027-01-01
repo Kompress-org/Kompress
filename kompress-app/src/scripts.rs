@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use common::blueprint::ScriptEnforcement;
-use common::domain::{InvalidValue, RecordId, ReviewedLink};
+use common::domain::{InvalidValue, RecordId, RecordRevision, ReviewedLink};
 use common::field_type::FieldType;
 use common::proto::kompress::table_definition::MoneyRounding;
 use common::proto::kompress::table_script::{
@@ -488,6 +488,11 @@ fn copied_values(
 }
 
 /// Load copied inputs for the formula preview, including nested links.
+///
+/// `accepted_links` are all links a person reviewed and accepted in this form, by
+/// column. Only those of `sources` are read here, so one map serves every batch.
+/// Such a link copies again, also when it keeps its record, and only from the
+/// revision the person saw.
 pub async fn saved_linked_values(
     client: &crate::grpc::GrpcClient,
     profile_name: &str,
@@ -495,9 +500,10 @@ pub async fn saved_linked_values(
     stored_row: &HashMap<String, String>,
     row_data: &HashMap<String, String>,
     overrides: &ValueWrites,
+    accepted_links: &HashMap<String, ReviewedLink>,
 ) -> Result<HashMap<String, String>> {
     resolve_linked_values(
-        sources, stored_row, row_data, overrides,
+        sources, stored_row, row_data, overrides, accepted_links,
         |table, id| client.get_table_data(profile_name.to_owned(), table, id),
     ).await
 }
@@ -507,6 +513,7 @@ async fn resolve_linked_values<F>(
     stored_row: &HashMap<String, String>,
     row_data: &HashMap<String, String>,
     overrides: &ValueWrites,
+    accepted_links: &HashMap<String, ReviewedLink>,
     load: impl Fn(String, i64) -> F + Send,
 ) -> Result<HashMap<String, String>>
 where
@@ -526,7 +533,16 @@ where
         }).context("Circular linked value dependencies")?;
         let source = pending.remove(index);
         let position = positions.remove(&source.link_column);
-        let from = copied_from(source, stored_row, &row, position.is_some());
+        let reviewed = accepted_links.get(&source.link_column);
+        let from = copied_from(source, stored_row, &row, position.is_some() || reviewed.is_some());
+        if let Some(link) = reviewed {
+            // A copied link follows its parent and is never accepted by itself.
+            let copied = sources.iter().flat_map(|parent| &parent.columns)
+                .any(|column| column.output == source.link_column);
+            if copied || from != CopiedFrom::LinkedRow(link.id.get()) {
+                return Err(InvalidValue::OtherRecord.into());
+            }
+        }
         let linked_row = match from {
             CopiedFrom::LinkedRow(id) => {
                 let children = source.columns.iter().filter(|column|
@@ -545,9 +561,12 @@ where
                     previous => {
                         let linked = load(source.target_table.clone(), id).await
                             .with_context(|| format!("Could not load the row linked by '{}'", source.link_column))?;
+                        let revision = linked.data.get("row_revision")
+                            .and_then(|value| value.parse::<RecordRevision>().ok());
+                        if reviewed.is_some_and(|link| revision != Some(link.revision)) {
+                            return Err(InvalidValue::OtherRevision.into());
+                        }
                         if let Some((_, effective)) = previous {
-                            let revision = linked.data.get("row_revision")
-                                .and_then(|value| value.parse::<common::domain::RecordRevision>().ok());
                             anyhow::ensure!(revision.is_some_and(|revision| revision.get() == effective.source_revision),
                                 "Live link '{}' changed during preview", source.link_column);
                         }

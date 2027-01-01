@@ -20,6 +20,8 @@ pub enum InvalidValue {
     OtherPreview,
     /// The reviewed record is another one than the row points to.
     OtherRecord,
+    /// The reviewed record has another revision by now.
+    OtherRevision,
 }
 
 impl fmt::Display for InvalidValue {
