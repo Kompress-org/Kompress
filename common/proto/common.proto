@@ -116,7 +116,7 @@ message LinkValue {
   int64 id = 1;
   // Send the reviewed source row revision to refresh a reference, including
   // company selections. Omit it to keep accepted values for an unchanged id.
-  optional int64 version = 2;
+  optional int64 revision = 2;
 }
 
 message Empty {}

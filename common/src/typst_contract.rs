@@ -485,22 +485,22 @@ mod tests {
     use super::{collection_paths, parse, path_segments};
 
     #[test]
-    fn finalization_names_only_the_reviewed_revision_and_closure() {
-        use crate::proto::kompress::document_data::{DocumentRevisionRequest, FinalizeDocumentRequest};
+    fn issuing_names_only_the_reviewed_revision_and_closure() {
+        use crate::proto::kompress::document_data::{DocumentRevisionRequest, IssueDocumentRequest};
         use prost::Message;
 
-        let request = FinalizeDocumentRequest {
+        let request = IssueDocumentRequest {
             expected_closure: None,
             revision: Some(DocumentRevisionRequest {
                 profile_name: "books".into(),
                 document_id: 17,
-                expected_version_number: 1,
+                expected_revision: 1,
             }),
         };
         let mut wire = request.encode_to_vec();
         // An obsolete field 2 must never reach issuance as a rendered document.
         wire.extend_from_slice(&[0x12, 3, 1, 2, 3]);
-        assert_eq!(FinalizeDocumentRequest::decode(wire.as_slice()).unwrap(), request);
+        assert_eq!(IssueDocumentRequest::decode(wire.as_slice()).unwrap(), request);
     }
 
     #[test]
@@ -516,7 +516,7 @@ mod tests {
                 template: Some(InvoiceTemplate {
                     profile_name: "books".into(),
                     template_name: "Invoice".into(),
-                    template_version_id: 3,
+                    template_revision_id: 3,
                     may_use: true,
                     format: format.into(),
                 }),

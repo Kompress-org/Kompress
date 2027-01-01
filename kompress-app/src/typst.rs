@@ -1,4 +1,4 @@
-use common::proto::kompress::document_data::DocumentTemplateVersion;
+use common::proto::kompress::document_data::DocumentTemplateRevision;
 pub use common::typst_contract::{TypstContract, TypstContractError};
 
 /// Parses the first meaningful declaration from stored Typst source for the
@@ -9,19 +9,19 @@ pub fn parse_contract(source: &str) -> Result<TypstContract, TypstContractError>
     common::typst_contract::parse(source)
 }
 
-/// Parses the source carried by an immutable template-version response. Admin
-/// workflows should retain `version.id` separately and send it back when they
+/// Parses the source carried by an immutable template revision response. Admin
+/// workflows should retain `revision.id` separately and send it back when they
 /// submit the reviewed table mapping.
-pub fn parse_template_version(
-    version: &DocumentTemplateVersion,
+pub fn parse_template_revision(
+    revision: &DocumentTemplateRevision,
 ) -> Result<TypstContract, TypstContractError> {
-    parse_contract(&version.source_code)
+    parse_contract(&revision.source_code)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_contract, parse_template_version};
-    use common::proto::kompress::document_data::DocumentTemplateVersion;
+    use super::{parse_contract, parse_template_revision};
+    use common::proto::kompress::document_data::DocumentTemplateRevision;
 
     #[test]
     fn exposes_typst_fields_to_client_workflows() {
@@ -31,13 +31,13 @@ mod tests {
 
         assert_eq!(contract.field_paths, ["invoice.number", "items[].quantity"]);
 
-        let version = DocumentTemplateVersion {
+        let revision = DocumentTemplateRevision {
             id: 42,
             source_code: r#"#let kompress_fields = ("invoice.number",)"#.to_string(),
             ..Default::default()
         };
         assert_eq!(
-            parse_template_version(&version).unwrap().field_paths,
+            parse_template_revision(&revision).unwrap().field_paths,
             ["invoice.number"]
         );
     }

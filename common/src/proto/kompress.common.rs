@@ -235,7 +235,8 @@ pub struct LinkValue {
     /// Send the reviewed source row revision to refresh a reference, including
     /// company selections. Omit it to keep accepted values for an unchanged id.
     #[prost(int64, optional, tag = "2")]
-    pub version: ::core::option::Option<i64>,
+    #[serde(rename = "version")]
+    pub revision: ::core::option::Option<i64>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]

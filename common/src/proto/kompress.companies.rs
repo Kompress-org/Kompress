@@ -105,7 +105,7 @@ pub struct SelectCompanyResponse {
     pub preview_changed: bool,
     /// Reviewed directory row revision to send with LinkValue.
     #[prost(int64, tag = "4")]
-    pub version: i64,
+    pub revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -144,7 +144,7 @@ pub struct CompanyUpdateGroup {
     pub target: ::core::option::Option<CompanyLinkTarget>,
     #[prost(uint64, tag = "2")]
     pub count: u64,
-    /// Changes when the pending rows or directory versions change, even at the same count.
+    /// Changes when the pending rows or directory revisions change, even at the same count.
     #[prost(string, tag = "3")]
     pub fingerprint: ::prost::alloc::string::String,
 }
@@ -180,9 +180,9 @@ pub struct CompanyUpdateProposal {
     #[prost(int64, tag = "5")]
     pub column_id: i64,
     #[prost(int64, tag = "6")]
-    pub accepted_version: i64,
+    pub accepted_revision: i64,
     #[prost(int64, tag = "7")]
-    pub proposed_version: i64,
+    pub proposed_revision: i64,
     #[prost(int64, tag = "8")]
     pub company_revision: i64,
 }
@@ -194,7 +194,7 @@ pub struct CompanyUpdate {
     pub row_id: i64,
     #[prost(enumeration = "CompanyCheckOutcome", tag = "3")]
     pub outcome: i32,
-    /// Only an available, newer directory version can be accepted or dismissed.
+    /// Only an available, newer directory revision can be accepted or dismissed.
     #[prost(message, optional, tag = "7")]
     pub proposal: ::core::option::Option<CompanyUpdateProposal>,
     #[prost(message, optional, tag = "8")]
@@ -230,7 +230,7 @@ pub struct PreviewCompanyUpdateRequest {
 pub struct CompanyUpdateApproval {
     #[prost(message, optional, tag = "1")]
     pub proposal: ::core::option::Option<CompanyUpdateProposal>,
-    /// Dismiss this offer for this reference without advancing its accepted version.
+    /// Dismiss this offer for this reference without advancing its accepted revision.
     #[prost(bool, tag = "3")]
     pub keep_current: bool,
     /// From PreviewCompanyUpdate when the link requires impact review.
@@ -262,7 +262,7 @@ pub struct CompanyUpdateResult {
     #[prost(bytes = "vec", tag = "5")]
     pub error_details: ::prost::alloc::vec::Vec<u8>,
     #[prost(int64, tag = "6")]
-    pub version: i64,
+    pub revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -664,7 +664,7 @@ pub mod companies_client {
                 );
             self.inner.server_streaming(req, path, codec).await
         }
-        /// Compare saved and current directory versions without contacting a registry.
+        /// Compare saved and current directory revisions without contacting a registry.
         pub async fn list_company_updates(
             &mut self,
             request: impl tonic::IntoRequest<super::ListCompanyUpdatesRequest>,
@@ -691,7 +691,7 @@ pub mod companies_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Preview the effects of accepting one whole company version without saving.
+        /// Preview the effects of accepting one whole company revision without saving.
         pub async fn preview_company_update(
             &mut self,
             request: impl tonic::IntoRequest<super::PreviewCompanyUpdateRequest>,
@@ -821,7 +821,7 @@ pub mod companies_server {
             tonic::Response<Self::WatchCompanyUpdatesStream>,
             tonic::Status,
         >;
-        /// Compare saved and current directory versions without contacting a registry.
+        /// Compare saved and current directory revisions without contacting a registry.
         async fn list_company_updates(
             &self,
             request: tonic::Request<super::ListCompanyUpdatesRequest>,
@@ -829,7 +829,7 @@ pub mod companies_server {
             tonic::Response<super::ListCompanyUpdatesResponse>,
             tonic::Status,
         >;
-        /// Preview the effects of accepting one whole company version without saving.
+        /// Preview the effects of accepting one whole company revision without saving.
         async fn preview_company_update(
             &self,
             request: tonic::Request<super::PreviewCompanyUpdateRequest>,

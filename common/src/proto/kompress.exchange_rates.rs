@@ -19,9 +19,10 @@ pub struct ExchangeRateSelection {
     /// Select this exact saved custom_rates row, rather than selecting by date.
     #[prost(int64, optional, tag = "6")]
     pub custom_rate_record_id: ::core::option::Option<i64>,
-    /// Omit for the current version.
+    /// Omit for the current revision.
     #[prost(int64, optional, tag = "7")]
-    pub custom_rate_version: ::core::option::Option<i64>,
+    #[serde(rename = "custom_rate_version")]
+    pub custom_rate_row_revision: ::core::option::Option<i64>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]

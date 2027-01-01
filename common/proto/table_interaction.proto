@@ -50,8 +50,8 @@ message GetTableInteractionsRequest {
 
 message GetTableInteractionsResponse {
   repeated TableInteractionRule rules = 1;
-  // Row version to send back with SetTableInteractions.
-  int64 row_version = 2;
+  // Table revision to send back with SetTableInteractions.
+  int64 table_revision = 2;
 }
 
 message SetTableInteractionsRequest {
@@ -59,11 +59,11 @@ message SetTableInteractionsRequest {
   string table_name = 2;
   // Every rule the table keeps.
   repeated TableInteractionRule rules = 3;
-  // Row version returned by GetTableInteractions when the rules were read.
-  int64 expected_row_version = 4;
+  // Table revision returned by GetTableInteractions when the rules were read.
+  int64 expected_table_revision = 4;
 }
 
 message SetTableInteractionsResponse {
-  // New row version after the update.
-  int64 row_version = 1;
+  // New table revision after the update.
+  int64 table_revision = 1;
 }

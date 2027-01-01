@@ -8,9 +8,9 @@ service Companies {
   rpc SearchCompanies(SearchCompaniesRequest) returns (SearchCompaniesResponse);
   // Initial totals and subsequent replacements across all authorized profiles.
   rpc WatchCompanyUpdates(WatchCompanyUpdatesRequest) returns (stream CompanyUpdateSummary);
-  // Compare saved and current directory versions without contacting a registry.
+  // Compare saved and current directory revisions without contacting a registry.
   rpc ListCompanyUpdates(ListCompanyUpdatesRequest) returns (ListCompanyUpdatesResponse);
-  // Preview the effects of accepting one whole company version without saving.
+  // Preview the effects of accepting one whole company revision without saving.
   rpc PreviewCompanyUpdate(PreviewCompanyUpdateRequest) returns (kompress.tables_data.OwnerMovePreview);
   // Each decision is revalidated and committed independently.
   rpc ApplyCompanyUpdates(ApplyCompanyUpdatesRequest) returns (ApplyCompanyUpdatesResponse);
@@ -104,7 +104,7 @@ message SelectCompanyResponse {
   // A changed preview must be accepted again before selecting the reference.
   bool preview_changed = 3;
   // Reviewed directory row revision to send with LinkValue.
-  int64 version = 4;
+  int64 revision = 4;
 }
 
 message ListCompanySourcesRequest {
@@ -126,7 +126,7 @@ message WatchCompanyUpdatesRequest {}
 message CompanyUpdateGroup {
   CompanyLinkTarget target = 1;
   uint64 count = 2;
-  // Changes when the pending rows or directory versions change, even at the same count.
+  // Changes when the pending rows or directory revisions change, even at the same count.
   string fingerprint = 3;
 }
 
@@ -154,15 +154,15 @@ message CompanyUpdateProposal {
   int64 expected_revision = 2;
   int64 company_id = 3;
   int64 column_id = 5;
-  int64 accepted_version = 6;
-  int64 proposed_version = 7;
+  int64 accepted_revision = 6;
+  int64 proposed_revision = 7;
   int64 company_revision = 8;
 }
 
 message CompanyUpdate {
   int64 row_id = 1;
   CompanyCheckOutcome outcome = 3;
-  // Only an available, newer directory version can be accepted or dismissed.
+  // Only an available, newer directory revision can be accepted or dismissed.
   CompanyUpdateProposal proposal = 7;
   kompress.tables_data.ResolvedTableLink link = 8;
   CompanySource source = 9;
@@ -183,7 +183,7 @@ message PreviewCompanyUpdateRequest {
 
 message CompanyUpdateApproval {
   CompanyUpdateProposal proposal = 1;
-  // Dismiss this offer for this reference without advancing its accepted version.
+  // Dismiss this offer for this reference without advancing its accepted revision.
   bool keep_current = 3;
   // From PreviewCompanyUpdate when the link requires impact review.
   string preview_token = 4;
@@ -211,7 +211,7 @@ message CompanyUpdateResult {
   int64 company_id = 3;
   string error_message = 4;
   bytes error_details = 5;
-  int64 version = 6;
+  int64 revision = 6;
 }
 
 message ApplyCompanyUpdatesResponse {

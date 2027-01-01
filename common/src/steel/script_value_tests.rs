@@ -23,7 +23,7 @@ fn eur(amount: &str) -> Kind {
 }
 
 fn link(id: i64) -> Kind {
-    Kind::Link(LinkValue { id, version: None })
+    Kind::Link(LinkValue { id, revision: None })
 }
 
 /// A value a script reads from a column writes back to a column of the same

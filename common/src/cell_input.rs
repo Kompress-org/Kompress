@@ -64,7 +64,7 @@ pub fn convert_input_value(
                 if id <= 0 {
                     return Err("Link id must be positive".into());
                 }
-                Kind::Link(LinkValue { id, version: None })
+                Kind::Link(LinkValue { id, revision: None })
             }
         }
     };
@@ -180,7 +180,7 @@ pub fn accepted_link_value(id: i64, revision: i64) -> Result<CellValue, String> 
     Ok(CellValue {
         kind: Some(Kind::Link(LinkValue {
             id,
-            version: Some(revision),
+            revision: Some(revision),
         })),
     })
 }
@@ -291,7 +291,7 @@ mod tests {
             accepted_link_value(i64::MAX, 3).unwrap().kind,
             Some(Kind::Link(LinkValue {
                 id: i64::MAX,
-                version: Some(3)
+                revision: Some(3)
             }))
         );
         assert!(accepted_link_value(0, 1).is_err());
@@ -311,7 +311,7 @@ mod tests {
                 .kind,
             Some(Kind::Link(LinkValue {
                 id: 9007199254740993,
-                version: None
+                revision: None
             }))
         );
         assert!(accepted_link_value(1, 0).is_err());
@@ -323,7 +323,7 @@ mod tests {
     fn imported_links_keep_labels_for_the_server() {
         let link = FieldType::Link("customers".into());
         let import = |raw, links| convert_import_value(raw, CellKind::Link, &link, "", links);
-        let id = Some(Kind::Link(LinkValue { id: 42, version: None }));
+        let id = Some(Kind::Link(LinkValue { id: 42, revision: None }));
         assert_eq!(import("42", ImportedLinks::IdsOrLabels).unwrap().kind, id);
         assert_eq!(import("42", ImportedLinks::Ids).unwrap().kind, id);
         assert_eq!(import("42", ImportedLinks::Labels).unwrap().kind, Some(Kind::Text("42".into())));

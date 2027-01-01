@@ -24,8 +24,8 @@ use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
     DeleteDocumentTemplateRequest, DeleteProfileDocumentTemplateRequest, DocumentTemplateDeletionTable,
     DocumentTemplateRetainedTable, ReviewDocumentTemplateDeletionRequest, ReviewDocumentTemplateDeletionResponse,
-    DocumentPdf, DocumentRenderer, DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateVersionRequest,
-    GetDocumentTemplateVersionResponse, GetDocumentVersionRequest, GetDocumentVersionResponse,
+    DocumentPdf, DocumentRenderer, DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateRevisionRequest,
+    GetDocumentTemplateRevisionResponse, GetDocumentRevisionRequest, GetDocumentRevisionResponse,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
     PrepareDocumentRequest, RefreshDocumentDraftRequest, RenderDocumentPreviewRequest,
@@ -913,7 +913,7 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    /// The table's interaction rules and the row version to send back when
+    /// The table's interaction rules and the table revision to send back when
     /// they are replaced.
     pub async fn get_table_interactions(
         &mut self,
@@ -931,30 +931,30 @@ impl GrpcClient {
             .context("gRPC GetTableInteractions call failed")?
             .into_inner();
         let rules = common::interaction::rules_from_proto(response.rules).map_err(|error| anyhow!(error))?;
-        Ok((rules, response.row_version))
+        Ok((rules, response.table_revision))
     }
 
-    /// Replaces every interaction rule of the table; returns the new row
-    /// version.
+    /// Replaces every interaction rule of the table; returns the new table
+    /// revision.
     pub async fn set_table_interactions(
         &mut self,
         profile_name: String,
         table_name: String,
         rules: &[common::interaction::TableInteractionRule],
-        expected_row_version: i64,
+        expected_table_revision: i64,
     ) -> Result<i64> {
         let request = self.authenticated_request(SetTableInteractionsRequest {
             profile_name,
             table_name,
             rules: common::interaction::rules_to_proto(rules),
-            expected_row_version,
+            expected_table_revision,
         })?;
         let response = self
             .table_interaction_client
             .set_table_interactions(request)
             .await
             .context("gRPC SetTableInteractions call failed")?;
-        Ok(response.into_inner().row_version)
+        Ok(response.into_inner().table_revision)
     }
 
     pub async fn resolve_import_currency(
@@ -1459,11 +1459,11 @@ impl GrpcClient {
 
     pub async fn review_document_template_deletion(
         &mut self,
-        expected_template_version_id: i64,
+        expected_template_revision_id: i64,
         profile_name: Option<String>,
     ) -> Result<ReviewDocumentTemplateDeletionResponse> {
         let request = self.authenticated_request(ReviewDocumentTemplateDeletionRequest {
-            expected_template_version_id,
+            expected_template_revision_id,
             profile_name,
         })?;
         let response = self
@@ -1476,12 +1476,12 @@ impl GrpcClient {
 
     pub async fn delete_document_template(
         &mut self,
-        expected_template_version_id: i64,
+        expected_template_revision_id: i64,
         expected_deletion_tables: Vec<DocumentTemplateDeletionTable>,
         expected_retained_tables: Vec<DocumentTemplateRetainedTable>,
     ) -> Result<()> {
         let request = self.authenticated_request(DeleteDocumentTemplateRequest {
-            expected_template_version_id,
+            expected_template_revision_id,
             expected_deletion_tables,
             expected_retained_tables,
         })?;
@@ -1508,13 +1508,13 @@ impl GrpcClient {
     pub async fn delete_profile_document_template(
         &mut self,
         profile_name: String,
-        expected_template_version_id: i64,
+        expected_template_revision_id: i64,
         expected_retained_tables: Vec<DocumentTemplateRetainedTable>,
         expected_preview_snapshot_ids: Vec<i64>,
     ) -> Result<()> {
         let request = self.authenticated_request(DeleteProfileDocumentTemplateRequest {
             profile_name,
-            expected_template_version_id,
+            expected_template_revision_id,
             expected_retained_tables,
             expected_preview_snapshot_ids,
         })?;
@@ -1551,29 +1551,29 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn get_document_version(
+    pub async fn get_document_revision(
         &mut self,
-        request: GetDocumentVersionRequest,
-    ) -> Result<GetDocumentVersionResponse> {
+        request: GetDocumentRevisionRequest,
+    ) -> Result<GetDocumentRevisionResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .get_document_version(request)
+            .get_document_revision(request)
             .await
-            .context("gRPC GetDocumentVersion call failed")?;
+            .context("gRPC GetDocumentRevision call failed")?;
         Ok(response.into_inner())
     }
 
-    pub async fn get_document_template_version(
+    pub async fn get_document_template_revision(
         &mut self,
-        request: GetDocumentTemplateVersionRequest,
-    ) -> Result<GetDocumentTemplateVersionResponse> {
+        request: GetDocumentTemplateRevisionRequest,
+    ) -> Result<GetDocumentTemplateRevisionResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .get_document_template_version(request)
+            .get_document_template_revision(request)
             .await
-            .context("gRPC GetDocumentTemplateVersion call failed")?;
+            .context("gRPC GetDocumentTemplateRevision call failed")?;
         Ok(response.into_inner())
     }
 
@@ -1604,16 +1604,16 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn finalize_document(
+    pub async fn issue_document(
         &mut self,
-        request: common::proto::kompress::document_data::FinalizeDocumentRequest,
-    ) -> Result<common::proto::kompress::document_data::FinalizeDocumentResponse> {
+        request: common::proto::kompress::document_data::IssueDocumentRequest,
+    ) -> Result<common::proto::kompress::document_data::IssueDocumentResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .finalize_document(request)
+            .issue_document(request)
             .await
-            .context("gRPC finalize_document call failed")?;
+            .context("gRPC issue_document call failed")?;
         Ok(response.into_inner())
     }
 

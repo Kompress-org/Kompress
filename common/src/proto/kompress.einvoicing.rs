@@ -296,7 +296,7 @@ pub struct LocalValidatorSettings {
     #[prost(string, tag = "4")]
     pub rules_version: ::prost::alloc::string::String,
     #[prost(string, tag = "5")]
-    pub revision: ::prost::alloc::string::String,
+    pub fingerprint: ::prost::alloc::string::String,
     /// True at revision zero, before the first save pins the selection and order.
     #[prost(bool, tag = "6")]
     pub using_server_defaults: bool,
@@ -309,9 +309,9 @@ pub struct SetLocalValidatorSettingsRequest {
     pub enabled: bool,
     #[prost(string, repeated, tag = "2")]
     pub ordered_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Revision from the settings the administrator reviewed.
+    /// Fingerprint from the settings the administrator reviewed.
     #[prost(string, tag = "3")]
-    pub expected_revision: ::prost::alloc::string::String,
+    pub expected_fingerprint: ::prost::alloc::string::String,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -334,7 +334,7 @@ pub struct TestLocalValidatorResponse {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct Issue {
+pub struct InvoiceProblem {
     #[prost(enumeration = "Severity", tag = "1")]
     pub severity: i32,
     #[prost(string, tag = "2")]
@@ -345,7 +345,7 @@ pub struct Issue {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct OfficialIssue {
+pub struct OfficialProblem {
     #[prost(enumeration = "OfficialLayer", tag = "1")]
     pub layer: i32,
     #[prost(enumeration = "Severity", tag = "2")]
@@ -366,7 +366,8 @@ pub struct OfficialValidation {
     #[prost(string, tag = "1")]
     pub version: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "2")]
-    pub issues: ::prost::alloc::vec::Vec<OfficialIssue>,
+    #[serde(rename = "issues")]
+    pub problems: ::prost::alloc::vec::Vec<OfficialProblem>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -519,7 +520,8 @@ pub struct InvoiceTemplate {
     #[prost(string, tag = "2")]
     pub template_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
-    pub template_version_id: i64,
+    #[serde(rename = "template_version_id")]
+    pub template_revision_id: i64,
     /// False when the person may not read every table the template uses.
     #[prost(bool, tag = "4")]
     pub may_use: bool,
@@ -536,7 +538,7 @@ pub struct PrintedInvoice {
     #[prost(int64, tag = "2")]
     pub document_id: i64,
     #[prost(int32, tag = "3")]
-    pub version_number: i32,
+    pub revision: i32,
     #[prost(string, tag = "4")]
     pub template_name: ::prost::alloc::string::String,
     /// RFC 3339 timestamp.
@@ -677,7 +679,8 @@ pub struct OutgoingInvoicePreview {
     #[prost(string, tag = "7")]
     pub pdf_unavailable: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "8")]
-    pub issues: ::prost::alloc::vec::Vec<Issue>,
+    #[serde(rename = "issues")]
+    pub problems: ::prost::alloc::vec::Vec<InvoiceProblem>,
     #[prost(message, optional, tag = "9")]
     pub official_validation: ::core::option::Option<OfficialValidation>,
     #[prost(bool, tag = "10")]
@@ -1641,7 +1644,7 @@ pub struct InvoiceAnswers {
     #[prost(enumeration = "AnswerStatus", repeated, tag = "4")]
     pub allowed: ::prost::alloc::vec::Vec<i32>,
     #[prost(string, tag = "5")]
-    pub revision: ::prost::alloc::string::String,
+    pub answer_token: ::prost::alloc::string::String,
     #[prost(enumeration = "AnswerViewState", tag = "6")]
     pub state: i32,
     #[prost(enumeration = "InvoiceHistoryRead", tag = "7")]
@@ -1663,7 +1666,7 @@ pub struct ResolveInvoiceAnswerRequest {
     #[prost(message, optional, tag = "1")]
     pub document: ::core::option::Option<GetReceivedDocumentRequest>,
     #[prost(string, tag = "2")]
-    pub revision: ::prost::alloc::string::String,
+    pub answer_token: ::prost::alloc::string::String,
     #[prost(enumeration = "InvoiceAnswerFinding", tag = "3")]
     pub finding: i32,
 }

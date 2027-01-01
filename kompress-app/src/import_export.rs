@@ -69,7 +69,7 @@ impl ImportTable {
                 .map(|((name, _), _)| name.clone())
                 .collect(),
             type_map: type_map.into_iter().collect(),
-            revision: descriptor.table_revision,
+            revision: descriptor.import_revision,
         })
     }
 }
@@ -683,7 +683,7 @@ mod tests {
         assert_eq!(kind("KUPE SRO"), Some(Kind::Text("KUPE SRO".into())));
         assert_eq!(
             kind("12"),
-            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12, version: None }))
+            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12, revision: None }))
         );
     }
 }

@@ -53,7 +53,7 @@ message PostingTemplateInput {
 
 message PostingTemplateDescription {
   int64 template_id = 1;
-  int64 template_version = 2;
+  int64 template_revision = 2;
   string name = 3;
   int64 table_id = 4;
   string table_name = 5;
@@ -83,7 +83,7 @@ message GeneratedPostingRow {
 
 message PostingTemplatePreview {
   int64 template_id = 1;
-  int64 template_version = 2;
+  int64 template_revision = 2;
   string table_name = 3;
   string currency = 4;
   repeated GeneratedPostingRow rows = 5;

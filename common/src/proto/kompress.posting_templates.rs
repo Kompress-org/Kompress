@@ -36,7 +36,7 @@ pub struct PostingTemplateDescription {
     #[prost(int64, tag = "1")]
     pub template_id: i64,
     #[prost(int64, tag = "2")]
-    pub template_version: i64,
+    pub template_revision: i64,
     #[prost(string, tag = "3")]
     pub name: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
@@ -95,7 +95,7 @@ pub struct PostingTemplatePreview {
     #[prost(int64, tag = "1")]
     pub template_id: i64,
     #[prost(int64, tag = "2")]
-    pub template_version: i64,
+    pub template_revision: i64,
     #[prost(string, tag = "3")]
     pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]

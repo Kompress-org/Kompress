@@ -368,13 +368,13 @@ Document drafts
   Save document snapshots, append revisions, and retrieve earlier document versions.
 
 Plain-text rendering
-  Preview and finalize text documents with placeholders and repeating sections.
+  Preview and issue text documents with placeholders and repeating sections.
 
 Typst/PDF documents
-  Store Typst templates and finalize caller-rendered PDFs with pinned renderer information; PDF compilation is performed outside the server.
+  Store Typst templates and issue caller-rendered PDFs with pinned renderer information; PDF compilation is performed outside the server.
 
-Document finalization
-  Freeze a document revision and its exact output with source references and integrity hashes.
+Document issuance
+  Issue a document revision and retain its exact output with source references and integrity hashes.
 
 XML mappings
   Define reusable mappings between business data and XML documents.

@@ -20,11 +20,11 @@ service DocumentDataService {
   // Returns the original, immutable output for an exact issued revision.
   rpc GetDocumentOutput(DocumentRevisionRequest) returns (DocumentOutput);
   rpc GetDocumentSources(DocumentRevisionRequest) returns (kompress.tables_data.RecordVersionGraph);
-  rpc FinalizeDocument(FinalizeDocumentRequest) returns (FinalizeDocumentResponse);
+  rpc IssueDocument(IssueDocumentRequest) returns (IssueDocumentResponse);
   rpc GetDocuments(GetDocumentsRequest) returns (GetDocumentsResponse);
   rpc GetDocument(GetDocumentRequest) returns (GetDocumentResponse);
-  rpc GetDocumentVersion(GetDocumentVersionRequest) returns (GetDocumentVersionResponse);
-  rpc GetDocumentTemplateVersion(GetDocumentTemplateVersionRequest) returns (GetDocumentTemplateVersionResponse);
+  rpc GetDocumentRevision(GetDocumentRevisionRequest) returns (GetDocumentRevisionResponse);
+  rpc GetDocumentTemplateRevision(GetDocumentTemplateRevisionRequest) returns (GetDocumentTemplateRevisionResponse);
 }
 
 enum DocumentFormat {
@@ -36,7 +36,7 @@ enum DocumentFormat {
 enum DocumentState {
   DOCUMENT_STATE_UNSPECIFIED = 0;
   DOCUMENT_STATE_DRAFT = 1;
-  DOCUMENT_STATE_FINALIZED = 2;
+  DOCUMENT_STATE_ISSUED = 2;
 }
 
 message SourceLink {
@@ -67,7 +67,7 @@ message SourceRecord {
 message PrepareDocumentRequest {
   string profile_name = 1;
   string template_name = 2;
-  int64 expected_template_version_id = 3;
+  int64 expected_template_revision_id = 3;
   int64 record_id = 4;
 }
 
@@ -103,7 +103,7 @@ message RegisterDocumentTemplateRequest {
 }
 
 message RegisterDocumentTemplateResponse {
-  DocumentTemplateVersion template_version = 1;
+  DocumentTemplateRevision template_revision = 1;
 }
 
 // A generated table and the installation reviewed for deletion.
@@ -113,7 +113,7 @@ message DocumentTemplateDeletionTable {
   string profile_name = 3;
   string table_name = 4;
   int64 table_revision = 5;
-  int64 applied_template_version_id = 6;
+  int64 applied_template_revision_id = 6;
 }
 
 // A source that stays intact when its template is detached. An attachment
@@ -124,7 +124,7 @@ message DocumentTemplateRetainedTable {
   string profile_name = 3;
   string table_name = 4;
   int64 table_revision = 5;
-  int64 applied_template_version_id = 6;
+  int64 applied_template_revision_id = 6;
   int64 attachment_id = 7;
   string attachment_profile_name = 8;
   // Row presence alone cannot establish whether the template was used.
@@ -136,7 +136,7 @@ message DocumentTemplateRetainedTable {
 }
 
 message ReviewDocumentTemplateDeletionRequest {
-  int64 expected_template_version_id = 1;
+  int64 expected_template_revision_id = 1;
   // Omit for a shared library template. Set for a profile's own design.
   optional string profile_name = 2;
 }
@@ -151,7 +151,7 @@ message ReviewDocumentTemplateDeletionResponse {
 
 message DeleteDocumentTemplateRequest {
   // The reviewed library head. Confirmation removes the template and all its revisions.
-  int64 expected_template_version_id = 1;
+  int64 expected_template_revision_id = 1;
   // Must match the complete current set. An empty list authorizes no table deletions.
   repeated DocumentTemplateDeletionTable expected_deletion_tables = 2;
   // The exact sources and row presence reviewed before detaching.
@@ -167,13 +167,13 @@ message SaveProfileDocumentTemplateRequest {
   TextTemplateAttachment existing_tables = 5;
   optional TextPdfLayout pdf_layout = 6;
   // Omit to create. Only administrators can save edits, using the current revision ID.
-  optional int64 expected_template_version_id = 7;
+  optional int64 expected_template_revision_id = 7;
   DocumentFormat format = 8;
 }
 
 message DeleteProfileDocumentTemplateRequest {
   string profile_name = 1;
-  int64 expected_template_version_id = 2;
+  int64 expected_template_revision_id = 2;
   repeated DocumentTemplateRetainedTable expected_retained_tables = 3;
   // Echo the exact preview. A new or changed draft requires fresh approval.
   repeated int64 expected_preview_snapshot_ids = 4;
@@ -186,7 +186,7 @@ message ListDocumentTemplatesRequest {
 }
 
 message ListDocumentTemplatesResponse {
-  repeated DocumentTemplateVersion templates = 1;
+  repeated DocumentTemplateRevision templates = 1;
 }
 
 message ListEnabledDocumentTemplatesRequest {
@@ -217,35 +217,35 @@ message Document {
   string data_json = 5;
   DocumentDataChangeKind change_kind = 6;
   // Stable snapshot sequence for reads and optimistic concurrency.
-  int32 version_number = 7;
+  int32 revision = 7;
   string created_at = 8;
   string updated_at = 9;
-  int64 template_version_id = 10;
+  int64 template_revision_id = 10;
   string data_sha256 = 11;
   string profile_name = 12;
   DocumentState state = 13;
   // RFC 3339; empty while the document is a draft.
-  string finalized_at = 14;
+  string issued_at = 14;
   // Legal archive entry id when archived and readable by the caller.
   optional int64 archive_entry_id = 15;
   // RFC 3339; empty unless archived.
   string archived_at = 16;
-  // Target issue number and the independent revision within its draft.
+  // Target version number and the independent revision within its draft.
   int32 document_version = 17;
-  int32 draft_version = 18;
-  // Issued editions in order, followed by any active draft. List and detail
+  int32 draft_revision = 18;
+  // Issued versions in order, followed by any active draft. List and detail
   // reads default to the latest issue, or the draft before the first issue.
-  repeated DocumentEdition history = 19;
+  repeated DocumentHistoryEntry history = 19;
   // Present if issuing this reviewed draft will close its source.
   IssueClosure issue_closure = 20;
 }
 
-message DocumentEdition {
+message DocumentHistoryEntry {
   int32 document_version = 1;
   int32 first_revision = 2;
   int32 last_revision = 3;
-  bool finalized = 4;
-  // The permanent template number is assigned when this edition is issued.
+  bool issued = 4;
+  // The permanent template number is assigned when this version is issued.
   optional int32 template_version = 5;
 }
 
@@ -262,21 +262,21 @@ message GetDocumentResponse {
   optional Document document = 1;
 }
 
-message GetDocumentVersionRequest {
+message GetDocumentRevisionRequest {
   int64 document_id = 1;
-  int32 version_number = 2;
+  int32 revision = 2;
   string profile_name = 3;
 }
 
-message GetDocumentVersionResponse {
+message GetDocumentRevisionResponse {
   optional Document document = 1;
 }
 
-message GetDocumentTemplateVersionRequest {
-  int64 template_version_id = 1;
+message GetDocumentTemplateRevisionRequest {
+  int64 template_revision_id = 1;
   int64 document_id = 2;
   string profile_name = 3;
-  int32 version_number = 4;
+  int32 document_revision = 4;
 }
 
 message TextTemplateList {
@@ -290,7 +290,7 @@ message TextTemplateAttachment {
   repeated TextTemplateList lists = 2;
 }
 
-message DocumentTemplateVersion {
+message DocumentTemplateRevision {
   int64 id = 1;
   int64 template_id = 2;
   string template_name = 3;
@@ -317,7 +317,7 @@ message DocumentTemplateVersion {
   TextTemplateAttachment generated_tables = 22;
 }
 
-// One profile-specific source mapping for an enabled template version.
+// One profile-specific source mapping for an enabled template revision.
 message DocumentTemplateFieldBinding {
   string field_path = 1;
   string collection_path = 2;
@@ -327,8 +327,8 @@ message DocumentTemplateFieldBinding {
   string source_profile_name = 6;
 }
 
-message GetDocumentTemplateVersionResponse {
-  optional DocumentTemplateVersion template_version = 1;
+message GetDocumentTemplateRevisionResponse {
+  optional DocumentTemplateRevision template_revision = 1;
 }
 
 message DocumentRenderer {
@@ -374,14 +374,14 @@ message DocumentOutput {
 message DocumentRevisionRequest {
   string profile_name = 1;
   int64 document_id = 2;
-  int32 expected_version_number = 3;
+  int32 expected_revision = 3;
 }
 
 message RefreshDocumentDraftRequest {
   DocumentRevisionRequest revision = 1;
   // Omit to refresh the working data using the existing layout. An explicit layout must
   // match the profile selection the user reviewed.
-  optional int64 apply_template_version_id = 2;
+  optional int64 apply_template_revision_id = 2;
 }
 
 // One conditional posting on the root table of an enabled template.
@@ -394,13 +394,13 @@ message IssueClosure {
   string final_state = 6;
 }
 
-message FinalizeDocumentRequest {
+message IssueDocumentRequest {
   DocumentRevisionRequest revision = 1;
   reserved 2;
   // Echo the action shown to the person. The server resolves it again.
   IssueClosure expected_closure = 3;
 }
 
-message FinalizeDocumentResponse {
-  string finalized_at = 1;
+message IssueDocumentResponse {
+  string issued_at = 1;
 }
