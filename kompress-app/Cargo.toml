@@ -10,6 +10,7 @@ description = "Shared application services and rules for kompress clients"
 russh = { version = "=0.63.3", default-features = false, features = ["ring", "rsa"] }
 anyhow.workspace = true
 common = { path = "../common" }
+csv = "1.4.0"
 jiff = { version = "0.2.15", default-features = false, features = ["std", "tzdb-bundle-always"] }
 prost-types.workspace = true
 sanitise-file-name = "1"
