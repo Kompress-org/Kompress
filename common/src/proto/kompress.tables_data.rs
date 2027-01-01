@@ -1326,6 +1326,9 @@ pub enum RecordChangeKind {
     DataMenu = 3,
     /// Reload live rows after a batch, an ownership change or a linked update.
     Table = 4,
+    /// The search index of the active profile now holds saved rows of this table or
+    /// of one that counts them. Stored rows did not change. Search again if shown.
+    SearchIndex = 5,
 }
 impl RecordChangeKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -1339,6 +1342,7 @@ impl RecordChangeKind {
             Self::Row => "RECORD_CHANGE_KIND_ROW",
             Self::DataMenu => "RECORD_CHANGE_KIND_DATA_MENU",
             Self::Table => "RECORD_CHANGE_KIND_TABLE",
+            Self::SearchIndex => "RECORD_CHANGE_KIND_SEARCH_INDEX",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -1349,6 +1353,7 @@ impl RecordChangeKind {
             "RECORD_CHANGE_KIND_ROW" => Some(Self::Row),
             "RECORD_CHANGE_KIND_DATA_MENU" => Some(Self::DataMenu),
             "RECORD_CHANGE_KIND_TABLE" => Some(Self::Table),
+            "RECORD_CHANGE_KIND_SEARCH_INDEX" => Some(Self::SearchIndex),
             _ => None,
         }
     }
