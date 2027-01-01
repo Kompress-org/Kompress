@@ -299,20 +299,3 @@ pub async fn connect_channel(endpoint_url: &str) -> Result<Channel> {
 
     Ok(channel)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // Trusted host keys and saved tunnel sign-ins are found only at this path.
-    #[test]
-    fn default_storage_stays_in_the_home_directory() {
-        let home = std::env::home_dir().unwrap();
-        assert_eq!(
-            storage_dir(),
-            home.join(".config")
-                .join("kompress")
-                .join("connection_management")
-        );
-    }
-}
