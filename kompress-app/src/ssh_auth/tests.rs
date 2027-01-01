@@ -1,8 +1,7 @@
 use super::*;
 use common::ssh_auth::{HashAlg, NAMESPACE};
-use rand_core::UnwrapErr;
 use russh::keys::agent::client::AgentClient;
-use ssh_key::{PrivateKey, getrandom::SysRng, private::Ed25519Keypair};
+use ssh_key::{PrivateKey, getrandom::SysRng, private::Ed25519Keypair, rand_core::UnwrapErr};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 fn fixture() -> (PrivateKey, AgentKey, Challenge) {
     fixture_with_key(Ed25519Keypair::from_seed(&[9; 32]).into())

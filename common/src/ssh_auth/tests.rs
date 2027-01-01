@@ -2,8 +2,7 @@ use super::openssh_fixtures::{
     CERTIFICATES, KEYS, RSA_3072, RSA_3072_SHA1_SIGNATURE, RSA_3072_SHA256_SIGNATURE,
 };
 use super::*;
-use rand_core::UnwrapErr;
-use ssh_key::{PrivateKey, getrandom::SysRng, private::Ed25519Keypair};
+use ssh_key::{PrivateKey, getrandom::SysRng, private::Ed25519Keypair, rand_core::UnwrapErr};
 fn key(seed: u8) -> PrivateKey {
     Ed25519Keypair::from_seed(&[seed; 32]).into()
 }
