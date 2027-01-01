@@ -345,7 +345,7 @@ message TestLocalValidatorResponse {
   string rules_version = 3;
 }
 
-message Issue {
+message InvoiceProblem {
   Severity severity = 1;
   string path = 2;
   string message = 3;
@@ -358,7 +358,7 @@ enum OfficialLayer {
   OFFICIAL_LAYER_PEPPOL = 3;
 }
 
-message OfficialIssue {
+message OfficialProblem {
   OfficialLayer layer = 1;
   Severity severity = 2;
   string rule_id = 3;
@@ -370,7 +370,7 @@ message OfficialIssue {
 // for errors in a current report.
 message OfficialValidation {
   string version = 1;
-  repeated OfficialIssue issues = 2;
+  repeated OfficialProblem problems = 2;
 }
 
 enum DeliveryStatus {
@@ -503,7 +503,7 @@ message DeliveryReconciliation {
 message InvoiceTemplate {
   string profile_name = 1;
   string template_name = 2;
-  int64 template_version_id = 3;
+  int64 template_revision_id = 3;
   // False when the person may not read every table the template uses.
   bool may_use = 4;
   kompress.document_data.DocumentFormat format = 5;
@@ -513,7 +513,7 @@ message InvoiceTemplate {
 message PrintedInvoice {
   string profile_name = 1;
   int64 document_id = 2;
-  int32 version_number = 3;
+  int32 revision = 3;
   string template_name = 4;
   // RFC 3339 timestamp.
   string issued_at = 5;
@@ -608,7 +608,7 @@ message OutgoingInvoicePreview {
   string review_sha256 = 5;
   string xml_unavailable = 6;
   string pdf_unavailable = 7;
-  repeated Issue issues = 8;
+  repeated InvoiceProblem problems = 8;
   OfficialValidation official_validation = 9;
   bool requires_validation_override = 10;
   bool can_issue = 11;

@@ -114,7 +114,7 @@ mod tests {
         assert_eq!(row.len(), 2);
         assert_eq!(
             row["copied_customer"].kind,
-            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12, version: None }))
+            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12, revision: None }))
         );
         assert_eq!(row["quantity"].kind, Some(Kind::Decimal("1.25".into())));
     }

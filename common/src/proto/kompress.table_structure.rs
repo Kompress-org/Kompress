@@ -206,10 +206,10 @@ pub struct GetTableImportDescriptorResponse {
     pub table_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
     pub table_id: i64,
-    /// Version of this import contract. Send it as expected_table_revision on
+    /// Revision of this import contract. Send it as expected_import_revision on
     /// every staged chunk so schema/rule changes refuse stale prepared data.
     #[prost(int64, tag = "5")]
-    pub table_revision: i64,
+    pub import_revision: i64,
     #[prost(message, repeated, tag = "6")]
     pub fields: ::prost::alloc::vec::Vec<ImportFieldDescriptor>,
 }

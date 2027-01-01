@@ -334,7 +334,7 @@ pub struct TestLocalValidatorResponse {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct Issue {
+pub struct InvoiceProblem {
     #[prost(enumeration = "Severity", tag = "1")]
     pub severity: i32,
     #[prost(string, tag = "2")]
@@ -345,7 +345,7 @@ pub struct Issue {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct OfficialIssue {
+pub struct OfficialProblem {
     #[prost(enumeration = "OfficialLayer", tag = "1")]
     pub layer: i32,
     #[prost(enumeration = "Severity", tag = "2")]
@@ -366,7 +366,7 @@ pub struct OfficialValidation {
     #[prost(string, tag = "1")]
     pub version: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "2")]
-    pub issues: ::prost::alloc::vec::Vec<OfficialIssue>,
+    pub problems: ::prost::alloc::vec::Vec<OfficialProblem>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -519,7 +519,7 @@ pub struct InvoiceTemplate {
     #[prost(string, tag = "2")]
     pub template_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
-    pub template_version_id: i64,
+    pub template_revision_id: i64,
     /// False when the person may not read every table the template uses.
     #[prost(bool, tag = "4")]
     pub may_use: bool,
@@ -536,7 +536,7 @@ pub struct PrintedInvoice {
     #[prost(int64, tag = "2")]
     pub document_id: i64,
     #[prost(int32, tag = "3")]
-    pub version_number: i32,
+    pub revision: i32,
     #[prost(string, tag = "4")]
     pub template_name: ::prost::alloc::string::String,
     /// RFC 3339 timestamp.
@@ -677,7 +677,7 @@ pub struct OutgoingInvoicePreview {
     #[prost(string, tag = "7")]
     pub pdf_unavailable: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "8")]
-    pub issues: ::prost::alloc::vec::Vec<Issue>,
+    pub problems: ::prost::alloc::vec::Vec<InvoiceProblem>,
     #[prost(message, optional, tag = "9")]
     pub official_validation: ::core::option::Option<OfficialValidation>,
     #[prost(bool, tag = "10")]

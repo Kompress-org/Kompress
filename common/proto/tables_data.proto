@@ -57,14 +57,14 @@ service TablesData {
 
   rpc GetRecordStatus(GetTableDataRequest) returns (RecordStatus);
   rpc ListRetiredRecords(RetiredRecordsRequest) returns (RetiredRecords);
-  rpc FreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
-  rpc PreviewUnfreezeRow(RowLifecycleActionRequest) returns (OwnerMovePreview);
-  rpc UnfreezeRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
-  rpc RetireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
-  rpc PreviewUnretireRow(RowLifecycleActionRequest) returns (OwnerMovePreview);
-  rpc UnretireRow(RowLifecycleActionRequest) returns (RowLifecycleActionResponse);
+  rpc LockRecordManually(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
+  rpc PreviewUnlockRecordManually(RecordLifecycleActionRequest) returns (OwnerMovePreview);
+  rpc UnlockRecordManually(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
+  rpc RetireRecord(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
+  rpc PreviewRestoreRecord(RecordLifecycleActionRequest) returns (OwnerMovePreview);
+  rpc RestoreRecord(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
   rpc ListDeletionBlockers(DeletionBlockersRequest) returns (DeletionBlockers);
-  rpc ListRowAuditEvents(ListRowAuditEventsRequest) returns (ListAuditEventsResponse);
+  rpc ListRecordAuditEvents(ListRecordAuditEventsRequest) returns (ListAuditEventsResponse);
   rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
 
   // Soft-delete a single record (sets deleted = true) if it exists and is not already deleted.
@@ -95,8 +95,8 @@ service TablesData {
   rpc ListRecordVersions(GetTableDataRequest) returns (RecordVersionList);
   rpc CreateRecordVersion(CreateRecordVersionRequest) returns (RecordVersionInfo);
   rpc GetRecordVersion(GetRecordVersionRequest) returns (RecordVersionGraph);
-  rpc GetVersionHook(GetTableDataRequest) returns (VersionHook);
-  rpc SetVersionHook(VersionHook) returns (VersionHook);
+  rpc GetVersionActions(GetTableDataRequest) returns (VersionActions);
+  rpc SetVersionActions(VersionActions) returns (VersionActions);
 
   rpc PreviewCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
   rpc ApplyCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
@@ -283,7 +283,7 @@ message StageTableDataImportRequest {
   string table_name = 2;
   repeated TableDataImportRow rows = 3;
   // Required positive import-contract revision returned by GetTableImportDescriptor.
-  int64 expected_table_revision = 4;
+  int64 expected_import_revision = 4;
 }
 
 enum ImportReferenceMatch {
@@ -424,7 +424,7 @@ message PutTableDataRequest {
   //
   // Passing an empty map results in a no-op success response.
   // The first selection accepts the source. When the id stays the same,
-  // only an explicit LinkValue.version refreshes the accepted data. The
+  // only an explicit LinkValue.revision refreshes the accepted data. The
   // server rejects stale selections and applies reviewed changes atomically.
   // On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
   map<string, kompress.common.CellWrite> data = 4;
@@ -472,8 +472,8 @@ message RefreshedSource {
   string column = 1;
   int64 source_id = 2;
   // Source row revisions before and after the refresh.
-  int64 before_version = 3;
-  int64 after_version = 4;
+  int64 before_revision = 3;
+  int64 after_revision = 4;
   optional int64 before_entry_id = 5;
   optional int64 after_entry_id = 6;
 }
@@ -498,11 +498,11 @@ message PutTableDataResponse {
   repeated ValueOverride value_overrides = 6;
 }
 
-enum RowFreezeState {
-  ROW_FREEZE_STATE_UNSPECIFIED = 0;
-  ROW_FREEZE_STATE_OPEN = 1;
-  ROW_FREEZE_STATE_FROZEN = 2;
-  ROW_FREEZE_STATE_SEALED = 3;
+enum RecordLockState {
+  RECORD_LOCK_STATE_UNSPECIFIED = 0;
+  RECORD_LOCK_STATE_UNLOCKED = 1;
+  RECORD_LOCK_STATE_LOCKED = 2;
+  RECORD_LOCK_STATE_SEALED = 3;
 }
 
 // Public value semantics. Keep private link targets and enum options on the server.
@@ -547,7 +547,7 @@ enum RecordDelivery {
 
 message RecordStatus {
   bool supported = 1;
-  RowFreezeState freeze_state = 2;
+  RecordLockState lock_state = 2;
   bool manually_locked = 3;
   google.protobuf.Timestamp retired_at = 4;
   bool inherited = 5;
@@ -593,7 +593,7 @@ message RetiredRecords {
   bool has_more = 2;
 }
 
-message RowLifecycleActionRequest {
+message RecordLifecycleActionRequest {
   string profile_name = 1;
   string table_name = 2;
   int64 id = 3;
@@ -602,25 +602,25 @@ message RowLifecycleActionRequest {
   string preview_token = 6;
 }
 
-message RowLifecycleActionResponse {
+message RecordLifecycleActionResponse {
   int64 row_revision = 1;
-  RowFreezeState freeze_state = 2;
+  RecordLockState lock_state = 2;
   // RFC 3339 timestamp, absent for an active row.
   optional string retired_at = 3;
 }
 
-enum RowAuditEventKind {
-  ROW_AUDIT_EVENT_KIND_UNSPECIFIED = 0;
-  ROW_AUDIT_EVENT_KIND_VERSION_SAVED = 1;
-  ROW_AUDIT_EVENT_KIND_ROW_FROZEN = 2;
-  ROW_AUDIT_EVENT_KIND_ROW_UNFROZEN = 3;
-  ROW_AUDIT_EVENT_KIND_ROW_SEALED = 4;
-  ROW_AUDIT_EVENT_KIND_ROW_RETIRED = 5;
-  ROW_AUDIT_EVENT_KIND_ROW_UNRETIRED = 6;
-  ROW_AUDIT_EVENT_KIND_ROW_SOFT_DELETED = 7;
-  ROW_AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
-  ROW_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
-  ROW_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
+enum RecordAuditEventKind {
+  RECORD_AUDIT_EVENT_KIND_UNSPECIFIED = 0;
+  RECORD_AUDIT_EVENT_KIND_VERSION_SAVED = 1;
+  RECORD_AUDIT_EVENT_KIND_RECORD_LOCKED = 2;
+  RECORD_AUDIT_EVENT_KIND_RECORD_UNLOCKED = 3;
+  RECORD_AUDIT_EVENT_KIND_RECORD_SEALED = 4;
+  RECORD_AUDIT_EVENT_KIND_RECORD_RETIRED = 5;
+  RECORD_AUDIT_EVENT_KIND_RECORD_RESTORED = 6;
+  RECORD_AUDIT_EVENT_KIND_RECORD_SOFT_DELETED = 7;
+  RECORD_AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
+  RECORD_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
+  RECORD_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
 }
 
 message DeletionBlockersRequest {
@@ -643,7 +643,7 @@ message DeletionBlockers {
   bool restricted = 2;
 }
 
-message ListRowAuditEventsRequest {
+message ListRecordAuditEventsRequest {
   string profile_name = 1;
   string table_name = 2;
   int64 id = 3;
@@ -665,16 +665,16 @@ message LedgerMovement {
 
 message ListSchemaAuditEventsRequest {
   string profile_name = 1;
-  RowAuditEventKind event_kind = 2;
+  RecordAuditEventKind event_kind = 2;
   // Defaults to 200 when zero and is capped at 1000.
   uint32 limit = 3;
 }
 
-message RowAuditEvent {
+message RecordAuditEvent {
   int64 id = 1;
   optional int64 table_definition_id = 2;
   optional int64 row_id = 3;
-  RowAuditEventKind event_kind = 4;
+  RecordAuditEventKind event_kind = 4;
   optional string actor_id = 5;
   string occurred_at = 6;
   optional int64 row_revision = 7;
@@ -684,7 +684,7 @@ message RowAuditEvent {
 }
 
 message ListAuditEventsResponse {
-  repeated RowAuditEvent events = 1;
+  repeated RecordAuditEvent events = 1;
 }
 
 // Soft-delete a single row.
@@ -745,7 +745,7 @@ message RecordVersionInfo {
   string name = 2;
   google.protobuf.Timestamp created_at = 3;
   string actor = 4;
-  int64 snapshot_id = 5;
+  int64 version_id = 5;
   string root_table_name = 6;
   int64 root_id = 7;
 }
@@ -767,7 +767,7 @@ message CreateRecordVersionRequest {
   string version_review_token = 7;
 }
 
-message VersionHook {
+message VersionActions {
   string profile_name = 1;
   string table_name = 2;
   string script = 3;
@@ -841,7 +841,7 @@ message GetRecordVersionRequest {
   string profile_name = 1;
   string table_name = 2;
   int64 id = 3;
-  int64 snapshot_id = 4;
+  int64 version_id = 4;
 }
 
 // Compares the accepted values with the current source, subject to access.
@@ -871,7 +871,7 @@ message ResolvedTableLinkUpdate {
   map<string, string> data = 2;
   repeated string row_display_values = 3;
   repeated string changed_fields = 4;
-  // Send this reviewed revision in LinkValue.version to refresh an ordinary reference.
+  // Send this reviewed revision in LinkValue.revision to refresh an ordinary reference.
   int64 revision = 5;
 }
 
@@ -1155,8 +1155,8 @@ message CopiedField {
   string source_table = 3;
   int64 source_id = 4;
   // Accepted and latest source row revisions for this field.
-  int64 source_version = 5;
-  int64 latest_version = 6;
+  int64 source_revision = 5;
+  int64 latest_revision = 6;
   kompress.common.CellValue copied = 7;
   kompress.common.CellValue manual = 8;
   kompress.common.CellValue latest = 9;

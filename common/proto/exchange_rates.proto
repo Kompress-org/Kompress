@@ -63,8 +63,8 @@ message ExchangeRateSelection {
   optional string rate_source_id = 5;
   // Select this exact saved custom_rates row, rather than selecting by date.
   optional int64 custom_rate_record_id = 6;
-  // Omit for the current version.
-  optional int64 custom_rate_version = 7;
+  // Omit for the current revision.
+  optional int64 custom_rate_row_revision = 7;
 }
 
 service ExchangeRateService {

@@ -31,6 +31,7 @@ flatpak-dist/
 !/fx-journal-cent-gap.md
 !/exchange-rates-pricing-gaps.md
 !/client-gui2-command-arguments.md
+!/common/proto/VOCABULARY.md
 *.log
 profile_export1/rok_2017_grafy/
 laws/

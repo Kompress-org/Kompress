@@ -297,11 +297,11 @@ pub struct ApplyInvoiceTemplateTableRequest {
     pub tables: ::prost::alloc::vec::Vec<InvoiceTemplateTableDefinition>,
     #[prost(message, repeated, tag = "4")]
     pub field_bindings: ::prost::alloc::vec::Vec<InvoiceTemplateFieldBinding>,
-    /// The immutable version whose kompress_fields the administrator mapped.
-    /// Applying never silently switches to a newer version with a different
+    /// The immutable revision whose kompress_fields the administrator mapped.
+    /// Applying never silently switches to a newer revision with a different
     /// contract between inspection and submission.
     #[prost(int64, tag = "5")]
-    pub template_version_id: i64,
+    pub template_revision_id: i64,
     #[prost(message, optional, tag = "6")]
     pub issue_closure: ::core::option::Option<super::document_data::IssueClosure>,
     #[prost(bool, tag = "7")]
@@ -377,7 +377,7 @@ pub struct CreateInvoiceTemplateTableResponse {
     #[prost(message, repeated, tag = "2")]
     pub tables: ::prost::alloc::vec::Vec<GeneratedInvoiceTemplateTable>,
     #[prost(int64, tag = "3")]
-    pub template_version_id: i64,
+    pub template_revision_id: i64,
 }
 /// Defines append-only column additions for an existing table.
 #[allow(clippy::all)]
@@ -433,7 +433,7 @@ pub struct PutTableDefinitionRequest {
     /// Revision returned by GetProfileDetails. Prevents a stale editor from
     /// overwriting a newer structural or presentation change.
     #[prost(int64, tag = "7")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
     /// Required physical/catalog name. Use table_name to keep the current name.
     #[prost(string, tag = "8")]
     pub new_table_name: ::prost::alloc::string::String,
@@ -497,7 +497,7 @@ pub struct PutTableDefinitionResponse {
     #[prost(string, tag = "2")]
     pub sql: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
-    pub row_version: i64,
+    pub table_revision: i64,
     #[prost(int64, repeated, tag = "4")]
     pub removed_column_ids: ::prost::alloc::vec::Vec<i64>,
 }
@@ -730,7 +730,7 @@ pub struct LinkedValueDefinition {
     /// Exact display name of a stored source column in the linked table.
     #[prost(string, tag = "2")]
     pub source_column: ::prost::alloc::string::String,
-    /// LOOKUP reads the row as it is now. COPIED reads it at the version the
+    /// LOOKUP reads the row as it is now. COPIED reads it at the revision the
     /// link saved when it was picked, even through a LOOKUP link. A COPIED link
     /// carries only COPIED values; LOOKUP there returns InvalidArgument.
     #[prost(enumeration = "LinkMode", tag = "3")]
@@ -1205,7 +1205,7 @@ pub struct TableDetail {
     pub global: bool,
     /// Revision of this table definition for optimistic concurrency control.
     #[prost(int64, tag = "10")]
-    pub row_version: i64,
+    pub table_revision: i64,
     /// Profile (schema) the table is actually stored in, which is not the
     /// requested profile when a global table is being listed. See
     /// ProfileTreeResponse.Table.profile_name.
@@ -1255,7 +1255,7 @@ pub struct ResetModuleDefaultsRequest {
     #[prost(bool, tag = "5")]
     pub reset_row_display_columns: bool,
     #[prost(int64, tag = "6")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1265,7 +1265,7 @@ pub struct ResetModuleDefaultsResponse {
     pub success: bool,
     /// Reload table details to obtain the effective settings after the reset.
     #[prost(int64, tag = "2")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 /// Server-owned behavior for one logical column returned in table details.
 #[allow(clippy::all)]
@@ -1374,9 +1374,9 @@ pub struct SetColumnPresentationRequest {
     pub table_name: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<ColumnPresentation>,
-    /// Row version returned by GetProfileDetails when this presentation was read.
+    /// Table revision returned by GetProfileDetails when this presentation was read.
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1388,9 +1388,9 @@ pub struct SetColumnPresentationResponse {
     pub message: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<ColumnPresentation>,
-    /// New row version after the update.
+    /// New table revision after the update.
     #[prost(int64, tag = "4")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 /// Atomically replaces the columns whose values identify rows in pickers and
 /// link labels. Their order is the order in which their values are displayed.
@@ -1404,9 +1404,9 @@ pub struct SetRowDisplayColumnsRequest {
     pub table_name: ::prost::alloc::string::String,
     #[prost(string, repeated, tag = "3")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Row version returned by GetProfileDetails when this metadata was read.
+    /// Table revision returned by GetProfileDetails when this metadata was read.
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1416,9 +1416,9 @@ pub struct SetRowDisplayColumnsResponse {
     pub success: bool,
     #[prost(string, repeated, tag = "2")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// New row version after the update, or the current version for a no-op.
+    /// New table revision after the update, or the current revision for a no-op.
     #[prost(int64, tag = "3")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 /// Two or more columns whose combined values must be unique. A deleted row and
 /// a row with an empty value in any of the columns are not compared. Changing
@@ -1441,7 +1441,7 @@ pub struct SetTableUniqueGroupsRequest {
     #[prost(message, repeated, tag = "3")]
     pub unique_groups: ::prost::alloc::vec::Vec<UniqueGroup>,
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1452,7 +1452,7 @@ pub struct SetTableUniqueGroupsResponse {
     #[prost(message, repeated, tag = "2")]
     pub unique_groups: ::prost::alloc::vec::Vec<UniqueGroup>,
     #[prost(int64, tag = "3")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 /// Atomically replaces the table's user-managed single-column indexes. Indexes
 /// owned by the backend, including link and navigation indexes, are unchanged.
@@ -1466,9 +1466,9 @@ pub struct SetTableIndexesRequest {
     pub table_name: ::prost::alloc::string::String,
     #[prost(string, repeated, tag = "3")]
     pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Row version returned by GetProfileDetails when the indexes were read.
+    /// Table revision returned by GetProfileDetails when the indexes were read.
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1478,9 +1478,9 @@ pub struct SetTableIndexesResponse {
     pub success: bool,
     #[prost(string, repeated, tag = "2")]
     pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// New row version after the update, or the current version for a no-op.
+    /// New table revision after the update, or the current revision for a no-op.
     #[prost(int64, tag = "3")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1542,7 +1542,7 @@ pub struct SetTableLifecyclePolicyRequest {
     #[prost(message, optional, tag = "3")]
     pub policy: ::core::option::Option<TableLifecyclePolicy>,
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1628,7 +1628,7 @@ pub struct SetTableQrInputConfigRequest {
     #[prost(message, optional, tag = "3")]
     pub config: ::core::option::Option<TableQrInputConfig>,
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1652,9 +1652,9 @@ pub struct SetColumnRequiredRequest {
     pub column_id: i64,
     #[prost(bool, tag = "4")]
     pub required: bool,
-    /// Row version returned by GetProfileDetails when the column was read.
+    /// Table revision returned by GetProfileDetails when the column was read.
     #[prost(int64, tag = "5")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1666,9 +1666,9 @@ pub struct SetColumnRequiredResponse {
     pub column_id: i64,
     #[prost(bool, tag = "3")]
     pub required: bool,
-    /// New row version after the update, or the current version for a no-op.
+    /// New table revision after the update, or the current revision for a no-op.
     #[prost(int64, tag = "4")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1683,17 +1683,17 @@ pub struct SetColumnLedgerPostingsRequest {
     /// Every posting the column keeps; each link and target pair once.
     #[prost(message, repeated, tag = "4")]
     pub ledger_postings: ::prost::alloc::vec::Vec<LedgerPostingDefinition>,
-    /// Row version returned by GetProfileDetails when the postings were read.
+    /// Table revision returned by GetProfileDetails when the postings were read.
     #[prost(int64, tag = "5")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetColumnLedgerPostingsResponse {
-    /// New row version of the table definition.
+    /// New revision of the table definition.
     #[prost(int64, tag = "1")]
-    pub row_version: i64,
+    pub table_revision: i64,
     /// Rows of the table posted again under the new postings.
     #[prost(int64, tag = "2")]
     pub reposted_rows: i64,
@@ -1711,9 +1711,9 @@ pub struct SetColumnUniqueRequest {
     pub column_id: i64,
     #[prost(bool, tag = "4")]
     pub unique: bool,
-    /// Row version returned by GetProfileDetails when the column was read.
+    /// Table revision returned by GetProfileDetails when the column was read.
     #[prost(int64, tag = "5")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1725,9 +1725,9 @@ pub struct SetColumnUniqueResponse {
     pub column_id: i64,
     #[prost(bool, tag = "3")]
     pub unique: bool,
-    /// New row version after the update, or the current version for a no-op.
+    /// New table revision after the update, or the current revision for a no-op.
     #[prost(int64, tag = "4")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 /// One public option name. `value` identifies the option by its current public
 /// alias and `alias` is its desired public alias; stored values remain internal.
@@ -1755,7 +1755,7 @@ pub struct SetColumnOptionAliasesRequest {
     #[prost(message, repeated, tag = "4")]
     pub aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
     #[prost(int64, tag = "5")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1770,7 +1770,7 @@ pub struct SetColumnOptionAliasesResponse {
     #[prost(message, repeated, tag = "4")]
     pub aliases: ::prost::alloc::vec::Vec<OptionValueAlias>,
     #[prost(int64, tag = "5")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1784,9 +1784,9 @@ pub struct SetColumnFormVisibilityRequest {
     pub column_id: i64,
     #[prost(bool, tag = "4")]
     pub hidden_from_forms: bool,
-    /// Row version returned by GetProfileDetails when the column was read.
+    /// Table revision returned by GetProfileDetails when the column was read.
     #[prost(int64, tag = "5")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1800,9 +1800,9 @@ pub struct SetColumnFormVisibilityResponse {
     pub column_id: i64,
     #[prost(bool, tag = "4")]
     pub hidden_from_forms: bool,
-    /// New row version after the update.
+    /// New table revision after the update.
     #[prost(int64, tag = "5")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 /// Request to delete one table definition entirely.
 #[allow(clippy::all)]

@@ -149,7 +149,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "#[serde(default)]",
         )
         .type_attribute(
-            ".kompress.document_data.DocumentTemplateVersion",
+            ".kompress.document_data.DocumentTemplateRevision",
             "#[derive(Eq)]",
         )
         .type_attribute(".kompress.ecb", serde)
@@ -197,14 +197,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.tables_data.PutTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.ValueOverride", serde)
         .type_attribute(".kompress.tables_data.OverrideSource", serde)
-        .type_attribute(".kompress.tables_data.RowFreezeState", serde)
+        .type_attribute(".kompress.tables_data.RecordLockState", serde)
         .type_attribute(".kompress.tables_data.RecordFieldKind", serde)
         .type_attribute(".kompress.tables_data.RecordValueMode", serde)
         .type_attribute(".kompress.tables_data.RecordValueMode", "#[serde(rename_all = \"snake_case\")]")
         .type_attribute(".kompress.tables_data.RecordFieldKind", "#[serde(rename_all = \"snake_case\")]")
-        .type_attribute(".kompress.tables_data.RowLifecycleActionResponse", serde)
-        .type_attribute(".kompress.tables_data.RowAuditEventKind", serde)
-        .type_attribute(".kompress.tables_data.RowAuditEvent", serde)
+        .type_attribute(".kompress.tables_data.RecordLifecycleActionResponse", serde)
+        .type_attribute(".kompress.tables_data.RecordAuditEventKind", serde)
+        .type_attribute(".kompress.tables_data.RecordAuditEvent", serde)
         .type_attribute(".kompress.tables_data.ListAuditEventsResponse", serde)
         .type_attribute(".kompress.tables_data.DeleteTableDataResponse", serde)
         .type_attribute(".kompress.tables_data.ResolvedTableLinkVersion", serde)
