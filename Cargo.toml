@@ -37,7 +37,7 @@ lazy_static = "1.5.1"
 tracing = "0.1.45"
 
 # Search crate
-tantivy = "0.26.2"
+tantivy = "0.27.0"
 
 # Steel_decimal crate
 rust_decimal = { version = "1.43.0", features = ["maths", "serde"] }
