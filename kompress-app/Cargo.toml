@@ -9,7 +9,7 @@ description = "Shared application services and rules for kompress clients"
 [dependencies]
 # Without its feature an algorithm is missing at run time, not at compile time.
 # `hash-sha1` reads the hashed entries of `known_hosts`.
-russh = { version = "=0.67.1", default-features = false, features = ["ring", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-mlkem", "key-ecdsa", "key-encryption", "key-rsa", "hash-sha1"] }
+russh = { version = "=0.67.1", default-features = false, features = ["aws-lc-rs", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-mlkem", "key-ecdsa", "key-encryption", "key-rsa", "hash-sha1"] }
 anyhow.workspace = true
 common = { path = "../common" }
 csv = "1.4.0"
@@ -18,7 +18,7 @@ prost-types.workspace = true
 sanitise-file-name = "1"
 serde.workspace = true
 toml.workspace = true
-tonic = { workspace = true, features = ["tls-ring", "tls-webpki-roots"] }
+tonic = { workspace = true, features = ["tls-aws-lc", "tls-webpki-roots"] }
 ux-config = { path = "../tui-pages/ux-config" }
 tui-pages = { path = "../tui-pages", default-features = false, features = ["keybindings", "picker-query"] }
 tracing.workspace = true

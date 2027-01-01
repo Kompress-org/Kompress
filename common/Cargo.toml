@@ -30,10 +30,7 @@ tonic-prost = "0.14.11"
 unicode-normalization.workspace = true
 unicode-properties.workspace = true
 icu_casemap.workspace = true
-# `http_client` installs ring as the crypto provider, which gRPC uses too. reqwest's
-# own `rustls` feature would build aws-lc, a second crypto provider written in C.
-reqwest = { version = "0.13.6", default-features = false, features = ["http2", "query", "rustls-no-provider"] }
-rustls = { version = "0.23.49", default-features = false, features = ["ring"] }
+reqwest = { version = "0.13.6", default-features = false, features = ["http2", "query", "rustls"] }
 webpki-root-certs = "1.0.12"
 tokio.workspace = true
 
