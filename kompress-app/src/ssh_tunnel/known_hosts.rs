@@ -235,27 +235,6 @@ pub fn forget_host_key(endpoint: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use uuid::Uuid;
-
-    struct TempDirGuard(PathBuf);
-
-    impl TempDirGuard {
-        fn new(prefix: &str) -> Self {
-            let path = std::env::temp_dir().join(format!("{prefix}-{}", Uuid::new_v4()));
-            std::fs::create_dir_all(&path).unwrap();
-            Self(path)
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl Drop for TempDirGuard {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
 
     #[test]
     fn a_hashed_known_hosts_entry_is_matched() {
@@ -283,7 +262,7 @@ mod tests {
 
     #[test]
     fn host_key_tofu_pin_mismatch_trust_and_forget() {
-        let temp = TempDirGuard::new("kompress-ssh-known-hosts");
+        let temp = tempfile::tempdir().unwrap();
         let first_key = PublicKey::from_openssh(
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ",
         )
@@ -351,5 +330,26 @@ mod tests {
             verify_and_pin_host_key_in_dir(temp.path(), "erp.example", 2222, &first_key, false)
                 .unwrap();
         assert_eq!(decision, HostKeyDecision::Accepted);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn forgetting_a_host_key_replaces_a_link_and_leaves_the_file_behind_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let key = PublicKey::from_openssh(
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ",
+        )
+        .unwrap();
+        verify_and_pin_host_key_in_dir(temp.path(), "erp.example", 2222, &key, false).unwrap();
+        let path = known_hosts_file(temp.path());
+        let target = temp.path().join("elsewhere");
+        std::fs::rename(&path, &target).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        let before = std::fs::read(&target).unwrap();
+
+        forget_host_key_in_dir(temp.path(), "ssh://alice@erp.example:2222").unwrap();
+        assert!(path.is_file() && !path.is_symlink());
+        assert_eq!(std::fs::read(&target).unwrap(), before);
+        assert!(known_host_keys_path("erp.example", 2222, &path).unwrap().is_empty());
     }
 }

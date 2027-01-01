@@ -3,6 +3,7 @@
 pub mod ui_assistance;
 pub mod account_number;
 pub mod alias;
+pub mod atomic_file;
 pub mod blueprint;
 pub mod catalog_storage;
 pub mod carry;

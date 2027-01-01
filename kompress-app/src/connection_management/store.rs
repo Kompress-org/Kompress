@@ -328,22 +328,9 @@ impl Store {
         Ok(result)
     }
     fn write_registry(&self, registry: &Registry) -> Result<()> {
-        let name = format!("connections-{}.tmp", Uuid::new_v4());
-        let path = self.root.join(&name);
-        let result_write = (|| -> Result<()> {
-            let mut file = self.open(&name)?;
-            file.write_all(&serde_json::to_vec_pretty(registry)?)?;
-            file.sync_all()?;
-            drop(file);
-            std::fs::rename(&path, self.root.join("connections.json"))?;
-            #[cfg(unix)]
-            File::open(&self.root)?.sync_all()?;
-            Ok(())
-        })();
-        if result_write.is_err() {
-            let _ = std::fs::remove_file(&path);
-        }
-        result_write
+        let bytes = serde_json::to_vec_pretty(registry)?;
+        common::atomic_file::write_private(&self.root.join("connections.json"), &bytes)?;
+        Ok(())
     }
     pub fn import(&self, text: &str) -> Result<()> {
         ensure!(text.len() <= 1024 * 1024, "Connection import is too large");
@@ -361,15 +348,11 @@ impl Store {
 mod tests {
     use super::super::model::Connection;
     use super::*;
-    struct Fixture(PathBuf);
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-    fn fixture() -> (Fixture, Store) {
-        let path = std::env::temp_dir().join(format!("kompress-connection-store-{}", Uuid::new_v4()));
-        (Fixture(path.clone()), Store::new(path))
+    fn fixture() -> (tempfile::TempDir, Store) {
+        let directory = tempfile::tempdir().unwrap();
+        // Not there yet, the store creates its own folder.
+        let store = Store::new(directory.path().join("store"));
+        (directory, store)
     }
     #[test]
     fn invalid_updates_leave_original_settings_and_default_intact() {
@@ -453,6 +436,45 @@ mod tests {
         assert!(store.load().is_err());
         assert!(store.update(|_| Ok(())).is_err());
         assert_eq!(std::fs::read_to_string(path).unwrap(), "not valid json");
+    }
+    #[cfg(unix)]
+    #[test]
+    fn saved_settings_stay_private_and_leave_no_temporary_file() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_fixture, store) = fixture();
+        store.update(|_| Ok(())).unwrap();
+        let path = store.root().join("connections.json");
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+        store.update(|_| Ok(())).unwrap();
+        assert_eq!(std::fs::metadata(path).unwrap().permissions().mode() & 0o777, 0o600);
+        let mut names: Vec<_> = std::fs::read_dir(store.root())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["connections.json", "settings.lock"]);
+    }
+    #[cfg(unix)]
+    #[test]
+    fn saving_replaces_a_link_and_leaves_the_settings_behind_it() {
+        let (_fixture, store) = fixture();
+        store.update(|_| Ok(())).unwrap();
+        let path = store.root().join("connections.json");
+        let target = store.root().join("elsewhere.json");
+        std::fs::rename(&path, &target).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        let before = std::fs::read(&target).unwrap();
+        store
+            .update(|registry| {
+                registry
+                    .connections
+                    .push(Connection::new("Local".into(), "http://localhost:50051")?);
+                Ok(())
+            })
+            .unwrap();
+        assert!(!path.is_symlink());
+        assert_eq!(std::fs::read(target).unwrap(), before);
+        assert_eq!(store.load().unwrap().connections.len(), 1);
     }
     #[test]
     fn repairing_history_preserves_saved_servers_and_the_original_file() {
