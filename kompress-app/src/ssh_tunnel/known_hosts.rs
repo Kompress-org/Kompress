@@ -258,6 +258,30 @@ mod tests {
     }
 
     #[test]
+    fn a_hashed_known_hosts_entry_is_matched() {
+        let temp = TempDirGuard::new("kompress-ssh-hashed-known-hosts");
+        let recorded = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILIG2T/B0l0gaqj3puu510tu9N1OkQ4znY3LYuEm5zCF";
+        // `example.com` as OpenSSH writes it with `HashKnownHosts yes`.
+        std::fs::write(
+            known_hosts_file(temp.path()),
+            format!("|1|O33ESRMWPVkMYIwJ1Uw+n877jTo=|nuuC5vEqXlEZ/8BXQR7m619W6Ak= {recorded}\n"),
+        )
+        .unwrap();
+        let verify = |key: &str| {
+            let key = PublicKey::from_openssh(key).unwrap();
+            verify_and_pin_host_key_in_dir(temp.path(), "example.com", 22, &key, false).unwrap()
+        };
+        assert_eq!(verify(recorded), HostKeyDecision::Accepted);
+        // An unread entry would count as a host without a key and pin this one.
+        assert!(matches!(
+            verify(
+                "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA6rWI3G2sz07DnfFlrouTcysQlj2P+jpNSOEWD9OJ3X"
+            ),
+            HostKeyDecision::Mismatch { .. }
+        ));
+    }
+
+    #[test]
     fn host_key_tofu_pin_mismatch_trust_and_forget() {
         let temp = TempDirGuard::new("kompress-ssh-known-hosts");
         let first_key = PublicKey::from_openssh(

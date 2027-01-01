@@ -7,7 +7,9 @@ license.workspace = true
 description = "Shared application services and rules for kompress clients"
 
 [dependencies]
-russh = { version = "=0.63.3", default-features = false, features = ["ring", "rsa"] }
+# Without its feature an algorithm is missing at run time, not at compile time.
+# `hash-sha1` reads the hashed entries of `known_hosts`.
+russh = { version = "=0.67.1", default-features = false, features = ["ring", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-mlkem", "key-ecdsa", "key-encryption", "key-rsa", "hash-sha1"] }
 anyhow.workspace = true
 common = { path = "../common" }
 jiff = { version = "0.2.15", default-features = false, features = ["std", "tzdb-bundle-always"] }

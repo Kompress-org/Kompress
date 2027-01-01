@@ -15,7 +15,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { version = "1.52.3", default-features = false, features = ["rt", "macros", "net", "io-util", "io-std", "time", "sync"], optional = true }
 libc = { version = "0.2", optional = true }
-rmcp = { version = "=3.4.0", default-features = false, features = ["server", "transport-io"], optional = true }
+rmcp = { version = "=3.9.0", default-features = false, features = ["server", "transport-io"], optional = true }
 schemars = { version = "1", optional = true }
 
 [dev-dependencies]
