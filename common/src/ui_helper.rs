@@ -171,7 +171,7 @@ impl TableUiHelperConfig {
                         source_column,
                         label,
                     } => proto::UiHelperDataMenuItem {
-                        kind: "linked_column".to_owned(),
+                        kind: proto::UiHelperDataMenuItemKind::LinkedColumn as i32,
                         link_column: link_column.clone(),
                         source_column: source_column.clone(),
                         column: String::new(),
@@ -179,7 +179,7 @@ impl TableUiHelperConfig {
                     },
                     UiHelperDataMenuItem::Column { column, label } => {
                         proto::UiHelperDataMenuItem {
-                            kind: "column".to_owned(),
+                            kind: proto::UiHelperDataMenuItemKind::Column as i32,
                             link_column: String::new(),
                             source_column: String::new(),
                             column: column.clone(),
@@ -195,18 +195,18 @@ impl TableUiHelperConfig {
         let mut data_menu = Vec::with_capacity(value.data_menu.len());
         for item in value.data_menu {
             let label = clean_opt(Some(item.label));
-            match item.kind.trim() {
-                "linked_column" => data_menu.push(UiHelperDataMenuItem::LinkedColumn {
+            match proto::UiHelperDataMenuItemKind::try_from(item.kind) {
+                Ok(proto::UiHelperDataMenuItemKind::LinkedColumn) => data_menu.push(UiHelperDataMenuItem::LinkedColumn {
                     link_column: item.link_column,
                     source_column: item.source_column,
                     label,
                 }),
-                "column" => data_menu.push(UiHelperDataMenuItem::Column {
+                Ok(proto::UiHelperDataMenuItemKind::Column) => data_menu.push(UiHelperDataMenuItem::Column {
                     column: item.column,
                     label,
                 }),
-                other => {
-                    return Err(format!("unknown ui_helper data_menu kind '{other}'"));
+                Ok(proto::UiHelperDataMenuItemKind::Unspecified) | Err(_) => {
+                    return Err(format!("unknown ui_helper data_menu kind {}", item.kind));
                 }
             }
         }

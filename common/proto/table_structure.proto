@@ -166,8 +166,9 @@ message ImportFieldDescriptor {
   // and are identified by their server-owned name.
   int64 column_id = 1;
   string name = 2;
-  string logical_type = 3;
-  string storage_type = 4;
+  // Column type as written in table definitions. Empty for a system column
+  // that has none.
+  string field_type = 3;
   bool writable = 5;
   bool required = 6;
   bool may_omit = 7;

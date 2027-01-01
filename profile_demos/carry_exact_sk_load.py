@@ -109,7 +109,8 @@ class Loader:
                 for obj in (f"data:{profile}/*", f"journal:{profile}"):
                     for action in ("read", "insert", "update", "delete"):
                         self.once(f"grant:{obj}:{action}", lambda: self.api.auth("GrantPermission", {
-                            "role": "accountant", "object": obj, "action": action}, self.api.admin) and True)
+                            "role": "accountant", "object": obj,
+                            "action": f"PERMISSION_ACTION_{action.upper()}"}, self.api.admin) and True)
         self.api.token = self.api.auth("Login", {"identifier": user, "password": password}, "")["accessToken"]
 
     def profile(self, name, modules, grants):

@@ -384,8 +384,6 @@ pub struct Candidate {
     pub counterparty: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub date: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "7")]
-    pub evidence: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(enumeration = "MatchEvidence", repeated, tag = "8")]
     pub evidence_codes: ::prost::alloc::vec::Vec<i32>,
 }
@@ -448,8 +446,8 @@ pub struct AuditEvent {
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub actor: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub action: ::prost::alloc::string::String,
+    #[prost(enumeration = "AuditAction", tag = "4")]
+    pub action: i32,
     #[prost(string, tag = "5")]
     pub reason: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
@@ -1047,6 +1045,48 @@ impl MatchEvidence {
             "MATCH_EVIDENCE_COUNTERPARTY" => Some(Self::Counterparty),
             "MATCH_EVIDENCE_DATE" => Some(Self::Date),
             "MATCH_EVIDENCE_RECORD_LINK" => Some(Self::RecordLink),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum AuditAction {
+    Unspecified = 0,
+    BindingSaved = 1,
+    Imported = 2,
+    Confirmed = 3,
+    Reversed = 4,
+    Reconciled = 5,
+    DuplicateResolved = 6,
+}
+impl AuditAction {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "AUDIT_ACTION_UNSPECIFIED",
+            Self::BindingSaved => "AUDIT_ACTION_BINDING_SAVED",
+            Self::Imported => "AUDIT_ACTION_IMPORTED",
+            Self::Confirmed => "AUDIT_ACTION_CONFIRMED",
+            Self::Reversed => "AUDIT_ACTION_REVERSED",
+            Self::Reconciled => "AUDIT_ACTION_RECONCILED",
+            Self::DuplicateResolved => "AUDIT_ACTION_DUPLICATE_RESOLVED",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "AUDIT_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "AUDIT_ACTION_BINDING_SAVED" => Some(Self::BindingSaved),
+            "AUDIT_ACTION_IMPORTED" => Some(Self::Imported),
+            "AUDIT_ACTION_CONFIRMED" => Some(Self::Confirmed),
+            "AUDIT_ACTION_REVERSED" => Some(Self::Reversed),
+            "AUDIT_ACTION_RECONCILED" => Some(Self::Reconciled),
+            "AUDIT_ACTION_DUPLICATE_RESOLVED" => Some(Self::DuplicateResolved),
             _ => None,
         }
     }

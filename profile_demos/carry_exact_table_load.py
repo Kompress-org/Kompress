@@ -29,7 +29,8 @@ def require_permissions(api):
         for obj, wildcard in ((f"data:{profile}/*", "data:*"),
                               (f"journal:{profile}", "journal:*")):
             for action in ("read", "insert", "update", "delete"):
-                if (obj, action) not in grants and (wildcard, action) not in grants:
+                granted = f"PERMISSION_ACTION_{action.upper()}"
+                if (obj, granted) not in grants and (wildcard, granted) not in grants:
                     missing.append(f"{obj} {action}")
     if missing:
         raise RuntimeError("Missing accountant grants; no rows written:\n" + "\n".join(missing))

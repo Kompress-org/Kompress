@@ -39,6 +39,10 @@ enum ReviewMode { REVIEW_MODE_UNSPECIFIED = 0; REVIEW_MODE_INSPECT = 1; REVIEW_M
 enum ReviewState { REVIEW_STATE_UNSPECIFIED = 0; REVIEW_STATE_COMPLETE = 1; REVIEW_STATE_ATTENTION = 2; REVIEW_STATE_SETUP = 3; }
 enum MatchPurpose { MATCH_PURPOSE_UNSPECIFIED = 0; MATCH_PURPOSE_ALLOCATION = 1; MATCH_PURPOSE_LINKED_INVOICE = 2; MATCH_PURPOSE_NO_INVOICE = 3; }
 enum MatchEvidence { MATCH_EVIDENCE_UNSPECIFIED = 0; MATCH_EVIDENCE_REFERENCE = 1; MATCH_EVIDENCE_AMOUNT = 2; MATCH_EVIDENCE_COUNTERPARTY = 3; MATCH_EVIDENCE_DATE = 4; MATCH_EVIDENCE_RECORD_LINK = 5; }
+enum AuditAction {
+  AUDIT_ACTION_UNSPECIFIED = 0; AUDIT_ACTION_BINDING_SAVED = 1; AUDIT_ACTION_IMPORTED = 2; AUDIT_ACTION_CONFIRMED = 3;
+  AUDIT_ACTION_REVERSED = 4; AUDIT_ACTION_RECONCILED = 5; AUDIT_ACTION_DUPLICATE_RESOLVED = 6;
+}
 
 message SourceBinding {
   SourceKind kind = 1;
@@ -106,12 +110,12 @@ message Match {
   string mapping_fingerprint = 9;
   MatchPurpose purpose = 10;
 }
-message Candidate { RecordReference record = 1; kompress.common.Money amount = 2; kompress.common.Money remaining_amount = 3; string reference = 4; string counterparty = 5; string date = 6; repeated string evidence = 7; repeated MatchEvidence evidence_codes = 8; }
+message Candidate { RecordReference record = 1; kompress.common.Money amount = 2; kompress.common.Money remaining_amount = 3; string reference = 4; string counterparty = 5; string date = 6; repeated MatchEvidence evidence_codes = 8; }
 message SuggestMatchesRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; string query = 4; }
 message MatchSuggestions { repeated Candidate candidates = 1; bool ambiguous = 2; }
 message ConfirmMatchRequest { string profile_name = 1; string entry_id = 2; SourceKind kind = 3; repeated Allocation allocations = 4; string reason = 5; string operation_id = 6; MatchPurpose purpose = 7; }
 message UndoMatchRequest { string profile_name = 1; string match_id = 2; string reason = 3; string preview_token = 4; }
-message AuditEvent { string id = 1; string created_at = 2; string actor = 3; string action = 4; string reason = 5; string match_id = 6; }
+message AuditEvent { string id = 1; string created_at = 2; string actor = 3; AuditAction action = 4; string reason = 5; string match_id = 6; }
 message ReconcileRequest { string profile_name = 1; string binding_id = 2; string through_date = 3; }
 message Reconciliation {
   string id = 1; string binding_id = 2; string through_date = 3; string reconciled_through = 4;

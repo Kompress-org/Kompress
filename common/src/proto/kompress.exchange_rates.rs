@@ -55,6 +55,7 @@ pub struct PreviewDirectConversionResponse {
     pub converted: ::core::option::Option<super::common::Money>,
     #[prost(string, tag = "5")]
     pub conversion_basis_date: ::prost::alloc::string::String,
+    /// Named by the module in module_id, for example official or saved_custom.
     #[prost(string, tag = "6")]
     pub determination_method: ::prost::alloc::string::String,
     #[prost(enumeration = "super::table_definition::MoneyRounding", tag = "7")]
@@ -133,6 +134,7 @@ pub struct ConversionEvidence {
     pub foreign_currency: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
     pub foreign_units: ::prost::alloc::string::String,
+    /// Context and method are named by the module in module_id.
     #[prost(string, tag = "10")]
     pub conversion_context: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]

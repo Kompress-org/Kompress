@@ -149,10 +149,10 @@ pub struct ImportFieldDescriptor {
     pub column_id: i64,
     #[prost(string, tag = "2")]
     pub name: ::prost::alloc::string::String,
+    /// Column type as written in table definitions. Empty for a system column
+    /// that has none.
     #[prost(string, tag = "3")]
-    pub logical_type: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub storage_type: ::prost::alloc::string::String,
+    pub field_type: ::prost::alloc::string::String,
     #[prost(bool, tag = "5")]
     pub writable: bool,
     #[prost(bool, tag = "6")]

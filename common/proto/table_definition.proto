@@ -873,9 +873,22 @@ message BlueprintTableRef {
   bool global = 2;
 }
 
+enum BlueprintImportActionKind {
+  BLUEPRINT_IMPORT_ACTION_KIND_UNSPECIFIED = 0;
+  // The resource is missing and will be created.
+  BLUEPRINT_IMPORT_ACTION_KIND_CREATE = 1;
+  // The resource is already there and stays as it is.
+  BLUEPRINT_IMPORT_ACTION_KIND_REUSE = 2;
+  // Something is added to a resource that is already there.
+  BLUEPRINT_IMPORT_ACTION_KIND_ADD = 3;
+  // A module is turned on.
+  BLUEPRINT_IMPORT_ACTION_KIND_ENABLE = 4;
+  // The resource differs from the blueprint, so nothing can be imported.
+  BLUEPRINT_IMPORT_ACTION_KIND_CONFLICT = 5;
+}
+
 message ProfileBlueprintImportAction {
-  // One of create, reuse, add, or conflict.
-  string action = 1;
+  BlueprintImportActionKind action = 1;
   string resource = 2;
   // Technical detail. For a table conflict, `differences` says the same in a
   // form people can read.
@@ -1291,14 +1304,21 @@ message TableQrInputConfig {
   repeated TableQrFieldMapping field_mappings = 2;
 }
 
+enum UiHelperDataMenuItemKind {
+  UI_HELPER_DATA_MENU_ITEM_KIND_UNSPECIFIED = 0;
+  // A column of the record a link of this table points at.
+  UI_HELPER_DATA_MENU_ITEM_KIND_LINKED_COLUMN = 1;
+  // A column of this table.
+  UI_HELPER_DATA_MENU_ITEM_KIND_COLUMN = 2;
+}
+
 message UiHelperDataMenuItem {
-  // "linked_column" or "column".
-  string kind = 1;
-  // Display name of the link column on this table (for kind = "linked_column").
+  UiHelperDataMenuItemKind kind = 1;
+  // Display name of the link column on this table (for LINKED_COLUMN).
   string link_column = 2;
-  // Display name of the column on the linked target table (for kind = "linked_column").
+  // Display name of the column on the linked target table (for LINKED_COLUMN).
   string source_column = 3;
-  // Display name of a column on this table (for kind = "column").
+  // Display name of a column on this table (for COLUMN).
   string column = 4;
   // Optional display label override; empty means use the column name.
   string label = 5;

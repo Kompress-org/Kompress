@@ -109,7 +109,7 @@ class Bootstrap:
     def plan(self, blueprint=None):
         plan = self.call(TD + "PlanProfileBlueprintImport", dict(
             targetProfileName=self.args.profile, blueprintJson=blueprint or self.blueprint))
-        conflicts = [a for a in plan.get("actions", []) if a["action"] == "conflict"]
+        conflicts = [a for a in plan.get("actions", []) if a["action"] == "BLUEPRINT_IMPORT_ACTION_KIND_CONFLICT"]
         print(json.dumps(dict(can_import=plan.get("canImport", False), actions=len(plan.get("actions", [])), conflicts=conflicts), indent=2))
         if not plan.get("canImport"):
             raise RuntimeError("Blueprint import plan is not executable")
@@ -192,10 +192,10 @@ class Bootstrap:
             self.call(AUTH + "AssignUserRole", dict(username=credentials["username"], role=credentials["role"]))
             for action in ["read", "insert", "update", "delete", "import"]:
                 self.call(AUTH + "GrantPermission", dict(role=credentials["role"],
-                    object=f"data:{self.args.profile}/*", action=action))
+                    object=f"data:{self.args.profile}/*", action=f"PERMISSION_ACTION_{action.upper()}"))
             for action in ["read", "insert", "update"]:
                 self.call(AUTH + "GrantPermission", dict(role=credentials["role"],
-                    object=f"journal:{self.args.profile}", action=action))
+                    object=f"journal:{self.args.profile}", action=f"PERMISSION_ACTION_{action.upper()}"))
             self.state["steps"]["operator"] = True
             self.save()
         result = self.call(AUTH + "Login", dict(identifier=credentials["username"], password=credentials["password"]))

@@ -55,15 +55,18 @@ pub struct DatabaseInfo {
     pub migration_dirty: bool,
     #[prost(bool, tag = "8")]
     pub application_database: bool,
-    #[prost(string, tag = "9")]
-    pub status: ::prost::alloc::string::String,
+    #[prost(enumeration = "DatabaseState", tag = "9")]
+    pub state: i32,
     #[prost(bool, tag = "10")]
     pub empty: bool,
+    /// Set only for DATABASE_STATE_UNAVAILABLE.
+    #[prost(string, tag = "11")]
+    pub error: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListDatabasesResponse {
-    #[prost(string, tag = "1")]
-    pub mode: ::prost::alloc::string::String,
+    #[prost(enumeration = "DatabaseMode", tag = "1")]
+    pub mode: i32,
     #[prost(message, repeated, tag = "2")]
     pub databases: ::prost::alloc::vec::Vec<DatabaseInfo>,
 }
@@ -239,6 +242,88 @@ pub struct CompanySyncStatus {
     /// why the failed feed failed; superadmin only
     #[prost(string, tag = "4")]
     pub error: ::prost::alloc::string::String,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DatabaseState {
+    Unspecified = 0,
+    Ready = 1,
+    Empty = 2,
+    MigrationsPending = 3,
+    /// An applied migration failed or differs from the one this server knows.
+    MigrationHistoryInconsistent = 4,
+    /// Every migration was applied, but the tables Kompress needs are not there.
+    TablesMissing = 5,
+    /// Holds objects Kompress did not create, so it is never migrated.
+    UnmanagedObjects = 6,
+    /// The server could not connect or look inside. `error` says why.
+    Unavailable = 7,
+}
+impl DatabaseState {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DATABASE_STATE_UNSPECIFIED",
+            Self::Ready => "DATABASE_STATE_READY",
+            Self::Empty => "DATABASE_STATE_EMPTY",
+            Self::MigrationsPending => "DATABASE_STATE_MIGRATIONS_PENDING",
+            Self::MigrationHistoryInconsistent => {
+                "DATABASE_STATE_MIGRATION_HISTORY_INCONSISTENT"
+            }
+            Self::TablesMissing => "DATABASE_STATE_TABLES_MISSING",
+            Self::UnmanagedObjects => "DATABASE_STATE_UNMANAGED_OBJECTS",
+            Self::Unavailable => "DATABASE_STATE_UNAVAILABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DATABASE_STATE_UNSPECIFIED" => Some(Self::Unspecified),
+            "DATABASE_STATE_READY" => Some(Self::Ready),
+            "DATABASE_STATE_EMPTY" => Some(Self::Empty),
+            "DATABASE_STATE_MIGRATIONS_PENDING" => Some(Self::MigrationsPending),
+            "DATABASE_STATE_MIGRATION_HISTORY_INCONSISTENT" => {
+                Some(Self::MigrationHistoryInconsistent)
+            }
+            "DATABASE_STATE_TABLES_MISSING" => Some(Self::TablesMissing),
+            "DATABASE_STATE_UNMANAGED_OBJECTS" => Some(Self::UnmanagedObjects),
+            "DATABASE_STATE_UNAVAILABLE" => Some(Self::Unavailable),
+            _ => None,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum DatabaseMode {
+    Unspecified = 0,
+    /// The server starts and owns PostgreSQL itself.
+    Embedded = 1,
+    External = 2,
+}
+impl DatabaseMode {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "DATABASE_MODE_UNSPECIFIED",
+            Self::Embedded => "DATABASE_MODE_EMBEDDED",
+            Self::External => "DATABASE_MODE_EXTERNAL",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "DATABASE_MODE_UNSPECIFIED" => Some(Self::Unspecified),
+            "DATABASE_MODE_EMBEDDED" => Some(Self::Embedded),
+            "DATABASE_MODE_EXTERNAL" => Some(Self::External),
+            _ => None,
+        }
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]

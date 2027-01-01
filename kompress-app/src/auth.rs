@@ -5,7 +5,7 @@ use common::proto::kompress::auth::{
     GetServerIdentityRequest, GrantPermissionRequest, GrantableObject, InternalError,
     ListGrantableObjectsRequest, ListInternalErrorsRequest, ListInternalErrorsResponse,
     ListRolePermissionsRequest, ListRolesRequest, ListUsersRequest, LoginRequest, LoginResponse,
-    LogoutRequest, PasswordOperationResponse, RegisterRequest, RemoveRoleRequest,
+    LogoutRequest, PasswordOperationResponse, PermissionAction, RegisterRequest, RemoveRoleRequest,
     ResetUserPasswordRequest, RevokePermissionRequest, RevokeUserSessionsRequest, Role,
     RolePermissions, UserSummary, auth_service_client::AuthServiceClient,
 };
@@ -177,7 +177,7 @@ impl AuthClient {
         token: &str,
         role: String,
         object: String,
-        action: String,
+        action: PermissionAction,
     ) -> Result<()> {
         self.client
             .grant_permission(authenticated_request(
@@ -185,7 +185,7 @@ impl AuthClient {
                 GrantPermissionRequest {
                     role,
                     object,
-                    action,
+                    action: action.into(),
                 },
             )?)
             .await?;
@@ -197,7 +197,7 @@ impl AuthClient {
         token: &str,
         role: String,
         object: String,
-        action: String,
+        action: PermissionAction,
     ) -> Result<()> {
         self.client
             .revoke_permission(authenticated_request(
@@ -205,7 +205,7 @@ impl AuthClient {
                 RevokePermissionRequest {
                     role,
                     object,
-                    action,
+                    action: action.into(),
                 },
             )?)
             .await?;
@@ -217,14 +217,14 @@ impl AuthClient {
         token: &str,
         role: String,
         object: String,
-        action: String,
+        action: PermissionAction,
     ) -> Result<bool> {
         let request = authenticated_request(
             Some(token),
             RevokePermissionRequest {
                 role,
                 object,
-                action,
+                action: action.into(),
             },
         )?;
         match self.client.revoke_permission(request).await {

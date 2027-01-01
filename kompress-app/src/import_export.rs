@@ -44,7 +44,7 @@ impl ImportTable {
             .collect::<Vec<_>>();
         let type_map = writable
             .iter()
-            .map(|field| Ok((field.name.clone(), FieldType::parse(&field.logical_type)?)))
+            .map(|field| Ok((field.name.clone(), FieldType::parse(&field.field_type)?)))
             .collect::<Result<Vec<_>>>()?;
         Ok(Self {
             name: descriptor.table_name,
@@ -567,7 +567,7 @@ mod tests {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "items".into(),
             fields: ["amount", "batch", "omitted"].into_iter().map(|name| ImportFieldDescriptor {
-                name: name.into(), logical_type: "int".into(), writable: true, overridable: true,
+                name: name.into(), field_type: "int".into(), writable: true, overridable: true,
                 ..Default::default()
             }).collect(),
             ..Default::default()
@@ -588,8 +588,8 @@ mod tests {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "b".into(),
             fields: vec![
-                ImportFieldDescriptor { name: "amount".into(), logical_type: "money".into(), writable: true, ..Default::default() },
-                ImportFieldDescriptor { name: "currency".into(), logical_type: "currency".into(), writable: true, ..Default::default() },
+                ImportFieldDescriptor { name: "amount".into(), field_type: "money".into(), writable: true, ..Default::default() },
+                ImportFieldDescriptor { name: "currency".into(), field_type: "currency".into(), writable: true, ..Default::default() },
             ],
             ..Default::default()
         }).unwrap();
@@ -614,7 +614,7 @@ mod tests {
     fn source_currency_is_used_for_money_without_becoming_a_cell() {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "entries".into(),
-            fields: vec![ImportFieldDescriptor { name: "amount".into(), logical_type: "money".into(), writable: true, ..Default::default() }],
+            fields: vec![ImportFieldDescriptor { name: "amount".into(), field_type: "money".into(), writable: true, ..Default::default() }],
             ..Default::default()
         }).unwrap();
         table.cell_kinds.insert("amount".into(), CellKind::Money);
@@ -635,7 +635,7 @@ mod tests {
     fn import_rows_use_exact_values_and_require_column_kinds() {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "items".into(),
-            fields: vec![ImportFieldDescriptor { name: "quantity".into(), logical_type: "numeric".into(), writable: true, accepted_kinds: vec![CellKind::Decimal as i32], ..Default::default() }],
+            fields: vec![ImportFieldDescriptor { name: "quantity".into(), field_type: "numeric".into(), writable: true, accepted_kinds: vec![CellKind::Decimal as i32], ..Default::default() }],
             ..Default::default()
         }).unwrap();
         let header = ImportHeader { table_headers: vec!["items".into()], columns: vec!["quantity".into()] };
@@ -653,8 +653,8 @@ mod tests {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "accounts".into(),
             fields: vec![
-                ImportFieldDescriptor { name: "number".into(), logical_type: "account".into(), writable: true, ..Default::default() },
-                ImportFieldDescriptor { name: "name".into(), logical_type: "text".into(), writable: true, ..Default::default() },
+                ImportFieldDescriptor { name: "number".into(), field_type: "account".into(), writable: true, ..Default::default() },
+                ImportFieldDescriptor { name: "name".into(), field_type: "text".into(), writable: true, ..Default::default() },
             ],
             ..Default::default()
         }).unwrap();
@@ -673,7 +673,7 @@ mod tests {
     fn import_rows_leave_link_labels_to_the_server() {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "orders".into(),
-            fields: vec![ImportFieldDescriptor { name: "customer".into(), logical_type: "link(customers)".into(), writable: true, ..Default::default() }],
+            fields: vec![ImportFieldDescriptor { name: "customer".into(), field_type: "link(customers)".into(), writable: true, ..Default::default() }],
             ..Default::default()
         }).unwrap();
         table.cell_kinds.insert("customer".into(), CellKind::Link);

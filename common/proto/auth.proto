@@ -117,6 +117,31 @@ message RevokeUserSessionsResponse {}
 
 message GetAuthorizationRequest {}
 
+// What a role may do with an object.
+enum PermissionAction {
+  PERMISSION_ACTION_UNSPECIFIED = 0;
+  // The only action of a structural area.
+  PERMISSION_ACTION_MANAGE = 1;
+  PERMISSION_ACTION_READ = 2;
+  PERMISSION_ACTION_INSERT = 3;
+  PERMISSION_ACTION_UPDATE = 4;
+  PERMISSION_ACTION_DELETE = 5;
+  // Taking a whole table out as a file.
+  PERMISSION_ACTION_EXPORT = 6;
+  // Loading a whole file of rows in. It covers the rows the file writes.
+  PERMISSION_ACTION_IMPORT = 7;
+  // Lets a user create templates and delete their own unused templates.
+  PERMISSION_ACTION_CREATE_DELETE = 8;
+  // A denial withholds its action even when a wider grant or a parent role
+  // allows it.
+  PERMISSION_ACTION_DENY_READ = 9;
+  PERMISSION_ACTION_DENY_INSERT = 10;
+  PERMISSION_ACTION_DENY_UPDATE = 11;
+  PERMISSION_ACTION_DENY_DELETE = 12;
+  PERMISSION_ACTION_DENY_EXPORT = 13;
+  PERMISSION_ACTION_DENY_IMPORT = 14;
+}
+
 message Permission {
   // Canonical object string, one of:
   //   struct:<area>            structural area, never grantable at runtime
@@ -127,9 +152,7 @@ message Permission {
   //   journal:*                every profile's journal
   //   templates:<profile>      document templates owned in one profile
   string object = 1;
-  // create_delete lets a user create templates and delete their own unused templates.
-  // Structural areas use manage. Data actions include read, insert, update and delete.
-  string action = 2;
+  PermissionAction action = 2;
 }
 
 message AuthorizationSnapshot {
@@ -138,10 +161,16 @@ message AuthorizationSnapshot {
   repeated Permission permissions = 2;
 }
 
+enum RoleKind {
+  ROLE_KIND_UNSPECIFIED = 0;
+  // Designs the system and never writes data.
+  ROLE_KIND_STRUCTURAL = 1;
+  ROLE_KIND_DATA = 2;
+}
+
 message Role {
   string name = 1;
-  // 'structural' (designs the system, never writes data) or 'data'.
-  string kind = 2;
+  RoleKind kind = 2;
   bool built_in = 3;
   // Role this one inherits every grant from; empty when it has no parent.
   string parent = 4;
@@ -166,13 +195,13 @@ message RemoveRoleRequest {
 message GrantPermissionRequest {
   string role = 1;
   string object = 2;
-  string action = 3;
+  PermissionAction action = 3;
 }
 
 message RevokePermissionRequest {
   string role = 1;
   string object = 2;
-  string action = 3;
+  PermissionAction action = 3;
 }
 
 message ListRolePermissionsRequest {
@@ -193,18 +222,33 @@ message ListGrantableObjectsRequest {
   string target_role = 1;
 }
 
+enum GrantableObjectKind {
+  GRANTABLE_OBJECT_KIND_UNSPECIFIED = 0;
+  // data:*, journal:* and exchange-rates:*, which cover every profile.
+  GRANTABLE_OBJECT_KIND_ALL_DATA = 1;
+  GRANTABLE_OBJECT_KIND_ALL_JOURNALS = 2;
+  GRANTABLE_OBJECT_KIND_ALL_EXCHANGE_RATES = 3;
+  GRANTABLE_OBJECT_KIND_DIAGNOSTICS = 4;
+  // Every table of one profile.
+  GRANTABLE_OBJECT_KIND_PROFILE = 5;
+  GRANTABLE_OBJECT_KIND_JOURNAL = 6;
+  GRANTABLE_OBJECT_KIND_EXCHANGE_RATES = 7;
+  GRANTABLE_OBJECT_KIND_TEMPLATES = 8;
+  // One table and its whole template family.
+  GRANTABLE_OBJECT_KIND_TABLE = 9;
+}
+
 message GrantableObject {
   // Canonical value accepted by GrantPermission, for example
   // data:acme/invoices.
   string object = 1;
-  // Empty only for the data:* and journal:* global wildcards.
+  // Empty for what belongs to no single profile.
   string profile_name = 2;
   // Set only for a table-family root.
   string table_name = 3;
-  // One of global_data, global_journal, profile, journal, templates, table, or diagnostics.
-  string kind = 4;
+  GrantableObjectKind kind = 4;
   // Actions the caller may grant to target_role for this object.
-  repeated string allowed_actions = 5;
+  repeated PermissionAction allowed_actions = 5;
 }
 
 message ListGrantableObjectsResponse {

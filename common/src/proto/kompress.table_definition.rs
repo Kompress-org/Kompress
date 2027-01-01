@@ -926,9 +926,8 @@ pub struct BlueprintTableRef {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ProfileBlueprintImportAction {
-    /// One of create, reuse, add, or conflict.
-    #[prost(string, tag = "1")]
-    pub action: ::prost::alloc::string::String,
+    #[prost(enumeration = "BlueprintImportActionKind", tag = "1")]
+    pub action: i32,
     #[prost(string, tag = "2")]
     pub resource: ::prost::alloc::string::String,
     /// Technical detail. For a table conflict, `differences` says the same in a
@@ -1450,16 +1449,15 @@ pub struct TableQrInputConfig {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct UiHelperDataMenuItem {
-    /// "linked_column" or "column".
-    #[prost(string, tag = "1")]
-    pub kind: ::prost::alloc::string::String,
-    /// Display name of the link column on this table (for kind = "linked_column").
+    #[prost(enumeration = "UiHelperDataMenuItemKind", tag = "1")]
+    pub kind: i32,
+    /// Display name of the link column on this table (for LINKED_COLUMN).
     #[prost(string, tag = "2")]
     pub link_column: ::prost::alloc::string::String,
-    /// Display name of the column on the linked target table (for kind = "linked_column").
+    /// Display name of the column on the linked target table (for LINKED_COLUMN).
     #[prost(string, tag = "3")]
     pub source_column: ::prost::alloc::string::String,
-    /// Display name of a column on this table (for kind = "column").
+    /// Display name of a column on this table (for COLUMN).
     #[prost(string, tag = "4")]
     pub column: ::prost::alloc::string::String,
     /// Optional display label override; empty means use the column name.
@@ -2018,6 +2016,50 @@ impl BooleanLedgerOperator {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
+pub enum BlueprintImportActionKind {
+    Unspecified = 0,
+    /// The resource is missing and will be created.
+    Create = 1,
+    /// The resource is already there and stays as it is.
+    Reuse = 2,
+    /// Something is added to a resource that is already there.
+    Add = 3,
+    /// A module is turned on.
+    Enable = 4,
+    /// The resource differs from the blueprint, so nothing can be imported.
+    Conflict = 5,
+}
+impl BlueprintImportActionKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "BLUEPRINT_IMPORT_ACTION_KIND_UNSPECIFIED",
+            Self::Create => "BLUEPRINT_IMPORT_ACTION_KIND_CREATE",
+            Self::Reuse => "BLUEPRINT_IMPORT_ACTION_KIND_REUSE",
+            Self::Add => "BLUEPRINT_IMPORT_ACTION_KIND_ADD",
+            Self::Enable => "BLUEPRINT_IMPORT_ACTION_KIND_ENABLE",
+            Self::Conflict => "BLUEPRINT_IMPORT_ACTION_KIND_CONFLICT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "BLUEPRINT_IMPORT_ACTION_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "BLUEPRINT_IMPORT_ACTION_KIND_CREATE" => Some(Self::Create),
+            "BLUEPRINT_IMPORT_ACTION_KIND_REUSE" => Some(Self::Reuse),
+            "BLUEPRINT_IMPORT_ACTION_KIND_ADD" => Some(Self::Add),
+            "BLUEPRINT_IMPORT_ACTION_KIND_ENABLE" => Some(Self::Enable),
+            "BLUEPRINT_IMPORT_ACTION_KIND_CONFLICT" => Some(Self::Conflict),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
 pub enum BlueprintTablePart {
     Unspecified = 0,
     Links = 1,
@@ -2303,6 +2345,38 @@ impl QrFieldKind {
             "QR_FIELD_KIND_NOTE" => Some(Self::Note),
             "QR_FIELD_KIND_PURPOSE" => Some(Self::Purpose),
             "QR_FIELD_KIND_RAW_PAYLOAD" => Some(Self::RawPayload),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum UiHelperDataMenuItemKind {
+    Unspecified = 0,
+    /// A column of the record a link of this table points at.
+    LinkedColumn = 1,
+    /// A column of this table.
+    Column = 2,
+}
+impl UiHelperDataMenuItemKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "UI_HELPER_DATA_MENU_ITEM_KIND_UNSPECIFIED",
+            Self::LinkedColumn => "UI_HELPER_DATA_MENU_ITEM_KIND_LINKED_COLUMN",
+            Self::Column => "UI_HELPER_DATA_MENU_ITEM_KIND_COLUMN",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "UI_HELPER_DATA_MENU_ITEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "UI_HELPER_DATA_MENU_ITEM_KIND_LINKED_COLUMN" => Some(Self::LinkedColumn),
+            "UI_HELPER_DATA_MENU_ITEM_KIND_COLUMN" => Some(Self::Column),
             _ => None,
         }
     }

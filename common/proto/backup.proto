@@ -45,6 +45,21 @@ message ListDatabaseDumpsResponse {
   repeated DatabaseDumpInfo dumps = 1;
 }
 
+enum DatabaseState {
+  DATABASE_STATE_UNSPECIFIED = 0;
+  DATABASE_STATE_READY = 1;
+  DATABASE_STATE_EMPTY = 2;
+  DATABASE_STATE_MIGRATIONS_PENDING = 3;
+  // An applied migration failed or differs from the one this server knows.
+  DATABASE_STATE_MIGRATION_HISTORY_INCONSISTENT = 4;
+  // Every migration was applied, but the tables Kompress needs are not there.
+  DATABASE_STATE_TABLES_MISSING = 5;
+  // Holds objects Kompress did not create, so it is never migrated.
+  DATABASE_STATE_UNMANAGED_OBJECTS = 6;
+  // The server could not connect or look inside. `error` says why.
+  DATABASE_STATE_UNAVAILABLE = 7;
+}
+
 message DatabaseInfo {
   string database_name = 1;
   bool active = 2;
@@ -54,12 +69,21 @@ message DatabaseInfo {
   int32 pending_migrations = 6;
   bool migration_dirty = 7;
   bool application_database = 8;
-  string status = 9;
+  DatabaseState state = 9;
   bool empty = 10;
+  // Set only for DATABASE_STATE_UNAVAILABLE.
+  string error = 11;
+}
+
+enum DatabaseMode {
+  DATABASE_MODE_UNSPECIFIED = 0;
+  // The server starts and owns PostgreSQL itself.
+  DATABASE_MODE_EMBEDDED = 1;
+  DATABASE_MODE_EXTERNAL = 2;
 }
 
 message ListDatabasesResponse {
-  string mode = 1;
+  DatabaseMode mode = 1;
   repeated DatabaseInfo databases = 2;
 }
 

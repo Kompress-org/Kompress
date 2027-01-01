@@ -101,6 +101,7 @@ message PreviewDirectConversionResponse {
   kompress.common.Money original = 1;
   kompress.common.Money converted = 3;
   string conversion_basis_date = 5;
+  // Named by the module in module_id, for example official or saved_custom.
   string determination_method = 6;
   kompress.table_definition.MoneyRounding rounding_method = 7;
   optional string rate_date = 8;
@@ -142,6 +143,7 @@ message ConversionEvidence {
   string accounting_units = 7;
   string foreign_currency = 8;
   string foreign_units = 9;
+  // Context and method are named by the module in module_id.
   string conversion_context = 10;
   string conversion_basis_date = 11;
   string determination_method = 12;

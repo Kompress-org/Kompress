@@ -1527,10 +1527,8 @@ pub struct Permission {
     /// templates:<profile>      document templates owned in one profile
     #[prost(string, tag = "1")]
     pub object: ::prost::alloc::string::String,
-    /// create_delete lets a user create templates and delete their own unused templates.
-    /// Structural areas use manage. Data actions include read, insert, update and delete.
-    #[prost(string, tag = "2")]
-    pub action: ::prost::alloc::string::String,
+    #[prost(enumeration = "PermissionAction", tag = "2")]
+    pub action: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1546,9 +1544,8 @@ pub struct AuthorizationSnapshot {
 pub struct Role {
     #[prost(string, tag = "1")]
     pub name: ::prost::alloc::string::String,
-    /// 'structural' (designs the system, never writes data) or 'data'.
-    #[prost(string, tag = "2")]
-    pub kind: ::prost::alloc::string::String,
+    #[prost(enumeration = "RoleKind", tag = "2")]
+    pub kind: i32,
     #[prost(bool, tag = "3")]
     pub built_in: bool,
     /// Role this one inherits every grant from; empty when it has no parent.
@@ -1586,8 +1583,8 @@ pub struct GrantPermissionRequest {
     pub role: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub object: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub action: ::prost::alloc::string::String,
+    #[prost(enumeration = "PermissionAction", tag = "3")]
+    pub action: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1596,8 +1593,8 @@ pub struct RevokePermissionRequest {
     pub role: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub object: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
-    pub action: ::prost::alloc::string::String,
+    #[prost(enumeration = "PermissionAction", tag = "3")]
+    pub action: i32,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1632,18 +1629,17 @@ pub struct GrantableObject {
     /// data:acme/invoices.
     #[prost(string, tag = "1")]
     pub object: ::prost::alloc::string::String,
-    /// Empty only for the data:\* and journal:\* global wildcards.
+    /// Empty for what belongs to no single profile.
     #[prost(string, tag = "2")]
     pub profile_name: ::prost::alloc::string::String,
     /// Set only for a table-family root.
     #[prost(string, tag = "3")]
     pub table_name: ::prost::alloc::string::String,
-    /// One of global_data, global_journal, profile, journal, templates, table, or diagnostics.
-    #[prost(string, tag = "4")]
-    pub kind: ::prost::alloc::string::String,
+    #[prost(enumeration = "GrantableObjectKind", tag = "4")]
+    pub kind: i32,
     /// Actions the caller may grant to target_role for this object.
-    #[prost(string, repeated, tag = "5")]
-    pub allowed_actions: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(enumeration = "PermissionAction", repeated, tag = "5")]
+    pub allowed_actions: ::prost::alloc::vec::Vec<i32>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1750,6 +1746,164 @@ pub struct ListUsersRequest {}
 pub struct ListUsersResponse {
     #[prost(message, repeated, tag = "1")]
     pub users: ::prost::alloc::vec::Vec<UserSummary>,
+}
+/// What a role may do with an object.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum PermissionAction {
+    Unspecified = 0,
+    /// The only action of a structural area.
+    Manage = 1,
+    Read = 2,
+    Insert = 3,
+    Update = 4,
+    Delete = 5,
+    /// Taking a whole table out as a file.
+    Export = 6,
+    /// Loading a whole file of rows in. It covers the rows the file writes.
+    Import = 7,
+    /// Lets a user create templates and delete their own unused templates.
+    CreateDelete = 8,
+    /// A denial withholds its action even when a wider grant or a parent role
+    /// allows it.
+    DenyRead = 9,
+    DenyInsert = 10,
+    DenyUpdate = 11,
+    DenyDelete = 12,
+    DenyExport = 13,
+    DenyImport = 14,
+}
+impl PermissionAction {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "PERMISSION_ACTION_UNSPECIFIED",
+            Self::Manage => "PERMISSION_ACTION_MANAGE",
+            Self::Read => "PERMISSION_ACTION_READ",
+            Self::Insert => "PERMISSION_ACTION_INSERT",
+            Self::Update => "PERMISSION_ACTION_UPDATE",
+            Self::Delete => "PERMISSION_ACTION_DELETE",
+            Self::Export => "PERMISSION_ACTION_EXPORT",
+            Self::Import => "PERMISSION_ACTION_IMPORT",
+            Self::CreateDelete => "PERMISSION_ACTION_CREATE_DELETE",
+            Self::DenyRead => "PERMISSION_ACTION_DENY_READ",
+            Self::DenyInsert => "PERMISSION_ACTION_DENY_INSERT",
+            Self::DenyUpdate => "PERMISSION_ACTION_DENY_UPDATE",
+            Self::DenyDelete => "PERMISSION_ACTION_DENY_DELETE",
+            Self::DenyExport => "PERMISSION_ACTION_DENY_EXPORT",
+            Self::DenyImport => "PERMISSION_ACTION_DENY_IMPORT",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "PERMISSION_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "PERMISSION_ACTION_MANAGE" => Some(Self::Manage),
+            "PERMISSION_ACTION_READ" => Some(Self::Read),
+            "PERMISSION_ACTION_INSERT" => Some(Self::Insert),
+            "PERMISSION_ACTION_UPDATE" => Some(Self::Update),
+            "PERMISSION_ACTION_DELETE" => Some(Self::Delete),
+            "PERMISSION_ACTION_EXPORT" => Some(Self::Export),
+            "PERMISSION_ACTION_IMPORT" => Some(Self::Import),
+            "PERMISSION_ACTION_CREATE_DELETE" => Some(Self::CreateDelete),
+            "PERMISSION_ACTION_DENY_READ" => Some(Self::DenyRead),
+            "PERMISSION_ACTION_DENY_INSERT" => Some(Self::DenyInsert),
+            "PERMISSION_ACTION_DENY_UPDATE" => Some(Self::DenyUpdate),
+            "PERMISSION_ACTION_DENY_DELETE" => Some(Self::DenyDelete),
+            "PERMISSION_ACTION_DENY_EXPORT" => Some(Self::DenyExport),
+            "PERMISSION_ACTION_DENY_IMPORT" => Some(Self::DenyImport),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RoleKind {
+    Unspecified = 0,
+    /// Designs the system and never writes data.
+    Structural = 1,
+    Data = 2,
+}
+impl RoleKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "ROLE_KIND_UNSPECIFIED",
+            Self::Structural => "ROLE_KIND_STRUCTURAL",
+            Self::Data => "ROLE_KIND_DATA",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "ROLE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "ROLE_KIND_STRUCTURAL" => Some(Self::Structural),
+            "ROLE_KIND_DATA" => Some(Self::Data),
+            _ => None,
+        }
+    }
+}
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum GrantableObjectKind {
+    Unspecified = 0,
+    /// data:*, journal:* and exchange-rates:\*, which cover every profile.
+    AllData = 1,
+    AllJournals = 2,
+    AllExchangeRates = 3,
+    Diagnostics = 4,
+    /// Every table of one profile.
+    Profile = 5,
+    Journal = 6,
+    ExchangeRates = 7,
+    Templates = 8,
+    /// One table and its whole template family.
+    Table = 9,
+}
+impl GrantableObjectKind {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "GRANTABLE_OBJECT_KIND_UNSPECIFIED",
+            Self::AllData => "GRANTABLE_OBJECT_KIND_ALL_DATA",
+            Self::AllJournals => "GRANTABLE_OBJECT_KIND_ALL_JOURNALS",
+            Self::AllExchangeRates => "GRANTABLE_OBJECT_KIND_ALL_EXCHANGE_RATES",
+            Self::Diagnostics => "GRANTABLE_OBJECT_KIND_DIAGNOSTICS",
+            Self::Profile => "GRANTABLE_OBJECT_KIND_PROFILE",
+            Self::Journal => "GRANTABLE_OBJECT_KIND_JOURNAL",
+            Self::ExchangeRates => "GRANTABLE_OBJECT_KIND_EXCHANGE_RATES",
+            Self::Templates => "GRANTABLE_OBJECT_KIND_TEMPLATES",
+            Self::Table => "GRANTABLE_OBJECT_KIND_TABLE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "GRANTABLE_OBJECT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "GRANTABLE_OBJECT_KIND_ALL_DATA" => Some(Self::AllData),
+            "GRANTABLE_OBJECT_KIND_ALL_JOURNALS" => Some(Self::AllJournals),
+            "GRANTABLE_OBJECT_KIND_ALL_EXCHANGE_RATES" => Some(Self::AllExchangeRates),
+            "GRANTABLE_OBJECT_KIND_DIAGNOSTICS" => Some(Self::Diagnostics),
+            "GRANTABLE_OBJECT_KIND_PROFILE" => Some(Self::Profile),
+            "GRANTABLE_OBJECT_KIND_JOURNAL" => Some(Self::Journal),
+            "GRANTABLE_OBJECT_KIND_EXCHANGE_RATES" => Some(Self::ExchangeRates),
+            "GRANTABLE_OBJECT_KIND_TEMPLATES" => Some(Self::Templates),
+            "GRANTABLE_OBJECT_KIND_TABLE" => Some(Self::Table),
+            _ => None,
+        }
+    }
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
