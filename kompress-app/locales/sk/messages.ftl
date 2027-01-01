@@ -49,6 +49,7 @@ native-app-8975298eaef4 = Vyrovnávacia pamäť mien nie je dostupná
 native-app-e1dc8b94c1ef = Chýba druh bunky pre { $v0 }
 native-app-17c72966318f = Neznámy stĺpec „{ $v0 }“
 native-app-26903848c78c = Nepodarilo sa obnoviť heslo používateľa
+native-app-3d80733d3d2f = Heslo je príliš dlhé. Môže mať najviac { $v0 } bajtov. Bežné písmená a číslice zaberajú po 1 bajte, písmená s diakritikou a emoji viac.
 native-app-1d1b0c4ae8df = Server vrátil neúplnú dávku počtov
 native-app-03f6d4ff33ff = Server vynechal výsledok počtu
 native-app-9d8a4c06c2ad = Analytika vrátila peniaze v „{ $v0 }“, čo nemá menu

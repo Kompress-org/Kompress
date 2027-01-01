@@ -1,4 +1,5 @@
 use anyhow::{Context, Result};
+use common::password::MAX_PASSWORD_BYTES;
 use common::proto::kompress::auth::{
     AddRoleRequest, AssignUserRoleRequest, AuthResponse, AuthorizationSnapshot,
     ChangePasswordRequest, GetAuthorizationRequest, GetInternalErrorRequest,
@@ -23,6 +24,11 @@ pub fn validate_password_change(password: &str, confirmation: &str) -> Result<()
     }
     if password.len() < 8 {
         anyhow::bail!("Password must be at least 8 characters");
+    }
+    if password.len() > MAX_PASSWORD_BYTES {
+        anyhow::bail!(
+            "Password is too long. It can take at most {MAX_PASSWORD_BYTES} bytes. Plain letters and digits take 1 byte each, accented letters and emoji take more."
+        );
     }
     Ok(())
 }
@@ -349,5 +355,33 @@ impl AuthClient {
             .await
             .context("Failed to reset user password")?
             .into_inner())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_password_is_limited_by_its_bytes() {
+        let longest = "č".repeat(35) + "a";
+        assert_eq!(longest.len(), MAX_PASSWORD_BYTES);
+        validate_password_change(&longest, &longest).unwrap();
+        validate_optional_password(Some(&longest), Some(&longest)).unwrap();
+
+        // The same number of characters, but one byte more.
+        let too_long = "č".repeat(36);
+        let error = validate_password_change(&too_long, &too_long).unwrap_err();
+        assert!(validate_optional_password(Some(&too_long), Some(&too_long)).is_err());
+
+        // Clients find the translation by this exact English text.
+        let message = error
+            .to_string()
+            .replace(&MAX_PASSWORD_BYTES.to_string(), "{ $v0 }");
+        assert!(
+            include_str!("../locales/en/messages.ftl")
+                .lines()
+                .any(|line| line.ends_with(&format!(" = {message}")))
+        );
     }
 }

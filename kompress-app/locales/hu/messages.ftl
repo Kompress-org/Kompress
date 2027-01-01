@@ -49,6 +49,7 @@ native-app-8975298eaef4 = A pénznem-gyorsítótár nem érhető el
 native-app-e1dc8b94c1ef = Hiányzik a cellafajta ehhez: { $v0 }
 native-app-17c72966318f = Ismeretlen oszlop: „{ $v0 }”
 native-app-26903848c78c = Nem sikerült visszaállítani a felhasználó jelszavát
+native-app-3d80733d3d2f = A jelszó túl hosszú. Legfeljebb { $v0 } bájt lehet. Az egyszerű betűk és számjegyek 1 bájtot foglalnak, az ékezetes betűk és az emojik többet.
 native-app-1d1b0c4ae8df = A szerver hiányos darabszám-köteget adott vissza
 native-app-03f6d4ff33ff = A szerver kihagyott egy darabszám-eredményt
 native-app-9d8a4c06c2ad = Az elemzés pénzértéket adott vissza itt: „{ $v0 }”, amelynek nincs pénzneme
