@@ -112,3 +112,63 @@ pub(crate) fn entry(service: &str, account: &str) -> keyring_core::Result<keyrin
         keyring_core::Entry::new(service, account)
     }
 }
+
+#[cfg(all(
+    test,
+    any(target_os = "linux", target_os = "freebsd", target_os = "openbsd")
+))]
+mod tests {
+    use super::*;
+
+    // The bus address comes from the process environment, so the test runs itself in a child.
+    #[test]
+    fn unreachable_session_bus_is_reported_as_an_error() {
+        const TEST: &str = concat!(
+            module_path!(),
+            "::unreachable_session_bus_is_reported_as_an_error"
+        );
+        const CHILD: &str = "KOMPRESS_KEYRING_TEST_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let child = std::process::Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", TEST.split_once("::").unwrap().1])
+                .env(CHILD, "1")
+                .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/bus")
+                .output()
+                .unwrap();
+            let output = String::from_utf8_lossy(&child.stdout);
+            assert!(
+                child.status.success() && output.contains("1 passed"),
+                "{output}"
+            );
+            return;
+        }
+
+        let open = || entry("kompress.test", "account").unwrap_err();
+        assert!(matches!(open(), keyring_core::Error::PlatformFailure(_)));
+        // SSH tunnels read the keyring from a Tokio thread.
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        assert!(matches!(
+            runtime.block_on(async { open() }),
+            keyring_core::Error::PlatformFailure(_)
+        ));
+        assert!(keyring_core::get_default_store().is_none());
+    }
+
+    // Credentials saved by earlier releases are found only by these attributes.
+    #[test]
+    #[ignore = "writes to the unlocked Secret Service of the current user"]
+    fn entries_are_stored_by_service_and_username() {
+        let account = uuid::Uuid::new_v4().to_string();
+        let saved = entry("kompress.test", &account).unwrap();
+        saved.set_secret(b"secret").unwrap();
+        let secret = saved.get_secret();
+        let attributes = saved.get_attributes();
+        saved.delete_credential().unwrap();
+
+        assert_eq!(secret.unwrap(), b"secret");
+        let attributes = attributes.unwrap();
+        assert_eq!(attributes["service"], "kompress.test");
+        assert_eq!(attributes["username"], account);
+        assert!(!attributes.contains_key("target"));
+    }
+}
