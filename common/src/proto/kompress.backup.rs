@@ -103,8 +103,9 @@ pub struct BackupOperationResponse {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BackupInfoResponse {
+    /// pgBackRest is enabled and answered without an error.
     #[prost(bool, tag = "1")]
-    pub success: bool,
+    pub backup_healthy: bool,
     #[prost(string, tag = "2")]
     pub output: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]

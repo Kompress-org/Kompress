@@ -109,7 +109,8 @@ message BackupOperationResponse {
 }
 
 message BackupInfoResponse {
-  bool success = 1;
+  // pgBackRest is enabled and answered without an error.
+  bool backup_healthy = 1;
   string output = 2;
   string server_version = 3;
   string database_name = 4;

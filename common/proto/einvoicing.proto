@@ -425,7 +425,6 @@ message Delivery {
   string provider_document_id = 9;
   // The legal archive entry of the sent document, once it is archived.
   optional int64 archive_id = 10;
-  reserved 12;
   // An exact retry is a separate attempt using the same submission key.
   bool retried = 13;
   // Only unresolved attempts without a verified submission can be reconciled.
@@ -603,7 +602,6 @@ message InvoiceDocumentRequest {
 
 message OutgoingInvoicePreview {
   string xml = 1;
-  reserved 2, 3;
   InvoiceTemplate template = 4;
   string review_sha256 = 5;
   string xml_unavailable = 6;
@@ -677,7 +675,6 @@ message IssuedInvoiceFiles {
   string xml = 2;
   // Original bytes or, when derived_pdf is true, a PDF rendered from the frozen invoice.
   bytes pdf = 3;
-  reserved 4, 5;
   bool derived_xml = 6;
   string xml_unavailable = 7;
   string pdf_unavailable = 8;
@@ -778,7 +775,6 @@ message TestChannelResponse {
 message ReceiveDocumentsRequest {
   string profile_name = 1;
   string channel = 2;
-  reserved 3;
 }
 
 // The provider's own state of a received document.

@@ -96,13 +96,13 @@ impl GrpcClient {
     pub async fn delete_report_asset(
         &mut self,
         request: DeleteReportAssetRequest,
-    ) -> Result<ReportMutationResult> {
+    ) -> Result<()> {
         let request = self.authenticated_request(request)?;
-        let response = ReportingServiceClient::new(self.channel.clone())
+        ReportingServiceClient::new(self.channel.clone())
             .delete_asset(request)
             .await
             .context("gRPC ReportingService delete_asset call failed")?;
-        Ok(response.into_inner())
+        Ok(())
     }
 
     pub async fn get_report_personal_views(
@@ -132,13 +132,13 @@ impl GrpcClient {
     pub async fn delete_report_personal_view(
         &mut self,
         request: DeleteReportPersonalViewRequest,
-    ) -> Result<ReportMutationResult> {
+    ) -> Result<()> {
         let request = self.authenticated_request(request)?;
-        let response = ReportingServiceClient::new(self.channel.clone())
+        ReportingServiceClient::new(self.channel.clone())
             .delete_personal_view(request)
             .await
             .context("gRPC ReportingService delete_personal_view call failed")?;
-        Ok(response.into_inner())
+        Ok(())
     }
 
     pub async fn execute_report_dataset(

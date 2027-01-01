@@ -232,12 +232,6 @@ pub struct CountResponse {
     #[prost(int64, tag = "1")]
     pub count: i64,
 }
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PositionRequest {
-    #[prost(int64, tag = "1")]
-    pub position: i64,
-}
 /// Options interpreted only by the named currency-conversion module.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

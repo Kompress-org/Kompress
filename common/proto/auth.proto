@@ -85,9 +85,7 @@ message LoginRequest {
 }
 
 message LoginResponse {
-  string access_token = 1; // JWT token
-  string token_type = 2; // Usually "Bearer"
-  int32 expires_in = 3; // Access-token expiration in seconds
+  string access_token = 1; // JWT, sent as a Bearer token
   string user_id = 4; // User's UUID in string format
   string role = 5; // User's role
   string username = 6;

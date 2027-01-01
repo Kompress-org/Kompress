@@ -45,7 +45,7 @@ service TablesData {
   //
   // Behavior:
   // - Validates profile and table, and that the record exists
-  // - If request data is empty, returns success without changing the row
+  // - If request data is empty, the row stays unchanged
   // - Strict script results must match the calculation
   // - Omitted overridable fields keep their mode and automatic values follow changed inputs
   // - Binds values with correct SQL types; rejects invalid formats/ranges
@@ -72,7 +72,7 @@ service TablesData {
   // Behavior:
   // - Validates profile and table definition
   // - Updates only rows with deleted = false
-  // - success = true means a row was actually changed; false means nothing to delete
+  // - deleted = true means a row was actually changed; false means nothing to delete
   // - If the physical table is missing but the definition exists, returns INTERNAL
   rpc DeleteTableData(DeleteTableDataRequest) returns (DeleteTableDataResponse);
 
@@ -226,12 +226,6 @@ map<string, kompress.common.CellWrite> data = 3;
 
 // Insert response.
 message PostTableDataResponse {
-  // True if the insert succeeded.
-  bool success = 1;
-
-  // Human-readable message.
-  string message = 2;
-
   // The id of the inserted row.
   int64 inserted_id = 3;
 
@@ -392,7 +386,6 @@ message CommitTableDataImportRequest {
 }
 
 message CommitTableDataImportResponse {
-  bool success = 1;
   int64 inserted_rows = 2;
 }
 
@@ -401,7 +394,8 @@ message AbortTableDataImportRequest {
 }
 
 message AbortTableDataImportResponse {
-  bool success = 1;
+  // False when there was no such staged import to discard.
+  bool aborted = 1;
 }
 
 // Update an existing row.
@@ -422,7 +416,7 @@ message PutTableDataRequest {
   // An omitted overridable field preserves a manual value or follows its
   // automatic source when inputs change. An automatic write removes the override.
   //
-  // Passing an empty map results in a no-op success response.
+  // Passing an empty map changes nothing.
   // The first selection accepts the source. When the id stays the same,
   // only an explicit LinkValue.version refreshes the accepted data. The
   // server rejects stale selections and applies reviewed changes atomically.
@@ -480,12 +474,6 @@ message RefreshedSource {
 
 // Update response.
 message PutTableDataResponse {
-  // True if the update succeeded (or no-op on empty data).
-  bool success = 1;
-
-  // Human-readable message.
-  string message = 2;
-
   // The id of the updated row.
   int64 updated_id = 3;
 
@@ -704,8 +692,8 @@ message DeleteTableDataRequest {
 
 // Soft-delete response.
 message DeleteTableDataResponse {
-  // True when the row was successfully marked deleted.
-  bool success = 1;
+  // False when there was no such row to delete.
+  bool deleted = 1;
 }
 
 // Fetch a single non-deleted row by id.

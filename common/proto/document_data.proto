@@ -396,7 +396,6 @@ message IssueClosure {
 
 message FinalizeDocumentRequest {
   DocumentRevisionRequest revision = 1;
-  reserved 2;
   // Echo the action shown to the person. The server resolves it again.
   IssueClosure expected_closure = 3;
 }

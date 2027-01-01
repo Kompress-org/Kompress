@@ -395,12 +395,10 @@ message GeneratedInvoiceTemplateTable {
   string table_name = 1;
   string collection_path = 2;
   string parent_table_name = 3;
-  string sql = 4;
 }
 
 // Reports the complete table bundle created from one invoice template.
 message CreateInvoiceTemplateTableResponse {
-  bool success = 1;
   repeated GeneratedInvoiceTemplateTable tables = 2;
   int64 template_version_id = 3;
 }
@@ -481,8 +479,6 @@ message EmptyTableColumn {
 }
 
 message PutTableDefinitionResponse {
-  bool success = 1;
-  string sql = 2;
   int64 table_revision = 3;
   repeated int64 removed_column_ids = 4;
 }
@@ -718,14 +714,7 @@ enum BooleanLedgerOperator {
   BOOLEAN_LEDGER_OPERATOR_ALL = 2;
 }
 
-// Response after table creation (success + DDL preview).
-message TableDefinitionResponse {
-  // True if all DB changes and metadata inserts succeeded.
-  bool success = 1;
-
-  // The actual SQL executed: CREATE TABLE + CREATE INDEX statements.
-  string sql = 2;
-}
+message TableDefinitionResponse {}
 
 // Heading a module lists its tables under. Modules that belong together share one.
 message ModuleTableGroup {
@@ -848,10 +837,10 @@ message CopyProfileRequest {
 
 // Response after copying a profile.
 message CopyProfileResponse {
-  bool success = 1;
-  string message = 2;
   int32 tables_copied = 3;
   int32 scripts_copied = 4;
+  // What the copy could not carry over as it was, one translated sentence each.
+  repeated string warnings = 5;
 }
 
 message ExportProfileBlueprintRequest {
@@ -962,8 +951,6 @@ message ImportProfileBlueprintRequest {
 }
 
 message ImportProfileBlueprintResponse {
-  bool success = 1;
-  string message = 2;
   int32 tables_created = 3;
   int32 globals_created = 4;
   int32 globals_reused = 5;
@@ -1088,7 +1075,6 @@ message ResetModuleDefaultsRequest {
 }
 
 message ResetModuleDefaultsResponse {
-  bool success = 1;
   // Reload table details to obtain the effective settings after the reset.
   int64 table_revision = 2;
 }
@@ -1170,8 +1156,6 @@ message SetColumnPresentationRequest {
 }
 
 message SetColumnPresentationResponse {
-  bool success = 1;
-  string message = 2;
   repeated ColumnPresentation columns = 3;
   // New table revision after the update.
   int64 table_revision = 4;
@@ -1188,7 +1172,6 @@ message SetRowDisplayColumnsRequest {
 }
 
 message SetRowDisplayColumnsResponse {
-  bool success = 1;
   repeated string row_display_columns = 2;
   // New table revision after the update, or the current version for a no-op.
   int64 table_revision = 3;
@@ -1209,7 +1192,6 @@ message SetTableUniqueGroupsRequest {
 }
 
 message SetTableUniqueGroupsResponse {
-  bool success = 1;
   repeated UniqueGroup unique_groups = 2;
   int64 table_revision = 3;
 }
@@ -1225,7 +1207,6 @@ message SetTableIndexesRequest {
 }
 
 message SetTableIndexesResponse {
-  bool success = 1;
   repeated string indexes = 2;
   // New table revision after the update, or the current version for a no-op.
   int64 table_revision = 3;
@@ -1360,7 +1341,6 @@ message SetColumnRequiredRequest {
 }
 
 message SetColumnRequiredResponse {
-  bool success = 1;
   int64 column_id = 2;
   bool required = 3;
   // New table revision after the update, or the current version for a no-op.
@@ -1395,7 +1375,6 @@ message SetColumnUniqueRequest {
 }
 
 message SetColumnUniqueResponse {
-  bool success = 1;
   int64 column_id = 2;
   bool unique = 3;
   // New table revision after the update, or the current version for a no-op.
@@ -1420,8 +1399,6 @@ message SetColumnOptionAliasesRequest {
 }
 
 message SetColumnOptionAliasesResponse {
-  bool success = 1;
-  string message = 2;
   int64 column_id = 3;
   repeated OptionValueAlias aliases = 4;
   int64 table_revision = 5;
@@ -1437,8 +1414,6 @@ message SetColumnFormVisibilityRequest {
 }
 
 message SetColumnFormVisibilityResponse {
-  bool success = 1;
-  string message = 2;
   int64 column_id = 3;
   bool hidden_from_forms = 4;
   // New table revision after the update.
@@ -1525,22 +1500,13 @@ message TableDeletionPlan {
   int64 table_revision = 3;
 }
 
-// Response after table deletion.
-message DeleteTableResponse {
-  // True if table and metadata were successfully deleted in one transaction.
-  bool success = 1;
-
-  // Human-readable summary of what was removed.
-  string message = 2;
-}
+message DeleteTableResponse {}
 
 message DeleteProfileRequest {
   string profile_name = 1;
 }
 
 message DeleteProfileResponse {
-  bool success = 1;
-  string message = 2;
   int32 tables_deleted = 3;
 }
 

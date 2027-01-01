@@ -1,7 +1,8 @@
 use crate::connection_management::ManagedSession;
 use anyhow::Result;
-use common::proto::kompress::auth::{
-    second_factor_proof::Value, two_factor_auth_client::TwoFactorAuthClient, *,
+use common::proto::kompress::{
+    auth::{second_factor_proof::Value, two_factor_auth_client::TwoFactorAuthClient, *},
+    common::Empty,
 };
 
 fn authenticated_request<T>(handle: Option<&str>, message: T) -> Result<tonic::Request<T>> {
@@ -92,7 +93,7 @@ pub async fn regenerate(
         .into_inner())
 }
 pub async fn public_settings(channel: tonic::transport::Channel) -> Result<SecuritySettings> {
-    let mut request = tonic::Request::new(TwoFactorEmpty {});
+    let mut request = tonic::Request::new(Empty {});
     request.set_timeout(std::time::Duration::from_secs(15));
     Ok(TwoFactorAuthClient::new(channel)
         .get_security_settings(request)
@@ -104,7 +105,7 @@ pub async fn settings(session: &ManagedSession) -> Result<SecuritySettings> {
     Ok(TwoFactorAuthClient::new(session.channel.clone())
         .get_security_settings(authenticated_request(
             Some(&session.handle),
-            TwoFactorEmpty {},
+            Empty {},
         )?)
         .await?
         .into_inner())
@@ -126,7 +127,7 @@ pub async fn revoke_other_sessions(session: &ManagedSession) -> Result<()> {
     TwoFactorAuthClient::new(session.channel.clone())
         .revoke_other_sessions(authenticated_request(
             Some(&session.handle),
-            TwoFactorEmpty {},
+            Empty {},
         )?)
         .await?;
     Ok(())
@@ -170,7 +171,7 @@ pub async fn cancel_setup(session: &ManagedSession) -> Result<()> {
     TwoFactorAuthClient::new(session.channel.clone())
         .cancel_setup(authenticated_request(
             Some(&session.handle),
-            TwoFactorEmpty {},
+            Empty {},
         )?)
         .await?;
     Ok(())

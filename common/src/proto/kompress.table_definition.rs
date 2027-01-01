@@ -340,15 +340,11 @@ pub struct GeneratedInvoiceTemplateTable {
     pub collection_path: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub parent_table_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
-    pub sql: ::prost::alloc::string::String,
 }
 /// Reports the complete table bundle created from one invoice template.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CreateInvoiceTemplateTableResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     #[prost(message, repeated, tag = "2")]
     pub tables: ::prost::alloc::vec::Vec<GeneratedInvoiceTemplateTable>,
     #[prost(int64, tag = "3")]
@@ -461,10 +457,6 @@ pub mod empty_table_column {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PutTableDefinitionResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    #[prost(string, tag = "2")]
-    pub sql: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub table_revision: i64,
     #[prost(int64, repeated, tag = "4")]
@@ -703,17 +695,9 @@ pub struct LinkedValueDefinition {
     #[prost(bool, tag = "4")]
     pub overridable: bool,
 }
-/// Response after table creation (success + DDL preview).
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct TableDefinitionResponse {
-    /// True if all DB changes and metadata inserts succeeded.
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    /// The actual SQL executed: CREATE TABLE + CREATE INDEX statements.
-    #[prost(string, tag = "2")]
-    pub sql: ::prost::alloc::string::String,
-}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct TableDefinitionResponse {}
 /// Heading a module lists its tables under. Modules that belong together share one.
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -884,14 +868,13 @@ pub struct CopyProfileRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CopyProfileResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     #[prost(int32, tag = "3")]
     pub tables_copied: i32,
     #[prost(int32, tag = "4")]
     pub scripts_copied: i32,
+    /// What the copy could not carry over as it was, one translated sentence each.
+    #[prost(string, repeated, tag = "5")]
+    pub warnings: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1039,12 +1022,8 @@ pub struct ImportProfileBlueprintRequest {
     pub keep_existing_tables: ::prost::alloc::vec::Vec<BlueprintTableRef>,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ImportProfileBlueprintResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     #[prost(int32, tag = "3")]
     pub tables_created: i32,
     #[prost(int32, tag = "4")]
@@ -1191,8 +1170,6 @@ pub struct ResetModuleDefaultsRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ResetModuleDefaultsResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     /// Reload table details to obtain the effective settings after the reset.
     #[prost(int64, tag = "2")]
     pub table_revision: i64,
@@ -1305,10 +1282,6 @@ pub struct SetColumnPresentationRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SetColumnPresentationResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
     pub columns: ::prost::alloc::vec::Vec<ColumnPresentation>,
     /// New table revision after the update.
@@ -1333,8 +1306,6 @@ pub struct SetRowDisplayColumnsRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetRowDisplayColumnsResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     #[prost(string, repeated, tag = "2")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// New table revision after the update, or the current version for a no-op.
@@ -1365,8 +1336,6 @@ pub struct SetTableUniqueGroupsRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SetTableUniqueGroupsResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     #[prost(message, repeated, tag = "2")]
     pub unique_groups: ::prost::alloc::vec::Vec<UniqueGroup>,
     #[prost(int64, tag = "3")]
@@ -1390,8 +1359,6 @@ pub struct SetTableIndexesRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetTableIndexesResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     #[prost(string, repeated, tag = "2")]
     pub indexes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// New table revision after the update, or the current version for a no-op.
@@ -1560,8 +1527,6 @@ pub struct SetColumnRequiredRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetColumnRequiredResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     #[prost(int64, tag = "2")]
     pub column_id: i64,
     #[prost(bool, tag = "3")]
@@ -1615,8 +1580,6 @@ pub struct SetColumnUniqueRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetColumnUniqueResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     #[prost(int64, tag = "2")]
     pub column_id: i64,
     #[prost(bool, tag = "3")]
@@ -1654,10 +1617,6 @@ pub struct SetColumnOptionAliasesRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SetColumnOptionAliasesResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub column_id: i64,
     #[prost(message, repeated, tag = "4")]
@@ -1681,12 +1640,8 @@ pub struct SetColumnFormVisibilityRequest {
     pub expected_table_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetColumnFormVisibilityResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub column_id: i64,
     #[prost(bool, tag = "4")]
@@ -1766,17 +1721,9 @@ pub struct TableDeletionPlan {
     #[prost(int64, tag = "3")]
     pub table_revision: i64,
 }
-/// Response after table deletion.
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DeleteTableResponse {
-    /// True if table and metadata were successfully deleted in one transaction.
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    /// Human-readable summary of what was removed.
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
-}
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeleteTableResponse {}
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeleteProfileRequest {
@@ -1784,12 +1731,8 @@ pub struct DeleteProfileRequest {
     pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeleteProfileResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     #[prost(int32, tag = "3")]
     pub tables_deleted: i32,
 }

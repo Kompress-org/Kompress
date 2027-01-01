@@ -1,23 +1,23 @@
 syntax = "proto3";
 package kompress.auth;
+import "common.proto";
 import "connection_management.proto";
 
 service TwoFactorAuth {
   rpc GetStatus(TwoFactorStatusRequest) returns (TwoFactorStatus);
   rpc BeginSetup(BeginTotpSetupRequest) returns (TotpSetup);
   rpc ConfirmSetup(ConfirmTotpSetupRequest) returns (RecoveryCodes);
-  rpc CancelSetup(TwoFactorEmpty) returns (TwoFactorEmpty);
+  rpc CancelSetup(kompress.common.Empty) returns (kompress.common.Empty);
   rpc Disable(ManageTwoFactorRequest) returns (TwoFactorStatus);
   rpc RegenerateRecoveryCodes(ManageTwoFactorRequest) returns (RecoveryCodes);
   rpc CompleteLogin(CompleteSecondFactorRequest) returns (VerifiedLogin);
-  rpc CancelLogin(CancelSecondFactorRequest) returns (TwoFactorEmpty);
-  rpc GetSecuritySettings(TwoFactorEmpty) returns (SecuritySettings);
+  rpc CancelLogin(CancelSecondFactorRequest) returns (kompress.common.Empty);
+  rpc GetSecuritySettings(kompress.common.Empty) returns (SecuritySettings);
   rpc SetSecuritySettings(SetSecuritySettingsRequest) returns (SecuritySettings);
-  rpc RevokeOtherSessions(TwoFactorEmpty) returns (TwoFactorEmpty);
-  rpc VerifySensitiveAction(VerifySensitiveActionRequest) returns (TwoFactorEmpty);
+  rpc RevokeOtherSessions(kompress.common.Empty) returns (kompress.common.Empty);
+  rpc VerifySensitiveAction(VerifySensitiveActionRequest) returns (kompress.common.Empty);
 }
 
-message TwoFactorEmpty {}
 message TwoFactorStatusRequest {}
 message TwoFactorStatus {
   bool enabled = 1;

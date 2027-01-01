@@ -199,10 +199,7 @@ message UpdateFieldValidationRequest {
   google.protobuf.FieldMask update_mask = 5;
 }
 
-message UpdateFieldValidationResponse {
-  bool success = 1;
-  string message = 2;
-}
+message UpdateFieldValidationResponse {}
 
 message ReplaceTableValidationRequest {
   string profile_name = 1;
@@ -212,10 +209,7 @@ message ReplaceTableValidationRequest {
   repeated FieldValidation fields = 3;
 }
 
-message ReplaceTableValidationResponse {
-  bool success = 1;
-  string message = 2;
-}
+message ReplaceTableValidationResponse {}
 
 message ValidationRuleDefinition {
   optional int64 id = 4;
@@ -254,10 +248,7 @@ message UpsertValidationRuleRequest {
   ValidationRuleDefinition rule = 2;
 }
 
-message UpsertValidationRuleResponse {
-  bool success = 1;
-  string message = 2;
-}
+message UpsertValidationRuleResponse {}
 
 message ListValidationRulesRequest {
   string profile_name = 1;
@@ -273,8 +264,8 @@ message DeleteValidationRuleRequest {
 }
 
 message DeleteValidationRuleResponse {
-  bool success = 1;
-  string message = 2;
+  // False when there is no rule of this name.
+  bool deleted = 1;
 }
 
 message UpsertValidationSetRequest {
@@ -282,10 +273,7 @@ message UpsertValidationSetRequest {
   ValidationSetDefinition set = 2;
 }
 
-message UpsertValidationSetResponse {
-  bool success = 1;
-  string message = 2;
-}
+message UpsertValidationSetResponse {}
 
 message ListValidationSetsRequest {
   string profile_name = 1;
@@ -301,8 +289,8 @@ message DeleteValidationSetRequest {
 }
 
 message DeleteValidationSetResponse {
-  bool success = 1;
-  string message = 2;
+  // False when there is no set of this name.
+  bool deleted = 1;
 }
 
 message ApplyValidationSetRequest {
@@ -313,8 +301,6 @@ message ApplyValidationSetRequest {
 }
 
 message ApplyValidationSetResponse {
-  bool success = 1;
-  string message = 2;
   FieldValidation validation = 3;
 }
 
@@ -324,7 +310,4 @@ message LockFieldValidationRequest {
   string data_key = 3;
 }
 
-message LockFieldValidationResponse {
-  bool success = 1;
-  string message = 2;
-}
+message LockFieldValidationResponse {}

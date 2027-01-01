@@ -99,12 +99,6 @@ pub struct PostTableDataRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PostTableDataResponse {
-    /// True if the insert succeeded.
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    /// Human-readable message.
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     /// The id of the inserted row.
     #[prost(int64, tag = "3")]
     pub inserted_id: i64,
@@ -303,8 +297,6 @@ pub struct CommitTableDataImportRequest {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CommitTableDataImportResponse {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
     #[prost(int64, tag = "2")]
     pub inserted_rows: i64,
 }
@@ -315,8 +307,9 @@ pub struct AbortTableDataImportRequest {
 }
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AbortTableDataImportResponse {
+    /// False when there was no such staged import to discard.
     #[prost(bool, tag = "1")]
-    pub success: bool,
+    pub aborted: bool,
 }
 /// Update an existing row.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -337,7 +330,7 @@ pub struct PutTableDataRequest {
     /// An omitted overridable field preserves a manual value or follows its
     /// automatic source when inputs change. An automatic write removes the override.
     ///
-    /// Passing an empty map results in a no-op success response.
+    /// Passing an empty map changes nothing.
     /// The first selection accepts the source. When the id stays the same,
     /// only an explicit LinkValue.version refreshes the accepted data. The
     /// server rejects stale selections and applies reviewed changes atomically.
@@ -430,12 +423,6 @@ pub struct RefreshedSource {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PutTableDataResponse {
-    /// True if the update succeeded (or no-op on empty data).
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-    /// Human-readable message.
-    #[prost(string, tag = "2")]
-    pub message: ::prost::alloc::string::String,
     /// The id of the updated row.
     #[prost(int64, tag = "3")]
     pub updated_id: i64,
@@ -671,9 +658,9 @@ pub struct DeleteTableDataRequest {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeleteTableDataResponse {
-    /// True when the row was successfully marked deleted.
+    /// False when there was no such row to delete.
     #[prost(bool, tag = "1")]
-    pub success: bool,
+    pub deleted: bool,
 }
 /// Fetch a single non-deleted row by id.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2099,7 +2086,7 @@ pub mod tables_data_client {
         /// Behavior:
         ///
         /// * Validates profile and table, and that the record exists
-        /// * If request data is empty, returns success without changing the row
+        /// * If request data is empty, the row stays unchanged
         /// * Strict script results must match the calculation
         /// * Omitted overridable fields keep their mode and automatic values follow changed inputs
         /// * Binds values with correct SQL types; rejects invalid formats/ranges
@@ -2460,7 +2447,7 @@ pub mod tables_data_client {
         ///
         /// * Validates profile and table definition
         /// * Updates only rows with deleted = false
-        /// * success = true means a row was actually changed; false means nothing to delete
+        /// * deleted = true means a row was actually changed; false means nothing to delete
         /// * If the physical table is missing but the definition exists, returns INTERNAL
         pub async fn delete_table_data(
             &mut self,
@@ -3201,7 +3188,7 @@ pub mod tables_data_server {
         /// Behavior:
         ///
         /// * Validates profile and table, and that the record exists
-        /// * If request data is empty, returns success without changing the row
+        /// * If request data is empty, the row stays unchanged
         /// * Strict script results must match the calculation
         /// * Omitted overridable fields keep their mode and automatic values follow changed inputs
         /// * Binds values with correct SQL types; rejects invalid formats/ranges
@@ -3298,7 +3285,7 @@ pub mod tables_data_server {
         ///
         /// * Validates profile and table definition
         /// * Updates only rows with deleted = false
-        /// * success = true means a row was actually changed; false means nothing to delete
+        /// * deleted = true means a row was actually changed; false means nothing to delete
         /// * If the physical table is missing but the definition exists, returns INTERNAL
         async fn delete_table_data(
             &self,

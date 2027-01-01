@@ -157,9 +157,6 @@ message Match {
 message Pair {
   Column column = 1;
   Value value = 2;
-  // Ignored. A blank value is always followed and read only. Kept so that
-  // saved connections and older files still load.
-  bool lock_empty = 3;
 }
 
 message Value {

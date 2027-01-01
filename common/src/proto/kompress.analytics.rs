@@ -701,12 +701,6 @@ pub struct DeleteReportPersonalViewRequest {
     pub expected_revision: u64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ReportMutationResult {
-    #[prost(bool, tag = "1")]
-    pub success: bool,
-}
-#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum ReportAssetKind {
@@ -1852,7 +1846,7 @@ pub mod reporting_service_client {
             &mut self,
             request: impl tonic::IntoRequest<super::DeleteReportAssetRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ReportMutationResult>,
+            tonic::Response<super::super::common::Empty>,
             tonic::Status,
         > {
             self.inner
@@ -1965,7 +1959,7 @@ pub mod reporting_service_client {
             &mut self,
             request: impl tonic::IntoRequest<super::DeleteReportPersonalViewRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ReportMutationResult>,
+            tonic::Response<super::super::common::Empty>,
             tonic::Status,
         > {
             self.inner
@@ -2047,7 +2041,7 @@ pub mod reporting_service_server {
             &self,
             request: tonic::Request<super::DeleteReportAssetRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ReportMutationResult>,
+            tonic::Response<super::super::common::Empty>,
             tonic::Status,
         >;
         /// Server streaming response type for the ExecuteDataset method.
@@ -2081,7 +2075,7 @@ pub mod reporting_service_server {
             &self,
             request: tonic::Request<super::DeleteReportPersonalViewRequest>,
         ) -> std::result::Result<
-            tonic::Response<super::ReportMutationResult>,
+            tonic::Response<super::super::common::Empty>,
             tonic::Status,
         >;
     }
@@ -2530,7 +2524,7 @@ pub mod reporting_service_server {
                         T: ReportingService,
                     > tonic::server::UnaryService<super::DeleteReportAssetRequest>
                     for DeleteAssetSvc<T> {
-                        type Response = super::ReportMutationResult;
+                        type Response = super::super::common::Empty;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -2715,7 +2709,7 @@ pub mod reporting_service_server {
                         T: ReportingService,
                     > tonic::server::UnaryService<super::DeleteReportPersonalViewRequest>
                     for DeletePersonalViewSvc<T> {
-                        type Response = super::ReportMutationResult;
+                        type Response = super::super::common::Empty;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,

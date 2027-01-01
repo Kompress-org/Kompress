@@ -111,11 +111,11 @@ service ReportingService {
   rpc ListVersions(ReportAssetRef) returns (ListReportVersionsResponse);
   rpc RestoreDraft(RestoreReportDraftRequest) returns (ReportAsset);
   rpc SetArchived(SetReportArchivedRequest) returns (ReportAsset);
-  rpc DeleteAsset(DeleteReportAssetRequest) returns (ReportMutationResult);
+  rpc DeleteAsset(DeleteReportAssetRequest) returns (kompress.common.Empty);
   rpc ExecuteDataset(ExecuteReportDatasetRequest) returns (stream AnalyticsResultBatch);
   rpc GetPersonalViews(ReportAssetRef) returns (GetReportPersonalViewsResponse);
   rpc SavePersonalView(SaveReportPersonalViewRequest) returns (ReportPersonalView);
-  rpc DeletePersonalView(DeleteReportPersonalViewRequest) returns (ReportMutationResult);
+  rpc DeletePersonalView(DeleteReportPersonalViewRequest) returns (kompress.common.Empty);
 }
 
 enum ReportAssetKind {
@@ -535,8 +535,4 @@ message DeleteReportPersonalViewRequest {
   ReportAssetRef asset = 1;
   string view_id = 2;
   uint64 expected_revision = 3;
-}
-
-message ReportMutationResult {
-  bool success = 1;
 }

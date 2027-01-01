@@ -1,5 +1,6 @@
 syntax = "proto3";
 package kompress.ssh_auth;
+import "common.proto";
 import "connection_management.proto";
 import "two_factor.proto";
 
@@ -7,11 +8,10 @@ service SshAuth {
   rpc BeginLogin(BeginLoginRequest) returns (Challenge);
   rpc BeginRegistration(BeginRegistrationRequest) returns (Challenge);
   rpc Finish(FinishRequest) returns (FinishResponse);
-  rpc Cancel(CancelRequest) returns (Empty);
+  rpc Cancel(CancelRequest) returns (kompress.common.Empty);
   rpc List(ListKeysRequest) returns (KeyList);
   rpc Remove(RemoveKeyRequest) returns (RemoveKeyResponse);
 }
-message Empty {}
 enum Purpose { PURPOSE_UNSPECIFIED = 0; PURPOSE_LOGIN = 1; PURPOSE_REGISTER = 2; PURPOSE_VERIFY = 3; }
 message BeginLoginRequest {
   string identifier = 1;

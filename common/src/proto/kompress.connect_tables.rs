@@ -205,10 +205,6 @@ pub struct Pair {
     pub column: ::core::option::Option<Column>,
     #[prost(message, optional, tag = "2")]
     pub value: ::core::option::Option<Value>,
-    /// Ignored. A blank value is always followed and read only. Kept so that
-    /// saved connections and older files still load.
-    #[prost(bool, tag = "3")]
-    pub lock_empty: bool,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]

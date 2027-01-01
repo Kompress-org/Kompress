@@ -10,12 +10,11 @@ service InventoryValuation {
   rpc PreviewOperation(PreviewRequest) returns (OperationPreview);
   rpc GetOperation(OperationRequest) returns (OperationPreview);
   rpc ApplyOperation(ApplyRequest) returns (AppliedOperation);
-  rpc CancelOperation(CancelRequest) returns (Empty);
+  rpc CancelOperation(CancelRequest) returns (kompress.common.Empty);
   rpc GetPosition(PositionRequest) returns (Position);
   rpc AdoptLocation(AdoptLocationRequest) returns (Pool);
 }
 
-message Empty {}
 // Identifiers, quantities and money cross desktop boundaries as exact strings.
 message RecordReference { string table_id = 1; string row_id = 2; }
 message QuantityColumnTarget { RecordReference record = 1; string column_id = 2; }
