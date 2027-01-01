@@ -8922,6 +8922,7 @@ dependencies = [
  "steel-core",
  "steel-decimal",
  "steel-derive",
+ "strum 0.28.0",
  "subtle",
  "tar",
  "tempfile",
