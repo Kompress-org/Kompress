@@ -23,6 +23,7 @@ tonic = "0.14.6"
 prost = "0.14.4"
 serde = { version = "1.0.228", features = ["derive"] }
 sha2 = "0.10.9"
+tempfile = "3.25.0"
 
 serde_json.workspace = true
 tonic-prost = "0.14.6"

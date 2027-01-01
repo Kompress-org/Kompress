@@ -1568,6 +1568,7 @@ dependencies = [
  "ssh-key 0.6.7",
  "steel-core",
  "steel-decimal",
+ "tempfile",
  "tokio",
  "tonic",
  "tonic-build",
