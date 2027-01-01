@@ -1,6 +1,7 @@
-//! Public keys and signatures made by OpenSSH 10.3 (`ssh-keygen -Y sign`), so
-//! the tests do not only check `ssh-key` against itself. The private keys were
-//! thrown away. Every signature covers `tests::signed_challenge`.
+//! Public keys, signatures and certificates made by OpenSSH 10.3, so the tests
+//! do not only check `ssh-key` against itself. `ssh-keygen -Y sign` always uses
+//! SHA-512 for RSA, so OpenSSL made the two other RSA signatures. The private
+//! keys were thrown away. Every signature covers `tests::signed_challenge`.
 
 pub(super) struct Fixture {
     pub public_key: &'static str,
