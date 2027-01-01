@@ -325,7 +325,7 @@ mod ui_guide_tests {
                 ) -> Result<Response<p::Tables>, Status> {
                     self.0.lock().unwrap().push(Seen {
                         authorization: authorization(&request),
-                        profile: request.get_ref().profile.clone(),
+                        profile: request.get_ref().profile_name.clone(),
                     });
                     Ok(Response::new(p::Tables::default()))
                 }
