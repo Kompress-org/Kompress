@@ -913,7 +913,7 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    /// The table's interaction rules and the row version to send back when
+    /// The table's interaction rules and the table revision to send back when
     /// they are replaced.
     pub async fn get_table_interactions(
         &mut self,
@@ -931,7 +931,7 @@ impl GrpcClient {
             .context("gRPC GetTableInteractions call failed")?
             .into_inner();
         let rules = common::interaction::rules_from_proto(response.rules).map_err(|error| anyhow!(error))?;
-        Ok((rules, response.row_version))
+        Ok((rules, response.table_revision))
     }
 
     /// Replaces every interaction rule of the table; returns the new row
@@ -941,20 +941,20 @@ impl GrpcClient {
         profile_name: String,
         table_name: String,
         rules: &[common::interaction::TableInteractionRule],
-        expected_row_version: i64,
+        expected_table_revision: i64,
     ) -> Result<i64> {
         let request = self.authenticated_request(SetTableInteractionsRequest {
             profile_name,
             table_name,
             rules: common::interaction::rules_to_proto(rules),
-            expected_row_version,
+            expected_table_revision,
         })?;
         let response = self
             .table_interaction_client
             .set_table_interactions(request)
             .await
             .context("gRPC SetTableInteractions call failed")?;
-        Ok(response.into_inner().row_version)
+        Ok(response.into_inner().table_revision)
     }
 
     pub async fn resolve_import_currency(

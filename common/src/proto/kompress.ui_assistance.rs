@@ -227,13 +227,13 @@ pub struct Diagnostics {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ListTablesRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ExplainFieldRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub table: ::core::option::Option<UserText>,
     #[prost(message, optional, tag = "3")]
@@ -243,7 +243,7 @@ pub struct ExplainFieldRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ExplainErrorRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub key: ::prost::alloc::string::String,
 }
@@ -251,7 +251,7 @@ pub struct ExplainErrorRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SearchHelpRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub query: ::prost::alloc::string::String,
 }
@@ -259,19 +259,19 @@ pub struct SearchHelpRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MyPermissionsRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AccountingStateRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModuleStatusRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, optional, tag = "2")]
     pub module: ::core::option::Option<::prost::alloc::string::String>,
 }
@@ -279,7 +279,7 @@ pub struct ModuleStatusRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct InspectSchemaRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub table: ::core::option::Option<UserText>,
 }
@@ -287,7 +287,7 @@ pub struct InspectSchemaRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ExplainAuthorityRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub role: ::core::option::Option<UserText>,
     #[prost(message, optional, tag = "3")]
@@ -299,7 +299,7 @@ pub struct ExplainAuthorityRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct InspectValidationRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(message, optional, tag = "2")]
     pub table: ::core::option::Option<UserText>,
     #[prost(message, optional, tag = "3")]
@@ -309,7 +309,7 @@ pub struct InspectValidationRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DiagnosticSummaryRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(enumeration = "DiagnosticComponent", optional, tag = "2")]
     pub component: ::core::option::Option<i32>,
 }

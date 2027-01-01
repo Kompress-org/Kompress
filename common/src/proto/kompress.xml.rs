@@ -67,7 +67,7 @@ pub struct XmlMappingDefinition {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct XmlLinkRule {
     #[prost(string, tag = "1")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub link_column: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "3")]
@@ -196,7 +196,7 @@ pub struct XmlSearchValue {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct XmlUnfilledLink {
     #[prost(string, tag = "1")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub row_id: i64,
     #[prost(string, tag = "3")]

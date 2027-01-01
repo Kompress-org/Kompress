@@ -83,7 +83,7 @@ message XmlMappingDefinition {
 }
 
 message XmlLinkRule {
-  string table = 1;
+  string table_name = 1;
   string link_column = 2;
   repeated XmlLinkPair pairs = 3;
 }
@@ -183,7 +183,7 @@ message XmlSearchValue {
 }
 
 message XmlUnfilledLink {
-  string table = 1;
+  string table_name = 1;
   int64 row_id = 2;
   string link_column = 3;
   repeated XmlSearchValue values = 4;

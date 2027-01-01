@@ -1094,9 +1094,9 @@ pub struct ChecklistItem {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LinkableRecord {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     /// The column of the record that would point to the item.
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
@@ -1110,9 +1110,9 @@ pub struct LinkableRecord {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ChecklistLink {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub record: i64,
     /// One value to call the record by: its first display column with a value that
@@ -1155,9 +1155,9 @@ pub struct ChecklistDifference {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LinkTarget {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub column: ::prost::alloc::string::String,
     /// Known values for a new record, by column name, in the form the record

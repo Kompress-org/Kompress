@@ -1619,10 +1619,10 @@ pub struct GrantableObject {
     pub object: ::prost::alloc::string::String,
     /// Empty only for the data:\* and journal:\* global wildcards.
     #[prost(string, tag = "2")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     /// Set only for a table-family root.
     #[prost(string, tag = "3")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     /// One of global_data, global_journal, profile, journal, templates, table, or diagnostics.
     #[prost(string, tag = "4")]
     pub kind: ::prost::alloc::string::String,

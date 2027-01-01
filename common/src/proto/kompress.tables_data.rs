@@ -257,7 +257,7 @@ pub struct ImportRowReference {
     pub profile_name: ::prost::alloc::string::String,
     /// Public table name.
     #[prost(string, tag = "2")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub row_id: i64,
     /// The row's display value; empty when the table has no display columns.
@@ -272,7 +272,7 @@ pub struct ImportRowReference {
 pub struct ImportScriptInput {
     /// Public table and column names, as the script reads them.
     #[prost(string, tag = "1")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub column: ::prost::alloc::string::String,
     /// The value read, as column text; empty text is an empty value.
@@ -1686,21 +1686,21 @@ impl ResolvedTableLinkStatus {
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Current => "CURRENT",
-            Self::Superseded => "SUPERSEDED",
-            Self::Unavailable => "UNAVAILABLE",
-            Self::Deleted => "DELETED",
-            Self::Restricted => "RESTRICTED",
+            Self::Current => "RESOLVED_TABLE_LINK_STATUS_CURRENT",
+            Self::Superseded => "RESOLVED_TABLE_LINK_STATUS_SUPERSEDED",
+            Self::Unavailable => "RESOLVED_TABLE_LINK_STATUS_UNAVAILABLE",
+            Self::Deleted => "RESOLVED_TABLE_LINK_STATUS_DELETED",
+            Self::Restricted => "RESOLVED_TABLE_LINK_STATUS_RESTRICTED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "CURRENT" => Some(Self::Current),
-            "SUPERSEDED" => Some(Self::Superseded),
-            "UNAVAILABLE" => Some(Self::Unavailable),
-            "DELETED" => Some(Self::Deleted),
-            "RESTRICTED" => Some(Self::Restricted),
+            "RESOLVED_TABLE_LINK_STATUS_CURRENT" => Some(Self::Current),
+            "RESOLVED_TABLE_LINK_STATUS_SUPERSEDED" => Some(Self::Superseded),
+            "RESOLVED_TABLE_LINK_STATUS_UNAVAILABLE" => Some(Self::Unavailable),
+            "RESOLVED_TABLE_LINK_STATUS_DELETED" => Some(Self::Deleted),
+            "RESOLVED_TABLE_LINK_STATUS_RESTRICTED" => Some(Self::Restricted),
             _ => None,
         }
     }

@@ -358,7 +358,7 @@ message ImportRowReference {
   // Profile owning the table; differs from the import's profile for a global table.
   string profile_name = 1;
   // Public table name.
-  string table = 2;
+  string table_name = 2;
   int64 row_id = 3;
   // The row's display value; empty when the table has no display columns.
   string label = 4;
@@ -369,7 +369,7 @@ message ImportRowReference {
 // One value a script read while computing a column.
 message ImportScriptInput {
   // Public table and column names, as the script reads them.
-  string table = 1;
+  string table_name = 1;
   string column = 2;
   // The value read, as column text; empty text is an empty value.
   string value = 3;
@@ -846,13 +846,13 @@ message GetRecordVersionRequest {
 
 // Compares the accepted values with the current source, subject to access.
 enum ResolvedTableLinkStatus {
-  CURRENT = 0;
-  SUPERSEDED = 1;
-  UNAVAILABLE = 2;
-  DELETED = 3;
+  RESOLVED_TABLE_LINK_STATUS_CURRENT = 0;
+  RESOLVED_TABLE_LINK_STATUS_SUPERSEDED = 1;
+  RESOLVED_TABLE_LINK_STATUS_UNAVAILABLE = 2;
+  RESOLVED_TABLE_LINK_STATUS_DELETED = 3;
   // The source row may expose the FK and the target's configured display
   // columns, but the caller may not read the target table itself.
-  RESTRICTED = 4;
+  RESOLVED_TABLE_LINK_STATUS_RESTRICTED = 4;
 }
 
 message ResolvedTableLinkVersion {

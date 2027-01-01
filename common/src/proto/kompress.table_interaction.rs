@@ -45,9 +45,9 @@ pub struct GetTableInteractionsRequest {
 pub struct GetTableInteractionsResponse {
     #[prost(message, repeated, tag = "1")]
     pub rules: ::prost::alloc::vec::Vec<TableInteractionRule>,
-    /// Row version to send back with SetTableInteractions.
+    /// Table revision to send back with SetTableInteractions.
     #[prost(int64, tag = "2")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -59,16 +59,16 @@ pub struct SetTableInteractionsRequest {
     /// Every rule the table keeps.
     #[prost(message, repeated, tag = "3")]
     pub rules: ::prost::alloc::vec::Vec<TableInteractionRule>,
-    /// Row version returned by GetTableInteractions when the rules were read.
+    /// Table revision returned by GetTableInteractions when the rules were read.
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetTableInteractionsResponse {
-    /// New row version after the update.
+    /// New table revision after the update.
     #[prost(int64, tag = "1")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]

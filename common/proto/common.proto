@@ -24,17 +24,17 @@ message UncheckedWarnings {}
 
 message ProviderWarning {
   enum Code {
-    UNKNOWN = 0;
-    IBAN_CHANGED = 1;
-    NEW_SUPPLIER = 2;
-    SENDER_MISMATCH = 3;
+    CODE_UNKNOWN = 0;
+    CODE_IBAN_CHANGED = 1;
+    CODE_NEW_SUPPLIER = 2;
+    CODE_SENDER_MISMATCH = 3;
   }
   Code code = 1;
   string message = 2;
   string unknown_code = 3;
   enum Severity {
-    INFORMATION = 0;
-    WARNING = 1;
+    SEVERITY_INFORMATION = 0;
+    SEVERITY_WARNING = 1;
   }
   Severity severity = 4;
 }

@@ -28,7 +28,7 @@ pub struct Column {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Connection {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub name: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
@@ -426,7 +426,7 @@ pub struct RememberedInput {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ConnectionsRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -455,7 +455,7 @@ pub struct PutConnectionRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeleteConnectionRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub name: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
@@ -471,7 +471,7 @@ pub struct DeleteConnectionResponse {}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SourcesRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub connection: ::prost::alloc::string::String,
     /// Leaves out records that are finished, taken by another profile or waiting
@@ -546,14 +546,14 @@ pub struct OtherYear {
     /// The profile where it can be taken. A closed year passes it on to the next
     /// open one. Empty when no such profile has this connection.
     #[prost(string, tag = "2")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ReviewRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub connection: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
@@ -780,7 +780,7 @@ pub struct Written {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReopenRowRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub connection: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
@@ -798,7 +798,7 @@ pub struct ReopenRowResponse {}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ButtonRequest {
     #[prost(string, tag = "1")]
-    pub profile: ::prost::alloc::string::String,
+    pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub connection: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
@@ -859,18 +859,18 @@ impl Choice {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "CHOICE_UNSPECIFIED",
-            Self::Link => "LINK",
-            Self::Create => "CREATE",
-            Self::LeaveOut => "LEAVE_OUT",
+            Self::Link => "CHOICE_LINK",
+            Self::Create => "CHOICE_CREATE",
+            Self::LeaveOut => "CHOICE_LEAVE_OUT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "CHOICE_UNSPECIFIED" => Some(Self::Unspecified),
-            "LINK" => Some(Self::Link),
-            "CREATE" => Some(Self::Create),
-            "LEAVE_OUT" => Some(Self::LeaveOut),
+            "CHOICE_LINK" => Some(Self::Link),
+            "CHOICE_CREATE" => Some(Self::Create),
+            "CHOICE_LEAVE_OUT" => Some(Self::LeaveOut),
             _ => None,
         }
     }
@@ -892,18 +892,18 @@ impl RowState {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "ROW_STATE_UNSPECIFIED",
-            Self::Waiting => "WAITING",
-            Self::Linked => "LINKED",
-            Self::LeftOut => "LEFT_OUT",
+            Self::Waiting => "ROW_STATE_WAITING",
+            Self::Linked => "ROW_STATE_LINKED",
+            Self::LeftOut => "ROW_STATE_LEFT_OUT",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "ROW_STATE_UNSPECIFIED" => Some(Self::Unspecified),
-            "WAITING" => Some(Self::Waiting),
-            "LINKED" => Some(Self::Linked),
-            "LEFT_OUT" => Some(Self::LeftOut),
+            "ROW_STATE_WAITING" => Some(Self::Waiting),
+            "ROW_STATE_LINKED" => Some(Self::Linked),
+            "ROW_STATE_LEFT_OUT" => Some(Self::LeftOut),
             _ => None,
         }
     }
@@ -933,22 +933,22 @@ impl CellState {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "CELL_STATE_UNSPECIFIED",
-            Self::Same => "SAME",
-            Self::Filled => "FILLED",
-            Self::Different => "DIFFERENT",
-            Self::New => "NEW",
-            Self::Shared => "SHARED",
+            Self::Same => "CELL_STATE_SAME",
+            Self::Filled => "CELL_STATE_FILLED",
+            Self::Different => "CELL_STATE_DIFFERENT",
+            Self::New => "CELL_STATE_NEW",
+            Self::Shared => "CELL_STATE_SHARED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "CELL_STATE_UNSPECIFIED" => Some(Self::Unspecified),
-            "SAME" => Some(Self::Same),
-            "FILLED" => Some(Self::Filled),
-            "DIFFERENT" => Some(Self::Different),
-            "NEW" => Some(Self::New),
-            "SHARED" => Some(Self::Shared),
+            "CELL_STATE_SAME" => Some(Self::Same),
+            "CELL_STATE_FILLED" => Some(Self::Filled),
+            "CELL_STATE_DIFFERENT" => Some(Self::Different),
+            "CELL_STATE_NEW" => Some(Self::New),
+            "CELL_STATE_SHARED" => Some(Self::Shared),
             _ => None,
         }
     }
@@ -973,20 +973,20 @@ impl ButtonState {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "BUTTON_STATE_UNSPECIFIED",
-            Self::Hidden => "HIDDEN",
-            Self::Blocked => "BLOCKED",
-            Self::Ready => "READY",
-            Self::Done => "DONE",
+            Self::Hidden => "BUTTON_STATE_HIDDEN",
+            Self::Blocked => "BUTTON_STATE_BLOCKED",
+            Self::Ready => "BUTTON_STATE_READY",
+            Self::Done => "BUTTON_STATE_DONE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "BUTTON_STATE_UNSPECIFIED" => Some(Self::Unspecified),
-            "HIDDEN" => Some(Self::Hidden),
-            "BLOCKED" => Some(Self::Blocked),
-            "READY" => Some(Self::Ready),
-            "DONE" => Some(Self::Done),
+            "BUTTON_STATE_HIDDEN" => Some(Self::Hidden),
+            "BUTTON_STATE_BLOCKED" => Some(Self::Blocked),
+            "BUTTON_STATE_READY" => Some(Self::Ready),
+            "BUTTON_STATE_DONE" => Some(Self::Done),
             _ => None,
         }
     }
@@ -1011,18 +1011,18 @@ impl ButtonOutcome {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "BUTTON_OUTCOME_UNSPECIFIED",
-            Self::Completed => "COMPLETED",
-            Self::Shortage => "SHORTAGE",
-            Self::Mismatch => "MISMATCH",
+            Self::Completed => "BUTTON_OUTCOME_COMPLETED",
+            Self::Shortage => "BUTTON_OUTCOME_SHORTAGE",
+            Self::Mismatch => "BUTTON_OUTCOME_MISMATCH",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "BUTTON_OUTCOME_UNSPECIFIED" => Some(Self::Unspecified),
-            "COMPLETED" => Some(Self::Completed),
-            "SHORTAGE" => Some(Self::Shortage),
-            "MISMATCH" => Some(Self::Mismatch),
+            "BUTTON_OUTCOME_COMPLETED" => Some(Self::Completed),
+            "BUTTON_OUTCOME_SHORTAGE" => Some(Self::Shortage),
+            "BUTTON_OUTCOME_MISMATCH" => Some(Self::Mismatch),
             _ => None,
         }
     }

@@ -200,9 +200,9 @@ message GrantableObject {
   // data:acme/invoices.
   string object = 1;
   // Empty only for the data:* and journal:* global wildcards.
-  string profile = 2;
+  string profile_name = 2;
   // Set only for a table-family root.
-  string table = 3;
+  string table_name = 3;
   // One of global_data, global_journal, profile, journal, templates, table, or diagnostics.
   string kind = 4;
   // Actions the caller may grant to target_role for this object.

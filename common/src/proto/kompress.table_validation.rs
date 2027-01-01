@@ -63,7 +63,7 @@ pub struct CharacterLimits {
     /// Optional warning threshold; when unset, no warning threshold is applied.
     #[prost(uint32, optional, tag = "3")]
     pub warn_at: ::core::option::Option<u32>,
-    /// defaults to CHARS if unspecified
+    /// defaults to COUNT_MODE_CHARS if unspecified
     #[prost(enumeration = "CountMode", tag = "4")]
     pub count_mode: i32,
 }
@@ -109,13 +109,13 @@ pub struct PatternPosition {
 pub struct CharacterConstraint {
     #[prost(enumeration = "CharacterConstraintKind", tag = "1")]
     pub kind: i32,
-    /// Used when kind == CHARACTER_CONSTRAINT_EXACT.
+    /// Used when kind == CHARACTER_CONSTRAINT_KIND_EXACT.
     #[prost(string, optional, tag = "2")]
     pub exact: ::core::option::Option<::prost::alloc::string::String>,
-    /// Used when kind == CHARACTER_CONSTRAINT_ONE_OF.
+    /// Used when kind == CHARACTER_CONSTRAINT_KIND_ONE_OF.
     #[prost(string, repeated, tag = "3")]
     pub one_of: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Used when kind == CHARACTER_CONSTRAINT_REGEX.
+    /// Used when kind == CHARACTER_CONSTRAINT_KIND_REGEX.
     #[prost(string, optional, tag = "4")]
     pub regex: ::core::option::Option<::prost::alloc::string::String>,
 }
@@ -205,7 +205,7 @@ pub struct ValidationRuleDefinition {
     pub name: ::prost::alloc::string::String,
     #[prost(string, optional, tag = "2")]
     pub description: ::core::option::Option<::prost::alloc::string::String>,
-    /// Reusable rule fragment. dataKey is ignored by the server for reusable rules.
+    /// Reusable rule fragment. data_key is ignored by the server for reusable rules.
     #[prost(message, optional, tag = "3")]
     pub validation: ::core::option::Option<FieldValidation>,
 }
@@ -382,7 +382,7 @@ pub struct LockFieldValidationResponse {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum CountMode {
-    /// default: same as CHARS
+    /// default: same as COUNT_MODE_CHARS
     Unspecified = 0,
     Chars = 1,
     Bytes = 2,
@@ -396,18 +396,18 @@ impl CountMode {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "COUNT_MODE_UNSPECIFIED",
-            Self::Chars => "CHARS",
-            Self::Bytes => "BYTES",
-            Self::DisplayWidth => "DISPLAY_WIDTH",
+            Self::Chars => "COUNT_MODE_CHARS",
+            Self::Bytes => "COUNT_MODE_BYTES",
+            Self::DisplayWidth => "COUNT_MODE_DISPLAY_WIDTH",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "COUNT_MODE_UNSPECIFIED" => Some(Self::Unspecified),
-            "CHARS" => Some(Self::Chars),
-            "BYTES" => Some(Self::Bytes),
-            "DISPLAY_WIDTH" => Some(Self::DisplayWidth),
+            "COUNT_MODE_CHARS" => Some(Self::Chars),
+            "COUNT_MODE_BYTES" => Some(Self::Bytes),
+            "COUNT_MODE_DISPLAY_WIDTH" => Some(Self::DisplayWidth),
             _ => None,
         }
     }
@@ -445,10 +445,10 @@ impl MaskStorageMode {
 #[repr(i32)]
 pub enum PatternPositionKind {
     Unspecified = 0,
-    PatternPositionSingle = 1,
-    PatternPositionRange = 2,
-    PatternPositionFrom = 3,
-    PatternPositionMultiple = 4,
+    Single = 1,
+    Range = 2,
+    From = 3,
+    Multiple = 4,
 }
 impl PatternPositionKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -458,20 +458,20 @@ impl PatternPositionKind {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "PATTERN_POSITION_KIND_UNSPECIFIED",
-            Self::PatternPositionSingle => "PATTERN_POSITION_SINGLE",
-            Self::PatternPositionRange => "PATTERN_POSITION_RANGE",
-            Self::PatternPositionFrom => "PATTERN_POSITION_FROM",
-            Self::PatternPositionMultiple => "PATTERN_POSITION_MULTIPLE",
+            Self::Single => "PATTERN_POSITION_KIND_SINGLE",
+            Self::Range => "PATTERN_POSITION_KIND_RANGE",
+            Self::From => "PATTERN_POSITION_KIND_FROM",
+            Self::Multiple => "PATTERN_POSITION_KIND_MULTIPLE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "PATTERN_POSITION_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "PATTERN_POSITION_SINGLE" => Some(Self::PatternPositionSingle),
-            "PATTERN_POSITION_RANGE" => Some(Self::PatternPositionRange),
-            "PATTERN_POSITION_FROM" => Some(Self::PatternPositionFrom),
-            "PATTERN_POSITION_MULTIPLE" => Some(Self::PatternPositionMultiple),
+            "PATTERN_POSITION_KIND_SINGLE" => Some(Self::Single),
+            "PATTERN_POSITION_KIND_RANGE" => Some(Self::Range),
+            "PATTERN_POSITION_KIND_FROM" => Some(Self::From),
+            "PATTERN_POSITION_KIND_MULTIPLE" => Some(Self::Multiple),
             _ => None,
         }
     }
@@ -482,12 +482,12 @@ impl PatternPositionKind {
 #[repr(i32)]
 pub enum CharacterConstraintKind {
     Unspecified = 0,
-    CharacterConstraintAlphabetic = 1,
-    CharacterConstraintNumeric = 2,
-    CharacterConstraintAlphanumeric = 3,
-    CharacterConstraintExact = 4,
-    CharacterConstraintOneOf = 5,
-    CharacterConstraintRegex = 6,
+    Alphabetic = 1,
+    Numeric = 2,
+    Alphanumeric = 3,
+    Exact = 4,
+    OneOf = 5,
+    Regex = 6,
 }
 impl CharacterConstraintKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -497,28 +497,24 @@ impl CharacterConstraintKind {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "CHARACTER_CONSTRAINT_KIND_UNSPECIFIED",
-            Self::CharacterConstraintAlphabetic => "CHARACTER_CONSTRAINT_ALPHABETIC",
-            Self::CharacterConstraintNumeric => "CHARACTER_CONSTRAINT_NUMERIC",
-            Self::CharacterConstraintAlphanumeric => "CHARACTER_CONSTRAINT_ALPHANUMERIC",
-            Self::CharacterConstraintExact => "CHARACTER_CONSTRAINT_EXACT",
-            Self::CharacterConstraintOneOf => "CHARACTER_CONSTRAINT_ONE_OF",
-            Self::CharacterConstraintRegex => "CHARACTER_CONSTRAINT_REGEX",
+            Self::Alphabetic => "CHARACTER_CONSTRAINT_KIND_ALPHABETIC",
+            Self::Numeric => "CHARACTER_CONSTRAINT_KIND_NUMERIC",
+            Self::Alphanumeric => "CHARACTER_CONSTRAINT_KIND_ALPHANUMERIC",
+            Self::Exact => "CHARACTER_CONSTRAINT_KIND_EXACT",
+            Self::OneOf => "CHARACTER_CONSTRAINT_KIND_ONE_OF",
+            Self::Regex => "CHARACTER_CONSTRAINT_KIND_REGEX",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "CHARACTER_CONSTRAINT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "CHARACTER_CONSTRAINT_ALPHABETIC" => {
-                Some(Self::CharacterConstraintAlphabetic)
-            }
-            "CHARACTER_CONSTRAINT_NUMERIC" => Some(Self::CharacterConstraintNumeric),
-            "CHARACTER_CONSTRAINT_ALPHANUMERIC" => {
-                Some(Self::CharacterConstraintAlphanumeric)
-            }
-            "CHARACTER_CONSTRAINT_EXACT" => Some(Self::CharacterConstraintExact),
-            "CHARACTER_CONSTRAINT_ONE_OF" => Some(Self::CharacterConstraintOneOf),
-            "CHARACTER_CONSTRAINT_REGEX" => Some(Self::CharacterConstraintRegex),
+            "CHARACTER_CONSTRAINT_KIND_ALPHABETIC" => Some(Self::Alphabetic),
+            "CHARACTER_CONSTRAINT_KIND_NUMERIC" => Some(Self::Numeric),
+            "CHARACTER_CONSTRAINT_KIND_ALPHANUMERIC" => Some(Self::Alphanumeric),
+            "CHARACTER_CONSTRAINT_KIND_EXACT" => Some(Self::Exact),
+            "CHARACTER_CONSTRAINT_KIND_ONE_OF" => Some(Self::OneOf),
+            "CHARACTER_CONSTRAINT_KIND_REGEX" => Some(Self::Regex),
             _ => None,
         }
     }

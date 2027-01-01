@@ -76,19 +76,19 @@ pub mod provider_warning {
         /// (if the ProtoBuf definition does not change) and safe for programmatic use.
         pub fn as_str_name(&self) -> &'static str {
             match self {
-                Self::Unknown => "UNKNOWN",
-                Self::IbanChanged => "IBAN_CHANGED",
-                Self::NewSupplier => "NEW_SUPPLIER",
-                Self::SenderMismatch => "SENDER_MISMATCH",
+                Self::Unknown => "CODE_UNKNOWN",
+                Self::IbanChanged => "CODE_IBAN_CHANGED",
+                Self::NewSupplier => "CODE_NEW_SUPPLIER",
+                Self::SenderMismatch => "CODE_SENDER_MISMATCH",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
         pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
             match value {
-                "UNKNOWN" => Some(Self::Unknown),
-                "IBAN_CHANGED" => Some(Self::IbanChanged),
-                "NEW_SUPPLIER" => Some(Self::NewSupplier),
-                "SENDER_MISMATCH" => Some(Self::SenderMismatch),
+                "CODE_UNKNOWN" => Some(Self::Unknown),
+                "CODE_IBAN_CHANGED" => Some(Self::IbanChanged),
+                "CODE_NEW_SUPPLIER" => Some(Self::NewSupplier),
+                "CODE_SENDER_MISMATCH" => Some(Self::SenderMismatch),
                 _ => None,
             }
         }
@@ -117,15 +117,15 @@ pub mod provider_warning {
         /// (if the ProtoBuf definition does not change) and safe for programmatic use.
         pub fn as_str_name(&self) -> &'static str {
             match self {
-                Self::Information => "INFORMATION",
-                Self::Warning => "WARNING",
+                Self::Information => "SEVERITY_INFORMATION",
+                Self::Warning => "SEVERITY_WARNING",
             }
         }
         /// Creates an enum from field names used in the ProtoBuf definition.
         pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
             match value {
-                "INFORMATION" => Some(Self::Information),
-                "WARNING" => Some(Self::Warning),
+                "SEVERITY_INFORMATION" => Some(Self::Information),
+                "SEVERITY_WARNING" => Some(Self::Warning),
                 _ => None,
             }
         }

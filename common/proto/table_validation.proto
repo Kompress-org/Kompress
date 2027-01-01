@@ -19,8 +19,8 @@ import "google/protobuf/field_mask.proto";
 
 // Request validation rules for a table
 message GetTableValidationRequest {
-  string profileName = 1;
-  string tableName = 2;
+  string profile_name = 1;
+  string table_name = 2;
 }
 
 // Response with field-level validations for the whole table.
@@ -32,7 +32,7 @@ message TableValidationResponse {
 // Field-level validation definition stored on the server and distributed to clients.
 message FieldValidation {
   // MUST match your frontend FormState.dataKey for the column
-  string dataKey = 1;
+  string data_key = 1;
 
   // Validation 1: length and counting rules.
   CharacterLimits limits = 10;
@@ -59,10 +59,10 @@ message FieldValidation {
 
 // Character length counting mode
 enum CountMode {
-  COUNT_MODE_UNSPECIFIED = 0; // default: same as CHARS
-  CHARS = 1;
-  BYTES = 2;
-  DISPLAY_WIDTH = 3;
+  COUNT_MODE_UNSPECIFIED = 0; // default: same as COUNT_MODE_CHARS
+  COUNT_MODE_CHARS = 1;
+  COUNT_MODE_BYTES = 2;
+  COUNT_MODE_DISPLAY_WIDTH = 3;
 }
 
 // Character limit validation (Validation 1).
@@ -74,9 +74,9 @@ message CharacterLimits {
   uint32 max = 2;
 
   // Optional warning threshold; when unset, no warning threshold is applied.
-  optional uint32 warnAt = 3;
+  optional uint32 warn_at = 3;
 
-  CountMode countMode = 4; // defaults to CHARS if unspecified
+  CountMode count_mode = 4; // defaults to COUNT_MODE_CHARS if unspecified
 }
 
 enum MaskStorageMode {
@@ -106,10 +106,10 @@ message PatternPosition {
 
 enum PatternPositionKind {
   PATTERN_POSITION_KIND_UNSPECIFIED = 0;
-  PATTERN_POSITION_SINGLE = 1;
-  PATTERN_POSITION_RANGE = 2;
-  PATTERN_POSITION_FROM = 3;
-  PATTERN_POSITION_MULTIPLE = 4;
+  PATTERN_POSITION_KIND_SINGLE = 1;
+  PATTERN_POSITION_KIND_RANGE = 2;
+  PATTERN_POSITION_KIND_FROM = 3;
+  PATTERN_POSITION_KIND_MULTIPLE = 4;
 }
 
 // What type of character constraint a pattern rule applies.
@@ -117,24 +117,24 @@ enum PatternPositionKind {
 message CharacterConstraint {
   CharacterConstraintKind kind = 1;
 
-  // Used when kind == CHARACTER_CONSTRAINT_EXACT.
+  // Used when kind == CHARACTER_CONSTRAINT_KIND_EXACT.
   optional string exact = 2;
 
-  // Used when kind == CHARACTER_CONSTRAINT_ONE_OF.
+  // Used when kind == CHARACTER_CONSTRAINT_KIND_ONE_OF.
   repeated string one_of = 3;
 
-  // Used when kind == CHARACTER_CONSTRAINT_REGEX.
+  // Used when kind == CHARACTER_CONSTRAINT_KIND_REGEX.
   optional string regex = 4;
 }
 
 enum CharacterConstraintKind {
   CHARACTER_CONSTRAINT_KIND_UNSPECIFIED = 0;
-  CHARACTER_CONSTRAINT_ALPHABETIC = 1;
-  CHARACTER_CONSTRAINT_NUMERIC = 2;
-  CHARACTER_CONSTRAINT_ALPHANUMERIC = 3;
-  CHARACTER_CONSTRAINT_EXACT = 4;
-  CHARACTER_CONSTRAINT_ONE_OF = 5;
-  CHARACTER_CONSTRAINT_REGEX = 6;
+  CHARACTER_CONSTRAINT_KIND_ALPHABETIC = 1;
+  CHARACTER_CONSTRAINT_KIND_NUMERIC = 2;
+  CHARACTER_CONSTRAINT_KIND_ALPHANUMERIC = 3;
+  CHARACTER_CONSTRAINT_KIND_EXACT = 4;
+  CHARACTER_CONSTRAINT_KIND_ONE_OF = 5;
+  CHARACTER_CONSTRAINT_KIND_REGEX = 6;
 }
 
 // One position-based validation rule, similar to canvas PositionFilter.
@@ -188,9 +188,9 @@ service TableValidationService {
 }
 
 message UpdateFieldValidationRequest {
-  string profileName = 1;
-  string tableName = 2;
-  string dataKey = 3;
+  string profile_name = 1;
+  string table_name = 2;
+  string data_key = 3;
   FieldValidation validation = 4;
 
   // Required. Only the
@@ -205,8 +205,8 @@ message UpdateFieldValidationResponse {
 }
 
 message ReplaceTableValidationRequest {
-  string profileName = 1;
-  string tableName = 2;
+  string profile_name = 1;
+  string table_name = 2;
 
   // Full replacement set. Fields omitted here are removed from the stored config.
   repeated FieldValidation fields = 3;
@@ -222,7 +222,7 @@ message ValidationRuleDefinition {
   string name = 1;
   optional string description = 2;
 
-  // Reusable rule fragment. dataKey is ignored by the server for reusable rules.
+  // Reusable rule fragment. data_key is ignored by the server for reusable rules.
   FieldValidation validation = 3;
 }
 
@@ -243,14 +243,14 @@ message ValidationSetDefinition {
   optional string description = 2;
 
   // Ordered set items.
-  repeated ValidationSetRuleItem ruleItems = 4;
+  repeated ValidationSetRuleItem rule_items = 4;
 
   // Server-resolved snapshot of all set items in order.
-  FieldValidation resolvedValidation = 3;
+  FieldValidation resolved_validation = 3;
 }
 
 message UpsertValidationRuleRequest {
-  string profileName = 1;
+  string profile_name = 1;
   ValidationRuleDefinition rule = 2;
 }
 
@@ -260,7 +260,7 @@ message UpsertValidationRuleResponse {
 }
 
 message ListValidationRulesRequest {
-  string profileName = 1;
+  string profile_name = 1;
 }
 
 message ListValidationRulesResponse {
@@ -268,7 +268,7 @@ message ListValidationRulesResponse {
 }
 
 message DeleteValidationRuleRequest {
-  string profileName = 1;
+  string profile_name = 1;
   string name = 2;
 }
 
@@ -278,7 +278,7 @@ message DeleteValidationRuleResponse {
 }
 
 message UpsertValidationSetRequest {
-  string profileName = 1;
+  string profile_name = 1;
   ValidationSetDefinition set = 2;
 }
 
@@ -288,7 +288,7 @@ message UpsertValidationSetResponse {
 }
 
 message ListValidationSetsRequest {
-  string profileName = 1;
+  string profile_name = 1;
 }
 
 message ListValidationSetsResponse {
@@ -296,7 +296,7 @@ message ListValidationSetsResponse {
 }
 
 message DeleteValidationSetRequest {
-  string profileName = 1;
+  string profile_name = 1;
   string name = 2;
 }
 
@@ -306,10 +306,10 @@ message DeleteValidationSetResponse {
 }
 
 message ApplyValidationSetRequest {
-  string profileName = 1;
-  string tableName = 2;
-  string dataKey = 3;
-  string setName = 4;
+  string profile_name = 1;
+  string table_name = 2;
+  string data_key = 3;
+  string set_name = 4;
 }
 
 message ApplyValidationSetResponse {
@@ -319,9 +319,9 @@ message ApplyValidationSetResponse {
 }
 
 message LockFieldValidationRequest {
-  string profileName = 1;
-  string tableName = 2;
-  string dataKey = 3;
+  string profile_name = 1;
+  string table_name = 2;
+  string data_key = 3;
 }
 
 message LockFieldValidationResponse {

@@ -205,7 +205,7 @@ impl From<&CarryTransfer> for proto::CarryTransfer {
         let kind = match &transfer.destination {
             CarryDestination::This => Kind::ThisTable(Empty {}),
             CarryDestination::Child { table, link_column } => Kind::Child(proto::CarryChild {
-                table: table.clone(),
+                table_name: table.clone(),
                 link_column: link_column.clone(),
             }),
             CarryDestination::Parent { link_column } => Kind::Parent(proto::CarryParent {
@@ -246,7 +246,7 @@ impl TryFrom<proto::CarryTransfer> for CarryTransfer {
         let destination = match transfer.destination.and_then(|destination| destination.kind) {
             Some(Kind::ThisTable(_)) => CarryDestination::This,
             Some(Kind::Child(child)) => CarryDestination::Child {
-                table: child.table,
+                table: child.table_name,
                 link_column: child.link_column,
             },
             Some(Kind::Parent(parent)) => CarryDestination::Parent {

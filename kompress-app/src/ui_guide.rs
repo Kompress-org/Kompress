@@ -123,7 +123,7 @@ fn read<T, U: TryFrom<T>>(response: tonic::Response<T>) -> Result<U, GuideError>
 /// The model only says what it wants. The profile comes from the session, never from the model.
 async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideResponse, GuideError> {
     let mut client = UiAssistanceClient::new(session.channel.clone());
-    let profile = session.profile.clone().unwrap_or_default();
+    let profile_name = session.profile.clone().unwrap_or_default();
     macro_rules! call {
         ($method:ident, $message:expr, $variant:ident) => {{
             let request = authorized(session, $message)?;
@@ -138,12 +138,12 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
             return Err(GuideError::Internal);
         }
         GuideRequest::ListTables(_) => {
-            call!(list_tables, p::ListTablesRequest { profile }, ListTables)
+            call!(list_tables, p::ListTablesRequest { profile_name }, ListTables)
         }
         GuideRequest::ExplainField(request) => call!(
             explain_field,
             p::ExplainFieldRequest {
-                profile,
+                profile_name,
                 table: Some(request.table.into()),
                 column: Some(request.column.into()),
             },
@@ -152,7 +152,7 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
         GuideRequest::ExplainError(request) => call!(
             explain_error,
             p::ExplainErrorRequest {
-                profile,
+                profile_name,
                 key: request.key.as_str().to_string(),
             },
             ExplainError
@@ -160,25 +160,25 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
         GuideRequest::SearchHelp(request) => call!(
             search_help,
             p::SearchHelpRequest {
-                profile,
+                profile_name,
                 query: request.query,
             },
             SearchHelp
         ),
         GuideRequest::MyPermissions(_) => call!(
             my_permissions,
-            p::MyPermissionsRequest { profile },
+            p::MyPermissionsRequest { profile_name },
             MyPermissions
         ),
         GuideRequest::AccountingState(_) => call!(
             accounting_state,
-            p::AccountingStateRequest { profile },
+            p::AccountingStateRequest { profile_name },
             AccountingState
         ),
         GuideRequest::ModuleStatus(request) => call!(
             module_status,
             p::ModuleStatusRequest {
-                profile,
+                profile_name,
                 module: request.module,
             },
             ModuleStatus
@@ -186,7 +186,7 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
         GuideRequest::InspectSchema(request) => call!(
             inspect_schema,
             p::InspectSchemaRequest {
-                profile,
+                profile_name,
                 table: Some(request.table.into()),
             },
             InspectSchema
@@ -194,7 +194,7 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
         GuideRequest::ExplainAuthority(request) => call!(
             explain_authority,
             p::ExplainAuthorityRequest {
-                profile,
+                profile_name,
                 role: Some(request.role.into()),
                 resource: Some(request.resource.into()),
                 action: p::PermissionAction::from(request.action) as i32,
@@ -204,7 +204,7 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
         GuideRequest::InspectValidation(request) => call!(
             inspect_validation,
             p::InspectValidationRequest {
-                profile,
+                profile_name,
                 table: Some(request.table.into()),
                 column: request.column.map(Into::into),
             },
@@ -213,7 +213,7 @@ async fn forward(session: &GuideSession, request: GuideRequest) -> Result<GuideR
         GuideRequest::DiagnosticSummary(request) => call!(
             diagnostic_summary,
             p::DiagnosticSummaryRequest {
-                profile,
+                profile_name,
                 component: request
                     .component
                     .map(|id| p::DiagnosticComponent::from(id) as i32),

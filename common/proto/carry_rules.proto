@@ -23,7 +23,7 @@ enum CarryRuleKind {
 // A new record in another table whose link column points back at the record
 // you are on.
 message CarryChild {
-  string table = 1;
+  string table_name = 1;
   string link_column = 2;
 }
 
@@ -60,13 +60,13 @@ message SetCarryRulesRequest {
   string table_name = 2;
   // Every rule the table keeps; destinations in order, each once.
   repeated CarryTransfer transfers = 3;
-  // Row version returned by GetProfileDetails when the rules were read.
-  int64 expected_row_version = 4;
+  // Table revision returned by GetProfileDetails when the rules were read.
+  int64 expected_table_revision = 4;
 }
 
 message SetCarryRulesResponse {
-  // New row version after the update.
-  int64 row_version = 1;
+  // New table revision after the update.
+  int64 table_revision = 1;
 }
 
 // A table's carry rules as the caller sees them. The caller's own rules, when
@@ -92,8 +92,8 @@ message SetMyCarryRulesRequest {
   // Every rule the caller keeps for the table; destinations in order, each
   // once. The current defaults become the caller's seen defaults.
   repeated CarryTransfer transfers = 3;
-  // Row version returned by GetProfileDetails when the rules were read.
-  int64 expected_row_version = 4;
+  // Table revision returned by GetProfileDetails when the rules were read.
+  int64 expected_table_revision = 4;
 }
 
 // Drops the caller's own rules for a table; the defaults apply again.

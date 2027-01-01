@@ -38,7 +38,7 @@ message Table { int64 id = 1; string name = 2; bool global = 3; }
 message Column { Table table = 1; int64 id = 2; string name = 3; }
 
 message Connection {
-  string profile = 1;
+  string profile_name = 1;
   string name = 2;
   int64 revision = 3;
   Table source = 4;
@@ -272,7 +272,7 @@ message Remember {
 }
 message RememberedInput { string ask = 1; Column column = 2; }
 
-message ConnectionsRequest { string profile = 1; }
+message ConnectionsRequest { string profile_name = 1; }
 message Connections {
   repeated Connection connections = 1;
   // Tables whose saved rows start a following connection that is left out above,
@@ -285,12 +285,12 @@ message PutConnectionRequest {
   // The saved name when the connection is renamed.
   string previous_name = 2;
 }
-message DeleteConnectionRequest { string profile = 1; string name = 2; int64 revision = 3; }
+message DeleteConnectionRequest { string profile_name = 1; string name = 2; int64 revision = 3; }
 message DeleteConnectionResponse {}
 
 // Review.
 message SourcesRequest {
-  string profile = 1;
+  string profile_name = 1;
   string connection = 2;
   // Leaves out records that are finished, taken by another profile or waiting
   // in a later year.
@@ -326,11 +326,11 @@ message OtherYear {
   string date = 1;
   // The profile where it can be taken. A closed year passes it on to the next
   // open one. Empty when no such profile has this connection.
-  string profile = 2;
+  string profile_name = 2;
 }
 
 message ReviewRequest {
-  string profile = 1;
+  string profile_name = 1;
   string connection = 2;
   int64 source = 3;
   repeated Answer answers = 4;
@@ -361,9 +361,9 @@ message Answer {
 message Typed { string target = 1; int64 column = 2; kompress.common.CellValue value = 3; }
 enum Choice {
   CHOICE_UNSPECIFIED = 0;
-  LINK = 1;
-  CREATE = 2;
-  LEAVE_OUT = 3;
+  CHOICE_LINK = 1;
+  CHOICE_CREATE = 2;
+  CHOICE_LEAVE_OUT = 3;
 }
 // Counts only while `after` is still the value the review offers, so a later answer that changes it takes the tick off.
 message Accepted { string target = 1; int64 row = 2; int64 column = 3; kompress.common.CellValue after = 4; }
@@ -391,9 +391,9 @@ message ReviewRow {
 }
 enum RowState {
   ROW_STATE_UNSPECIFIED = 0;
-  WAITING = 1;
-  LINKED = 2;
-  LEFT_OUT = 3;
+  ROW_STATE_WAITING = 1;
+  ROW_STATE_LINKED = 2;
+  ROW_STATE_LEFT_OUT = 3;
 }
 message Field {
   string name = 1;
@@ -429,17 +429,17 @@ message Cell {
 }
 enum CellState {
   CELL_STATE_UNSPECIFIED = 0;
-  SAME = 1;
+  CELL_STATE_SAME = 1;
   // Empty in the table, gets the value once the review is allowed.
-  FILLED = 2;
+  CELL_STATE_FILLED = 2;
   // Stays as it is unless the person ticks it.
-  DIFFERENT = 3;
+  CELL_STATE_DIFFERENT = 3;
   // Part of a new row.
-  NEW = 4;
+  CELL_STATE_NEW = 4;
   // Belongs to several linked rows together, such as pieces that came in two
   // deliveries. Before is this row's value, after is the source row's total.
   // Only shown, never written, so it has no checkbox.
-  SHARED = 5;
+  CELL_STATE_SHARED = 5;
 }
 message Question {
   string key = 1;
@@ -454,12 +454,12 @@ message Question {
 message AllowRequest { ReviewRequest review = 1; string digest = 2; }
 message Allowed { repeated Written rows = 1; }
 message Written { Table table = 1; int64 row = 2; bool created = 3; }
-message ReopenRowRequest { string profile = 1; string connection = 2; string group = 3; int64 source_row = 4; }
+message ReopenRowRequest { string profile_name = 1; string connection = 2; string group = 3; int64 source_row = 4; }
 message ReopenRowResponse {}
 
 // The button of a connection on one saved record.
 message ButtonRequest {
-  string profile = 1;
+  string profile_name = 1;
   string connection = 2;
   int64 source = 3;
   // The row revision the person sees.
@@ -468,21 +468,21 @@ message ButtonRequest {
 enum ButtonState {
   BUTTON_STATE_UNSPECIFIED = 0;
   // Nothing to show, such as on a closed record.
-  HIDDEN = 1;
+  BUTTON_STATE_HIDDEN = 1;
   // Not ready, changed in the meantime, or the person may not write the rows.
-  BLOCKED = 2;
-  READY = 3;
-  DONE = 4;
+  BUTTON_STATE_BLOCKED = 2;
+  BUTTON_STATE_READY = 3;
+  BUTTON_STATE_DONE = 4;
 }
 message ButtonStatus { ButtonState state = 1; }
 enum ButtonOutcome {
   BUTTON_OUTCOME_UNSPECIFIED = 0;
   // Written now or by an earlier click whose answer was lost.
-  COMPLETED = 1;
+  BUTTON_OUTCOME_COMPLETED = 1;
   // The balances do not cover the new rows. Nothing was written.
-  SHORTAGE = 2;
+  BUTTON_OUTCOME_SHORTAGE = 2;
   // Rows entered earlier do not match the record. Nothing was written.
-  MISMATCH = 3;
+  BUTTON_OUTCOME_MISMATCH = 3;
 }
 message ButtonResult {
   ButtonOutcome outcome = 1;

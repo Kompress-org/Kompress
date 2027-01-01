@@ -5,7 +5,7 @@
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CarryChild {
     #[prost(string, tag = "1")]
-    pub table: ::prost::alloc::string::String,
+    pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub link_column: ::prost::alloc::string::String,
 }
@@ -67,16 +67,16 @@ pub struct SetCarryRulesRequest {
     /// Every rule the table keeps; destinations in order, each once.
     #[prost(message, repeated, tag = "3")]
     pub transfers: ::prost::alloc::vec::Vec<CarryTransfer>,
-    /// Row version returned by GetProfileDetails when the rules were read.
+    /// Table revision returned by GetProfileDetails when the rules were read.
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetCarryRulesResponse {
-    /// New row version after the update.
+    /// New table revision after the update.
     #[prost(int64, tag = "1")]
-    pub row_version: i64,
+    pub table_revision: i64,
 }
 /// A table's carry rules as the caller sees them. The caller's own rules, when
 /// present, apply instead of the defaults.
@@ -112,9 +112,9 @@ pub struct SetMyCarryRulesRequest {
     /// once. The current defaults become the caller's seen defaults.
     #[prost(message, repeated, tag = "3")]
     pub transfers: ::prost::alloc::vec::Vec<CarryTransfer>,
-    /// Row version returned by GetProfileDetails when the rules were read.
+    /// Table revision returned by GetProfileDetails when the rules were read.
     #[prost(int64, tag = "4")]
-    pub expected_row_version: i64,
+    pub expected_table_revision: i64,
 }
 /// Drops the caller's own rules for a table; the defaults apply again.
 #[derive(serde::Serialize, serde::Deserialize)]

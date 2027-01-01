@@ -229,48 +229,48 @@ message Diagnostics {
 }
 
 message ListTablesRequest {
-  string profile = 1;
+  string profile_name = 1;
 }
 message ExplainFieldRequest {
-  string profile = 1;
+  string profile_name = 1;
   UserText table = 2;
   UserText column = 3;
 }
 message ExplainErrorRequest {
-  string profile = 1;
+  string profile_name = 1;
   string key = 2;
 }
 message SearchHelpRequest {
-  string profile = 1;
+  string profile_name = 1;
   string query = 2;
 }
 message MyPermissionsRequest {
-  string profile = 1;
+  string profile_name = 1;
 }
 message AccountingStateRequest {
-  string profile = 1;
+  string profile_name = 1;
 }
 message ModuleStatusRequest {
-  string profile = 1;
+  string profile_name = 1;
   optional string module = 2;
 }
 message InspectSchemaRequest {
-  string profile = 1;
+  string profile_name = 1;
   UserText table = 2;
 }
 message ExplainAuthorityRequest {
-  string profile = 1;
+  string profile_name = 1;
   UserText role = 2;
   PermissionResource resource = 3;
   PermissionAction action = 4;
 }
 message InspectValidationRequest {
-  string profile = 1;
+  string profile_name = 1;
   UserText table = 2;
   optional UserText column = 3;
 }
 message DiagnosticSummaryRequest {
-  string profile = 1;
+  string profile_name = 1;
   optional DiagnosticComponent component = 2;
 }
 
