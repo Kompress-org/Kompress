@@ -29,7 +29,11 @@ tonic-prost = "0.14.11"
 unicode-normalization.workspace = true
 unicode-properties.workspace = true
 icu_casemap.workspace = true
-reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
+# TLS is set up in `http_client`. reqwest's own `rustls` feature adds a second
+# crypto provider, and with two of them gRPC over TLS panics.
+reqwest = { version = "0.13.6", default-features = false, features = ["query", "rustls-no-provider"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1.0.12"
 tokio.workspace = true
 
 [build-dependencies]
