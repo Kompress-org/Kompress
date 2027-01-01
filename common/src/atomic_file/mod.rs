@@ -1,6 +1,9 @@
 //! Replaces a whole file in one step. A reader sees the old contents or the new ones, never a part
 //! of them, and a file that cannot be replaced stays as it was. Only when the directory cannot be
 //! synced afterwards is there an error although the new file is in place.
+//!
+//! When the path is a link, the new file takes the place of the link and the file behind it is not
+//! touched. Only `write_through_link` keeps the link and replaces the file behind it.
 
 #[cfg(test)]
 mod tests;
@@ -8,7 +11,7 @@ mod tests;
 use std::{
     fs,
     io::{self, Write},
-    path::Path,
+    path::{Path, PathBuf},
 };
 use tempfile::NamedTempFile;
 
@@ -22,6 +25,12 @@ pub fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
     replace(path, contents, Access::Inherited)
 }
 
+/// Like `write`, for settings that the user may keep elsewhere and link to. A link whose file does
+/// not exist yet creates it.
+pub fn write_through_link(path: &Path, contents: &[u8]) -> io::Result<()> {
+    write(&follow_links(path)?, contents)
+}
+
 /// For credentials and connections. On Unix only the owner can read the file afterwards, whatever
 /// its permissions were before.
 pub fn write_private(path: &Path, contents: &[u8]) -> io::Result<()> {
@@ -29,14 +38,8 @@ pub fn write_private(path: &Path, contents: &[u8]) -> io::Result<()> {
 }
 
 fn replace(path: &Path, contents: &[u8], access: Access) -> io::Result<()> {
-    // Through a link, the file it points to is replaced and the link stays. A broken link is an
-    // error, because its file may only be away with its disk.
-    let linked = if path.is_symlink() {
-        Some(fs::canonicalize(path)?)
-    } else {
-        None
-    };
-    let path = linked.as_deref().unwrap_or(path);
+    #[cfg(windows)]
+    let path = &without_length_limit(path)?;
     let directory = path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -59,6 +62,46 @@ fn replace(path: &Path, contents: &[u8], access: Access) -> io::Result<()> {
     Ok(())
 }
 
+/// The file that opening `path` reaches, or would create.
+fn follow_links(path: &Path) -> io::Result<PathBuf> {
+    let mut path = path.to_path_buf();
+    // The limit is for links that lead back to themselves. Linux follows 40 as well.
+    for _ in 0..=40 {
+        if !path.is_symlink() {
+            return Ok(path);
+        }
+        // A relative target starts at the folder of its link.
+        let target = fs::read_link(&path)?;
+        path.pop();
+        path.push(target);
+    }
+    Err(io::Error::other("Too many symbolic links"))
+}
+
+/// Windows ends a path at 260 characters unless it starts with `\\?\`. The standard library adds
+/// that to long paths by itself, `tempfile` does not.
+#[cfg(windows)]
+fn without_length_limit(path: &Path) -> io::Result<PathBuf> {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    use std::path::{Component, Prefix};
+
+    let path = std::path::absolute(path)?;
+    let (start, skipped) = match path.components().next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::Disk(_) => (r"\\?\", 0),
+            // \\server\share becomes \\?\UNC\server\share
+            Prefix::UNC(..) => (r"\\?\UNC\", 2),
+            _ => return Ok(path),
+        },
+        _ => return Ok(path),
+    };
+    let rest = path.as_os_str().encode_wide().skip(skipped).collect::<Vec<_>>();
+    let mut long = OsString::from(start);
+    long.push(OsString::from_wide(&rest));
+    Ok(long.into())
+}
+
 /// The temporary file has its final permissions before anything is written into it.
 #[cfg(unix)]
 fn create(path: &Path, directory: &Path, access: Access) -> io::Result<NamedTempFile> {
@@ -72,11 +115,11 @@ fn create(path: &Path, directory: &Path, access: Access) -> io::Result<NamedTemp
                 temporary.as_file().set_permissions(old.permissions())?;
                 Ok(temporary)
             }
-            // Asks for what any new file asks for. The umask of the user still applies.
-            Err(error) if error.kind() == io::ErrorKind::NotFound => tempfile::Builder::new()
+            // Nothing is there, or a link that leads nowhere. Asks for what any new file asks for,
+            // and the umask of the user still applies.
+            Err(_) => tempfile::Builder::new()
                 .permissions(fs::Permissions::from_mode(0o666))
                 .tempfile_in(directory),
-            Err(error) => Err(error),
         },
     }
 }

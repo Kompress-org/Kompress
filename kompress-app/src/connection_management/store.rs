@@ -458,6 +458,28 @@ mod tests {
         names.sort();
         assert_eq!(names, ["connections.json", "settings.lock"]);
     }
+    #[cfg(unix)]
+    #[test]
+    fn saving_replaces_a_link_and_leaves_the_settings_behind_it() {
+        let (_fixture, store) = fixture();
+        store.update(|_| Ok(())).unwrap();
+        let path = store.root().join("connections.json");
+        let target = store.root().join("elsewhere.json");
+        std::fs::rename(&path, &target).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        let before = std::fs::read(&target).unwrap();
+        store
+            .update(|registry| {
+                registry
+                    .connections
+                    .push(Connection::new("Local".into(), "http://localhost:50051")?);
+                Ok(())
+            })
+            .unwrap();
+        assert!(!path.is_symlink());
+        assert_eq!(std::fs::read(target).unwrap(), before);
+        assert_eq!(store.load().unwrap().connections.len(), 1);
+    }
     #[test]
     fn repairing_history_preserves_saved_servers_and_the_original_file() {
         let (_fixture, store) = fixture();

@@ -328,4 +328,25 @@ mod tests {
                 .unwrap();
         assert_eq!(decision, HostKeyDecision::Accepted);
     }
+
+    #[cfg(unix)]
+    #[test]
+    fn forgetting_a_host_key_replaces_a_link_and_leaves_the_file_behind_it() {
+        let temp = TempDirGuard::new("kompress-ssh-known-hosts-link");
+        let key = PublicKey::from_openssh(
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ",
+        )
+        .unwrap();
+        verify_and_pin_host_key_in_dir(temp.path(), "erp.example", 2222, &key, false).unwrap();
+        let path = known_hosts_file(temp.path());
+        let target = temp.path().join("elsewhere");
+        std::fs::rename(&path, &target).unwrap();
+        std::os::unix::fs::symlink(&target, &path).unwrap();
+        let before = std::fs::read(&target).unwrap();
+
+        forget_host_key_in_dir(temp.path(), "ssh://alice@erp.example:2222").unwrap();
+        assert!(path.is_file() && !path.is_symlink());
+        assert_eq!(std::fs::read(&target).unwrap(), before);
+        assert!(known_host_keys_path("erp.example", 2222, &path).unwrap().is_empty());
+    }
 }
