@@ -473,4 +473,58 @@ mod tests {
         assert!(status.key_fingerprint.is_none());
         assert!(status.agent_socket.is_none());
     }
+
+    #[test]
+    fn the_client_offers_the_algorithms_of_common_ssh_servers() {
+        let offered = russh::Preferred::DEFAULT;
+        let ciphers: Vec<&str> = offered.cipher.iter().map(AsRef::as_ref).collect();
+        for cipher in [
+            "chacha20-poly1305@openssh.com",
+            "aes256-gcm@openssh.com",
+            "aes256-ctr",
+        ] {
+            assert!(ciphers.contains(&cipher), "{cipher}");
+        }
+        let exchanges: Vec<&str> = offered.kex.iter().map(AsRef::as_ref).collect();
+        for exchange in [
+            "mlkem768x25519-sha256",
+            "curve25519-sha256",
+            "diffie-hellman-group-exchange-sha256",
+            "diffie-hellman-group14-sha256",
+        ] {
+            assert!(exchanges.contains(&exchange), "{exchange}");
+        }
+        for key in [
+            "ssh-ed25519",
+            "ecdsa-sha2-nistp256",
+            "ecdsa-sha2-nistp384",
+            "ecdsa-sha2-nistp521",
+            "rsa-sha2-512",
+        ] {
+            assert!(offered.key.iter().any(|offered| offered.as_str() == key), "{key}");
+        }
+    }
+
+    #[test]
+    fn private_keys_open_only_with_their_passphrase() {
+        use russh::keys::{Algorithm, EcdsaCurve, PrivateKey, decode_secret_key, key::safe_rng};
+
+        let mut rng = safe_rng();
+        for algorithm in [
+            Algorithm::Ed25519,
+            Algorithm::Ecdsa {
+                curve: EcdsaCurve::NistP256,
+            },
+        ] {
+            let key = PrivateKey::random(&mut rng, algorithm).unwrap();
+            let pem = key
+                .encrypt(&mut rng, "passphrase")
+                .unwrap()
+                .to_openssh(russh::keys::ssh_key::LineEnding::LF)
+                .unwrap();
+            assert!(decode_secret_key(&pem, None).is_err());
+            let opened = decode_secret_key(&pem, Some("passphrase")).unwrap();
+            assert_eq!(opened.public_key(), key.public_key());
+        }
+    }
 }
