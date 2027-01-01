@@ -12,17 +12,17 @@ custom_eshop = []
 ui-guide = { path = "../ui-guide", default-features = false }
 steel-core = { version = "0.8.3", features = ["anyhow", "dylibs", "sync"] }
 steel-decimal = "2.0.0"
-ssh-key = { version = "0.6.7", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
+ssh-key = { version = "0.7.1", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
 uuid = { version = "1.30.1", features = ["serde", "v4"] }
 prost-types = { workspace = true }
 rust_decimal = { workspace = true }
 rusty-money = { workspace = true }
-jiff = { version = "0.2.46", default-features = false, features = ["std", "tzdb-bundle-always"] }
+jiff = { version = "1.2.0", default-features = false, features = ["std", "tzdb-bundle-always"] }
 
 tonic = "0.14.11"
 prost = "0.14.6"
 serde = { version = "1.0.230", features = ["derive"] }
-sha2 = "0.10.9"
+sha2 = "0.11.3"
 tempfile = "3.25.0"
 
 serde_json.workspace = true
@@ -30,7 +30,11 @@ tonic-prost = "0.14.11"
 unicode-normalization.workspace = true
 unicode-properties.workspace = true
 icu_casemap.workspace = true
-reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
+# `http_client` sets up TLS with ring, which gRPC uses too. reqwest's own `rustls`
+# feature would build aws-lc, a second crypto provider written in C.
+reqwest = { version = "0.13.6", default-features = false, features = ["http2", "query", "rustls-no-provider"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1.0.12"
 tokio.workspace = true
 
 [build-dependencies]
@@ -40,4 +44,4 @@ tonic-prost-build = "0.14.11"
 
 [dev-dependencies]
 rust_decimal_macros.workspace = true
-rand_core = { version = "0.6.4", features = ["getrandom"] }
+ssh-key = { version = "0.7.1", default-features = false, features = ["getrandom"] }

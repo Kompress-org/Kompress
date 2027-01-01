@@ -112,7 +112,7 @@ impl RegistryRecord {
 
 impl RegistryClient {
     pub fn new(timeout: Duration) -> Result<Self, String> {
-        reqwest::Client::builder()
+        crate::http_client::builder()
             .timeout(timeout)
             .redirect(reqwest::redirect::Policy::none())
             .user_agent("kompress company lookup")
@@ -257,7 +257,7 @@ pub(crate) fn registry_date(value: Option<&str>) -> Result<String, String> {
     text.parse::<jiff::civil::Date>()
         .or_else(|_| {
             text.parse::<jiff::Timestamp>()
-                .map(|at| at.to_zoned(jiff::tz::TimeZone::UTC).date())
+                .map(|at| at.to_zoned_datetime(jiff::tz::TimeZone::UTC).date())
         })
         .map(|date| date.to_string())
         .map_err(|error| format!("Registry company has an invalid date {text}: {error}"))

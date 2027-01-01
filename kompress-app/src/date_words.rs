@@ -60,7 +60,7 @@ impl DateWords {
             .filter(|timezone| !timezone.is_empty())
             .and_then(|timezone| TimeZone::get(timezone).ok());
         Some(
-            zone.map(|zone| now.to_zoned(zone).date())
+            zone.map(|zone| now.to_zoned_datetime(zone).date())
                 .ok_or(TODAY_WORD_HINT),
         )
     }

@@ -15,6 +15,7 @@ pub mod fx_rule;
 pub mod interaction;
 pub mod grpc_error;
 pub mod http_body;
+pub mod http_client;
 pub mod money;
 pub mod money_layout;
 pub mod iso_money;

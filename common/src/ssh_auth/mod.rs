@@ -1,6 +1,7 @@
 //! The shared, domain-separated SSH signature contract. No private-key custody.
 use crate::proto::kompress::ssh_auth::{Challenge, Purpose};
 use prost::Message;
+use ssh_key::public::KeyData;
 pub use ssh_key::{Algorithm, EcdsaCurve, HashAlg, LineEnding, PublicKey, Signature, SshSig};
 use uuid::Uuid;
 
@@ -14,17 +15,12 @@ pub fn public_key(text: &str) -> Result<PublicKey, &'static str> {
         return Err("Invalid SSH public key");
     }
     let mut key = PublicKey::from_openssh(text).map_err(|_| "Invalid SSH public key")?;
-    match key.algorithm() {
-        Algorithm::Ed25519
-        | Algorithm::Ecdsa {
-            curve: EcdsaCurve::NistP256 | EcdsaCurve::NistP384 | EcdsaCurve::NistP521,
-        } => {}
-        Algorithm::Rsa { .. } => {
-            let n = key
-                .key_data()
-                .rsa()
-                .and_then(|rsa| rsa.n.as_positive_bytes())
-                .ok_or("Invalid RSA key")?;
+    // A certificate reports the algorithm of the key inside it, so only the key
+    // data tells the two apart.
+    match key.key_data() {
+        KeyData::Ed25519(_) | KeyData::Ecdsa(_) => {}
+        KeyData::Rsa(rsa) => {
+            let n = rsa.n().as_bytes();
             let bits = n.len() * 8 - n.first().ok_or("Invalid RSA key")?.leading_zeros() as usize;
             if !(3072..=8192).contains(&bits) {
                 return Err("RSA keys must have 3072–8192 bits");
@@ -87,5 +83,7 @@ pub fn verify(key: &PublicKey, challenge: &Challenge, pem: &str) -> Result<(), &
         .map_err(|_| "Invalid SSH signature")
 }
 
+#[cfg(test)]
+mod openssh_fixtures;
 #[cfg(test)]
 mod tests;
