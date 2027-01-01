@@ -3,8 +3,6 @@ use common::proto::kompress::common::{CellKind, CellValue};
 use common::proto::kompress::table_structure::TableStructureResponse;
 use std::collections::HashMap;
 
-pub use common::cell_input::accepted_link_value;
-
 pub fn convert_input_value(raw: &str, cell_kind: CellKind, field_type: &FieldType, currency: &str, field: &str) -> Result<CellValue, String> {
     common::cell_input::convert_input_value(raw, cell_kind, field_type, currency)
         .map_err(|error| format!("Invalid value for '{field}': {error}"))
@@ -114,7 +112,7 @@ mod tests {
         assert_eq!(row.len(), 2);
         assert_eq!(
             row["copied_customer"].kind,
-            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12, revision: None }))
+            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12 }))
         );
         assert_eq!(row["quantity"].kind, Some(Kind::Decimal("1.25".into())));
     }

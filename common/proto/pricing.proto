@@ -110,6 +110,9 @@ message PreviewPricingRequest {
   // Ordinary public column aliases and standard record/link value contracts.
   map<string, kompress.common.CellValue> data = 5;
   repeated BindingConversion conversions = 6;
+  // Links of data whose reviewed values a save would accept, by column. The
+  // others keep the values their record accepted earlier.
+  map<string, kompress.common.AcceptLink> accepted_links = 7;
 }
 
 message BindingConversion {
@@ -199,7 +202,7 @@ message GetPricingHistoryRequest {
   int64 record_id = 3;
   optional int64 before_decision_id = 4;
   int32 limit = 5;
-  // Zero includes all saved revisions; a positive value bounds history for an archived record.
+  // Zero includes all saved revisions; a positive value bounds history for a retired record.
   int64 through_revision = 6;
 }
 

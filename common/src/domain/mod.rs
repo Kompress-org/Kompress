@@ -13,11 +13,13 @@
 mod import_contract;
 mod posting_review;
 mod review;
+mod reviewed_link;
 mod table_deletion;
 mod values;
 
 pub use import_contract::ImportContractRef;
 pub use review::{ReviewDigest, Reviewed};
+pub use reviewed_link::ReviewedLink;
 pub use values::{
     AnswerToken, DocumentId, DocumentRevision, ImportRevision, InvalidValue, PostingTemplateId,
     RecordId, RecordRevision, ReviewToken, SettingsToken, TableId, TableRevision,

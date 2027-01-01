@@ -327,7 +327,7 @@ fn projection(link: &str, output: &str, input: &str) -> LinkedValueSource {
 
 #[tokio::test]
 async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_unchanged() {
-    use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkVersion};
+    use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedLinkValues, ResolvedTableLink};
     let sources = [
         projection("tax", "copied_rate", "rate"),
         projection("category", "tax", "tax_id"),
@@ -346,13 +346,13 @@ async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_
                 assert_eq!((table.as_str(), id), ("product", 2), "never fetch a nested generation");
                 let mut linked = GetTableDataResponse::default();
                 linked.data.insert("category_id".into(), "12".into());
-                let tax = ResolvedTableLinkVersion {
+                let tax = ResolvedLinkValues {
                     data: HashMap::from([("rate".into(), "9".into())]),
                     ..Default::default()
                 };
                 linked.resolved_links.insert("category_id".into(), ResolvedTableLink {
                     id: 12,
-                    saved: Some(ResolvedTableLinkVersion {
+                    effective: Some(ResolvedLinkValues {
                         data: HashMap::from([("tax_id".into(), "42".into())]),
                         links: HashMap::from([("tax_id".into(), tax)]),
                         ..Default::default()
@@ -371,7 +371,7 @@ async fn nested_copies_use_the_new_parents_saved_link_even_when_the_child_id_is_
 #[tokio::test]
 async fn restricted_nested_copies_never_fall_back_to_a_live_row() {
     use common::proto::kompress::tables_data::{
-        GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkStatus, ResolvedTableLinkVersion,
+        GetTableDataResponse, ResolvedLinkValues, ResolvedTableLink, ResolvedTableLinkStatus,
     };
     let sources = [
         projection("product", "category", "category_id"),
@@ -385,7 +385,7 @@ async fn restricted_nested_copies_never_fall_back_to_a_live_row() {
             linked.data.insert("category_id".into(), "12".into());
             linked.resolved_links.insert("category_id".into(), ResolvedTableLink {
                 id: 12, status: ResolvedTableLinkStatus::Restricted.into(),
-                saved: Some(ResolvedTableLinkVersion::default()),
+                effective: Some(ResolvedLinkValues::default()),
                 ..Default::default()
             });
             Ok(linked)
@@ -396,7 +396,7 @@ async fn restricted_nested_copies_never_fall_back_to_a_live_row() {
 
 #[tokio::test]
 async fn deep_preview_continues_only_through_a_live_lookup_at_the_same_revision() {
-    use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedTableLink, ResolvedTableLinkVersion};
+    use common::proto::kompress::tables_data::{GetTableDataResponse, ResolvedLinkValues, ResolvedTableLink};
     let sources = [
         projection("product", "category", "category_id"),
         projection("category", "tax", "tax_id"),
@@ -408,13 +408,13 @@ async fn deep_preview_continues_only_through_a_live_lookup_at_the_same_revision(
             &sources, &HashMap::new(), &HashMap::from([("product".into(), "2".into())]), &ValueWrites::default(),
             async |table: String, id: i64| {
                 let mut row = GetTableDataResponse::default();
-                let (column, target, saved) = match (table.as_str(), id) {
+                let (column, target, effective) = match (table.as_str(), id) {
                     ("product", 2) => {
-                        let tax = ResolvedTableLinkVersion {
+                        let tax = ResolvedLinkValues {
                             data: HashMap::from([("region_id".into(), "3".into())]),
-                            revision: 7, live, ..Default::default()
+                            source_revision: 7, live, ..Default::default()
                         };
-                        ("category_id", 12, ResolvedTableLinkVersion {
+                        ("category_id", 12, ResolvedLinkValues {
                             data: HashMap::from([("tax_id".into(), "42".into())]),
                             links: HashMap::from([("tax_id".into(), tax)]),
                             live, ..Default::default()
@@ -422,7 +422,7 @@ async fn deep_preview_continues_only_through_a_live_lookup_at_the_same_revision(
                     }
                     ("tax", 42) if live => {
                         row.data.insert("row_revision".into(), revision.to_string());
-                        ("region_id", 3, ResolvedTableLinkVersion {
+                        ("region_id", 3, ResolvedLinkValues {
                             data: HashMap::from([("rate".into(), "9".into())]),
                             ..Default::default()
                         })
@@ -431,7 +431,7 @@ async fn deep_preview_continues_only_through_a_live_lookup_at_the_same_revision(
                 };
                 row.data.insert(column.into(), target.to_string());
                 row.resolved_links.insert(column.into(), ResolvedTableLink {
-                    id: target, saved: Some(saved), ..Default::default()
+                    id: target, effective: Some(effective), ..Default::default()
                 });
                 Ok(row)
             },

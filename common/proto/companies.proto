@@ -103,8 +103,8 @@ message SelectCompanyResponse {
   CompanyDetails details = 2;
   // A changed preview must be accepted again before selecting the reference.
   bool preview_changed = 3;
-  // Reviewed directory row revision to send with LinkValue.
-  int64 revision = 4;
+  // Revision of the directory record. Send it as AcceptLink.reviewed_revision.
+  int64 record_revision = 4;
 }
 
 message ListCompanySourcesRequest {

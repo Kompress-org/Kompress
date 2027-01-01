@@ -239,6 +239,7 @@ impl GrpcClient {
             table_name,
             row_id,
             row_data,
+            accepted_links: HashMap::new(),
         })?;
         let response = self
             .table_script_client

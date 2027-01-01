@@ -73,6 +73,14 @@ message CellValue {
   }
 }
 
+// Accepts the record a link points to as the person reviewed it.
+message AcceptLink {
+  int64 id = 1;
+  // Required. Revision of the linked record whose values the person saw. The
+  // write is refused when the record has another one by then.
+  int64 reviewed_revision = 2;
+}
+
 // Omit a field to preserve its mode on update. Inserts default to automatic.
 message CellWrite {
   // Avoid reinterpreting a CellValue as a write when decoding row maps.
@@ -83,6 +91,11 @@ message CellWrite {
     CellValue manual = 14;
     // Remove any manual choice and use the calculation or saved copy.
     Empty automatic = 15;
+    // Link columns only. Points the link at the record and takes over its
+    // reviewed values, also when the link already points there. In an
+    // overridable column this is a manual choice. A link sent as a plain value
+    // keeps the accepted values while its id stays the same.
+    AcceptLink accept_link = 16;
   }
 }
 
@@ -111,12 +124,11 @@ enum CellKind {
   CELL_KIND_LINK = 7;
 }
 
-// The row a link column points to.
+// The record a link column points to. CellWrite.accept_link accepts its values.
 message LinkValue {
+  reserved 2;
+  reserved "revision", "version";
   int64 id = 1;
-  // Send the reviewed source row revision to refresh a reference, including
-  // company selections. Omit it to keep accepted values for an unchanged id.
-  optional int64 revision = 2;
 }
 
 message Empty {}

@@ -210,6 +210,13 @@ pub struct HydrateScriptDependenciesRequest {
         ::prost::alloc::string::String,
         super::common::CellValue,
     >,
+    /// Links of row_data whose reviewed values a save would accept, by column. The
+    /// others keep the values their record accepted earlier.
+    #[prost(map = "string, message", tag = "5")]
+    pub accepted_links: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        super::common::AcceptLink,
+    >,
 }
 /// One declared cross-table column input for the client Steel context.
 #[allow(clippy::all)]

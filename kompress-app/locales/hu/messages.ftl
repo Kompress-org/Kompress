@@ -289,7 +289,6 @@ native-common-1117b0e3ee0f = Adjon meg helyi dátumot és időt eltolás vagy id
 native-common-02bfb3bf80c5 = Az időbeli cellafajtához időbeli mezőtípus szükséges
 native-common-64e14a12b60d = A hivatkozási cellafajtához hivatkozási mezőtípus szükséges
 native-common-8d86f512aa64 = A hivatkozásazonosítónak pozitívnak kell lennie
-native-common-909bb6c9fa32 = A kiválasztott hivatkozásazonosítónak és -revíziónak pozitívnak kell lennie
 native-common-required-data-invalid = Néhány szükséges adat hiányzik vagy érvénytelen. Töltse be újra az adatokat, és ismételje meg a műveletet.
 native-common-42acd05940ee = A számlaszám csak 0 és 9 közötti ASCII számjegyeket tartalmazhat
 native-common-278d08a80471 = Válasszon cégjegyzéket

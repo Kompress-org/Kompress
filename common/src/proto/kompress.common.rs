@@ -198,13 +198,25 @@ pub mod cell_value {
         Link(super::LinkValue),
     }
 }
+/// Accepts the record a link points to as the person reviewed it.
+#[allow(clippy::all)]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AcceptLink {
+    #[prost(int64, tag = "1")]
+    pub id: i64,
+    /// Required. Revision of the linked record whose values the person saw. The
+    /// write is refused when the record has another one by then.
+    #[prost(int64, tag = "2")]
+    pub reviewed_revision: i64,
+}
 /// Omit a field to preserve its mode on update. Inserts default to automatic.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CellWrite {
     /// Avoid reinterpreting a CellValue as a write when decoding row maps.
-    #[prost(oneof = "cell_write::Operation", tags = "13, 14, 15")]
+    #[prost(oneof = "cell_write::Operation", tags = "13, 14, 15, 16")]
     pub operation: ::core::option::Option<cell_write::Operation>,
 }
 /// Nested message and enum types in `CellWrite`.
@@ -223,19 +235,21 @@ pub mod cell_write {
         /// Remove any manual choice and use the calculation or saved copy.
         #[prost(message, tag = "15")]
         Automatic(super::Empty),
+        /// Link columns only. Points the link at the record and takes over its
+        /// reviewed values, also when the link already points there. In an
+        /// overridable column this is a manual choice. A link sent as a plain value
+        /// keeps the accepted values while its id stays the same.
+        #[prost(message, tag = "16")]
+        AcceptLink(super::AcceptLink),
     }
 }
-/// The row a link column points to.
+/// The record a link column points to. CellWrite.accept_link accepts its values.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LinkValue {
     #[prost(int64, tag = "1")]
     pub id: i64,
-    /// Send the reviewed source row revision to refresh a reference, including
-    /// company selections. Omit it to keep accepted values for an unchanged id.
-    #[prost(int64, optional, tag = "2")]
-    pub revision: ::core::option::Option<i64>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]

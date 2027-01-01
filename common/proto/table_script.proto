@@ -264,6 +264,9 @@ message HydrateScriptDependenciesRequest {
   // "customer_id". The server uses it to resolve related rows and new-row
   // aggregate semantics; it is not an arbitrary dependency request.
   map<string, kompress.common.CellValue> row_data = 4;
+  // Links of row_data whose reviewed values a save would accept, by column. The
+  // others keep the values their record accepted earlier.
+  map<string, kompress.common.AcceptLink> accepted_links = 5;
 }
 
 // One declared cross-table column input for the client Steel context.

@@ -511,11 +511,11 @@ async fn resolve_linked_values<F>(
 where
     F: Future<Output = Result<common::proto::kompress::tables_data::GetTableDataResponse>> + Send,
 {
-    use common::proto::kompress::tables_data::{ResolvedTableLinkStatus, ResolvedTableLinkVersion};
+    use common::proto::kompress::tables_data::{ResolvedLinkValues, ResolvedTableLinkStatus};
 
     let mut values = HashMap::new();
     let mut row = row_data.clone();
-    let mut positions = HashMap::<String, (i64, ResolvedTableLinkVersion)>::new();
+    let mut positions = HashMap::<String, (i64, ResolvedLinkValues)>::new();
     let mut pending = sources.iter().collect::<Vec<_>>();
     while !pending.is_empty() {
         // A projected link inherits the data accepted by its parent, even
@@ -537,16 +537,17 @@ where
                 // A live LOOKUP supplies only its immediate children. Continue
                 // through a live row if the preview needs a deeper projection.
                 let (data, links) = match position {
-                    Some((_, saved)) if !saved.live || children.iter().all(|column|
-                        saved.data.get(&column.source).is_none_or(String::is_empty)
-                            || saved.links.contains_key(&column.source)
-                    ) => (saved.data, saved.links),
+                    Some((_, effective)) if !effective.live || children.iter().all(|column|
+                        effective.data.get(&column.source).is_none_or(String::is_empty)
+                            || effective.links.contains_key(&column.source)
+                    ) => (effective.data, effective.links),
                     previous => {
                         let linked = load(source.target_table.clone(), id).await
                             .with_context(|| format!("Could not load the row linked by '{}'", source.link_column))?;
-                        if let Some((_, saved)) = previous {
-                            let revision = linked.data.get("row_revision").and_then(|value| value.parse::<i64>().ok());
-                            anyhow::ensure!(saved.revision > 0 && revision == Some(saved.revision),
+                        if let Some((_, effective)) = previous {
+                            let revision = linked.data.get("row_revision")
+                                .and_then(|value| value.parse::<common::domain::RecordRevision>().ok());
+                            anyhow::ensure!(revision.is_some_and(|revision| revision.get() == effective.source_revision),
                                 "Live link '{}' changed during preview", source.link_column);
                         }
                         let links = linked.resolved_links.into_iter().filter_map(|(name, link)| {
@@ -556,20 +557,20 @@ where
                             {
                                 return None;
                             }
-                            Some((name, link.saved?))
+                            Some((name, link.effective?))
                         }).collect();
                         (linked.data, links)
                     }
                 };
                 for column in children {
                     if let Some(id) = data.get(&column.source).filter(|id| !id.is_empty()) {
-                        let saved = links.get(&column.source)
+                        let effective = links.get(&column.source)
                             .with_context(|| format!("No captured data for copied link '{}'", column.output))?;
                         let id = id.parse::<i64>()?;
-                        if let Some(target) = saved.data.get("id") {
+                        if let Some(target) = effective.data.get("id") {
                             anyhow::ensure!(target.parse::<i64>()? == id, "Mismatched copy for link '{}'", column.output);
                         }
-                        positions.insert(column.output.clone(), (id, saved.clone()));
+                        positions.insert(column.output.clone(), (id, effective.clone()));
                     }
                 }
                 data

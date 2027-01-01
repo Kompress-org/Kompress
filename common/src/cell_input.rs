@@ -64,7 +64,7 @@ pub fn convert_input_value(
                 if id <= 0 {
                     return Err("Link id must be positive".into());
                 }
-                Kind::Link(LinkValue { id, revision: None })
+                Kind::Link(LinkValue { id })
             }
         }
     };
@@ -137,7 +137,7 @@ impl CellWrite {
     pub fn plain_value(&self) -> Option<&CellValue> {
         match self.operation.as_ref()? {
             Operation::Value(value) => Some(value),
-            Operation::Manual(_) | Operation::Automatic(_) => None,
+            Operation::Manual(_) | Operation::Automatic(_) | Operation::AcceptLink(_) => None,
         }
     }
 }
@@ -172,19 +172,6 @@ pub fn override_source(value: &ValueOverride) -> Result<OverrideSource, String> 
     }
 }
 
-/// Explicitly accept a reviewed source row, including a company directory entry.
-pub fn accepted_link_value(id: i64, revision: i64) -> Result<CellValue, String> {
-    if id <= 0 || revision <= 0 {
-        return Err("Selected link id and revision must be positive".into());
-    }
-    Ok(CellValue {
-        kind: Some(Kind::Link(LinkValue {
-            id,
-            revision: Some(revision),
-        })),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -210,7 +197,9 @@ mod tests {
         assert_ne!(manual, automatic);
         assert_eq!(plain.plain_value(), Some(&empty));
         assert_eq!(manual.plain_value(), None);
-        for write in [plain, manual, automatic] {
+        let accepted = CellWrite::from(crate::domain::ReviewedLink::new(7, 2).unwrap());
+        assert_eq!(accepted.plain_value(), None);
+        for write in [plain, manual, automatic, accepted] {
             let bytes = write.encode_to_vec();
             assert_eq!(CellWrite::decode(bytes.as_slice()).unwrap(), write);
             assert!(CellValue::decode(bytes.as_slice()).unwrap().kind.is_none());
@@ -287,14 +276,6 @@ mod tests {
             ));
             assert!(convert_input_value("invalid", CellKind::Temporal, &ty, "").is_err());
         }
-        assert_eq!(
-            accepted_link_value(i64::MAX, 3).unwrap().kind,
-            Some(Kind::Link(LinkValue {
-                id: i64::MAX,
-                revision: Some(3)
-            }))
-        );
-        assert!(accepted_link_value(0, 1).is_err());
         assert!(convert_input_value("-1", CellKind::Link, &FieldType::Link("rows".into()), "").is_err());
     }
     #[test]
@@ -309,12 +290,8 @@ mod tests {
             convert_input_value("9007199254740993", CellKind::Link, &FieldType::Link("rows".into()), "")
                 .unwrap()
                 .kind,
-            Some(Kind::Link(LinkValue {
-                id: 9007199254740993,
-                revision: None
-            }))
+            Some(Kind::Link(LinkValue { id: 9007199254740993 }))
         );
-        assert!(accepted_link_value(1, 0).is_err());
         assert!(convert_input_value("1.5", CellKind::Link, &FieldType::Link("rows".into()), "").is_err());
         assert!(convert_input_value("10", CellKind::Money, &FieldType::Money, "INVALID").is_err());
     }
@@ -323,7 +300,7 @@ mod tests {
     fn imported_links_keep_labels_for_the_server() {
         let link = FieldType::Link("customers".into());
         let import = |raw, links| convert_import_value(raw, CellKind::Link, &link, "", links);
-        let id = Some(Kind::Link(LinkValue { id: 42, revision: None }));
+        let id = Some(Kind::Link(LinkValue { id: 42 }));
         assert_eq!(import("42", ImportedLinks::IdsOrLabels).unwrap().kind, id);
         assert_eq!(import("42", ImportedLinks::Ids).unwrap().kind, id);
         assert_eq!(import("42", ImportedLinks::Labels).unwrap().kind, Some(Kind::Text("42".into())));

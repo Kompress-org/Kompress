@@ -207,7 +207,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.tables_data.RecordAuditEvent", serde)
         .type_attribute(".kompress.tables_data.ListAuditEventsResponse", serde)
         .type_attribute(".kompress.tables_data.DeleteTableDataResponse", serde)
-        .type_attribute(".kompress.tables_data.ResolvedTableLinkVersion", serde)
+        .type_attribute(".kompress.tables_data.ResolvedLinkValues", serde)
         .type_attribute(".kompress.tables_data.ResolvedTableLinkUpdate", serde)
         .type_attribute(".kompress.tables_data.ResolvedTableLink", serde)
         .type_attribute(".kompress.tables_data.GetTableDataResponse", serde)

@@ -143,6 +143,13 @@ pub struct PreviewPricingRequest {
     >,
     #[prost(message, repeated, tag = "6")]
     pub conversions: ::prost::alloc::vec::Vec<BindingConversion>,
+    /// Links of data whose reviewed values a save would accept, by column. The
+    /// others keep the values their record accepted earlier.
+    #[prost(map = "string, message", tag = "7")]
+    pub accepted_links: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        super::common::AcceptLink,
+    >,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -268,7 +275,7 @@ pub struct GetPricingHistoryRequest {
     pub before_decision_id: ::core::option::Option<i64>,
     #[prost(int32, tag = "5")]
     pub limit: i32,
-    /// Zero includes all saved revisions; a positive value bounds history for an archived record.
+    /// Zero includes all saved revisions; a positive value bounds history for a retired record.
     #[prost(int64, tag = "6")]
     pub through_revision: i64,
 }

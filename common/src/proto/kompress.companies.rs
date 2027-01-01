@@ -103,9 +103,9 @@ pub struct SelectCompanyResponse {
     /// A changed preview must be accepted again before selecting the reference.
     #[prost(bool, tag = "3")]
     pub preview_changed: bool,
-    /// Reviewed directory row revision to send with LinkValue.
+    /// Revision of the directory record. Send it as AcceptLink.reviewed_revision.
     #[prost(int64, tag = "4")]
-    pub revision: i64,
+    pub record_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]

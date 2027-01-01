@@ -709,7 +709,7 @@ mod tests {
         assert_eq!(kind("KUPE SRO"), Some(Kind::Text("KUPE SRO".into())));
         assert_eq!(
             kind("12"),
-            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12, revision: None }))
+            Some(Kind::Link(common::proto::kompress::common::LinkValue { id: 12 }))
         );
     }
 }

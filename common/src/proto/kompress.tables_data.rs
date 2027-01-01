@@ -369,7 +369,7 @@ pub struct PutTableDataRequest {
     ///
     /// Passing an empty map results in a no-op success response.
     /// The first selection accepts the source. When the id stays the same,
-    /// only an explicit LinkValue.revision refreshes the accepted data. The
+    /// only CellWrite.accept_link refreshes the accepted data. The
     /// server rejects stale selections and applies reviewed changes atomically.
     /// On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
     #[prost(map = "string, message", tag = "4")]
@@ -950,10 +950,11 @@ pub struct GetRecordVersionRequest {
     #[prost(int64, tag = "4")]
     pub version_id: i64,
 }
+/// The values of a linked record as one observation of it.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ResolvedTableLinkVersion {
+pub struct ResolvedLinkValues {
     #[prost(map = "string, string", tag = "2")]
     pub data: ::std::collections::HashMap<
         ::prost::alloc::string::String,
@@ -963,14 +964,16 @@ pub struct ResolvedTableLinkVersion {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub row_display_columns: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Source row revision represented by these values.
+    /// Revision of the linked record these values were read at. Equal revisions
+    /// do not prove equal values, because nested links and ledger balances change
+    /// without it.
     #[prost(int64, tag = "5")]
-    pub revision: i64,
+    pub source_revision: i64,
     /// Readable nested values keyed by the public link column name.
     #[prost(map = "string, message", tag = "6")]
     pub links: ::std::collections::HashMap<
         ::prost::alloc::string::String,
-        ResolvedTableLinkVersion,
+        ResolvedLinkValues,
     >,
     /// Only a live LOOKUP may load further links from the current source.
     #[prost(bool, tag = "7")]
@@ -989,9 +992,9 @@ pub struct ResolvedTableLinkUpdate {
     pub row_display_values: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag = "4")]
     pub changed_fields: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Send this reviewed revision in LinkValue.revision to refresh an ordinary reference.
+    /// Send this as AcceptLink.reviewed_revision to take these values over.
     #[prost(int64, tag = "5")]
-    pub revision: i64,
+    pub source_revision: i64,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -999,16 +1002,18 @@ pub struct ResolvedTableLinkUpdate {
 pub struct ResolvedTableLink {
     #[prost(int64, tag = "1")]
     pub id: i64,
-    /// Values to display. COPIED and held LOOKUP use their stored values. Other LOOKUPs are live.
+    /// Values that count now. COPIED and held LOOKUP use their stored values. Other LOOKUPs are live.
     #[prost(message, optional, tag = "2")]
-    pub saved: ::core::option::Option<ResolvedTableLinkVersion>,
+    pub effective: ::core::option::Option<ResolvedLinkValues>,
     #[prost(enumeration = "ResolvedTableLinkStatus", tag = "3")]
     pub status: i32,
+    /// Other values the person can take over. Present whenever the linked record
+    /// differs from what was accepted, not only when its revision is higher.
     #[prost(message, optional, tag = "4")]
-    pub newer: ::core::option::Option<ResolvedTableLinkUpdate>,
+    pub available_update: ::core::option::Option<ResolvedTableLinkUpdate>,
     /// Remembered on selection or explicit refresh. Versioning also advances live LOOKUPs.
     #[prost(message, optional, tag = "5")]
-    pub baseline: ::core::option::Option<ResolvedTableLinkVersion>,
+    pub accepted: ::core::option::Option<ResolvedLinkValues>,
 }
 /// Row payload: all columns returned as strings.
 #[allow(clippy::all)]
