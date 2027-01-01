@@ -9,7 +9,7 @@ use common::proto::kompress::tables_data::TableDataImportRow;
 use common::field_type::FieldType;
 use sanitise_file_name::{Options, sanitise_with_options};
 use std::collections::{HashMap, HashSet};
-use std::io::BufRead;
+use std::io::Read;
 use std::path::Path;
 
 use crate::csv::CsvRecordReader;
@@ -227,7 +227,7 @@ pub async fn load_import_tables_for_profile(
     Ok(tables)
 }
 
-pub async fn resolve_import_target_from_reader<R: BufRead>(
+pub async fn resolve_import_target_from_reader<R: Read>(
     profile_tree: &ProfileTreeResponse,
     client: &mut GrpcClient,
     selected_profile: &str,
@@ -316,6 +316,7 @@ pub async fn resolve_import_target_from_reader<R: BufRead>(
         }
     };
 
+    reader.expect_columns(header.columns.len());
     Ok(ResolvedImportTarget {
         profile_name,
         tables,
@@ -341,7 +342,7 @@ fn candidate_profiles<'a>(
     Ok(profiles)
 }
 
-fn read_second_header<'a, R: BufRead>(
+fn read_second_header<'a, R: Read>(
     second: &'a mut Option<Vec<String>>,
     reader: &mut CsvRecordReader<R>,
 ) -> Result<&'a Vec<String>> {
@@ -355,7 +356,7 @@ fn read_second_header<'a, R: BufRead>(
     second.as_ref().ok_or_else(|| anyhow!("CSV is missing the column header row"))
 }
 
-fn match_selected_header<R: BufRead>(
+fn match_selected_header<R: Read>(
     first: &[String],
     second: &mut Option<Vec<String>>,
     tables: &[ImportTable],
@@ -388,7 +389,7 @@ fn match_selected_header<R: BufRead>(
     )
 }
 
-async fn infer_multi_table_header<R: BufRead>(
+async fn infer_multi_table_header<R: Read>(
     client: &mut GrpcClient,
     profile: &Profile,
     first: &[String],
