@@ -18,6 +18,9 @@ mod reviewed_link;
 mod table_deletion;
 mod values;
 
+#[cfg(test)]
+mod descriptor_tests;
+
 pub use document_revision::DocumentRevisionRef;
 pub use import_contract::ImportContractRef;
 pub use review::{ReviewDigest, Reviewed};
