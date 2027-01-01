@@ -30,13 +30,14 @@ hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
 url = "2.5.9"
 percent-encoding = "2"
-dirs = "6"
+dirs = "7"
 reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 fs2 = "0.4.3"
 keyring-core = "1"
 
 [target.'cfg(target_os = "android")'.dependencies]
 android-native-keyring-store = "2"
+# Tied to `android-native-keyring-store`, whose `AndroidContext::new` takes jni 0.21 types.
 jni = "0.21"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -49,7 +50,7 @@ apple-native-keyring-store = { version = "1", features = ["protected"] }
 windows-native-keyring-store = "1"
 
 [target.'cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))'.dependencies]
-zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] }
+zbus-secret-service-keyring-store = { version = "2", features = ["crypto-rust"] }
 
 [dev-dependencies]
 ssh-key = { version = "0.6.7", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
