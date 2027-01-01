@@ -348,15 +348,11 @@ impl Store {
 mod tests {
     use super::super::model::Connection;
     use super::*;
-    struct Fixture(PathBuf);
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
-    fn fixture() -> (Fixture, Store) {
-        let path = std::env::temp_dir().join(format!("kompress-connection-store-{}", Uuid::new_v4()));
-        (Fixture(path.clone()), Store::new(path))
+    fn fixture() -> (tempfile::TempDir, Store) {
+        let directory = tempfile::tempdir().unwrap();
+        // Not there yet, the store creates its own folder.
+        let store = Store::new(directory.path().join("store"));
+        (directory, store)
     }
     #[test]
     fn invalid_updates_leave_original_settings_and_default_intact() {

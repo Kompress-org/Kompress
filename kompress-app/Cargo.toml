@@ -52,3 +52,4 @@ zbus-secret-service-keyring-store = { version = "1", features = ["crypto-rust"] 
 [dev-dependencies]
 ssh-key = { version = "0.6.7", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
 rand_core = { version = "0.6.4", features = ["getrandom"] }
+tempfile = "3.25.0"

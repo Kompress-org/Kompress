@@ -2,8 +2,8 @@
 //! of them, and a file that cannot be replaced stays as it was. Only when the directory cannot be
 //! synced afterwards is there an error although the new file is in place.
 //!
-//! When the path is a link, the new file takes the place of the link and the file behind it is not
-//! touched. Only `write_through_link` keeps the link and replaces the file behind it.
+//! On Windows the new file takes its access rules from its folder, like any new file there. Rules
+//! set on the replaced file itself are not carried over.
 
 #[cfg(test)]
 mod tests;
@@ -11,35 +11,46 @@ mod tests;
 use std::{
     fs,
     io::{self, Write},
-    path::{Path, PathBuf},
+    path::Path,
 };
-use tempfile::NamedTempFile;
 
+/// The permissions of the new file on Unix.
+#[cfg_attr(not(unix), allow(dead_code))]
 enum Access {
     OwnerOnly,
-    Inherited,
+    Usual,
+    Kept(fs::Permissions),
 }
 
 /// For settings. The file keeps its permissions, and a new one gets the usual permissions.
+///
+/// A link stays and the file behind it is replaced. A link that leads nowhere is an error.
 pub fn write(path: &Path, contents: &[u8]) -> io::Result<()> {
-    replace(path, contents, Access::Inherited)
-}
-
-/// Like `write`, for settings that the user may keep elsewhere and link to. A link whose file does
-/// not exist yet creates it.
-pub fn write_through_link(path: &Path, contents: &[u8]) -> io::Result<()> {
-    write(&follow_links(path)?, contents)
+    let old = match fs::symlink_metadata(path) {
+        Ok(old) => old,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return replace(path, contents, Access::Usual);
+        }
+        Err(error) => return Err(error),
+    };
+    if !old.is_symlink() {
+        return replace(path, contents, Access::Kept(old.permissions()));
+    }
+    let target = fs::canonicalize(path)?;
+    let permissions = fs::metadata(&target)?.permissions();
+    replace(&target, contents, Access::Kept(permissions))
 }
 
 /// For credentials and connections. On Unix only the owner can read the file afterwards, whatever
 /// its permissions were before.
+///
+/// The new file takes the place of a link, and the file behind the link is not touched.
 pub fn write_private(path: &Path, contents: &[u8]) -> io::Result<()> {
     replace(path, contents, Access::OwnerOnly)
 }
 
+#[cfg_attr(not(unix), allow(unused_variables))]
 fn replace(path: &Path, contents: &[u8], access: Access) -> io::Result<()> {
-    #[cfg(windows)]
-    let path = &without_length_limit(path)?;
     let directory = path
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -47,10 +58,27 @@ fn replace(path: &Path, contents: &[u8], access: Access) -> io::Result<()> {
     #[cfg(unix)]
     let opened_directory = fs::File::open(directory)?;
 
-    let mut temporary = create(path, directory, access)?;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    // Kept permissions are set below, where the umask does not apply. Until then only the owner
+    // can open the file.
+    #[cfg(unix)]
+    if !matches!(access, Access::Usual) {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    // `tempfile` picks the name and removes the file after an error. The standard library opens
+    // and renames it, because on Windows it also handles long paths and an old file that another
+    // program has open, unless that program forbids it.
+    let mut temporary = tempfile::Builder::new().make_in(directory, |path| options.open(path))?;
+    #[cfg(unix)]
+    if let Access::Kept(permissions) = access {
+        temporary.as_file().set_permissions(permissions)?;
+    }
     temporary.write_all(contents)?;
     temporary.as_file().sync_all()?;
-    persist(temporary, path)?;
+    fs::rename(temporary.path(), path)?;
+    temporary.disable_cleanup(true);
 
     // The new file is in place. It survives a power loss once its directory is on disk too.
     #[cfg(unix)]
@@ -60,97 +88,4 @@ fn replace(path: &Path, contents: &[u8], access: Access) -> io::Result<()> {
         result => result?,
     }
     Ok(())
-}
-
-/// The file that opening `path` reaches, or would create.
-fn follow_links(path: &Path) -> io::Result<PathBuf> {
-    let mut path = path.to_path_buf();
-    // The limit is for links that lead back to themselves. Linux follows 40 as well.
-    for _ in 0..=40 {
-        if !path.is_symlink() {
-            return Ok(path);
-        }
-        // A relative target starts at the folder of its link.
-        let target = fs::read_link(&path)?;
-        path.pop();
-        path.push(target);
-    }
-    Err(io::Error::other("Too many symbolic links"))
-}
-
-/// Windows ends a path at 260 characters unless it starts with `\\?\`. The standard library adds
-/// that to long paths by itself, `tempfile` does not.
-#[cfg(windows)]
-fn without_length_limit(path: &Path) -> io::Result<PathBuf> {
-    use std::ffi::OsString;
-    use std::os::windows::ffi::{OsStrExt, OsStringExt};
-    use std::path::{Component, Prefix};
-
-    let path = std::path::absolute(path)?;
-    let (start, skipped) = match path.components().next() {
-        Some(Component::Prefix(prefix)) => match prefix.kind() {
-            Prefix::Disk(_) => (r"\\?\", 0),
-            // \\server\share becomes \\?\UNC\server\share
-            Prefix::UNC(..) => (r"\\?\UNC\", 2),
-            _ => return Ok(path),
-        },
-        _ => return Ok(path),
-    };
-    let rest = path.as_os_str().encode_wide().skip(skipped).collect::<Vec<_>>();
-    let mut long = OsString::from(start);
-    long.push(OsString::from_wide(&rest));
-    Ok(long.into())
-}
-
-/// The temporary file has its final permissions before anything is written into it.
-#[cfg(unix)]
-fn create(path: &Path, directory: &Path, access: Access) -> io::Result<NamedTempFile> {
-    use std::os::unix::fs::PermissionsExt;
-
-    match access {
-        Access::OwnerOnly => NamedTempFile::new_in(directory),
-        Access::Inherited => match fs::metadata(path) {
-            Ok(old) => {
-                let temporary = NamedTempFile::new_in(directory)?;
-                temporary.as_file().set_permissions(old.permissions())?;
-                Ok(temporary)
-            }
-            // Nothing is there, or a link that leads nowhere. Asks for what any new file asks for,
-            // and the umask of the user still applies.
-            Err(_) => tempfile::Builder::new()
-                .permissions(fs::Permissions::from_mode(0o666))
-                .tempfile_in(directory),
-        },
-    }
-}
-
-/// Windows has no permission bits. A new file takes its access rules from its folder.
-#[cfg(not(unix))]
-fn create(_path: &Path, directory: &Path, _access: Access) -> io::Result<NamedTempFile> {
-    NamedTempFile::new_in(directory)
-}
-
-#[cfg(not(windows))]
-fn persist(temporary: NamedTempFile, path: &Path) -> io::Result<()> {
-    temporary.persist(path)?;
-    Ok(())
-}
-
-#[cfg(windows)]
-fn persist(temporary: NamedTempFile, path: &Path) -> io::Result<()> {
-    let refused = match temporary.persist(path) {
-        Ok(_) => return Ok(()),
-        Err(refused) => refused,
-    };
-    if refused.error.kind() != io::ErrorKind::PermissionDenied {
-        return Err(refused.error);
-    }
-    // Windows refuses this while the old file is open, for example during a virus scan. The
-    // standard library then tries a newer call that `tempfile` does not use.
-    let (_file, kept) = refused.file.keep()?;
-    let renamed = fs::rename(&kept, path);
-    if renamed.is_err() {
-        let _ = fs::remove_file(&kept);
-    }
-    renamed
 }

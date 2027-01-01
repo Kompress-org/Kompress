@@ -235,31 +235,10 @@ pub fn forget_host_key(endpoint: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use uuid::Uuid;
-
-    struct TempDirGuard(PathBuf);
-
-    impl TempDirGuard {
-        fn new(prefix: &str) -> Self {
-            let path = std::env::temp_dir().join(format!("{prefix}-{}", Uuid::new_v4()));
-            std::fs::create_dir_all(&path).unwrap();
-            Self(path)
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl Drop for TempDirGuard {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
 
     #[test]
     fn host_key_tofu_pin_mismatch_trust_and_forget() {
-        let temp = TempDirGuard::new("kompress-ssh-known-hosts");
+        let temp = tempfile::tempdir().unwrap();
         let first_key = PublicKey::from_openssh(
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ",
         )
@@ -332,7 +311,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn forgetting_a_host_key_replaces_a_link_and_leaves_the_file_behind_it() {
-        let temp = TempDirGuard::new("kompress-ssh-known-hosts-link");
+        let temp = tempfile::tempdir().unwrap();
         let key = PublicKey::from_openssh(
             "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ",
         )

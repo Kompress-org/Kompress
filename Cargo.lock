@@ -5315,6 +5315,7 @@ dependencies = [
  "serde",
  "serde_json",
  "ssh-key 0.6.7",
+ "tempfile",
  "tokio",
  "toml 1.1.2+spec-1.1.0",
  "tonic",
