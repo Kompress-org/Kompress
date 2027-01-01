@@ -204,6 +204,8 @@ pub struct GetTableImportDescriptorResponse {
     pub storage_profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub table_name: ::prost::alloc::string::String,
+    /// This table and import_revision name the import contract together. Send both
+    /// on every staged chunk, so a table recreated under the same name is refused.
     #[prost(int64, tag = "4")]
     pub table_id: i64,
     /// Revision of this import contract. Send it as expected_import_revision on

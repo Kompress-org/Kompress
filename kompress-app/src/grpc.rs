@@ -20,6 +20,7 @@ use common::proto::kompress::analytics::analytics_service_client::AnalyticsServi
 use common::proto::kompress::carry_rules::{
     ResetMyCarryRulesRequest, SetCarryRulesRequest, SetCarryRulesResponse, SetMyCarryRulesRequest,
 };
+use common::domain::{ImportContractRef, RecordId, RecordRevision, Reviewed, TableId, TableRevision};
 use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
     DeleteDocumentTemplateRequest, DeleteProfileDocumentTemplateRequest, DocumentTemplateDeletionTable,
@@ -919,7 +920,7 @@ impl GrpcClient {
         &mut self,
         profile_name: String,
         table_name: String,
-    ) -> Result<(Vec<common::interaction::TableInteractionRule>, i64)> {
+    ) -> Result<(Vec<common::interaction::TableInteractionRule>, TableRevision)> {
         let request = self.authenticated_request(GetTableInteractionsRequest {
             profile_name,
             table_name,
@@ -931,7 +932,7 @@ impl GrpcClient {
             .context("gRPC GetTableInteractions call failed")?
             .into_inner();
         let rules = common::interaction::rules_from_proto(response.rules).map_err(|error| anyhow!(error))?;
-        Ok((rules, response.table_revision))
+        Ok((rules, TableRevision::try_from(response.table_revision)?))
     }
 
     /// Replaces every interaction rule of the table; returns the new table
@@ -941,20 +942,20 @@ impl GrpcClient {
         profile_name: String,
         table_name: String,
         rules: &[common::interaction::TableInteractionRule],
-        expected_table_revision: i64,
-    ) -> Result<i64> {
+        expected_table_revision: TableRevision,
+    ) -> Result<TableRevision> {
         let request = self.authenticated_request(SetTableInteractionsRequest {
             profile_name,
             table_name,
             rules: common::interaction::rules_to_proto(rules),
-            expected_table_revision,
+            expected_table_revision: expected_table_revision.get(),
         })?;
         let response = self
             .table_interaction_client
             .set_table_interactions(request)
             .await
             .context("gRPC SetTableInteractions call failed")?;
-        Ok(response.into_inner().table_revision)
+        Ok(TableRevision::try_from(response.into_inner().table_revision)?)
     }
 
     pub async fn resolve_import_currency(
@@ -1169,14 +1170,14 @@ impl GrpcClient {
         &mut self,
         profile_name: String,
         table_name: String,
-        record_id: i64,
-        expected_revision: i64,
+        record_id: RecordId,
+        expected_revision: RecordRevision,
     ) -> Result<DeleteTableDataResponse> {
         let grpc_request = DeleteTableDataRequest {
             profile_name,
             table_name,
-            record_id,
-            expected_revision,
+            record_id: record_id.get(),
+            expected_revision: expected_revision.get(),
         };
         let request = self.authenticated_request(grpc_request)?;
         let response = self
@@ -1201,7 +1202,7 @@ impl GrpcClient {
 
     pub async fn preview_posting_template(
         &mut self,
-        request: posting_templates::ApplyPostingTemplateRequest,
+        request: posting_templates::PreviewPostingTemplateRequest,
     ) -> Result<posting_templates::PostingTemplatePreview> {
         let request = self.authenticated_request(request)?;
         Ok(self
@@ -1211,11 +1212,14 @@ impl GrpcClient {
             .into_inner())
     }
 
+    /// Posts what the person confirmed in a preview. Keep the operation for
+    /// every retry of one confirmation, which then posts only once.
     pub async fn apply_posting_template(
         &mut self,
-        request: posting_templates::ApplyPostingTemplateRequest,
+        reviewed: Reviewed<posting_templates::PreviewPostingTemplateRequest>,
         operation: &PostOperation,
     ) -> Result<posting_templates::ApplyPostingTemplateResponse> {
+        let request = posting_templates::ApplyPostingTemplateRequest::from(reviewed);
         let mut request = self.authenticated_request(request)?;
         operation.add_metadata(&mut request)?;
         Ok(self
@@ -1264,6 +1268,7 @@ impl GrpcClient {
         &mut self,
         request: StageTableDataImportRequest,
     ) -> Result<StageTableDataImportResponse> {
+        ImportContractRef::try_from(&request)?;
         let request = self.authenticated_request(request)?;
         Ok(self
             .tables_data_client
@@ -1313,16 +1318,16 @@ impl GrpcClient {
         &mut self,
         profile_name: String,
         table_name: String,
-        id: i64,
+        id: RecordId,
         data: HashMap<String, CellWrite>,
-        expected_revision: i64,
+        expected_revision: RecordRevision,
     ) -> Result<PutTableDataResponse> {
         let grpc_request = PutTableDataRequest {
             profile_name,
             table_name,
-            id,
+            id: id.get(),
             data,
-            expected_revision,
+            expected_revision: expected_revision.get(),
         };
         let request = self.authenticated_request(grpc_request)?;
         let response = self
@@ -1797,6 +1802,7 @@ impl GrpcClient {
         &mut self,
         request: common::proto::kompress::table_definition::DeleteTableRequest,
     ) -> Result<common::proto::kompress::table_definition::DeleteTableResponse> {
+        Reviewed::<TableId>::try_from(&request)?;
         let request = self.authenticated_request(request)?;
         Ok(self
             .table_definition_client

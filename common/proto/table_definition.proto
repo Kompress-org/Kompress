@@ -1454,9 +1454,17 @@ message DeleteTableRequest {
   // Executes DROP TABLE "profile"."table" CASCADE and then removes metadata.
   string table_name = 2;
 
-  // Required. TableDeletionPlan.table_revision of the plan the user reviewed.
-  // A table whose definition changed since then is not deleted.
-  int64 expected_table_revision = 3;
+  reserved 3;
+  reserved "expected_table_revision";
+
+  // Required. TableDeletionPlan.table_id of the plan the user reviewed. A table
+  // recreated under the same name is another table and is not deleted.
+  int64 table_id = 4;
+
+  // Required. TableDeletionPlan.review_token of the plan the user reviewed.
+  // Anything that changed since then, a script or a validation rule included,
+  // refuses the deletion.
+  string review_token = 5;
 }
 
 message GetTableDeletionPlanRequest {
@@ -1521,8 +1529,13 @@ message TableDeletionPlan {
   repeated TableDeletionRemoval removals = 1;
   // Why the table cannot be deleted now; empty when it can.
   repeated TableDeletionBlocker blockers = 2;
-  // Revision of the table definition this plan describes; pass it to DeleteTable.
-  int64 table_revision = 3;
+  reserved 3;
+  reserved "table_revision";
+  // The table this plan describes; pass it to DeleteTable.
+  int64 table_id = 4;
+  // Opaque. Covers the identity of the table, its definition and the complete
+  // content of everything the plan removes; pass it to DeleteTable.
+  string review_token = 5;
 }
 
 // Response after table deletion.

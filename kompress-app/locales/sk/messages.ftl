@@ -290,6 +290,7 @@ native-common-02bfb3bf80c5 = Časový druh bunky vyžaduje časový typ poľa
 native-common-64e14a12b60d = Druh bunky prepojenia vyžaduje typ poľa prepojenia
 native-common-8d86f512aa64 = ID prepojenia musí byť kladné
 native-common-909bb6c9fa32 = Vybrané ID a revízia prepojenia musia byť kladné
+native-common-required-data-invalid = Niektoré potrebné údaje chýbajú alebo sú neplatné. Načítajte ich znova a akciu zopakujte.
 native-common-42acd05940ee = Číslo účtu smie obsahovať len číslice ASCII (0 až 9)
 native-common-278d08a80471 = Vyberte register firiem
 native-common-e40431c0b770 = Slovenský RPO · rpo.minv.sk · CC BY 4.0

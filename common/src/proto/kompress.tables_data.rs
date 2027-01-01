@@ -174,6 +174,11 @@ pub struct StageTableDataImportRequest {
     /// Required positive import-contract revision returned by GetTableImportDescriptor.
     #[prost(int64, tag = "4")]
     pub expected_import_revision: i64,
+    /// Required. GetTableImportDescriptorResponse.table_id of the same descriptor,
+    /// on every chunk. table_name must still lead to this table. Nothing is staged
+    /// for a table that only shares the name.
+    #[prost(int64, tag = "5")]
+    pub table_id: i64,
 }
 /// How one link column of an import row names the row it points at when the
 /// file holds text rather than the row's id.

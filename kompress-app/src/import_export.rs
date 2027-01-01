@@ -6,6 +6,7 @@ use common::proto::kompress::table_structure::{
     GetTableImportDescriptorResponse, TableStructureResponse,
 };
 use common::proto::kompress::tables_data::TableDataImportRow;
+use common::domain::ImportContractRef;
 use common::field_type::FieldType;
 use sanitise_file_name::{Options, sanitise_with_options};
 use std::collections::{HashMap, HashSet};
@@ -32,11 +33,14 @@ pub struct ImportTable {
     /// Columns holding an account number, sent to the server as digits only.
     pub account_columns: HashSet<String>,
     pub overridable: HashSet<String>,
-    pub revision: i64,
+    /// The table and the revision the columns were read for. Every staged chunk
+    /// names both, so rows never reach another table of the same name.
+    pub contract: ImportContractRef,
 }
 
 impl ImportTable {
     pub fn from_descriptor(descriptor: GetTableImportDescriptorResponse) -> Result<Self> {
+        let contract = ImportContractRef::try_from(&descriptor)?;
         let writable = descriptor
             .fields
             .into_iter()
@@ -69,7 +73,7 @@ impl ImportTable {
                 .map(|((name, _), _)| name.clone())
                 .collect(),
             type_map: type_map.into_iter().collect(),
-            revision: descriptor.import_revision,
+            contract,
         })
     }
 }
@@ -563,6 +567,28 @@ mod tests {
     use common::proto::kompress::common::{CellKind, cell_value::Kind, cell_write::Operation};
     use common::proto::kompress::table_structure::ImportFieldDescriptor;
 
+    /// Every descriptor of the server names its table and revision.
+    fn contract() -> GetTableImportDescriptorResponse {
+        GetTableImportDescriptorResponse { table_id: 41, import_revision: 6, ..Default::default() }
+    }
+
+    #[test]
+    fn an_import_keeps_the_reviewed_table_and_revision_through_every_chunk() {
+        let table = ImportTable::from_descriptor(contract()).unwrap();
+        for import in ["first", "second"] {
+            let chunk = table.contract.stage_request(import.into(), table.name.clone(), Vec::new());
+            assert_eq!((chunk.table_id, chunk.expected_import_revision), (41, 6));
+        }
+        for incomplete in [
+            GetTableImportDescriptorResponse { table_id: 0, ..contract() },
+            GetTableImportDescriptorResponse { import_revision: 0, ..contract() },
+        ] {
+            let error = ImportTable::from_descriptor(incomplete).unwrap_err().to_string();
+            // Clients find the translation by this exact English text.
+            assert!(include_str!("../locales/en/messages.ftl").lines().any(|line| line.ends_with(&format!(" = {error}"))));
+        }
+    }
+
     #[test]
     fn imports_distinguish_mapped_automatic_manual_and_omitted_fields() {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
@@ -571,7 +597,7 @@ mod tests {
                 name: name.into(), logical_type: "int".into(), writable: true, overridable: true,
                 ..Default::default()
             }).collect(),
-            ..Default::default()
+            ..contract()
         }).unwrap();
         table.cell_kinds.insert("amount".into(), CellKind::Integer);
         table.cell_kinds.insert("batch".into(), CellKind::Integer);
@@ -592,7 +618,7 @@ mod tests {
                 ImportFieldDescriptor { name: "amount".into(), logical_type: "money".into(), writable: true, ..Default::default() },
                 ImportFieldDescriptor { name: "currency".into(), logical_type: "currency".into(), writable: true, ..Default::default() },
             ],
-            ..Default::default()
+            ..contract()
         }).unwrap();
         table.cell_kinds.insert("amount".into(), CellKind::Money);
         table.cell_kinds.insert("currency".into(), CellKind::Text);
@@ -616,7 +642,7 @@ mod tests {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "entries".into(),
             fields: vec![ImportFieldDescriptor { name: "amount".into(), logical_type: "money".into(), writable: true, ..Default::default() }],
-            ..Default::default()
+            ..contract()
         }).unwrap();
         table.cell_kinds.insert("amount".into(), CellKind::Money);
         table.currency_columns.insert("amount".into(), "Mena".into());
@@ -637,7 +663,7 @@ mod tests {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "items".into(),
             fields: vec![ImportFieldDescriptor { name: "quantity".into(), logical_type: "numeric".into(), writable: true, accepted_kinds: vec![CellKind::Decimal as i32], ..Default::default() }],
-            ..Default::default()
+            ..contract()
         }).unwrap();
         let header = ImportHeader { table_headers: vec!["items".into()], columns: vec!["quantity".into()] };
         let row = vec!["9007199254740993.125".into()];
@@ -657,7 +683,7 @@ mod tests {
                 ImportFieldDescriptor { name: "number".into(), logical_type: "account".into(), writable: true, ..Default::default() },
                 ImportFieldDescriptor { name: "name".into(), logical_type: "text".into(), writable: true, ..Default::default() },
             ],
-            ..Default::default()
+            ..contract()
         }).unwrap();
         table.cell_kinds.insert("number".into(), CellKind::Text);
         table.cell_kinds.insert("name".into(), CellKind::Text);
@@ -675,7 +701,7 @@ mod tests {
         let mut table = ImportTable::from_descriptor(GetTableImportDescriptorResponse {
             table_name: "orders".into(),
             fields: vec![ImportFieldDescriptor { name: "customer".into(), logical_type: "link(customers)".into(), writable: true, ..Default::default() }],
-            ..Default::default()
+            ..contract()
         }).unwrap();
         table.cell_kinds.insert("customer".into(), CellKind::Link);
         let header = ImportHeader { table_headers: vec!["orders".into()], columns: vec!["customer".into()] };

@@ -1816,10 +1816,15 @@ pub struct DeleteTableRequest {
     /// Executes DROP TABLE "profile"."table" CASCADE and then removes metadata.
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
-    /// Required. TableDeletionPlan.table_revision of the plan the user reviewed.
-    /// A table whose definition changed since then is not deleted.
-    #[prost(int64, tag = "3")]
-    pub expected_table_revision: i64,
+    /// Required. TableDeletionPlan.table_id of the plan the user reviewed. A table
+    /// recreated under the same name is another table and is not deleted.
+    #[prost(int64, tag = "4")]
+    pub table_id: i64,
+    /// Required. TableDeletionPlan.review_token of the plan the user reviewed.
+    /// Anything that changed since then, a script or a validation rule included,
+    /// refuses the deletion.
+    #[prost(string, tag = "5")]
+    pub review_token: ::prost::alloc::string::String,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1876,9 +1881,13 @@ pub struct TableDeletionPlan {
     /// Why the table cannot be deleted now; empty when it can.
     #[prost(message, repeated, tag = "2")]
     pub blockers: ::prost::alloc::vec::Vec<TableDeletionBlocker>,
-    /// Revision of the table definition this plan describes; pass it to DeleteTable.
-    #[prost(int64, tag = "3")]
-    pub table_revision: i64,
+    /// The table this plan describes; pass it to DeleteTable.
+    #[prost(int64, tag = "4")]
+    pub table_id: i64,
+    /// Opaque. Covers the identity of the table, its definition and the complete
+    /// content of everything the plan removes; pass it to DeleteTable.
+    #[prost(string, tag = "5")]
+    pub review_token: ::prost::alloc::string::String,
 }
 /// Response after table deletion.
 #[allow(clippy::all)]

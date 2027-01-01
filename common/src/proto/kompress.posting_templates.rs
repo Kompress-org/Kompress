@@ -35,8 +35,11 @@ pub struct PostingTemplateInput {
 pub struct PostingTemplateDescription {
     #[prost(int64, tag = "1")]
     pub template_id: i64,
+    /// Advances with every change of the template's own record. Its inputs, lines
+    /// and constants change without it, which PostingTemplatePreview.review_token
+    /// covers.
     #[prost(int64, tag = "2")]
-    pub template_version: i64,
+    pub template_revision: i64,
     #[prost(string, tag = "3")]
     pub name: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
@@ -51,7 +54,7 @@ pub struct PostingTemplateDescription {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ApplyPostingTemplateRequest {
+pub struct PreviewPostingTemplateRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
@@ -68,6 +71,29 @@ pub struct ApplyPostingTemplateRequest {
         ::prost::alloc::string::String,
         ::prost::alloc::string::String,
     >,
+}
+/// The previewed values, together with the token of their preview.
+#[allow(clippy::all)]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ApplyPostingTemplateRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(int64, tag = "2")]
+    pub template_id: i64,
+    #[prost(string, tag = "3")]
+    pub document: ::prost::alloc::string::String,
+    #[prost(string, tag = "4")]
+    pub date: ::prost::alloc::string::String,
+    #[prost(map = "string, string", tag = "5")]
+    pub inputs: ::std::collections::HashMap<
+        ::prost::alloc::string::String,
+        ::prost::alloc::string::String,
+    >,
+    /// Required. PostingTemplatePreview.review_token of the preview the person
+    /// confirmed. Another template, input or generated row refuses the posting.
+    #[prost(string, tag = "6")]
+    pub review_token: ::prost::alloc::string::String,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -95,7 +121,7 @@ pub struct PostingTemplatePreview {
     #[prost(int64, tag = "1")]
     pub template_id: i64,
     #[prost(int64, tag = "2")]
-    pub template_version: i64,
+    pub template_revision: i64,
     #[prost(string, tag = "3")]
     pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "4")]
@@ -106,6 +132,11 @@ pub struct PostingTemplatePreview {
     pub total_debit: ::core::option::Option<super::common::Money>,
     #[prost(message, optional, tag = "7")]
     pub total_credit: ::core::option::Option<super::common::Money>,
+    /// Opaque. Covers the effective template with its inputs, lines and constants,
+    /// the target table, the filled in values and every generated row. Empty in
+    /// ApplyPostingTemplateResponse.
+    #[prost(string, tag = "8")]
+    pub review_token: ::prost::alloc::string::String,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -320,9 +351,10 @@ pub mod posting_templates_client {
                 );
             self.inner.unary(req, path, codec).await
         }
+        /// Shows the rows a template would post, without writing anything.
         pub async fn preview_posting_template(
             &mut self,
-            request: impl tonic::IntoRequest<super::ApplyPostingTemplateRequest>,
+            request: impl tonic::IntoRequest<super::PreviewPostingTemplateRequest>,
         ) -> std::result::Result<
             tonic::Response<super::PostingTemplatePreview>,
             tonic::Status,
@@ -349,7 +381,10 @@ pub mod posting_templates_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        /// Requires the idempotency-key and operation-created-at request metadata.
+        /// Posts exactly what the person reviewed in the preview. Requires the
+        /// idempotency-key and operation-created-at request metadata, which identify
+        /// one operation across retries. A repeated operation returns what it posted
+        /// the first time, even when its review_token is no longer current.
         pub async fn apply_posting_template(
             &mut self,
             request: impl tonic::IntoRequest<super::ApplyPostingTemplateRequest>,
@@ -402,14 +437,18 @@ pub mod posting_templates_server {
             tonic::Response<super::PostingTemplateDescription>,
             tonic::Status,
         >;
+        /// Shows the rows a template would post, without writing anything.
         async fn preview_posting_template(
             &self,
-            request: tonic::Request<super::ApplyPostingTemplateRequest>,
+            request: tonic::Request<super::PreviewPostingTemplateRequest>,
         ) -> std::result::Result<
             tonic::Response<super::PostingTemplatePreview>,
             tonic::Status,
         >;
-        /// Requires the idempotency-key and operation-created-at request metadata.
+        /// Posts exactly what the person reviewed in the preview. Requires the
+        /// idempotency-key and operation-created-at request metadata, which identify
+        /// one operation across retries. A repeated operation returns what it posted
+        /// the first time, even when its review_token is no longer current.
         async fn apply_posting_template(
             &self,
             request: tonic::Request<super::ApplyPostingTemplateRequest>,
@@ -553,7 +592,7 @@ pub mod posting_templates_server {
                     struct PreviewPostingTemplateSvc<T: PostingTemplates>(pub Arc<T>);
                     impl<
                         T: PostingTemplates,
-                    > tonic::server::UnaryService<super::ApplyPostingTemplateRequest>
+                    > tonic::server::UnaryService<super::PreviewPostingTemplateRequest>
                     for PreviewPostingTemplateSvc<T> {
                         type Response = super::PostingTemplatePreview;
                         type Future = BoxFuture<
@@ -562,7 +601,7 @@ pub mod posting_templates_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ApplyPostingTemplateRequest>,
+                            request: tonic::Request<super::PreviewPostingTemplateRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {

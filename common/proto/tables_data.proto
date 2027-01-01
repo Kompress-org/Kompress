@@ -284,6 +284,10 @@ message StageTableDataImportRequest {
   repeated TableDataImportRow rows = 3;
   // Required positive import-contract revision returned by GetTableImportDescriptor.
   int64 expected_import_revision = 4;
+  // Required. GetTableImportDescriptorResponse.table_id of the same descriptor,
+  // on every chunk. table_name must still lead to this table. Nothing is staged
+  // for a table that only shares the name.
+  int64 table_id = 5;
 }
 
 enum ImportReferenceMatch {

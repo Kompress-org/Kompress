@@ -8,8 +8,12 @@ import "common.proto";
 // form and turns filled-in values into rows of the template's accounting table.
 service PostingTemplates {
   rpc DescribePostingTemplate(DescribePostingTemplateRequest) returns (PostingTemplateDescription);
-  rpc PreviewPostingTemplate(ApplyPostingTemplateRequest) returns (PostingTemplatePreview);
-  // Requires the idempotency-key and operation-created-at request metadata.
+  // Shows the rows a template would post, without writing anything.
+  rpc PreviewPostingTemplate(PreviewPostingTemplateRequest) returns (PostingTemplatePreview);
+  // Posts exactly what the person reviewed in the preview. Requires the
+  // idempotency-key and operation-created-at request metadata, which identify
+  // one operation across retries. A repeated operation returns what it posted
+  // the first time, even when its review_token is no longer current.
   rpc ApplyPostingTemplate(ApplyPostingTemplateRequest) returns (ApplyPostingTemplateResponse);
 }
 
@@ -53,7 +57,10 @@ message PostingTemplateInput {
 
 message PostingTemplateDescription {
   int64 template_id = 1;
-  int64 template_version = 2;
+  // Advances with every change of the template's own record. Its inputs, lines
+  // and constants change without it, which PostingTemplatePreview.review_token
+  // covers.
+  int64 template_revision = 2;
   string name = 3;
   int64 table_id = 4;
   string table_name = 5;
@@ -61,7 +68,7 @@ message PostingTemplateDescription {
   repeated PostingTemplateInput inputs = 7;
 }
 
-message ApplyPostingTemplateRequest {
+message PreviewPostingTemplateRequest {
   string profile_name = 1;
   int64 template_id = 2;
   // Groups the generated rows into one journal.
@@ -70,6 +77,18 @@ message ApplyPostingTemplateRequest {
   string date = 4;
   // Input key to raw text. Empty text is the same as an omitted input.
   map<string, string> inputs = 5;
+}
+
+// The previewed values, together with the token of their preview.
+message ApplyPostingTemplateRequest {
+  string profile_name = 1;
+  int64 template_id = 2;
+  string document = 3;
+  string date = 4;
+  map<string, string> inputs = 5;
+  // Required. PostingTemplatePreview.review_token of the preview the person
+  // confirmed. Another template, input or generated row refuses the posting.
+  string review_token = 6;
 }
 
 message GeneratedPostingRow {
@@ -83,12 +102,16 @@ message GeneratedPostingRow {
 
 message PostingTemplatePreview {
   int64 template_id = 1;
-  int64 template_version = 2;
+  int64 template_revision = 2;
   string table_name = 3;
   string currency = 4;
   repeated GeneratedPostingRow rows = 5;
   kompress.common.Money total_debit = 6;
   kompress.common.Money total_credit = 7;
+  // Opaque. Covers the effective template with its inputs, lines and constants,
+  // the target table, the filled in values and every generated row. Empty in
+  // ApplyPostingTemplateResponse.
+  string review_token = 8;
 }
 
 message ApplyPostingTemplateResponse {

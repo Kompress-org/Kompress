@@ -194,6 +194,8 @@ message GetTableImportDescriptorResponse {
   string requested_profile_name = 1;
   string storage_profile_name = 2;
   string table_name = 3;
+  // This table and import_revision name the import contract together. Send both
+  // on every staged chunk, so a table recreated under the same name is refused.
   int64 table_id = 4;
   // Revision of this import contract. Send it as expected_import_revision on
   // every staged chunk so schema/rule changes refuse stale prepared data.

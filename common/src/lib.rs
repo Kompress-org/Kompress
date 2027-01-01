@@ -10,6 +10,7 @@ pub mod carry;
 pub mod cell_input;
 pub mod company_registry;
 pub mod decimal;
+pub mod domain;
 pub mod field_type;
 pub mod fx_rule;
 pub mod interaction;
