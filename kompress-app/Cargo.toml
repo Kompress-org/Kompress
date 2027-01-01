@@ -53,5 +53,5 @@ windows-native-keyring-store = "1"
 zbus-secret-service-keyring-store = { version = "2", features = ["crypto-rust"] }
 
 [dev-dependencies]
-ssh-key = { version = "0.6.7", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521"] }
-rand_core = { version = "0.6.4", features = ["getrandom"] }
+ssh-key = { version = "0.7.1", default-features = false, features = ["std", "ed25519", "rsa", "p256", "p384", "p521", "getrandom"] }
+rand_core = "0.10.1"

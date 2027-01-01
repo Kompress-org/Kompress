@@ -1,7 +1,8 @@
 use super::*;
 use common::ssh_auth::{HashAlg, NAMESPACE};
+use rand_core::UnwrapErr;
 use russh::keys::agent::client::AgentClient;
-use ssh_key::{PrivateKey, private::Ed25519Keypair};
+use ssh_key::{PrivateKey, getrandom::SysRng, private::Ed25519Keypair};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 fn fixture() -> (PrivateKey, AgentKey, Challenge) {
     fixture_with_key(Ed25519Keypair::from_seed(&[9; 32]).into())
@@ -88,8 +89,8 @@ async fn ecdsa_agent_signatures_round_trip_for_every_supported_curve() {
         ssh_key::EcdsaCurve::NistP384,
         ssh_key::EcdsaCurve::NistP521,
     ] {
-        let private =
-            PrivateKey::random(&mut rand_core::OsRng, ssh_key::Algorithm::Ecdsa { curve }).unwrap();
+        let algorithm = ssh_key::Algorithm::Ecdsa { curve };
+        let private = PrivateKey::random(&mut UnwrapErr(SysRng), algorithm).unwrap();
         agent_round_trip(private).await;
     }
 }
