@@ -7,7 +7,7 @@ use std::sync::Mutex;
 
 use search::{
     Candidate, CandidateKey, CandidateValidator, ConstraintMode, IndexQuery, ProfileIndex,
-    RowDocument, SearchConstraint, SearchConstraintTarget, SearchError,
+    ProfileIndexWriter, RowDocument, SearchConstraint, SearchConstraintTarget, SearchError,
 };
 
 fn row(pairs: &[(&str, &str)]) -> HashMap<String, String> {
@@ -234,5 +234,57 @@ fn candidates_of_a_profile_search_keep_their_own_table() {
         rows.sort_unstable();
 
         assert_eq!(rows, expected, "{free_query}");
+    }
+}
+
+#[test]
+fn an_index_on_disk_is_complete_after_reopening() {
+    let directory = tempfile::tempdir().expect("temporary directory should open");
+    let no_links = HashMap::new();
+    let mut writer =
+        ProfileIndexWriter::create_at(directory.path()).expect("index should be created");
+    // One segment per commit, with a replaced and a deleted row among them.
+    for (row_id, revision, name) in [
+        (1, 1, "Alica Novotná"),
+        (2, 1, "Boris Kováč"),
+        (3, 1, "Cyril Horský"),
+        (1, 2, "Alica Šťastná"),
+    ] {
+        let values = row(&[("1", name), ("2", "Nové Zámky")]);
+        let document = RowDocument {
+            row_revision: revision,
+            values: &values,
+            link_ids: &no_links,
+        };
+        writer
+            .replace_current("customers", row_id, Some(&document))
+            .expect("row should index");
+        writer.commit().expect("row should commit");
+    }
+    writer.delete_current("customers", 2);
+    writer.commit().expect("deletion should commit");
+    writer.finish().expect("merges should finish");
+
+    let profile = ProfileIndex::open(directory.path()).expect("index should reopen");
+    for (free_query, expected) in [
+        ("stastna", vec![(1, 2)]),
+        ("Novotná", vec![]),
+        ("Kovac", vec![]),
+        ("nove zamky", vec![(1, 2), (3, 1)]),
+    ] {
+        let mut found = profile
+            .search(IndexQuery {
+                free_query,
+                table_name: Some("customers"),
+                ..IndexQuery::default()
+            })
+            .unwrap()
+            .ranked_candidates()
+            .unwrap()
+            .iter()
+            .map(|hit| (hit.row_id, hit.row_revision))
+            .collect::<Vec<_>>();
+        found.sort_unstable();
+        assert_eq!(found, expected, "{free_query}");
     }
 }
