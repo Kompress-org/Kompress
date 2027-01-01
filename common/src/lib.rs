@@ -19,6 +19,7 @@ pub mod money_layout;
 pub mod iso_money;
 pub mod lifecycle_policy;
 pub mod link_mode;
+pub mod password;
 pub mod qr_input_config;
 pub mod ui_helper;
 pub mod steel;

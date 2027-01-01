@@ -53,6 +53,7 @@ native-app-8975298eaef4 = Currency cache unavailable
 native-app-e1dc8b94c1ef = Missing cell kind for { $v0 }
 native-app-17c72966318f = Unknown column '{ $v0 }'
 native-app-26903848c78c = Failed to reset user password
+native-app-3d80733d3d2f = Password is too long. It can take at most { $v0 } bytes. Plain letters and digits take 1 byte each, accented letters and emoji take more.
 native-app-1d1b0c4ae8df = Server returned an incomplete count batch
 native-app-03f6d4ff33ff = Server omitted a count result
 native-app-9d8a4c06c2ad = Analytics returned money in '{ $v0 }', which has no currency
