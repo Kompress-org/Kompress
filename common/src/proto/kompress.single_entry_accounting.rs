@@ -53,9 +53,9 @@ pub struct Category {
     pub kind: i32,
     #[prost(string, tag = "7")]
     pub line_id: ::prost::alloc::string::String,
-    /// Archived categories stay in history and are not offered for new postings.
+    /// Retired categories stay in history and are not offered for new postings.
     #[prost(bool, tag = "5")]
-    pub archived: bool,
+    pub retired: bool,
     /// Increases with every change; a save names the revision it was based on.
     #[prost(string, tag = "6")]
     pub revision: ::prost::alloc::string::String,
@@ -75,9 +75,9 @@ pub struct BookClass {
     pub book: i32,
     #[prost(string, tag = "7")]
     pub line_id: ::prost::alloc::string::String,
-    /// Archived classes stay on their items and are not offered for new ones.
+    /// Retired classes stay on their items and are not offered for new ones.
     #[prost(bool, tag = "5")]
-    pub archived: bool,
+    pub retired: bool,
     /// Increases with every change; a save names the revision it was based on.
     #[prost(string, tag = "6")]
     pub revision: ::prost::alloc::string::String,
@@ -275,9 +275,9 @@ pub struct FormLine {
     /// Only for totals.
     #[prost(message, repeated, tag = "7")]
     pub parts: ::prost::alloc::vec::Vec<FormLinePart>,
-    /// Archived lines are unused and left off the form.
+    /// Retired lines are unused and left off the form.
     #[prost(bool, tag = "8")]
-    pub archived: bool,
+    pub retired: bool,
 }
 /// A statement line with the label and position it had when produced.
 #[allow(clippy::all)]

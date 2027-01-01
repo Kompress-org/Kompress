@@ -273,6 +273,7 @@ pub struct GetDocumentsRequest {
     #[prost(int64, optional, tag = "7")]
     pub source_record_id: ::core::option::Option<i64>,
 }
+/// The content of a document captured at one exact revision.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -289,9 +290,10 @@ pub struct Document {
     pub data_json: ::prost::alloc::string::String,
     #[prost(enumeration = "DocumentDataChangeKind", tag = "6")]
     pub change_kind: i32,
-    /// Stable snapshot sequence for reads and optimistic concurrency.
+    /// Stable snapshot sequence for reads and optimistic concurrency. Discarded
+    /// drafts keep their numbers, so it can have gaps.
     #[prost(int32, tag = "7")]
-    pub revision: i32,
+    pub document_revision: i32,
     #[prost(string, tag = "8")]
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "9")]
@@ -315,34 +317,58 @@ pub struct Document {
     #[prost(string, tag = "16")]
     #[serde(default)]
     pub archived_at: ::prost::alloc::string::String,
-    /// Target version number and the independent revision within its draft.
+    /// The version this content was issued as or, in a draft, the number the
+    /// version will have once it is issued.
     #[prost(int32, tag = "17")]
     pub document_version: i32,
+    /// Position among the revisions that led to document_version, from 1.
     #[prost(int32, tag = "18")]
     pub draft_revision: i32,
-    /// Issued versions in order, followed by any active draft. List and detail
-    /// reads default to the latest issue, or the draft before the first issue.
-    #[prost(message, repeated, tag = "19")]
-    pub history: ::prost::alloc::vec::Vec<DocumentVersion>,
     /// Present if issuing this reviewed draft will close its source.
     #[prost(message, optional, tag = "20")]
     pub issue_closure: ::core::option::Option<IssueClosure>,
+    /// Every issued version in order. List and detail reads default to the latest
+    /// one, or to the draft before the first issue.
+    #[prost(message, repeated, tag = "21")]
+    pub issued_versions: ::prost::alloc::vec::Vec<IssuedDocumentVersion>,
+    /// The active draft. Absent when nothing waits for an issue.
+    #[prost(message, optional, tag = "22")]
+    pub draft: ::core::option::Option<DocumentDraft>,
 }
+/// A permanent version of a document.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DocumentVersion {
+pub struct IssuedDocumentVersion {
     #[prost(int32, tag = "1")]
     pub document_version: i32,
+    /// First draft that led to this version.
     #[prost(int32, tag = "2")]
     pub first_revision: i32,
+    /// The exact revision that was issued. Its output never changes.
     #[prost(int32, tag = "3")]
-    pub last_revision: i32,
-    #[prost(bool, tag = "4")]
-    pub issued: bool,
-    /// The permanent template number is assigned when this version is issued.
-    #[prost(int32, optional, tag = "5")]
+    pub issued_revision: i32,
+    /// The permanent number the template got when it was first issued with.
+    #[prost(int32, optional, tag = "4")]
     pub template_version: ::core::option::Option<i32>,
+}
+/// Content that is still being worked on. It becomes a version when it is issued.
+#[allow(clippy::all)]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DocumentDraft {
+    /// The number the version will have. Nobody has received it yet.
+    #[prost(int32, tag = "1")]
+    pub prospective_version: i32,
+    /// First revision of this draft.
+    #[prost(int32, tag = "2")]
+    pub first_revision: i32,
+    /// Current revision of this draft.
+    #[prost(int32, tag = "3")]
+    pub document_revision: i32,
+    /// Position of the current revision within the draft, from 1.
+    #[prost(int32, tag = "4")]
+    pub draft_revision: i32,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -369,17 +395,6 @@ pub struct GetDocumentResponse {
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GetDocumentRevisionRequest {
-    #[prost(int64, tag = "1")]
-    pub document_id: i64,
-    #[prost(int32, tag = "2")]
-    pub revision: i32,
-    #[prost(string, tag = "3")]
-    pub profile_name: ::prost::alloc::string::String,
-}
-#[allow(clippy::all)]
-#[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct GetDocumentRevisionResponse {
     #[prost(message, optional, tag = "1")]
@@ -395,8 +410,9 @@ pub struct GetDocumentTemplateRevisionRequest {
     pub document_id: i64,
     #[prost(string, tag = "3")]
     pub profile_name: ::prost::alloc::string::String,
+    /// Revision of the document, which has to use this template revision.
     #[prost(int32, tag = "4")]
-    pub revision: i32,
+    pub document_revision: i32,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -430,9 +446,10 @@ pub struct DocumentTemplateRevision {
     pub template_id: i64,
     #[prost(string, tag = "3")]
     pub template_name: ::prost::alloc::string::String,
-    /// Positive after first use in an issue. Zero identifies working content.
-    #[prost(int32, tag = "4")]
-    pub version: i32,
+    /// The permanent public number, assigned when a document is first issued with
+    /// this revision. Absent for working content.
+    #[prost(int32, optional, tag = "4")]
+    pub template_version: ::core::option::Option<i32>,
     #[prost(string, tag = "5")]
     pub source_code: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
@@ -529,7 +546,7 @@ pub mod render_document_preview_request {
         TemplateSource(::prost::alloc::string::String),
         /// Read the template and data from this authorized revision on the server.
         #[prost(message, tag = "5")]
-        Revision(super::DocumentRevisionRequest),
+        DocumentRevision(super::DocumentRevisionRef),
     }
 }
 #[allow(clippy::all)]
@@ -566,24 +583,33 @@ pub struct DocumentOutput {
     #[prost(string, tag = "5")]
     pub pdf_renderer_version: ::prost::alloc::string::String,
 }
-/// The expected revision is the stable snapshot sequence, including discarded drafts.
+/// Names one exact revision of a document. A field called expected_revision
+/// refuses the change when the document has moved on since.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DocumentRevisionRequest {
+pub struct DocumentRevisionRef {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub document_id: i64,
+    /// The stable snapshot sequence, including discarded drafts.
     #[prost(int32, tag = "3")]
-    pub expected_revision: i32,
+    pub document_revision: i32,
+}
+#[allow(clippy::all)]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct UndoDocumentTemplateChangeRequest {
+    #[prost(message, optional, tag = "1")]
+    pub expected_revision: ::core::option::Option<DocumentRevisionRef>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RefreshDocumentDraftRequest {
     #[prost(message, optional, tag = "1")]
-    pub revision: ::core::option::Option<DocumentRevisionRequest>,
+    pub expected_revision: ::core::option::Option<DocumentRevisionRef>,
     /// Omit to refresh the working data using the existing layout. An explicit layout must
     /// match the profile selection the user reviewed.
     #[prost(int64, optional, tag = "2")]
@@ -612,7 +638,7 @@ pub struct IssueClosure {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct IssueDocumentRequest {
     #[prost(message, optional, tag = "1")]
-    pub revision: ::core::option::Option<DocumentRevisionRequest>,
+    pub expected_revision: ::core::option::Option<DocumentRevisionRef>,
     /// Echo the action shown to the person. The server resolves it again.
     #[prost(message, optional, tag = "3")]
     pub expected_closure: ::core::option::Option<IssueClosure>,
@@ -1134,9 +1160,11 @@ pub mod document_data_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn discard_document_draft(
+        /// Takes back the layout chosen for a draft of an issued document. Changes of
+        /// the record stay in the draft.
+        pub async fn undo_document_template_change(
             &mut self,
-            request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
+            request: impl tonic::IntoRequest<super::UndoDocumentTemplateChangeRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetDocumentResponse>,
             tonic::Status,
@@ -1151,14 +1179,14 @@ pub mod document_data_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.document_data.DocumentDataService/DiscardDocumentDraft",
+                "/kompress.document_data.DocumentDataService/UndoDocumentTemplateChange",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.document_data.DocumentDataService",
-                        "DiscardDocumentDraft",
+                        "UndoDocumentTemplateChange",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -1221,7 +1249,7 @@ pub mod document_data_service_client {
         /// Returns the original, immutable output for an exact issued revision.
         pub async fn get_document_output(
             &mut self,
-            request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
+            request: impl tonic::IntoRequest<super::DocumentRevisionRef>,
         ) -> std::result::Result<tonic::Response<super::DocumentOutput>, tonic::Status> {
             self.inner
                 .ready()
@@ -1247,7 +1275,7 @@ pub mod document_data_service_client {
         }
         pub async fn get_document_sources(
             &mut self,
-            request: impl tonic::IntoRequest<super::DocumentRevisionRequest>,
+            request: impl tonic::IntoRequest<super::DocumentRevisionRef>,
         ) -> std::result::Result<
             tonic::Response<super::super::tables_data::RecordVersionGraph>,
             tonic::Status,
@@ -1363,7 +1391,7 @@ pub mod document_data_service_client {
         }
         pub async fn get_document_revision(
             &mut self,
-            request: impl tonic::IntoRequest<super::GetDocumentRevisionRequest>,
+            request: impl tonic::IntoRequest<super::DocumentRevisionRef>,
         ) -> std::result::Result<
             tonic::Response<super::GetDocumentRevisionResponse>,
             tonic::Status,
@@ -1498,9 +1526,11 @@ pub mod document_data_service_server {
             tonic::Response<super::GetDocumentResponse>,
             tonic::Status,
         >;
-        async fn discard_document_draft(
+        /// Takes back the layout chosen for a draft of an issued document. Changes of
+        /// the record stay in the draft.
+        async fn undo_document_template_change(
             &self,
-            request: tonic::Request<super::DocumentRevisionRequest>,
+            request: tonic::Request<super::UndoDocumentTemplateChangeRequest>,
         ) -> std::result::Result<
             tonic::Response<super::GetDocumentResponse>,
             tonic::Status,
@@ -1519,11 +1549,11 @@ pub mod document_data_service_server {
         /// Returns the original, immutable output for an exact issued revision.
         async fn get_document_output(
             &self,
-            request: tonic::Request<super::DocumentRevisionRequest>,
+            request: tonic::Request<super::DocumentRevisionRef>,
         ) -> std::result::Result<tonic::Response<super::DocumentOutput>, tonic::Status>;
         async fn get_document_sources(
             &self,
-            request: tonic::Request<super::DocumentRevisionRequest>,
+            request: tonic::Request<super::DocumentRevisionRef>,
         ) -> std::result::Result<
             tonic::Response<super::super::tables_data::RecordVersionGraph>,
             tonic::Status,
@@ -1551,7 +1581,7 @@ pub mod document_data_service_server {
         >;
         async fn get_document_revision(
             &self,
-            request: tonic::Request<super::GetDocumentRevisionRequest>,
+            request: tonic::Request<super::DocumentRevisionRef>,
         ) -> std::result::Result<
             tonic::Response<super::GetDocumentRevisionResponse>,
             tonic::Status,
@@ -2105,13 +2135,16 @@ pub mod document_data_service_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.document_data.DocumentDataService/DiscardDocumentDraft" => {
+                "/kompress.document_data.DocumentDataService/UndoDocumentTemplateChange" => {
                     #[allow(non_camel_case_types)]
-                    struct DiscardDocumentDraftSvc<T: DocumentDataService>(pub Arc<T>);
+                    struct UndoDocumentTemplateChangeSvc<T: DocumentDataService>(
+                        pub Arc<T>,
+                    );
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::DocumentRevisionRequest>
-                    for DiscardDocumentDraftSvc<T> {
+                    > tonic::server::UnaryService<
+                        super::UndoDocumentTemplateChangeRequest,
+                    > for UndoDocumentTemplateChangeSvc<T> {
                         type Response = super::GetDocumentResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -2119,11 +2152,13 @@ pub mod document_data_service_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::DocumentRevisionRequest>,
+                            request: tonic::Request<
+                                super::UndoDocumentTemplateChangeRequest,
+                            >,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as DocumentDataService>::discard_document_draft(
+                                <T as DocumentDataService>::undo_document_template_change(
                                         &inner,
                                         request,
                                     )
@@ -2138,7 +2173,7 @@ pub mod document_data_service_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = DiscardDocumentDraftSvc(inner);
+                        let method = UndoDocumentTemplateChangeSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -2257,7 +2292,7 @@ pub mod document_data_service_server {
                     struct GetDocumentOutputSvc<T: DocumentDataService>(pub Arc<T>);
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::DocumentRevisionRequest>
+                    > tonic::server::UnaryService<super::DocumentRevisionRef>
                     for GetDocumentOutputSvc<T> {
                         type Response = super::DocumentOutput;
                         type Future = BoxFuture<
@@ -2266,7 +2301,7 @@ pub mod document_data_service_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::DocumentRevisionRequest>,
+                            request: tonic::Request<super::DocumentRevisionRef>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
@@ -2306,7 +2341,7 @@ pub mod document_data_service_server {
                     struct GetDocumentSourcesSvc<T: DocumentDataService>(pub Arc<T>);
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::DocumentRevisionRequest>
+                    > tonic::server::UnaryService<super::DocumentRevisionRef>
                     for GetDocumentSourcesSvc<T> {
                         type Response = super::super::tables_data::RecordVersionGraph;
                         type Future = BoxFuture<
@@ -2315,7 +2350,7 @@ pub mod document_data_service_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::DocumentRevisionRequest>,
+                            request: tonic::Request<super::DocumentRevisionRef>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
@@ -2493,7 +2528,7 @@ pub mod document_data_service_server {
                     struct GetDocumentRevisionSvc<T: DocumentDataService>(pub Arc<T>);
                     impl<
                         T: DocumentDataService,
-                    > tonic::server::UnaryService<super::GetDocumentRevisionRequest>
+                    > tonic::server::UnaryService<super::DocumentRevisionRef>
                     for GetDocumentRevisionSvc<T> {
                         type Response = super::GetDocumentRevisionResponse;
                         type Future = BoxFuture<
@@ -2502,7 +2537,7 @@ pub mod document_data_service_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::GetDocumentRevisionRequest>,
+                            request: tonic::Request<super::DocumentRevisionRef>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {

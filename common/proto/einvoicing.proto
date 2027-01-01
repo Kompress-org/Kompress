@@ -325,16 +325,18 @@ message LocalValidatorSettings {
   repeated string ordered_ids = 2;
   repeated LocalValidator validators = 3;
   string rules_version = 4;
-  string revision = 5;
-  // True at revision zero, before the first save pins the selection and order.
+  // Opaque. Changes with the saved settings and with the validators installed
+  // on the server.
+  string settings_token = 5;
+  // True before the first save pins the selection and order.
   bool using_server_defaults = 6;
 }
 
 message SetLocalValidatorSettingsRequest {
   bool enabled = 1;
   repeated string ordered_ids = 2;
-  // Revision from the settings the administrator reviewed.
-  string expected_revision = 3;
+  // LocalValidatorSettings.settings_token the administrator reviewed.
+  string settings_token = 3;
 }
 
 message TestLocalValidatorRequest { string id = 1; }
@@ -513,7 +515,7 @@ message InvoiceTemplate {
 message PrintedInvoice {
   string profile_name = 1;
   int64 document_id = 2;
-  int32 revision = 3;
+  int32 document_revision = 3;
   string template_name = 4;
   // RFC 3339 timestamp.
   string issued_at = 5;
@@ -1314,7 +1316,8 @@ message InvoiceAnswers {
   repeated InvoiceAnswerEntry history = 3;
   // Computed from known answers and the inbox grants.
   repeated AnswerStatus allowed = 4;
-  string revision = 5;
+  // Opaque. Changes with every recorded answer or decision.
+  string answer_token = 5;
   AnswerViewState state = 6;
   InvoiceHistoryRead history_read = 7;
   // The person can record what the postman's website shows for an uncertain
@@ -1342,7 +1345,8 @@ enum InvoiceAnswerFinding {
 
 message ResolveInvoiceAnswerRequest {
   GetReceivedDocumentRequest document = 1;
-  string revision = 2;
+  // InvoiceAnswers.answer_token the person reviewed.
+  string answer_token = 2;
   InvoiceAnswerFinding finding = 3;
 }
 

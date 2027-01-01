@@ -108,7 +108,7 @@ OK: ReindexTableChunk, ReindexTable, ReindexProfile.
 | FinalizeDocument | MISSING | none | Cannot explicitly freeze a draft at its expected revision. |
 | GetDocuments | PARTIAL | src-tauri/src/commands/documents.rs:291; src/pages/DocumentsPage.tsx:87 | Fixed limit 500; schema/template filters unavailable. Draft/finalized state and finalization time not displayed. |
 | GetDocument | PARTIAL | src/pages/DocumentsPage.tsx:140 | Loads snapshot JSON, but ignores state, finalization time, and data hash. |
-| GetDocumentVersion | PARTIAL | src/pages/DocumentsPage.tsx:140 | Historical snapshots reachable; lifecycle/hash metadata omitted. |
+| GetDocumentRevision | PARTIAL | src/pages/DocumentsPage.tsx:140 | Historical snapshots reachable; lifecycle/hash metadata omitted. |
 | GetDocumentTemplateVersion | PARTIAL | src/pages/DocumentsPage.tsx:205 | Uses source and renderer version for PDF compilation; ignores format and source hash. |
 
 ## Xml
@@ -404,7 +404,7 @@ OK: GetAnalyticsCatalog.
 | ExecuteDataset | PARTIAL | client-gui2/src/components/reporting/useReportResults.ts:15; client-gui2/src/components/reporting/ReportPanelView.tsx:102 | Dashboard execution, previews, exports and drilling are wired. Standalone published datasets lack a viewer entry in the library; result elapsed time is not shown. Streaming is buffered by Tauri. |
 | SavePersonalView | PARTIAL | client-gui2/src/components/reporting/DashboardViewer.tsx:183,306 | Personal layout supports visibility, ordering and widths 4/6/12; server accepts widths 1–12 and heights 160–1200. No personal height control. |
 
-OK: ListAssets, SaveDraft, Publish, ListVersions, RestoreDraft, SetArchived, GetPersonalViews, DeletePersonalView.
+OK: ListAssets, SaveDraft, Publish, ListVersions, RestoreDraft, SetRetired, GetPersonalViews, DeletePersonalView.
 
 The designer’s full-definition JSON editor exposes advanced definition fields; lack of a dedicated form alone is not counted as a gap (`client-gui2/src/components/reporting/ReportDesigner.tsx:193`).
 

@@ -80,9 +80,9 @@ pub struct StoreDocumentRequest {
     pub profile_name: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub document_id: i64,
-    /// Exact snapshot revision of an issued version, never a draft.
+    /// Exact revision of an issued version, never of a draft.
     #[prost(int32, tag = "3")]
-    pub expected_revision: i32,
+    pub document_revision: i32,
     #[prost(string, tag = "6")]
     pub title: ::prost::alloc::string::String,
     /// ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when

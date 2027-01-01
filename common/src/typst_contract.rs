@@ -486,15 +486,15 @@ mod tests {
 
     #[test]
     fn issuing_names_only_the_reviewed_revision_and_closure() {
-        use crate::proto::kompress::document_data::{DocumentRevisionRequest, IssueDocumentRequest};
+        use crate::proto::kompress::document_data::{DocumentRevisionRef, IssueDocumentRequest};
         use prost::Message;
 
         let request = IssueDocumentRequest {
             expected_closure: None,
-            revision: Some(DocumentRevisionRequest {
+            expected_revision: Some(DocumentRevisionRef {
                 profile_name: "books".into(),
                 document_id: 17,
-                expected_revision: 1,
+                document_revision: 1,
             }),
         };
         let mut wire = request.encode_to_vec();

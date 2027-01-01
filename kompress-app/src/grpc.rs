@@ -25,8 +25,8 @@ use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
     DeleteDocumentTemplateRequest, DeleteProfileDocumentTemplateRequest, DocumentTemplateDeletionTable,
     DocumentTemplateRetainedTable, ReviewDocumentTemplateDeletionRequest, ReviewDocumentTemplateDeletionResponse,
-    DocumentPdf, DocumentRenderer, DocumentRevisionRequest, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateRevisionRequest,
-    GetDocumentTemplateRevisionResponse, GetDocumentRevisionRequest, GetDocumentRevisionResponse,
+    DocumentPdf, DocumentRenderer, DocumentRevisionRef, GetDocumentRequest, GetDocumentResponse, GetDocumentTemplateRevisionRequest,
+    GetDocumentTemplateRevisionResponse, GetDocumentRevisionResponse, UndoDocumentTemplateChangeRequest,
     GetDocumentsRequest, GetDocumentsResponse, ListDocumentTemplatesRequest,
     ListDocumentTemplatesResponse, ListEnabledDocumentTemplatesRequest,
     PrepareDocumentRequest, RefreshDocumentDraftRequest, RenderDocumentPreviewRequest,
@@ -1404,16 +1404,16 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn discard_document_draft(
+    pub async fn undo_document_template_change(
         &mut self,
-        request: DocumentRevisionRequest,
+        request: UndoDocumentTemplateChangeRequest,
     ) -> Result<GetDocumentResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
             .document_data_client
-            .discard_document_draft(request)
+            .undo_document_template_change(request)
             .await
-            .context("gRPC DiscardDocumentDraft call failed")?;
+            .context("gRPC UndoDocumentTemplateChange call failed")?;
         Ok(response.into_inner())
     }
 
@@ -1559,7 +1559,7 @@ impl GrpcClient {
 
     pub async fn get_document_revision(
         &mut self,
-        request: GetDocumentRevisionRequest,
+        request: DocumentRevisionRef,
     ) -> Result<GetDocumentRevisionResponse> {
         let request = self.authenticated_request(request)?;
         let response = self
@@ -1599,7 +1599,7 @@ impl GrpcClient {
 
     pub async fn get_document_output(
         &mut self,
-        request: DocumentRevisionRequest,
+        request: DocumentRevisionRef,
     ) -> Result<common::proto::kompress::document_data::DocumentOutput> {
         let request = self.authenticated_request(request)?;
         let response = self

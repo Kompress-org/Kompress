@@ -590,28 +590,28 @@ message CarryForwardSource {
   repeated CarryForwardSourceAccount accounts = 7;
 }
 
-enum CarryForwardIssueKind {
-  CARRY_FORWARD_ISSUE_KIND_UNSPECIFIED = 0;
+enum CarryForwardProblemKind {
+  CARRY_FORWARD_PROBLEM_KIND_UNSPECIFIED = 0;
   // Part of a predecessor account that no line takes.
-  CARRY_FORWARD_ISSUE_KIND_LEFT_BEHIND = 1;
+  CARRY_FORWARD_PROBLEM_KIND_LEFT_BEHIND = 1;
   // Lines take more of a predecessor account than it holds.
-  CARRY_FORWARD_ISSUE_KIND_USED_TWICE = 2;
+  CARRY_FORWARD_PROBLEM_KIND_USED_TWICE = 2;
   // Rest lines name an account equally precisely, so none takes it.
-  CARRY_FORWARD_ISSUE_KIND_REST_CONFLICT = 3;
+  CARRY_FORWARD_PROBLEM_KIND_REST_CONFLICT = 3;
   // A line's target account does not exist in this profile.
-  CARRY_FORWARD_ISSUE_KIND_MISSING_TARGET = 4;
+  CARRY_FORWARD_PROBLEM_KIND_MISSING_TARGET = 4;
   // A foreign quantity lands on an account kept in another currency.
-  CARRY_FORWARD_ISSUE_KIND_QUANTITY_NOT_CARRIED = 5;
+  CARRY_FORWARD_PROBLEM_KIND_QUANTITY_NOT_CARRIED = 5;
   // A fixed part of accounts that hold nothing.
-  CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO = 6;
+  CARRY_FORWARD_PROBLEM_KIND_FIXED_FROM_ZERO = 6;
   // A line without conditions, or whose conditions match no predecessor account.
-  CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING = 7;
-  CARRY_FORWARD_ISSUE_KIND_UNBALANCED = 8;
+  CARRY_FORWARD_PROBLEM_KIND_MATCHES_NOTHING = 7;
+  CARRY_FORWARD_PROBLEM_KIND_UNBALANCED = 8;
 }
 
-// A check that failed. Issues never stop a year from opening.
-message CarryForwardIssue {
-  CarryForwardIssueKind kind = 1;
+// A check that failed. Problems never stop a year from opening.
+message CarryForwardProblem {
+  CarryForwardProblemKind kind = 1;
   int64 transfer_id = 2;
   repeated int64 line_ids = 3;
   string account = 4;
@@ -628,7 +628,7 @@ message ListCarryForwardResponse {
   repeated CarryForwardAllocation allocations = 4;
   // Sum of every allocation. Not zero means the opening does not balance.
   kompress.common.Money opening_total = 5;
-  repeated CarryForwardIssue issues = 6;
+  repeated CarryForwardProblem problems = 6;
 }
 
 // Implemented by financial_reports_basic. Module approvals and user read
@@ -738,17 +738,17 @@ message ProfitAndLoss {
   kompress.common.Money result = 4;
 }
 
-enum FinancialReportIssueKind {
-  FINANCIAL_REPORT_ISSUE_KIND_UNSPECIFIED = 0;
-  FINANCIAL_REPORT_ISSUE_KIND_UNEXPECTED_BALANCE_SIDE = 1;
-  FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_OPENING = 2;
-  FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_MOVEMENT = 3;
-  FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_CLOSING = 4;
-  FINANCIAL_REPORT_ISSUE_KIND_UNADJUSTED_OPEN_PERIOD = 5;
+enum FinancialReportProblemKind {
+  FINANCIAL_REPORT_PROBLEM_KIND_UNSPECIFIED = 0;
+  FINANCIAL_REPORT_PROBLEM_KIND_UNEXPECTED_BALANCE_SIDE = 1;
+  FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_OPENING = 2;
+  FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_MOVEMENT = 3;
+  FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_CLOSING = 4;
+  FINANCIAL_REPORT_PROBLEM_KIND_UNADJUSTED_OPEN_PERIOD = 5;
 }
 
-message FinancialReportIssue {
-  FinancialReportIssueKind kind = 1;
+message FinancialReportProblem {
+  FinancialReportProblemKind kind = 1;
   string account = 2;
   string message = 3;
 }
@@ -759,7 +759,7 @@ message FinancialReportBundle {
   GetTrialBalanceResponse trial_balance = 3;
   BalanceSheet balance_sheet = 4;
   ProfitAndLoss profit_and_loss = 5;
-  repeated FinancialReportIssue issues = 6;
+  repeated FinancialReportProblem problems = 6;
 }
 
 enum FinancialReportPeriodState {
@@ -838,22 +838,22 @@ message CarryAccountsRow {
   // Carried without the control accounts; the group balances on its own.
   bool direct = 9;
 }
-enum CarryAccountsIssueKind {
-  CARRY_ACCOUNTS_ISSUE_KIND_UNSPECIFIED = 0;
-  CARRY_ACCOUNTS_ISSUE_KIND_MISSING_TARGET = 1;
-  CARRY_ACCOUNTS_ISSUE_KIND_CLOSING_ACCOUNT_BALANCE = 2;
-  CARRY_ACCOUNTS_ISSUE_KIND_OPENING_ACCOUNT_BALANCE = 3;
-  CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH = 4;
-  CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO = 5;
-  CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS = 6;
-  CARRY_ACCOUNTS_ISSUE_KIND_NOT_COVERED = 7;
-  CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT = 8;
-  CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT = 9;
-  CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES = 10;
-  CARRY_ACCOUNTS_ISSUE_KIND_DIRECT_UNBALANCED = 11;
+enum CarryAccountsProblemKind {
+  CARRY_ACCOUNTS_PROBLEM_KIND_UNSPECIFIED = 0;
+  CARRY_ACCOUNTS_PROBLEM_KIND_MISSING_TARGET = 1;
+  CARRY_ACCOUNTS_PROBLEM_KIND_CLOSING_ACCOUNT_BALANCE = 2;
+  CARRY_ACCOUNTS_PROBLEM_KIND_OPENING_ACCOUNT_BALANCE = 3;
+  CARRY_ACCOUNTS_PROBLEM_KIND_INTERNAL_MISMATCH = 4;
+  CARRY_ACCOUNTS_PROBLEM_KIND_LEFT_NONZERO = 5;
+  CARRY_ACCOUNTS_PROBLEM_KIND_MISSING_SETTINGS = 6;
+  CARRY_ACCOUNTS_PROBLEM_KIND_NOT_COVERED = 7;
+  CARRY_ACCOUNTS_PROBLEM_KIND_CONFLICT = 8;
+  CARRY_ACCOUNTS_PROBLEM_KIND_PARTIAL_ROOT = 9;
+  CARRY_ACCOUNTS_PROBLEM_KIND_NO_RULES = 10;
+  CARRY_ACCOUNTS_PROBLEM_KIND_DIRECT_UNBALANCED = 11;
 }
-message CarryAccountsIssue {
-  CarryAccountsIssueKind kind = 1;
+message CarryAccountsProblem {
+  CarryAccountsProblemKind kind = 1;
   string root = 2;
   string account = 3;
   kompress.common.Money amount = 4;
@@ -862,7 +862,7 @@ message ListCarryAccountsResponse {
   CarryAccountsSettings settings = 1;
   repeated CarryAccountsRow visible_rows = 2;
   repeated CarryAccountsRow internal_rows = 3;
-  repeated CarryAccountsIssue issues = 4;
+  repeated CarryAccountsProblem problems = 4;
   repeated int64 closing_journal_ids = 5;
   repeated int64 opening_journal_ids = 6;
   repeated CarryAccountsSelection accounts = 7;

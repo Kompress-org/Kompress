@@ -71,8 +71,8 @@ message StoreFileRequest {
 message StoreDocumentRequest {
   string profile_name = 1;
   int64 document_id = 2;
-  // Exact snapshot revision of an issued version, never a draft.
-  int32 expected_revision = 3;
+  // Exact revision of an issued version, never of a draft.
+  int32 document_revision = 3;
   string title = 6;
   // ISO date (YYYY-MM-DD) to keep the entry until; 10 years from today when
   // empty.

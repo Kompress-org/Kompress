@@ -295,9 +295,11 @@ pub struct LocalValidatorSettings {
     pub validators: ::prost::alloc::vec::Vec<LocalValidator>,
     #[prost(string, tag = "4")]
     pub rules_version: ::prost::alloc::string::String,
+    /// Opaque. Changes with the saved settings and with the validators installed
+    /// on the server.
     #[prost(string, tag = "5")]
-    pub revision: ::prost::alloc::string::String,
-    /// True at revision zero, before the first save pins the selection and order.
+    pub settings_token: ::prost::alloc::string::String,
+    /// True before the first save pins the selection and order.
     #[prost(bool, tag = "6")]
     pub using_server_defaults: bool,
 }
@@ -309,9 +311,9 @@ pub struct SetLocalValidatorSettingsRequest {
     pub enabled: bool,
     #[prost(string, repeated, tag = "2")]
     pub ordered_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Revision from the settings the administrator reviewed.
+    /// LocalValidatorSettings.settings_token the administrator reviewed.
     #[prost(string, tag = "3")]
-    pub expected_revision: ::prost::alloc::string::String,
+    pub settings_token: ::prost::alloc::string::String,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -536,7 +538,7 @@ pub struct PrintedInvoice {
     #[prost(int64, tag = "2")]
     pub document_id: i64,
     #[prost(int32, tag = "3")]
-    pub revision: i32,
+    pub document_revision: i32,
     #[prost(string, tag = "4")]
     pub template_name: ::prost::alloc::string::String,
     /// RFC 3339 timestamp.
@@ -1640,8 +1642,9 @@ pub struct InvoiceAnswers {
     /// Computed from known answers and the inbox grants.
     #[prost(enumeration = "AnswerStatus", repeated, tag = "4")]
     pub allowed: ::prost::alloc::vec::Vec<i32>,
+    /// Opaque. Changes with every recorded answer or decision.
     #[prost(string, tag = "5")]
-    pub revision: ::prost::alloc::string::String,
+    pub answer_token: ::prost::alloc::string::String,
     #[prost(enumeration = "AnswerViewState", tag = "6")]
     pub state: i32,
     #[prost(enumeration = "InvoiceHistoryRead", tag = "7")]
@@ -1662,8 +1665,9 @@ pub struct InvoiceAnswers {
 pub struct ResolveInvoiceAnswerRequest {
     #[prost(message, optional, tag = "1")]
     pub document: ::core::option::Option<GetReceivedDocumentRequest>,
+    /// InvoiceAnswers.answer_token the person reviewed.
     #[prost(string, tag = "2")]
-    pub revision: ::prost::alloc::string::String,
+    pub answer_token: ::prost::alloc::string::String,
     #[prost(enumeration = "InvoiceAnswerFinding", tag = "3")]
     pub finding: i32,
 }

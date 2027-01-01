@@ -154,8 +154,8 @@ message Category {
   string name = 2;
   CategoryKind kind = 3;
   string line_id = 7;
-  // Archived categories stay in history and are not offered for new postings.
-  bool archived = 5;
+  // Retired categories stay in history and are not offered for new postings.
+  bool retired = 5;
   // Increases with every change; a save names the revision it was based on.
   string revision = 6;
 }
@@ -167,8 +167,8 @@ message BookClass {
   string name = 2;
   ClassBook book = 3;
   string line_id = 7;
-  // Archived classes stay on their items and are not offered for new ones.
-  bool archived = 5;
+  // Retired classes stay on their items and are not offered for new ones.
+  bool retired = 5;
   // Increases with every change; a save names the revision it was based on.
   string revision = 6;
 }
@@ -275,8 +275,8 @@ message FormLine {
   LineSection section = 6;
   // Only for totals.
   repeated FormLinePart parts = 7;
-  // Archived lines are unused and left off the form.
-  bool archived = 8;
+  // Retired lines are unused and left off the form.
+  bool retired = 8;
 }
 // A statement line with the label and position it had when produced.
 message StatementLine {

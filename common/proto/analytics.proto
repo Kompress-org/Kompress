@@ -110,7 +110,7 @@ service ReportingService {
   rpc Publish(PublishReportRequest) returns (ReportAsset);
   rpc ListVersions(ReportAssetRef) returns (ListReportVersionsResponse);
   rpc RestoreDraft(RestoreReportDraftRequest) returns (ReportAsset);
-  rpc SetArchived(SetReportArchivedRequest) returns (ReportAsset);
+  rpc SetRetired(SetReportRetiredRequest) returns (ReportAsset);
   rpc DeleteAsset(DeleteReportAssetRequest) returns (ReportMutationResult);
   rpc ExecuteDataset(ExecuteReportDatasetRequest) returns (stream AnalyticsResultBatch);
   rpc GetPersonalViews(ReportAssetRef) returns (GetReportPersonalViewsResponse);
@@ -419,7 +419,8 @@ message ReportAssetSummary {
   ReportAssetKind kind = 4;
   uint64 draft_revision = 5;
   uint64 published_version = 6;
-  bool archived = 7;
+  // Out of active use. Its published versions stay.
+  bool retired = 7;
   string updated_at = 8;
   bool can_edit = 9;
 }
@@ -434,7 +435,7 @@ message ReportAsset {
 
 message ListReportAssetsRequest {
   string profile_name = 1;
-  bool include_archived = 2;
+  bool include_retired = 2;
 }
 
 message ListReportAssetsResponse {
@@ -481,10 +482,11 @@ message RestoreReportDraftRequest {
   uint64 version = 3;
 }
 
-message SetReportArchivedRequest {
+message SetReportRetiredRequest {
   ReportAssetRef asset = 1;
   uint64 expected_revision = 2;
-  bool archived = 3;
+  // False restores the report.
+  bool retired = 3;
 }
 
 message DeleteReportAssetRequest {
@@ -494,15 +496,24 @@ message DeleteReportAssetRequest {
 
 message ExecuteReportDatasetRequest {
   ReportAssetRef asset = 1;
-  // Published version for viewer requests; draft revision for previews.
-  uint64 version = 2;
+  reserved 2;
+  reserved "version", "definition";
+  // Required. What is executed. A draft takes only PREVIEW, a published version
+  // takes VIEW, EXPORT and DRILL, and an inline definition takes PREVIEW and
+  // EXPORT.
+  oneof source {
+    // The saved draft, refused when it has another revision by now.
+    uint64 draft_revision = 10;
+    // The published version, refused when another one is published by now.
+    uint64 published_version = 11;
+    // Unsaved definition, never persisted by execution.
+    ReportDefinition inline_definition = 8;
+  }
   string dataset_id = 3;
   repeated ReportParameterBinding filters = 4;
   ReportExecutionPurpose purpose = 5;
   string panel_id = 6;
   uint32 action_index = 7;
-  // Unsaved definition for preview or export; never persisted by execution.
-  ReportDefinition definition = 8;
   ReportViewPeriod view_period = 9;
 }
 

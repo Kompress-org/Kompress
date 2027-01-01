@@ -546,8 +546,9 @@ pub struct ReportAssetSummary {
     pub draft_revision: u64,
     #[prost(uint64, tag = "6")]
     pub published_version: u64,
+    /// Out of active use. Its published versions stay.
     #[prost(bool, tag = "7")]
-    pub archived: bool,
+    pub retired: bool,
     #[prost(string, tag = "8")]
     pub updated_at: ::prost::alloc::string::String,
     #[prost(bool, tag = "9")]
@@ -575,7 +576,7 @@ pub struct ListReportAssetsRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(bool, tag = "2")]
-    pub include_archived: bool,
+    pub include_retired: bool,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -660,13 +661,14 @@ pub struct RestoreReportDraftRequest {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SetReportArchivedRequest {
+pub struct SetReportRetiredRequest {
     #[prost(message, optional, tag = "1")]
     pub asset: ::core::option::Option<ReportAssetRef>,
     #[prost(uint64, tag = "2")]
     pub expected_revision: u64,
+    /// False restores the report.
     #[prost(bool, tag = "3")]
-    pub archived: bool,
+    pub retired: bool,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -683,9 +685,6 @@ pub struct DeleteReportAssetRequest {
 pub struct ExecuteReportDatasetRequest {
     #[prost(message, optional, tag = "1")]
     pub asset: ::core::option::Option<ReportAssetRef>,
-    /// Published version for viewer requests; draft revision for previews.
-    #[prost(uint64, tag = "2")]
-    pub version: u64,
     #[prost(string, tag = "3")]
     pub dataset_id: ::prost::alloc::string::String,
     #[prost(message, repeated, tag = "4")]
@@ -696,11 +695,33 @@ pub struct ExecuteReportDatasetRequest {
     pub panel_id: ::prost::alloc::string::String,
     #[prost(uint32, tag = "7")]
     pub action_index: u32,
-    /// Unsaved definition for preview or export; never persisted by execution.
-    #[prost(message, optional, tag = "8")]
-    pub definition: ::core::option::Option<ReportDefinition>,
     #[prost(message, optional, tag = "9")]
     pub view_period: ::core::option::Option<ReportViewPeriod>,
+    /// Required. What is executed. A draft takes only PREVIEW, a published version
+    /// takes VIEW, EXPORT and DRILL, and an inline definition takes PREVIEW and
+    /// EXPORT.
+    #[prost(oneof = "execute_report_dataset_request::Source", tags = "10, 11, 8")]
+    pub source: ::core::option::Option<execute_report_dataset_request::Source>,
+}
+/// Nested message and enum types in `ExecuteReportDatasetRequest`.
+pub mod execute_report_dataset_request {
+    /// Required. What is executed. A draft takes only PREVIEW, a published version
+    /// takes VIEW, EXPORT and DRILL, and an inline definition takes PREVIEW and
+    /// EXPORT.
+    #[allow(clippy::all)]
+    #[derive(serde::Serialize, serde::Deserialize)]
+    #[derive(Clone, PartialEq, ::prost::Oneof)]
+    pub enum Source {
+        /// The saved draft, refused when it has another revision by now.
+        #[prost(uint64, tag = "10")]
+        DraftRevision(u64),
+        /// The published version, refused when another one is published by now.
+        #[prost(uint64, tag = "11")]
+        PublishedVersion(u64),
+        /// Unsaved definition, never persisted by execution.
+        #[prost(message, tag = "8")]
+        InlineDefinition(super::ReportDefinition),
+    }
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1900,9 +1921,9 @@ pub mod reporting_service_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn set_archived(
+        pub async fn set_retired(
             &mut self,
-            request: impl tonic::IntoRequest<super::SetReportArchivedRequest>,
+            request: impl tonic::IntoRequest<super::SetReportRetiredRequest>,
         ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status> {
             self.inner
                 .ready()
@@ -1914,12 +1935,12 @@ pub mod reporting_service_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.analytics.ReportingService/SetArchived",
+                "/kompress.analytics.ReportingService/SetRetired",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new("kompress.analytics.ReportingService", "SetArchived"),
+                    GrpcMethod::new("kompress.analytics.ReportingService", "SetRetired"),
                 );
             self.inner.unary(req, path, codec).await
         }
@@ -2115,9 +2136,9 @@ pub mod reporting_service_server {
             &self,
             request: tonic::Request<super::RestoreReportDraftRequest>,
         ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
-        async fn set_archived(
+        async fn set_retired(
             &self,
-            request: tonic::Request<super::SetReportArchivedRequest>,
+            request: tonic::Request<super::SetReportRetiredRequest>,
         ) -> std::result::Result<tonic::Response<super::ReportAsset>, tonic::Status>;
         async fn delete_asset(
             &self,
@@ -2554,13 +2575,13 @@ pub mod reporting_service_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.analytics.ReportingService/SetArchived" => {
+                "/kompress.analytics.ReportingService/SetRetired" => {
                     #[allow(non_camel_case_types)]
-                    struct SetArchivedSvc<T: ReportingService>(pub Arc<T>);
+                    struct SetRetiredSvc<T: ReportingService>(pub Arc<T>);
                     impl<
                         T: ReportingService,
-                    > tonic::server::UnaryService<super::SetReportArchivedRequest>
-                    for SetArchivedSvc<T> {
+                    > tonic::server::UnaryService<super::SetReportRetiredRequest>
+                    for SetRetiredSvc<T> {
                         type Response = super::ReportAsset;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -2568,11 +2589,11 @@ pub mod reporting_service_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::SetReportArchivedRequest>,
+                            request: tonic::Request<super::SetReportRetiredRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as ReportingService>::set_archived(&inner, request).await
+                                <T as ReportingService>::set_retired(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -2583,7 +2604,7 @@ pub mod reporting_service_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = SetArchivedSvc(inner);
+                        let method = SetRetiredSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

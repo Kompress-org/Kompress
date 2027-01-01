@@ -81,15 +81,15 @@ impl GrpcClient {
         Ok(response.into_inner())
     }
 
-    pub async fn set_report_archived(
+    pub async fn set_report_retired(
         &mut self,
-        request: SetReportArchivedRequest,
+        request: SetReportRetiredRequest,
     ) -> Result<ReportAsset> {
         let request = self.authenticated_request(request)?;
         let response = ReportingServiceClient::new(self.channel.clone())
-            .set_archived(request)
+            .set_retired(request)
             .await
-            .context("gRPC ReportingService set_archived call failed")?;
+            .context("gRPC ReportingService set_retired call failed")?;
         Ok(response.into_inner())
     }
 

@@ -10,6 +10,7 @@
 //! These types describe a request and its answer. Saved data keeps its own
 //! types and encodings.
 
+mod document_revision;
 mod import_contract;
 mod posting_review;
 mod review;
@@ -17,6 +18,7 @@ mod reviewed_link;
 mod table_deletion;
 mod values;
 
+pub use document_revision::DocumentRevisionRef;
 pub use import_contract::ImportContractRef;
 pub use review::{ReviewDigest, Reviewed};
 pub use reviewed_link::ReviewedLink;

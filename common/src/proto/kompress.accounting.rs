@@ -743,12 +743,12 @@ pub struct CarryForwardSource {
     #[prost(message, repeated, tag = "7")]
     pub accounts: ::prost::alloc::vec::Vec<CarryForwardSourceAccount>,
 }
-/// A check that failed. Issues never stop a year from opening.
+/// A check that failed. Problems never stop a year from opening.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CarryForwardIssue {
-    #[prost(enumeration = "CarryForwardIssueKind", tag = "1")]
+pub struct CarryForwardProblem {
+    #[prost(enumeration = "CarryForwardProblemKind", tag = "1")]
     pub kind: i32,
     #[prost(int64, tag = "2")]
     pub transfer_id: i64,
@@ -780,7 +780,7 @@ pub struct ListCarryForwardResponse {
     #[prost(message, optional, tag = "5")]
     pub opening_total: ::core::option::Option<super::common::Money>,
     #[prost(message, repeated, tag = "6")]
-    pub issues: ::prost::alloc::vec::Vec<CarryForwardIssue>,
+    pub problems: ::prost::alloc::vec::Vec<CarryForwardProblem>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -906,8 +906,8 @@ pub struct ProfitAndLoss {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct FinancialReportIssue {
-    #[prost(enumeration = "FinancialReportIssueKind", tag = "1")]
+pub struct FinancialReportProblem {
+    #[prost(enumeration = "FinancialReportProblemKind", tag = "1")]
     pub kind: i32,
     #[prost(string, tag = "2")]
     pub account: ::prost::alloc::string::String,
@@ -929,7 +929,7 @@ pub struct FinancialReportBundle {
     #[prost(message, optional, tag = "5")]
     pub profit_and_loss: ::core::option::Option<ProfitAndLoss>,
     #[prost(message, repeated, tag = "6")]
-    pub issues: ::prost::alloc::vec::Vec<FinancialReportIssue>,
+    pub problems: ::prost::alloc::vec::Vec<FinancialReportProblem>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -1066,8 +1066,8 @@ pub struct CarryAccountsRow {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CarryAccountsIssue {
-    #[prost(enumeration = "CarryAccountsIssueKind", tag = "1")]
+pub struct CarryAccountsProblem {
+    #[prost(enumeration = "CarryAccountsProblemKind", tag = "1")]
     pub kind: i32,
     #[prost(string, tag = "2")]
     pub root: ::prost::alloc::string::String,
@@ -1087,7 +1087,7 @@ pub struct ListCarryAccountsResponse {
     #[prost(message, repeated, tag = "3")]
     pub internal_rows: ::prost::alloc::vec::Vec<CarryAccountsRow>,
     #[prost(message, repeated, tag = "4")]
-    pub issues: ::prost::alloc::vec::Vec<CarryAccountsIssue>,
+    pub problems: ::prost::alloc::vec::Vec<CarryAccountsProblem>,
     #[prost(int64, repeated, tag = "5")]
     pub closing_journal_ids: ::prost::alloc::vec::Vec<i64>,
     #[prost(int64, repeated, tag = "6")]
@@ -1345,7 +1345,7 @@ impl OpeningBalanceStatus {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum CarryForwardIssueKind {
+pub enum CarryForwardProblemKind {
     Unspecified = 0,
     /// Part of a predecessor account that no line takes.
     LeftBehind = 1,
@@ -1363,38 +1363,38 @@ pub enum CarryForwardIssueKind {
     MatchesNothing = 7,
     Unbalanced = 8,
 }
-impl CarryForwardIssueKind {
+impl CarryForwardProblemKind {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "CARRY_FORWARD_ISSUE_KIND_UNSPECIFIED",
-            Self::LeftBehind => "CARRY_FORWARD_ISSUE_KIND_LEFT_BEHIND",
-            Self::UsedTwice => "CARRY_FORWARD_ISSUE_KIND_USED_TWICE",
-            Self::RestConflict => "CARRY_FORWARD_ISSUE_KIND_REST_CONFLICT",
-            Self::MissingTarget => "CARRY_FORWARD_ISSUE_KIND_MISSING_TARGET",
-            Self::QuantityNotCarried => "CARRY_FORWARD_ISSUE_KIND_QUANTITY_NOT_CARRIED",
-            Self::FixedFromZero => "CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO",
-            Self::MatchesNothing => "CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING",
-            Self::Unbalanced => "CARRY_FORWARD_ISSUE_KIND_UNBALANCED",
+            Self::Unspecified => "CARRY_FORWARD_PROBLEM_KIND_UNSPECIFIED",
+            Self::LeftBehind => "CARRY_FORWARD_PROBLEM_KIND_LEFT_BEHIND",
+            Self::UsedTwice => "CARRY_FORWARD_PROBLEM_KIND_USED_TWICE",
+            Self::RestConflict => "CARRY_FORWARD_PROBLEM_KIND_REST_CONFLICT",
+            Self::MissingTarget => "CARRY_FORWARD_PROBLEM_KIND_MISSING_TARGET",
+            Self::QuantityNotCarried => "CARRY_FORWARD_PROBLEM_KIND_QUANTITY_NOT_CARRIED",
+            Self::FixedFromZero => "CARRY_FORWARD_PROBLEM_KIND_FIXED_FROM_ZERO",
+            Self::MatchesNothing => "CARRY_FORWARD_PROBLEM_KIND_MATCHES_NOTHING",
+            Self::Unbalanced => "CARRY_FORWARD_PROBLEM_KIND_UNBALANCED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "CARRY_FORWARD_ISSUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "CARRY_FORWARD_ISSUE_KIND_LEFT_BEHIND" => Some(Self::LeftBehind),
-            "CARRY_FORWARD_ISSUE_KIND_USED_TWICE" => Some(Self::UsedTwice),
-            "CARRY_FORWARD_ISSUE_KIND_REST_CONFLICT" => Some(Self::RestConflict),
-            "CARRY_FORWARD_ISSUE_KIND_MISSING_TARGET" => Some(Self::MissingTarget),
-            "CARRY_FORWARD_ISSUE_KIND_QUANTITY_NOT_CARRIED" => {
+            "CARRY_FORWARD_PROBLEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_FORWARD_PROBLEM_KIND_LEFT_BEHIND" => Some(Self::LeftBehind),
+            "CARRY_FORWARD_PROBLEM_KIND_USED_TWICE" => Some(Self::UsedTwice),
+            "CARRY_FORWARD_PROBLEM_KIND_REST_CONFLICT" => Some(Self::RestConflict),
+            "CARRY_FORWARD_PROBLEM_KIND_MISSING_TARGET" => Some(Self::MissingTarget),
+            "CARRY_FORWARD_PROBLEM_KIND_QUANTITY_NOT_CARRIED" => {
                 Some(Self::QuantityNotCarried)
             }
-            "CARRY_FORWARD_ISSUE_KIND_FIXED_FROM_ZERO" => Some(Self::FixedFromZero),
-            "CARRY_FORWARD_ISSUE_KIND_MATCHES_NOTHING" => Some(Self::MatchesNothing),
-            "CARRY_FORWARD_ISSUE_KIND_UNBALANCED" => Some(Self::Unbalanced),
+            "CARRY_FORWARD_PROBLEM_KIND_FIXED_FROM_ZERO" => Some(Self::FixedFromZero),
+            "CARRY_FORWARD_PROBLEM_KIND_MATCHES_NOTHING" => Some(Self::MatchesNothing),
+            "CARRY_FORWARD_PROBLEM_KIND_UNBALANCED" => Some(Self::Unbalanced),
             _ => None,
         }
     }
@@ -1547,7 +1547,7 @@ impl TechnicalClosingKind {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum FinancialReportIssueKind {
+pub enum FinancialReportProblemKind {
     Unspecified = 0,
     UnexpectedBalanceSide = 1,
     UnbalancedOpening = 2,
@@ -1555,42 +1555,44 @@ pub enum FinancialReportIssueKind {
     UnbalancedClosing = 4,
     UnadjustedOpenPeriod = 5,
 }
-impl FinancialReportIssueKind {
+impl FinancialReportProblemKind {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "FINANCIAL_REPORT_ISSUE_KIND_UNSPECIFIED",
+            Self::Unspecified => "FINANCIAL_REPORT_PROBLEM_KIND_UNSPECIFIED",
             Self::UnexpectedBalanceSide => {
-                "FINANCIAL_REPORT_ISSUE_KIND_UNEXPECTED_BALANCE_SIDE"
+                "FINANCIAL_REPORT_PROBLEM_KIND_UNEXPECTED_BALANCE_SIDE"
             }
-            Self::UnbalancedOpening => "FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_OPENING",
-            Self::UnbalancedMovement => "FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_MOVEMENT",
-            Self::UnbalancedClosing => "FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_CLOSING",
+            Self::UnbalancedOpening => "FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_OPENING",
+            Self::UnbalancedMovement => {
+                "FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_MOVEMENT"
+            }
+            Self::UnbalancedClosing => "FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_CLOSING",
             Self::UnadjustedOpenPeriod => {
-                "FINANCIAL_REPORT_ISSUE_KIND_UNADJUSTED_OPEN_PERIOD"
+                "FINANCIAL_REPORT_PROBLEM_KIND_UNADJUSTED_OPEN_PERIOD"
             }
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "FINANCIAL_REPORT_ISSUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "FINANCIAL_REPORT_ISSUE_KIND_UNEXPECTED_BALANCE_SIDE" => {
+            "FINANCIAL_REPORT_PROBLEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "FINANCIAL_REPORT_PROBLEM_KIND_UNEXPECTED_BALANCE_SIDE" => {
                 Some(Self::UnexpectedBalanceSide)
             }
-            "FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_OPENING" => {
+            "FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_OPENING" => {
                 Some(Self::UnbalancedOpening)
             }
-            "FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_MOVEMENT" => {
+            "FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_MOVEMENT" => {
                 Some(Self::UnbalancedMovement)
             }
-            "FINANCIAL_REPORT_ISSUE_KIND_UNBALANCED_CLOSING" => {
+            "FINANCIAL_REPORT_PROBLEM_KIND_UNBALANCED_CLOSING" => {
                 Some(Self::UnbalancedClosing)
             }
-            "FINANCIAL_REPORT_ISSUE_KIND_UNADJUSTED_OPEN_PERIOD" => {
+            "FINANCIAL_REPORT_PROBLEM_KIND_UNADJUSTED_OPEN_PERIOD" => {
                 Some(Self::UnadjustedOpenPeriod)
             }
             _ => None,
@@ -1641,7 +1643,7 @@ impl FinancialReportPeriodState {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum CarryAccountsIssueKind {
+pub enum CarryAccountsProblemKind {
     Unspecified = 0,
     MissingTarget = 1,
     ClosingAccountBalance = 2,
@@ -1655,50 +1657,54 @@ pub enum CarryAccountsIssueKind {
     NoRules = 10,
     DirectUnbalanced = 11,
 }
-impl CarryAccountsIssueKind {
+impl CarryAccountsProblemKind {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "CARRY_ACCOUNTS_ISSUE_KIND_UNSPECIFIED",
-            Self::MissingTarget => "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_TARGET",
+            Self::Unspecified => "CARRY_ACCOUNTS_PROBLEM_KIND_UNSPECIFIED",
+            Self::MissingTarget => "CARRY_ACCOUNTS_PROBLEM_KIND_MISSING_TARGET",
             Self::ClosingAccountBalance => {
-                "CARRY_ACCOUNTS_ISSUE_KIND_CLOSING_ACCOUNT_BALANCE"
+                "CARRY_ACCOUNTS_PROBLEM_KIND_CLOSING_ACCOUNT_BALANCE"
             }
             Self::OpeningAccountBalance => {
-                "CARRY_ACCOUNTS_ISSUE_KIND_OPENING_ACCOUNT_BALANCE"
+                "CARRY_ACCOUNTS_PROBLEM_KIND_OPENING_ACCOUNT_BALANCE"
             }
-            Self::InternalMismatch => "CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH",
-            Self::LeftNonzero => "CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO",
-            Self::MissingSettings => "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS",
-            Self::NotCovered => "CARRY_ACCOUNTS_ISSUE_KIND_NOT_COVERED",
-            Self::Conflict => "CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT",
-            Self::PartialRoot => "CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT",
-            Self::NoRules => "CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES",
-            Self::DirectUnbalanced => "CARRY_ACCOUNTS_ISSUE_KIND_DIRECT_UNBALANCED",
+            Self::InternalMismatch => "CARRY_ACCOUNTS_PROBLEM_KIND_INTERNAL_MISMATCH",
+            Self::LeftNonzero => "CARRY_ACCOUNTS_PROBLEM_KIND_LEFT_NONZERO",
+            Self::MissingSettings => "CARRY_ACCOUNTS_PROBLEM_KIND_MISSING_SETTINGS",
+            Self::NotCovered => "CARRY_ACCOUNTS_PROBLEM_KIND_NOT_COVERED",
+            Self::Conflict => "CARRY_ACCOUNTS_PROBLEM_KIND_CONFLICT",
+            Self::PartialRoot => "CARRY_ACCOUNTS_PROBLEM_KIND_PARTIAL_ROOT",
+            Self::NoRules => "CARRY_ACCOUNTS_PROBLEM_KIND_NO_RULES",
+            Self::DirectUnbalanced => "CARRY_ACCOUNTS_PROBLEM_KIND_DIRECT_UNBALANCED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "CARRY_ACCOUNTS_ISSUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_TARGET" => Some(Self::MissingTarget),
-            "CARRY_ACCOUNTS_ISSUE_KIND_CLOSING_ACCOUNT_BALANCE" => {
+            "CARRY_ACCOUNTS_PROBLEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_MISSING_TARGET" => Some(Self::MissingTarget),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_CLOSING_ACCOUNT_BALANCE" => {
                 Some(Self::ClosingAccountBalance)
             }
-            "CARRY_ACCOUNTS_ISSUE_KIND_OPENING_ACCOUNT_BALANCE" => {
+            "CARRY_ACCOUNTS_PROBLEM_KIND_OPENING_ACCOUNT_BALANCE" => {
                 Some(Self::OpeningAccountBalance)
             }
-            "CARRY_ACCOUNTS_ISSUE_KIND_INTERNAL_MISMATCH" => Some(Self::InternalMismatch),
-            "CARRY_ACCOUNTS_ISSUE_KIND_LEFT_NONZERO" => Some(Self::LeftNonzero),
-            "CARRY_ACCOUNTS_ISSUE_KIND_MISSING_SETTINGS" => Some(Self::MissingSettings),
-            "CARRY_ACCOUNTS_ISSUE_KIND_NOT_COVERED" => Some(Self::NotCovered),
-            "CARRY_ACCOUNTS_ISSUE_KIND_CONFLICT" => Some(Self::Conflict),
-            "CARRY_ACCOUNTS_ISSUE_KIND_PARTIAL_ROOT" => Some(Self::PartialRoot),
-            "CARRY_ACCOUNTS_ISSUE_KIND_NO_RULES" => Some(Self::NoRules),
-            "CARRY_ACCOUNTS_ISSUE_KIND_DIRECT_UNBALANCED" => Some(Self::DirectUnbalanced),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_INTERNAL_MISMATCH" => {
+                Some(Self::InternalMismatch)
+            }
+            "CARRY_ACCOUNTS_PROBLEM_KIND_LEFT_NONZERO" => Some(Self::LeftNonzero),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_MISSING_SETTINGS" => Some(Self::MissingSettings),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_NOT_COVERED" => Some(Self::NotCovered),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_CONFLICT" => Some(Self::Conflict),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_PARTIAL_ROOT" => Some(Self::PartialRoot),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_NO_RULES" => Some(Self::NoRules),
+            "CARRY_ACCOUNTS_PROBLEM_KIND_DIRECT_UNBALANCED" => {
+                Some(Self::DirectUnbalanced)
+            }
             _ => None,
         }
     }

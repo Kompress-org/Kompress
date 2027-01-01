@@ -155,8 +155,8 @@ pub struct PreviewImportRequest {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct Issue {
-    #[prost(enumeration = "IssueKind", tag = "1")]
+pub struct Problem {
+    #[prost(enumeration = "ProblemKind", tag = "1")]
     pub kind: i32,
     #[prost(string, tag = "2")]
     pub message: ::prost::alloc::string::String,
@@ -244,7 +244,7 @@ pub struct PreviewStatement {
     #[prost(message, repeated, tag = "2")]
     pub entries: ::prost::alloc::vec::Vec<Entry>,
     #[prost(message, repeated, tag = "3")]
-    pub issues: ::prost::alloc::vec::Vec<Issue>,
+    pub problems: ::prost::alloc::vec::Vec<Problem>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -257,7 +257,7 @@ pub struct ImportPreview {
     #[prost(message, repeated, tag = "3")]
     pub statements: ::prost::alloc::vec::Vec<PreviewStatement>,
     #[prost(message, repeated, tag = "4")]
-    pub issues: ::prost::alloc::vec::Vec<Issue>,
+    pub problems: ::prost::alloc::vec::Vec<Problem>,
     #[prost(bool, tag = "5")]
     pub can_commit: bool,
     #[prost(string, tag = "6")]
@@ -346,7 +346,7 @@ pub struct SourceFile {
     #[prost(string, tag = "3")]
     pub sha256: ::prost::alloc::string::String,
 }
-/// `revision` is the row revision the reference was read at; it advances on every edit.
+/// `revision` is the record revision the reference was read at; it advances on every edit.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -518,7 +518,7 @@ pub struct Reconciliation {
     #[prost(message, optional, tag = "8")]
     pub ledger_closing_balance: ::core::option::Option<super::common::Money>,
     #[prost(message, repeated, tag = "9")]
-    pub issues: ::prost::alloc::vec::Vec<Issue>,
+    pub problems: ::prost::alloc::vec::Vec<Problem>,
     #[prost(string, tag = "10")]
     pub created_at: ::prost::alloc::string::String,
     #[prost(string, tag = "11")]
@@ -578,7 +578,7 @@ pub struct AccountReview {
     #[prost(message, repeated, tag = "4")]
     pub items: ::prost::alloc::vec::Vec<ReviewItem>,
     #[prost(message, repeated, tag = "5")]
-    pub issues: ::prost::alloc::vec::Vec<Issue>,
+    pub problems: ::prost::alloc::vec::Vec<Problem>,
     #[prost(message, optional, tag = "6")]
     pub reconciliation: ::core::option::Option<Reconciliation>,
     #[prost(uint32, tag = "7")]
@@ -766,7 +766,7 @@ impl EntryState {
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum IssueKind {
+pub enum ProblemKind {
     Unspecified = 0,
     DuplicateFile = 1,
     DuplicateStatement = 2,
@@ -782,46 +782,46 @@ pub enum IssueKind {
     Fee = 12,
     IncompleteCoverage = 13,
 }
-impl IssueKind {
+impl ProblemKind {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "ISSUE_KIND_UNSPECIFIED",
-            Self::DuplicateFile => "ISSUE_KIND_DUPLICATE_FILE",
-            Self::DuplicateStatement => "ISSUE_KIND_DUPLICATE_STATEMENT",
-            Self::Overlap => "ISSUE_KIND_OVERLAP",
-            Self::PossibleDuplicate => "ISSUE_KIND_POSSIBLE_DUPLICATE",
-            Self::ReferenceConflict => "ISSUE_KIND_REFERENCE_CONFLICT",
-            Self::BalanceDifference => "ISSUE_KIND_BALANCE_DIFFERENCE",
-            Self::StatementGap => "ISSUE_KIND_STATEMENT_GAP",
-            Self::MissingLedger => "ISSUE_KIND_MISSING_LEDGER",
-            Self::MissingBank => "ISSUE_KIND_MISSING_BANK",
-            Self::AmountDifference => "ISSUE_KIND_AMOUNT_DIFFERENCE",
-            Self::StaleMatch => "ISSUE_KIND_STALE_MATCH",
-            Self::Fee => "ISSUE_KIND_FEE",
-            Self::IncompleteCoverage => "ISSUE_KIND_INCOMPLETE_COVERAGE",
+            Self::Unspecified => "PROBLEM_KIND_UNSPECIFIED",
+            Self::DuplicateFile => "PROBLEM_KIND_DUPLICATE_FILE",
+            Self::DuplicateStatement => "PROBLEM_KIND_DUPLICATE_STATEMENT",
+            Self::Overlap => "PROBLEM_KIND_OVERLAP",
+            Self::PossibleDuplicate => "PROBLEM_KIND_POSSIBLE_DUPLICATE",
+            Self::ReferenceConflict => "PROBLEM_KIND_REFERENCE_CONFLICT",
+            Self::BalanceDifference => "PROBLEM_KIND_BALANCE_DIFFERENCE",
+            Self::StatementGap => "PROBLEM_KIND_STATEMENT_GAP",
+            Self::MissingLedger => "PROBLEM_KIND_MISSING_LEDGER",
+            Self::MissingBank => "PROBLEM_KIND_MISSING_BANK",
+            Self::AmountDifference => "PROBLEM_KIND_AMOUNT_DIFFERENCE",
+            Self::StaleMatch => "PROBLEM_KIND_STALE_MATCH",
+            Self::Fee => "PROBLEM_KIND_FEE",
+            Self::IncompleteCoverage => "PROBLEM_KIND_INCOMPLETE_COVERAGE",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "ISSUE_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "ISSUE_KIND_DUPLICATE_FILE" => Some(Self::DuplicateFile),
-            "ISSUE_KIND_DUPLICATE_STATEMENT" => Some(Self::DuplicateStatement),
-            "ISSUE_KIND_OVERLAP" => Some(Self::Overlap),
-            "ISSUE_KIND_POSSIBLE_DUPLICATE" => Some(Self::PossibleDuplicate),
-            "ISSUE_KIND_REFERENCE_CONFLICT" => Some(Self::ReferenceConflict),
-            "ISSUE_KIND_BALANCE_DIFFERENCE" => Some(Self::BalanceDifference),
-            "ISSUE_KIND_STATEMENT_GAP" => Some(Self::StatementGap),
-            "ISSUE_KIND_MISSING_LEDGER" => Some(Self::MissingLedger),
-            "ISSUE_KIND_MISSING_BANK" => Some(Self::MissingBank),
-            "ISSUE_KIND_AMOUNT_DIFFERENCE" => Some(Self::AmountDifference),
-            "ISSUE_KIND_STALE_MATCH" => Some(Self::StaleMatch),
-            "ISSUE_KIND_FEE" => Some(Self::Fee),
-            "ISSUE_KIND_INCOMPLETE_COVERAGE" => Some(Self::IncompleteCoverage),
+            "PROBLEM_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "PROBLEM_KIND_DUPLICATE_FILE" => Some(Self::DuplicateFile),
+            "PROBLEM_KIND_DUPLICATE_STATEMENT" => Some(Self::DuplicateStatement),
+            "PROBLEM_KIND_OVERLAP" => Some(Self::Overlap),
+            "PROBLEM_KIND_POSSIBLE_DUPLICATE" => Some(Self::PossibleDuplicate),
+            "PROBLEM_KIND_REFERENCE_CONFLICT" => Some(Self::ReferenceConflict),
+            "PROBLEM_KIND_BALANCE_DIFFERENCE" => Some(Self::BalanceDifference),
+            "PROBLEM_KIND_STATEMENT_GAP" => Some(Self::StatementGap),
+            "PROBLEM_KIND_MISSING_LEDGER" => Some(Self::MissingLedger),
+            "PROBLEM_KIND_MISSING_BANK" => Some(Self::MissingBank),
+            "PROBLEM_KIND_AMOUNT_DIFFERENCE" => Some(Self::AmountDifference),
+            "PROBLEM_KIND_STALE_MATCH" => Some(Self::StaleMatch),
+            "PROBLEM_KIND_FEE" => Some(Self::Fee),
+            "PROBLEM_KIND_INCOMPLETE_COVERAGE" => Some(Self::IncompleteCoverage),
             _ => None,
         }
     }
