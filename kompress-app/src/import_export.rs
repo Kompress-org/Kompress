@@ -316,6 +316,7 @@ pub async fn resolve_import_target_from_reader<R: BufRead>(
         }
     };
 
+    reader.expect_columns(header.columns.len());
     Ok(ResolvedImportTarget {
         profile_name,
         tables,

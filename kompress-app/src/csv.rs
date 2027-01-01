@@ -1,17 +1,13 @@
 use anyhow::{Result, bail};
-use std::io::{Chain, Read, Write};
-
-/// The file followed by two separate newlines. The first one ends a last record
-/// that has no newline of its own, so a record that reads the second one too has
-/// an open quote.
-type EndedFile<R> = Chain<Chain<R, &'static [u8]>, &'static [u8]>;
+use std::io::{self, BufRead, Cursor, Read, Write};
 
 pub struct CsvRecordReader<R> {
-    reader: ::csv::Reader<EndedFile<R>>,
+    reader: ::csv::Reader<CheckedLines<R>>,
     record: ::csv::StringRecord,
+    columns: Option<usize>,
 }
 
-impl<R: Read> CsvRecordReader<R> {
+impl<R: BufRead> CsvRecordReader<R> {
     pub fn new(reader: R) -> Self {
         Self {
             // The caller reads the profile, table and column headers itself,
@@ -19,25 +15,164 @@ impl<R: Read> CsvRecordReader<R> {
             reader: ::csv::ReaderBuilder::new()
                 .has_headers(false)
                 .flexible(true)
-                .from_reader(reader.chain(&b"\n"[..]).chain(&b"\n"[..])),
+                .terminator(::csv::Terminator::Any(b'\n'))
+                .from_reader(CheckedLines {
+                    reader,
+                    line: 0,
+                    place: Place::FieldStart,
+                    checked: Cursor::default(),
+                }),
             record: ::csv::StringRecord::new(),
+            columns: None,
         }
     }
 
+    /// Rejects every further record with a value behind the last column.
+    pub fn expect_columns(&mut self, columns: usize) {
+        self.columns = Some(columns);
+    }
+
     pub fn next_record(&mut self) -> Result<Option<Vec<String>>> {
+        let line = self.reader.position().line();
         if !self.reader.read_record(&mut self.record)? {
             return Ok(None);
         }
-        // The csv crate accepts an open quote and puts the rest of the file
-        // into its field.
-        let (_, second_newline) = self.reader.get_ref().get_ref();
-        if second_newline.is_empty() {
-            let open_field = self.record.iter().next_back().unwrap_or_default();
-            let line = self.reader.position().line() - open_field.matches('\n').count() as u64;
-            bail!("CSV record has an unterminated quote, opened on line {line}");
+        if let Some(columns) = self.columns
+            && self.record.iter().skip(columns).any(|value| !value.trim().is_empty())
+        {
+            bail!(
+                "CSV line {line}: the row has {} values, but the header has {columns}. Put a value that contains a comma in quotes.",
+                self.record.len()
+            );
         }
         Ok(Some(self.record.iter().map(str::to_string).collect()))
     }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Place {
+    /// Before the first character of a value that is not whitespace.
+    FieldStart,
+    /// In a value without quotes around it, where a quote is an ordinary character.
+    Plain,
+    /// In such a value after a quote that looks like an opening one, as in `Firm "A`.
+    PlainQuote,
+    Quoted { opened_on: u64 },
+    /// Behind the closing quote of a quoted value.
+    QuotedEnd,
+}
+
+/// Gives the csv crate one line of the file at a time and settles what the
+/// crate would otherwise drop or split without an error:
+///
+/// - A blank line is a record with one empty value, so it is written as `""`.
+/// - Whitespace before a quoted value belongs to the value, so it moves behind
+///   the opening quote.
+/// - Quotes that can be read in two ways, and a quote that is never closed, are
+///   rejected with their line.
+struct CheckedLines<R> {
+    reader: R,
+    line: u64,
+    place: Place,
+    checked: Cursor<String>,
+}
+
+impl<R: BufRead> Read for CheckedLines<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let read = self.checked.read(buffer)?;
+        if read > 0 || buffer.is_empty() {
+            return Ok(read);
+        }
+        self.checked = Cursor::new(self.next_line()?);
+        self.checked.read(buffer)
+    }
+}
+
+impl<R: BufRead> CheckedLines<R> {
+    /// The next line, or an empty text at the end of the file.
+    fn next_line(&mut self) -> io::Result<String> {
+        let mut bytes = Vec::new();
+        self.reader.read_until(b'\n', &mut bytes)?;
+        self.line += 1;
+        let line = self.line;
+        let mut text = std::str::from_utf8(&bytes)
+            .map_err(|_| invalid(format!("CSV line {line} is not valid UTF-8")))?;
+        if line == 1 {
+            text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        }
+        if text.is_empty() {
+            return match self.place {
+                Place::Quoted { opened_on } => Err(invalid(format!(
+                    "CSV record has an unterminated quote, opened on line {opened_on}"
+                ))),
+                _ => Ok(String::new()),
+            };
+        }
+
+        let content = text.trim_end_matches(['\r', '\n']);
+        if content.is_empty() && self.place == Place::FieldStart {
+            return Ok("\"\"\n".to_string());
+        }
+        let open_plain_quote = || {
+            invalid(format!(
+                "CSV line {line}: a quote opens inside a value and does not close before the value ends. Put the whole value in quotes and write each quote inside it twice."
+            ))
+        };
+        let mut checked = String::with_capacity(text.len() + 3);
+        let mut field_start = 0;
+        let mut characters = content.chars().peekable();
+        while let Some(character) = characters.next() {
+            self.place = match (self.place, character) {
+                (Place::FieldStart, '"') => {
+                    checked.insert(field_start, '"');
+                    self.place = Place::Quoted { opened_on: line };
+                    continue;
+                }
+                (Place::Quoted { .. }, '"') if characters.next_if_eq(&'"').is_some() => {
+                    checked.push('"');
+                    self.place
+                }
+                (Place::Quoted { .. }, '"') => Place::QuotedEnd,
+                (Place::Quoted { .. }, _) => self.place,
+                (Place::QuotedEnd, '"') => {
+                    return Err(invalid(format!(
+                        "CSV line {line}: another quote follows the closing quote of a value. Write each quote inside a quoted value twice."
+                    )));
+                }
+                (Place::PlainQuote, ',') => return Err(open_plain_quote()),
+                (_, ',') => {
+                    field_start = checked.len() + 1;
+                    Place::FieldStart
+                }
+                (Place::FieldStart, _) if character.is_whitespace() => Place::FieldStart,
+                (Place::PlainQuote, '"') => Place::Plain,
+                (Place::Plain, '"')
+                    if checked.ends_with(char::is_whitespace)
+                        && characters
+                            .peek()
+                            .is_some_and(|next| *next != ',' && !next.is_whitespace()) =>
+                {
+                    Place::PlainQuote
+                }
+                (Place::FieldStart | Place::Plain, _) => Place::Plain,
+                (Place::PlainQuote | Place::QuotedEnd, _) => self.place,
+            };
+            checked.push(character);
+        }
+        match self.place {
+            Place::Quoted { .. } => checked.push_str(&text[content.len()..]),
+            Place::PlainQuote => return Err(open_plain_quote()),
+            _ => {
+                checked.push('\n');
+                self.place = Place::FieldStart;
+            }
+        }
+        Ok(checked)
+    }
+}
+
+fn invalid(message: String) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
 pub fn write_csv_record(writer: &mut impl Write, fields: &[String]) -> Result<()> {
@@ -45,8 +180,7 @@ pub fn write_csv_record(writer: &mut impl Write, fields: &[String]) -> Result<()
         if index > 0 {
             writer.write_all(b",")?;
         }
-        // A single empty field needs quotes, a blank line is not a record.
-        if field.contains([',', '"', '\n', '\r']) || (field.is_empty() && fields.len() == 1) {
+        if field.contains([',', '"', '\n', '\r']) {
             writer.write_all(b"\"")?;
             writer.write_all(field.replace('"', "\"\"").as_bytes())?;
             writer.write_all(b"\"")?;
@@ -80,6 +214,58 @@ mod tests {
             rows,
             [["size", "name"], ["5\" pipe", "3/4\" tap"], ["24\" monitor", "a, b"]]
         );
+        let rows = read_all("5\" pipe,3\" tap\nFirm \"A\" Ltd,5 \"\n").unwrap();
+        assert_eq!(rows, [["5\" pipe", "3\" tap"], ["Firm \"A\" Ltd", "5 \""]]);
+    }
+
+    #[test]
+    fn keeps_blank_lines_as_records() {
+        let rows = read_all("note\n\na\n\n").unwrap();
+        assert_eq!(rows, [["note"], [""], ["a"], [""]]);
+        let rows = read_all("name,note\r\n\r\na,\"b\r\n\r\nc\"\r\n").unwrap();
+        assert_eq!(rows, vec![vec!["name", "note"], vec![""], vec!["a", "b\r\n\r\nc"]]);
+    }
+
+    #[test]
+    fn keeps_whitespace_before_a_quoted_value_in_the_value() {
+        let rows = read_all("a, \"b, c\",d\n1,\t\"2 \"\"x\"\"\n3, 4\" , 5\n  \"6,7\",8,9\n").unwrap();
+        assert_eq!(
+            rows,
+            [["a", " b, c", "d"], ["1", "\t2 \"x\"\n3, 4 ", " 5"], ["  6,7", "8", "9"]]
+        );
+    }
+
+    #[test]
+    fn rejects_quotes_with_two_readings_with_their_line() {
+        for (row, problem) in [
+            ("1,\"a\" and \"b, c\"", "another quote follows the closing quote"),
+            ("1, \"a\" and \"b, c\"", "another quote follows the closing quote"),
+            ("1,Firm \"A, B\" Ltd", "a quote opens inside a value"),
+            ("1,Firm \"A\nB\" Ltd", "a quote opens inside a value"),
+        ] {
+            let error = read_all(&format!("id,\"na\nme\"\n\n{row}\n")).unwrap_err().to_string();
+            assert!(error.starts_with(&format!("CSV line 4: {problem}")), "{row}: {error}");
+        }
+    }
+
+    #[test]
+    fn rejects_a_row_with_a_value_behind_the_last_column() {
+        let csv = "id,name\n1,a,, \n\n2,(\"b, c\")\n";
+        let mut reader = CsvRecordReader::new(csv.as_bytes());
+        let header = reader.next_record().unwrap().unwrap();
+        reader.expect_columns(header.len());
+        assert_eq!(reader.next_record().unwrap().unwrap(), ["1", "a", "", " "]);
+        assert_eq!(reader.next_record().unwrap().unwrap(), [""]);
+        let error = reader.next_record().unwrap_err().to_string();
+        assert!(error.starts_with("CSV line 4: the row has 3 values, but the header has 2."), "{error}");
+    }
+
+    #[test]
+    fn rejects_text_that_is_not_utf8_with_its_line() {
+        let mut reader = CsvRecordReader::new(&b"name\n\xff\n"[..]);
+        assert_eq!(reader.next_record().unwrap().unwrap(), ["name"]);
+        let error = reader.next_record().unwrap_err().to_string();
+        assert_eq!(error, "CSV line 2 is not valid UTF-8");
     }
 
     #[test]
@@ -111,8 +297,8 @@ mod tests {
 
     #[test]
     fn reads_headers_and_rows_of_different_lengths() {
-        let rows = read_all("\u{feff}profile\r\nname,note\r\n\r\na\r\n").unwrap();
-        assert_eq!(rows, vec![vec!["profile"], vec!["name", "note"], vec!["a"]]);
+        let rows = read_all("\u{feff}\"profile\"\r\nname,note\r\na\rb\r\n").unwrap();
+        assert_eq!(rows, vec![vec!["profile"], vec!["name", "note"], vec!["a\rb"]]);
     }
 
     #[test]
