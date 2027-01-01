@@ -20,7 +20,10 @@ use common::proto::kompress::analytics::analytics_service_client::AnalyticsServi
 use common::proto::kompress::carry_rules::{
     ResetMyCarryRulesRequest, SetCarryRulesRequest, SetCarryRulesResponse, SetMyCarryRulesRequest,
 };
-use common::domain::{ImportContractRef, RecordId, RecordRevision, Reviewed, TableId, TableRevision};
+use common::domain::{
+    ImportContractRef, InvalidValue, RecordId, RecordRevision, Reviewed, ReviewedLink, TableId,
+    TableRevision,
+};
 use common::proto::kompress::common::Empty;
 use common::proto::kompress::document_data::{
     DeleteDocumentTemplateRequest, DeleteProfileDocumentTemplateRequest, DocumentTemplateDeletionTable,
@@ -91,7 +94,7 @@ use common::proto::kompress::tables_data::{
     RowNavigationMode, StageTableDataImportRequest, StageTableDataImportResponse,
     tables_data_client::TablesDataClient,
 };
-use common::proto::kompress::common::CellWrite;
+use common::proto::kompress::common::{AcceptLink, CellValue, CellWrite, cell_value::Kind};
 use std::collections::HashMap;
 use tonic::Request;
 use tonic::transport::Channel;
@@ -114,6 +117,27 @@ pub struct GrpcClient {
     analytics_client: AnalyticsServiceClient<Channel>,
     search2_client: Search2Client<Channel>,
     pub auth_token: Option<String>,
+}
+
+/// A form row with the links whose reviewed values its save would accept. A link
+/// that is only part of the row keeps the values its record accepted earlier. A
+/// reviewed link has to be the one the row holds, so no preview mixes the id of
+/// one record with the revision of another.
+pub(crate) fn hydration_request(
+    profile_name: String,
+    table_name: String,
+    row_id: i64,
+    row_data: HashMap<String, CellValue>,
+    accepted_links: HashMap<String, ReviewedLink>,
+) -> Result<HydrateScriptDependenciesRequest, InvalidValue> {
+    let accepted_links = accepted_links
+        .into_iter()
+        .map(|(column, link)| match row_data.get(&column).and_then(|value| value.kind.as_ref()) {
+            Some(Kind::Link(selected)) if selected.id == link.id.get() => Ok((column, AcceptLink::from(link))),
+            _ => Err(InvalidValue::OtherRecord),
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(HydrateScriptDependenciesRequest { profile_name, table_name, row_id, row_data, accepted_links })
 }
 
 impl GrpcClient {
@@ -227,20 +251,18 @@ impl GrpcClient {
         self.auth_token = auth_token;
     }
 
+    /// `accepted_links` are the links a person reviewed and accepted in this form,
+    /// by column. Refused when one of them is not the link `row_data` holds.
     pub async fn hydrate_script_dependencies(
         &mut self,
         profile_name: String,
         table_name: String,
         row_id: i64,
-        row_data: HashMap<String, common::proto::kompress::common::CellValue>,
+        row_data: HashMap<String, CellValue>,
+        accepted_links: HashMap<String, ReviewedLink>,
     ) -> Result<HydrateScriptDependenciesResponse> {
-        let request = self.authenticated_request(HydrateScriptDependenciesRequest {
-            profile_name,
-            table_name,
-            row_id,
-            row_data,
-            accepted_links: HashMap::new(),
-        })?;
+        let request = hydration_request(profile_name, table_name, row_id, row_data, accepted_links)?;
+        let request = self.authenticated_request(request)?;
         let response = self
             .table_script_client
             .hydrate_script_dependencies(request)

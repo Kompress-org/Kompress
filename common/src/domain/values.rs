@@ -18,6 +18,8 @@ pub enum InvalidValue {
     ProfileName,
     /// The preview belongs to other values than the ones to apply.
     OtherPreview,
+    /// The reviewed record is another one than the row points to.
+    OtherRecord,
 }
 
 impl fmt::Display for InvalidValue {

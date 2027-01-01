@@ -463,6 +463,78 @@ fn copied_values_come_from_where_the_server_takes_them() {
     assert_eq!(price(CopiedFrom::Nothing, &linked), vec![("price".into(), String::new())]);
 }
 
+/// What a form row with this customer and a quantity of 12 sends.
+fn hydration(
+    customer: &str,
+    accepted: &[(&str, i64, i64)],
+) -> Result<common::proto::kompress::table_script::HydrateScriptDependenciesRequest, InvalidValue> {
+    use common::proto::kompress::common::CellKind;
+    use common::proto::kompress::table_structure::{TableColumn, TableStructureResponse};
+    let schema = TableStructureResponse {
+        columns: [("customer", "link(customers)", CellKind::Link), ("quantity", "int", CellKind::Integer)]
+            .map(|(name, field_type, kind)| TableColumn {
+                name: name.into(), field_type: field_type.into(), cell_kind: kind as i32, ..Default::default()
+            })
+            .into(),
+    };
+    let row = HashMap::from([
+        ("customer".to_owned(), customer.to_owned()), ("quantity".to_owned(), "12".to_owned()),
+    ]);
+    let links = accepted.iter()
+        .map(|&(column, id, revision)| (column.to_owned(), ReviewedLink::new(id, revision).unwrap()))
+        .collect();
+    crate::grpc::hydration_request(
+        "firma".into(), "orders".into(), 5, crate::value::convert_hydration_data(&row, &schema).unwrap(), links,
+    )
+}
+
+#[test]
+fn a_reviewed_link_is_accepted_again_while_its_record_stays_the_same() {
+    use common::proto::kompress::common::{AcceptLink, LinkValue, cell_value::Kind};
+    for (id, revision) in [(12, 8), (i64::MAX, 9_007_199_254_740_993)] {
+        let request = hydration(&id.to_string(), &[("customer", id, revision)]).unwrap();
+        assert_eq!(request.row_data["customer"].kind, Some(Kind::Link(LinkValue { id })));
+        assert_eq!(
+            request.accepted_links,
+            HashMap::from([("customer".to_owned(), AcceptLink { id, reviewed_revision: revision })])
+        );
+    }
+}
+
+#[test]
+fn a_link_that_was_only_selected_is_never_accepted() {
+    use common::proto::kompress::common::{LinkValue, cell_value::Kind};
+    let request = hydration("12", &[]).unwrap();
+    assert_eq!(request.row_data["customer"].kind, Some(Kind::Link(LinkValue { id: 12 })));
+    assert!(request.accepted_links.is_empty());
+    assert_eq!(require_selected_links(&HashMap::from([("customer".into(), "12".into())]), &HashMap::new()), Ok(()));
+}
+
+#[test]
+fn a_reviewed_link_to_another_record_than_the_row_is_refused() {
+    for (customer, column) in [
+        ("13", "customer"), // another record was selected after the review
+        ("", "customer"),   // the link was emptied
+        ("12", "supplier"), // the row has no such column
+        ("12", "quantity"), // the same number, but no link
+    ] {
+        assert_eq!(hydration(customer, &[(column, 12, 8)]).unwrap_err(), InvalidValue::OtherRecord, "{customer} {column}");
+    }
+    // One wrong selection refuses the whole preview instead of being left out.
+    assert!(hydration("12", &[("customer", 12, 8), ("supplier", 12, 8)]).is_err());
+
+    let links = HashMap::from([("customer".to_owned(), ReviewedLink::new(12, 8).unwrap())]);
+    for (customer, expected) in [
+        (Some("12"), Ok(())),
+        (Some("13"), Err(InvalidValue::OtherRecord)),
+        (Some(""), Err(InvalidValue::OtherRecord)),
+        (None, Err(InvalidValue::OtherRecord)),
+    ] {
+        let row = customer.map(|id| ("customer".to_owned(), id.to_owned())).into_iter().collect();
+        assert_eq!(require_selected_links(&row, &links), expected, "{customer:?}");
+    }
+}
+
 fn overridable_source() -> LinkedValueSource {
     let mut table = projected_invoice();
     table.columns[2].linked_value.as_mut().unwrap().overridable = true;

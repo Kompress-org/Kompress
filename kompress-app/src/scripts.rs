@@ -1,5 +1,6 @@
 use anyhow::{Context, Result};
 use common::blueprint::ScriptEnforcement;
+use common::domain::{InvalidValue, RecordId, ReviewedLink};
 use common::field_type::FieldType;
 use common::proto::kompress::table_definition::MoneyRounding;
 use common::proto::kompress::table_script::{
@@ -822,12 +823,29 @@ pub struct ScriptPreviewSnapshot {
     row_data: HashMap<String, String>,
 }
 
+/// Every reviewed link has to point to the record the row has selected.
+fn require_selected_links(
+    row_data: &HashMap<String, String>,
+    accepted_links: &HashMap<String, ReviewedLink>,
+) -> Result<(), InvalidValue> {
+    let selected = |column: &String| row_data.get(column).and_then(|id| id.parse::<RecordId>().ok());
+    if accepted_links.iter().all(|(column, link)| selected(column) == Some(link.id)) {
+        Ok(())
+    } else {
+        Err(InvalidValue::OtherRecord)
+    }
+}
+
+/// Loads what the scripts of a form row read. `accepted_links` are the links a
+/// person reviewed and accepted in this form, by column. The preview then reads
+/// the values a save would take over, also when a link keeps its record.
 pub async fn load_script_preview(
     client: &mut crate::grpc::GrpcClient,
     profile_name: String,
     table_name: String,
     row_id: Option<i64>,
     row_data: HashMap<String, String>,
+    accepted_links: HashMap<String, ReviewedLink>,
 ) -> Result<ScriptPreviewSnapshot> {
     let scripts = client
         .get_table_scripts(profile_name.clone(), table_name.clone())
@@ -849,10 +867,14 @@ pub async fn load_script_preview(
         HashMap::new()
     };
     complete_row.extend(row_data);
+    // Also when no script reads a linked record and nothing is sent, so a wrong
+    // selection is never ignored.
+    require_selected_links(&complete_row, &accepted_links)?;
     let dependencies = if needs_hydration {
         let schema = client.get_table_structure(profile_name.clone(), table_name.clone()).await?;
+        let inputs = crate::value::convert_hydration_data(&complete_row, &schema).map_err(anyhow::Error::msg)?;
         client
-            .hydrate_script_dependencies(profile_name, table_name.clone(), row_id.unwrap_or(0), crate::value::convert_hydration_data(&complete_row, &schema).map_err(anyhow::Error::msg)?)
+            .hydrate_script_dependencies(profile_name, table_name.clone(), row_id.unwrap_or(0), inputs, accepted_links)
             .await?
     } else {
         Default::default()
