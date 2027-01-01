@@ -355,6 +355,9 @@ mod tests {
                 "2026-10-22 12:30:00",
                 "2026-10-22T12:30:00",
             ),
+            ("duration(3)", "-PT0.5S", "-PT0.5S"),
+            ("duration", "-0.5h", "-PT30M"),
+            ("period", "-P1Y2M3D", "-P1Y2M3D"),
         ] {
             assert_eq!(
                 convert_input_value(raw, CellKind::Temporal, &FieldType::parse(ty).unwrap(), "")
