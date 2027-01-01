@@ -115,6 +115,11 @@ pub struct DocumentTemplateDeletionTable {
     pub table_revision: i64,
     #[prost(int64, tag = "6")]
     pub applied_template_revision_id: i64,
+    /// Required. Opaque. Covers the complete content that goes with this table, as
+    /// TableDeletionPlan.review_token does. table_revision does not move with a
+    /// changed script or validation rule. Echo it unchanged on confirmation.
+    #[prost(string, tag = "7")]
+    pub review_token: ::prost::alloc::string::String,
 }
 /// A source that stays intact when its template is detached. An attachment
 /// may read a table in a different profile, including a shared table.
@@ -179,7 +184,8 @@ pub struct DeleteDocumentTemplateRequest {
     /// The reviewed library head. Confirmation removes the template and all its revisions.
     #[prost(int64, tag = "1")]
     pub expected_template_revision_id: i64,
-    /// Must match the complete current set. An empty list authorizes no table deletions.
+    /// Must match the complete current set, the review_token of each table included.
+    /// An empty list authorizes no table deletions.
     #[prost(message, repeated, tag = "2")]
     pub expected_deletion_tables: ::prost::alloc::vec::Vec<
         DocumentTemplateDeletionTable,

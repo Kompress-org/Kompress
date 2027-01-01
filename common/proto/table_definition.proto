@@ -1534,8 +1534,14 @@ message TableDeletionPlan {
   // The table this plan describes; pass it to DeleteTable.
   int64 table_id = 4;
   // Opaque. Covers the identity of the table, its definition and the complete
-  // content of everything the plan removes; pass it to DeleteTable.
+  // content of everything the plan removes, both effects below included; pass it
+  // to DeleteTable.
   string review_token = 5;
+  // The profile goes with the table when this person confirms, because it is the
+  // last table and the person may delete profiles.
+  bool deletes_profile = 6;
+  // Rules for named record versions that go with the table. Only their number.
+  uint32 version_policy_count = 7;
 }
 
 // Response after table deletion.

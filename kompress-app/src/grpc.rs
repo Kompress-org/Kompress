@@ -1508,6 +1508,9 @@ impl GrpcClient {
         expected_deletion_tables: Vec<DocumentTemplateDeletionTable>,
         expected_retained_tables: Vec<DocumentTemplateRetainedTable>,
     ) -> Result<()> {
+        for table in &expected_deletion_tables {
+            Reviewed::<TableId>::try_from(table)?;
+        }
         let request = self.authenticated_request(DeleteDocumentTemplateRequest {
             expected_template_revision_id,
             expected_deletion_tables,

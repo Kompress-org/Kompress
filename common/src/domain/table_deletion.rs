@@ -1,5 +1,6 @@
 //! Deleting a table means deleting the table and everything the person saw in
 //! its plan, and nothing else.
+use crate::proto::kompress::document_data::DocumentTemplateDeletionTable;
 use crate::proto::kompress::table_definition::{DeleteTableRequest, TableDeletionPlan};
 
 use super::{InvalidValue, Reviewed, TableId};
@@ -17,6 +18,15 @@ impl TryFrom<&DeleteTableRequest> for Reviewed<TableId> {
 
     fn try_from(request: &DeleteTableRequest) -> Result<Self, InvalidValue> {
         Ok(Self::new(request.table_id.try_into()?, request.review_token.parse()?))
+    }
+}
+
+/// A table that goes with its document template.
+impl TryFrom<&DocumentTemplateDeletionTable> for Reviewed<TableId> {
+    type Error = InvalidValue;
+
+    fn try_from(table: &DocumentTemplateDeletionTable) -> Result<Self, InvalidValue> {
+        Ok(Self::new(table.table_definition_id.try_into()?, table.review_token.parse()?))
     }
 }
 
@@ -57,5 +67,17 @@ mod tests {
             profile_name: "firma".into(), table_name: "sklad".into(), table_id: 12, ..Default::default()
         };
         assert_eq!(Reviewed::<TableId>::try_from(&by_name), Err(InvalidValue::ReviewToken));
+    }
+
+    #[test]
+    fn a_generated_table_is_reviewed_by_its_token_and_not_by_its_revision() {
+        let table = DocumentTemplateDeletionTable {
+            table_definition_id: 12, table_revision: 3, review_token: "reviewed".into(), ..Default::default()
+        };
+        assert_eq!(Reviewed::<TableId>::try_from(&table), Reviewed::<TableId>::try_from(&plan()));
+        let revision_only = DocumentTemplateDeletionTable { review_token: String::new(), ..table.clone() };
+        assert_eq!(Reviewed::<TableId>::try_from(&revision_only), Err(InvalidValue::ReviewToken));
+        let unnamed = DocumentTemplateDeletionTable { table_definition_id: 0, ..table };
+        assert_eq!(Reviewed::<TableId>::try_from(&unnamed), Err(InvalidValue::TableId));
     }
 }

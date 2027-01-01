@@ -1885,9 +1885,17 @@ pub struct TableDeletionPlan {
     #[prost(int64, tag = "4")]
     pub table_id: i64,
     /// Opaque. Covers the identity of the table, its definition and the complete
-    /// content of everything the plan removes; pass it to DeleteTable.
+    /// content of everything the plan removes, both effects below included; pass it
+    /// to DeleteTable.
     #[prost(string, tag = "5")]
     pub review_token: ::prost::alloc::string::String,
+    /// The profile goes with the table when this person confirms, because it is the
+    /// last table and the person may delete profiles.
+    #[prost(bool, tag = "6")]
+    pub deletes_profile: bool,
+    /// Rules for named record versions that go with the table. Only their number.
+    #[prost(uint32, tag = "7")]
+    pub version_policy_count: u32,
 }
 /// Response after table deletion.
 #[allow(clippy::all)]

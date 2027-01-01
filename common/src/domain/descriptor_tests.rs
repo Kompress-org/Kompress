@@ -68,6 +68,10 @@ fn renamed_fields_keep_the_number_of_their_meaning() {
         ("tables_data.ResolvedTableLink", "available_update", 4),
         ("tables_data.ResolvedTableLink", "accepted", 5),
         ("tables_data.RecordVersionPolicy", "revision", 4),
+        ("table_definition.TableDeletionPlan", "deletes_profile", 6),
+        ("table_definition.TableDeletionPlan", "version_policy_count", 7),
+        ("document_data.DocumentTemplateDeletionTable", "table_revision", 5),
+        ("document_data.DocumentTemplateDeletionTable", "review_token", 7),
         ("document_data.Document", "document_revision", 7),
         ("document_data.DocumentRevisionRef", "document_revision", 3),
         ("document_data.DocumentTemplateRevision", "template_version", 4),
@@ -119,6 +123,7 @@ fn a_reviewed_operation_carries_its_own_precondition() {
     for (message, field, kind) in [
         ("table_definition.DeleteTableRequest", "table_id", Type::Int64),
         ("table_definition.DeleteTableRequest", "review_token", Type::String),
+        ("document_data.DocumentTemplateDeletionTable", "review_token", Type::String),
         ("tables_data.StageTableDataImportRequest", "table_id", Type::Int64),
         ("posting_templates.ApplyPostingTemplateRequest", "review_token", Type::String),
         ("common.AcceptLink", "reviewed_revision", Type::Int64),
@@ -129,6 +134,9 @@ fn a_reviewed_operation_carries_its_own_precondition() {
     // A preview proves nothing yet, so it has nothing to hand in.
     let preview = contract.message("posting_templates.PreviewPostingTemplateRequest");
     assert!(preview.field.iter().all(|field| field.name() != "review_token"));
+    // A retained table loses nothing, so there is no removal to review.
+    let retained = contract.message("document_data.DocumentTemplateRetainedTable");
+    assert!(retained.field.iter().all(|field| field.name() != "review_token"));
 }
 
 /// A counter that refuses a stale change is a revision, and says so.

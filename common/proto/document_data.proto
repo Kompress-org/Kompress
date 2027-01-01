@@ -116,6 +116,10 @@ message DocumentTemplateDeletionTable {
   string table_name = 4;
   int64 table_revision = 5;
   int64 applied_template_revision_id = 6;
+  // Required. Opaque. Covers the complete content that goes with this table, as
+  // TableDeletionPlan.review_token does. table_revision does not move with a
+  // changed script or validation rule. Echo it unchanged on confirmation.
+  string review_token = 7;
 }
 
 // A source that stays intact when its template is detached. An attachment
@@ -154,7 +158,8 @@ message ReviewDocumentTemplateDeletionResponse {
 message DeleteDocumentTemplateRequest {
   // The reviewed library head. Confirmation removes the template and all its revisions.
   int64 expected_template_revision_id = 1;
-  // Must match the complete current set. An empty list authorizes no table deletions.
+  // Must match the complete current set, the review_token of each table included.
+  // An empty list authorizes no table deletions.
   repeated DocumentTemplateDeletionTable expected_deletion_tables = 2;
   // The exact sources and row presence reviewed before detaching.
   repeated DocumentTemplateRetainedTable expected_retained_tables = 3;

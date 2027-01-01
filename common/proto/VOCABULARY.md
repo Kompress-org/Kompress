@@ -62,6 +62,7 @@ the operation does, so a counter of one part never stands in for it.
 | Operation | Identity | Precondition |
 |---|---|---|
 | Delete a table | `table_id` | `review_token` of the deletion plan |
+| Delete a document template | its revision and each generated table | `review_token` of each generated table |
 | Stage an import | `table_id` | `expected_import_revision` |
 | Post a template | `template_id` and the filled in values | `review_token` of the preview |
 | Accept a linked record | `id` | `reviewed_revision` |
