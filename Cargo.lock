@@ -10857,6 +10857,7 @@ dependencies = [
  "ratatui",
  "serde",
  "tempfile",
+ "thiserror 2.0.18",
  "toml 1.1.2+spec-1.1.0",
  "tracing",
  "tui-canvas",
@@ -11547,6 +11548,7 @@ dependencies = [
 name = "ux-config"
 version = "0.8.71"
 dependencies = [
+ "thiserror 2.0.18",
  "toml 1.1.2+spec-1.1.0",
 ]
 
