@@ -35,5 +35,6 @@ state_dir="$cache_home/kompress-flatpak-builder"
 mkdir -p "$state_dir"
 
 reuse_build="${KOMPRESS_FLATPAK_REUSE_BUILD:-$state_dir/build/kompress-9}"
+export SQLX_OFFLINE_DIR=/run/build/kompress/target/sqlx-cache
 exec python3 "$script_dir/resume.py" "$reuse_build" \
     "$state_dir" "$output_directory/$output_name"

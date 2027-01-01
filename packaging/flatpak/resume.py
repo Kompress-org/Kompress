@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import uuid
 
 
@@ -44,6 +45,8 @@ def build_command(manifest, module, workspace, app, command):
         "FLATPAK_BUILDER_N_JOBS": str(os.cpu_count() or 1),
         **options["env"],
     }
+    if "SQLX_OFFLINE_DIR" in os.environ:
+        environment["SQLX_OFFLINE_DIR"] = os.environ["SQLX_OFFLINE_DIR"]
     return [
         "flatpak", "build", "--die-with-parent", "--nofilesystem=host:reset",
         f"--filesystem={workspace}",
@@ -138,11 +141,15 @@ def continue_locked(workspace, state_dir, output, continuation):
         if index == 0:
             initial_metadata.write_bytes((app / "metadata").read_bytes())
         save(progress_path, {"next": index + 1})
-    run([
-        "flatpak", "build-bundle", "--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo",
-        repository, output, manifest["id"], manifest.get("branch", "stable"),
-    ])
+    with tempfile.TemporaryDirectory(dir=output.parent) as directory:
+        bundle = Path(directory) / output.name
+        run([
+            "flatpak", "build-bundle", "--runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo",
+            repository, bundle, manifest["id"], manifest.get("branch", "stable"),
+        ])
+        bundle.replace(output)
     print(f"Created {output}", flush=True)
+    run(["flatpak", "build-update-repo", "--prune", "--prune-depth=0", repository])
 
 
 if __name__ == "__main__":

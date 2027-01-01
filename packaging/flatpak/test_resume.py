@@ -47,6 +47,11 @@ class ResumeTests(unittest.TestCase):
             resume.continue_locked(self.workspace, self.root / "state",
                                    self.root / "result.flatpak", self.continuation)
 
+    def create_bundle(self, arguments):
+        if arguments[:2] == ["flatpak", "build-bundle"]:
+            arguments[4].write_text("new bundle")
+
+    @patch.dict(resume.os.environ, SQLX_OFFLINE_DIR="/run/build/kompress/target/sqlx-cache")
     def test_failed_command_is_retried_in_original_workspace(self):
         first_calls = []
 
@@ -60,7 +65,7 @@ class ResumeTests(unittest.TestCase):
                 self.continue_build()
         progress = json.loads((self.continuation / "progress.json").read_text())
         self.assertEqual(progress["next"], 2)
-        with patch.object(resume, "run") as run:
+        with patch.object(resume, "run", side_effect=self.create_bundle) as run:
             self.continue_build()
         retried = run.call_args_list[0].args[0]
         self.assertEqual(retried[-1], "compile")
@@ -68,15 +73,39 @@ class ResumeTests(unittest.TestCase):
         self.assertIn(f"--bind-mount=/run/build/kompress={self.workspace}", retried)
         self.assertIn("--build-dir=/run/build/kompress", retried)
         self.assertIn("--env=CARGO_HOME=/run/build/kompress/cargo-home", retried)
+        self.assertIn("--env=SQLX_OFFLINE_DIR=/run/build/kompress/target/sqlx-cache", retried)
         self.assertFalse(any("--build-only" in call.args[0] for call in run.call_args_list))
         dependencies = json.loads((self.continuation / "dependencies.json").read_text())
         self.assertEqual([module["name"] for module in dependencies["modules"]], ["libxml2-compat"])
 
-    def test_completed_build_only_retries_bundle(self):
-        with patch.object(resume, "run"):
+    def test_completed_build_replaces_bundle_and_prunes_repository(self):
+        with patch.object(resume, "run", side_effect=self.create_bundle):
             self.continue_build()
-        with patch.object(resume, "run") as run:
+        output = self.root / "result.flatpak"
+        output.write_text("previous bundle")
+        with patch.object(resume, "run", side_effect=self.create_bundle) as run:
             self.continue_build()
+        self.assertEqual(output.read_text(), "new bundle")
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[0][:2], ["flatpak", "build-bundle"])
+        self.assertEqual(run.call_args.args[0], [
+            "flatpak", "build-update-repo", "--prune", "--prune-depth=0", self.continuation / "repository",
+        ])
+
+    def test_failed_bundle_preserves_previous_output_and_skips_pruning(self):
+        with patch.object(resume, "run", side_effect=self.create_bundle):
+            self.continue_build()
+        output = self.root / "result.flatpak"
+        output.write_text("previous bundle")
+
+        def fail_bundle(arguments):
+            self.create_bundle(arguments)
+            raise subprocess.CalledProcessError(1, arguments)
+
+        with patch.object(resume, "run", side_effect=fail_bundle) as run:
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.continue_build()
+        self.assertEqual(output.read_text(), "previous bundle")
         self.assertEqual(run.call_count, 1)
         self.assertEqual(run.call_args.args[0][:2], ["flatpak", "build-bundle"])
 
@@ -89,13 +118,14 @@ class ResumeTests(unittest.TestCase):
         (app / "export" / "previous.desktop").write_text("previous export")
 
         def verify_finalization(arguments):
+            self.create_bundle(arguments)
             if "--finish-only" in arguments:
                 self.assertFalse((app / "export").exists())
                 self.assertEqual((app / "metadata").read_text(), "initial metadata")
 
         with patch.object(resume, "run", side_effect=verify_finalization) as run:
             self.continue_build()
-        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_count, 3)
         finish = run.call_args_list[0].args[0]
         self.assertIn("--finish-only", finish)
         self.assertIn("--disable-cache", finish)
@@ -106,11 +136,11 @@ class ResumeTests(unittest.TestCase):
         self.assertEqual((preserved[0] / "previous.desktop").read_text(), "previous export")
 
     def test_source_edit_restarts_application_without_rebuilding_dependencies(self):
-        with patch.object(resume, "run"):
+        with patch.object(resume, "run", side_effect=self.create_bundle):
             self.continue_build()
         (self.continuation / "app" / "metadata").write_text("finalized metadata")
         self.sync_mock.return_value = True
-        with patch.object(resume, "run") as run:
+        with patch.object(resume, "run", side_effect=self.create_bundle) as run:
             self.continue_build()
         self.assertEqual(run.call_args_list[0].args[0][-1], "prepare")
         self.assertFalse(any("--build-only" in call.args[0] for call in run.call_args_list))
