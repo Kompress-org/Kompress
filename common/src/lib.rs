@@ -188,8 +188,8 @@ pub mod proto {
         pub mod search {
             include!("proto/kompress.search.rs");
         }
-        pub mod search2 {
-            include!("proto/kompress.search2.rs");
+        pub mod structured_search {
+            include!("proto/kompress.structured_search.rs");
         }
         pub mod table_validation {
             include!("proto/kompress.table_validation.rs");

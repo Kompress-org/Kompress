@@ -89,7 +89,7 @@ OK: GetHealth.
 
 OK: ReindexTableChunk, ReindexTable, ReindexProfile.
 
-## Search2
+## StructuredSearch
 
 | RPC | state | evidence | note |
 |---|---|---|---|

@@ -1,12 +1,13 @@
-// In common/proto/search2.proto
+// In common/proto/structured_search.proto
 syntax = "proto3";
-package kompress.search2;
+package kompress.structured_search;
 
-service Search2 {
-  rpc SearchTable(Search2Request) returns (Search2Response);
+// Filters one table in the database itself. Searcher reads the full-text index.
+service StructuredSearch {
+  rpc SearchTable(SearchTableRequest) returns (SearchTableResponse);
 }
 
-message Search2Request {
+message SearchTableRequest {
   string profile_name = 1;
   string table_name = 2;
   repeated ColumnFilter column_filters = 3;
@@ -24,22 +25,22 @@ message ColumnFilter {
 }
 
 enum FilterType {
-  EQUALS = 0;
-  CONTAINS = 1;
-  STARTS_WITH = 2;
-  ENDS_WITH = 3;
-  RANGE = 4;
-  GREATER_THAN = 5;
-  LESS_THAN = 6;
-  IS_NULL = 7;
-  IS_NOT_NULL = 8;
+  FILTER_TYPE_UNSPECIFIED = 0;
+  FILTER_TYPE_EQUALS = 1;
+  FILTER_TYPE_CONTAINS = 2;
+  FILTER_TYPE_STARTS_WITH = 3;
+  FILTER_TYPE_ENDS_WITH = 4;
+  FILTER_TYPE_RANGE = 5;
+  FILTER_TYPE_GREATER_THAN = 6;
+  FILTER_TYPE_LESS_THAN = 7;
+  FILTER_TYPE_IS_NULL = 8;
+  FILTER_TYPE_IS_NOT_NULL = 9;
 }
 
-message Search2Response {
+message SearchTableResponse {
   message Hit {
     int64 id = 1;
     string content_json = 2; // No score - this is SQL-based
-    optional string match_info = 3; // Info about which columns matched
     repeated string row_display_values = 4; // Configured human-readable values for this row
     repeated string row_display_columns = 5;
     // The row each link column points at, by link column. A link with no

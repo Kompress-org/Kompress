@@ -43,7 +43,7 @@ use common::proto::kompress::search::{
 use common::proto::kompress::posting_templates::{
     self as posting_templates, posting_templates_client::PostingTemplatesClient,
 };
-use common::proto::kompress::search2::search2_client::Search2Client;
+use common::proto::kompress::structured_search::structured_search_client::StructuredSearchClient;
 use common::proto::kompress::table_definition::{
     ApplyInvoiceTemplateTableRequest, CreateCustomExchangeRatesTableRequest,
     CreateCustomExchangeRatesTableResponse, CreateInvoiceTemplateTableResponse,
@@ -111,7 +111,7 @@ pub struct GrpcClient {
     exchange_rate_client: ExchangeRateServiceClient<Channel>,
     ecb_client: EcbServiceClient<Channel>,
     analytics_client: AnalyticsServiceClient<Channel>,
-    search2_client: Search2Client<Channel>,
+    structured_search_client: StructuredSearchClient<Channel>,
     pub auth_token: Option<String>,
 }
 
@@ -195,7 +195,7 @@ impl GrpcClient {
         let exchange_rate_client = ExchangeRateServiceClient::new(channel.clone());
         let ecb_client = EcbServiceClient::new(channel.clone());
         let analytics_client = AnalyticsServiceClient::new(channel.clone());
-        let search2_client = Search2Client::new(channel.clone());
+        let structured_search_client = StructuredSearchClient::new(channel.clone());
 
         Ok(Self {
             channel,
@@ -212,7 +212,7 @@ impl GrpcClient {
             exchange_rate_client,
             ecb_client,
             analytics_client,
-            search2_client,
+            structured_search_client,
             auth_token: None,
         })
     }
@@ -2003,11 +2003,11 @@ impl GrpcClient {
 
     pub async fn search_table(
         &mut self,
-        request: common::proto::kompress::search2::Search2Request,
-    ) -> Result<common::proto::kompress::search2::Search2Response> {
+        request: common::proto::kompress::structured_search::SearchTableRequest,
+    ) -> Result<common::proto::kompress::structured_search::SearchTableResponse> {
         let request = self.authenticated_request(request)?;
         Ok(self
-            .search2_client
+            .structured_search_client
             .search_table(request)
             .await
             .context("gRPC SearchTable call failed")?

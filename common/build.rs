@@ -22,7 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/connection_management.proto",
         "proto/backup.proto",
         "proto/search.proto",
-        "proto/search2.proto",
+        "proto/structured_search.proto",
         "proto/carry_rules.proto",
         "proto/table_definition.proto",
         "proto/table_interaction.proto",
@@ -155,7 +155,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .type_attribute(".kompress.ecb", serde)
         .type_attribute(".kompress.exchange_rates", serde)
         .type_attribute(".kompress.search", serde)
-        .type_attribute(".kompress.search2", serde)
+        .type_attribute(".kompress.structured_search", serde)
         .type_attribute(".kompress.table_definition", serde)
         .type_attribute(".kompress.carry_rules", serde)
         .type_attribute(
