@@ -335,7 +335,7 @@ message JournalLine {
   string deleted_at = 9;
   string source_table_name = 10;
   int64 source_record_id = 11;
-  int64 source_row_revision = 12;
+  int64 source_record_revision = 12;
   // Populated on a replacement created by CorrectJournal.
   int64 supersedes_line_id = 13;
   string correction_reason = 14;

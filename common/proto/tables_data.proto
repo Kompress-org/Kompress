@@ -57,15 +57,20 @@ service TablesData {
 
   rpc GetRecordStatus(GetTableDataRequest) returns (RecordStatus);
   rpc ListRetiredRecords(RetiredRecordsRequest) returns (RetiredRecords);
-  rpc LockRecordManually(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
-  rpc PreviewUnlockRecordManually(RecordLifecycleActionRequest) returns (OwnerMovePreview);
-  rpc UnlockRecordManually(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
-  rpc RetireRecord(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
+
+  // Adds or removes the one lock a person holds on the record. Locks of
+  // modules, connected records and owners are independent, so the record can
+  // stay protected after its manual lock is gone. Every action below returns
+  // the protection that results from it.
+  rpc AddManualLock(RecordLifecycleActionRequest) returns (RecordStatus);
+  rpc PreviewRemoveManualLock(RecordLifecycleActionRequest) returns (OwnerMovePreview);
+  rpc RemoveManualLock(RecordLifecycleActionRequest) returns (RecordStatus);
+  rpc RetireRecord(RecordLifecycleActionRequest) returns (RecordStatus);
   rpc PreviewRestoreRecord(RecordLifecycleActionRequest) returns (OwnerMovePreview);
-  rpc RestoreRecord(RecordLifecycleActionRequest) returns (RecordLifecycleActionResponse);
+  rpc RestoreRecord(RecordLifecycleActionRequest) returns (RecordStatus);
   rpc ListDeletionBlockers(DeletionBlockersRequest) returns (DeletionBlockers);
   rpc ListRecordAuditEvents(ListRecordAuditEventsRequest) returns (ListAuditEventsResponse);
-  rpc ListSchemaAuditEvents(ListSchemaAuditEventsRequest) returns (ListAuditEventsResponse);
+  rpc ListProfileAuditEvents(ListProfileAuditEventsRequest) returns (ListAuditEventsResponse);
 
   // Soft-delete a single record (sets deleted = true) if it exists and is not already deleted.
   //
@@ -95,8 +100,8 @@ service TablesData {
   rpc ListRecordVersions(GetTableDataRequest) returns (RecordVersionList);
   rpc CreateRecordVersion(CreateRecordVersionRequest) returns (RecordVersionInfo);
   rpc GetRecordVersion(GetRecordVersionRequest) returns (RecordVersionGraph);
-  rpc GetVersionActions(GetTableDataRequest) returns (VersionActions);
-  rpc SetVersionActions(VersionActions) returns (VersionActions);
+  rpc GetRecordVersionPolicy(GetRecordVersionPolicyRequest) returns (RecordVersionPolicy);
+  rpc SetRecordVersionPolicy(SetRecordVersionPolicyRequest) returns (RecordVersionPolicy);
 
   rpc PreviewCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
   rpc ApplyCopiedFields(CopiedFieldsRequest) returns (CopiedFieldsResponse);
@@ -235,8 +240,8 @@ message PostTableDataResponse {
   // The id of the inserted row.
   int64 inserted_id = 3;
 
-  // Revision committed for the inserted row.
-  int64 row_revision = 4;
+  // Revision committed for the inserted record.
+  int64 record_revision = 4;
 
   repeated kompress.common.ModuleRecordReference module_records = 5;
 
@@ -433,7 +438,7 @@ message PutTableDataRequest {
   // On review-required, use PreviewOwnerMove and PutTableDataConfirmed.
   map<string, kompress.common.CellWrite> data = 4;
 
-  // Required. Revision returned when this row was loaded or last saved.
+  // Required. Revision returned when this record was loaded or last saved.
   int64 expected_revision = 5;
 }
 
@@ -475,7 +480,7 @@ message OwnerMovePreview {
 message RefreshedSource {
   string column = 1;
   int64 source_id = 2;
-  // Source row revisions before and after the refresh.
+  // Revisions of the source record before and after the refresh.
   int64 before_revision = 3;
   int64 after_revision = 4;
   optional int64 before_entry_id = 5;
@@ -493,8 +498,8 @@ message PutTableDataResponse {
   // The id of the updated row.
   int64 updated_id = 3;
 
-  // Revision committed for the updated row.
-  int64 row_revision = 4;
+  // Revision committed for the updated record.
+  int64 record_revision = 4;
 
   repeated kompress.common.ModuleRecordReference module_records = 5;
 
@@ -502,11 +507,23 @@ message PutTableDataResponse {
   repeated ValueOverride value_overrides = 6;
 }
 
+// Whether the record as a whole is protected, whoever holds the locks.
 enum RecordLockState {
   RECORD_LOCK_STATE_UNSPECIFIED = 0;
-  RECORD_LOCK_STATE_UNLOCKED = 1;
+  // Nothing protects the whole record. Single columns still can be, see
+  // RecordStatus.locked_columns.
+  RECORD_LOCK_STATE_OPEN = 1;
   RECORD_LOCK_STATE_LOCKED = 2;
   RECORD_LOCK_STATE_SEALED = 3;
+}
+
+// A change of the record's own protection or use.
+enum RecordAction {
+  RECORD_ACTION_UNSPECIFIED = 0;
+  RECORD_ACTION_ADD_MANUAL_LOCK = 1;
+  RECORD_ACTION_REMOVE_MANUAL_LOCK = 2;
+  RECORD_ACTION_RETIRE = 3;
+  RECORD_ACTION_RESTORE = 4;
 }
 
 // Public value semantics. Keep private link targets and enum options on the server.
@@ -549,16 +566,22 @@ enum RecordDelivery {
   RECORD_DELIVERY_SEND_AGAIN = 10;
 }
 
+// The protection of a record in independent parts. None of them follows from
+// another: a manual lock can be one of several locks, an open record can have
+// protected columns, and an owner can restrict a record without own locks.
 message RecordStatus {
   bool supported = 1;
+  // The strongest lock on the record itself.
   RecordLockState lock_state = 2;
+  // A person holds one of the locks on the record itself.
   bool manually_locked = 3;
   google.protobuf.Timestamp retired_at = 4;
+  // An owner of the record is protected or retired, which also restricts it.
   bool inherited = 5;
   optional string owner_table = 6;
   optional int64 owner_id = 7;
   bool owner_retired = 8;
-  int64 row_revision = 9;
+  int64 record_revision = 9;
   optional string owner_link_column = 10;
   bool dynamic = 11;
   RecordDelivery delivery_state = 12;
@@ -566,6 +589,9 @@ message RecordStatus {
   string delivery_reason = 13;
   // Columns filled in for this record, which a person cannot change here.
   repeated LockedColumn locked_columns = 14;
+  // What this person may do now, decided by the server from the parts above and
+  // the permissions of the person. The action itself checks everything again.
+  repeated RecordAction available_actions = 20;
 }
 
 message LockedColumn {
@@ -584,7 +610,7 @@ message RetiredRecordsRequest {
 
 message RetiredRecord {
   int64 id = 1;
-  int64 row_revision = 2;
+  int64 record_revision = 2;
   google.protobuf.Timestamp retired_at = 3;
   repeated string label = 4;
   bool sealed = 5;
@@ -606,25 +632,21 @@ message RecordLifecycleActionRequest {
   string preview_token = 6;
 }
 
-message RecordLifecycleActionResponse {
-  int64 row_revision = 1;
-  RecordLockState lock_state = 2;
-  // RFC 3339 timestamp, absent for an active row.
-  optional string retired_at = 3;
-}
-
-enum RecordAuditEventKind {
-  RECORD_AUDIT_EVENT_KIND_UNSPECIFIED = 0;
-  RECORD_AUDIT_EVENT_KIND_VERSION_SAVED = 1;
-  RECORD_AUDIT_EVENT_KIND_RECORD_LOCKED = 2;
-  RECORD_AUDIT_EVENT_KIND_RECORD_UNLOCKED = 3;
-  RECORD_AUDIT_EVENT_KIND_RECORD_SEALED = 4;
-  RECORD_AUDIT_EVENT_KIND_RECORD_RETIRED = 5;
-  RECORD_AUDIT_EVENT_KIND_RECORD_RESTORED = 6;
-  RECORD_AUDIT_EVENT_KIND_RECORD_SOFT_DELETED = 7;
-  RECORD_AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
-  RECORD_AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
-  RECORD_AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
+// Events of records, accounting periods and the profile itself.
+enum AuditEventKind {
+  AUDIT_EVENT_KIND_UNSPECIFIED = 0;
+  AUDIT_EVENT_KIND_VERSION_SAVED = 1;
+  // A person added or removed their lock. Other locks can protect the record
+  // before and after, see AuditEvent.resulting_lock_state.
+  AUDIT_EVENT_KIND_MANUAL_RECORD_LOCK_ADDED = 2;
+  AUDIT_EVENT_KIND_MANUAL_RECORD_LOCK_REMOVED = 3;
+  AUDIT_EVENT_KIND_RECORD_SEALED = 4;
+  AUDIT_EVENT_KIND_RECORD_RETIRED = 5;
+  AUDIT_EVENT_KIND_RECORD_RESTORED = 6;
+  AUDIT_EVENT_KIND_RECORD_SOFT_DELETED = 7;
+  AUDIT_EVENT_KIND_PERIOD_CLOSED = 8;
+  AUDIT_EVENT_KIND_PERIOD_REOPENED = 9;
+  AUDIT_EVENT_KIND_PROFILE_APPROVED = 10;
 }
 
 message DeletionBlockersRequest {
@@ -667,28 +689,32 @@ message LedgerMovement {
   string unit = 8;
 }
 
-message ListSchemaAuditEventsRequest {
+message ListProfileAuditEventsRequest {
   string profile_name = 1;
-  RecordAuditEventKind event_kind = 2;
+  AuditEventKind event_kind = 2;
   // Defaults to 200 when zero and is capped at 1000.
   uint32 limit = 3;
 }
 
-message RecordAuditEvent {
+message AuditEvent {
   int64 id = 1;
   optional int64 table_definition_id = 2;
+  // Absent for events of a period or the profile.
   optional int64 row_id = 3;
-  RecordAuditEventKind event_kind = 4;
+  AuditEventKind event_kind = 4;
   optional string actor_id = 5;
   string occurred_at = 6;
-  optional int64 row_revision = 7;
+  optional int64 record_revision = 7;
   optional int64 version_number = 8;
   string reason = 9;
+  // As stored, under the keys used when the event was written.
   string details_json = 10;
+  // State of the record after a lock, seal, retirement or restore.
+  optional RecordLockState resulting_lock_state = 12;
 }
 
 message ListAuditEventsResponse {
-  repeated RecordAuditEvent events = 1;
+  repeated AuditEvent events = 1;
 }
 
 // Soft-delete a single row.
@@ -771,12 +797,34 @@ message CreateRecordVersionRequest {
   string version_review_token = 7;
 }
 
-message VersionActions {
+// Belongs to a table, never to one of its records.
+message GetRecordVersionPolicyRequest {
+  string profile_name = 1;
+  string table_name = 2;
+}
+
+message SetRecordVersionPolicyRequest {
   string profile_name = 1;
   string table_name = 2;
   string script = 3;
-  int64 revision = 4;
+  // RecordVersionPolicy.revision the change is based on. Zero sets a policy for
+  // a table that has none.
+  int64 expected_revision = 4;
   bool manual = 5;
+  repeated string buttons = 6;
+}
+
+// When the records of a table get a named version.
+message RecordVersionPolicy {
+  string profile_name = 1;
+  string table_name = 2;
+  // Event script that saves versions by itself. Empty when there is none.
+  string script = 3;
+  // Zero when the table has no policy yet.
+  int64 revision = 4;
+  // A person may save a version under a name of their own.
+  bool manual = 5;
+  // Names offered as buttons.
   repeated string buttons = 6;
 }
 
@@ -795,7 +843,7 @@ message VersionMember {
   repeated LedgerMovement movements = 7;
   repeated ValueOverride overrides = 8;
   repeated VersionCalculation calculations = 9;
-  int64 row_revision = 10;
+  int64 record_revision = 10;
   repeated string label = 11;
   optional google.protobuf.Timestamp captured_at = 12;
   repeated VersionFieldMetadata field_metadata = 13;
@@ -1163,7 +1211,7 @@ message CopiedField {
   RecordFieldKind field_type = 2;
   string source_table = 3;
   int64 source_id = 4;
-  // Accepted and latest source row revisions for this field.
+  // Accepted and latest revisions of the source record for this field.
   int64 source_revision = 5;
   int64 latest_revision = 6;
   kompress.common.CellValue copied = 7;

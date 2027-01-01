@@ -852,7 +852,7 @@ pub struct ButtonRequest {
     pub connection: ::prost::alloc::string::String,
     #[prost(int64, tag = "3")]
     pub source: i64,
-    /// The row revision the person sees.
+    /// The record revision the person sees.
     #[prost(int64, tag = "4")]
     pub revision: i64,
 }

@@ -19,9 +19,9 @@ pub struct ExchangeRateSelection {
     /// Select this exact saved custom_rates row, rather than selecting by date.
     #[prost(int64, optional, tag = "6")]
     pub custom_rate_record_id: ::core::option::Option<i64>,
-    /// Omit for the current revision.
+    /// Revision of that record. Omit for the current one.
     #[prost(int64, optional, tag = "7")]
-    pub custom_rate_row_revision: ::core::option::Option<i64>,
+    pub custom_rate_revision: ::core::option::Option<i64>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -91,7 +91,7 @@ pub struct PreviewDirectConversionResponse {
     #[prost(int64, optional, tag = "20")]
     pub custom_rate_record_id: ::core::option::Option<i64>,
     #[prost(int64, optional, tag = "21")]
-    pub custom_rate_row_revision: ::core::option::Option<i64>,
+    pub custom_rate_revision: ::core::option::Option<i64>,
     #[prost(string, optional, tag = "22")]
     pub custom_rate_note: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(enumeration = "ExchangeRateDateRule", tag = "23")]
@@ -129,7 +129,7 @@ pub struct ConversionEvidence {
     #[prost(int64, tag = "1")]
     pub evidence_id: i64,
     #[prost(int64, tag = "2")]
-    pub row_revision: i64,
+    pub record_revision: i64,
     #[prost(message, optional, tag = "3")]
     pub original: ::core::option::Option<super::common::Money>,
     #[prost(message, optional, tag = "5")]
@@ -171,7 +171,7 @@ pub struct ConversionEvidence {
     #[prost(int64, optional, tag = "24")]
     pub custom_rate_record_id: ::core::option::Option<i64>,
     #[prost(int64, optional, tag = "25")]
-    pub custom_rate_row_revision: ::core::option::Option<i64>,
+    pub custom_rate_revision: ::core::option::Option<i64>,
     #[prost(string, optional, tag = "26")]
     pub custom_rate_note: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, tag = "27")]

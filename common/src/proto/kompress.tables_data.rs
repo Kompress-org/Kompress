@@ -117,9 +117,9 @@ pub struct PostTableDataResponse {
     /// The id of the inserted row.
     #[prost(int64, tag = "3")]
     pub inserted_id: i64,
-    /// Revision committed for the inserted row.
+    /// Revision committed for the inserted record.
     #[prost(int64, tag = "4")]
-    pub row_revision: i64,
+    pub record_revision: i64,
     #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
     /// Every active override of this row, including manual values equal to their source.
@@ -377,7 +377,7 @@ pub struct PutTableDataRequest {
         ::prost::alloc::string::String,
         super::common::CellWrite,
     >,
-    /// Required. Revision returned when this row was loaded or last saved.
+    /// Required. Revision returned when this record was loaded or last saved.
     #[prost(int64, tag = "5")]
     pub expected_revision: i64,
 }
@@ -452,7 +452,7 @@ pub struct RefreshedSource {
     pub column: ::prost::alloc::string::String,
     #[prost(int64, tag = "2")]
     pub source_id: i64,
-    /// Source row revisions before and after the refresh.
+    /// Revisions of the source record before and after the refresh.
     #[prost(int64, tag = "3")]
     pub before_revision: i64,
     #[prost(int64, tag = "4")]
@@ -476,26 +476,32 @@ pub struct PutTableDataResponse {
     /// The id of the updated row.
     #[prost(int64, tag = "3")]
     pub updated_id: i64,
-    /// Revision committed for the updated row.
+    /// Revision committed for the updated record.
     #[prost(int64, tag = "4")]
-    pub row_revision: i64,
+    pub record_revision: i64,
     #[prost(message, repeated, tag = "5")]
     pub module_records: ::prost::alloc::vec::Vec<super::common::ModuleRecordReference>,
     /// Every active override of this row.
     #[prost(message, repeated, tag = "6")]
     pub value_overrides: ::prost::alloc::vec::Vec<ValueOverride>,
 }
+/// The protection of a record in independent parts. None of them follows from
+/// another: a manual lock can be one of several locks, an open record can have
+/// protected columns, and an owner can restrict a record without own locks.
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RecordStatus {
     #[prost(bool, tag = "1")]
     pub supported: bool,
+    /// The strongest lock on the record itself.
     #[prost(enumeration = "RecordLockState", tag = "2")]
     pub lock_state: i32,
+    /// A person holds one of the locks on the record itself.
     #[prost(bool, tag = "3")]
     pub manually_locked: bool,
     #[prost(message, optional, tag = "4")]
     pub retired_at: ::core::option::Option<::prost_types::Timestamp>,
+    /// An owner of the record is protected or retired, which also restricts it.
     #[prost(bool, tag = "5")]
     pub inherited: bool,
     #[prost(string, optional, tag = "6")]
@@ -505,7 +511,7 @@ pub struct RecordStatus {
     #[prost(bool, tag = "8")]
     pub owner_retired: bool,
     #[prost(int64, tag = "9")]
-    pub row_revision: i64,
+    pub record_revision: i64,
     #[prost(string, optional, tag = "10")]
     pub owner_link_column: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(bool, tag = "11")]
@@ -518,6 +524,10 @@ pub struct RecordStatus {
     /// Columns filled in for this record, which a person cannot change here.
     #[prost(message, repeated, tag = "14")]
     pub locked_columns: ::prost::alloc::vec::Vec<LockedColumn>,
+    /// What this person may do now, decided by the server from the parts above and
+    /// the permissions of the person. The action itself checks everything again.
+    #[prost(enumeration = "RecordAction", repeated, tag = "20")]
+    pub available_actions: ::prost::alloc::vec::Vec<i32>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -546,7 +556,7 @@ pub struct RetiredRecord {
     #[prost(int64, tag = "1")]
     pub id: i64,
     #[prost(int64, tag = "2")]
-    pub row_revision: i64,
+    pub record_revision: i64,
     #[prost(message, optional, tag = "3")]
     pub retired_at: ::core::option::Option<::prost_types::Timestamp>,
     #[prost(string, repeated, tag = "4")]
@@ -580,18 +590,6 @@ pub struct RecordLifecycleActionRequest {
     pub reason: ::prost::alloc::string::String,
     #[prost(string, tag = "6")]
     pub preview_token: ::prost::alloc::string::String,
-}
-#[allow(clippy::all)]
-#[derive(serde::Serialize, serde::Deserialize)]
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RecordLifecycleActionResponse {
-    #[prost(int64, tag = "1")]
-    pub row_revision: i64,
-    #[prost(enumeration = "RecordLockState", tag = "2")]
-    pub lock_state: i32,
-    /// RFC 3339 timestamp, absent for an active row.
-    #[prost(string, optional, tag = "3")]
-    pub retired_at: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -662,10 +660,10 @@ pub struct LedgerMovement {
 }
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ListSchemaAuditEventsRequest {
+pub struct ListProfileAuditEventsRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
-    #[prost(enumeration = "RecordAuditEventKind", tag = "2")]
+    #[prost(enumeration = "AuditEventKind", tag = "2")]
     pub event_kind: i32,
     /// Defaults to 200 when zero and is capped at 1000.
     #[prost(uint32, tag = "3")]
@@ -674,34 +672,39 @@ pub struct ListSchemaAuditEventsRequest {
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RecordAuditEvent {
+pub struct AuditEvent {
     #[prost(int64, tag = "1")]
     pub id: i64,
     #[prost(int64, optional, tag = "2")]
     pub table_definition_id: ::core::option::Option<i64>,
+    /// Absent for events of a period or the profile.
     #[prost(int64, optional, tag = "3")]
     pub row_id: ::core::option::Option<i64>,
-    #[prost(enumeration = "RecordAuditEventKind", tag = "4")]
+    #[prost(enumeration = "AuditEventKind", tag = "4")]
     pub event_kind: i32,
     #[prost(string, optional, tag = "5")]
     pub actor_id: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, tag = "6")]
     pub occurred_at: ::prost::alloc::string::String,
     #[prost(int64, optional, tag = "7")]
-    pub row_revision: ::core::option::Option<i64>,
+    pub record_revision: ::core::option::Option<i64>,
     #[prost(int64, optional, tag = "8")]
     pub version_number: ::core::option::Option<i64>,
     #[prost(string, tag = "9")]
     pub reason: ::prost::alloc::string::String,
+    /// As stored, under the keys used when the event was written.
     #[prost(string, tag = "10")]
     pub details_json: ::prost::alloc::string::String,
+    /// State of the record after a lock, seal, retirement or restore.
+    #[prost(enumeration = "RecordLockState", optional, tag = "12")]
+    pub resulting_lock_state: ::core::option::Option<i32>,
 }
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ListAuditEventsResponse {
     #[prost(message, repeated, tag = "1")]
-    pub events: ::prost::alloc::vec::Vec<RecordAuditEvent>,
+    pub events: ::prost::alloc::vec::Vec<AuditEvent>,
 }
 /// Soft-delete a single row.
 #[allow(clippy::all)]
@@ -825,19 +828,51 @@ pub struct CreateRecordVersionRequest {
     #[prost(string, tag = "7")]
     pub version_review_token: ::prost::alloc::string::String,
 }
+/// Belongs to a table, never to one of its records.
 #[allow(clippy::all)]
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct VersionActions {
+pub struct GetRecordVersionPolicyRequest {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+}
+#[allow(clippy::all)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetRecordVersionPolicyRequest {
     #[prost(string, tag = "1")]
     pub profile_name: ::prost::alloc::string::String,
     #[prost(string, tag = "2")]
     pub table_name: ::prost::alloc::string::String,
     #[prost(string, tag = "3")]
     pub script: ::prost::alloc::string::String,
+    /// RecordVersionPolicy.revision the change is based on. Zero sets a policy for
+    /// a table that has none.
     #[prost(int64, tag = "4")]
-    pub revision: i64,
+    pub expected_revision: i64,
     #[prost(bool, tag = "5")]
     pub manual: bool,
+    #[prost(string, repeated, tag = "6")]
+    pub buttons: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// When the records of a table get a named version.
+#[allow(clippy::all)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RecordVersionPolicy {
+    #[prost(string, tag = "1")]
+    pub profile_name: ::prost::alloc::string::String,
+    #[prost(string, tag = "2")]
+    pub table_name: ::prost::alloc::string::String,
+    /// Event script that saves versions by itself. Empty when there is none.
+    #[prost(string, tag = "3")]
+    pub script: ::prost::alloc::string::String,
+    /// Zero when the table has no policy yet.
+    #[prost(int64, tag = "4")]
+    pub revision: i64,
+    /// A person may save a version under a name of their own.
+    #[prost(bool, tag = "5")]
+    pub manual: bool,
+    /// Names offered as buttons.
     #[prost(string, repeated, tag = "6")]
     pub buttons: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
@@ -870,7 +905,7 @@ pub struct VersionMember {
     #[prost(message, repeated, tag = "9")]
     pub calculations: ::prost::alloc::vec::Vec<VersionCalculation>,
     #[prost(int64, tag = "10")]
-    pub row_revision: i64,
+    pub record_revision: i64,
     #[prost(string, repeated, tag = "11")]
     pub label: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(message, optional, tag = "12")]
@@ -1389,7 +1424,7 @@ pub struct CopiedField {
     pub source_table: ::prost::alloc::string::String,
     #[prost(int64, tag = "4")]
     pub source_id: i64,
-    /// Accepted and latest source row revisions for this field.
+    /// Accepted and latest revisions of the source record for this field.
     #[prost(int64, tag = "5")]
     pub source_revision: i64,
     #[prost(int64, tag = "6")]
@@ -1529,13 +1564,16 @@ impl ImportReferenceMatch {
         }
     }
 }
+/// Whether the record as a whole is protected, whoever holds the locks.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
 pub enum RecordLockState {
     Unspecified = 0,
-    Unlocked = 1,
+    /// Nothing protects the whole record. Single columns still can be, see
+    /// RecordStatus.locked_columns.
+    Open = 1,
     Locked = 2,
     Sealed = 3,
 }
@@ -1547,7 +1585,7 @@ impl RecordLockState {
     pub fn as_str_name(&self) -> &'static str {
         match self {
             Self::Unspecified => "RECORD_LOCK_STATE_UNSPECIFIED",
-            Self::Unlocked => "RECORD_LOCK_STATE_UNLOCKED",
+            Self::Open => "RECORD_LOCK_STATE_OPEN",
             Self::Locked => "RECORD_LOCK_STATE_LOCKED",
             Self::Sealed => "RECORD_LOCK_STATE_SEALED",
         }
@@ -1556,9 +1594,46 @@ impl RecordLockState {
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
             "RECORD_LOCK_STATE_UNSPECIFIED" => Some(Self::Unspecified),
-            "RECORD_LOCK_STATE_UNLOCKED" => Some(Self::Unlocked),
+            "RECORD_LOCK_STATE_OPEN" => Some(Self::Open),
             "RECORD_LOCK_STATE_LOCKED" => Some(Self::Locked),
             "RECORD_LOCK_STATE_SEALED" => Some(Self::Sealed),
+            _ => None,
+        }
+    }
+}
+/// A change of the record's own protection or use.
+#[allow(clippy::all)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
+#[repr(i32)]
+pub enum RecordAction {
+    Unspecified = 0,
+    AddManualLock = 1,
+    RemoveManualLock = 2,
+    Retire = 3,
+    Restore = 4,
+}
+impl RecordAction {
+    /// String value of the enum field names used in the ProtoBuf definition.
+    ///
+    /// The values are not transformed in any way and thus are considered stable
+    /// (if the ProtoBuf definition does not change) and safe for programmatic use.
+    pub fn as_str_name(&self) -> &'static str {
+        match self {
+            Self::Unspecified => "RECORD_ACTION_UNSPECIFIED",
+            Self::AddManualLock => "RECORD_ACTION_ADD_MANUAL_LOCK",
+            Self::RemoveManualLock => "RECORD_ACTION_REMOVE_MANUAL_LOCK",
+            Self::Retire => "RECORD_ACTION_RETIRE",
+            Self::Restore => "RECORD_ACTION_RESTORE",
+        }
+    }
+    /// Creates an enum from field names used in the ProtoBuf definition.
+    pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
+        match value {
+            "RECORD_ACTION_UNSPECIFIED" => Some(Self::Unspecified),
+            "RECORD_ACTION_ADD_MANUAL_LOCK" => Some(Self::AddManualLock),
+            "RECORD_ACTION_REMOVE_MANUAL_LOCK" => Some(Self::RemoveManualLock),
+            "RECORD_ACTION_RETIRE" => Some(Self::Retire),
+            "RECORD_ACTION_RESTORE" => Some(Self::Restore),
             _ => None,
         }
     }
@@ -1695,15 +1770,18 @@ impl RecordDelivery {
         }
     }
 }
+/// Events of records, accounting periods and the profile itself.
 #[allow(clippy::all)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, ::prost::Enumeration)]
 #[repr(i32)]
-pub enum RecordAuditEventKind {
+pub enum AuditEventKind {
     Unspecified = 0,
     VersionSaved = 1,
-    RecordLocked = 2,
-    RecordUnlocked = 3,
+    /// A person added or removed their lock. Other locks can protect the record
+    /// before and after, see AuditEvent.resulting_lock_state.
+    ManualRecordLockAdded = 2,
+    ManualRecordLockRemoved = 3,
     RecordSealed = 4,
     RecordRetired = 5,
     RecordRestored = 6,
@@ -1712,42 +1790,46 @@ pub enum RecordAuditEventKind {
     PeriodReopened = 9,
     ProfileApproved = 10,
 }
-impl RecordAuditEventKind {
+impl AuditEventKind {
     /// String value of the enum field names used in the ProtoBuf definition.
     ///
     /// The values are not transformed in any way and thus are considered stable
     /// (if the ProtoBuf definition does not change) and safe for programmatic use.
     pub fn as_str_name(&self) -> &'static str {
         match self {
-            Self::Unspecified => "RECORD_AUDIT_EVENT_KIND_UNSPECIFIED",
-            Self::VersionSaved => "RECORD_AUDIT_EVENT_KIND_VERSION_SAVED",
-            Self::RecordLocked => "RECORD_AUDIT_EVENT_KIND_RECORD_LOCKED",
-            Self::RecordUnlocked => "RECORD_AUDIT_EVENT_KIND_RECORD_UNLOCKED",
-            Self::RecordSealed => "RECORD_AUDIT_EVENT_KIND_RECORD_SEALED",
-            Self::RecordRetired => "RECORD_AUDIT_EVENT_KIND_RECORD_RETIRED",
-            Self::RecordRestored => "RECORD_AUDIT_EVENT_KIND_RECORD_RESTORED",
-            Self::RecordSoftDeleted => "RECORD_AUDIT_EVENT_KIND_RECORD_SOFT_DELETED",
-            Self::PeriodClosed => "RECORD_AUDIT_EVENT_KIND_PERIOD_CLOSED",
-            Self::PeriodReopened => "RECORD_AUDIT_EVENT_KIND_PERIOD_REOPENED",
-            Self::ProfileApproved => "RECORD_AUDIT_EVENT_KIND_PROFILE_APPROVED",
+            Self::Unspecified => "AUDIT_EVENT_KIND_UNSPECIFIED",
+            Self::VersionSaved => "AUDIT_EVENT_KIND_VERSION_SAVED",
+            Self::ManualRecordLockAdded => "AUDIT_EVENT_KIND_MANUAL_RECORD_LOCK_ADDED",
+            Self::ManualRecordLockRemoved => {
+                "AUDIT_EVENT_KIND_MANUAL_RECORD_LOCK_REMOVED"
+            }
+            Self::RecordSealed => "AUDIT_EVENT_KIND_RECORD_SEALED",
+            Self::RecordRetired => "AUDIT_EVENT_KIND_RECORD_RETIRED",
+            Self::RecordRestored => "AUDIT_EVENT_KIND_RECORD_RESTORED",
+            Self::RecordSoftDeleted => "AUDIT_EVENT_KIND_RECORD_SOFT_DELETED",
+            Self::PeriodClosed => "AUDIT_EVENT_KIND_PERIOD_CLOSED",
+            Self::PeriodReopened => "AUDIT_EVENT_KIND_PERIOD_REOPENED",
+            Self::ProfileApproved => "AUDIT_EVENT_KIND_PROFILE_APPROVED",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
     pub fn from_str_name(value: &str) -> ::core::option::Option<Self> {
         match value {
-            "RECORD_AUDIT_EVENT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
-            "RECORD_AUDIT_EVENT_KIND_VERSION_SAVED" => Some(Self::VersionSaved),
-            "RECORD_AUDIT_EVENT_KIND_RECORD_LOCKED" => Some(Self::RecordLocked),
-            "RECORD_AUDIT_EVENT_KIND_RECORD_UNLOCKED" => Some(Self::RecordUnlocked),
-            "RECORD_AUDIT_EVENT_KIND_RECORD_SEALED" => Some(Self::RecordSealed),
-            "RECORD_AUDIT_EVENT_KIND_RECORD_RETIRED" => Some(Self::RecordRetired),
-            "RECORD_AUDIT_EVENT_KIND_RECORD_RESTORED" => Some(Self::RecordRestored),
-            "RECORD_AUDIT_EVENT_KIND_RECORD_SOFT_DELETED" => {
-                Some(Self::RecordSoftDeleted)
+            "AUDIT_EVENT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
+            "AUDIT_EVENT_KIND_VERSION_SAVED" => Some(Self::VersionSaved),
+            "AUDIT_EVENT_KIND_MANUAL_RECORD_LOCK_ADDED" => {
+                Some(Self::ManualRecordLockAdded)
             }
-            "RECORD_AUDIT_EVENT_KIND_PERIOD_CLOSED" => Some(Self::PeriodClosed),
-            "RECORD_AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
-            "RECORD_AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
+            "AUDIT_EVENT_KIND_MANUAL_RECORD_LOCK_REMOVED" => {
+                Some(Self::ManualRecordLockRemoved)
+            }
+            "AUDIT_EVENT_KIND_RECORD_SEALED" => Some(Self::RecordSealed),
+            "AUDIT_EVENT_KIND_RECORD_RETIRED" => Some(Self::RecordRetired),
+            "AUDIT_EVENT_KIND_RECORD_RESTORED" => Some(Self::RecordRestored),
+            "AUDIT_EVENT_KIND_RECORD_SOFT_DELETED" => Some(Self::RecordSoftDeleted),
+            "AUDIT_EVENT_KIND_PERIOD_CLOSED" => Some(Self::PeriodClosed),
+            "AUDIT_EVENT_KIND_PERIOD_REOPENED" => Some(Self::PeriodReopened),
+            "AUDIT_EVENT_KIND_PROFILE_APPROVED" => Some(Self::ProfileApproved),
             _ => None,
         }
     }
@@ -2328,13 +2410,14 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn lock_record_manually(
+        /// Adds or removes the one lock a person holds on the record. Locks of
+        /// modules, connected records and owners are independent, so the record can
+        /// stay protected after its manual lock is gone. Every action below returns
+        /// the protection that results from it.
+        pub async fn add_manual_lock(
             &mut self,
             request: impl tonic::IntoRequest<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -2345,19 +2428,16 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/LockRecordManually",
+                "/kompress.tables_data.TablesData/AddManualLock",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
-                    GrpcMethod::new(
-                        "kompress.tables_data.TablesData",
-                        "LockRecordManually",
-                    ),
+                    GrpcMethod::new("kompress.tables_data.TablesData", "AddManualLock"),
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn preview_unlock_record_manually(
+        pub async fn preview_remove_manual_lock(
             &mut self,
             request: impl tonic::IntoRequest<super::RecordLifecycleActionRequest>,
         ) -> std::result::Result<
@@ -2374,25 +2454,22 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/PreviewUnlockRecordManually",
+                "/kompress.tables_data.TablesData/PreviewRemoveManualLock",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
-                        "PreviewUnlockRecordManually",
+                        "PreviewRemoveManualLock",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn unlock_record_manually(
+        pub async fn remove_manual_lock(
             &mut self,
             request: impl tonic::IntoRequest<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -2403,14 +2480,14 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/UnlockRecordManually",
+                "/kompress.tables_data.TablesData/RemoveManualLock",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
-                        "UnlockRecordManually",
+                        "RemoveManualLock",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2418,10 +2495,7 @@ pub mod tables_data_client {
         pub async fn retire_record(
             &mut self,
             request: impl tonic::IntoRequest<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -2473,10 +2547,7 @@ pub mod tables_data_client {
         pub async fn restore_record(
             &mut self,
             request: impl tonic::IntoRequest<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        > {
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status> {
             self.inner
                 .ready()
                 .await
@@ -2554,9 +2625,9 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn list_schema_audit_events(
+        pub async fn list_profile_audit_events(
             &mut self,
-            request: impl tonic::IntoRequest<super::ListSchemaAuditEventsRequest>,
+            request: impl tonic::IntoRequest<super::ListProfileAuditEventsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListAuditEventsResponse>,
             tonic::Status,
@@ -2571,14 +2642,14 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/ListSchemaAuditEvents",
+                "/kompress.tables_data.TablesData/ListProfileAuditEvents",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
-                        "ListSchemaAuditEvents",
+                        "ListProfileAuditEvents",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -2772,10 +2843,13 @@ pub mod tables_data_client {
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn get_version_actions(
+        pub async fn get_record_version_policy(
             &mut self,
-            request: impl tonic::IntoRequest<super::GetTableDataRequest>,
-        ) -> std::result::Result<tonic::Response<super::VersionActions>, tonic::Status> {
+            request: impl tonic::IntoRequest<super::GetRecordVersionPolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordVersionPolicy>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -2786,22 +2860,25 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/GetVersionActions",
+                "/kompress.tables_data.TablesData/GetRecordVersionPolicy",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
-                        "GetVersionActions",
+                        "GetRecordVersionPolicy",
                     ),
                 );
             self.inner.unary(req, path, codec).await
         }
-        pub async fn set_version_actions(
+        pub async fn set_record_version_policy(
             &mut self,
-            request: impl tonic::IntoRequest<super::VersionActions>,
-        ) -> std::result::Result<tonic::Response<super::VersionActions>, tonic::Status> {
+            request: impl tonic::IntoRequest<super::SetRecordVersionPolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordVersionPolicy>,
+            tonic::Status,
+        > {
             self.inner
                 .ready()
                 .await
@@ -2812,14 +2889,14 @@ pub mod tables_data_client {
                 })?;
             let codec = tonic_prost::ProstCodec::default();
             let path = http::uri::PathAndQuery::from_static(
-                "/kompress.tables_data.TablesData/SetVersionActions",
+                "/kompress.tables_data.TablesData/SetRecordVersionPolicy",
             );
             let mut req = request.into_request();
             req.extensions_mut()
                 .insert(
                     GrpcMethod::new(
                         "kompress.tables_data.TablesData",
-                        "SetVersionActions",
+                        "SetRecordVersionPolicy",
                     ),
                 );
             self.inner.unary(req, path, codec).await
@@ -3365,34 +3442,29 @@ pub mod tables_data_server {
             &self,
             request: tonic::Request<super::RetiredRecordsRequest>,
         ) -> std::result::Result<tonic::Response<super::RetiredRecords>, tonic::Status>;
-        async fn lock_record_manually(
+        /// Adds or removes the one lock a person holds on the record. Locks of
+        /// modules, connected records and owners are independent, so the record can
+        /// stay protected after its manual lock is gone. Every action below returns
+        /// the protection that results from it.
+        async fn add_manual_lock(
             &self,
             request: tonic::Request<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        >;
-        async fn preview_unlock_record_manually(
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
+        async fn preview_remove_manual_lock(
             &self,
             request: tonic::Request<super::RecordLifecycleActionRequest>,
         ) -> std::result::Result<
             tonic::Response<super::OwnerMovePreview>,
             tonic::Status,
         >;
-        async fn unlock_record_manually(
+        async fn remove_manual_lock(
             &self,
             request: tonic::Request<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        >;
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
         async fn retire_record(
             &self,
             request: tonic::Request<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        >;
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
         async fn preview_restore_record(
             &self,
             request: tonic::Request<super::RecordLifecycleActionRequest>,
@@ -3403,10 +3475,7 @@ pub mod tables_data_server {
         async fn restore_record(
             &self,
             request: tonic::Request<super::RecordLifecycleActionRequest>,
-        ) -> std::result::Result<
-            tonic::Response<super::RecordLifecycleActionResponse>,
-            tonic::Status,
-        >;
+        ) -> std::result::Result<tonic::Response<super::RecordStatus>, tonic::Status>;
         async fn list_deletion_blockers(
             &self,
             request: tonic::Request<super::DeletionBlockersRequest>,
@@ -3421,9 +3490,9 @@ pub mod tables_data_server {
             tonic::Response<super::ListAuditEventsResponse>,
             tonic::Status,
         >;
-        async fn list_schema_audit_events(
+        async fn list_profile_audit_events(
             &self,
-            request: tonic::Request<super::ListSchemaAuditEventsRequest>,
+            request: tonic::Request<super::ListProfileAuditEventsRequest>,
         ) -> std::result::Result<
             tonic::Response<super::ListAuditEventsResponse>,
             tonic::Status,
@@ -3491,14 +3560,20 @@ pub mod tables_data_server {
             tonic::Response<super::RecordVersionGraph>,
             tonic::Status,
         >;
-        async fn get_version_actions(
+        async fn get_record_version_policy(
             &self,
-            request: tonic::Request<super::GetTableDataRequest>,
-        ) -> std::result::Result<tonic::Response<super::VersionActions>, tonic::Status>;
-        async fn set_version_actions(
+            request: tonic::Request<super::GetRecordVersionPolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordVersionPolicy>,
+            tonic::Status,
+        >;
+        async fn set_record_version_policy(
             &self,
-            request: tonic::Request<super::VersionActions>,
-        ) -> std::result::Result<tonic::Response<super::VersionActions>, tonic::Status>;
+            request: tonic::Request<super::SetRecordVersionPolicyRequest>,
+        ) -> std::result::Result<
+            tonic::Response<super::RecordVersionPolicy>,
+            tonic::Status,
+        >;
         async fn preview_copied_fields(
             &self,
             request: tonic::Request<super::CopiedFieldsRequest>,
@@ -4117,14 +4192,14 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/LockRecordManually" => {
+                "/kompress.tables_data.TablesData/AddManualLock" => {
                     #[allow(non_camel_case_types)]
-                    struct LockRecordManuallySvc<T: TablesData>(pub Arc<T>);
+                    struct AddManualLockSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
                     > tonic::server::UnaryService<super::RecordLifecycleActionRequest>
-                    for LockRecordManuallySvc<T> {
-                        type Response = super::RecordLifecycleActionResponse;
+                    for AddManualLockSvc<T> {
+                        type Response = super::RecordStatus;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -4135,8 +4210,7 @@ pub mod tables_data_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::lock_record_manually(&inner, request)
-                                    .await
+                                <T as TablesData>::add_manual_lock(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -4147,7 +4221,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = LockRecordManuallySvc(inner);
+                        let method = AddManualLockSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -4163,13 +4237,13 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/PreviewUnlockRecordManually" => {
+                "/kompress.tables_data.TablesData/PreviewRemoveManualLock" => {
                     #[allow(non_camel_case_types)]
-                    struct PreviewUnlockRecordManuallySvc<T: TablesData>(pub Arc<T>);
+                    struct PreviewRemoveManualLockSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
                     > tonic::server::UnaryService<super::RecordLifecycleActionRequest>
-                    for PreviewUnlockRecordManuallySvc<T> {
+                    for PreviewRemoveManualLockSvc<T> {
                         type Response = super::OwnerMovePreview;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -4181,7 +4255,7 @@ pub mod tables_data_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::preview_unlock_record_manually(
+                                <T as TablesData>::preview_remove_manual_lock(
                                         &inner,
                                         request,
                                     )
@@ -4196,7 +4270,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = PreviewUnlockRecordManuallySvc(inner);
+                        let method = PreviewRemoveManualLockSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -4212,14 +4286,14 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/UnlockRecordManually" => {
+                "/kompress.tables_data.TablesData/RemoveManualLock" => {
                     #[allow(non_camel_case_types)]
-                    struct UnlockRecordManuallySvc<T: TablesData>(pub Arc<T>);
+                    struct RemoveManualLockSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
                     > tonic::server::UnaryService<super::RecordLifecycleActionRequest>
-                    for UnlockRecordManuallySvc<T> {
-                        type Response = super::RecordLifecycleActionResponse;
+                    for RemoveManualLockSvc<T> {
+                        type Response = super::RecordStatus;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -4230,8 +4304,7 @@ pub mod tables_data_server {
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::unlock_record_manually(&inner, request)
-                                    .await
+                                <T as TablesData>::remove_manual_lock(&inner, request).await
                             };
                             Box::pin(fut)
                         }
@@ -4242,7 +4315,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = UnlockRecordManuallySvc(inner);
+                        let method = RemoveManualLockSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -4265,7 +4338,7 @@ pub mod tables_data_server {
                         T: TablesData,
                     > tonic::server::UnaryService<super::RecordLifecycleActionRequest>
                     for RetireRecordSvc<T> {
-                        type Response = super::RecordLifecycleActionResponse;
+                        type Response = super::RecordStatus;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -4356,7 +4429,7 @@ pub mod tables_data_server {
                         T: TablesData,
                     > tonic::server::UnaryService<super::RecordLifecycleActionRequest>
                     for RestoreRecordSvc<T> {
-                        type Response = super::RecordLifecycleActionResponse;
+                        type Response = super::RecordStatus;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
@@ -4486,13 +4559,13 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/ListSchemaAuditEvents" => {
+                "/kompress.tables_data.TablesData/ListProfileAuditEvents" => {
                     #[allow(non_camel_case_types)]
-                    struct ListSchemaAuditEventsSvc<T: TablesData>(pub Arc<T>);
+                    struct ListProfileAuditEventsSvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
-                    > tonic::server::UnaryService<super::ListSchemaAuditEventsRequest>
-                    for ListSchemaAuditEventsSvc<T> {
+                    > tonic::server::UnaryService<super::ListProfileAuditEventsRequest>
+                    for ListProfileAuditEventsSvc<T> {
                         type Response = super::ListAuditEventsResponse;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
@@ -4500,11 +4573,14 @@ pub mod tables_data_server {
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::ListSchemaAuditEventsRequest>,
+                            request: tonic::Request<super::ListProfileAuditEventsRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::list_schema_audit_events(&inner, request)
+                                <T as TablesData>::list_profile_audit_events(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -4516,7 +4592,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = ListSchemaAuditEventsSvc(inner);
+                        let method = ListProfileAuditEventsSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -4805,25 +4881,28 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/GetVersionActions" => {
+                "/kompress.tables_data.TablesData/GetRecordVersionPolicy" => {
                     #[allow(non_camel_case_types)]
-                    struct GetVersionActionsSvc<T: TablesData>(pub Arc<T>);
+                    struct GetRecordVersionPolicySvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
-                    > tonic::server::UnaryService<super::GetTableDataRequest>
-                    for GetVersionActionsSvc<T> {
-                        type Response = super::VersionActions;
+                    > tonic::server::UnaryService<super::GetRecordVersionPolicyRequest>
+                    for GetRecordVersionPolicySvc<T> {
+                        type Response = super::RecordVersionPolicy;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::GetTableDataRequest>,
+                            request: tonic::Request<super::GetRecordVersionPolicyRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::get_version_actions(&inner, request)
+                                <T as TablesData>::get_record_version_policy(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -4835,7 +4914,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = GetVersionActionsSvc(inner);
+                        let method = GetRecordVersionPolicySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(
@@ -4851,25 +4930,28 @@ pub mod tables_data_server {
                     };
                     Box::pin(fut)
                 }
-                "/kompress.tables_data.TablesData/SetVersionActions" => {
+                "/kompress.tables_data.TablesData/SetRecordVersionPolicy" => {
                     #[allow(non_camel_case_types)]
-                    struct SetVersionActionsSvc<T: TablesData>(pub Arc<T>);
+                    struct SetRecordVersionPolicySvc<T: TablesData>(pub Arc<T>);
                     impl<
                         T: TablesData,
-                    > tonic::server::UnaryService<super::VersionActions>
-                    for SetVersionActionsSvc<T> {
-                        type Response = super::VersionActions;
+                    > tonic::server::UnaryService<super::SetRecordVersionPolicyRequest>
+                    for SetRecordVersionPolicySvc<T> {
+                        type Response = super::RecordVersionPolicy;
                         type Future = BoxFuture<
                             tonic::Response<Self::Response>,
                             tonic::Status,
                         >;
                         fn call(
                             &mut self,
-                            request: tonic::Request<super::VersionActions>,
+                            request: tonic::Request<super::SetRecordVersionPolicyRequest>,
                         ) -> Self::Future {
                             let inner = Arc::clone(&self.0);
                             let fut = async move {
-                                <T as TablesData>::set_version_actions(&inner, request)
+                                <T as TablesData>::set_record_version_policy(
+                                        &inner,
+                                        request,
+                                    )
                                     .await
                             };
                             Box::pin(fut)
@@ -4881,7 +4963,7 @@ pub mod tables_data_server {
                     let max_encoding_message_size = self.max_encoding_message_size;
                     let inner = self.inner.clone();
                     let fut = async move {
-                        let method = SetVersionActionsSvc(inner);
+                        let method = SetRecordVersionPolicySvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

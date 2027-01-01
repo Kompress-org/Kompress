@@ -142,6 +142,9 @@ message PositionRequest {
 // Options interpreted only by the named currency-conversion module.
 message CurrencyConversionOptions {
   string module_id = 1;
+  // Saved and hashed as it arrives, so its keys belong to the module and never
+  // follow a renamed field of a message. Exchange rates read the revision of a
+  // custom rate from custom_rate_version.
   string options_json = 2;
 }
 

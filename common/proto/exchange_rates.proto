@@ -63,8 +63,8 @@ message ExchangeRateSelection {
   optional string rate_source_id = 5;
   // Select this exact saved custom_rates row, rather than selecting by date.
   optional int64 custom_rate_record_id = 6;
-  // Omit for the current revision.
-  optional int64 custom_rate_row_revision = 7;
+  // Revision of that record. Omit for the current one.
+  optional int64 custom_rate_revision = 7;
 }
 
 service ExchangeRateService {
@@ -116,7 +116,7 @@ message PreviewDirectConversionResponse {
   optional string source_endpoint = 18;
   optional int64 custom_rate_table_definition_id = 19;
   optional int64 custom_rate_record_id = 20;
-  optional int64 custom_rate_row_revision = 21;
+  optional int64 custom_rate_revision = 21;
   optional string custom_rate_note = 22;
   ExchangeRateDateRule applied_date_rule = 23;
   ExchangeRateSource applied_source = 24;
@@ -136,7 +136,7 @@ message ListConversionEvidenceRequest {
 
 message ConversionEvidence {
   int64 evidence_id = 1;
-  int64 row_revision = 2;
+  int64 record_revision = 2;
   kompress.common.Money original = 3;
   kompress.common.Money converted = 5;
   string accounting_units = 7;
@@ -157,7 +157,7 @@ message ConversionEvidence {
   string evidence_created_at = 22;
   optional int64 custom_rate_table_definition_id = 23;
   optional int64 custom_rate_record_id = 24;
-  optional int64 custom_rate_row_revision = 25;
+  optional int64 custom_rate_revision = 25;
   optional string custom_rate_note = 26;
   string selection_reason = 27;
   optional string selected_by_user_id = 28;

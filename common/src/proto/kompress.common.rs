@@ -276,6 +276,9 @@ pub struct PositionRequest {
 pub struct CurrencyConversionOptions {
     #[prost(string, tag = "1")]
     pub module_id: ::prost::alloc::string::String,
+    /// Saved and hashed as it arrives, so its keys belong to the module and never
+    /// follow a renamed field of a message. Exchange rates read the revision of a
+    /// custom rate from custom_rate_version.
     #[prost(string, tag = "2")]
     pub options_json: ::prost::alloc::string::String,
 }

@@ -321,7 +321,7 @@ pub struct JournalLine {
     #[prost(int64, tag = "11")]
     pub source_record_id: i64,
     #[prost(int64, tag = "12")]
-    pub source_row_revision: i64,
+    pub source_record_revision: i64,
     /// Populated on a replacement created by CorrectJournal.
     #[prost(int64, tag = "13")]
     pub supersedes_line_id: i64,

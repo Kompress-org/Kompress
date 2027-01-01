@@ -462,7 +462,7 @@ message ButtonRequest {
   string profile = 1;
   string connection = 2;
   int64 source = 3;
-  // The row revision the person sees.
+  // The record revision the person sees.
   int64 revision = 4;
 }
 enum ButtonState {
