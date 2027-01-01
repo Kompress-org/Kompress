@@ -112,7 +112,7 @@ impl RegistryRecord {
 
 impl RegistryClient {
     pub fn new(timeout: Duration) -> Result<Self, String> {
-        reqwest::Client::builder()
+        crate::http_client::builder()
             .timeout(timeout)
             .redirect(reqwest::redirect::Policy::none())
             .user_agent("kompress company lookup")
