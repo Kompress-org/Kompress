@@ -49,6 +49,7 @@ native-app-8975298eaef4 = Mezipaměť měn není dostupná
 native-app-e1dc8b94c1ef = Chybí druh buňky pro { $v0 }
 native-app-17c72966318f = Neznámý sloupec „{ $v0 }“
 native-app-26903848c78c = Nepodařilo se obnovit heslo uživatele
+native-app-3d80733d3d2f = Heslo je příliš dlouhé. Může mít nejvýše { $v0 } bajtů. Běžná písmena a číslice zabírají po 1 bajtu, písmena s diakritikou a emoji více.
 native-app-1d1b0c4ae8df = Server vrátil neúplnou dávku počtů
 native-app-03f6d4ff33ff = Server vynechal výsledek počtu
 native-app-9d8a4c06c2ad = Analytika vrátila peníze v „{ $v0 }“, což nemá měnu

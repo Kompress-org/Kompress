@@ -3,6 +3,7 @@
 pub mod ui_assistance;
 pub mod account_number;
 pub mod alias;
+pub mod atomic_file;
 pub mod blueprint;
 pub mod catalog_storage;
 pub mod carry;
@@ -20,6 +21,7 @@ pub mod money_layout;
 pub mod iso_money;
 pub mod lifecycle_policy;
 pub mod link_mode;
+pub mod password;
 pub mod qr_input_config;
 pub mod ui_helper;
 pub mod steel;

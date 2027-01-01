@@ -10,7 +10,6 @@ mod endpoint;
 mod known_hosts;
 
 use std::collections::HashMap;
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::Duration;
@@ -22,7 +21,6 @@ use tokio::sync::Mutex as AsyncMutex;
 use tokio::time::timeout;
 use tonic::transport::{Channel, Endpoint, Uri};
 use tower::service_fn;
-use uuid::Uuid;
 
 pub use auth::{
     SshTunnelAuth, SshTunnelAuthKind, SshTunnelAuthStatus, clear_tunnel_auth, save_tunnel_auth,
@@ -124,34 +122,8 @@ pub(crate) fn write_private_file_atomic(path: &Path, bytes: &[u8]) -> Result<()>
         .parent()
         .context("Target file path has no parent directory")?;
     ensure_private_dir(parent)?;
-    let file_name = path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .context("Target file path has invalid file name")?;
-    let tmp_path = parent.join(format!(".{file_name}.{}.tmp", Uuid::new_v4()));
-    let result = (|| -> Result<()> {
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
-        let mut file = options.open(&tmp_path)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        drop(file);
-        #[cfg(windows)]
-        if path.exists() {
-            let _ = std::fs::remove_file(path);
-        }
-        std::fs::rename(&tmp_path, path)?;
-        Ok(())
-    })();
-    if result.is_err() {
-        let _ = std::fs::remove_file(&tmp_path);
-    }
-    result
+    common::atomic_file::write_private(path, bytes)?;
+    Ok(())
 }
 
 fn pool() -> &'static Mutex<HashMap<String, PooledTunnel>> {
